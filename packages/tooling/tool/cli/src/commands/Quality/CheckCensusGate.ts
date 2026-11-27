@@ -744,7 +744,6 @@ const readMetric = (
 
 const secondsToMillis = (seconds: number): number => Num.round(seconds * 1000, 0);
 
-// The two fields of a captured compiler run the sample parser reads.
 type CapturedCompilerRun = { readonly exitCode: number; readonly output: string };
 
 /**
@@ -861,8 +860,6 @@ export const parseCheckCensusSample: {
   }
 );
 
-// Integer arithmetic keeps the band edge exact: growth of exactly the band
-// percent is still within it, and a zero baseline has no band at all.
 const growthVerdictOf = (
   rowClass: CheckCensusRowClass,
   baseline: number,
@@ -889,7 +886,6 @@ const instantiationVerdictOf = (
     Match.orElse(() => CheckCensusInstantiationVerdict.Enum.unchanged)
   );
 
-// Integer arithmetic keeps the band exact and defined for a zero baseline.
 const checkTimeVerdictOf = (baselineMs: number, currentMs: number): CheckCensusCheckTimeVerdict =>
   Match.value(currentMs * 100).pipe(
     Match.when(
@@ -918,6 +914,10 @@ const checkTimeVerdictOf = (baselineMs: number, currentMs: number): CheckCensusC
  * Check time is compared against a {@link CHECK_CENSUS_CHECK_TIME_BAND_PERCENT}
  * percent band around the baselined value. Types are carried for the report
  * and receive no verdict.
+ *
+ * Both bands include their edge: growth of exactly the band percent is still
+ * within it. A zero baseline has no band, so any growth beyond the noise floor
+ * is an `increase` and any positive check time is `slower`.
  *
  * **Example** (Compare an unchanged program)
  *
@@ -965,8 +965,6 @@ export const compareCheckCensusSample: {
   });
 });
 
-// Structural, so a gate report and a stamp-only check judge a compiler change
-// the same way.
 const compilerChanged = (stamps: Pick<CheckCensusGateReport, "baselineCompiler" | "compiler">): boolean =>
   stamps.compiler !== stamps.baselineCompiler;
 
@@ -1207,13 +1205,10 @@ const instantiationChange = ({ baseline, current }: CheckCensusComparison): stri
 const instantiationDelta = ({ baseline, current }: CheckCensusComparison): number =>
   current.instantiations - baseline.instantiations;
 
-// The calendar day of the baseline's ISO `measuredAt`.
 const baselineDate = (report: CheckCensusGateReport): string => Str.takeLeft(report.baselineMeasuredAt, 10);
 
 const isBandRow = (comparison: CheckCensusComparison): boolean => comparison.rowClass === CheckCensusRowClass.Enum.band;
 
-// A band row's growth is cumulative since the baseline, so its failure names the baseline it is measured
-// against and says the delta is not this pull request's alone; the second line is the re-baseline.
 const bandFailureText = (
   report: CheckCensusGateReport,
   comparison: CheckCensusComparison
@@ -1331,7 +1326,6 @@ const summaryClass = (rowClass: CheckCensusRowClass): string =>
 const summaryRow = (comparison: CheckCensusComparison): string =>
   `| \`${comparison.name}\` | ${summaryClass(comparison.rowClass)} | ${comparison.baseline.instantiations} | ${comparison.current.instantiations} | ${signed(instantiationDelta(comparison))} | ${instantiationChange(comparison)} | ${summaryOutcome(comparison.instantiations)} |`;
 
-// One bullet per failed band row under the table, carrying the CLI's cumulative-growth text.
 const summaryBandFailures = (report: CheckCensusGateReport): ReadonlyArray<string> =>
   A.match(
     A.filter(report.comparisons, (comparison) => isIncrease(comparison) && isBandRow(comparison)),

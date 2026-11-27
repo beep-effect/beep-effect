@@ -190,17 +190,11 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
   COVERAGE_TOOLING_INPUT_OWNER_ROWS
 );
 
-// Live repository inputs read or executed by coverage-executed package tests. File entries also
-// accept globs for inventories discovered by tests (workspace manifests). Prefixes cover
-// recursively consumed trees; all matching consumers are retained alongside the ordinary
-// workspace owner. Goal and exploration readers are not listed here: they come from the
-// ROUT-03 registry `ciGoalDataConsumers` (see `goalDataConsumerNamesForFile`).
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
   ["standards/fallow.feature-matrix.jsonc", "@beep/repo-cli"],
   ["packages/foundation/ui-system/editor/test/fixtures/capability-atlas.json", "@beep/editor"],
   ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
   ["standards/schema-crispening.policy.jsonc", "@beep/repo-cli"],
-  // Generated governance data is consumed by tooling, not by every runtime package.
   ["standards/effect-vitest.inventory.jsonc", "@beep/repo-cli"],
   ["standards/schema-catalog/**/*.generated.jsonc", "@beep/repo-cli"],
   ["standards/schema-catalog/**/*.generated.jsonc", "@beep/repo-cli-kit"],
@@ -256,11 +250,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES: ReadonlyArray<readonly [string
   ),
 ];
 
-// ROUT-03 registry (CiOperational.schemas.ts), kept live by goal-data-consumer-census.test.ts:
-// the only goal and exploration paths whose changes select coverage owners. A packet document
-// (CiGoalDocument: packet-root prose, ops/manifest.json, history/research .gitkeep) selects
-// nothing even under a registry prefix such as citation ops/ (C1). Every other packet path
-// stays coverage-inert under COVERAGE_NOOP_PREFIXES.
 const GOAL_DATA_CONSUMER_OWNER_PATTERNS = A.map(ciGoalDataConsumers, (row) => ({
   pattern: new RegExp(row.pattern, "u"),
   consumers: row.consumers,
@@ -275,26 +264,7 @@ const goalDataConsumerNamesForFile = (filePath: string): ReadonlyArray<string> =
         A.flatMap((row) => row.consumers)
       );
 
-// Sequential coverage-task seconds measured locally on 2026-11-09 (HEAD
-// 33b9f1cb31, 64-thread workstation, load average 48-59 with another
-// worktree's Vitest running, so every value is an upper bound). The full
-// sharded path ran under the production topology (one Vitest worker per mixed
-// shard, two for @beep/repo-cli), so these are the exact tasks the shards
-// execute. No hosted run exposes per-task coverage durations any more: hosted
-// coverage is produced inside the Test Unit partitions (`ci lane test-unit
-// --coverage-output`), whose Turbo summaries hold only the prebuild, and the
-// Heavy / Coverage Regression job is the comparator. `@beep/law-practice-server`
-// never finished inside the baseline (its shard shared one worker with 24
-// other packages for more than 1778 s), so its value is one solo run on the
-// same host at the same one-worker topology (2026-11-09, HEAD 0c57c1acf5,
-// `coverage -- --filter=@beep/law-practice-server` = `--maxWorkers=1`): the
-// coverage task took 2679.9 s wall (279 test files, 4692.7 s user + 543.9 s
-// system, load average 28 rising to 61 with three other lanes running
-// coverage). The weights influence placement only; every current coverage
-// owner is still assigned exactly once, and the two long poles land alone.
-// Previous profiles: PR #684 (run 31727475076) and PR #707 (run 31766791221),
-// which weighed law-practice-server at 51.7 and 103.9 s and made it the
-// critical path of the full run.
+// decision: coverage-task-weights-local-upper-bounds
 const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/agents-client": 4.4,
   "@beep/agents-domain": 3.2,
@@ -549,9 +519,6 @@ const PACKAGE_JSON_DEPENDENCY_BUCKETS = [
   "optionalDependencies",
 ] as const;
 
-// Every dependency name declared in any bucket, restricted to names that are
-// workspace packages. Bucket kind is irrelevant to coverage: a devDependency
-// can change a dependent's measured behaviour exactly like a runtime one.
 const workspaceDependencyNames = (
   packageJson: LenientManifest,
   workspaceNames: MutableHashSet.MutableHashSet<string>
@@ -571,7 +538,11 @@ const workspaceDependencyNames = (
  *
  * Both affected coverage execution and unscoped baseline writes use this
  * function, so package ownership and coverage-script detection cannot drift
- * between the two planners.
+ * between the two planners. An owner's workspace dependencies come from every
+ * dependency bucket, since a devDependency can change a dependent's measured
+ * behaviour exactly like a runtime one. The repository root is never an owner:
+ * it declares the aggregate `coverage` script and depends on workspace
+ * packages, so it would otherwise be a dependent of nearly everything.
  *
  * **Example** (Build the shared owner effect)
  *
@@ -602,9 +573,6 @@ export const workspaceCoverageScopeOwners = Effect.fn("CoverageScope.workspaceCo
   return packageMap.pipe(
     MutableHashMap.values,
     A.fromIterable,
-    // The repository root declares a `coverage` script (the aggregate runner)
-    // and depends on workspace packages, so it would otherwise be selected as
-    // a dependent of nearly everything and recurse into the root task.
     A.filter((info) => !isWorkspaceRootPackage(info)),
     A.map((info) =>
       CoverageScopeOwner.make({
@@ -851,9 +819,6 @@ const ownerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: strin
 const isGlobalCoverageInput = (filePath: string): boolean =>
   isExactFile(COVERAGE_FULL_INPUT_FILES, filePath) || hasPrefix(COVERAGE_FULL_INPUT_PREFIXES, filePath);
 
-// `standards/` mixes executable policy inputs (`*.jsonc` baselines and
-// inventories that tests read) with authored documentation; only the Markdown
-// is coverage-inert. A decision-log edit forced two full runs on 2026-08-24.
 const isStandardsDocument = (filePath: string): boolean =>
   Str.startsWith("standards/")(filePath) && Str.endsWith(".md")(filePath);
 
@@ -924,15 +889,9 @@ const selectedOwnersForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePa
     A.dedupe
   );
 
-// A package's own test tree is not part of what dependents import, so a
-// change confined to it cannot alter a dependent's measured behaviour.
 const isOwnerTestPath = (owner: CoverageScopeOwner, filePath: string): boolean =>
   Str.startsWith(`${owner.packagePath}/test/`)(filePath);
 
-// Owners whose exported surface may have changed. Coverage capability is not
-// required here: a package without a coverage task can still change what its
-// coverage-bearing dependents execute. Repository fixtures only feed their
-// owner's own tests, so they do not seed dependents.
 const dependentSeedOwnerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> =>
   pipe(
     ownerForFile(owners, filePath),
@@ -956,11 +915,6 @@ const dependentsByPackageName = (
   return dependents;
 };
 
-// The single inverted-graph walk. It carries the seed that reached each
-// dependent so a diagnostic can name the changed package rather than asserting
-// an unexplained dependency edge; seeds are never their own dependents.
-// `coverageDependentOwners` drops the seed and keeps the names, so the affected
-// scope and the self-judge scope can never disagree about who is a dependent.
 const dependentOriginByPackageName = (
   owners: ReadonlyArray<CoverageScopeOwner>,
   seedPackageNames: ReadonlyArray<string>,
@@ -1107,6 +1061,11 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
  * Every changed path is mapped through the same package and repository-fixture
  * ownership rules used by {@link planCoverageAffectedScope}. The result is
  * deduplicated and sorted independently of full-run classification.
+ * A repository fixture is a live input that a coverage-executed test of its
+ * owner reads or runs (a glob for inventories tests discover, a prefix for a
+ * recursively read tree); every matching owner is kept beside the ordinary
+ * workspace owner. Goal and exploration readers come from the
+ * `ciGoalDataConsumers` registry instead.
  *
  * **Gotchas**
  *
@@ -1148,6 +1107,13 @@ export const changedCoverageOwners: {
 
 /**
  * Find workspace owners whose changed files can affect their dependents.
+ *
+ * **Details**
+ *
+ * A change confined to a package's own `test/` tree, or to a repository
+ * fixture, feeds only that package's tests, so it seeds no dependents. A
+ * package without a coverage task still seeds: it can change what its
+ * coverage-bearing dependents execute.
  *
  * **Example** (Test-only edits do not seed dependents)
  *
@@ -1313,7 +1279,10 @@ export class CoverageSelfJudgeScope extends S.Opaque<CoverageSelfJudgeScope, { r
  * A changed path that {@link planCoverageAffectedScope} would call a full-run
  * reason withdraws self-judging from every package; the committed coverage
  * baseline is the one path exempt from that test, because editing rows does not
- * change what the lane measures.
+ * change what the lane measures. A package excluded both as a changed owner and
+ * as a dependent is named by its direct ownership, the more precise witness,
+ * and the first changed path in sorted order is the one named, so the witness
+ * is stable across runs.
  *
  * **Example** (A changed source file excludes its own package)
  *
@@ -1359,9 +1328,6 @@ export const planCoverageSelfJudgeScope: {
       R.assignProperty(packageExclusions, packageName, CoverageSelfJudgeDependentExclusion.make({ packageName: seed }));
     }
 
-    // Direct ownership is the more precise witness, so it overwrites a
-    // dependency witness; the first changed path in sorted order wins so the
-    // named file is stable across runs.
     const ownedByPackageName = R.empty<string, string>();
     for (const filePath of sortedFiles) {
       for (const packageName of selectedOwnersForFile(owners, filePath)) {
@@ -1416,6 +1382,13 @@ export const coverageSelfJudgeExclusion: {
  * changed ({@link coverageDependentOwners}). A dependent that was never
  * measured on the pull request used to surface only in the full run on `main`,
  * turning `main` red after the merge.
+ *
+ * A goal or exploration path selects an owner only through the
+ * `ciGoalDataConsumers` registry; a packet document (packet-root prose,
+ * `ops/manifest.json`, history and research `.gitkeep`) selects nothing even
+ * under a registry prefix, and every other packet path is coverage-inert.
+ * Under `standards/` only Markdown is coverage-inert: its JSONC baselines and
+ * inventories are inputs tests read.
  *
  * **Gotchas**
  *
@@ -1500,10 +1473,6 @@ export class CoverageBaselineRowDelta extends S.Opaque<CoverageBaselineRowDelta,
   )
 ) {}
 
-// A present row names a package the run must measure. No owner at all is a
-// typo or a package that was never in the workspace; an owner without a
-// coverage task (or a lab) cannot be measured. Both are configuration problems
-// the full run has to surface.
 const presentBaselineRowReason = (owners: ReadonlyArray<CoverageScopeOwner>, packageName: string): O.Option<string> =>
   pipe(
     A.findFirst(owners, (owner) => owner.packageName === packageName),
@@ -1516,8 +1485,6 @@ const presentBaselineRowReason = (owners: ReadonlyArray<CoverageScopeOwner>, pac
     })
   );
 
-// Removed rows need a run only when their package is still measurable: the row
-// was dropped but the package remains, so its next summary must be reviewed.
 const measurableBaselineRowOwners = (
   owners: ReadonlyArray<CoverageScopeOwner>,
   packageNames: ReadonlyArray<string>
@@ -1540,6 +1507,10 @@ const measurableBaselineRowOwners = (
  * those rows are selected — and measured — instead. Every baseline regeneration
  * commit used to cost the 9–15 minute full run; a row-only splice now costs
  * exactly the packages it touches. `None` keeps the global-input behaviour.
+ * A present row whose package is not in the workspace, or cannot be measured
+ * (no coverage task, or a lab), is a configuration problem and forces the
+ * full run. A removed row selects its package only while that package is
+ * still measurable, so its next summary is reviewed.
  *
  * **Example** (A row-only baseline edit selects its package)
  *

@@ -203,13 +203,18 @@ const POLICY_IMPLEMENTATION_PREFIXES = [
 ];
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
 const TSCONFIG_FILE = /^(?:ts|js)config(?:\..+)?\.json$/u;
-// Root-level oxlint and Biome profiles; nested `.oxlintrc.json` files are disabled by `--disable-nested-config`.
 const ROOT_LINT_PROFILE = /^(?:\.oxlintrc[^/]*\.jsonc?|biome[^/]*\.jsonc?)$/u;
 
 const basename = (path: string): string => pipe(Str.split(path, "/"), A.last, O.getOrElse(thunkEmptyStr));
 
 /**
  * Classify one changed path against the path-based escalation classes.
+ *
+ * **Details**
+ *
+ * Only root-level oxlint and Biome profiles count as lint profiles: the lint
+ * runs with `--disable-nested-config`, so a nested `.oxlintrc.json` is never
+ * loaded.
  *
  * **Example** (Escalate a nested tsconfig)
  *
@@ -297,9 +302,6 @@ const decodeFingerprint = JsonStringCodec(PolicyToolsFingerprint).decode;
 
 const sealGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
 
-// The seals list every file a policy tool loads (`shared` plus each entry's import closure), a few
-// as globs over non-TypeScript assets; the drift check's own list adds whole-workspace globs that
-// only catch new files, so only its literal paths (root configs and manifests) join the seal.
 const sealOf = (fingerprint: PolicyToolsFingerprint): P.Predicate<string> => {
   const sealed = [...fingerprint.shared, ...A.flatMap(fingerprint.entries, (entry) => entry.inputs)];
   const isGlob = Str.includes("*");
@@ -307,7 +309,6 @@ const sealOf = (fingerprint: PolicyToolsFingerprint): P.Predicate<string> => {
     ...A.filter(sealed, (entry) => !isGlob(entry)),
     ...A.filter(fingerprint.check, (entry) => !isGlob(entry)),
   ]);
-  // An uncompilable glob seals nothing narrower than its literal prefix, so it seals that prefix.
   const globs = A.map(A.filter(sealed, isGlob), (pattern) =>
     Result.match(GlobPattern.compileResult(pattern, sealGlob), {
       onFailure: () => Str.startsWith(pipe(Str.split(pattern, "*"), A.headNonEmpty)),
@@ -319,6 +320,14 @@ const sealOf = (fingerprint: PolicyToolsFingerprint): P.Predicate<string> => {
 
 /**
  * Read the fingerprint seal as a path predicate; `None` when the fingerprint is missing or invalid.
+ *
+ * **Details**
+ *
+ * The seal holds every file a policy tool loads: `shared` plus each entry's
+ * inputs, a few as globs over non-TypeScript assets. The drift check's own
+ * whole-workspace globs only catch new files, so only its literal paths (root
+ * configs and manifests) are sealed. A glob that does not compile seals its
+ * literal prefix.
  *
  * **Example** (Read the seal of a repository)
  *

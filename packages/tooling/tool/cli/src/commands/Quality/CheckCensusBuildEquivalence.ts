@@ -57,9 +57,6 @@ const CHECK_CONFIG = "tsconfig.check.json";
 // The base config emits to `${configDir}/dist`; a package that sets no
 // `outDir` of its own builds there.
 const DEFAULT_OUT_DIR = "dist";
-// Both programs run as `tsrs <args> --pretty false`. The build arguments are
-// the generated `beep:build` invocation (`DECLARATION_ONLY_BUILD_COMMAND`),
-// so the census compares the program the build actually runs.
 const BUILD_ARGS = ["-p", BUILD_CONFIG, DECLARATION_ONLY_BUILD_FLAG];
 const CHECK_ARGS = ["-p", CHECK_CONFIG];
 const UNSET_TSRS_FAST = "unset";
@@ -597,8 +594,6 @@ type BuildEquivalenceEnvironment = FileSystem.FileSystem | Path.Path | CompilerE
 
 const buildsWithEmittingConfig = (scripts: HashMap.HashMap<string, string>): boolean =>
   O.exists(HashMap.get(scripts, "beep:build"), isDeclarationOnlyBuild);
-// The package's `beep:check` leads with the build command (its own flags allowed), so its build
-// program is its own-source check.
 const checkServedByBuild = (scripts: HashMap.HashMap<string, string>): boolean =>
   O.exists(HashMap.get(scripts, "beep:check"), checkLeadsWithBuild);
 
@@ -693,9 +688,6 @@ const isStrictlyInside = (path: Path.Path, parent: string, child: string): boole
   );
 };
 
-// The cold steps delete the outDir recursively, so it is resolved through the
-// full `extends` chain (as the census resolves referenced declaration output)
-// and refused unless it lies strictly inside the package directory.
 const resolveBuildEquivalenceTarget = Effect.fn("CheckCensusBuildEquivalence.resolveTarget")(function* (
   pkg: BuildEquivalencePackage
 ): Effect.fn.Return<BuildEquivalenceTarget, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
@@ -727,9 +719,6 @@ const readCompilerVersion = Effect.fn("CheckCensusBuildEquivalence.compilerVersi
   );
 });
 
-// Both programs run from the package directory with the caller's environment,
-// so the `TSRS_FAST` the report records is the one the compiler saw. A
-// non-zero exit is data: the run records it with the output either way.
 const runProgram = Effect.fn("CheckCensusBuildEquivalence.runProgram")(function* (
   tsrsPath: string,
   target: BuildEquivalenceTarget,
@@ -812,7 +801,6 @@ const listCheckOnlyFiles = Effect.fn("CheckCensusBuildEquivalence.checkOnlyFiles
   );
 });
 
-// The check is stateless, so one check run serves every clean comparison.
 const cleanPass = Effect.fn("CheckCensusBuildEquivalence.cleanPass")(function* (
   options: BuildEquivalenceOptions,
   target: BuildEquivalenceTarget,
@@ -820,7 +808,6 @@ const cleanPass = Effect.fn("CheckCensusBuildEquivalence.cleanPass")(function* (
 ): Effect.fn.Return<BuildEquivalenceRow, QualityScriptCommandError, BuildEquivalenceEnvironment> {
   const check = yield* runProgram(options.tsrsPath, target, CHECK_ARGS);
   const asFound = yield* compareBuild(options.tsrsPath, target, check, options.initialState, "clean");
-  // A warm initial state already is the warm comparison.
   const warm = yield* Effect.when(
     compareBuild(options.tsrsPath, target, check, "warm", "clean"),
     Effect.succeed(!BuildEquivalenceInitialState.is.warm(options.initialState))
@@ -836,7 +823,6 @@ const cleanPass = Effect.fn("CheckCensusBuildEquivalence.cleanPass")(function* (
   });
 });
 
-// The seeded probe bites when the check fails with at least one diagnostic.
 const probeBit = (check: BuildEquivalenceRun): boolean =>
   check.exitCode !== 0 && A.some(check.lines, isCompilerDiagnosticLine);
 
@@ -848,13 +834,11 @@ const seededComparisons = Effect.fn("CheckCensusBuildEquivalence.seededCompariso
 ): Effect.fn.Return<BuildEquivalenceRow, QualityScriptCommandError, BuildEquivalenceEnvironment> {
   const seededCheck = yield* runProgram(options.tsrsPath, target, CHECK_ARGS);
   const asFound = yield* compareBuild(options.tsrsPath, target, seededCheck, options.initialState, "seeded");
-  // Nothing changed since the last build: a retry must not go green.
   const retry = yield* compareBuild(options.tsrsPath, target, seededCheck, "warm", "seeded");
   yield* removeOutDir(target);
   const cold = yield* compareBuild(options.tsrsPath, target, seededCheck, "cold", "seeded");
   yield* removeProbe(probePath);
   const cleanCheck = yield* runProgram(options.tsrsPath, target, CHECK_ARGS);
-  // Clean source again, built from the incremental state a seeded build left.
   const recovered = yield* compareBuild(options.tsrsPath, target, cleanCheck, "warm", "recovered");
   yield* removeOutDir(target);
   const coldClean = yield* compareBuild(options.tsrsPath, target, cleanCheck, "cold", "clean");
@@ -868,9 +852,6 @@ const seededComparisons = Effect.fn("CheckCensusBuildEquivalence.seededCompariso
   });
 });
 
-// A seeded pass that succeeded ended on its cold clean rebuild. Any other
-// exit (a failure, an interruption) may leave `__census_probe.*` output in
-// the outDir, so the outDir is removed together with the probe.
 const releaseProbe = Effect.fn("CheckCensusBuildEquivalence.releaseProbe")(function* (
   target: BuildEquivalenceTarget,
   probePath: string,
@@ -947,8 +928,12 @@ const summarize = (rows: ReadonlyArray<BuildEquivalenceRow>): BuildEquivalenceSu
  * as-found, warm-retry, and cold builds with the seeded check, removes the
  * probe, compares a recovered warm build and a cold clean build with a fresh
  * clean check, and marks the row `probeEffective: false` when the seeded check
- * passed. Its finalizer removes the probe and, unless the pass completed, the
- * outDir, so no probe output survives a failure or an interruption. Before
+ * passed. The warm retry changes nothing since the last build, so it must not
+ * pass; the recovered build starts from the incremental state the seeded builds
+ * left. A non-zero compiler exit does not fail the run: the row records it with
+ * the output, and the recorded `TSRS_FAST` is the caller's. Its finalizer
+ * removes the probe and, unless the pass completed, the outDir, so no probe
+ * output survives a failure or an interruption. Before
  * either pass, both programs run with `--listFilesOnly` and the row records the
  * package files only the check program lists.
  *
@@ -994,8 +979,6 @@ export const runCheckCensusBuildEquivalence = Effect.fn("CheckCensusBuildEquival
   );
   const targets = yield* Effect.forEach(options.packages, resolveBuildEquivalenceTarget, { concurrency: 1 });
   const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-  // Strictly serial: builds run in place, and a cold step deletes the
-  // package's outDir, which downstream packages' programs read.
   const rows = yield* Effect.forEach(targets, (target) => equivalencePass(options, target), { concurrency: 1 });
 
   return BuildEquivalenceReport.make({

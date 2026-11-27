@@ -86,6 +86,12 @@ export const CHANGESET_STATUS_NEUTRAL_PATH_PREFIXES: ReadonlyArray<string> = [
  * even though it lives inside the identity workspace — otherwise every
  * lab-only change set would false-positive as a product change (P2-D13).
  *
+ * The repo-root `bun.lock` is listed because every lab create/delete
+ * refreshes it and no workspace owns a root path, and the generated
+ * `standards/fallow.boundaries.generated.jsonc` because
+ * `fallow:boundaries:write` rewrites it on every lab create/delete. Leaving
+ * either blocking would make `lab-exempt` unreachable for real lab PRs.
+ *
  * **Example** (Inspect the companion files)
  *
  * ```ts
@@ -99,15 +105,7 @@ export const CHANGESET_STATUS_NEUTRAL_PATH_PREFIXES: ReadonlyArray<string> = [
  */
 export const LAB_EXEMPT_COMPANION_PATHS: ReadonlyArray<string> = [
   "packages/foundation/modeling/identity/src/packages.ts",
-  // Minting or deleting a lab always refreshes the lockfile. Without this the
-  // repo-root `bun.lock` classifies as a blocking path (no workspace owns a
-  // path with no `/`), so `lab-exempt` is unreachable for every real lab PR
-  // and the ratified D2 ceremony exemption never applies in practice.
   "bun.lock",
-  // Same class: `fallow:boundaries:write` adds or removes a workspace's entries
-  // in this generated registry on every lab create/delete, so leaving it
-  // blocking would keep `lab-exempt` unreachable for exactly the PRs the
-  // exemption exists for.
   "standards/fallow.boundaries.generated.jsonc",
 ];
 
@@ -263,12 +261,8 @@ const partitionImpl = (
   workspaceDirs: ReadonlyArray<string>
 ): ChangesetStatusPartition => {
   const files = pipe(changedFiles, A.dedupe, A.sort(Order.String));
-  // Labs classify FIRST by path prefix so deleted/renamed lab paths with no
-  // live workspace owner still classify as lab (P2-D12).
   const labPaths = A.filter(files, isLabsWorkspacePath);
   const nonLabFiles = A.filter(files, (filePath) => !isLabsWorkspacePath(filePath));
-  // Neutral (incl. the companion file carve-out) precedes workspace ownership
-  // so the regenerated identity packages.ts never blocks the exemption.
   const neutralPaths = A.filter(nonLabFiles, isChangesetStatusNeutralPath);
   const ownedCandidates = A.filter(nonLabFiles, (filePath) => !isChangesetStatusNeutralPath(filePath));
   const ownerFor = ownerWorkspaceDir(workspaceDirs);
@@ -404,8 +398,6 @@ export const uncoveredWorkspacePackageNames: {
   ): ReadonlyArray<string>;
 } = dual(3, uncoveredImpl);
 
-// The wording of the bounded capture these reads ran before W2 (SPEC D-10); the kit's command line
-// stands in for the frozen argv.
 const changesetGitErrorAdapter: GitCommandErrorAdapter<ChangesetStatusError> = {
   onSpawnFailure: (commandLine) => ChangesetStatusError.new(`Failed to run ${commandLine}.`),
   onNonZeroExit: ({ commandLine, exitCode }) =>
@@ -419,7 +411,6 @@ const canonicalPaths: (paths: ReadonlyArray<string>) => ReadonlyArray<string> = 
   A.sort(Order.String)
 );
 
-// `Git.changedFiles` over `<since>...HEAD`: the paths the branch changed since its base, deduped and sorted.
 const collectChangedPathsSince = Effect.fn("ChangesetStatus.collectChangedPathsSince")(function* (
   repoRoot: string,
   options: {

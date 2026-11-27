@@ -360,8 +360,6 @@ export const changedPackageNamesForPaths: {
 const fail = (message: string): Effect.Effect<never, QualityScriptCommandError> =>
   Effect.fail(QualityScriptCommandError.make({ message, exitCode: 2 }));
 
-// The wording of the bounded line capture the `HEAD` read ran before W2 (SPEC D-10); the kit's
-// command line stands in for the frozen argv.
 const packageVerifyGitErrorAdapter: GitCommandErrorAdapter<QualityScriptCommandError> = {
   onSpawnFailure: (commandLine) =>
     QualityScriptCommandError.new(`Failed to spawn ${commandLine}.`, { command: commandLine }),
@@ -742,7 +740,6 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
   const workspaces = yield* collectWorkspaces(repoRoot);
   const changedFiles = O.isSome(packageName) ? A.empty<string>() : yield* collectPackageVerifyChangedFiles(repoRoot);
   const workspace = yield* selectPackageVerifyTargetForTesting({ changedFiles, packageName, repoRoot, workspaces });
-  // Only the serial full plan stops here; quick lint/check retain their pool.
   let preflightFailed = false;
   const results = yield* Effect.forEach(
     packageVerifyStepSpecs(quick),
@@ -786,10 +783,15 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
  *
  * **Details**
  *
- * Full verification first runs the package's existing `beep:lint` when available.
+ * Full verification first builds the package's upstream Turbo build closure,
+ * without rebuilding the package itself, and then runs the package's existing
+ * `beep:lint` when available. A genuine closure-build or audit failure records
+ * the P0 package-audit inbox shard.
  * A failed preflight skips audit and docgen; a passing or unavailable preflight
  * retains the complete audit, including its final lint, followed by docgen.
- * Quick mode keeps its concurrent lint and check plan.
+ * Quick mode keeps its concurrent lint and check plan. A passing preflight is
+ * early feedback, not proof, so it is not recorded; lint and check poison
+ * left by an earlier quick run is cleared only after the full audit passes.
  *
  * **Example** (Run quick package verify)
  *
@@ -871,8 +873,6 @@ export const recordPackageVerifyInboxForTesting = Effect.fn("PackageVerify.recor
       })
     );
   yield* Effect.forEach(
-    // A successful full-mode preflight is early feedback, not proof that the
-    // encompassing audit (including its final lint) has succeeded.
     A.filter(report.results, (result) => !result.skipped && (report.quick || result.step !== "lint" || !result.ok)),
     (result) => recordStep(result),
     { concurrency: 1, discard: true }
@@ -882,9 +882,6 @@ export const recordPackageVerifyInboxForTesting = Effect.fn("PackageVerify.recor
     A.findFirst((result) => result.step === "audit" && !result.skipped && result.ok)
   );
   if (!report.quick && O.isSome(fullAudit)) {
-    // The default audit includes both package lint and package check. Clear
-    // poison emitted by an earlier quick run only after that encompassing
-    // audit succeeds.
     yield* Effect.forEach(["lint", "check"] as const, (step) => recordStep(fullAudit.value, step), {
       concurrency: 1,
       discard: true,
@@ -948,7 +945,8 @@ export const renderPackageVerifyReportForTesting = (report: PackageVerifyReport)
  * **Details**
  *
  * Repeated names run once. With no names, infer the package from the current
- * directory or changed files. Diagnostic failures do not skip later packages;
+ * directory or changed files. Packages run one at a time because each check
+ * already admits its upstream build. Diagnostic failures do not skip later packages;
  * the command exits unsuccessfully if any requested package fails.
  *
  * **Example** (Run CLI package verify)
@@ -985,8 +983,6 @@ export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli"
 > {
   const names = A.dedupe(A.map(packageArgs, Str.trim));
   const targets = A.isReadonlyArrayNonEmpty(names) ? A.map(names, O.some) : [O.none<string>()];
-  // Keep package work sequential: each check already admits its upstream build.
-  // A diagnostic failure must not hide the results of later requested packages.
   const failures = yield* Effect.forEach(
     targets,
     Effect.fnUntraced(function* (packageName) {

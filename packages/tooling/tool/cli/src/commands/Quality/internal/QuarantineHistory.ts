@@ -147,6 +147,11 @@ export const quarantineHistoryReport = (incident: FlakeQuarantineIncident): Gate
  * returns nothing, so the lane's verdict is the quarantine's alone; a store
  * that cannot be written prints one line on standard error per incident.
  *
+ * **Details**
+ *
+ * Each incident is recorded with a partial scope: it reports one item of its
+ * package's check, never the whole of it.
+ *
  * **Example** (Record no incidents)
  *
  * ```ts
@@ -171,7 +176,6 @@ export const recordQuarantineHistory = Effect.fn("QualityTasks.recordQuarantineH
   if (A.isReadonlyArrayEmpty(incidents)) return;
   const target = yield* resolveHistoryTarget(repoRoot, setting);
   if (O.isNone(target)) return;
-  // An incident reports one item of its package's check, never the whole of it.
   const scope = HistoryScope.make({ ...target.value.scope, partial: true });
   const ingest = ingestAfterConsole(GateHistoryTarget.make({ ...target.value, scope }));
   const context = yield* Layer.build(historyStoreLayer(target.value));

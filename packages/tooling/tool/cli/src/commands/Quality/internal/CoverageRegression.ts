@@ -695,23 +695,6 @@ export class CoverageBaselineWritePlan extends S.Opaque<
   )
 ) {}
 
-/**
- * One coverage comparison failure, distinguished by whether an existing
- * baseline dropped, a new file introduced uncovered units without a prior
- * file identity to compare, or a pull request raised a row beyond what the
- * lane measured.
- *
- * **Example** (Reporting one dropped metric)
- *
- * ```ts
- * import type { CoverageComparisonFailure } from "@beep/repo-cli/test/Quality"
- * declare const failure: CoverageComparisonFailure
- * console.log(failure._tag)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
 const CoverageComparisonFailureFields = {
   actual: Percentage,
   filePath: CoverageRepoRelativeFilePath.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
@@ -721,6 +704,13 @@ const CoverageComparisonFailureFields = {
 };
 
 /**
+ * **Details**
+ *
+ * `loweredTo` and `loweredExclusion` are present only when this pull request
+ * lowered the row and the package was not allowed to judge itself: the
+ * diagnostic then names both the value the branch proposed and the witness
+ * that withheld it.
+ *
  * @category models
  * @since 0.0.0
  */
@@ -731,9 +721,6 @@ export class CoverageBaselineDropFailure extends S.Opaque<
   S.TaggedStruct("baseline-drop", {
     ...CoverageComparisonFailureFields,
     baseline: Percentage,
-    // Present only when this pull request lowered the row and the package was
-    // not allowed to judge itself: the diagnostic then names both the value the
-    // branch proposed and the witness that withheld it.
     loweredTo: Percentage.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     loweredExclusion: CoverageSelfJudgeExclusion.pipe(
       S.OptionFromOptionalKey,
@@ -765,6 +752,12 @@ export class CoverageNewUncoveredFileFailure extends S.Opaque<
 ) {}
 
 /**
+ * **Details**
+ *
+ * A row can be stricter by count alone (the same percentage with fewer
+ * uncovered units), so the uncovered counts travel with the percentages for
+ * the diagnostic.
+ *
  * @category models
  * @since 0.0.0
  */
@@ -778,8 +771,6 @@ export class CoverageRaisedRowFailure extends S.Opaque<
     ...CoverageComparisonFailureFields,
     base: Percentage,
     proposed: Percentage,
-    // A row can be stricter by count alone (same percentage, fewer uncovered
-    // units), so the counts travel with the percentages for the diagnostic.
     baseUncovered: S.Natural,
     proposedUncovered: S.Natural,
     actualUncovered: S.Natural,
@@ -1045,7 +1036,10 @@ export class CoverageComparisonResult extends S.Opaque<
  * identity (base floors for surviving files, branch rows for new files).
  * `proposed` is the branch's committed document when `TURBO_SCM_BASE` pins a
  * base, and `None` on main pushes and local runs, where the workspace
- * document is the only floor and nothing is re-judged.
+ * document is the only floor and nothing is re-judged. `mergeBase` is the
+ * document at the commit the branch diverged from, and it decides authorship:
+ * a row that differs from it is one this branch wrote. The base tip would
+ * attribute every row `main` moved after the divergence to the branch.
  *
  * **Example** (Base-only comparison input)
  *
@@ -1080,9 +1074,6 @@ export class CoverageComparisonBaselines extends S.Opaque<
   S.Struct({
     baseline: CoverageRegressionBaseline,
     proposed: S.Option(CoverageRegressionBaseline),
-    // The merge-base document decides authorship: a row that differs from it is
-    // one this branch wrote. Reading the base tip instead would attribute every
-    // row `main` moved after the branch diverged to the branch.
     mergeBase: CoverageRegressionBaseline.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     selfJudge: CoverageSelfJudgeScope.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
@@ -1099,20 +1090,6 @@ const decodeVitestCoverageSummary = S.decodeUnknownEffect(S.fromJsonString(Vites
 
 const metricNames = CoverageMetricName.literals;
 
-/**
- * Whether the pull request's row is a stricter floor than the base revision's
- * for one metric: a higher percentage (beyond epsilon) or fewer uncovered
- * units. Only such rows can turn main red after a merge, because main judges
- * its first push against the merged document while the pull request was judged
- * against the base rows. Lowered and unchanged rows stay governed by the base
- * comparison, so a floor-lowering fix proposes nothing this check can reject.
- *
- * @param metric - Metric being compared.
- * @param base - Row from the base revision's document.
- * @param proposed - Row from the pull request's own document.
- * @param epsilon - Percentage-point tolerance for floating-point noise.
- * @returns `true` when the proposed row is the stricter floor for the metric.
- */
 const rowRaised = (
   metric: CoverageMetricName,
   base: Pick<CoverageFileBaseline, CoverageMetricName | "uncovered">,
@@ -1661,8 +1638,6 @@ const coverageDispositionByNameOrder = Order.mapInput(
   (entry: readonly [string, CoverageBaselineRowDisposition]) => entry[0]
 );
 
-// Only a scoped write (`carryUnmeasured`) adopts dependents; an unscoped
-// regeneration stays on the changed files' direct owners.
 const coverageAdoptedPackageNames = (
   changeSet: CoverageBaselineChangeSet,
   carryUnmeasured: boolean
@@ -1672,11 +1647,6 @@ const coverageAdoptedPackageNames = (
     onFalse: () => changeSet.packageNames,
   });
 
-// A `--filter=@beep/changed` run adopts the whole change set on paper but only
-// measures what the filter selected, so the rest of the adoption set keeps its
-// committed rows. Holding is the fail-safe direction — the hosted pull-request
-// run still judges those packages at the base floors — but it must not be
-// silent, so the names travel on the plan for the report to print.
 const coverageCarriedUnmeasuredNames = (
   changeSet: CoverageBaselineChangeSet,
   entries: ReadonlyArray<CoverageSnapshotEntry>,
@@ -1695,9 +1665,6 @@ const coverageCarriedUnmeasuredNames = (
     onFalse: A.empty<string>,
   });
 
-// A measured package is adopted at the run's own row when the write replaces
-// it, added when the committed document has no row for it, and otherwise held
-// at the committed row this run must not move.
 const coverageMeasuredWriteRow = (
   previousPackages: Record<string, CoveragePackageBaseline>,
   entry: CoverageSnapshotEntry,
@@ -1712,8 +1679,6 @@ const coverageMeasuredWriteRow = (
       }),
   });
 
-// Committed rows this run produced no summary for, in package-name order so a
-// write that prunes two packages produces a two-package diff.
 const coverageUnmeasuredPackageNames = (
   previousPackages: Record<string, CoveragePackageBaseline>,
   entries: ReadonlyArray<CoverageSnapshotEntry>
@@ -1860,9 +1825,6 @@ export const planCoverageBaselineWrite: {
     }
 
     for (const packageName of coverageUnmeasuredPackageNames(previousPackages, entries)) {
-      // A scoped run measured a handful of packages; every other committed row
-      // is carried through untouched rather than pruned, because "not measured"
-      // and "no longer exists" are different answers.
       if (options.carryUnmeasured) {
         pipe(
           R.get(previousPackages, packageName),
@@ -2040,8 +2002,6 @@ export const coverageBaselineRowDelta: {
       return O.none();
     }
 
-    // A present row is added or changed relative to the base; a removed row
-    // exists only at the base.
     const presentDiffers = ([packageName, after]: readonly [string, CoveragePackageBaseline]): boolean =>
       O.match(R.get(previous.packages, packageName), {
         onNone: thunkTrue,
@@ -2073,7 +2033,10 @@ export const coverageBaselineRowDelta: {
  * Any failure to obtain or decode either side — the file is absent at the base,
  * the base is a legacy schema-v1 document, the working copy does not parse —
  * yields `None`, so the caller's only safe interpretation is "treat the
- * baseline as a global coverage input".
+ * baseline as a global coverage input". The base document is read at the
+ * merge base, the commit changed-file discovery (`base...HEAD`) diffs from;
+ * the ref's tip would compare against rows `main` changed after the branch
+ * diverged.
  *
  * **Example** (Build the delta effect)
  *
@@ -2098,9 +2061,6 @@ export const coverageBaselineRowDeltaFromBase = Effect.fn("CoverageRegression.co
     never,
     FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
   > {
-    // Changed-file discovery diffs `base...HEAD`, i.e. from the merge base, so
-    // the document must come from that same commit: reading the ref's tip would
-    // compare against rows main changed after this branch diverged.
     const previous = yield* resolveGitMergeBase(repoRoot, base, "HEAD", coverageBaselineGitAdapter).pipe(
       Effect.flatMap((mergeBase) => showCoverageBaselineAt(repoRoot, mergeBase)),
       Effect.flatMap(Jsonc.bind(CoverageRegressionBaseline).decode),
@@ -2171,11 +2131,6 @@ export const coverageBaselineChangeSetFromChangedFiles = Effect.fn(
     Match.discriminator("_tag")("noop", A.empty<string>),
     Match.exhaustive
   );
-  // A dependent's measured rows move when the package it imports changes, so a
-  // scoped write adopts dependents alongside direct owners: holding them would
-  // commit floors the next hosted run cannot reach. An unscoped write keeps the
-  // 2026-08-24 direct-owners rule, because one foundation edit closes over most
-  // of the workspace and a dependent's drop must stay a visible decision.
   const dependentPackageNames = coverageDependentOwners(owners, dependentSeedOwners(owners, writerChangedFiles));
   const packageNames = A.sort(changedCoverageOwners(owners, writerChangedFiles), Order.String);
 
@@ -2314,9 +2269,6 @@ const baselineDocumentFromSnapshot = Effect.fn("CoverageRegression.baselineDocum
 
   return CoverageRegressionBaseline.make({
     schema_version: 2,
-    // Holding any committed row means this run did not measure the provenance
-    // of the whole document. Only a write that holds no row earns fresh
-    // metadata; scoped merges and held-row plans inherit the last one.
     generated_at: generatedAt,
     git_sha: gitSha,
     command: coverageRegressionRegenerationCommand,
@@ -2336,8 +2288,6 @@ const baselineDocumentFromSnapshot = Effect.fn("CoverageRegression.baselineDocum
       O.map((document) => document.follow_ups),
       O.getOrElse(() => ({}))
     ),
-    // Every write that has a committed schema-v2 document to work from is
-    // planned; the snapshot-only branch is the first write of a new document.
     packages: pipe(
       writePlan,
       O.map((plan) => plan.packages),
@@ -2359,7 +2309,6 @@ const readBaseline = Effect.fn("CoverageRegression.readBaseline")(function* (
   });
 });
 
-// An explicit base wins; otherwise TURBO_SCM_BASE pins it, as the affected coverage lanes set it.
 const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBaseline")(function* (
   repoRoot: string,
   baseOverride?: string
@@ -2389,8 +2338,6 @@ const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBasel
             O.map((workspacePackage) =>
               CoveragePackageBaseline.make({
                 ...basePackage,
-                // Base floors remain authoritative for surviving files; the
-                // reviewed workspace baseline determines file identity.
                 files: R.map(workspacePackage.files, (workspaceFile, filePath) =>
                   pipe(
                     R.get(basePackage.files, filePath),
@@ -2403,15 +2350,6 @@ const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBasel
           )
         ),
       });
-      // The branch's own document rides along: rows it raised above the base
-      // are judged against their proposed values, which is what main will
-      // apply on its first push after the merge.
-      //
-      // The merge-base document and the change set ride along for the opposite
-      // direction: a row lowered relative to the merge base was authored here,
-      // and a package that owns no changed file could not have moved it. Both
-      // reads fail closed — an unreadable merge base or an unresolvable change
-      // set leaves every row at the base floor, exactly as before.
       const mergeBase = yield* resolveGitMergeBase(repoRoot, base, "HEAD", coverageBaselineGitAdapter).pipe(
         Effect.flatMap((mergeBaseCommit) => showCoverageBaselineAt(repoRoot, mergeBaseCommit)),
         Effect.flatMap(Jsonc.bind(CoverageRegressionBaseline).decode),
@@ -2450,14 +2388,6 @@ const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBasel
  */
 export const readCoverageComparisonBaselineForTesting = readComparisonBaseline;
 
-/**
- * Read the committed baseline, distinguishing "not there yet" from "unreadable".
- *
- * A missing file is the legitimate first-write case and yields `None`. A file
- * that exists but fails to read or decode is an error and stays one — treating
- * it as absent would let a scoped write fall through to the snapshot-only branch
- * and overwrite a baseline whose only problem was that it did not parse.
- */
 const readPreviousBaseline = Effect.fn("CoverageRegression.readPreviousBaseline")(function* (
   repoRoot: string
 ): Effect.fn.Return<
@@ -2668,9 +2598,6 @@ const coverageDispositionLine = (packageName: string, disposition: CoverageBasel
     Match.exhaustive
   )}`;
 
-// Name every adopted package the scoped run never measured. Holding is the
-// fail-safe direction, but an operator reading only disposition lines would
-// conclude the whole change set was adopted.
 const coverageCarriedUnmeasuredLines = (carriedUnmeasured: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.match(carriedUnmeasured, {
     onEmpty: A.empty<string>,
@@ -2824,7 +2751,12 @@ const validateUnscopedCoverageSnapshot = Effect.fn("CoverageRegression.validateU
  * is refused rather than planned. A full-run planner verdict never expands the
  * adoption set. Within a changed package the whole measured row is adopted, so
  * environment-dependent file rows there may still need manual pinning to the
- * hosted figure.
+ * hosted figure. A committed baseline that exists but fails to read or decode
+ * fails the write: only a missing file counts as absent, so a document that
+ * merely failed to parse is never overwritten by the snapshot-only first
+ * write. Fresh provenance (`generated_at`, `git_sha`) is written only when
+ * the write holds no committed row; scoped merges and held-row plans keep the
+ * last one, since the run did not measure the whole document.
  *
  * **Example** (Build an unscoped write effect)
  *
@@ -2856,10 +2788,6 @@ export const writeCoverageRegressionBaseline = Effect.fn("CoverageRegression.wri
     let entries = yield* collectCoverageSnapshot(repoRoot);
     yield* validateCoverageSnapshotCompleteness(entries, expectedPackageNames);
 
-    // Absent and unreadable are different answers. Collapsing a read or decode
-    // failure into "no previous document" would take the snapshot-only branch
-    // and overwrite a baseline that merely failed to parse, so only a genuinely
-    // missing file yields `None`; anything else propagates.
     const previous = yield* readPreviousBaseline(repoRoot);
     const replaceAll = options.replaceAll === true;
     yield* validateCoverageFileIdentityWrite(scoped, expectedPackageNames, options, previous);
@@ -2902,10 +2830,6 @@ export const writeCoverageRegressionBaseline = Effect.fn("CoverageRegression.wri
       );
       return;
     }
-    // Scoped and unscoped writes share one plan. A scoped write used to spread
-    // its whole measured block over the committed document, so one workstation
-    // run replaced every row of every package it touched — including files the
-    // change set never went near.
     const writePlan = O.isSome(currentPrevious)
       ? yield* Effect.asSome(
           Effect.map(collectCoverageBaselineChangeSet(repoRoot), (value) =>
@@ -3048,23 +2972,6 @@ const packageEntryByNameOrder = Order.mapInput(
   (entry: readonly [string, CoveragePackageBaseline]) => entry[0]
 );
 
-/**
- * Whether a metric's percentage drop reflects lost coverage rather than
- * deleted covered code.
- *
- * A percentage falls both when untested code is added and when tested code is
- * removed, and only the first is a regression. The uncovered count tells them
- * apart: deleting covered code leaves it flat, while genuine loss raises it. A
- * changed file set also makes a package drop fail closed; otherwise a rename,
- * removal, or move into a surviving file could hide lost coverage behind an
- * offsetting deletion.
- *
- * @param metric - Metric being compared.
- * @param baseline - Committed entry for the package.
- * @param actual - Entry measured by this run.
- * @param epsilon - Percentage-point tolerance for floating-point noise.
- * @returns `true` when the drop reflects coverage that was actually lost.
- */
 const metricRegressed = (
   metric: CoverageMetricName,
   baseline: CoveragePackageBaseline,
@@ -3164,10 +3071,6 @@ const perFileDroppedMetrics = (
         O.map((fileActual) =>
           droppedFileMetrics(packageName, baseline.path, filePath, fileBaseline, fileActual, epsilon)
         ),
-        // A vanished path that carried covered units is identity-ambiguous: it
-        // may be a deletion, rename, or move whose tests were lost. Fail closed
-        // independently of the package aggregate's direction. Fully uncovered
-        // vanished paths remain governed by the package comparison.
         O.getOrElse(() => droppedDisappearedFileMetrics(packageName, baseline.path, filePath, fileBaseline))
       )
     )
@@ -3186,9 +3089,6 @@ const newFileUncoveredMetrics = (
     A.flatMap(([filePath, fileActual]) =>
       pipe(
         metricNames,
-        // When the package comparator already sees the regression, its real
-        // package baseline is the truthful witness. A new-path witness is only
-        // needed for the offset case where package totals would otherwise pass.
         A.filter((metric) => fileActual.uncovered[metric] > 0 && !metricRegressed(metric, baseline, actual, epsilon)),
         A.map((metric) =>
           CoverageNewUncoveredFileFailure.make({
@@ -3223,9 +3123,6 @@ const droppedCoverageMetrics = (
     A.filter((failure) => !A.contains(fileFailureMetrics, failure.metric))
   );
 
-  // Package totals still catch uncovered code in newly added files. Prefer the
-  // file-level witness when both levels detect the same metric so diagnostics
-  // are precise without being duplicated.
   return A.appendAll(fileFailures, packageOnlyFailures);
 };
 
@@ -3253,8 +3150,6 @@ const belowMinimumMetrics = (
     )
   );
 
-// One entry per raised metric: `Some` when the measurement does not reach the
-// proposed row under the same drop rule main applies after the merge.
 const raisedFileRowJudgements = (
   packageName: string,
   packagePath: string,
@@ -3319,11 +3214,6 @@ const raisedPackageRowJudgements = (
     )
   );
 
-// A raised file row the run did not measure at all: main applies the vanished-
-// path rule to the merged document, so every raised metric with a positive
-// proposed percentage fails there. The base comparison only reports vanished
-// metrics whose base value is positive, so a row raised from zero would
-// otherwise slip through. Absent measurements read as zero, like that rule.
 const raisedVanishedFileRowJudgements = (
   packageName: string,
   packagePath: string,
@@ -3356,11 +3246,6 @@ const raisedVanishedFileRowJudgements = (
     )
   );
 
-// Judge every row the branch raised above the base floors against the branch's
-// own value. Only rows with a base row in a measured package are candidates:
-// new files already carry the branch row in `baseline`, so they are never
-// stricter than it, and unmeasured packages have nothing to judge. A raised
-// file row missing from the package measurement is judged as vanished.
 const judgeRaisedRows = (
   baseline: CoverageRegressionBaseline,
   proposed: CoverageRegressionBaseline,
@@ -3431,18 +3316,6 @@ type CoverageFloorPlan = {
 const coverageRowKey = (packageName: string, filePath: O.Option<string>, metric: CoverageMetricName): string =>
   `${packageName}\u0000${O.getOrElse(filePath, () => "")}\u0000${metric}`;
 
-/**
- * Whether the pull request's row is a looser floor than the merge base's for
- * one metric. Authorship, not direction against the base tip, is what this
- * asks: `main` raising a row after the branch diverged must not read as the
- * branch lowering it.
- *
- * @param metric - Metric being compared.
- * @param mergeBase - Row from the commit this branch diverged at.
- * @param proposed - Row from the pull request's own document.
- * @param epsilon - Percentage-point tolerance for floating-point noise.
- * @returns `true` when this pull request authored a looser floor for the metric.
- */
 const rowLowered = (
   metric: CoverageMetricName,
   mergeBase: Pick<CoverageFileBaseline, CoverageMetricName | "uncovered">,
@@ -3451,9 +3324,6 @@ const rowLowered = (
 ): boolean =>
   proposed[metric] + epsilon < mergeBase[metric] || proposed.uncovered[metric] > mergeBase.uncovered[metric];
 
-// Metrics this pull request lowered and that are not simultaneously stricter
-// than the base floor: a stricter row is judged by the raised-row rule, so the
-// two verdicts never claim the same metric.
 const loweredRowMetrics = (
   base: Pick<CoverageFileBaseline, CoverageMetricName | "uncovered">,
   mergeBase: Pick<CoverageFileBaseline, CoverageMetricName | "uncovered">,
@@ -3479,9 +3349,6 @@ const loweredMetricUncovered = (
   metrics: ReadonlyArray<CoverageMetricName>
 ): number => (A.contains(metrics, metric) ? proposed.uncovered[metric] : base.uncovered[metric]);
 
-// Per-metric selection: a package can have one metric lowered here and another
-// still governed by the base floor, and the uncovered counts must travel with
-// their own metric or the drop rule compares mismatched pairs.
 const loweredRowFields = (
   base: Pick<CoverageFileBaseline, CoverageMetricName | "uncovered">,
   proposed: Pick<CoverageFileBaseline, CoverageMetricName | "uncovered">,
@@ -3499,8 +3366,6 @@ const loweredRowFields = (
   }),
 });
 
-// Everything one floor pass accumulates across packages: the documents it
-// judges against, and the two sinks a per-package judgement writes into.
 type CoverageFloorSession = {
   readonly baselines: CoverageComparisonBaselines;
   readonly epsilon: number;
@@ -3508,8 +3373,6 @@ type CoverageFloorSession = {
   readonly withheld: MutableHashMap.MutableHashMap<string, CoverageWithheldLowering>;
 };
 
-// The session narrowed to one package, so a row-level helper never re-derives
-// the package's self-judge verdict.
 type CoverageLoweringContext = CoverageFloorSession & {
   readonly basePath: CoveragePackageBaseline["path"];
   readonly exclusion: O.Option<CoverageSelfJudgeExclusion>;
@@ -3528,9 +3391,6 @@ type CoveragePackageFloorPlan = {
   readonly row: CoveragePackageBaseline;
 };
 
-// Self-judging is on only when a scope exists and does not exclude this
-// package. The exclusion witness travels with the verdict so a lowering the
-// scope withheld can name what withheld it.
 const coveragePackageJudgement = (
   selfJudge: O.Option<CoverageSelfJudgeScope>,
   packageName: string
@@ -3542,8 +3402,6 @@ const coveragePackageJudgement = (
   };
 };
 
-// A measured package whose own document no longer carries the row: the pull
-// request removed a baseline row without deleting the package.
 const coveragePackageRowRemoval = (
   context: CoverageLoweringContext,
   measured: O.Option<CoverageSnapshotEntry>,
@@ -3559,9 +3417,6 @@ const coveragePackageRowRemoval = (
       )
     : O.none();
 
-// A lowered metric is either a floor this run judges — the package judges
-// itself — or a withheld lowering that decorates the failure with the exclusion
-// which withheld it.
 const recordLoweredMetrics = (
   context: CoverageLoweringContext,
   filePath: O.Option<string>,
@@ -3598,10 +3453,6 @@ const recordLoweredMetrics = (
   }
 };
 
-// The floor one file keeps, recording every metric this pull request lowered on
-// the way: the base row when the run did not measure the path or the pull
-// request lowered nothing, and the lowered row only when the package judges
-// itself.
 const judgeFileFloor = (
   context: CoverageLoweringContext,
   filePath: string,
@@ -3610,8 +3461,6 @@ const judgeFileFloor = (
   mergeBaseRow: CoveragePackageBaseline,
   actualPackage: CoveragePackageBaseline
 ): CoverageFileBaseline => {
-  // A path the run did not measure stays governed by the vanished-file rule at
-  // the base floor: lowering a row cannot make a disappearance benign.
   const fileRows = O.all([
     R.get(proposedRow.files, filePath),
     R.get(mergeBaseRow.files, filePath),
@@ -3631,9 +3480,6 @@ const judgeFileFloor = (
     : baseFile;
 };
 
-// The package row this run writes: every base file row replaced by its judged
-// floor, and the package total lowered only when the package judges itself and
-// the pull request lowered at least one package metric.
 const judgePackageFloorRow = (
   context: CoverageLoweringContext,
   basePackage: CoveragePackageBaseline,
@@ -3661,9 +3507,6 @@ const judgePackageFloorRow = (
   });
 };
 
-// One package's three answers: the row to write, whether the package may judge
-// itself, and whether the pull request removed its row. A package the pull
-// request, the merge base, or the run has no row for keeps its base floor.
 const judgePackageFloor = (
   session: CoverageFloorSession,
   packageName: string,
@@ -3692,10 +3535,6 @@ const judgePackageFloor = (
   });
 };
 
-// One pass over the base floors that answers three questions at once: which
-// rows this pull request lowered on packages it could not have moved (those
-// become the floors), which lowered rows were withheld and why (those decorate
-// the failure), and which measured packages lost their row entirely.
 const planCoverageFloors = (
   baselines: CoverageComparisonBaselines,
   actualsByName: Record<string, CoverageSnapshotEntry>
@@ -3769,8 +3608,6 @@ const measuredRowProposalKey = (proposal: CoverageMeasuredRowProposal): string =
 
 const measuredRowProposalOrder = Order.mapInput(Order.String, measuredRowProposalKey);
 
-// Hosted evidence for every path a failure named: the package total plus the
-// file row, in the exact field order the committed document uses.
 const measuredRowProposals = (
   failures: ReadonlyArray<CoverageComparisonFailure>,
   actualsByName: Record<string, CoverageSnapshotEntry>
@@ -3821,13 +3658,8 @@ const compareCoverage = (
   expectedPackageNames: ReadonlyArray<string> = A.empty<string>()
 ): CoverageComparisonResult => {
   const baseline = baselines.baseline;
-  // A base-pinned run is the only one with a pull request behind it: it read the
-  // branch's own document. Unpinned runs (main pushes, local runs) keep the
-  // pre-existing output byte for byte.
   const basePinned = O.isSome(baselines.proposed);
   const actualsByName = actualByPackageName(actuals);
-  // Floors first: rows this pull request lowered on packages it could not have
-  // moved are judged at the lowered value, everything else at the base floor.
   const floors = planCoverageFloors(baselines, actualsByName);
   const baselineEntries = A.sort(R.toEntries(floors.packages), packageEntryByNameOrder);
   const failures = pipe(
@@ -3852,9 +3684,6 @@ const compareCoverage = (
     A.filter((actual) => !isNamedFollowUp(baseline, actual.packageName)),
     A.flatMap((actual) => belowMinimumMetrics(actual.packageName, actual.baseline, baseline.minimum, baseline.epsilon))
   );
-  // A package the branch deleted keeps its row in the base floors, emits no summary, and
-  // is absent from the branch's own document. Only a base-pinned run can see that, and only
-  // then is the missing summary a retirement rather than a lost package.
   const retiredByProposal = (packageName: string): boolean =>
     O.exists(baselines.proposed, (proposed) => !R.has(proposed.packages, packageName)) &&
     !R.has(actualsByName, packageName);
@@ -4439,6 +4268,36 @@ export const renderCoverageRemediation = (result: CoverageComparisonResult): Rea
 /**
  * Compare generated package coverage summaries against the committed baseline.
  *
+ * **Details**
+ *
+ * Every measured row is judged at its floor. A metric whose percentage dropped
+ * fails only when its uncovered count rose, since deleting covered code also
+ * lowers a percentage; when a package's file set changed, a drop fails
+ * closed, so a rename or move cannot hide lost coverage behind an offsetting
+ * deletion. A vanished path that carried covered units fails closed whatever
+ * the package total did; a fully uncovered vanished path is left to the
+ * package comparison. Uncovered code in a new file fails at the package total;
+ * the file is named instead when both levels catch the same metric, and a
+ * new-path witness is added only when the package total would otherwise pass.
+ *
+ * With a pinned base (a pull request) the branch's own document and its
+ * merge-base document are read too. A row the branch raised above the base
+ * floor (a higher percentage beyond epsilon, or fewer uncovered units) is
+ * judged against its proposed value, because `main` applies it on its first
+ * push after the merge. Only rows with a base row in a measured package are
+ * candidates, and a raised file row the run did not measure is judged as
+ * vanished, so a row raised from zero fails as well. A row lowered relative to
+ * the merge base was authored by the branch: it becomes the floor only when
+ * the package may judge itself (a self-judge scope exists and does not exclude
+ * it), and otherwise the failure names the exclusion that withheld it. A
+ * metric both lowered and stricter is judged by the raised-row rule alone, the
+ * uncovered counts are selected per metric, and a path the run did not
+ * measure stays at its base floor. A measured package whose branch document
+ * dropped its row fails, while a package the branch deleted is a retirement,
+ * not a lost package. An unreadable merge base or change set leaves every row
+ * at the base floor. A green run still reports the floors it accepted and the
+ * measured values that would tighten them.
+ *
  * @param repoRoot - Repository root.
  * @param scoped - Whether the coverage run was intentionally filtered or affected-scoped.
  * @param expectedPackageNames - Exact scoped package names that must emit summaries.
@@ -4521,8 +4380,6 @@ export const compareCoverageRegressionBaseline = Effect.fn("CoverageRegression.c
         ],
         "; "
       ),
-      // A green run still owes the operator the floors it accepted and the
-      // measured values that would tighten them again.
       tighten: A.match(renderCoverageLoweredFloors(result), {
         onEmpty: O.none<ReadonlyArray<string>>,
         onNonEmpty: O.some<ReadonlyArray<string>>,

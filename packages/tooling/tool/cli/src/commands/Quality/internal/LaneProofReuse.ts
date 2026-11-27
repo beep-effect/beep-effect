@@ -48,26 +48,16 @@ export const LANE_PROOF_BASE_ENV = "BEEP_YEET_PROOF_BASE" as const;
 
 const LANE_PROOF_MODE_ENV = "BEEP_YEET_LANE_PROOF_MODE" as const;
 
-// The ref every local lane reads its base from (changeset-status `--since`,
-// the `ci lane` affected shape, the Fallow base snapshot).
 const LANE_BASE_REF = "origin/main" as const;
 
-// Run bookkeeping a parent Yeet step adds to the battery environment: where the
-// inner-lane report goes, which step the rows belong to, and the proof mode and
-// base (the base enters the identity on its own). None of it changes a lane's
-// verdict, and the parent id differs per tier, so hashing it would make every
-// lane look changed between the cheap-gates and pre-push tiers of one run.
 const LANE_PROOF_BOOKKEEPING_ENV = [
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
   QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
   LANE_PROOF_MODE_ENV,
   LANE_PROOF_BASE_ENV,
-  // Codex changes this tracing identifier on every shell invocation. It is not
-  // a compiler/test input; retaining it makes cross-invocation resume always miss.
   "CODEX_TOOL_CALL_ID",
 ] as const;
 
-// A pinned base is a full commit SHA; anything else is a ref to resolve.
 const isPinnedBaseSha = S.is(S.String.check(S.isPattern(/^[0-9a-f]{40}$/u)));
 
 /**
@@ -97,8 +87,6 @@ const LaneProofMode = LiteralKit(["off", "shadow", "active"]);
 type LaneProofMode = typeof LaneProofMode.Type;
 const isLaneProofMode = S.is(LaneProofMode);
 const ActiveLaneProofMode = LiteralKit(["shadow", "active"]);
-// Live advisories and independently authenticated cache acceptance can change
-// or expire without source/environment changes, so these guards always run.
 const NonReusableLaneProofId = LiteralKit(["quality:security", "repo-sanity:bun-audit", "quality:cache-policy"]);
 const isNonReusableLaneProofId = S.is(NonReusableLaneProofId);
 
@@ -252,7 +240,6 @@ const laneProofGitErrorAdapter = {
   onTruncated: O.none(),
 };
 
-// A leaf `Git` instance, as `virtualTreeSha`: the proof-environment reader runs without a `Git` service.
 const revParseLaneRef = (repoRoot: string, ref: string) =>
   Effect.flatMap(Git.make, (git) => git.revParse(repoRoot, ref)).pipe(
     Effect.mapError(adaptGitKitError(GitCommand.revParse(ref), laneProofGitErrorAdapter))
@@ -261,10 +248,8 @@ const revParseLaneRef = (repoRoot: string, ref: string) =>
 const virtualTreeSha = Effect.fn("LaneProofReuse.virtualTreeSha")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem;
   const crypto = yield* SecureRandom.SecureRandom;
-  // A leaf instance: Yeet's proof-environment reader calls this without a `Git` service in its context.
   const git = yield* Git.make;
   const indexName = `yeet-lane-proof-index-${yield* crypto.uuidV4()}`;
-  // `--path-format=absolute` answers the absolute path, so it needs no resolve against the root.
   const indexPath = yield* git
     .gitDir(repoRoot, { path: indexName })
     .pipe(Effect.mapError(adaptGitKitError(GitCommand.gitDir(indexName), laneProofGitErrorAdapter)));
@@ -287,6 +272,11 @@ const virtualTreeSha = Effect.fn("LaneProofReuse.virtualTreeSha")(function* (rep
  * Hash a checkout's virtual tree: `HEAD` plus every non-ignored change, read
  * through a temporary index so the real index is never touched.
  *
+ * **Details**
+ *
+ * It builds its own `Git` instance, so Yeet's proof-environment reader can
+ * call it without a `Git` service in context.
+ *
  * @param repoRoot - Checkout to identify.
  * @returns The tree object id `git write-tree` produced.
  * @category diagnostics
@@ -300,9 +290,6 @@ const laneProofMode = (): LaneProofMode => {
 
 const shortSha = Str.takeLeft(12);
 
-// A pinned base is the commit the parent run fetched. Lanes still read
-// `origin/main` by name, so when another fetch in the shared clone moved that
-// ref, the lanes would prove against a base the identity does not name.
 const resolveProofBase = Effect.fnUntraced(function* (repoRoot: string) {
   const pinned = pinnedLaneProofBaseSha();
   if (O.isNone(pinned)) {
@@ -331,6 +318,21 @@ const loadStore = Effect.fn("LaneProofReuse.loadStore")(function* (storePath: st
 /**
  * Prepare exact identities for one local lane battery.
  *
+ * **Details**
+ *
+ * Every local lane reads its base from `origin/main` (changeset-status
+ * `--since`, the `ci lane` affected shape, the Fallow base snapshot). With a
+ * pinned base, reuse is disabled when another fetch in the shared clone moved
+ * `origin/main` away from it, since the lanes would prove against a base the
+ * identity does not name. The identity leaves out the bookkeeping variables a
+ * parent Yeet step adds (inner-lane report path, parent step id, proof mode
+ * and base, which enters the identity on its own) and `CODEX_TOOL_CALL_ID`,
+ * which Codex changes on every shell call: none changes a verdict, and
+ * hashing them would make every lane look changed between tiers. The
+ * security, `bun audit` and cache-policy lanes are never reused, since live
+ * advisories and cache acceptance change without source changes. It builds
+ * its own `Git` instance, so it needs no `Git` service.
+ *
  * @category use-cases
  */
 export const prepareLaneProofSession = Effect.fn("LaneProofReuse.prepareSession")(function* (
@@ -338,7 +340,6 @@ export const prepareLaneProofSession = Effect.fn("LaneProofReuse.prepareSession"
   modeOverride?: LaneProofSession["mode"]
 ) {
   const mode = modeOverride ?? laneProofMode();
-  // Lanes that can never be reused never pay for the virtual-tree hash.
   const reusableLanes = A.filter(lanes, (lane) => !isNonReusableLaneProofId(lane.id));
   const first = A.head(reusableLanes);
   if (mode === "off" || O.isNone(first)) {

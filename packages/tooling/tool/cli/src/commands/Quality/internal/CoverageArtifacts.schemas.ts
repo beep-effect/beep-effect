@@ -172,6 +172,11 @@ export class CoverageProducerWriteOptions extends S.Opaque<
 /**
  * Authoritative expectations for a report-only coverage comparison.
  *
+ * **Details**
+ *
+ * A pull request's comparison sets `base`: lowered rows are then judged at the
+ * base floor unless the pull request could not have moved them.
+ *
  * **Example** (Inspect the consumer contract)
  * ```ts
  * import { CoverageProducerCompareOptions } from "@beep/repo-cli/test/Quality"
@@ -190,8 +195,6 @@ export class CoverageProducerCompareOptions extends S.Opaque<
     identity: CoverageProducerIdentity,
     expectedPartitions: S.Array(CoverageProducerPartition),
     scoped: S.Boolean,
-    // A pull request's comparison pins its base: lowered rows are then judged at the base floor
-    // unless the pull request could not have moved them.
     base: S.optionalKey(S.NonEmptyString),
   }).pipe(
     $I.annoteSchema("CoverageProducerCompareOptions", {

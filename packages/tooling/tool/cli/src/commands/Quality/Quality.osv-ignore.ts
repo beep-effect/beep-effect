@@ -17,9 +17,6 @@ import * as S from "effect/Schema";
 
 const OSV_IGNORED_VULNS_HEADER = "[[IgnoredVulns]]";
 const OSV_PACKAGE_OVERRIDE_HEADER = "[[PackageOverrides]]";
-// Per-block field patterns. The `m` flag anchors `^`/`$` to each physical line
-// inside a multi-line block chunk; `ignoreUntil` is a bare RFC-3339 TOML
-// datetime (optionally quoted) such as `2026-09-13T00:00:00Z`.
 const osvIgnoreIdPattern = /^\s*id\s*=\s*"(.+)"\s*$/mu;
 const osvIgnoreUntilPattern = /^\s*ignoreUntil\s*=\s*"?([^"#\s]+)"?\s*$/mu;
 const osvPackageNamePattern = /^\s*name\s*=\s*"([^"]+)"\s*$/mu;
@@ -33,29 +30,10 @@ const bunAuditLock = S.Struct({ packages: S.Record(S.String, S.Array(S.Unknown))
 
 type OsvIgnoreEntry = {
   readonly id: string;
-  // `O.none` when the block declares no expiry; `O.some` with the parsed
-  // instant when `ignoreUntil` is present and parseable. A present-but-
-  // unparseable `ignoreUntil` is reported via `expiryMalformed` so the entry
-  // fails closed (it is not allowed to suppress the advisory).
   readonly ignoreUntil: O.Option<DateTime.DateTime>;
   readonly expiryMalformed: boolean;
 };
 
-/**
- * Active and dropped OSV ignore ids for one audit invocation.
- *
- * **Example** (Empty selection object)
- *
- * ```ts
- * import type { OsvIgnoreAuditSelection } from "@beep/repo-cli/commands/Quality/Quality.osv-ignore"
- *
- * const selection: OsvIgnoreAuditSelection = { activeIds: [], droppedIds: [] }
- * console.log(selection.activeIds)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
 type OsvIgnoreAuditSelection = {
   readonly activeIds: Array<string>;
   readonly droppedIds: Array<string>;
@@ -104,9 +82,6 @@ const packageOverrideAuditId = (
     }),
     O.filter(({ expiry }) => Order.isGreaterThanOrEqualTo(DateTime.Order)(now)(expiry)),
     O.filter(({ name, version }) => {
-      // Bun can retain another version beneath a parent key such as
-      // `parent/braces`; an advisory-wide ignore is safe only when all roots
-      // and nested resolutions of this package match the reviewed version.
       const resolutions = A.filter(
         R.toEntries(packages),
         ([key, tuple]) =>
@@ -128,6 +103,12 @@ const packageOverrideAuditId = (
 /**
  * Mirror an exact OSV package override into Bun audit only while every locked
  * resolution of that package matches its reviewed version and its expiry holds.
+ *
+ * **Details**
+ *
+ * Bun can keep another version beneath a parent key such as `parent/braces`,
+ * so the nested resolutions of the package must match the reviewed version
+ * too.
  *
  * **Example** (No package overrides)
  *
@@ -163,9 +144,6 @@ export const selectOsvPackageOverrideIdsForAudit: {
 const osvIgnoreEntryIsActive = (now: DateTime.DateTime): ((entry: OsvIgnoreEntry) => boolean) =>
   flow(
     O.liftPredicate((entry: OsvIgnoreEntry) => !entry.expiryMalformed),
-    // Keep when there is no expiry, or the expiry is still in the future
-    // (`ignoreUntil >= now`); drop malformed or expired ignores so the audit
-    // fails closed and re-flags the advisory.
     O.map((entry) =>
       O.match(entry.ignoreUntil, {
         onNone: thunkTrue,
@@ -177,6 +155,13 @@ const osvIgnoreEntryIsActive = (now: DateTime.DateTime): ((entry: OsvIgnoreEntry
 
 /**
  * Select active and dropped OSV advisory ids from `osv-scanner.toml`.
+ *
+ * **Details**
+ *
+ * `ignoreUntil` is a bare RFC-3339 TOML datetime, optionally quoted, such as
+ * `2026-09-13T00:00:00Z`. An ignore stays active when it has no expiry or the
+ * expiry is still at or after `now`. An expired or unparseable `ignoreUntil`
+ * drops the ignore, so the audit fails closed and flags the advisory again.
  *
  * **Example** (Select from empty config)
  *
