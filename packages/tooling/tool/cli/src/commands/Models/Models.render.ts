@@ -237,7 +237,8 @@ export const renderGeneratedBlockBody: {
  * The file is read as a `@beep/managed-section` document, so a block whose
  * markers are duplicated, orphaned, overlapping or unterminated, or do not
  * own their lines, is `None` too: a stale second copy surfaces as drift
- * instead of hiding behind the first.
+ * instead of hiding behind the first. A block id outside the section-key
+ * grammar names no block, so it reads as `None`.
  *
  * **Example** (Extract a block body)
  *
@@ -249,11 +250,6 @@ export const renderGeneratedBlockBody: {
  * console.log(O.getOrNull(extractGeneratedBlock(content, "x"))) // "body"
  * console.log(O.isNone(extractGeneratedBlock(content, "y"))) // true
  * ```
- *
- * **Details**
- *
- * A block id outside the section-key grammar names no block, so it reads as
- * `None`.
  *
  * @param content - The whole target file's text.
  * @param blockId - The block identifier the locator names.

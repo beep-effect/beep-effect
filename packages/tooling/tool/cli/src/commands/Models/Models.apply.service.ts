@@ -267,10 +267,8 @@ export interface ModelsApplyShape {
  * other target, or any artifact holding foreign bytes, is refused with a typed
  * reason and every artifact is kept.
  *
- * The first journal state is published with an exclusive link and every later
- * one with a rename, each followed by a directory fsync. Once an exchange has
- * started, an `mv` result that cannot be read counts as exchanged, so both
- * occupants are kept. A publication that fails before its exchange records the
+ * Once an exchange has started, an `mv` result that cannot be read counts as
+ * exchanged, so both occupants are kept. A publication that fails before its exchange records the
  * terminal `abandoned` state and drops the backup of its unchanged target; when
  * that record fails, the original error and the pending journal stay, and a
  * later recovery drops the backup.

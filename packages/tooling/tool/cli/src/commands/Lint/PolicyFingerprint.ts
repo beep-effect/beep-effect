@@ -851,7 +851,9 @@ interface PolicyToolsFingerprintPolicyShape {
  * `turbo.json`. `check` ignores drift that names only inputs or tasks of
  * subjects the checkout pruned or owns: the committed files still name a
  * pruned workspace's files that the checkout no longer holds. A full checkout
- * prunes nothing.
+ * prunes nothing. A seal is recognized by its `#lint:policy-fingerprint:`
+ * marker, so `--write` also removes a legacy root seal task
+ * (`//#lint:policy-fingerprint:<key>`) and rewrites every edge that names one.
  *
  * **Example** (Reference the fingerprint policy service)
  *

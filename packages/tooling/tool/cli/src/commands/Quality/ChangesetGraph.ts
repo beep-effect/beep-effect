@@ -200,7 +200,6 @@ export const changesetsParseClosingFenceLine = (lines: Iterable<string>): O.Opti
   return O.none();
 };
 
-// `git ls-files -- <pathspec>` through the kit, keeping the capture's two failure wordings.
 const collectTrackedPaths = Effect.fn("ChangesetGraph.collectTrackedPaths")(function* (
   repoRoot: string,
   pathspec: ReadonlyArray<string>

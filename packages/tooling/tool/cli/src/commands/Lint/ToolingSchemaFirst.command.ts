@@ -48,18 +48,6 @@ const REQUIRED_TAGGED_UNIONS = [
   "VersionSyncOptions",
 ] as const;
 
-/**
- * Lint violation report row.
- *
- * **Example** (Reference the lint violation schema)
- *
- * ```ts
- * console.log("docgen metadata")
- * ```
- *
- * @category models
- * @since 0.0.0
- */
 class LintViolation extends S.Opaque<LintViolation, { readonly brand: unique symbol }>()(
   S.Struct({
     file: S.String,

@@ -165,6 +165,17 @@ const fieldOwner = (site: Node): O.Option<{ readonly key: string; readonly owner
     )
   );
 
+/**
+ * `| undefined` members of hand-written companion types that mirror a
+ * rewritten field: `declare namespace Owner { type Encoded = { key?: X | undefined } }`
+ * or `interface Encoded { key?: X | undefined }`. `optional` also narrows the
+ * decoded side, so every alias and interface in the namespace is
+ * paired; the other members only change the encoded side.
+ *
+ * @param sourceFile - The file being planned.
+ * @param rewrites - The member rewrites planned for the file.
+ * @returns The companion-member edits paired with those rewrites.
+ */
 const pairedDeclarationEdits = (
   sourceFile: SourceFile,
   rewrites: ReadonlyArray<{ readonly member: ExactOptionalKeysRetiredMember; readonly siteNode: Node }>
@@ -306,9 +317,7 @@ const planExactOptionalKeys = (
  * call, a `.pipe(S.optional)` argument, a `Struct.map` argument, a member of a
  * hoisted field object or a type position. A `| undefined` member of a
  * hand-written `declare namespace Owner` companion type that mirrors a
- * rewritten field is dropped with it: `S.optional` also narrows the decoded
- * side, so every alias and interface in that namespace is paired, while the
- * other members pair only the `Encoded` companion. Named imports, re-exports and computed
+ * rewritten field is dropped with it. Named imports, re-exports and computed
  * member access are residue. A field whose decoder really receives
  * `undefined` from third-party code is then spelled by hand as
  * `S.optionalKey(S.UndefinedOr(X))`, which this rule never matches.
