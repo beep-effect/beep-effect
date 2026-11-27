@@ -64,9 +64,8 @@ const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1
  * The `ci` Turbo cap of 4 is tuned for the 8-vCPU shapes of the heavy-fleet
  * workers that run the heavy lanes; the hosted 16 GB Lint and Test Unit lanes
  * keep their own cap in `Ci/CiLane.ts`. `workstation` keeps the oxlint sweep at
- * 8 threads: the deprecated-API sweep keeps only 4-5 cores busy, and 16
- * threads took the same wall time with more CPU time and about 1.3 GB more
- * peak memory.
+ * 8 threads: the deprecated-API sweep keeps only 4-5 cores busy, so more
+ * threads add CPU time and peak memory without shortening the sweep.
  *
  * **Example** (Workstation scheduling settings)
  *

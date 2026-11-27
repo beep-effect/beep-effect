@@ -1219,7 +1219,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
  * `fallow:dead-code:baseline:write` writes, so the gate judges the artifact
  * that writer maintains. Health requests only the complexity and file-score
  * sections it reads: without a section flag Fallow also builds hotspots and
- * change coupling from months of git history, about 110 s per run.
+ * change coupling from months of git history.
  *
  * **Example** (Inspect the sections the health lane requests)
  *

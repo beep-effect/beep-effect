@@ -3953,6 +3953,8 @@ const withPolicyCaptureTimeout = (step: QualityTaskStep): QualityTaskStep =>
 const policyStage = (...steps: A.NonEmptyReadonlyArray<QualityTaskStep>): LintPolicyStage =>
   A.map(steps, withPolicyCaptureTimeout);
 
+// The test lane's own Turbo task is `package-test-typecheck` (uncached by tripwire
+// ruling); the orchestrating command stays a repo-cli step.
 const testTsgoStep = (repoRoot: string): QualityTaskStep =>
   repoCliStep(repoRoot, "quality:test-tsgo", ["quality", "test-tsgo"]);
 
