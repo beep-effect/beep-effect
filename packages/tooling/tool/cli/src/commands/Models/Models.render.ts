@@ -66,9 +66,6 @@ export const generatedBlockEnd = (blockId: string): string => CommentStyle.html.
 
 const decodeBlockMarkers = S.decodeUnknownOption(SectionMarkers);
 
-// One dialect per block: the markers predate `@beep/managed-section`, and each
-// block id has its own literal spelling. `None` when the id is outside the
-// section-key grammar, so it names no block.
 const blockDialect = (blockId: string): O.Option<LiteralMarkerDialect> =>
   O.map(decodeBlockMarkers({ key: blockId, begin: blockBeginText(blockId), end: blockEndText(blockId) }), (markers) =>
     LiteralMarkerDialect.make({
@@ -252,6 +249,11 @@ export const renderGeneratedBlockBody: {
  * console.log(O.getOrNull(extractGeneratedBlock(content, "x"))) // "body"
  * console.log(O.isNone(extractGeneratedBlock(content, "y"))) // true
  * ```
+ *
+ * **Details**
+ *
+ * A block id outside the section-key grammar names no block, so it reads as
+ * `None`.
  *
  * @param content - The whole target file's text.
  * @param blockId - The block identifier the locator names.

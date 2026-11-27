@@ -96,6 +96,9 @@ export class ModelsLocatorReader extends Context.Service<ModelsLocatorReader, Mo
  * Only one distinct literal can establish synchronization. Conflicting values
  * carry unsupported-form drift, so a joined display can never equal a scalar
  * expectation and hide an incorrect occurrence.
+ * Scoping to `within` cannot hide an ambiguous containing document, such as a
+ * function-looking block inside a here-document or an open quote: an
+ * unsupported form anywhere in the file still fails.
  *
  * **Example** (Read an assignment)
  *
@@ -115,8 +118,6 @@ export const modelsReadShellAssign: {
 } = dual(
   3,
   Effect.fn("Models.readShellAssign")(function* (content: string, variable: string, within: O.Option<string>) {
-    // Scope extraction cannot erase an ambiguous containing shell document,
-    // such as a function-looking block inside a here-document or open quote.
     const allWords = yield* modelsShellWords(content, variable);
     const words =
       O.isSome(within) && !A.some(allWords, Str.startsWith("Unsupported shell form"))
@@ -157,9 +158,6 @@ export const modelsReadShellAssign: {
 const readTsLiteral = (content: string, symbol: string): O.Option<string> =>
   firstMatch([content], new RegExp(`export\\s+const\\s+${Regex.escape(symbol)}\\s*(?::[^=]+)?=\\s*"([^"]*)"`));
 
-// Literal delimiters keep this read-only locator bounded to named examples
-// and doctrine spellings (R9). Keep every distinct value, so a mixed file
-// cannot look current just because its first occurrence is current.
 const readLineValues = (content: string, linePrefix: string, before: string, after: string): O.Option<string> => {
   const valuesOnLine = (line: string): ReadonlyArray<string> => {
     const values: Array<string> = [];
@@ -229,8 +227,6 @@ const readJsonPointer = (
     )
   );
 
-// Reconcile every textual name occurrence with ranges independently established
-// by a simple-form reader. Comments and quoted name tokens deliberately fail.
 const unsupportedOccurrence = (
   content: string,
   names: ReadonlyArray<string>,
@@ -248,8 +244,6 @@ const unsupportedOccurrence = (
   );
 };
 
-// Only simple block mappings are modeled: block maps with plain scalar keys
-// and non-block scalars, with no anchor or tag. Sequences and aliases are not.
 const isSimpleYamlNode = (node: YamlNode): boolean =>
   Match.valueTags(node, {
     YamlMap: (map) =>
@@ -266,9 +260,6 @@ const isSimpleYamlNode = (node: YamlNode): boolean =>
     YamlAlias: constFalse,
   });
 
-// Whether a composed YAML subtree holds only the simple forms, mapping keys
-// included (the nodes the retired `visit` check reached). Only a simple map has
-// children to descend into, so the walk stops at the first unsupported node.
 const isSimpleYamlTree = (node: YamlNode): boolean =>
   isSimpleYamlNode(node) &&
   (node._tag !== "YamlMap" ||
@@ -283,8 +274,6 @@ const yamlNodeAt = (document: YamlDocument, path: YamlPath): O.Option<YamlNode> 
     O.flatMap((root) => root.find(path))
   );
 
-// The source range of every key along `path`, in one descent from `node`; it
-// ends at the first segment that is not a key of a mapping.
 const yamlKeyRanges = (node: YamlNode | null, path: YamlPath): ReadonlyArray<readonly [number, number]> =>
   pipe(
     A.head(path),
@@ -305,8 +294,6 @@ const readYamlPath = (content: string, path: YamlPath): Effect.Effect<O.Option<s
     Effect.option,
     Effect.map((documents) => {
       const names = A.map(path, (segment) => `${segment}`);
-      // No aliases, anchors, tags, flow collections, complex keys, block
-      // scalars or multiple documents; every reported diagnostic fails closed.
       const document = O.flatMap(documents, (parsed) => (A.length(parsed) === 1 ? A.head(parsed) : O.none()));
       const supported = O.filter(
         document,
@@ -425,8 +412,6 @@ const readXmlAttribute = Effect.fnUntraced(function* (
   const matchAttribute = selector[2] ?? "";
   const matchValue = selector[3] ?? "";
   const names = [tag, matchAttribute, matchValue, attribute];
-  // Complete simple tags only: comments, CDATA, processing instructions,
-  // prefix/qualified names and arbitrary quoted data cannot account for ownership.
   const ranges = xmlOccurrenceRanges(file.content, tag, matchAttribute, attribute);
   const unsupported = unsupportedOccurrence(file.content, names, ranges, "XML");
   if (O.isSome(unsupported)) return unsupported;
@@ -517,6 +502,17 @@ export const bindLocatorModel: {
 
 /**
  * Read one model locator from supplied text without filesystem access.
+ *
+ * **Details**
+ *
+ * Grammar readers fail closed. Every textual occurrence of a locator's names
+ * must lie in a range a simple-form reader established, so a name in a comment
+ * or a quoted token fails. A `yaml-path` read accepts one document of simple
+ * block mappings with plain scalar keys and non-block scalar values: no
+ * anchors, tags, aliases, sequences, flow collections, complex keys or block
+ * scalars, and any reported diagnostic fails. An XML read accepts complete
+ * simple tags only; comments, CDATA, processing instructions, prefixed names
+ * and arbitrary quoted data fail.
  *
  * **Example** (Read a plain YAML scalar)
  *

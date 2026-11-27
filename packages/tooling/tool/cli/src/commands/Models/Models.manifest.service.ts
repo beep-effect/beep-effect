@@ -34,12 +34,7 @@ const $I = $RepoCliId.create("commands/Models/Models.manifest.service");
 
 const encodeManifest = S.encodeUnknownEffect(ModelsManifest);
 
-// The `yaml` npm writer's layout (sequences indented under their key, quotes
-// chosen per value as that package chooses them, no folding), so an adopted
-// manifest keeps the shape the operator already has on disk byte for byte.
 const manifestYamlOptions = YamlStringifyOptions.make({ indentSequences: true, quoteStyle: "auto" });
-
-// ── Manifest store ──────────────────────────────────────────────────────────
 
 /**
  * Where `adopt` left the manifest and the copy it preserved first.
@@ -76,7 +71,13 @@ export class ManifestAdoption extends S.Opaque<ManifestAdoption, { readonly bran
  *
  * `init` keeps the slice-1 promise and refuses to touch an existing manifest;
  * `adopt` is the sanctioned rewrite that preserves the prior file as a
- * timestamped sibling first.
+ * timestamped sibling first. That sibling's name also carries a random suffix
+ * and is created exclusively, so two adoptions in one millisecond fail loudly
+ * instead of overwriting an earlier backup. A write replaces the manifest
+ * through a same-directory temporary file and a rename, so a failed write never
+ * leaves a truncated manifest, and it uses the `yaml` npm writer's layout
+ * (sequences indented under their key, quotes chosen per value, no folding), so
+ * an adopted manifest keeps the shape the operator already has on disk.
  *
  * **Example** (Name the store operations)
  *
@@ -120,9 +121,6 @@ const makeManifestStore = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  // The manifest is read through `ConfigFile.read` and `YamlCodec` (wave 3,
-  // W3-e) and written through the `@beep/yaml` stringifier with the atomic
-  // rename (R4). The three failure messages are the ones the store always raised.
   const load: ModelsManifestStoreShape["load"] = (file: string) =>
     ConfigFile.read(file, { schema: ModelsManifest, codec: YamlCodec }).pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
@@ -165,10 +163,6 @@ const makeManifestStore = Effect.fnUntraced(function* () {
     return file;
   });
 
-  // The policy seed moved (2026-10-01) while `init` kept its never-overwrite
-  // promise, so an installation holding the old manifest could not take the
-  // new bindings. `adopt` is the sanctioned rewrite: the prior file survives
-  // as a timestamped sibling and the seed lands in its place.
   const adopt: ModelsManifestStoreShape["adopt"] = Effect.fnUntraced(function* (
     file: string,
     manifest: ModelsManifest
@@ -181,10 +175,6 @@ const makeManifestStore = Effect.fnUntraced(function* () {
     return ManifestAdoption.make({ file, backup });
   });
 
-  // A timestamp alone is not unique (two adoptions can land in the same
-  // millisecond, and a TestClock pins it), so every sibling name carries a
-  // random suffix and is created with the exclusive `wx` flag: a collision
-  // fails loudly instead of overwriting an earlier backup.
   const uniqueSuffix = Effect.fnUntraced(function* () {
     const now = yield* DateTime.now;
     const stamp = pipe(now, DateTime.formatIso, Str.replace(/[:.]/g, ""), Str.replace(/-/g, ""));
@@ -203,9 +193,6 @@ const makeManifestStore = Effect.fnUntraced(function* () {
     return O.some(target);
   });
 
-  // The manifest is replaced through a same-directory temporary file and a
-  // rename, so an interrupted or failed write never leaves a truncated
-  // manifest at the live path.
   const writeManifest = Effect.fnUntraced(function* (file: string, manifest: ModelsManifest) {
     const encoded = yield* encodeManifest(manifest).pipe(
       ModelsManifestError.mapError("Failed to encode the seed models manifest", file)

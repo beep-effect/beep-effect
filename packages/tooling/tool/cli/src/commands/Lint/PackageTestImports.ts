@@ -75,11 +75,6 @@ class PackageNameDocument extends S.Opaque<PackageNameDocument, { readonly brand
 const decodePackageNameDocument = S.decodeUnknownEffect(S.fromJsonString(PackageNameDocument));
 const moduleExtensionPattern = /\.(?:[cm]?[tj]sx?)$/;
 const packageTestFilePattern = /^packages\/.+\/test\/.+\.(?:ts|tsx)$/;
-// Source-owned test helpers live under a package `src` tree, i.e. a `src`
-// directory segment appears before the `test` boundary (e.g.
-// `packages/foo/src/internal/test/Example.test-kit.ts`). Package-level tests
-// such as `packages/foo/test/src/Example.test.ts` keep `src` after the
-// boundary and must stay in scope for import linting.
 const packageSourceOwnedTestPattern = /\/src\/(?:.*\/)?test\//;
 const stripKnownModuleExtension = Str.replace(moduleExtensionPattern, Str.empty);
 const bySourceRootLengthDescending = Order.mapInput(
@@ -87,10 +82,6 @@ const bySourceRootLengthDescending = Order.mapInput(
   (sourceRoot: PackageSourceRoot) => -sourceRoot.sourceRoot.length
 );
 
-// The directory names `lint:laws` already drops from its Turbo inputs; the
-// source-root walk never descends into them. It also never follows symlinked
-// directories: a deliberate change from the former `fs.stat` walk, which
-// resolved links (pinned by the lint-command symlink scan test).
 const PrunedWalkDirectory = LiteralKit([
   "node_modules",
   "dist",
@@ -108,8 +99,6 @@ const isWalkedDirectory = (entry: FileSystem.DirectoryEntry): boolean =>
 const exists = (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<boolean> =>
   fs.exists(filePath).pipe(Effect.orElseSucceed(thunkFalse));
 
-// Both package walks start the same way: an absent `packagesRoot` yields nothing,
-// otherwise the walk runs with the resolved file system and path services.
 const underPackagesRoot = <Item>(
   packagesRoot: string,
   walk: (
@@ -127,9 +116,6 @@ const isRelativeModuleSpecifier = (specifier: string): boolean =>
 const isPackageTestFilePath = (relativePath: string): boolean =>
   packageTestFilePattern.test(relativePath) && !packageSourceOwnedTestPattern.test(relativePath);
 
-// Directory modules resolve as `@beep/pkg/Foo`, never `@beep/pkg/Foo/index` —
-// dir-uniform wildcard exports (`./src/*` + `/index.ts`) cannot serve the
-// `/index` spelling, so suggestions always strip the trailing segment.
 const toRootImportAlias = (source: PackageSourceRoot, sourceSubpath: string): string => {
   const normalizedSubpath = Str.replace(/\/index$/u, Str.empty)(sourceSubpath);
   return normalizedSubpath === Str.empty || normalizedSubpath === "index"
@@ -356,6 +342,16 @@ const collectPackageTestImportViolations = Effect.fn("PackageTestImports.collect
 
 /**
  * Inspect package tests using the worker's already-loaded source files.
+ *
+ * **Details**
+ *
+ * Source-owned test helpers, where a `src` segment comes before the `test`
+ * boundary (`packages/foo/src/internal/test/Example.test-kit.ts`), are out of
+ * scope; a package test such as `packages/foo/test/src/Example.test.ts` stays
+ * in. The source-root walk skips the directories `lint:laws` drops from its
+ * Turbo inputs and never follows a symlinked directory. A suggested alias names
+ * a directory module as `@beep/pkg/Foo`, never `@beep/pkg/Foo/index`, because
+ * wildcard exports cannot serve the `/index` spelling.
  *
  * **Example** (Compose a shared-source scan)
  * ```ts

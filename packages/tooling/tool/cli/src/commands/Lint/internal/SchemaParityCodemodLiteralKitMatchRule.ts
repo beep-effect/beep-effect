@@ -119,13 +119,6 @@ const planMatchElementAccess = (access: ElementAccessExpression): O.Option<Decis
     O.map(() => leftover("$match", access, "match-element-access"))
   );
 
-/**
- * `X.pick([...])` where `X` is kit-typed: the call whose `.literals` the
- * re-wrap reads.
- *
- * @param argument - The single argument of a `LiteralKit(...)` call.
- * @returns The kit `pick` call, when the argument reads `.literals` off one.
- */
 const pickCallOf = (argument: Node): O.Option<CallExpression> =>
   pipe(
     O.liftPredicate(argument, Node.isPropertyAccessExpression),
@@ -139,14 +132,6 @@ const pickCallOf = (argument: Node): O.Option<CallExpression> =>
     )
   );
 
-/**
- * The name alone can be shadowed, so the binding must be an import of
- * `LiteralKit` from `@beep/schema`, one of its subpaths, or (inside the schema
- * package) a relative path to the `LiteralKit` module.
- *
- * @param callee - The `LiteralKit` identifier being called.
- * @returns Whether the identifier is bound to the schema package's `LiteralKit`.
- */
 const isSchemaLiteralKitBinding = (callee: Node): boolean =>
   A.some(callee.getSymbol()?.getDeclarations() ?? [], (declaration) =>
     pipe(
@@ -242,7 +227,10 @@ const planLiteralKitMatchRename = (
  * `withLiteralKitStatics`, and not for `Data.taggedEnum` objects or local
  * objects that share the `$match` spelling. A re-wrap with
  * explicit type arguments and a `["$match"]` element read are reported as
- * residue.
+ * residue. A re-wrap is unwrapped only when `LiteralKit` is imported from
+ * `@beep/schema`, one of its subpaths or, inside the schema package, a
+ * relative path to the `LiteralKit` module; a local binding of that name is
+ * left alone.
  *
  * **Gotchas**
  *

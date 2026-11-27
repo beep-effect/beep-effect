@@ -28,8 +28,6 @@ import type { ParcelId, ParcelReadOptions, ParcelSpec } from "@beep/palantiri";
 
 const readHints = FourHintAnnotations.make({ readOnly: true, destructive: false, idempotent: true, openWorld: false });
 
-// Reading since-last-check moves the session's cursor, so a second call
-// returns only what is newer.
 const cursorHints = FourHintAnnotations.make({
   readOnly: false,
   destructive: false,
@@ -111,6 +109,11 @@ const sinceLastCheckTool = annotateFourHints(
 
 /**
  * Every Palantiri MCP tool: the list tool and one tool per parcel.
+ *
+ * **Details**
+ *
+ * The since-last-check tool is not read-only: a read moves the session's
+ * cursor, so a second call returns only what is newer.
  *
  * **Example** (Name the tools)
  *

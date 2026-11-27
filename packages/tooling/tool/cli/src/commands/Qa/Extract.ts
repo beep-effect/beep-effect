@@ -61,6 +61,7 @@ import { QaCommandError } from "./Qa.errors.ts";
 import { renderExtractionPlanTable, renderRoundReport } from "./Qa.render.ts";
 import {
   discoverRecordedVideo,
+  NORMALIZED_VIDEO_NAME,
   qaRootPath,
   readEventLog,
   readRecordStartHint,
@@ -78,7 +79,6 @@ const decodeRoundNumber = S.decodeEffect(RoundNumber);
 const $I = $RepoCliId.create("commands/Qa/Extract");
 
 const BYTES_PER_MIB = 1024 * 1024;
-const NORMALIZED_VIDEO_NAME = "normalized.mp4";
 const EXTRACTION_PLAN_FILE = "extraction-plan.json";
 const ARTIFACT_BUDGET_FILE = "artifact-budget.json";
 const ArtifactBudgetJson = S.fromJsonString(ArtifactBudget);
@@ -101,9 +101,6 @@ const byMarkerTime = Order.combine(
   Order.mapInput(Order.Number, (event: MarkerEvent) => event.seq)
 );
 
-// The provenance scenario identity is the last scenario:/gesture: marker the
-// harness emitted at or before the window start — session.scenario only holds
-// the harness script path (lane A) or nothing (lane B).
 const scenarioMarkerNameAt = (events: ReadonlyArray<ActionEvent>, windowStartEpochMs: number): O.Option<string> =>
   pipe(
     events,
@@ -408,9 +405,6 @@ const normalizeVideo = Effect.fn("QaExtract.normalizeVideo")(function* (
   const ffmpeg = yield* FFmpeg;
   const path = yield* Path.Path;
   const outPath = path.join(layout.videoDir, NORMALIZED_VIDEO_NAME);
-  // No duration: the remux must preserve the full recording. Video time zero
-  // is recording start, not first-event time, so any event-derived cut risks
-  // truncating interactions that trail the estimated span.
   yield* ffmpeg.extractClip(
     ExtractClipRequest.make({
       codec: "h264",
@@ -522,8 +516,6 @@ const provenanceFor = (options: {
     toolVersions: O.some(options.session.toolVersions),
   });
 
-// The canonical eight-tag container set from the xmp-beepqa-namespace
-// contract; keys mirror the XMP field names one-to-one.
 const containerMetadataPairs = (
   provenance: BeepQaProvenance,
   toolVersionsText: string
@@ -732,9 +724,6 @@ const executeRequest = Effect.fn("QaExtract.executeRequest")(function* (
                   "frame",
                   frame.path,
                   O.getOrElse(planned.request.prefix, () => "frames"),
-                  // Each strip frame carries the epoch of its own source
-                  // instant — the inverse clock fit over the requested seek —
-                  // not the shared window start.
                   O.some(videoSecondsToEpochMs(context.clockSync)(frame.requestedTimestampSeconds))
                 ),
               { concurrency: 1 }
@@ -776,6 +765,17 @@ const executeRequest = Effect.fn("QaExtract.executeRequest")(function* (
 /**
  * Run the full extraction pipeline over one round directory.
  *
+ * **Details**
+ *
+ * A dry run writes the plan and returns before any video work. Its request
+ * count is one strip per window, one GIF per GIF spec and one contact sheet.
+ * A video without a usable duration is remuxed whole, because video time zero
+ * is recording start and an event-derived cut could drop trailing gestures.
+ * Each strip frame is stamped with the epoch of its own seek, and a window's
+ * scenario is the last `scenario:` or `gesture:` marker at or before its start.
+ * The provenance source video path is relative to the session, so committed
+ * artifacts never carry a home path.
+ *
  * **Example** (Dry-run extract pipeline)
  *
  * ```ts
@@ -808,8 +808,6 @@ export const runQaExtract = Effect.fn("QaExtract.run")(function* (
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const store = yield* SessionStore;
-  // Every `beep qa` subcommand opens with the same service acquisition and
-  // round-layout read; only the error wording each command owns differs.
   // fallow-ignore-next-line code-duplication -- every `beep qa` subcommand repeats this service-acquisition and round-layout prologue with its own error wording. Owner: @beep/repo-cli. Exit: extract a shared Qa round-layout prologue once a third caller needs different wording rules.
   const correlator = yield* ClockCorrelator;
 
@@ -817,8 +815,6 @@ export const runQaExtract = Effect.fn("QaExtract.run")(function* (
   const manifest = yield* store
     .readSessionManifest(layout)
     .pipe(QaCommandError.mapError(`qa extract could not read ${layout.sessionPath}.`));
-  // Every `beep qa` subcommand opens with the same service acquisition and
-  // round-layout read; only the error wording each command owns differs.
   // fallow-ignore-next-line code-duplication -- every `beep qa` subcommand repeats this service-acquisition and round-layout prologue with its own error wording. Owner: @beep/repo-cli. Exit: extract a shared Qa round-layout prologue once a third caller needs different wording rules.
   const eventLog = yield* readEventLog(layout.eventsPath);
 
@@ -842,10 +838,6 @@ export const runQaExtract = Effect.fn("QaExtract.run")(function* (
     .writeFileString(extractionPlanPath(path, layout), planJson)
     .pipe(QaCommandError.mapError(`qa extract could not write ${EXTRACTION_PLAN_FILE}.`));
 
-  // --dry-run promises "persist the plan without running any driver", so it
-  // returns before video discovery, probing, normalization, and clock
-  // correlation. The request count is derived from the plan itself: one strip
-  // per window, one GIF per gif spec, plus the whole-video contact sheet.
   if (options.dryRun) {
     const requestCount =
       A.length(plan.windows) + A.length(A.filter(plan.windows, (window) => O.isSome(window.gif))) + 1;
@@ -909,8 +901,6 @@ export const runQaExtract = Effect.fn("QaExtract.run")(function* (
         layout,
         plan,
         session: CaptureSession.make(manifest.session),
-        // Session-relative: provenance is embedded into artifacts that may be
-        // committed to packets — absolute home paths must never ride along.
         sourceVideo: path.relative(layout.root, prepared.path),
       }),
     { concurrency: 1 }

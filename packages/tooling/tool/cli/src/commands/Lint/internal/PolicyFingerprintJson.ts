@@ -21,12 +21,10 @@ import type { JsoncNode, JsoncPath } from "@beep/jsonc/JsoncNode";
 const UnknownJson = S.fromJsonString(S.Unknown);
 
 const FORMATTING = { insertSpaces: true, tabSize: 2, eol: "\n" } as const;
-// The repository's Biome JSON line width.
 const JSON_LINE_WIDTH = 80;
 
 const isScalar = (value: unknown) => !P.isObject(value) || value === null;
 
-// A trailing comma counts toward the width of the line it ends.
 const trailingWidth = (index: number, length: number) => (index === length - 1 ? 0 : 1);
 
 const renderArray = (values: ReadonlyArray<unknown>, indent: string, column: number, trailing: number): string => {
@@ -55,8 +53,6 @@ const renderObject = (record: Readonly<Record<string, unknown>>, indent: string)
   return `{\n${A.join(lines, ",\n")}\n${indent}}`;
 };
 
-// Objects expanded; an array of scalars inline when it fits the line width
-// (counting the comma that follows it), otherwise one element per line.
 const renderJson = (value: unknown, indent: string, column: number, trailing: number): string => {
   if (A.isArray(value)) return renderArray(value, indent, column, trailing);
   if (P.isObject(value) && value !== null) return renderObject(value as Readonly<Record<string, unknown>>, indent);
@@ -101,7 +97,6 @@ export const insertAfterOwned =
       { onNone: () => properties.length, onSome: (index) => index + 1 }
     );
 
-/** One {@link modifyJson} edit. */
 interface JsonEdit {
   readonly insertion?: ((properties: Array<string>) => number) | undefined;
   readonly path: JsoncPath;
@@ -111,7 +106,6 @@ interface JsonEdit {
 
 const parseTree = (text: string): O.Option<JsoncNode> => Jsonc.parseTreeResult(text).pipe(Result.getSuccess, O.flatten);
 
-// The property names of the object at `path`, in document order.
 const propertyNames = (text: string, path: JsoncPath): O.Option<Array<string>> =>
   O.flatMap(parseTree(text), (tree) => tree.find(path)).pipe(
     O.filter((node) => node.type === "object"),
@@ -124,7 +118,6 @@ const propertyNames = (text: string, path: JsoncPath): O.Option<Array<string>> =
     )
   );
 
-// Re-lay the node at `path` out the way Biome would print it.
 const relayout = (text: string, path: JsoncPath, value: unknown): string => {
   const found = O.flatMap(parseTree(text), (tree) => tree.find(path));
   if (O.isNone(found)) return text;
@@ -144,6 +137,15 @@ const relayout = (text: string, path: JsoncPath, value: unknown): string => {
  * Set (or with `undefined`, remove) the value at a JSON path, keeping every
  * other byte of the document, and lay the written value out as Biome would.
  *
+ * **Details**
+ *
+ * The layout follows Biome's JSON printer at its 80-column line width: objects
+ * are expanded, and an array of scalars stays on one line when it fits,
+ * counting the comma that follows it, or else takes one element per line. A new
+ * property's `insertion` callback receives the property names of the existing
+ * parent object, in document order, as jsonc-parser's `getInsertionIndex`
+ * callback does.
+ *
  * @param edit - The document text, property path, new value (`undefined`
  *   removes the property) and, for a new property, where it goes among its siblings.
  * @returns The edited document.
@@ -152,8 +154,6 @@ const relayout = (text: string, path: JsoncPath, value: unknown): string => {
  * @since 0.0.0
  */
 export const modifyJson = ({ text, path, value, insertion }: JsonEdit): string => {
-  // The insertion index is chosen from the existing parent's property names,
-  // as jsonc-parser's `getInsertionIndex` callback chose it.
   const insertionIndex = O.flatMap(O.fromUndefinedOr(insertion), (choose) =>
     O.map(propertyNames(text, A.dropRight(path, 1)), choose)
   );

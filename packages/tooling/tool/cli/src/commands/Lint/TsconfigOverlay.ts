@@ -53,14 +53,10 @@ const $I = $RepoCliId.create("commands/Lint/TsconfigOverlay");
 
 const overlayFileName = "tsconfig.check.json";
 const canonicalFileName = "tsconfig.json";
-// tsconfig-sync writes references into tsconfig.build.json when a package has
-// one (its owner project), so the overlay must mirror the same file.
 const buildOwnerFileName = "tsconfig.build.json";
 const allowlistDetail = "outside the overlay allowlist";
 const checkCommand = "bun run beep lint tsconfig-overlay";
 const syncCommand = "bun run beep tsconfig-sync --write";
-// Mirrors the package test-typecheck lint's search roots so every overlay a
-// package owns is judged; expandWorkspaceFiles prunes build outputs.
 const overlaySearchRoots = ["apps", "packages"] as const;
 const renderedViolationLimit = 40;
 
@@ -241,15 +237,12 @@ export class TsconfigOverlayViolation extends S.Opaque<TsconfigOverlayViolation,
   )
 ) {}
 
-// The overlay is judged by its raw key set, so the document is decoded as an
-// open record rather than a struct that would silently drop unknown keys.
 const TsconfigOverlayRawDocument = S.Record(S.String, S.Unknown);
 const decodeOverlayDocument = Jsonc.bind(TsconfigOverlayRawDocument).decode;
 const isRawDocument = S.is(TsconfigOverlayRawDocument);
 const isAllowedDocumentKey = S.is(TsconfigOverlayDocumentKey);
 const isAllowedCompilerOptionKey = S.is(TsconfigOverlayCompilerOptionKey);
 
-// The reference list of either file; a missing key reads as no references.
 const TsconfigReferenceList = S.Struct({
   references: S.Struct({ path: S.String }).pipe(S.Array, S.optionalKey),
 });
@@ -265,8 +258,6 @@ const violationOrder: Order.Order<TsconfigOverlayViolation> = Order.Struct({
   key: Order.String,
 });
 
-// Every overlay file under one search root outside a fixture tree, absolute
-// and sorted.
 const collectOverlayFiles = Effect.fn("TsconfigOverlay.collectOverlayFiles")(function* (
   searchRoot: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
@@ -295,8 +286,6 @@ const violationsOf = (
   return A.appendAll(documentViolations, compilerOptionViolations);
 };
 
-// Exact, order-sensitive comparison: tsconfig-sync writes both lists in the
-// same canonical order, so anything but equality is drift.
 const referenceViolationOf = (
   file: string,
   expected: ReadonlyArray<string>,
@@ -323,9 +312,6 @@ const referenceViolationOf = (
   );
 };
 
-// Canonical references next to the overlay: tsconfig.build.json owns them when
-// it exists (matching tsconfig-sync's owner choice), else tsconfig.json; an
-// absent owner has none.
 const canonicalReferencePaths = Effect.fn("TsconfigOverlay.canonicalReferencePaths")(function* (
   overlayFile: string,
   relativeFile: string
@@ -361,8 +347,12 @@ const canonicalReferencePaths = Effect.fn("TsconfigOverlay.canonicalReferencePat
  * **Details**
  * Files are read as JSONC (comments and trailing commas are fine) and judged
  * by their raw key set; the reference comparison is exact and
- * order-sensitive, with a missing `references` key on either side reading
- * as an empty list. Findings are sorted by file, scope, and key so output is
+ * order-sensitive, because tsconfig-sync writes both lists in one canonical
+ * order, with a missing `references` key on either side reading as an empty
+ * list. Overlays are collected under `apps` and `packages`, outside fixture
+ * trees. The expected references come from the package's `tsconfig.build.json`
+ * when it has one, where tsconfig-sync writes them, else from `tsconfig.json`;
+ * a package with neither expects none. Findings are sorted by file, scope, and key so output is
  * stable across runs.
  *
  * **Example** (Collect overlay violations)
@@ -423,8 +413,6 @@ export const collectTsconfigOverlayViolations = Effect.fn("TsconfigOverlay.colle
   }
 );
 
-// Every line reads `<file> <location>: <detail>`; the location names the
-// offending key at its scope.
 const renderViolation = (violation: TsconfigOverlayViolation): string => {
   const location = TsconfigOverlayViolationScope.match(violation.scope, {
     document: () => violation.key,

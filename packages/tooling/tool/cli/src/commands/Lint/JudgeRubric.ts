@@ -38,9 +38,6 @@ const $I = $RepoCliId.create("commands/Lint/JudgeRubric");
 
 const LENSES_SECTION = /## Lenses\r?\n([\s\S]*?)(?:\r?\n## |$)/;
 const BACKTICK_TOKEN = /`([a-z][a-z0-9-]*)`/g;
-// The prompt's Lenses section may backtick exactly two things: lens slugs and
-// the literal field name `lens`. Anything else is either a drifted lens or a
-// new meta token that must be admitted here explicitly.
 const PROMPT_META_TOKENS = HashSet.fromIterable(["lens"]);
 
 const lensesSection: (prompt: string) => string = flow(
@@ -129,6 +126,10 @@ const DiffJudgeRubricFamily = Fn({ input: JudgeRubricFamilyInput, output: JudgeR
  * tokens (a judge instructed to emit one produces inventories that fail
  * decode). Both empty means the surfaces are in sync.
  *
+ * The only admitted meta token is the field name `lens`. A prompt that
+ * backticks any other non-lens token in its Lenses section reports it as
+ * unknown until that token is admitted here.
+ *
  * **Example** (Detect a drifted lens)
  *
  * ```ts
@@ -180,8 +181,6 @@ export const diffJudgeRubricFamily: (input: JudgeRubricFamilyInput) => JudgeRubr
 export const diffJudgeRubricLenses = (prompt: string): JudgeRubricDrift =>
   diffJudgeRubricFamily(JudgeRubricFamilyInput.make({ prompt, family: BrowserQaLens.literals }));
 
-// Each rubric prompt is bound to its own lens family; a lens from another
-// family in a prompt is drift.
 const RUBRICS = [
   { template: JUDGE_PROMPT_TEMPLATE, family: BrowserQaLens.literals },
   { template: DRAWING_JUDGE_PROMPT_TEMPLATE, family: DrawingQaLens.literals },

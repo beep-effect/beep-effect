@@ -73,9 +73,6 @@ export const packageFamilyOfPath = (file: string): PackageFamily =>
     () => PackageFamily.Enum.slice
   );
 
-// Local names bound to `effect/Effect` in one file: namespace aliases (`import * as Eff`) and named
-// members (`import { withSpan as ws }`). The bare `Effect` identifier is always accepted, so files that
-// rely on an ambient or re-exported `Effect` namespace still harvest.
 interface EffectBindings {
   readonly members: HashMap.HashMap<string, string>;
   readonly namespaces: HashSet.HashSet<string>;
@@ -160,6 +157,13 @@ const literalValue = (node: Node): O.Option<string> =>
 
 /**
  * Harvests span sites and findings from one source file.
+ *
+ * **Details**
+ *
+ * Span calls are recognized through the file's own `effect/Effect` bindings:
+ * namespace aliases such as `import * as Eff` and renamed members such as
+ * `import { withSpan as ws }`. The bare `Effect` identifier is always accepted,
+ * so a file using an ambient or re-exported `Effect` namespace still harvests.
  *
  * **Example** (Harvest an in-memory file)
  *

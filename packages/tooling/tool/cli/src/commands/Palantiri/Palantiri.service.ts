@@ -201,17 +201,12 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
   const path = yield* Path.Path;
   const usage = yield* AccountsUsage;
 
-  // The snapshot carries account labels, so the directory is owner-only and
-  // the file is written owner-read/write before it is renamed into place.
   const writeSnapshot = (file: string, text: string) =>
     writePrivateFile(file, text).pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
       Effect.provideService(Path.Path, path)
     );
 
-  // The providers this host is configured for: every stored login and every
-  // collector snapshot file. A failed listing is `None`, so the parcel reports
-  // unknown attribution instead of treating it as "no providers expected".
   const expectedProviders = Effect.all([usage.accounts, usage.snapshots], { concurrency: 2 }).pipe(
     Effect.map(([accounts, snapshots]) =>
       A.dedupe(
@@ -242,8 +237,6 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
                   )
                 )
               ),
-              // A failed live poll serves the stale snapshot; its age makes the
-              // parcel Unknown{stale}.
               Effect.catchTag("AccountsError", (error) =>
                 O.match(previous, {
                   onNone: () => Effect.fail(error),
@@ -291,10 +284,11 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
  * stale snapshot is served, so the parcel reads `Unknown{stale}` instead of
  * `Unknown{unreachable}`. Each read also lists the configured providers
  * (stored logins and collector snapshot files) as the parcel's expected
- * providers. The file holds the full accounts report,
- * labels included, and stays on this machine; the parcel itself never
- * carries a label. A failed snapshot write is logged and the live report is
- * still served.
+ * providers; a failed listing leaves attribution unknown rather than
+ * expecting no providers. The file holds the full accounts report, labels
+ * included, so it is written owner-only and stays on this machine; the parcel
+ * itself never carries a label. A failed snapshot write is logged and the live
+ * report is still served.
  *
  * **Example** (Build the source effect)
  *
@@ -510,8 +504,6 @@ const rowPrNumber: (row: YeetInboxRow) => O.Option<number> = Match.type<YeetInbo
   })
 );
 
-// A check failure carries its own observation time; every other row is
-// observed when it was appended.
 const rowObservedAt = (row: YeetInboxRow): O.Option<DateTime.Utc> =>
   row.kind === "check-failed" ? O.orElse(instant(row.capsule.observedAt), () => instant(row.ts)) : instant(row.ts);
 
@@ -523,7 +515,8 @@ const rowObservedAt = (row: YeetInboxRow): O.Option<DateTime.Utc> =>
  * **Details**
  *
  * The summary never quotes a comment excerpt, an author, a link or a path, so
- * the parcel cannot leak an address through it.
+ * the parcel cannot leak an address through it. A check failure is dated by its
+ * own observation time; every other row by the time it was appended.
  *
  * **Example** (Reference the mapper)
  *
@@ -578,9 +571,6 @@ const isSettled = (record: ProofJobRecord): boolean => record.phase === "finishe
 export const proofJobInput = (record: ProofJobRecord): O.Option<ProofJobInput> => {
   const verdictFailed = O.exists(record.outcome, (outcome) => outcome.verdictOutcome === "failure");
   const died = O.filter(record.terminationReason, (reason) => reason !== "cancelled");
-  // A job cancelled before it reached a verdict says nothing about the branch,
-  // so it is no input at all: it must not become the branch's newest job and
-  // clear an earlier failure that nothing has superseded.
   const cancelledWithoutVerdict =
     O.exists(record.terminationReason, (reason) => reason === "cancelled") && O.isNone(record.outcome);
   return isSettled(record) && !cancelledWithoutVerdict
@@ -779,7 +769,8 @@ export type HostPressureReaders<R> = {
  * `/proc/meminfo`, and the given admission occupancy. A host without
  * `<procRoot>/pressure` (a kernel without pressure stall information, a
  * non-Linux host, a container, a vendor cloud VM) reports `Missing`, and the
- * parcel reads `Unknown{unreachable}`.
+ * parcel reads `Unknown{unreachable}`. An unreadable `BEEP_COMPUTE_PROFILE`
+ * override drops the profile from the line instead of failing the parcel.
  *
  * **Example** (Build the source effect)
  *
@@ -821,8 +812,6 @@ export const makeHostPressureSource = Effect.fnUntraced(function* <R>(readers: H
     return PressureSourceInput.cases.Read.make({ files: A.getSomes(files) });
   });
 
-  // An unreadable BEEP_COMPUTE_PROFILE override drops the profile from the
-  // line instead of failing the parcel.
   const computeProfileReading = ComputeProfileProbe.use((probe) => probe.resolve).pipe(
     Effect.map((resolution) => resolution.profile),
     Effect.option
@@ -1074,7 +1063,8 @@ const spenderOf = (spend: CommandSpend): GithubSpender =>
  * A `graphql` bucket with only uncalibrated `/rate_limit` samples has no
  * usable reading and is left out, because REST misreports that bucket. A ledger with no
  * bucket reading and no summary is `Missing`. A ledger read failure is a
- * `SourceFailed` naming only the failure reason, never a path.
+ * `SourceFailed` naming only the failure reason, never a path. A bucket's
+ * numbers and its reserve come from the same latest usable reading.
  *
  * **Example** (Build the source effect)
  *
@@ -1096,7 +1086,6 @@ export const makeGithubHeadroomSource = Effect.gen(function* () {
     const readings = yield* Effect.forEach(
       signals,
       (signal) =>
-        // The reading the verdict rests on, so a bucket's numbers and its reserve agree.
         Effect.map(
           ledger.latestUsable(signal.key),
           O.map((reading) => [signal, reading] as const)

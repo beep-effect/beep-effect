@@ -348,15 +348,6 @@ type PlannedWrite = {
 
 const STAGED_SUFFIX = ".schema-parity-codemod-staged";
 
-/**
- * Write planned files atomically with respect to formatting.
- *
- * Every rewrite is first written next to its destination under a staged name
- * that keeps the extension (so biome applies the same configuration), biome
- * formats the staged files, and only when every chunk exits 0 are they renamed
- * over their destinations. A staging or format failure leaves every
- * destination untouched; staged files are always removed.
- */
 const applyPlannedWrites = Effect.fn("SchemaParityCodemod.applyPlannedWrites")(function* (
   repoRoot: string,
   writes: ReadonlyArray<PlannedWrite>,
@@ -467,7 +458,10 @@ type RunServices =
  * stages every planned file whose text changed next to its destination, runs
  * biome's formatter and import organizer over the staged files unless
  * `format` is off, and renames them into place only after biome succeeds, so
- * a failed format leaves the tree untouched. The report is printed and, with
+ * a failed format leaves the tree untouched. A staged file keeps its
+ * destination's extension, so biome formats it under the destination's
+ * configuration, and staged files are removed whether or not the write
+ * succeeds. The report is printed and, with
  * `report`, written as JSONC, after the write completes.
  *
  * **Example** (Build a dry-run Effect)

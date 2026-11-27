@@ -180,15 +180,6 @@ const isMappedDirectionFacet = (access: PropertyAccessExpression): boolean =>
     O.exists((symbol) => A.every(symbol.getDeclarations(), isDeclaredIn(MAPPED_LITERAL_KIT_MODULE)))
   );
 
-/**
- * The symbol `name` resolves to at `site`, across every enclosing scope
- * (parameters, catch bindings, nested declarations, the module, globals) and
- * every meaning (value, type, namespace).
- *
- * @param site - The node whose scope chain the lookup starts from.
- * @param name - The identifier text to resolve.
- * @returns The resolved symbol, or `None` when `name` is free at `site`.
- */
 const resolveAt = (site: Node, name: string): O.Option<ts.Symbol> =>
   O.fromNullishOr(
     site.getProject().getTypeChecker().compilerObject.resolveName(name, site.compilerNode, ts.SymbolFlags.All, false)
@@ -233,8 +224,6 @@ const namedValueBinding = (sourceFile: SourceFile, moduleSpecifier: string, name
     )
   );
 
-// An existing import is reused only where its name still resolves to it; a
-// parameter, catch binding or nested declaration of the same name shadows it.
 const reuseBinding = (
   site: Node,
   binding: ImportBinding,
@@ -380,19 +369,6 @@ const sameModuleBaseRewrite = (receiver: Expression, base: Identifier): Result.R
     }))
   );
 
-/**
- * Resolve the kit a decorated schema was built from.
- *
- * `Base.pipe(S.brand(...), withLiteralKitStatics(Base))` is not an
- * `S.Literals`, so it has no `.literals`; the rewrite reads the underlying
- * kit instead. Same-module bases are referenced directly; cross-module bases
- * are imported from the module the receiver itself was imported from, when
- * that module exports them.
- *
- * @param receiver - The facet receiver whose type is a decorated schema.
- * @returns The receiver replacement and the imports it needs, or a
- * `decorated-base-*` residue reason when the base cannot be referenced safely.
- */
 const resolveDecoratedBase = (receiver: Expression): Result.Result<ReceiverRewrite, string> =>
   pipe(
     decoratedDeclaration(receiver),
@@ -457,8 +433,6 @@ const receiverLiterals = (access: PropertyAccessExpression): Result.Result<Reado
     Result.fromOption(() => "omitOptions-receiver-not-a-literal-tuple")
   );
 
-// The omitted argument must be a tuple of literals the receiver declares; a
-// union of tuples or a widened array would omit more than any one call does.
 const omittedLiterals = (omitted: Node, literals: ReadonlyArray<Type>): Result.Result<ReadonlyArray<Type>, string> =>
   pipe(
     Result.succeed(omitted.getType()),
@@ -543,8 +517,6 @@ const isMemberOf =
   (node: Node): node is PropertyAccessExpression | ElementAccessExpression =>
     (Node.isPropertyAccessExpression(node) || Node.isElementAccessExpression(node)) && node.getExpression() === object;
 
-// `const X = Kit.thunk` hides every later `X.k`: report each member use so a
-// hand edit can find them, including uses in other loaded modules.
 const thunkAliasMemberResidue = (access: PropertyAccessExpression): ReadonlyArray<SiteDecision> =>
   pipe(
     O.fromNullishOr(access.getParentIfKind(SyntaxKind.VariableDeclaration)),
@@ -613,8 +585,6 @@ const planKitFacet = (access: PropertyAccessExpression, facet: LiteralKitRetired
     thunk: () => planThunk(access),
   });
 
-// A MappedLiteralKit direction is an `S.Union` of transformations, not an
-// `S.Literals`, so it has no `.literals`/`.pick`; its tuple comes from `Pairs`.
 const planFacet = (access: PropertyAccessExpression, facet: LiteralKitRetiredFacet): ReadonlyArray<SiteDecision> =>
   isMappedDirectionFacet(access)
     ? [residue(access, "mapped-literal-kit-direction-has-no-literals")]
@@ -638,8 +608,6 @@ const planLiteralKitFacets = (
       ? A.map(planFacet(access, facet), (decision) => ({ facet, decision }))
       : A.empty<{ readonly facet: LiteralKitRetiredFacet; readonly decision: SiteDecision }>();
   });
-  // A rewrite that replaces a whole subexpression (the omitOptions argument)
-  // subsumes every site inside it; keeping them would overlap its edit.
   const consumed = A.getSomes(
     A.map(planned, ({ decision }) => (decision._tag === "Rewrite" ? decision.consumes : O.none()))
   );
@@ -703,6 +671,17 @@ const planLiteralKitFacets = (
  * against the underlying kit when that kit is in scope or importable;
  * otherwise the site is reported as residue. Whole-object `thunk` reads, empty
  * complements and name conflicts are residue too.
+ *
+ * A cross-module base is imported from the module the receiver itself was
+ * imported from, and only when that module exports it. An existing import is
+ * reused only where its name still resolves to it, so a parameter, catch
+ * binding or nested declaration of the same name never captures a rewrite. An
+ * `omitOptions` argument must be a tuple of literals the receiver declares; a
+ * union of tuples or a widened array is residue. After `const X = Kit.thunk`,
+ * every later `X.k` use is reported as residue too, in every loaded module, so
+ * a hand edit can find them. A `MappedLiteralKit` direction is an `S.Union` of
+ * transformations with no `.literals` or `.pick`, so its facet reads are
+ * residue.
  *
  * **Example** (Read the rule id)
  *

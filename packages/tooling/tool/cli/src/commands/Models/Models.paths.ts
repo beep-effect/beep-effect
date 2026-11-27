@@ -20,8 +20,6 @@ import { TargetRoot } from "./Models.manifest.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Models/Models.paths");
 
-// ── Constants ───────────────────────────────────────────────────────────────
-
 /**
  * Where the upstream model manifest is published, primary then mirror.
  *
@@ -72,8 +70,6 @@ export const defaultProxyBaseUrl = "http://127.0.0.1:8317";
  * @since 0.0.0
  */
 export const defaultManifestRelativePath = ".config/beep/models.yaml";
-
-// ── Shared helpers ──────────────────────────────────────────────────────────
 
 /**
  * Decode JSON text into an untyped value, or `None` when it does not parse.
@@ -132,10 +128,6 @@ export class ModelsTargetLocation extends S.Opaque<ModelsTargetLocation, { reado
   )
 ) {}
 
-// A manifest is operator-written text, so a path in it can point anywhere —
-// including out of the tree it names. Containment is decided on normalized
-// segments rather than on the joined string so `a/../../b` and `a/./b` are
-// judged by where they land, not by how they are spelled.
 const pathSegments = (path: string): ReadonlyArray<string> =>
   A.filter(Str.split(path, "/"), (segment) => !Str.isEmpty(segment) && segment !== ".");
 
@@ -183,6 +175,8 @@ const resolveWithin = (root: string, relative: string): O.Option<string> => {
  * escaping path is `None`, and `ModelsCheck` turns that into a `missing-file`
  * finding for every locator on the target — including an `optional` one,
  * because an unreachable root is a manifest defect rather than an absent file.
+ * Containment is judged on normalized segments, so `a/../../b` and `a/./b` count
+ * by where they land, not by how they are spelled.
  *
  * **Example** (Resolve both roots, reject an escape)
  *

@@ -342,8 +342,6 @@ export const renderShardText = Effect.fn("Observability.renderShardText")(functi
 
 const STANDARD_SECTION_ID = SectionId.make({ key: "instrumentation-catalog", commentStyle: CommentStyle.html });
 
-// The standard's markers predate `@beep/managed-section`, so they keep their
-// literal spelling instead of the ruled `--- BEGIN <key> ... ---` form.
 const STANDARD_DIALECT = LiteralMarkerDialect.make({
   phrase: SectionDialect.default.phrase,
   styles: [CommentStyle.html],
@@ -358,6 +356,11 @@ const STANDARD_DIALECT = LiteralMarkerDialect.make({
 
 /**
  * Opening marker of the generated section in the observability standard.
+ *
+ * **Details**
+ *
+ * The standard's markers predate `@beep/managed-section`, so they keep this
+ * literal spelling instead of the managed `--- BEGIN <key> ... ---` form.
  *
  * **Example** (Read the opening marker)
  *

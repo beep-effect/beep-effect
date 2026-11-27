@@ -94,9 +94,6 @@ const catalogProtocol = "catalog:";
 const nulSeparator = "\u0000";
 const templateCatalogReferencePattern = /["']?((?:@[\w.-]+\/)?[\w.-]+)["']?\s*:\s*["']catalog:([\w.-]*)["']/g;
 
-// The root manifest reads through `LenientManifest`; Bun's named `catalogs`
-// map is not a field the kit models, so it is taken from `rest` and the three
-// catalog fields validate as the snapshot's `CatalogUsageRootManifest`.
 const parseRootManifest = manifestParser(["catalog", "overrides"]);
 const decodeRootCatalogs = S.decodeUnknownEffect(CatalogUsageRootManifest);
 /**
@@ -381,7 +378,6 @@ export const readCatalogUsageManifest = Effect.fn("CatalogUsage.readCatalogUsage
 
 const parseManifestName = manifestParser(["name"]);
 
-// One manifest's dependency buckets, and its package name when it declares one.
 const readManifest = Effect.fn("CatalogUsage.readManifest")(function* (repoRoot: string, file: string) {
   const readText1 = yield* readText(repoRoot, file);
   const manifest = yield* readCatalogUsageManifest(readText1, file);
@@ -398,13 +394,11 @@ const readLockfile = Effect.fn("CatalogUsage.readLockfile")(function* (repoRoot:
   );
 });
 
-// An aliased install answers to both its alias and its real package name.
 const lockfilePackageNames = (lockfile: Lockfile): ReadonlyArray<string> =>
   A.dedupe(A.flatMap(lockfile.packages, (pkg) => [pkg.installName, pkg.name]));
 
 const encodeImporterDependency = S.encodeEffect(ImporterDependency);
 
-// One pruned workspace's lockfile record as the dependency spellings its manifest declared.
 const prunedImporterManifest = Effect.fn("CatalogUsage.prunedImporterManifest")(function* (
   directory: string,
   importer: LockfileImporter
@@ -424,9 +418,6 @@ const prunedImporterManifest = Effect.fn("CatalogUsage.prunedImporterManifest")(
   });
 });
 
-// goals/prunable-product-leaves, seam 1b: the lockfile still records a pruned workspace's declared
-// dependencies under its last-known directory until the lockfile is regenerated. Those records are
-// what the pruned workspace consumed; a record of an undeclared missing workspace is not read.
 const prunedLockfileManifests = Effect.fn("CatalogUsage.prunedLockfileManifests")(function* (
   repoRoot: string,
   lockfile: Lockfile,
@@ -435,7 +426,6 @@ const prunedLockfileManifests = Effect.fn("CatalogUsage.prunedLockfileManifests"
   const inventory = yield* loadCheckoutInventoryWith(repoRoot, productLeaves, workspaces).pipe(
     CatalogUsageError.mapError("Failed to read the checkout inventory.")
   );
-  // A workspace the checkout owns replaced upstream's content, so upstream's record excuses it too.
   const owned = A.filterMap(inventory.declaration.owned, (entry) =>
     entry.packageName !== undefined && isCheckoutSubjectPruned(inventory, workspaceSubject(entry.packageName))
       ? Result.succeed(entry.path)
@@ -511,6 +501,15 @@ const readCatalogUsageSnapshot = Effect.fn("CatalogUsage.readCatalogUsageSnapsho
 
 /**
  * Live catalog usage source over a git checkout.
+ *
+ * **Details**
+ *
+ * An aliased lockfile install answers to both its alias and its real package
+ * name. The lockfile still records a pruned workspace's declared dependencies
+ * under its last-known directory until it is regenerated, and those records
+ * stand in for the pruned workspace's manifest; a workspace the checkout owns
+ * replaced upstream's content, so upstream's record covers it too. A record of
+ * an undeclared missing workspace is not read.
  *
  * **Example** (Provide the live source)
  *

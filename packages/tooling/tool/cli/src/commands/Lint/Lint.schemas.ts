@@ -990,8 +990,6 @@ export const isActiveSchemaFirstRuleAdvisory =
   (entry: SchemaFirstInventoryEntry): boolean =>
     entry.ruleId === ruleId && entry.status === "advisory";
 
-// Effect Vitest canon -------------------------------------------------------
-
 /**
  * Enumerates the mechanical detector rules implemented during P0c.
  *

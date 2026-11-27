@@ -293,7 +293,6 @@ const serviceIdentityViolations = (file: string, content: string): ReadonlyArray
     "Context.Service tag must use $I`ServiceName` identity."
   );
 
-// Parsed rather than matched with `<[^>]+>`, so brand type arguments and nested generics never hide a class.
 const schemaAnnotationViolations = (file: string, content: string): ReadonlyArray<LintViolation> =>
   A.map(SchemaFirstSchemaClass.missingIdentityAnnotationOffsets(file, content), (offset) =>
     lintViolation(
