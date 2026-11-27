@@ -11,7 +11,7 @@ on disk and saves the media of mapped posts.
 
 - `src/core`: the data model, the mapper and reader contracts, the library,
   sessions, downloads and the RPC protocol. `src/core/sites` holds one rule for
-  each platform; only OnlyFans has one so far.
+  each platform: Instagram, OnlyFans, TikTok and VSCO so far.
 - `src/client`: the window's atoms and view model.
 - `server`: the RPC server, its loopback guard, and a stand-in site.
 - `src-tauri`: the desktop shell.
@@ -26,15 +26,35 @@ That starts the server, the window's dev server and the desktop window.
 `bun run dev:all` starts the first two without the window; open
 `http://social-mapper.labs.beep.localhost:1355` in a browser.
 
-Press **Sign in**, sign in to the site in the window that opens, then close it
-or press **Finish sign-in**. Paste a profile address and press **Map profile**.
+Press **Sign in** beside a platform, sign in to the site in the window that
+opens, then close it or press **Finish sign-in**. Paste a profile address and
+press **Map profile**. VSCO needs no sign-in.
+
+| Platform | Address to paste | Reads |
+| --- | --- | --- |
+| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/` | grid posts, carousels, reels |
+| OnlyFans | `https://onlyfans.com/name` | media posts |
+| TikTok | `https://www.tiktok.com/@name` | videos and photo posts |
+| VSCO | `https://vsco.co/name/gallery` | images; videos are listed but not saved |
+
+Known limits: Instagram stories and highlights are not read. TikTok hands a
+video's address to the browser session that asked for it, so saving one from
+outside the browser can be refused. A VSCO video is a stream of segments and
+has no single file to save.
 
 Data lives in `~/.local/share/beep-social-mapper` (`SOCIAL_MAPPER_DATA`
 overrides it): `sessions` holds the browser profiles, with their sign-in
 cookies, `store` the mapped listings and `files` the downloads.
 
-`SOCIAL_MAPPER_CHROMIUM` names the Chromium to drive; without it the one
-Playwright installed is used.
+A sign-in window is an ordinary Brave, Chrome or Chromium window on the
+account's own profile folder, with nothing driving it, so a site that refuses
+sign-ins from a driven browser (Google's does) accepts one there. The first
+of those three found is used, and `SOCIAL_MAPPER_BROWSER` names another. The
+profile remembers which browser signed it in, and mapping drives that same
+browser. A profile made before this keeps Chromium.
+
+`SOCIAL_MAPPER_CHROMIUM` names the Chromium to drive for a profile that has
+no remembered browser; without it the one Playwright installed is used.
 
 The server starts under `xvfb-run`, and mapping and downloading open their
 browser windows on that virtual display, so they never appear on your screen;
@@ -55,8 +75,11 @@ bun run standin
 SOCIAL_MAPPER_ONLYFANS_ORIGIN=http://127.0.0.1:3942 SOCIAL_MAPPER_ONLYFANS_ENTRY=/signin SOCIAL_MAPPER_ONLYFANS_MEDIA=127.0.0.1:3942 SOCIAL_MAPPER_DATA=/tmp/social-mapper-standin bun run dev:tauri
 ```
 
-The stand-in serves three posts behind a cookie sign-in. Map
-`https://onlyfans.com/example`.
+The stand-in serves three posts for each platform behind a cookie sign-in. Map
+`https://onlyfans.com/example`. The other platforms take the same three
+settings under `INSTAGRAM`, `TIKTOK` and `VSCO`, and their stand-in profiles
+are `https://www.instagram.com/igexample/`, `https://www.tiktok.com/@ttexample`
+and `https://vsco.co/vscoexample/gallery`.
 
 ## Who may call the server
 
@@ -69,7 +92,8 @@ requests, so the page never holds it.
 
 - A packaged build: the shell does not start the server outside `tauri dev`.
 - Removing a listing or a sign-in from the window.
-- Platforms other than OnlyFans.
+- The other platforms the address model knows (X, YouTube, Reddit and the rest).
+- Instagram stories and highlights.
 
 ## Development
 

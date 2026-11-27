@@ -31,6 +31,7 @@ import { Halt, Inventory, knownRun, Standing } from "./inventory.ts";
 import { CollectionLocatorFromUrl, Locator, MapperFailed, Platform } from "./locator.ts";
 import { pages } from "./mapper.ts";
 import { Inventories } from "./store.ts";
+import type * as B from "effect/Brand";
 import type { SavedFile } from "./inventory.ts";
 import type { CollectionLocator, Cursor, MapFailure, Page, PostLocator } from "./locator.ts";
 import type { Mappers } from "./mapper.ts";
@@ -100,7 +101,7 @@ export declare namespace MapMode {
  * @category errors
  * @since 0.0.0
  */
-export class Busy extends S.TaggedError<Busy, { readonly brand: unique symbol }>($I`Busy`)(
+export class Busy extends S.TaggedError<Busy, B.Brand<"Busy">>($I`Busy`)(
   "Busy",
   { source: CollectionLocatorFromUrl },
   $I.annoteError<Busy>("Busy", { description: "A run is already reading this listing." })
@@ -121,7 +122,11 @@ export declare namespace Busy {
   }
 }
 
-class Halted extends S.TaggedError<Halted, { readonly brand: unique symbol }>($I`Halted`)(
+/**
+ * @category errors
+ * @since 0.0.0
+ */
+export class Halted extends S.TaggedError<Halted, { readonly brand: unique symbol }>($I`Halted`)(
   "Halted",
   { halt: Halt },
   $I.annoteError<Halted>("Halted", { description: "A run gave up before the listing ended." })

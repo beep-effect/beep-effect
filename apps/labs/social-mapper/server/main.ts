@@ -23,16 +23,31 @@ import { layer as chromium } from "../src/core/browser.playwright.ts";
 import { Placement } from "../src/core/browser.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { Downloads } from "../src/core/download.ts";
+import { Options } from "../src/core/feed.ts";
 import { Library } from "../src/core/library.ts";
 import { LibraryHandlers, ReaderHandlers } from "../src/core/protocol.layer.ts";
 import { LibraryRpcs, ReaderRpcs } from "../src/core/protocol.ts";
 import { Sessions } from "../src/core/session.ts";
-import { installed, Options, layer as onlyfans } from "../src/core/sites/onlyfans.ts";
+import * as Instagram from "../src/core/sites/instagram.ts";
+import * as OnlyFans from "../src/core/sites/onlyfans.ts";
+import * as TikTok from "../src/core/sites/tiktok.ts";
 import { layer as unmapped } from "../src/core/sites/unmapped.ts";
+import * as Vsco from "../src/core/sites/vsco.ts";
 import { Inventories } from "../src/core/store.ts";
 import * as Guard from "./Guard.ts";
 
 const bunMaxIdleTimeoutSeconds = 255;
+
+const browsed = (site: string) =>
+  Config.all({
+    origin: Config.option(Config.URL(`SOCIAL_MAPPER_${site}_ORIGIN`)),
+    entry: Config.option(Config.NonEmptyString(`SOCIAL_MAPPER_${site}_ENTRY`)),
+    media: Config.option(Config.Array(S.NonEmptyString, `SOCIAL_MAPPER_${site}_MEDIA`)),
+  }).pipe(
+    Config.map(({ entry, media, origin }) =>
+      Options.make({ origin, ...R.getSomes({ entry }), ...R.getSomes({ media }) })
+    )
+  );
 
 const Settings = Config.all({
   port: Config.Port("SOCIAL_MAPPER_PORT").pipe(Config.withDefault(3941)),
@@ -43,19 +58,10 @@ const Settings = Config.all({
   data: Config.option(Config.NonEmptyString("SOCIAL_MAPPER_DATA")),
   home: Config.NonEmptyString("HOME"),
   window: Config.schema(Placement, "SOCIAL_MAPPER_WINDOW").pipe(Config.withDefault(Placement.Enum.offscreen)),
-  onlyfans: Config.all({
-    origin: Config.option(Config.URL("SOCIAL_MAPPER_ONLYFANS_ORIGIN")),
-    entry: Config.option(Config.NonEmptyString("SOCIAL_MAPPER_ONLYFANS_ENTRY")),
-    media: Config.option(Config.Array(S.NonEmptyString, "SOCIAL_MAPPER_ONLYFANS_MEDIA")),
-  }).pipe(
-    Config.map((given) =>
-      Options.make({
-        ...R.getSomes({ origin: given.origin }),
-        ...R.getSomes({ entry: given.entry }),
-        ...R.getSomes({ media: given.media }),
-      })
-    )
-  ),
+  instagram: browsed("INSTAGRAM"),
+  onlyfans: browsed("ONLYFANS"),
+  tiktok: browsed("TIKTOK"),
+  vsco: browsed("VSCO"),
 });
 
 const Main = Layer.unwrap(
@@ -68,10 +74,27 @@ const Main = Layer.unwrap(
       Layer.provideMerge(Library.layer()),
       Layer.provideMerge(Inventories.layer),
       Layer.provide(KeyValueStore.layerFileSystem(path.join(root, "store"))),
-      Layer.provideMerge(Layer.merge(onlyfans(settings.onlyfans), unmapped)),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          Instagram.layer(settings.instagram),
+          OnlyFans.layer(settings.onlyfans),
+          TikTok.layer(settings.tiktok),
+          Vsco.layer(settings.vsco),
+          unmapped
+        )
+      ),
       Layer.provideMerge(Sessions.layer(path.join(root, "sessions"), settings.window)),
       Layer.provide(chromium),
-      Layer.provideMerge(Layer.succeed(Catalog, { installed: [installed(settings.onlyfans)] }))
+      Layer.provideMerge(
+        Layer.succeed(Catalog, {
+          installed: [
+            Instagram.installed(settings.instagram),
+            OnlyFans.installed(settings.onlyfans),
+            TikTok.installed(settings.tiktok),
+            Vsco.installed(settings.vsco),
+          ],
+        })
+      )
     );
     const Served = RpcServer.layer(LibraryRpcs.merge(ReaderRpcs)).pipe(
       Layer.provide(Layer.merge(LibraryHandlers, ReaderHandlers)),

@@ -34,7 +34,12 @@ const $I = $SocialMapperId.create("core/store");
  * @category errors
  * @since 0.0.0
  */
-export class StoreFailed extends S.TaggedError<StoreFailed, { readonly brand: unique symbol }>($I`StoreFailed`)(
+export class StoreFailed extends S.TaggedError<
+  StoreFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>($I`StoreFailed`)(
   "StoreFailed",
   { detail: S.String },
   $I.annoteError<StoreFailed>("StoreFailed", {
@@ -109,24 +114,32 @@ export class Inventories extends Context.Service<
     Effect.gen(function* () {
       const kv = yield* KeyValueStore.KeyValueStore;
       const records = KeyValueStore.toSchemaStore(kv, Inventory);
+
+      const get = Effect.fn("Inventories.get")(function* (source: CollectionLocator) {
+        const key = yield* keyOf(source);
+        return yield* records.get(key);
+      }, Effect.mapError(failed));
+
+      const put = Effect.fn("Inventories.put")(function* (inventory: Inventory) {
+        const key = yield* keyOf(inventory.source);
+        yield* records.set(key, inventory);
+      }, Effect.mapError(failed));
+
+      const remove = Effect.fn("Inventories.remove")(function* (source: CollectionLocator) {
+        const key = yield* keyOf(source);
+        yield* records.remove(key);
+      }, Effect.mapError(failed));
+
+      const list = records.keys.pipe(
+        Effect.flatMap(Effect.forEach((key) => records.get(key), { concurrency: 1 })),
+        Effect.mapBoth({ onSuccess: A.getSomes, onFailure: failed }),
+        Effect.withSpan("Inventories.list")
+      );
       return {
-        get: Effect.fn("Inventories.get")(function* (source: CollectionLocator) {
-          const key = yield* keyOf(source);
-          return yield* records.get(key);
-        }, Effect.mapError(failed)),
-        put: Effect.fn("Inventories.put")(function* (inventory: Inventory) {
-          const key = yield* keyOf(inventory.source);
-          yield* records.set(key, inventory);
-        }, Effect.mapError(failed)),
-        remove: Effect.fn("Inventories.remove")(function* (source: CollectionLocator) {
-          const key = yield* keyOf(source);
-          yield* records.remove(key);
-        }, Effect.mapError(failed)),
-        list: records.keys.pipe(
-          Effect.flatMap(Effect.forEach((key) => records.get(key), { concurrency: 1 })),
-          Effect.mapBoth({ onSuccess: A.getSomes, onFailure: failed }),
-          Effect.withSpan("Inventories.list")
-        ),
+        get,
+        put,
+        remove,
+        list,
       };
     })
   );

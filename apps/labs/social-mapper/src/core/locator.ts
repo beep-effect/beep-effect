@@ -221,7 +221,11 @@ declare namespace XTab {
   export type Encoded = "" | "/media" | "/with_replies" | "/highlights";
 }
 
-class XCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class XCollection extends S.Opaque<
   XCollection,
   {
     readonly brand: unique symbol;
@@ -234,7 +238,15 @@ class XCollection extends S.Opaque<
   }).pipe($I.annoteSchema("XCollection", { description: "One timeline tab of an X account." }))
 ) {}
 
-declare namespace XCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace XCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly handle: XHandle.Encoded;
     readonly kind: "collection";
@@ -242,13 +254,25 @@ declare namespace XCollection {
   }
 }
 
-class XPost extends S.Opaque<XPost, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class XPost extends S.Opaque<XPost, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("post"), handle: XHandle, id: PostNumber }).pipe(
     $I.annoteSchema("XPost", { description: "One X status and the account that posted it." })
   )
 ) {}
 
-declare namespace XPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace XPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly handle: XHandle.Encoded;
     readonly id: PostNumber.Encoded;
@@ -337,7 +361,11 @@ declare namespace XTargetFromRoute {
     | `/${XHandle.Encoded}/status/${PostNumber.Encoded}${"/photo/" | "/video/"}${PostNumber.Encoded}`;
 }
 
-class ChannelByHandle extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ChannelByHandle extends S.Opaque<
   ChannelByHandle,
   {
     readonly brand: unique symbol;
@@ -348,14 +376,26 @@ class ChannelByHandle extends S.Opaque<
   )
 ) {}
 
-declare namespace ChannelByHandle {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ChannelByHandle {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "handle";
     readonly handle: YouTubeHandle.Encoded;
   }
 }
 
-class ChannelById extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ChannelById extends S.Opaque<
   ChannelById,
   {
     readonly brand: unique symbol;
@@ -366,14 +406,26 @@ class ChannelById extends S.Opaque<
   )
 ) {}
 
-declare namespace ChannelById {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ChannelById {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "id";
     readonly id: YouTubeChannelId.Encoded;
   }
 }
 
-class ChannelByUser extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ChannelByUser extends S.Opaque<
   ChannelByUser,
   {
     readonly brand: unique symbol;
@@ -384,14 +436,26 @@ class ChannelByUser extends S.Opaque<
   )
 ) {}
 
-declare namespace ChannelByUser {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ChannelByUser {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "user";
     readonly name: YouTubeLegacyName.Encoded;
   }
 }
 
-class ChannelByCustom extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ChannelByCustom extends S.Opaque<
   ChannelByCustom,
   {
     readonly brand: unique symbol;
@@ -404,7 +468,15 @@ class ChannelByCustom extends S.Opaque<
   )
 ) {}
 
-declare namespace ChannelByCustom {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ChannelByCustom {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "custom";
     readonly name: YouTubeCustomName.Encoded;
@@ -477,7 +549,11 @@ declare namespace YouTubeTab {
   export type Encoded = "" | "/videos" | "/shorts" | "/streams";
 }
 
-class YouTubeCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class YouTubeCollection extends S.Opaque<
   YouTubeCollection,
   {
     readonly brand: unique symbol;
@@ -490,7 +566,15 @@ class YouTubeCollection extends S.Opaque<
   }).pipe($I.annoteSchema("YouTubeCollection", { description: "One tab of a YouTube channel." }))
 ) {}
 
-declare namespace YouTubeCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace YouTubeCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly channel: YouTubeChannelFromPath.Encoded;
     readonly kind: "collection";
@@ -498,7 +582,11 @@ declare namespace YouTubeCollection {
   }
 }
 
-class YouTubeVideo extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class YouTubeVideo extends S.Opaque<
   YouTubeVideo,
   {
     readonly brand: unique symbol;
@@ -509,7 +597,15 @@ class YouTubeVideo extends S.Opaque<
   )
 ) {}
 
-declare namespace YouTubeVideo {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace YouTubeVideo {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: YouTubeVideoId.Encoded;
     readonly kind: "post";
@@ -620,7 +716,11 @@ declare namespace YouTubeTargetFromRoute {
     | `${YouTubeChannelFromPath.Encoded}${"/featured" | "/about" | "/playlists" | "/community" | "/posts" | "/live"}`;
 }
 
-class RedGifsCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class RedGifsCollection extends S.Opaque<
   RedGifsCollection,
   {
     readonly brand: unique symbol;
@@ -631,14 +731,26 @@ class RedGifsCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace RedGifsCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedGifsCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: RedGifsUser.Encoded;
   }
 }
 
-class RedGifsClip extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class RedGifsClip extends S.Opaque<
   RedGifsClip,
   {
     readonly brand: unique symbol;
@@ -649,7 +761,15 @@ class RedGifsClip extends S.Opaque<
   )
 ) {}
 
-declare namespace RedGifsClip {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedGifsClip {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: RedGifsClipId.Encoded;
     readonly kind: "post";
@@ -764,7 +884,11 @@ declare namespace FacebookName {
   export type Encoded = string;
 }
 
-class FacebookPageByName extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookPageByName extends S.Opaque<
   FacebookPageByName,
   {
     readonly brand: unique symbol;
@@ -775,14 +899,26 @@ class FacebookPageByName extends S.Opaque<
   )
 ) {}
 
-declare namespace FacebookPageByName {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookPageByName {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "name";
     readonly name: FacebookName.Encoded;
   }
 }
 
-class FacebookPageById extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookPageById extends S.Opaque<
   FacebookPageById,
   {
     readonly brand: unique symbol;
@@ -793,7 +929,15 @@ class FacebookPageById extends S.Opaque<
   )
 ) {}
 
-declare namespace FacebookPageById {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookPageById {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "id";
     readonly id: PostNumber.Encoded;
@@ -871,7 +1015,11 @@ declare namespace FacebookPostForm {
   export type Encoded = "/reel/" | "/photo?fbid=" | "/watch?v=";
 }
 
-class FacebookCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookCollection extends S.Opaque<
   FacebookCollection,
   {
     readonly brand: unique symbol;
@@ -895,7 +1043,15 @@ class FacebookCollection extends S.Opaque<
     .pipe($I.annoteSchema("FacebookCollection", { description: "One listing of a Facebook page." }))
 ) {}
 
-declare namespace FacebookCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly page: FacebookPageFromPath.Encoded;
@@ -903,7 +1059,11 @@ declare namespace FacebookCollection {
   }
 }
 
-class FacebookPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookPost extends S.Opaque<
   FacebookPost,
   {
     readonly brand: unique symbol;
@@ -918,7 +1078,15 @@ class FacebookPost extends S.Opaque<
   )
 ) {}
 
-declare namespace FacebookPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "reel" | "photo" | "video";
     readonly id: PostNumber.Encoded;
@@ -1040,7 +1208,11 @@ declare namespace FanslyUser {
   export type Encoded = string;
 }
 
-class FanslyCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FanslyCollection extends S.Opaque<
   FanslyCollection,
   {
     readonly brand: unique symbol;
@@ -1051,14 +1223,26 @@ class FanslyCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace FanslyCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FanslyCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: FanslyUser.Encoded;
   }
 }
 
-class FanslyPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FanslyPost extends S.Opaque<
   FanslyPost,
   {
     readonly brand: unique symbol;
@@ -1069,7 +1253,15 @@ class FanslyPost extends S.Opaque<
   )
 ) {}
 
-declare namespace FanslyPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FanslyPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "post";
@@ -1214,7 +1406,11 @@ declare namespace InstagramPostForm {
   export type Encoded = "/p/" | "/reel/";
 }
 
-class InstagramCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramCollection extends S.Opaque<
   InstagramCollection,
   {
     readonly brand: unique symbol;
@@ -1227,7 +1423,15 @@ class InstagramCollection extends S.Opaque<
   }).pipe($I.annoteSchema("InstagramCollection", { description: "One grid tab of an Instagram account." }))
 ) {}
 
-declare namespace InstagramCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "posts" | "reels" | "tagged";
@@ -1235,7 +1439,11 @@ declare namespace InstagramCollection {
   }
 }
 
-class InstagramStories extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramStories extends S.Opaque<
   InstagramStories,
   {
     readonly brand: unique symbol;
@@ -1246,14 +1454,26 @@ class InstagramStories extends S.Opaque<
   )
 ) {}
 
-declare namespace InstagramStories {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramStories {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "stories";
     readonly user: InstagramUser.Encoded;
   }
 }
 
-class InstagramHighlight extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramHighlight extends S.Opaque<
   InstagramHighlight,
   {
     readonly brand: unique symbol;
@@ -1266,14 +1486,26 @@ class InstagramHighlight extends S.Opaque<
   )
 ) {}
 
-declare namespace InstagramHighlight {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramHighlight {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "highlight";
   }
 }
 
-class InstagramPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramPost extends S.Opaque<
   InstagramPost,
   {
     readonly brand: unique symbol;
@@ -1288,7 +1520,15 @@ class InstagramPost extends S.Opaque<
   )
 ) {}
 
-declare namespace InstagramPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "post" | "reel";
     readonly kind: "post";
@@ -1470,7 +1710,11 @@ declare namespace OnlyFansUser {
   export type Encoded = string;
 }
 
-class OnlyFansCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class OnlyFansCollection extends S.Opaque<
   OnlyFansCollection,
   {
     readonly brand: unique symbol;
@@ -1481,14 +1725,26 @@ class OnlyFansCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace OnlyFansCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace OnlyFansCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: OnlyFansUser.Encoded;
   }
 }
 
-class OnlyFansPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class OnlyFansPost extends S.Opaque<
   OnlyFansPost,
   {
     readonly brand: unique symbol;
@@ -1499,7 +1755,15 @@ class OnlyFansPost extends S.Opaque<
   )
 ) {}
 
-declare namespace OnlyFansPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace OnlyFansPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "post";
@@ -1613,7 +1877,11 @@ declare namespace PinterestUser {
   export type Encoded = string;
 }
 
-class PinterestCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class PinterestCollection extends S.Opaque<
   PinterestCollection,
   {
     readonly brand: unique symbol;
@@ -1624,14 +1892,26 @@ class PinterestCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace PinterestCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace PinterestCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: PinterestUser.Encoded;
   }
 }
 
-class PinterestPin extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class PinterestPin extends S.Opaque<
   PinterestPin,
   {
     readonly brand: unique symbol;
@@ -1642,7 +1922,15 @@ class PinterestPin extends S.Opaque<
   )
 ) {}
 
-declare namespace PinterestPin {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace PinterestPin {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "post";
@@ -1764,7 +2052,11 @@ declare namespace SnapchatTab {
   export type Encoded = "" | "/stories" | "/spotlights";
 }
 
-class SnapchatCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class SnapchatCollection extends S.Opaque<
   SnapchatCollection,
   {
     readonly brand: unique symbol;
@@ -1777,7 +2069,15 @@ class SnapchatCollection extends S.Opaque<
   }).pipe($I.annoteSchema("SnapchatCollection", { description: "One listing of a public Snapchat profile." }))
 ) {}
 
-declare namespace SnapchatCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SnapchatCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "profile" | "stories" | "spotlight";
@@ -1785,7 +2085,11 @@ declare namespace SnapchatCollection {
   }
 }
 
-class SnapchatSpotlight extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class SnapchatSpotlight extends S.Opaque<
   SnapchatSpotlight,
   {
     readonly brand: unique symbol;
@@ -1796,7 +2100,15 @@ class SnapchatSpotlight extends S.Opaque<
   )
 ) {}
 
-declare namespace SnapchatSpotlight {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SnapchatSpotlight {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: SpotlightId.Encoded;
     readonly kind: "post";
@@ -1908,7 +2220,11 @@ declare namespace ThreadsTab {
   export type Encoded = "" | "/media" | "/replies" | "/reposts";
 }
 
-class ThreadsCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ThreadsCollection extends S.Opaque<
   ThreadsCollection,
   {
     readonly brand: unique symbol;
@@ -1921,7 +2237,15 @@ class ThreadsCollection extends S.Opaque<
   }).pipe($I.annoteSchema("ThreadsCollection", { description: "One tab of a Threads profile." }))
 ) {}
 
-declare namespace ThreadsCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ThreadsCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "posts" | "media" | "replies" | "reposts";
@@ -1929,7 +2253,11 @@ declare namespace ThreadsCollection {
   }
 }
 
-class ThreadsPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ThreadsPost extends S.Opaque<
   ThreadsPost,
   {
     readonly brand: unique symbol;
@@ -1942,7 +2270,15 @@ class ThreadsPost extends S.Opaque<
   }).pipe($I.annoteSchema("ThreadsPost", { description: "One Threads post and the account that posted it." }))
 ) {}
 
-declare namespace ThreadsPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ThreadsPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "post";
     readonly shortcode: ThreadsShortcode.Encoded;
@@ -2035,7 +2371,11 @@ declare namespace TikTokPostForm {
   export type Encoded = "/video/" | "/photo/";
 }
 
-class TikTokCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class TikTokCollection extends S.Opaque<
   TikTokCollection,
   {
     readonly brand: unique symbol;
@@ -2046,14 +2386,26 @@ class TikTokCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace TikTokCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace TikTokCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: TikTokUser.Encoded;
   }
 }
 
-class TikTokPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class TikTokPost extends S.Opaque<
   TikTokPost,
   {
     readonly brand: unique symbol;
@@ -2069,7 +2421,15 @@ class TikTokPost extends S.Opaque<
   )
 ) {}
 
-declare namespace TikTokPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace TikTokPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "video" | "photo";
     readonly id: PostNumber.Encoded;
@@ -2181,7 +2541,11 @@ declare namespace VscoPostForm {
   export type Encoded = "/media/" | "/video/";
 }
 
-class VscoCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class VscoCollection extends S.Opaque<
   VscoCollection,
   {
     readonly brand: unique symbol;
@@ -2192,14 +2556,26 @@ class VscoCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace VscoCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace VscoCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: VscoUser.Encoded;
   }
 }
 
-class VscoPost extends S.Opaque<VscoPost, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class VscoPost extends S.Opaque<VscoPost, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("post"),
     user: VscoUser,
@@ -2208,7 +2584,15 @@ class VscoPost extends S.Opaque<VscoPost, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("VscoPost", { description: "One VSCO image or video and the account that posted it." }))
 ) {}
 
-declare namespace VscoPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace VscoPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "image" | "video";
     readonly id: VscoMediaId.Encoded;
@@ -2335,7 +2719,11 @@ declare namespace RedditTab {
   export type Encoded = "" | "/submitted";
 }
 
-class RedditCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class RedditCollection extends S.Opaque<
   RedditCollection,
   {
     readonly brand: unique symbol;
@@ -2348,7 +2736,15 @@ class RedditCollection extends S.Opaque<
   }).pipe($I.annoteSchema("RedditCollection", { description: "One listing of a Reddit user's activity." }))
 ) {}
 
-declare namespace RedditCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedditCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "overview" | "submitted";
@@ -2356,7 +2752,11 @@ declare namespace RedditCollection {
   }
 }
 
-class RedditPost extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class RedditPost extends S.Opaque<
   RedditPost,
   {
     readonly brand: unique symbol;
@@ -2367,7 +2767,15 @@ class RedditPost extends S.Opaque<
   )
 ) {}
 
-declare namespace RedditPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedditPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: RedditPostId.Encoded;
     readonly kind: "post";
@@ -2498,7 +2906,11 @@ declare namespace DzenChannelId {
   export type Encoded = string;
 }
 
-class DzenChannelByName extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class DzenChannelByName extends S.Opaque<
   DzenChannelByName,
   {
     readonly brand: unique symbol;
@@ -2509,14 +2921,26 @@ class DzenChannelByName extends S.Opaque<
   )
 ) {}
 
-declare namespace DzenChannelByName {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DzenChannelByName {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "name";
     readonly name: DzenName.Encoded;
   }
 }
 
-class DzenChannelById extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class DzenChannelById extends S.Opaque<
   DzenChannelById,
   {
     readonly brand: unique symbol;
@@ -2527,7 +2951,15 @@ class DzenChannelById extends S.Opaque<
   )
 ) {}
 
-declare namespace DzenChannelById {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DzenChannelById {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly by: "id";
     readonly id: DzenChannelId.Encoded;
@@ -2561,7 +2993,11 @@ declare namespace DzenChannelFromPath {
   export type Encoded = `/${DzenName.Encoded}` | `/id/${DzenChannelId.Encoded}`;
 }
 
-class DzenCollection extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class DzenCollection extends S.Opaque<
   DzenCollection,
   {
     readonly brand: unique symbol;
@@ -2572,7 +3008,15 @@ class DzenCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace DzenCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DzenCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly channel: DzenChannelFromPath.Encoded;
     readonly kind: "collection";
@@ -2633,20 +3077,36 @@ declare namespace DzenTargetFromRoute {
   export type Encoded = `${DzenChannelFromPath.Encoded}`;
 }
 
-class XLocator extends S.Opaque<XLocator, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class XLocator extends S.Opaque<XLocator, { readonly brand: unique symbol }>()(
   S.Struct({ platform: S.tag("x"), target: XTargetFromRoute }).pipe(
     $I.annoteSchema("XLocator", { description: "An X target paired with its platform tag." })
   )
 ) {}
 
-declare namespace XLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace XLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "x";
     readonly target: XTargetFromRoute.Encoded;
   }
 }
 
-class YouTubeLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class YouTubeLocator extends S.Opaque<
   YouTubeLocator,
   {
     readonly brand: unique symbol;
@@ -2657,14 +3117,26 @@ class YouTubeLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace YouTubeLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace YouTubeLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "youtube";
     readonly target: YouTubeTargetFromRoute.Encoded;
   }
 }
 
-class RedGifsLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class RedGifsLocator extends S.Opaque<
   RedGifsLocator,
   {
     readonly brand: unique symbol;
@@ -2675,14 +3147,26 @@ class RedGifsLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace RedGifsLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedGifsLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "redgifs";
     readonly target: RedGifsTargetFromRoute.Encoded;
   }
 }
 
-class FacebookLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookLocator extends S.Opaque<
   FacebookLocator,
   {
     readonly brand: unique symbol;
@@ -2694,14 +3178,26 @@ class FacebookLocator extends S.Opaque<
   }).pipe($I.annoteSchema("FacebookLocator", { description: "A Facebook target paired with its platform tag." }))
 ) {}
 
-declare namespace FacebookLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "facebook";
     readonly target: FacebookTargetFromRoute.Encoded;
   }
 }
 
-class FanslyLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class FanslyLocator extends S.Opaque<
   FanslyLocator,
   {
     readonly brand: unique symbol;
@@ -2712,14 +3208,26 @@ class FanslyLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace FanslyLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FanslyLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "fansly";
     readonly target: FanslyTargetFromRoute.Encoded;
   }
 }
 
-class InstagramLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramLocator extends S.Opaque<
   InstagramLocator,
   {
     readonly brand: unique symbol;
@@ -2731,14 +3239,26 @@ class InstagramLocator extends S.Opaque<
   }).pipe($I.annoteSchema("InstagramLocator", { description: "An Instagram target paired with its platform tag." }))
 ) {}
 
-declare namespace InstagramLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "instagram";
     readonly target: InstagramTargetFromRoute.Encoded;
   }
 }
 
-class OnlyFansLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class OnlyFansLocator extends S.Opaque<
   OnlyFansLocator,
   {
     readonly brand: unique symbol;
@@ -2750,14 +3270,26 @@ class OnlyFansLocator extends S.Opaque<
   }).pipe($I.annoteSchema("OnlyFansLocator", { description: "An OnlyFans target paired with its platform tag." }))
 ) {}
 
-declare namespace OnlyFansLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace OnlyFansLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "onlyfans";
     readonly target: OnlyFansTargetFromRoute.Encoded;
   }
 }
 
-class PinterestLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class PinterestLocator extends S.Opaque<
   PinterestLocator,
   {
     readonly brand: unique symbol;
@@ -2769,14 +3301,26 @@ class PinterestLocator extends S.Opaque<
   }).pipe($I.annoteSchema("PinterestLocator", { description: "A Pinterest target paired with its platform tag." }))
 ) {}
 
-declare namespace PinterestLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace PinterestLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "pinterest";
     readonly target: PinterestTargetFromRoute.Encoded;
   }
 }
 
-class SnapchatLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class SnapchatLocator extends S.Opaque<
   SnapchatLocator,
   {
     readonly brand: unique symbol;
@@ -2788,14 +3332,26 @@ class SnapchatLocator extends S.Opaque<
   }).pipe($I.annoteSchema("SnapchatLocator", { description: "A Snapchat target paired with its platform tag." }))
 ) {}
 
-declare namespace SnapchatLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SnapchatLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "snapchat";
     readonly target: SnapchatTargetFromRoute.Encoded;
   }
 }
 
-class ThreadsLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class ThreadsLocator extends S.Opaque<
   ThreadsLocator,
   {
     readonly brand: unique symbol;
@@ -2806,14 +3362,26 @@ class ThreadsLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace ThreadsLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ThreadsLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "threads";
     readonly target: ThreadsTargetFromRoute.Encoded;
   }
 }
 
-class TikTokLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class TikTokLocator extends S.Opaque<
   TikTokLocator,
   {
     readonly brand: unique symbol;
@@ -2824,14 +3392,26 @@ class TikTokLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace TikTokLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace TikTokLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "tiktok";
     readonly target: TikTokTargetFromRoute.Encoded;
   }
 }
 
-class VscoLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class VscoLocator extends S.Opaque<
   VscoLocator,
   {
     readonly brand: unique symbol;
@@ -2842,14 +3422,26 @@ class VscoLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace VscoLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace VscoLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "vsco";
     readonly target: VscoTargetFromRoute.Encoded;
   }
 }
 
-class RedditLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class RedditLocator extends S.Opaque<
   RedditLocator,
   {
     readonly brand: unique symbol;
@@ -2860,14 +3452,26 @@ class RedditLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace RedditLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedditLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "reddit";
     readonly target: RedditTargetFromRoute.Encoded;
   }
 }
 
-class DzenLocator extends S.Opaque<
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class DzenLocator extends S.Opaque<
   DzenLocator,
   {
     readonly brand: unique symbol;
@@ -2878,7 +3482,15 @@ class DzenLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace DzenLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DzenLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "dzen";
     readonly target: DzenTargetFromRoute.Encoded;
@@ -2977,7 +3589,11 @@ declare namespace Host {
   export type Encoded = string;
 }
 
-class Site extends S.Opaque<Site, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class Site extends S.Opaque<Site, { readonly brand: unique symbol }>()(
   S.Struct({
     hosts: S.NonEmptyArray(Host).annotateKey({
       description: "Host printed in canonical URLs first, followed by every other accepted host.",
@@ -2989,7 +3605,15 @@ class Site extends S.Opaque<Site, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("Site", { description: "How one platform's URLs reduce to a site-relative route." }))
 ) {}
 
-declare namespace Site {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Site {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly hosts: readonly [Host.Encoded, ...Array<Host.Encoded>];
     readonly routedQuery: ReadonlyArray<string>;

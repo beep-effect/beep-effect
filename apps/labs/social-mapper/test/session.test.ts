@@ -12,6 +12,7 @@ import { Session, Sessions } from "@/core/session";
 const session = Session.make({ platform: "onlyfans" });
 
 const windowLeftOpen = Layer.succeed(Browser, {
+  signIn: Effect.fn("Browser.signIn")(() => Effect.never),
   open: Effect.fn("Browser.open")(() =>
     Effect.succeed({
       closed: Effect.never,

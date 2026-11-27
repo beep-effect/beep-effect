@@ -99,12 +99,13 @@ export declare namespace Placement {
 }
 
 /**
- * One JSON answer a site gave the page.
+ * One answer a site gave the page: a JSON fetch, or the page itself.
  *
  * **Details**
  *
  * `body` is read on demand: most answers a page receives are not the ones a
- * mapper wants, and their bodies are never parsed.
+ * mapper wants, and their bodies are never parsed. It is the parsed JSON of
+ * a fetch and the text of a page.
  *
  * @category models
  * @since 0.0.0
@@ -146,6 +147,11 @@ export interface Tab {
  * directory serves one window at a time; `Sessions` is the service that
  * hands directories out and enforces that.
  *
+ * `signIn` shows the user an ordinary browser window on the profile, with
+ * nothing driving it, and ends when they close it. Sites that refuse a
+ * sign-in from a driven browser accept one made there. Interrupting it
+ * closes the window.
+ *
  * **Example** (Read the names of the cookies a profile holds)
  *
  * ```ts import.meta.vitest name="Read the names of the cookies a profile holds"
@@ -169,5 +175,9 @@ export class Browser extends Context.Service<
       readonly directory: string;
       readonly window: Placement;
     }) => Effect.Effect<Tab, BrowserFailed, Scope.Scope>;
+    readonly signIn: (options: {
+      readonly directory: string;
+      readonly entry: URL;
+    }) => Effect.Effect<void, BrowserFailed>;
   }
 >()($I`Browser`) {}

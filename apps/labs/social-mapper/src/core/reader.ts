@@ -11,20 +11,24 @@ import { dual } from "effect/Function";
 import * as Stream from "effect/Stream";
 import { Locator } from "./locator.ts";
 import type * as Effect from "effect/Effect";
-import type { Account, Connection, ConnectionsHidden, Post, Profile } from "./content.ts";
+import type { Account, AccountByHandle, AccountById, Connection, ConnectionsHidden, Post, Profile } from "./content.ts";
 import type {
+  AuthRequired,
   DzenTarget,
   FacebookTarget,
   FanslyTarget,
   InstagramTarget,
   MapFailure,
+  MapperFailed,
   OnlyFansTarget,
   PinterestTarget,
+  RateLimited,
   RedditTarget,
   RedGifsTarget,
   SnapchatTarget,
   ThreadsTarget,
   TikTokTarget,
+  Unavailable,
   VscoTarget,
   XTarget,
   YouTubeTarget,
@@ -502,7 +506,14 @@ export class RedditReader extends Context.Service<RedditReader, SiteReader<Reddi
 export class DzenReader extends Context.Service<DzenReader, SiteReader<DzenTarget>>()($I`DzenReader`) {
   static readonly posts = (target: DzenTarget) => Stream.unwrap(DzenReader.useSync((reader) => reader.posts(target)));
   static readonly profile = (target: DzenTarget) => DzenReader.use((reader) => reader.profile(target));
-  static readonly connections = (target: DzenTarget, connection: Connection) =>
+  static readonly connections: (
+    target: DzenTarget,
+    connection: Connection
+  ) => Stream.Stream<
+    AccountByHandle | AccountById,
+    AuthRequired | ConnectionsHidden | MapperFailed | RateLimited | Unavailable,
+    DzenReader
+  > = (target: DzenTarget, connection: Connection) =>
     Stream.unwrap(DzenReader.useSync((reader) => reader.connections(target, connection)));
 }
 

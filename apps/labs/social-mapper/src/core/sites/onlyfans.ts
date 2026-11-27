@@ -4,12 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $SocialMapperId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
+import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
@@ -17,7 +15,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { Installed } from "../catalog.ts";
 import { Profile } from "../content.ts";
-import { FeedPage, mapper, reader } from "../feed.ts";
+import { FeedPage, mapper, Options, reader } from "../feed.ts";
 import { OnlyFansTarget } from "../locator.ts";
 import { OnlyFansMapper } from "../mapper.ts";
 import { OnlyFansReader } from "../reader.ts";
@@ -25,82 +23,7 @@ import { Session } from "../session.ts";
 import type { FeedPart, FeedRule } from "../feed.ts";
 import type { Sessions } from "../session.ts";
 
-const $I = $SocialMapperId.create("core/sites/onlyfans");
-
 const canonical = "https://onlyfans.com";
-
-/**
- * **Details**
- *
- * `origin` is where the site is browsed and `media` lists hosts trusted to
- * serve files besides the site's own. Both exist so the rule can be pointed
- * at a stand-in; a post's identity is always its address on the real site.
- *
- * **Example** (Slow the scrolling down)
- *
- * ```ts import.meta.vitest name="Slow the scrolling down"
- * import { Options } from "@/core/sites/onlyfans"
- * import * as Duration from "effect/Duration"
- *
- * Options.make({ moved: Duration.seconds(3) }).origin.host // => "onlyfans.com"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class Options extends S.Opaque<Options, { readonly brand: unique symbol }>()(
-  S.Struct({
-    origin: S.URLFromString.pipe(
-      S.annotateKey({ description: "Where the site is browsed." }),
-      S.withDecodingDefaultTypeKey(Effect.sync(() => new URL(canonical))),
-      S.withConstructorDefault(Effect.sync(() => new URL(canonical)))
-    ),
-    entry: S.String.pipe(
-      S.annotateKey({ description: "Path, under the origin, that a sign-in window opens at." }),
-      S.withDecodingDefaultTypeKey(Effect.succeed("/")),
-      S.withConstructorDefault(Effect.succeed("/"))
-    ),
-    media: S.Array(S.NonEmptyString).pipe(
-      S.annotateKey({ description: "Hosts trusted to serve files besides the site's own." }),
-      S.withDecodingDefaultTypeKey(Effect.succeed([])),
-      S.withConstructorDefault(Effect.succeed([]))
-    ),
-    moved: S.DurationFromMillis.pipe(
-      S.annotateKey({ description: "Pause after a scroll that moved the page." }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(Duration.millis(1500))),
-      S.withConstructorDefault(Effect.succeed(Duration.millis(1500)))
-    ),
-    quiet: S.DurationFromMillis.pipe(
-      S.annotateKey({ description: "How long a page may fetch nothing that matters before the run is given up." }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(Duration.seconds(45))),
-      S.withConstructorDefault(Effect.succeed(Duration.seconds(45)))
-    ),
-    still: S.DurationFromMillis.pipe(
-      S.annotateKey({ description: "Pause after a scroll that left the page where it was." }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(Duration.seconds(4))),
-      S.withConstructorDefault(Effect.succeed(Duration.seconds(4)))
-    ),
-  }).pipe($I.annoteSchema("Options", { description: "Where and how fast OnlyFans is browsed." }))
-) {}
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Options {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
-  export interface Encoded {
-    readonly entry?: string;
-    readonly media?: ReadonlyArray<string>;
-    readonly moved?: number;
-    readonly origin?: string;
-    readonly quiet?: number;
-    readonly still?: number;
-  }
-}
 
 const maybe = S.OptionFromOptionalNullOr;
 
@@ -147,6 +70,8 @@ const denied = O.contains(false);
 const cdn = Str.match(/^cdn\d*\.onlyfans\.com$/);
 
 const kinds: Record<string, "image" | "video"> = { photo: "image", video: "video", gif: "video" };
+
+const browsed = ({ origin }: Options) => O.getOrElse(origin, () => new URL(canonical));
 
 const posts = (options: Options) => {
   const trusted = (address: string) =>
@@ -238,8 +163,8 @@ const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1
  * import { rule } from "@/core/sites/onlyfans"
  *
  * const target = OnlyFansTarget.cases.collection.make({ user: "example" })
- * const part = rule().part(new URL("https://onlyfans.com/api2/v2/users/7/posts?pinned=1"), target)
- * part // => Option.some("aside")
+ * const part = rule().parts(new URL("https://onlyfans.com/api2/v2/users/7/posts?pinned=1"), target)
+ * part // => ["aside"]
  * ```
  *
  * @category constructors
@@ -247,6 +172,7 @@ const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1
  */
 export const rule = (options: Options = Options.make({})): FeedRule<OnlyFansTarget> => {
   const encoded = posts(options);
+  const origin = browsed(options);
   const listing = (url: URL): O.Option<FeedPart> =>
     O.map(numbered(url.pathname), () => (url.searchParams.get("pinned") === "1" ? "aside" : "timeline"));
   const owner = (url: URL, user: string): O.Option<FeedPart> =>
@@ -256,30 +182,35 @@ export const rule = (options: Options = Options.make({})): FeedRule<OnlyFansTarg
     );
   return {
     platform: "onlyfans",
-    origin: options.origin,
+    origin,
     signedIn: ["sess", "auth_id"],
     pace: { moved: options.moved, quiet: options.quiet, still: options.still },
     entry: OnlyFansTarget.match({
-      collection: ({ user }) => new URL(`/${user}/media`, options.origin),
-      post: ({ id, user }) => new URL(`/${id}/${user}`, options.origin),
+      collection: ({ user }) => new URL(`/${user}/media`, origin),
+      post: ({ id, user }) => new URL(`/${id}/${user}`, origin),
     }),
-    part: (url, target) =>
-      url.origin === options.origin.origin
-        ? OnlyFansTarget.match(target, {
-            collection: ({ user }) => O.orElse(owner(url, user), () => listing(url)),
-            post: ({ id }) =>
-              O.map(
-                O.filter(captured(single(url.pathname)), (found) => found === id),
-                (): FeedPart => "post"
-              ),
-          })
-        : O.none(),
-    page: (body, { user }) =>
+    parts: dual(2, (url, target) =>
+      url.origin === origin.origin
+        ? O.toArray(
+            OnlyFansTarget.match(target, {
+              collection: ({ user }) => O.orElse(owner(url, user), () => listing(url)),
+              post: ({ id }) =>
+                O.map(
+                  O.filter(captured(single(url.pathname)), (found) => found === id),
+                  (): FeedPart => "post"
+                ),
+            })
+          )
+        : A.empty()
+    ),
+    page: dual(2, (body, { user }) =>
       feed(body).pipe(
         Effect.map(({ hasMore, list }) => ({ posts: A.map(list, encoded(user)), more: !denied(hasMore) })),
-        Effect.flatMap(S.decodeUnknownEffect(FeedPage))
-      ),
-    profile: (body, { user }) =>
+        Effect.flatMap(S.decodeUnknownEffect(FeedPage)),
+        Effect.asSome
+      )
+    ),
+    profile: dual(2, (body, { user }) =>
       S.decodeUnknownEffect(WireOwner)(body).pipe(
         Effect.map(({ id, isVerified, name, rawAbout, username }) => ({
           source: `${canonical}/${user}`,
@@ -287,8 +218,10 @@ export const rule = (options: Options = Options.make({})): FeedRule<OnlyFansTarg
           verified: O.getOrElse(isVerified, () => false),
           ...R.getSomes({ bio: O.map(rawAbout, (text) => ({ text })) }),
         })),
-        Effect.flatMap(S.decodeUnknownEffect(Profile))
-      ),
+        Effect.flatMap(S.decodeUnknownEffect(Profile)),
+        Effect.asSome
+      )
+    ),
   };
 };
 
@@ -329,4 +262,4 @@ export const layer = (
  * @since 0.0.0
  */
 export const installed = (options: Options = Options.make({})): Installed =>
-  Installed.make({ platform: "onlyfans", entry: new URL(options.entry, options.origin) });
+  Installed.make({ platform: "onlyfans", entry: new URL(options.entry, browsed(options)) });

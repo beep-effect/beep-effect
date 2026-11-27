@@ -20,6 +20,7 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import { fetchable, handleOf } from "./content.ts";
 import { Inventory, SavedFile } from "./inventory.ts";
 import { Library } from "./library.ts";
@@ -78,6 +79,8 @@ export declare namespace DownloadFailed {
     readonly post: PostLocatorFromUrl.Encoded;
   }
 }
+
+const endings = { image: ".jpg", video: ".mp4" };
 
 const samePost = S.toEquivalence(PostLocatorFromUrl);
 
@@ -145,7 +148,14 @@ export class Downloads extends Context.Service<
             found.source.platform,
             O.getOrElse(handleOf(found.author), () => "unknown")
           );
-          const name = `${O.getOrElse(found.id, () => "post")}_${ordinal}${path.extname(url.pathname)}`;
+          const suffix = path.extname(url.pathname);
+          const ending = Str.isNonEmpty(suffix)
+            ? suffix
+            : O.getOrElse(
+                O.map(A.get(found.media, ordinal), ({ kind }) => endings[kind]),
+                () => ""
+              );
+          const name = `${O.getOrElse(found.id, () => "post")}_${ordinal}${ending}`;
           const target = path.join(directory, name);
           const written = yield* Ref.make(0);
           const referer = yield* S.encodeEffect(PostLocatorFromUrl)(found.source);

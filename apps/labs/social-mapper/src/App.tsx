@@ -85,7 +85,7 @@ function Add() {
       <div className="flex gap-2">
         <Input
           aria-label="Profile address"
-          placeholder="https://onlyfans.com/name"
+          placeholder="https://www.instagram.com/name"
           value={address}
           onChange={(event) => setAddress(event.target.value)}
         />

@@ -12,14 +12,11 @@ import {
   DzenMapper,
   FacebookMapper,
   FanslyMapper,
-  InstagramMapper,
   PinterestMapper,
   RedditMapper,
   RedGifsMapper,
   SnapchatMapper,
   ThreadsMapper,
-  TikTokMapper,
-  VscoMapper,
   XMapper,
   YouTubeMapper,
 } from "../mapper.ts";
@@ -27,21 +24,21 @@ import {
   DzenReader,
   FacebookReader,
   FanslyReader,
-  InstagramReader,
   PinterestReader,
   RedditReader,
   RedGifsReader,
   SnapchatReader,
   ThreadsReader,
-  TikTokReader,
-  VscoReader,
   XReader,
   YouTubeReader,
 } from "../reader.ts";
 import type { Platform } from "../locator.ts";
 
 const absent = (platform: Platform) =>
-  MapperFailed.make({ platform, detail: "no mapper is installed for this platform" });
+  MapperFailed.make({
+    platform,
+    detail: "no mapper is installed for this platform",
+  });
 
 const mapper = (platform: Platform) => ({ pages: () => Stream.fail(absent(platform)) });
 
@@ -52,7 +49,7 @@ const reader = (platform: Platform) => ({
 });
 
 /**
- * Answers every platform but OnlyFans with a typed failure.
+ * Answers every platform that has no rule yet with a typed failure.
  *
  * **Details**
  *
@@ -78,27 +75,21 @@ export const layer = Layer.mergeAll(
   Layer.succeed(DzenMapper, mapper("dzen")),
   Layer.succeed(FacebookMapper, mapper("facebook")),
   Layer.succeed(FanslyMapper, mapper("fansly")),
-  Layer.succeed(InstagramMapper, mapper("instagram")),
   Layer.succeed(PinterestMapper, mapper("pinterest")),
   Layer.succeed(RedditMapper, mapper("reddit")),
   Layer.succeed(RedGifsMapper, mapper("redgifs")),
   Layer.succeed(SnapchatMapper, mapper("snapchat")),
   Layer.succeed(ThreadsMapper, mapper("threads")),
-  Layer.succeed(TikTokMapper, mapper("tiktok")),
-  Layer.succeed(VscoMapper, mapper("vsco")),
   Layer.succeed(XMapper, mapper("x")),
   Layer.succeed(YouTubeMapper, mapper("youtube")),
   Layer.succeed(DzenReader, reader("dzen")),
   Layer.succeed(FacebookReader, reader("facebook")),
   Layer.succeed(FanslyReader, reader("fansly")),
-  Layer.succeed(InstagramReader, reader("instagram")),
   Layer.succeed(PinterestReader, reader("pinterest")),
   Layer.succeed(RedditReader, reader("reddit")),
   Layer.succeed(RedGifsReader, reader("redgifs")),
   Layer.succeed(SnapchatReader, reader("snapchat")),
   Layer.succeed(ThreadsReader, reader("threads")),
-  Layer.succeed(TikTokReader, reader("tiktok")),
-  Layer.succeed(VscoReader, reader("vsco")),
   Layer.succeed(XReader, reader("x")),
   Layer.succeed(YouTubeReader, reader("youtube"))
 );

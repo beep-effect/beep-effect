@@ -182,19 +182,35 @@ const StandingState = LiteralKit(["unmapped", "mapping", "complete", "partial", 
   $I.annoteSchema("StandingState", { description: "Where a listing's record stands." })
 );
 
-class Unmapped extends S.Opaque<Unmapped, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class Unmapped extends S.Opaque<Unmapped, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("unmapped") }).pipe(
     $I.annoteSchema("Unmapped", { description: "No run has read the listing." })
   )
 ) {}
 
-declare namespace Unmapped {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Unmapped {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly state: "unmapped";
   }
 }
 
-class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("mapping"),
     startedAt: S.DateTimeUtcFromMillis,
@@ -203,7 +219,15 @@ class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("Mapping", { description: "A run is reading the listing now." }))
 ) {}
 
-declare namespace Mapping {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Mapping {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly placed?: Count.Encoded;
     readonly resumed?: boolean;
@@ -212,7 +236,11 @@ declare namespace Mapping {
   }
 }
 
-class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("complete"),
     finishedAt: S.DateTimeUtcFromMillis,
@@ -220,7 +248,15 @@ class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("Complete", { description: "The record holds every post the listing shows." }))
 ) {}
 
-declare namespace Complete {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Complete {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly caughtUp?: boolean;
     readonly finishedAt: number;
@@ -228,13 +264,25 @@ declare namespace Complete {
   }
 }
 
-class Partial extends S.Opaque<Partial, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class Partial extends S.Opaque<Partial, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("partial"), finishedAt: S.DateTimeUtcFromMillis, halt: Halt }).pipe(
     $I.annoteSchema("Partial", { description: "A run ended while the site still had more to list." })
   )
 ) {}
 
-declare namespace Partial {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Partial {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly finishedAt: number;
     readonly halt: Halt.Encoded;
@@ -242,13 +290,25 @@ declare namespace Partial {
   }
 }
 
-class Failed extends S.Opaque<Failed, { readonly brand: unique symbol }>()(
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export class Failed extends S.Opaque<Failed, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("failed"), finishedAt: S.DateTimeUtcFromMillis, failure: MapFailure }).pipe(
     $I.annoteSchema("Failed", { description: "The site or the mapper ended the run, and `failure` says how." })
   )
 ) {}
 
-declare namespace Failed {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Failed {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly failure: MapFailure.Encoded;
     readonly finishedAt: number;
@@ -385,6 +445,7 @@ const placing = (entries: ReadonlyArray<Entry>, page: Page, run: Mapping): reado
  * } from "@/core/locator"
  * import * as A from "effect/Array"
  * import * as DateTime from "effect/DateTime"
+ * import { pipe } from "effect/Function"
  *
  * const source = CollectionLocator.make(
  *   Locator.cases.redgifs.make({ target: RedGifsTarget.cases.collection.make({ user: "example" }) })
@@ -392,7 +453,8 @@ const placing = (entries: ReadonlyArray<Entry>, page: Page, run: Mapping): reado
  * const clip = PostLocator.make(
  *   Locator.cases.redgifs.make({ target: RedGifsTarget.cases.post.make({ id: "calmclip" }) })
  * )
- * const stored = Inventory.empty(source).pipe(
+ * const stored = pipe(
+ *   Inventory.empty(source),
  *   Inventory.begin(DateTime.makeUnsafe(0), false),
  *   Inventory.absorb(Page.of(MappedItem.make({ source: clip, videos: 1 })))
  * )

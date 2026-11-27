@@ -67,7 +67,9 @@ export const listings = LibraryClient.runtime.atom(
  * @category atoms
  * @since 0.0.0
  */
-export const platforms = LibraryClient.query("PlatformList", {});
+export const platforms = LibraryClient.runtime.atom(
+  LibraryClient.use((client) => client("PlatformList", {})).pipe(Effect.retry(Schedule.spaced(Duration.seconds(2))))
+);
 
 /**
  * @category atoms

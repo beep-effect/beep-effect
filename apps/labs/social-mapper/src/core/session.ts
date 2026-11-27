@@ -10,6 +10,7 @@ import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
@@ -17,7 +18,6 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import * as Stream from "effect/Stream";
 import { Browser, BrowserFailed } from "./browser.ts";
 import { Platform } from "./locator.ts";
 import type * as Scope from "effect/Scope";
@@ -43,7 +43,12 @@ const $I = $SocialMapperId.create("core/session");
  * @category models
  * @since 0.0.0
  */
-export class Session extends S.Opaque<Session, { readonly brand: unique symbol }>()(
+export class Session extends S.Opaque<
+  Session,
+  {
+    readonly brand: unique symbol;
+  }
+>()(
   S.Struct({
     platform: Platform,
     name: S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]{0,31}$/)).pipe(
@@ -140,43 +145,77 @@ export class Sessions extends Context.Service<
           }
         });
 
-        const open = Effect.fn("Sessions.open")(function* (session: Session, window: Placement) {
+        const claimed = Effect.fn("Sessions.claimed")(function* (session: Session) {
           const held = lock(session);
           yield* Effect.acquireRelease(Semaphore.take(held, 1), () => Semaphore.release(held, 1));
           const directory = path.join(root, session.platform, session.name);
           yield* Effect.mapError(fs.makeDirectory(directory, { recursive: true }), unreadable);
+          return directory;
+        });
+
+        const open = Effect.fn("Sessions.open")(function* (session: Session, window: Placement) {
+          const directory = yield* claimed(session);
           return yield* browser.open({ directory, window });
         });
 
         const named = (platform: Platform) =>
-          fs
-            .readDirectory(path.join(root, platform))
-            .pipe(Effect.map(A.map((name) => Session.makeOption({ platform, name }))), Effect.map(A.getSomes));
+          fs.readDirectory(path.join(root, platform)).pipe(
+            Effect.map(
+              A.map((name) =>
+                Session.makeOption({
+                  platform,
+                  name,
+                })
+              )
+            ),
+            Effect.map(A.getSomes)
+          );
 
-        return {
-          list: fs.exists(root).pipe(
-            Effect.flatMap((present) => (present ? fs.readDirectory(root) : Effect.succeed(A.empty<string>()))),
-            Effect.map(A.filter(S.is(Platform))),
-            Effect.flatMap(Effect.forEach(named, { concurrency: 1 })),
-            Effect.mapBoth({ onSuccess: A.flatten, onFailure: unreadable }),
-            Effect.withSpan("Sessions.list")
-          ),
-          signIn: Effect.fn("Sessions.signIn")(function* (session: Session, entry: URL) {
+        const list = fs.exists(root).pipe(
+          Effect.flatMap((present) => (present ? fs.readDirectory(root) : Effect.succeed(A.empty<string>()))),
+          Effect.map(A.filter(S.is(Platform))),
+          Effect.flatMap(Effect.forEach(named, { concurrency: 1 })),
+          Effect.mapBoth({ onSuccess: A.flatten, onFailure: unreadable }),
+          Effect.withSpan("Sessions.list")
+        );
+
+        const signIn: {
+          (session: Session, entry: URL): Effect.Effect<void, BrowserFailed>;
+          (entry: URL): (session: Session) => Effect.Effect<void, BrowserFailed>;
+        } = dual(
+          2,
+          Effect.fn("Sessions.signIn")(function* (
+            session: Session,
+            entry: URL
+          ): Effect.fn.Return<void, BrowserFailed, Scope.Scope> {
             yield* free(session);
             yield* Effect.acquireRelease(
               Effect.sync(() => MutableHashSet.add(signing, key(session))),
               () => Effect.sync(() => MutableHashSet.remove(signing, key(session)))
             );
-            const tab = yield* open(session, "screen");
-            yield* tab.visit(entry).pipe(Stream.runDrain, Effect.forkScoped);
-            yield* tab.closed;
-          }, Effect.scoped),
-          tab: Effect.fn("Sessions.tab")((session: Session) => Effect.andThen(free(session), open(session, mapping))),
-          forget: Effect.fn("Sessions.forget")(function* (session: Session) {
-            yield* fs
-              .remove(path.join(root, session.platform, session.name), { recursive: true, force: true })
-              .pipe(Semaphore.withPermit(lock(session)));
-          }, Effect.mapError(unreadable)),
+            const directory = yield* claimed(session);
+            yield* browser.signIn({ directory, entry });
+          }, Effect.scoped)
+        );
+
+        const tab = Effect.fn("Sessions.tab")((session: Session) =>
+          Effect.andThen(free(session), open(session, mapping))
+        );
+
+        const forget = Effect.fn("Sessions.forget")(function* (session: Session) {
+          yield* fs
+            .remove(path.join(root, session.platform, session.name), {
+              recursive: true,
+              force: true,
+            })
+            .pipe(Semaphore.withPermit(lock(session)));
+        }, Effect.mapError(unreadable));
+
+        return {
+          list,
+          signIn,
+          tab,
+          forget,
         };
       })
     );

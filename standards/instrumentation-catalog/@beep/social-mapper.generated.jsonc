@@ -6,7 +6,9 @@
   "attributes": [],
   "instruments": [],
   "spans": [
+    {"name":"Browser.chosen","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Browser.open","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"Browser.signIn","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Downloads.pending","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Downloads.post","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Downloads.save","owner":"@beep/social-mapper","family":"lab","conforms":true},
@@ -36,6 +38,7 @@
     {"name":"Listing.of","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Locator.locate","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"ReaderRpcs.Profile","owner":"@beep/social-mapper","family":"lab","conforms":false},
+    {"name":"Sessions.claimed","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Sessions.forget","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Sessions.free","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Sessions.list","owner":"@beep/social-mapper","family":"lab","conforms":true},
