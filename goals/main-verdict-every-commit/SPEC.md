@@ -420,6 +420,16 @@ Lane claude/amazing-swirles-67011b
 
 Reverse: When a certainty-scorecard slice adds the missing fields, record a decision naming them and release slice 2 from the stop condition.
 
+### Slice gates read the paired replay delta, held across the fit's grid neighbours, 2026-11-29
+
+The SPEC stop condition that bars a slice regressing PR first-wave pickup p95 or heavy-wait p95 by more than 1 min reads the **paired delta**: the slice scenario minus `current-layout @ calibrated`, both replayed by `beep ci main-replay` on the same corpus, with the same request and at the same fitted capacity. The calibration error (simulated minus measured) bounds the absolute projections only. It is not a noise floor on the delta: both arms share the calibration bias, and the replay is deterministic (no random input; stable sorts; equal-time ties go to the earlier index; at one instant a completion runs before a release, a release before an arrival, and pools are visited hosted, heavy, overflow), so a delta carries no run-to-run noise.
+
+A slice passes only when the paired delta is at most 1 min at the fitted point **and** at each of its four grid neighbours (heavy slots ±1, boot minutes ±1). On 2026-11-21..27, the fit is heavy 5 with a 7-minute boot, and across those neighbours the current-layout pickup p95 stays between 2.23 and 2.53 min while heavy-wait p95 ranges from 23.2 to 123.5 min. Pickup deltas are therefore robust to the fit, but heavy-wait deltas must be checked at every neighbour before a slice lands.
+
+Lane t3/ci-main-verdict-replay · PR #3667
+
+Reverse: Delete this decision and restore the 1-minute bound's reading in history/2026-11-29-merge-timestamp-replay.md if slice gates move to absolute projections.
+
 ### Scorecard now reports pickup and heavy wait; the replay stop condition is lifted, 2026-11-29
 
 The SPEC "Stop Conditions" hold on slice 2 is lifted. Verified in `Certainty.schemas.ts` on `origin/main` b1fa54dd40c and on a certified 2026-11-21..28 capture: `firstWavePickup` (a `CiCertaintyDistribution` with `p95`), `admissionToHeavy.p95Minutes`, `mainCancels` (97 concurrency-queue, 0 explicit, 0 unattributed, 0 unread), `mainRuns[]` (201 rows), `replayInputs` (201 main merges; hosted jobs per main run p50 66, per PR run p50 47 and p95 68) and `mainRows[].committedAt`. The replay (`beep ci main-replay`) reads these from one cached corpus and never reads GitHub itself.

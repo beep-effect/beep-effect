@@ -71,7 +71,8 @@ How to read it:
 - The replay underestimates the main verdict rate by 8 points. A projected rate is a floor within about that
   margin, not a point value.
 - First-wave pickup is overstated by 1.5 minutes at p95, because the replay does not model hosted-runner
-  pre-warming. Pickup deltas below about 1.5 minutes are inside the error.
+  pre-warming. That error bounds the absolute pickup projection, not a slice's delta (see "Reading a slice
+  gate").
 - Heavy wait is within 1 minute at p50 and 4.5 minutes at p95.
 - Heavy held hours include the fitted boot. The jobs API starts a job's clock at pickup, so the measured column
   cannot show boot.
@@ -95,13 +96,48 @@ What the projections say:
 - The `hosted-observed-peak` row equals the calibrated row because the observed hosted peak is the documented
   60.
 
+## Reading a slice gate
+
+Decision `replay-gate-reads-paired-delta` sets the rule.
+
+- The SPEC's 1-minute regression bound on PR first-wave pickup p95 and heavy-wait p95 reads the **paired
+  delta**. That is the slice scenario minus `current-layout @ calibrated`, on the same corpus, with the same
+  request and at the same fitted capacity.
+- The calibration error above bounds absolute projections only. Both arms share its bias. The replay is
+  deterministic, so a delta has no run-to-run noise:
+  - it takes no random input;
+  - sorts are stable, and equal-time ties go to the earlier index;
+  - at one instant, completions run before releases, and releases before arrivals;
+  - pools are visited in the order hosted, heavy, overflow.
+  Re-running the fitted point reproduces the report byte for byte.
+- A slice passes only if its delta is at most 1 minute at the fitted point **and** at each of the four grid
+  neighbours.
+
+Sensitivity of the current layout across the fit's neighbours (same corpus, one-candidate grids):
+
+| Heavy slots, boot | Loss | PR first-wave pickup p95 | Heavy wait p50 | Heavy wait p95 | Main verdict rate |
+| --- | --- | --- | --- | --- | --- |
+| 5, 7 (fit) | 0.331 | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) |
+| 4, 7 | 2.836 | 2.23 min | 24.55 min | 123.48 min | 34.9% (67 of 192) |
+| 6, 7 | 0.929 | 2.37 min | 8.42 min | 23.2 min | 47.9% (92 of 192) |
+| 5, 6 | 0.863 | 2.53 min | 7.7 min | 30.47 min | 46.9% (90 of 192) |
+| 5, 8 | 0.766 | 2.5 min | 15.62 min | 63.83 min | 42.2% (81 of 192) |
+
+What the table shows:
+
+- Pickup p95 moves at most 0.3 minutes across the neighbourhood, so a pickup delta does not depend on the fit.
+- Heavy wait p95 ranges from 23 to 123 minutes. A slice that changes heavy demand must clear the bound at every
+  neighbour, not only at the fit.
+- Reproduce each row with `bun run beep ci main-replay --corpus <corpus> --calibration-heavy-slots <h>
+  --calibration-boot-minutes <b>`.
+
 ## For `merge-queue-activation`
 
 - Any per-commit verdict scheme that adds one main or merge-group run per merge adds about 66 hosted jobs and
   one heavy Check per merge (`replayInputs`: hosted jobs per main run p50 66). On this week's numbers, the heavy
   pool is the binding constraint, not the hosted ceiling.
-- Compare slice 3 and 4 scenarios against the calibrated row, never against the policy row. Read every delta
-  against the calibration error above.
+- Compare slice 3 and 4 scenarios against the calibrated row, never against the policy row, as paired deltas
+  under "Reading a slice gate".
 
 ## Not covered
 
