@@ -5,6 +5,8 @@
  * @since 0.0.0
  */
 
+export * from "./AdmissionBackpressure.schemas.ts";
+export * from "./AdmissionBackpressure.service.ts";
 export * from "./AdmissionJournal.ts";
 export * from "./AdmissionMemoryShadow.schemas.ts";
 export * from "./AdmissionMemoryShadow.ts";
