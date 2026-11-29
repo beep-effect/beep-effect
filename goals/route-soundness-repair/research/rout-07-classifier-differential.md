@@ -31,7 +31,7 @@ The package-scoped Node run of the partition, goal-data coverage, lint-policy an
 
 The first hosted run exposed Effect diagnostics in the test harness and a Fallow complexity finding in the head comparison. The test uses Effect child-process and digest services and table-driven lane comparisons in the repair. The Effect-patched package test compiler and the file-scoped Fallow check passed locally after the change.
 
-Heavy / Lint Policy required module-level decoders and the canonical Option assertion. A schema-derived path property now tests docs-gate agreement across generated mixtures of docs, packet, code and CI paths. The file-scoped policy checks recognize that coverage, and the historical witness sets remain identical.
+Heavy / Lint Policy required module-level decoders and Effect-based handling of a missing policy seal. A schema-derived path property now tests docs-gate agreement across generated mixtures of docs, packet, code and CI paths. The file-scoped policy checks recognize that coverage, and the historical witness sets remain identical.
 
 ## Admitted disagreement groups
 

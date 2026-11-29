@@ -28,7 +28,6 @@ import { it } from "@beep/test-runner";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect } from "@effect/vitest";
-import { assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -229,8 +228,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             run: 'bun run beep ci lane test-integration --plan-partitions --affected --base "origin/${GITHUB_BASE_REF:-main}"',
           }),
         ]);
-        const seal = yield* readLintPolicySeal(root);
-        assertSome(seal);
+        const policySeal = yield* readLintPolicySeal(root).pipe(Effect.flatMap(Effect.fromOption));
+        const seal = O.some(policySeal);
         const owners = yield* workspaceCoverageScopeOwners(root);
         const workspaces = yield* workspaceManifests(root);
         const workspacesByPath = workspaces.pipe(
