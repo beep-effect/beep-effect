@@ -5060,6 +5060,9 @@ const readPackageJson = Effect.fn("QualityTasks.readPackageJson")(function* (pac
 
 const packageAuditTasks: ReadonlyArray<QualityTaskName> = ["build", "check", "test", "lint"];
 
+const packageTaskNeedsCoverageNode = (task: QualityTaskName, script: string): boolean =>
+  QualityTaskName.is.coverage(task) && O.isNone(Str.match(/^bunx\s+--bun\s+vitest\s+[^;&|\r\n]+$/u)(Str.trim(script)));
+
 const packageGate = (
   packageDir: string,
   invocation: QualityTaskInvocation,
@@ -5105,12 +5108,16 @@ const runPackageTask: (
     );
     const packageName = packageJson.name ?? packageDir;
 
-    if (pipe(scripts, R.get(script), O.isNone)) {
+    const scriptBody = R.get(scripts, script);
+    if (O.isNone(scriptBody)) {
       yield* Console.log(`[beep-cli] ${packageName} ${invocation.task}${fix ? ":fix" : ""}: no-op`);
       return;
     }
 
-    yield* Effect.when(requireCoverageNode(packageDir), Effect.succeed(QualityTaskName.is.coverage(invocation.task)));
+    yield* Effect.when(
+      requireCoverageNode(packageDir),
+      Effect.succeed(packageTaskNeedsCoverageNode(invocation.task, scriptBody.value))
+    );
     yield* O.getOrElse(packageGate(packageDir, invocation, scripts), () =>
       runStep(
         QualityTaskStep.make({

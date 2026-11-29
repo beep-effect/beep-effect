@@ -860,7 +860,7 @@ const artifactPlanConfiguration = ConfigProvider.fromUnknown({
 });
 
 it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
-  it.effect("refuses off-pin root coverage and baseline writes without altering stored rows", () =>
+  it.effect("refuses off-pin Node coverage and baseline writes while allowing package-local Bun coverage", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -881,7 +881,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           mode: 0o755,
         }
       );
-      yield* Effect.acquireRelease(
+      const cwd = yield* Effect.acquireRelease(
         Effect.sync(() => vi.spyOn(process, "cwd").mockReturnValue(root)),
         (mock) => Effect.sync(() => void mock.mockRestore())
       );
@@ -898,6 +898,25 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(previousReport).toBe("previous coverage");
         expect(previousBaseline).toBe("previous baseline");
       }
+      const packageDir = path.dirname(path.dirname(report));
+      yield* Effect.sync(() => cwd.mockReturnValue(packageDir));
+      const packageCoverage = runQualityTask(getInvocation(["coverage"]));
+      const env = { PATH: `${bin}:${Bun.env.PATH ?? ""}` };
+      const packageFailure = yield* withEnvVarsEffect(env, packageCoverage.pipe(Effect.flip));
+      expect(packageFailure.message).toContain("Detected: 24.22.1.");
+
+      const bunCoverageManifest = yield* encodeJson({
+        name: "@beep/covered",
+        private: true,
+        scripts: { coverage: "bunx --bun vitest run --coverage" },
+      });
+      yield* fs.writeFileString(path.join(packageDir, "package.json"), bunCoverageManifest);
+      yield* fs.writeFileString(path.join(bin, "bun"), "#!/bin/sh\nprintf '%s\\n' \"$*\" > bun-coverage-argv\n", {
+        mode: 0o755,
+      });
+      yield* withEnvVarsEffect(env, packageCoverage);
+      const bunArgs = yield* fs.readFileString(path.join(packageDir, "bun-coverage-argv"));
+      expect(bunArgs).toBe("run coverage\n");
     })
   );
 
