@@ -5,25 +5,24 @@ import { NodeCrypto } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
+import * as Tar from "effect/encoding/Tar";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
-import { Header } from "tar";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 
 const path = "packages/foundation/modeling/identity/.turbo/turbo-lint.log";
-const makeTar = (text = "safe task output\n", fields: ConstructorParameters<typeof Header>[0] = {}) => {
-  const body = NodeBuffer.Buffer.from(text);
-  const bytes = NodeBuffer.Buffer.alloc(512 + Math.ceil(body.length / 512) * 512 + 1024);
-  const header = new Header({ path, type: "File", size: body.length, mode: 0o644, ...fields });
-  header.encode(bytes);
-  body.copy(bytes, 512);
-  return bytes;
-};
+const encodeTar = (entry: Tar.Entry) =>
+  Stream.make(entry).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
+const makeTar = (text = "safe task output\n", options: Tar.EntryOptions = {}) =>
+  encodeTar(Tar.file(path, text, { mode: 0o644, ...options }));
 const inspect = (tar: Uint8Array) => inspectCacheSignedPilotArchive(NodeZlib.zstdCompressSync(tar), []);
 
 it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot archive", (it) => {
   it.effect("inspects the sole task log without extraction", () =>
     Effect.gen(function* () {
-      const result = yield* inspect(makeTar());
+      const tar = yield* makeTar();
+      const result = yield* inspect(tar);
       expect(result.path).toBe(path);
       expect(result.logBytes).toBe(17);
       expect(result.decodedBytes).toBe(2048);
@@ -32,15 +31,15 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot arch
   );
   it.effect("rejects archive type, path, size and checksum substitutions", () =>
     Effect.gen(function* () {
-      const invalidChecksum = makeTar();
+      const invalidChecksum = yield* makeTar();
       invalidChecksum[0] = 0;
       for (const bytes of [
-        makeTar("safe", { path: "../outside" }),
-        makeTar("safe", { path: "/absolute" }),
-        makeTar("safe", { type: "SymbolicLink", linkpath: "/outside" }),
-        makeTar("safe", { type: "Link", linkpath: path }),
-        makeTar("safe", { type: "ExtendedHeader" }),
-        makeTar("safe", { size: 65537 }),
+        yield* encodeTar(Tar.file("../outside", "safe")),
+        yield* encodeTar(Tar.file("/absolute", "safe")),
+        yield* encodeTar(Tar.symlink(path, "/outside")),
+        yield* encodeTar(Tar.hardlink(path, path)),
+        yield* makeTar("safe", { pax: { comment: "extended" } }),
+        yield* makeTar(Str.repeat(65537)("x")),
         invalidChecksum,
         NodeBuffer.Buffer.alloc(2048),
       ])
@@ -49,13 +48,14 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot arch
   );
   it.effect("rejects hidden padding, trailing entries and incomplete framing", () =>
     Effect.gen(function* () {
-      const nonzeroPadding = makeTar();
+      const nonzeroPadding = yield* makeTar();
       nonzeroPadding[600] = 1;
+      const valid = yield* makeTar();
       for (const bytes of [
         nonzeroPadding,
-        NodeBuffer.Buffer.concat([makeTar(), makeTar()]),
-        NodeBuffer.Buffer.concat([makeTar(), NodeBuffer.Buffer.alloc(512)]),
-        makeTar().subarray(0, 1024),
+        NodeBuffer.Buffer.concat([valid, valid]),
+        NodeBuffer.Buffer.concat([valid, NodeBuffer.Buffer.alloc(512)]),
+        valid.subarray(0, 1024),
         NodeBuffer.Buffer.alloc(256 * 1024),
       ])
         (yield* inspect(bytes).pipe(Effect.result)).pipe(Result.isFailure, assertTrue);
@@ -75,7 +75,7 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot arch
   );
   it.effect("reports malformed base-256 header numbers as typed failures", () =>
     Effect.gen(function* () {
-      const bytes = makeTar();
+      const bytes = yield* makeTar();
       bytes[124] = 0x81;
       const failure = yield* inspect(bytes).pipe(Effect.flip);
       expect(failure.message).toBe("Signed pilot archive header is invalid.");
@@ -84,7 +84,8 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot arch
   it.effect("rejects credentials in both task text and header metadata", () =>
     Effect.gen(function* () {
       const secret = Redacted.make("synthetic-archive-credential");
-      for (const bytes of [secret.pipe(Redacted.value, makeTar), makeTar("safe", { uname: Redacted.value(secret) })])
+      const secretText = Redacted.value(secret);
+      for (const bytes of [yield* makeTar(secretText), yield* makeTar("safe", { uname: secretText })])
         (yield* inspectCacheSignedPilotArchive(NodeZlib.zstdCompressSync(bytes), [secret]).pipe(Effect.result)).pipe(
           Result.isFailure,
           assertTrue

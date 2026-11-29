@@ -23,6 +23,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import * as F from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
@@ -36,7 +37,6 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { Parser } from "tar";
 import { CiCachePilotComputation, CiCachePilotMode } from "./CiCachePilot.schemas.ts";
 import { findOnPath, readStepVariable } from "./CiCachePilotHost.ts";
 
@@ -173,32 +173,28 @@ interface ArchiveMember {
   readonly size: number;
 }
 
+const isTarDirectory = (header: Tar.Header) => header.type === "Directory" || Str.endsWith("/")(header.path);
+
 // decision: cache-pilot-inputs-adapter-parity
 const tarMembers = (archive: Uint8Array) =>
-  Effect.try({
-    try: () => {
-      const members: Array<ArchiveMember> = [];
-      const parser = new Parser({
-        strict: true,
-        onReadEntry: (entry) => {
-          const member: ArchiveMember = {
-            name: entry.type === "Directory" ? Str.replace(/\/+$/u, "")(entry.path) : entry.path,
-            file: entry.type === "File" || entry.type === "OldFile" || entry.type === "ContiguousFile",
-            size: entry.size,
-            data: [],
+  Stream.make(archive).pipe(
+    Stream.pipeThroughChannel(Tar.decode()),
+    Stream.mapEffect((entry) =>
+      Stream.runCollect(entry.body).pipe(
+        Effect.map((data): ArchiveMember => {
+          const directory = isTarDirectory(entry.header);
+          return {
+            name: directory ? Str.replace(/\/+$/u, "")(entry.header.path) : entry.header.path,
+            file: entry.header.type === "File" && !directory,
+            size: directory ? 0 : entry.header.size,
+            data,
           };
-          entry.on("data", (chunk: Uint8Array) => member.data.push(chunk));
-          members.push(member);
-        },
-      });
-      parser.on("error", (cause) => {
-        throw cause;
-      });
-      parser.end(NodeBuffer.Buffer.from(archive.buffer, archive.byteOffset, archive.byteLength));
-      return members;
-    },
-    catch: () => "unreadable",
-  });
+        })
+      )
+    ),
+    Stream.runCollect,
+    Effect.mapError(() => "unreadable")
+  );
 
 const exceedsArchiveBounds = (members: ReadonlyArray<ArchiveMember>) =>
   A.length(members) > 32 || A.reduce(members, 0, (total, member) => total + member.size) > 128 * MiB;

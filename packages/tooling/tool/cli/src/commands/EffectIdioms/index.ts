@@ -7,6 +7,20 @@
  */
 
 /**
+ * The effect idiom tell table and hint schemas.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./EffectIdiomHints.model.ts";
+/**
+ * The effect idiom hint scan of one parsed file.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export * from "./EffectIdiomHints.ts";
+/**
  * @category cli-commands
  * @since 0.0.0
  */
@@ -23,6 +37,13 @@ export * from "./EffectIdioms.errors.ts";
  * @since 0.0.0
  */
 export * from "./EffectIdioms.extract.ts";
+/**
+ * The effect idiom hook scanner.
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export * from "./EffectIdioms.hook.ts";
 /**
  * @category models
  * @since 0.0.0

@@ -15,6 +15,7 @@ import { Str } from "@beep/utils";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import { constTrue, dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -30,7 +31,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { extract as extractTar } from "tar";
+import * as Stream from "effect/Stream";
 import {
   gitArchiveEnv,
   guardCloneLocalGitAttributes,
@@ -1460,30 +1461,81 @@ export const makeKnowledgeArchiveOracle = Effect.fn("Knowledge.makeArchiveOracle
   } satisfies KnowledgeArchiveOracle;
 });
 
-const READABLE_ARCHIVE_ENTRY_TYPES = HashSet.make("File", "Directory");
+const READABLE_ARCHIVE_TYPEFLAGS = HashSet.make("0", "\0", "5");
+const MAX_ARCHIVE_PATH_DEPTH = 1024;
+const ARCHIVE_PATH_ROOT = /^(?:[\\/]|[A-Za-z]:)/u;
+const ARCHIVE_PATH_SEPARATOR = /[\\/]/u;
 
-const isReadableArchiveEntry = (_path: string, entry: unknown): boolean =>
-  P.hasProperty(entry, "type") && P.isString(entry.type) && HashSet.has(READABLE_ARCHIVE_ENTRY_TYPES, entry.type);
+const isReadableArchiveEntry = (header: Tar.Header): boolean =>
+  HashSet.has(READABLE_ARCHIVE_TYPEFLAGS, header.typeflag);
+
+const isArchiveDirectory = (header: Tar.Header): boolean =>
+  header.type === "Directory" || Str.endsWith("/")(header.path);
+
+const unsafeArchivePathReason = Match.type<string>().pipe(
+  Match.when(
+    (entryPath) => A.length(Str.split("/")(entryPath)) > MAX_ARCHIVE_PATH_DEPTH,
+    () => O.some("path excessively deep")
+  ),
+  Match.when(
+    (entryPath) => A.contains(Str.split(ARCHIVE_PATH_SEPARATOR)(entryPath), ".."),
+    () => O.some("path contains '..'")
+  ),
+  Match.when(
+    (entryPath) => O.isSome(Str.match(ARCHIVE_PATH_ROOT)(entryPath)),
+    () => O.some("path is absolute")
+  ),
+  Match.orElse(() => O.none<string>())
+);
 
 const extractArchive = Effect.fn("Knowledge.extractArchive")(function* (
   archivePath: string,
   archiveRoot: string,
   admitsPath: (repoPath: string) => boolean = constTrue
 ) {
-  yield* Effect.tryPromise({
-    try: () =>
-      extractTar({
-        file: archivePath,
-        cwd: archiveRoot,
-        strict: true,
-        preservePaths: false,
-        unlink: true,
-        noMtime: true,
-        filter: (entryPath: string, entry: unknown) =>
-          isReadableArchiveEntry(entryPath, entry) && admitsPath(entryPath),
-      }),
-    catch: KnowledgeOperationalError.new(`Failed to safely extract Git archive "${archivePath}".`),
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = path.resolve(archiveRoot);
+  const extractionFailure = KnowledgeOperationalError.mapError(
+    `Failed to safely extract Git archive "${archivePath}".`
+  );
+  const realRoot = yield* fs.realPath(root).pipe(extractionFailure);
+  const verifiedDirectories = MutableHashSet.empty<string>();
+  const refuse = (entryPath: string, reason: string) => Effect.fail(`${reason}: ${entryPath}`);
+  const ensureDirectory = Effect.fnUntraced(function* (directory: string, mode: O.Option<number>) {
+    if (MutableHashSet.has(verifiedDirectories, directory)) return;
+    yield* fs.makeDirectory(
+      directory,
+      O.match(mode, { onNone: () => ({ recursive: true }), onSome: (value) => ({ recursive: true, mode: value }) })
+    );
+    const realDirectory = yield* fs.realPath(directory);
+    if (realDirectory !== path.join(realRoot, path.relative(root, directory))) {
+      return yield* refuse(directory, "cannot extract through symbolic link");
+    }
+    MutableHashSet.add(verifiedDirectories, directory);
   });
+  const extractEntry = Effect.fnUntraced(function* <E>(entry: Tar.Entry<E>) {
+    const { header } = entry;
+    if (!isReadableArchiveEntry(header) || !admitsPath(header.path)) return;
+    const unsafe = unsafeArchivePathReason(header.path);
+    if (O.isSome(unsafe)) return yield* refuse(header.path, unsafe.value);
+    const target = path.resolve(root, header.path);
+    if (target !== root && !Str.startsWith(`${root}/`)(target)) {
+      return yield* refuse(header.path, "path escaped extraction target");
+    }
+    const directory = isArchiveDirectory(header);
+    if (directory) return yield* ensureDirectory(target, O.some((header.mode & 0o7777) | 0o700));
+    if (target === root) return;
+    yield* ensureDirectory(path.dirname(target), O.none());
+    yield* Effect.scoped(
+      Effect.flatMap(fs.open(target, { flag: "wx", mode: header.mode & 0o7777, noFollow: true }), (file) =>
+        Stream.runForEach(entry.body, (chunk) => file.writeAll(chunk))
+      )
+    );
+  });
+  yield* fs
+    .stream(archivePath)
+    .pipe(Stream.pipeThroughChannel(Tar.decode()), Stream.runForEach(extractEntry), extractionFailure);
 });
 
 const PULL_REQUEST_EVENT_NAMES = HashSet.make("pull_request", "pull_request_target");

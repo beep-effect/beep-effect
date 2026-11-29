@@ -19,6 +19,7 @@ import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
 import { A, Str, thunkFalse, thunkTrue } from "@beep/utils";
 import * as OptionUtils from "@beep/utils/Option";
+import { EntityDecoder, XML as XML_ENTITIES } from "@nodable/entities";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -30,6 +31,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Base64 from "effect/encoding/Base64";
+import * as Xml from "effect/encoding/Xml";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, pipe } from "effect/Function";
 import * as HM from "effect/HashMap";
@@ -44,7 +46,7 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
-import { XMLParser } from "fast-xml-parser";
+import * as Stream from "effect/Stream";
 import { ghEnvToken } from "../../internal/github/GithubIdentityLabel.ts";
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
 import {
@@ -378,9 +380,47 @@ const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unk
 const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
 const decodeStringArrayOption = S.decodeUnknownOption(S.Array(S.String));
 const decodeAliasPathsOption = S.decodeUnknownOption(S.Record(S.String, S.Array(S.String)));
-const effectTsgoReadmeParser = new XMLParser({
-  ignoreAttributes: false,
-  trimValues: true,
+const effectTsgoReadmeXmlDecodeOptions: Xml.DecodeOptions = { maxTokenSize: Number.POSITIVE_INFINITY, maxDepth: 101 };
+const makeEffectTsgoReadmeEntityDecoder = () =>
+  new EntityDecoder({
+    namedEntities: { ...XML_ENTITIES },
+    numericAllowed: false,
+    limit: { maxTotalExpansions: Number.POSITIVE_INFINITY, maxExpandedLength: 100_000, applyLimitsTo: "all" },
+  });
+const isEffectTsgoReadmeXmlElement = (child: Xml.Element | string): child is Xml.Element => !P.isString(child);
+
+const effectTsgoReadmeXmlValue = (element: Xml.Element, decode: (raw: string) => string): unknown => {
+  const text = pipe(element.children, A.filter(P.isString), A.map(Str.trim), A.filter(Str.isNonEmpty), A.map(decode));
+  const joinedText = A.join(text, "");
+  const children = pipe(
+    element.children,
+    A.filter(isEffectTsgoReadmeXmlElement),
+    A.groupBy((child) => child.name),
+    R.map((group): unknown =>
+      A.length(group) === 1
+        ? effectTsgoReadmeXmlValue(A.headNonEmpty(group), decode)
+        : A.map(group, (child) => effectTsgoReadmeXmlValue(child, decode))
+    )
+  );
+  const attributes = R.mapEntries(element.attributes, (value, name) => [`@_${name}`, decode(Str.trim(value))] as const);
+  const textField = Str.isNonEmpty(joinedText) ? { "#text": joinedText } : {};
+  if (!R.isEmptyRecord(attributes)) return { ...children, ...textField, ...attributes };
+  if (!R.isEmptyRecord(children)) return { ...children, ...textField };
+  return joinedText;
+};
+
+const parseEffectTsgoReadmeXml = Effect.fnUntraced(function* (xml: string) {
+  const roots = yield* Stream.make(Str.replaceAll("&", "&amp;")(xml)).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString(effectTsgoReadmeXmlDecodeOptions)),
+    Stream.pipeThroughChannel(Xml.elements(["*"], { maxElementSize: Number.POSITIVE_INFINITY })),
+    Stream.runCollect
+  );
+  const decoder = makeEffectTsgoReadmeEntityDecoder();
+  return yield* Effect.try({
+    try: () =>
+      R.fromEntries(A.map(roots, (root) => [root.name, effectTsgoReadmeXmlValue(root, (raw) => decoder.decode(raw))])),
+    catch: QualityScriptCommandError.new("Failed to decode effect-tsgo README entity references."),
+  });
 });
 
 /**
@@ -2214,28 +2254,32 @@ const extractEffectTsgoRuleNameFromRow = flow(
   O.flatMap(extractEffectTsgoRuleCellCode)
 );
 
-const extractEffectTsgoReadmeRuleNames = flow(
-  extractEffectTsgoDiagnosticsTableFragment,
-  O.map((fragment) => effectTsgoReadmeParser.parse(`<root>${fragment}</root>`)),
-  O.flatMap(decodeEffectTsgoDiagnosticsTableOption),
-  O.map((decoded) =>
-    pipe(
-      decoded.root.table.tbody.tr,
-      A.flatMap((row) =>
-        pipe(
-          extractEffectTsgoRuleNameFromRow(row),
-          O.match({
-            onNone: A.empty<string>,
-            onSome: A.of,
-          })
-        )
-      ),
-      A.dedupe,
-      A.sort(Order.String)
-    )
-  ),
-  O.getOrElse(A.empty<string>)
-);
+const extractEffectTsgoReadmeRuleNames = Effect.fnUntraced(function* (readme: string) {
+  const fragment = extractEffectTsgoDiagnosticsTableFragment(readme);
+  if (O.isNone(fragment)) return A.empty<string>();
+  const parsed = yield* parseEffectTsgoReadmeXml(`<root>${fragment.value}</root>`).pipe(Effect.option);
+  return pipe(
+    parsed,
+    O.flatMap(decodeEffectTsgoDiagnosticsTableOption),
+    O.map((decoded) =>
+      pipe(
+        decoded.root.table.tbody.tr,
+        A.flatMap((row) =>
+          pipe(
+            extractEffectTsgoRuleNameFromRow(row),
+            O.match({
+              onNone: A.empty<string>,
+              onSome: A.of,
+            })
+          )
+        ),
+        A.dedupe,
+        A.sort(Order.String)
+      )
+    ),
+    O.getOrElse(A.empty<string>)
+  );
+});
 
 const parseEffectTsgoExampleConfig = (jsonc: string): O.Option<unknown> => Result.getSuccess(Jsonc.parseResult(jsonc));
 
@@ -3001,7 +3045,7 @@ const readInstalledEffectTsgoCatalog = Effect.fn("QualityScriptCommands.readInst
   const readmeText = yield* fs
     .readFileString(readmePath)
     .pipe(QualityScriptCommandError.mapError(`Failed to read ${readmePath}.`));
-  const installedRuleNames = extractEffectTsgoReadmeRuleNames(readmeText);
+  const installedRuleNames = yield* extractEffectTsgoReadmeRuleNames(readmeText);
   const documentedOptionNames = extractEffectTsgoReadmePluginOptionNamesForTesting(readmeText);
   if (A.isReadonlyArrayEmpty(installedRuleNames)) {
     return yield* QualityScriptCommandError.make({

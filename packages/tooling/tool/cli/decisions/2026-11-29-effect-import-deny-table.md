@@ -1,0 +1,18 @@
+---
+title: Biome noRestrictedImports bans the third-party packages an installed Effect module replaces, and allowlists only by dropping whole rows
+date: 2026-11-29
+reversal: Delete a row from the `noRestrictedImports` paths (and patterns) in biome.jsonc and from every allowlist override, or delete the overrides to ban a package in the oracle tests too.
+governs:
+  - test/effect-import-deny-table.test.ts#names an installed Effect module, and only real @beep homes, in every message
+enforcedBy:
+  - test/effect-import-deny-table.test.ts#names an installed Effect module, and only real @beep homes, in every message
+  - test/effect-import-deny-table.test.ts#allowlists by dropping rows from the root table, never by changing a message
+---
+
+The root `biome.jsonc` `noRestrictedImports` rule bans 50 third-party packages that an installed `effect` module replaces, each with a message naming that module in backticks and, where the repo chose a `@beep/*` home for it, that package: `yaml`, `js-yaml` → `effect/encoding/Yaml` (`@beep/yaml`); `smol-toml`, `toml`, `@iarna/toml` → `effect/encoding/Toml` (`@beep/toml`); `jsonc-parser` → `effect/encoding/Jsonc` (`@beep/jsonc`); `fast-xml-parser` → `effect/encoding/Xml`; `tar` → `effect/encoding/Tar`; the glob matchers → `effect/Glob` (`@beep/glob`); the schema libraries (`zod`, `valibot`, `yup`, `joi`, `superstruct`, `io-ts`) → `effect/Schema` (`@beep/schema`); `immer` and `immutable` → the Effect data and collection modules; the date, retry, concurrency, stream, HTTP, id and socket libraries → their Effect modules. Subpath imports of the packages most often imported by subpath (`lodash/*`, `date-fns/*`, `rxjs/*`, `fp-ts/*`, `io-ts/*`, `zod/*`, `uuid/*`) are banned through patterns. A test reads the root and nested configs and checks that every named Effect module is in the curated module table (`EFFECT_MODULE_NEEDS`, itself checked against the installed packages) and every named `@beep/*` package is an overlay home.
+
+An allowlist is an override whose rule options are the root table minus whole rows, because Biome replaces, not merges, a rule's options in an override; the test fails when an override changes a message or keeps a row it does not need. Three groups are allowed: the oracle and interop tests of `@beep/yaml`, `@beep/toml`, `@beep/jsonc`, `@beep/glob`, `@beep/config-file` (conformance) and `@beep/managed-section` keep the reference packages they compare against (`yaml`, `smol-toml`, `jsonc-parser`, `minimatch`, `immer`); the yaml and toml packages carry the override in their own nested `biome.jsonc`, because a root override's paths do not resolve inside a nested config; and `@beep/schema/Xml` keeps `fast-xml-parser`, because its decoded type is that parser's object model, which `effect/encoding/Xml`'s event and element shapes do not reproduce. Every other existing import, the repo-cli uses of `fast-xml-parser` and `tar`, moved to the Effect module in the same change.
+
+Reason: a package ban is exact where a name or syntax hint guesses, so this tell class needs no precision sample: an import of `smol-toml` is a TOML parser every time. Before the change, eight banned packages were imported: four as test oracles, one as an interop test, `@beep/schema/Xml`'s parser, and `fast-xml-parser` and `tar` in repo-cli source and tests.
+
+Rejected: per-line `biome-ignore` directives at each allowed import, which spread the allowlist over dozens of files instead of one checked list; turning the rule off in the oracle test directories, which would also drop the `uuid` ban there; and a ban without messages, which tells an agent what not to use but not what to use instead.
