@@ -62,22 +62,24 @@ export interface IdiomIndexCommandOptions<E, R> {
  * ```ts import.meta.vitest name="Build the index flags of an index"
  * import { idiomIndexFlags } from "@beep/repo-cli/commands/IdiomIndex"
  *
- * const flags = idiomIndexFlags("docs/demo-index", "index", "installed effect")
+ * const flags = idiomIndexFlags({ directory: "docs/demo-index", committedIndex: "index", source: "installed effect" })
  * Object.keys(flags) // => ["write", "check"]
  * ```
  *
- * @param directory - The repo-relative index directory `--write` regenerates.
- * @param committedIndex - The index as the `--check` description names it.
- * @param source - What the index is generated from.
+ * @param options - The index directory `--write` regenerates, and the index and source the `--check` description names.
  * @returns The `write` and `check` flag config.
  * @category cli-commands
  * @since 0.0.0
  */
-export const idiomIndexFlags = (directory: string, committedIndex: string, source: string) => ({
-  write: Flag.Boolean("write").pipe(Flag.withDefault(false), Flag.withDescription(`Regenerate ${directory}`)),
+export const idiomIndexFlags = (
+  options: Pick<IdiomIndexCommandOptions<unknown, unknown>, "committedIndex" | "directory" | "source">
+) => ({
+  write: Flag.Boolean("write").pipe(Flag.withDefault(false), Flag.withDescription(`Regenerate ${options.directory}`)),
   check: Flag.Boolean("check").pipe(
     Flag.withDefault(false),
-    Flag.withDescription(`Exit non-zero when the committed ${committedIndex} differs from the ${source}`)
+    Flag.withDescription(
+      `Exit non-zero when the committed ${options.committedIndex} differs from the ${options.source}`
+    )
   ),
 });
 
@@ -100,20 +102,17 @@ export const idiomIndexFlags = (directory: string, committedIndex: string, sourc
  * import * as Command from "effect/cli/Command"
  * import * as Effect from "effect/Effect"
  *
- * const command = Command.make(
- *   "index",
- *   idiomIndexFlags("docs/demo-index", "index", "installed effect"),
- *   idiomIndexHandler({
- *     command: "demo-idioms",
- *     directory: "docs/demo-index",
- *     entryNoun: "entries",
- *     committedIndex: "index",
- *     source: "installed effect",
- *     generate: () => Effect.succeed([]),
- *     diff: () => Effect.succeed([]),
- *     write: () => Effect.succeed([]),
- *   })
- * )
+ * const options = {
+ *   command: "demo-idioms",
+ *   directory: "docs/demo-index",
+ *   entryNoun: "entries",
+ *   committedIndex: "index",
+ *   source: "installed effect",
+ *   generate: () => Effect.succeed([]),
+ *   diff: () => Effect.succeed([]),
+ *   write: () => Effect.succeed([]),
+ * }
+ * const command = Command.make("index", idiomIndexFlags(options), idiomIndexHandler(options))
  * command.name // => "index"
  * ```
  *

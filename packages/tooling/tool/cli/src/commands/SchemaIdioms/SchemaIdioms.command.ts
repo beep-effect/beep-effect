@@ -26,19 +26,21 @@ import {
   writeSchemaIndexFiles,
 } from "./SchemaIdioms.ts";
 
+const schemaIndexOptions = {
+  command: "schema-idioms",
+  directory: SCHEMA_INDEX_DIRECTORY,
+  entryNoun: "entries",
+  committedIndex: "index",
+  source: "installed effect",
+  generate: generateSchemaIndexFiles,
+  diff: diffSchemaIndexFiles,
+  write: writeSchemaIndexFiles,
+};
+
 const schemaIdiomsIndexCommand = Command.make(
   "index",
-  idiomIndexFlags(SCHEMA_INDEX_DIRECTORY, "index", "installed effect"),
-  idiomIndexHandler({
-    command: "schema-idioms",
-    directory: SCHEMA_INDEX_DIRECTORY,
-    entryNoun: "entries",
-    committedIndex: "index",
-    source: "installed effect",
-    generate: generateSchemaIndexFiles,
-    diff: diffSchemaIndexFiles,
-    write: writeSchemaIndexFiles,
-  })
+  idiomIndexFlags(schemaIndexOptions),
+  idiomIndexHandler(schemaIndexOptions)
 ).pipe(
   Command.withDescription(
     "Summarise, regenerate (--write) or check (--check) the generated effect/Schema index under the schema-first skill"

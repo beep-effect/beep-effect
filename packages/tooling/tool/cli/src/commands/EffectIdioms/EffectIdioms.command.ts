@@ -23,19 +23,21 @@ import {
   writeEffectModuleIndexFiles,
 } from "./EffectIdioms.ts";
 
+const effectModuleIndexOptions = {
+  command: "effect-idioms",
+  directory: EFFECT_MODULE_INDEX_DIRECTORY,
+  entryNoun: "modules",
+  committedIndex: "module index",
+  source: "installed Effect packages",
+  generate: generateEffectModuleIndexFiles,
+  diff: diffEffectModuleIndexFiles,
+  write: writeEffectModuleIndexFiles,
+};
+
 const effectIdiomsIndexCommand = Command.make(
   "index",
-  idiomIndexFlags(EFFECT_MODULE_INDEX_DIRECTORY, "module index", "installed Effect packages"),
-  idiomIndexHandler({
-    command: "effect-idioms",
-    directory: EFFECT_MODULE_INDEX_DIRECTORY,
-    entryNoun: "modules",
-    committedIndex: "module index",
-    source: "installed Effect packages",
-    generate: generateEffectModuleIndexFiles,
-    diff: diffEffectModuleIndexFiles,
-    write: writeEffectModuleIndexFiles,
-  })
+  idiomIndexFlags(effectModuleIndexOptions),
+  idiomIndexHandler(effectModuleIndexOptions)
 ).pipe(
   Command.withDescription(
     "Summarise, regenerate (--write) or check (--check) the generated Effect module index under the effect-first skill"
