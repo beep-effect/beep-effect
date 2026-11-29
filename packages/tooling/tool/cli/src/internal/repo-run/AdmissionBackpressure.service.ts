@@ -10,13 +10,6 @@ import type { AdmissionPressureStamp, YeetAdmissionTicket } from "./QualitySched
 
 const $I = $RepoCliId.create("internal/repo-run/AdmissionBackpressure");
 
-interface AdmissionWaitObservation {
-  readonly nowMillis: number;
-  readonly pressure: Pick<AdmissionPressureStamp, "capacityTokens" | "activeTokens" | "memAvailableGib">;
-  readonly startedAtMillis: number;
-  readonly ticket: Pick<YeetAdmissionTicket, "nonce" | "pid">;
-}
-
 /**
  * Evaluates admission backpressure from the caller's wait, journal transitions and current scheduler pressure.
  *
@@ -37,11 +30,18 @@ export class AdmissionBackpressurePolicy extends Context.Service<
   AdmissionBackpressurePolicy,
   {
     readonly evaluate: (
-      observation: AdmissionWaitObservation,
+      observation: {
+        readonly nowMillis: number;
+        readonly pressure: Pick<AdmissionPressureStamp, "capacityTokens" | "activeTokens" | "memAvailableGib">;
+        readonly startedAtMillis: number;
+        readonly ticket: Pick<YeetAdmissionTicket, "nonce" | "pid">;
+      },
       events: ReadonlyArray<AdmissionJournalEvent>
     ) => AdmissionBackpressure;
   }
 >()($I`AdmissionBackpressurePolicy`) {}
+
+type AdmissionWaitObservation = Parameters<Context.Service.Shape<typeof AdmissionBackpressurePolicy>["evaluate"]>[0];
 
 const hasSettled = ({ ticket, nowMillis }: AdmissionWaitObservation, event: AdmissionJournalEvent): boolean => {
   if (event._tag === "admission-routed" || event.nonce !== ticket.nonce || event.pid !== ticket.pid) return false;
@@ -73,6 +73,25 @@ const foldAdmissionBackpressure: Context.Service.Shape<typeof AdmissionBackpress
 };
 
 /**
+ * The pure policy shared by the live layer and direct scheduler fixtures.
+ *
+ * **Example** (Reference the evaluator)
+ *
+ * ```ts
+ * import { AdmissionBackpressureDefault } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(typeof AdmissionBackpressureDefault.evaluate) // "function"
+ * ```
+ *
+ * @internal
+ * @category admission
+ * @since 0.0.0
+ */
+export const AdmissionBackpressureDefault = AdmissionBackpressurePolicy.of({
+  evaluate: foldAdmissionBackpressure,
+});
+
+/**
  * Supplies the admission advisory policy without acquiring any host services.
  *
  * **Example** (Evaluate a wait without journal rows)
@@ -93,6 +112,4 @@ const foldAdmissionBackpressure: Context.Service.Shape<typeof AdmissionBackpress
  * @category layers
  * @since 0.0.0
  */
-export const AdmissionBackpressureLive = Layer.succeed(AdmissionBackpressurePolicy, {
-  evaluate: foldAdmissionBackpressure,
-});
+export const AdmissionBackpressureLive = Layer.succeed(AdmissionBackpressurePolicy, AdmissionBackpressureDefault);

@@ -49,7 +49,11 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
 import { admissionEscalationLevel } from "./AdmissionBackpressure.schemas.ts";
-import { AdmissionBackpressureLive, AdmissionBackpressurePolicy } from "./AdmissionBackpressure.service.ts";
+import {
+  AdmissionBackpressureDefault,
+  AdmissionBackpressureLive,
+  AdmissionBackpressurePolicy,
+} from "./AdmissionBackpressure.service.ts";
 import {
   AdmissionEvictionEmission,
   AdmissionJournalAdmitted,
@@ -3227,7 +3231,8 @@ const noteAdmissionWait = Effect.fnUntraced(function* <JournalRequirements = nev
   progress: AdmissionWaitProgress,
   config: AdmissionConfig,
   info: PromotionTickInfo,
-  readJournal: Effect.Effect<ReadonlyArray<AdmissionJournalEvent>, never, JournalRequirements> = Effect.succeed([])
+  readJournal: Effect.Effect<ReadonlyArray<AdmissionJournalEvent>, never, JournalRequirements> = Effect.succeed([]),
+  policy: Context.Service.Shape<typeof AdmissionBackpressurePolicy> = AdmissionBackpressureDefault
 ): Effect.fn.Return<AdmissionWaitProgress, never, JournalRequirements> {
   const waitedMillis = info.nowMillis - startMillis;
   let next = progress;
@@ -3260,21 +3265,19 @@ const noteAdmissionWait = Effect.fnUntraced(function* <JournalRequirements = nev
   if (level <= next.escalated) return next;
 
   const events = yield* readJournal;
-  const verdict = yield* AdmissionBackpressurePolicy.useSync(({ evaluate }) =>
-    evaluate(
-      {
-        ticket,
-        startedAtMillis: startMillis,
-        nowMillis: info.nowMillis,
-        pressure: {
-          capacityTokens: info.capacityTokens,
-          activeTokens: activeTokenTotal(info.state),
-          memAvailableGib: info.availableGib,
-        },
+  const verdict = policy.evaluate(
+    {
+      ticket,
+      startedAtMillis: startMillis,
+      nowMillis: info.nowMillis,
+      pressure: {
+        capacityTokens: info.capacityTokens,
+        activeTokens: activeTokenTotal(info.state),
+        memAvailableGib: info.availableGib,
       },
-      events
-    )
-  ).pipe(Effect.provide(AdmissionBackpressureLive));
+    },
+    events
+  );
   yield* Match.valueTags(verdict, {
     Waiting: () => Effect.void,
     Settled: () => Effect.void,
@@ -3325,7 +3328,8 @@ const waitForAdmission = Effect.fnUntraced(function* <OriginLease, GateError, Ga
   config: AdmissionConfig,
   restore: <RestoredA, RestoredE, RestoredR>(
     effect: Effect.Effect<RestoredA, RestoredE, RestoredR>
-  ) => Effect.Effect<RestoredA, RestoredE, RestoredR>
+  ) => Effect.Effect<RestoredA, RestoredE, RestoredR>,
+  policy: Context.Service.Shape<typeof AdmissionBackpressurePolicy>
 ): Effect.fn.Return<
   AdmittedState<OriginLease>,
   QualitySchedulerError | GateError,
@@ -3354,7 +3358,7 @@ const waitForAdmission = Effect.fnUntraced(function* <OriginLease, GateError, Ga
     if (O.isSome(tick.admitted)) {
       return tick.admitted.value;
     }
-    progress = yield* noteAdmissionWait(request, ticket, startMillis, progress, config, tick.info, readJournal);
+    progress = yield* noteAdmissionWait(request, ticket, startMillis, progress, config, tick.info, readJournal, policy);
     yield* restore(Effect.sleep(Duration.millis(config.heartbeatSeconds * 1000)));
     const refreshedMillis = yield* Clock.currentTimeMillis;
     ticket = YeetAdmissionTicket.make({
@@ -3697,6 +3701,7 @@ const recordWorkerRequestRoute = (request: AdmissionRequest, outcome: AdmissionR
  * used only below the scheduler memory envelope.
  * @param use - The admitted work.
  * @param config - Optional policy override; defaults to chartered D1 values.
+ * @param policy - The scheduler's admission advisory policy.
  * @returns The result of `use`, guarded by ticket/lease/gate lifecycles.
  * @category admission
  * @since 0.0.0
@@ -3712,7 +3717,8 @@ export const withQualityAdmission = Effect.fn("QualityScheduler.withQualityAdmis
   request: AdmissionRequest,
   gate: AdmissionOriginGate<OriginLease, GateError, GateRequirements>,
   use: Effect.Effect<Success, UseError, UseRequirements>,
-  config?: AdmissionConfig
+  config?: AdmissionConfig,
+  policy: Context.Service.Shape<typeof AdmissionBackpressurePolicy> = AdmissionBackpressureDefault
 ): Effect.fn.Return<
   Success,
   UseError | GateError | QualitySchedulerError,
@@ -3853,7 +3859,8 @@ export const withQualityAdmission = Effect.fn("QualityScheduler.withQualityAdmis
           enqueued,
           gate,
           resolved,
-          restore
+          restore,
+          policy
         );
         return yield* runAdmitted(directories, admitted, gate.release, use, resolved, restore);
       }),
@@ -4125,8 +4132,8 @@ export const reapAdmissionState = Effect.fn("QualityScheduler.reapAdmissionState
  * Each operation is the existing implementation: `admit` is
  * {@link withQualityAdmission}, `observe` is {@link admissionStatus}, `reap` is
  * {@link reapAdmissionState}, and the protocol, history, archive and route
- * operations are their module functions. The Layer needs nothing; each
- * operation reads its platform services and `MemoryStats` from the caller.
+ * operations are their module functions. The Layer composes the backpressure
+ * policy once. Operations read platform services and `MemoryStats` from the caller.
  *
  * **Example** (Admit work through the live scheduler)
  *
@@ -4152,20 +4159,22 @@ export const reapAdmissionState = Effect.fn("QualityScheduler.reapAdmissionState
  * @category services
  * @since 0.0.0
  */
-export const QualitySchedulerLive: Layer.Layer<QualityScheduler> = Layer.succeed(
+export const QualitySchedulerLive: Layer.Layer<QualityScheduler> = Layer.effect(
   QualityScheduler,
-  QualityScheduler.of({
-    admit: withQualityAdmission,
-    observe: admissionStatus,
-    reap: reapAdmissionState,
-    protocol: admissionProtocolStatus(),
-    setEvictionProtocol: setAdmissionEvictionProtocol,
-    setUnitProtocol: setAdmissionUnitProtocol,
-    setPressureProtocol: setAdmissionPressureProtocol,
-    setBackfillProtocol: setAdmissionBackfillProtocol,
-    setFairnessProtocol: setAdmissionFairnessProtocol,
-    history: admissionJournalHistory(),
-    archive: admissionJournalArchiveStatus(),
-    recordRoute: recordAdmissionRoute,
-  })
-);
+  Effect.map(AdmissionBackpressurePolicy, (policy) =>
+    QualityScheduler.of({
+      admit: (request, gate, use, config) => withQualityAdmission(request, gate, use, config, policy),
+      observe: admissionStatus,
+      reap: reapAdmissionState,
+      protocol: admissionProtocolStatus(),
+      setEvictionProtocol: setAdmissionEvictionProtocol,
+      setUnitProtocol: setAdmissionUnitProtocol,
+      setPressureProtocol: setAdmissionPressureProtocol,
+      setBackfillProtocol: setAdmissionBackfillProtocol,
+      setFairnessProtocol: setAdmissionFairnessProtocol,
+      history: admissionJournalHistory(),
+      archive: admissionJournalArchiveStatus(),
+      recordRoute: recordAdmissionRoute,
+    })
+  )
+).pipe(Layer.provide(AdmissionBackpressureLive));
