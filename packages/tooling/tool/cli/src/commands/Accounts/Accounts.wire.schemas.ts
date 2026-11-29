@@ -17,7 +17,7 @@ import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
@@ -993,6 +993,36 @@ export const CodexCliAuthJson = JsonStringCodec(CodexCliAuth);
 const IdTokenClaimsJson = JsonStringCodec(S.Struct({ email: AccountLabel }));
 
 /**
+ * Decode the payload segment of a compact JWT to its JSON text.
+ *
+ * **Details**
+ *
+ * Takes the second dot-separated segment and decodes it as unpadded
+ * base64url. The signature is not verified; callers only read claims they
+ * already trust the token's issuer for.
+ *
+ * **Example** (Read an empty payload)
+ *
+ * ```ts
+ * import { jwtPayloadText } from "@beep/repo-cli/test/Accounts"
+ * import * as O from "effect/Option"
+ *
+ * console.log(O.getOrNull(jwtPayloadText("a.e30.c"))) // "{}"
+ * console.log(O.isNone(jwtPayloadText("no-dots"))) // true
+ * ```
+ *
+ * @param token - A compact JWT.
+ * @returns The payload JSON text, when the token has a decodable payload segment.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const jwtPayloadText: (token: string) => O.Option<string> = flow(
+  Str.split("."),
+  A.get(1),
+  O.flatMap(flow(Base64Url.decodeString, Result.getSuccess))
+);
+
+/**
  * Read the email claim of the Codex CLI's ID token.
  *
  * **Example** (Read a token without an email)
@@ -1014,9 +1044,7 @@ const IdTokenClaimsJson = JsonStringCodec(S.Struct({ email: AccountLabel }));
 export const codexSignedInEmail = (auth: CodexCliAuth): O.Option<AccountLabel> =>
   pipe(
     Redacted.value(auth.tokens.id_token),
-    Str.split("."),
-    A.get(1),
-    O.flatMap((segment) => Result.getSuccess(Base64Url.decodeString(segment))),
+    jwtPayloadText,
     O.flatMap(IdTokenClaimsJson.decodeOption),
     O.map((claims) => claims.email)
   );

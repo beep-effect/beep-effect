@@ -27,7 +27,6 @@ import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Base64Url from "effect/encoding/Base64Url";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -82,6 +81,7 @@ import {
   JunieRefreshBodyJson,
   JunieStoredCredential,
   JunieStoredCredentialJson,
+  jwtPayloadText,
   KimiProfileBodyJson,
   KimiUsageBodyJson,
   kimiCreditBalances,
@@ -991,9 +991,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
 
           const exp = pipe(
             Redacted.value(decoded.value.token),
-            Str.split("."),
-            A.get(1),
-            O.flatMap((segment) => Result.getSuccess(Base64Url.decodeString(segment))),
+            jwtPayloadText,
             O.flatMap(JunieJwtClaimsJson.decodeOption),
             O.flatMap((claims) => claims.exp)
           );
@@ -1241,12 +1239,16 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
     );
   });
 
-  const accounts = fs.readDirectory(directory).pipe(
-    Effect.catchTag("PlatformError", (error) =>
-      error.reason._tag === "NotFound" ? Effect.succeed(A.empty<string>()) : error.pipe(mapPlatformError, Effect.fail)
-    ),
-    Effect.map(A.filter(Str.endsWith(".json"))),
-    Effect.flatMap(Effect.forEach((name) => accountAt(path.join(directory, name)), { concurrency: POLL_CONCURRENCY })),
+  const readJsonEntries = <Entry, E, R>(root: string, read: (source: string) => Effect.Effect<Entry, E, R>) =>
+    fs.readDirectory(root).pipe(
+      Effect.catchTag("PlatformError", (error) =>
+        error.reason._tag === "NotFound" ? Effect.succeed(A.empty<string>()) : error.pipe(mapPlatformError, Effect.fail)
+      ),
+      Effect.map(A.filter(Str.endsWith(".json"))),
+      Effect.flatMap(Effect.forEach((name) => read(path.join(root, name)), { concurrency: POLL_CONCURRENCY }))
+    );
+
+  const accounts = readJsonEntries(directory, accountAt).pipe(
     Effect.map(A.getSomes),
     Effect.zipWith(Effect.all([junieAccount, antigravityAccount], { concurrency: 2 }), (proxyAccounts, localAccounts) =>
       A.appendAll(proxyAccounts, A.getSomes(localAccounts))
@@ -1310,14 +1312,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
       )
     );
 
-  const snapshots = fs.readDirectory(snapshotDirectory).pipe(
-    Effect.catchTag("PlatformError", (error) =>
-      error.reason._tag === "NotFound" ? Effect.succeed(A.empty<string>()) : error.pipe(mapPlatformError, Effect.fail)
-    ),
-    Effect.map(A.filter(Str.endsWith(".json"))),
-    Effect.flatMap(
-      Effect.forEach((name) => snapshotAt(path.join(snapshotDirectory, name)), { concurrency: POLL_CONCURRENCY })
-    ),
+  const snapshots = readJsonEntries(snapshotDirectory, snapshotAt).pipe(
     Effect.map(A.getSomes),
     Effect.withSpan("AccountsUsage.snapshots")
   );

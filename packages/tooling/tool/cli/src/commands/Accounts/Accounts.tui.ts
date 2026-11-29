@@ -26,6 +26,7 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
+import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -132,16 +133,33 @@ const isQuit = (input: Terminal.UserInput): boolean =>
 
 const isRefresh = (input: Terminal.UserInput): boolean => input.key.name === "r";
 
-const scrollStep = (input: Terminal.UserInput, page: number): O.Option<(scroll: number, max: number) => number> => {
-  const name = input.key.name;
-  if (name === "down" || name === "j") return O.some((scroll) => scroll + 1);
-  if (name === "up" || name === "k") return O.some((scroll) => scroll - 1);
-  if (name === "pagedown" || name === "space") return O.some((scroll) => scroll + page);
-  if (name === "pageup") return O.some((scroll) => scroll - page);
-  if (name === "end" || (name === "g" && input.key.shift)) return O.some((_, max) => max);
-  if (name === "home" || name === "g") return O.some(() => 0);
-  return O.none();
-};
+type ScrollMove = (scroll: number, max: number, page: number) => number;
+
+const lineDown: ScrollMove = (scroll) => scroll + 1;
+const lineUp: ScrollMove = (scroll) => scroll - 1;
+const pageDown: ScrollMove = (scroll, _, page) => scroll + page;
+const pageUp: ScrollMove = (scroll, _, page) => scroll - page;
+const toEnd: ScrollMove = (_, max) => max;
+const toStart: ScrollMove = () => 0;
+
+const scrollMoves = HashMap.make(
+  ["down", lineDown],
+  ["j", lineDown],
+  ["up", lineUp],
+  ["k", lineUp],
+  ["pagedown", pageDown],
+  ["space", pageDown],
+  ["pageup", pageUp],
+  ["end", toEnd],
+  ["shift+g", toEnd],
+  ["home", toStart],
+  ["g", toStart]
+);
+
+const scrollKey = ({ key }: Terminal.UserInput): string => (key.name === "g" && key.shift ? "shift+g" : key.name);
+
+const scrollStep = (input: Terminal.UserInput, page: number): O.Option<(scroll: number, max: number) => number> =>
+  O.map(HashMap.get(scrollMoves, scrollKey(input)), (move) => (scroll: number, max: number) => move(scroll, max, page));
 
 const printOnce = Effect.gen(function* () {
   const report = yield* readAccountHeadroomSnapshot.pipe(
