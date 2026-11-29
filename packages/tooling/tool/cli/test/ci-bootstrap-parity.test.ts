@@ -70,6 +70,20 @@ it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
   );
 });
 
+it.each(["schemas", "service"])("keeps desktop Rust relevant when RoutePlan %s changes with an IPC input", (role) => {
+  const registryPath = `packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.${role}.ts`;
+  const ipcPath = "apps/professional-desktop/src/index.ts";
+  const registryOnly = classifyChangeProfile(ciOperationalPatterns, [registryPath]);
+  const ipcOnly = classifyChangeProfile(ciOperationalPatterns, [ipcPath]);
+  const combined = classifyChangeProfile(ciOperationalPatterns, [registryPath, ipcPath]);
+
+  assert.isFalse(registryOnly.lanes.desktop_ipc);
+  assert.isTrue(ipcOnly.lanes.desktop_ipc);
+  assert.isFalse(ipcOnly.desktopRustRelevant);
+  assert.isTrue(combined.lanes.desktop_ipc);
+  assert.isTrue(combined.desktopRustRelevant);
+});
+
 it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command golden outputs", (it) => {
   it.effect(
     "emits the golden change profile for every diff shape",
