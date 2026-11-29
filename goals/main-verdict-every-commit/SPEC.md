@@ -248,9 +248,10 @@ Read from the certainty scorecard unless stated; windows are UTC days.
 | Whitespace | `git diff --check -- goals/main-verdict-every-commit` | Passes |
 | Workflow policy | `bun run beep ci workflow-lint` | Passes, including "main pushes must not be cancelled by workflow concurrency" |
 | Shard plans | `bun run beep ci partitions rebalance --check` | Passes |
-| CI command tests (Node) | `bunx vitest run packages/tooling/tool/cli/test/ci-governance.test.ts packages/tooling/tool/cli/test/ci-rerun-runner-loss.test.ts packages/tooling/tool/cli/test/ci-partitions.test.ts packages/tooling/tool/cli/test/ci-lane.test.ts packages/tooling/tool/cli/test/ci-lane-timings.test.ts` plus the new re-dispatch and replay test files | Passes |
-| CI command tests (Bun) | `cd packages/tooling/tool/cli && bunx --bun vitest run test/ci-governance.test.ts test/ci-rerun-runner-loss.test.ts test/ci-partitions.test.ts test/ci-lane.test.ts test/ci-lane-timings.test.ts` plus the new test files | Passes |
+| CI command tests (Node) | `bunx vitest run packages/tooling/tool/cli/test/ci-governance.test.ts packages/tooling/tool/cli/test/ci-rerun-runner-loss.test.ts packages/tooling/tool/cli/test/ci-partitions.test.ts packages/tooling/tool/cli/test/ci-lane.test.ts packages/tooling/tool/cli/test/ci-lane-timings.test.ts packages/tooling/tool/cli/test/ci-main-replay.test.ts` plus the new re-dispatch test file | Passes |
+| CI command tests (Bun) | `cd packages/tooling/tool/cli && bunx --bun vitest run test/ci-governance.test.ts test/ci-rerun-runner-loss.test.ts test/ci-partitions.test.ts test/ci-lane.test.ts test/ci-lane-timings.test.ts test/ci-main-replay.test.ts` plus the new re-dispatch test file | Passes |
 | CLI package | `bun run beep quality package-verify @beep/repo-cli` | Passes |
+| Merge-timestamp replay | `bun run beep ci main-replay --corpus <cached corpus>` on a 7- to 14-day `beep ci certainty --write-corpus` capture | Calibration error stated before projections; report under `history/` (first: `2026-11-29-merge-timestamp-replay`) |
 | Main push census today | `bun run beep ci lane-timings --window --event push --branch main`, with `--since` and `--until` bounding the week | Records the pre-change main population |
 | Decision log | `bun run beep goals decisions check --slug main-verdict-every-commit` | No drift |
 | Final gate | `bun run beep yeet final-check` | Passing receipt for each PR head |
@@ -418,6 +419,16 @@ Source: `Certainty.schemas.ts` and `Certainty.ts` at 7a462a27d4f; goals/certaint
 Lane claude/amazing-swirles-67011b
 
 Reverse: When a certainty-scorecard slice adds the missing fields, record a decision naming them and release slice 2 from the stop condition.
+
+### Scorecard now reports pickup and heavy wait; the replay stop condition is lifted, 2026-11-29
+
+The SPEC "Stop Conditions" hold on slice 2 is lifted. Verified in `Certainty.schemas.ts` on `origin/main` b1fa54dd40c and on a certified 2026-11-21..28 capture: `firstWavePickup` (a `CiCertaintyDistribution` with `p95`), `admissionToHeavy.p95Minutes`, `mainCancels` (97 concurrency-queue, 0 explicit, 0 unattributed, 0 unread), `mainRuns[]` (201 rows), `replayInputs` (201 main merges; hosted jobs per main run p50 66, per PR run p50 47 and p95 68) and `mainRows[].committedAt`. The replay (`beep ci main-replay`) reads these from one cached corpus and never reads GitHub itself.
+
+One corpus fact the replay depends on: jobs that end `cancelled` with an empty or null `runner_name` never held a runner. Counting them as occupancy put the hosted peak at 172 concurrent jobs against 60 to 61 distinct runners and the heavy load at 38.5 slot-hours a day; the replay gives them no pool, which brings heavy to 24.4 slot-hours a day and the hosted peak to the documented 60.
+
+Lane t3/ci-main-verdict-replay
+
+Reverse: Delete this decision and set P1 back to pending if a listed scorecard field is found missing or wrong.
 
 <!-- beep:decisions:end -->
 

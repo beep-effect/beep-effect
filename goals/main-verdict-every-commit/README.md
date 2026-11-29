@@ -39,14 +39,20 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — complete 2026-11-13: slice 1 (the main cancel ban, HOST-01 a, #3111) landed 2026-11-10 and its command
-guard (#3140) 2026-11-12; the scorecard field census, the re-run API facts and the pre-ban verdict read are recorded.
-P1 is held under SPEC "Stop Conditions": `beep ci certainty` (#3118) reports the main verdict rate but not PR
-first-wave pickup p95, heavy-wait p95, jobs per run or the main cancel actor, and no certainty-scorecard slice
-builds them.
+P1 Implement — in progress 2026-11-29. P0 completed 2026-11-13. The scorecard now reports first-wave pickup,
+heavy wait, main cancels and replay inputs (decision `replay-stop-condition-lifted`), so slice 2 is released:
+`beep ci main-replay` replays a cached certainty corpus against the hosted 60-job ceiling and the heavy pool,
+calibrates the current layout and states its error before any projection. Slices 3 (throughput layout) and 4
+(re-dispatch) come next as replay scenarios.
 
 ## Latest Evidence
 
+- 2026-11-29: merge-timestamp replay of 2026-11-21..27,
+  [`history/2026-11-29-merge-timestamp-replay.md`](./history/2026-11-29-merge-timestamp-replay.md). The current
+  layout fits at an effective heavy capacity of 5 with a 7-minute boot. Calibration error: first-wave pickup p95
+  +1.53 min, heavy wait p50 −1 min and p95 −4.5 min, main verdict rate −8.3 pts. At the policy cap of 2 the
+  week's heavy demand does not fit: heavy wait p95 reaches 1575 min and the verdict rate drops to 6.8%. The
+  measured week ran at a 52.6% main verdict rate (101 of 192).
 - 2026-11-13: P0 facts. Decision `scorecard-field-census`: `CiCertaintyMainStat` and `CiCertaintyMainRow` carry
   the main verdict rate; pickup p95, heavy-wait p95, jobs per run, the cancel actor and the heavy identity per
   verdict are missing (`CI_CERTAINTY_NOT_COVERED`). Decision `rerun-api-cancelled-push-runs`: the re-run

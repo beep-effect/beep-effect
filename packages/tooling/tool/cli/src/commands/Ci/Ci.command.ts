@@ -44,6 +44,7 @@ import { ciLedgerCommand } from "./CostLedger.ts";
 import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts";
 import { ciFleetMissedEventCheckCommand } from "./FleetMissedEvent.command.ts";
 import { ciLaneTimingsCommand } from "./LaneTimings.ts";
+import { ciMainReplayCommand } from "./MainReplay.command.ts";
 import { ciRouteCommand } from "./Route.command.ts";
 import type { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 
@@ -443,6 +444,7 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciCertaintyCommand,
     ciLedgerCommand,
     ciLocalCommand,
+    ciMainReplayCommand,
     ciPartitionsCommand,
     ciRerunRunnerLossCommand,
     ciRouteCommand,

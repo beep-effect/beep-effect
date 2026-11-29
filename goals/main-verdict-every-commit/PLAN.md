@@ -113,4 +113,12 @@ Lane claude/amazing-swirles-67011b
 
 Reverse: Set P0 back to in-progress and delete this checkpoint if a P0 fact is found unrecorded.
 
+### P1 started; slice 2 replay published, 2026-11-29
+
+P1 Implement is in progress. Slice 2 is released (decision `replay-stop-condition-lifted`) and built: `beep ci main-replay` in `@beep/repo-cli` replays a cached certainty corpus against the hosted 60-job ceiling, the heavy pool and the main concurrency group, fits the current layout over a heavy-slots × boot grid, and states the calibration error before any projection. The first report is `history/2026-11-29-merge-timestamp-replay.md` (2026-11-21..27). Next: slice 3 (the throughput layout) and slice 4 (re-dispatch) each add a `CiMainReplayScenarioId` literal and are judged against the calibrated row, within the stated error. The policy projection at heavy cap 2 does not carry the week's heavy demand; that gap is reported, not acted on (decision `heavy-pool-stays-cap-two`).
+
+Lane t3/ci-main-verdict-replay
+
+Reverse: Set P1 back to pending and delete this checkpoint if the replay report is withdrawn.
+
 <!-- beep:decisions:end -->

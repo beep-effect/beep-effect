@@ -830,6 +830,25 @@ const distributionOf = (values: ReadonlyArray<number>): CiCertaintyDistribution 
     p95: O.map(nearestRank(values, 0.95), roundMinutes),
   });
 
+/**
+ * Nearest-rank summary of non-negative values, as every distribution row of
+ * the certainty report computes it.
+ *
+ * **Example** (Summarise three pickups)
+ *
+ * ```ts
+ * import { ciCertaintyDistribution } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(ciCertaintyDistribution([1, 2, 3]).n) // 3
+ * ```
+ *
+ * @param values - Non-negative per-run or per-job quantities.
+ * @returns Their count, mean, p50, p95 and maximum, rounded to hundredths.
+ * @category mapping
+ * @since 0.0.0
+ */
+export const ciCertaintyDistribution: (values: ReadonlyArray<number>) => CiCertaintyDistribution = distributionOf;
+
 const startToEnd = (job: CiWorkflowJob): O.Option<number> =>
   O.flatMap(epochMillis(job.started_at), (start) => O.map(completedMillis(job), (end) => minutesBetween(start, end)));
 
