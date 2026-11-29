@@ -213,6 +213,14 @@ Lane t3/cove-03-node-coverage-pin
 
 Reverse: Revert the pin, guards, bootstrap provisioning and their tests together.
 
+### Slice 9 classifies coverage failure rows, 2026-11-29
+
+The coverage comparator reports typed diagnostics from its existing verdict rows and missing-baseline warnings. A verified off-pin runtime, missing producer partitions and unsealed planned packages are reported at their refusal sites. The comparator retains its original console output and status. Baseline drops carry no inherited attribution without a comparable base measurement. The computed CI binary closure excludes the touched coverage sources, so this slice needs no binary pin follow-up. Synthetic fixtures exercise output and status parity; hosted coverage is the release proof.
+
+Lane t3/coverage-failure-row-classification
+
+Reverse: Revert the diagnostic schema, service, call sites and fixtures together.
+
 ### ROUT-07 slice 2 migrates all three RoutePlan adapters, 2026-11-29
 
 The change-profile, coverage and lint-policy adapters migrated in separate commits. The 8,321-head differential passed after each migration, preserving the verdict split and witness membership of all 65 admitted groups. The verification route classifier and lane footprints still supply the independent replay verdicts. The CI binary closure contains CiOperational.service.ts and both RoutePlanRegistry modules, so the operator hand-merges this PR and follows it with the CI binary pin PR.

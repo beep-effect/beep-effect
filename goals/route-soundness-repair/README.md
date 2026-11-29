@@ -46,6 +46,9 @@ Slice 8 (COVE-03) checks the exact Node version before local coverage and baseli
 installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.
 The slice's hosted coverage parity check is pending.
 
+Slice 9 (COVE-04) adds typed diagnostics for coverage failures and missing-baseline warnings. The comparator
+keeps its existing console output and exit status. Hosted Coverage Regression passed before the base merge.
+
 Slice 10 (ROUT-07 slice 1) merged in #3678. Slice 14 uses one versioned RoutePlan registry for change-profile,
 coverage path rules and lint-policy path escalation. Change-profile still reads the PR base's patterns. Coverage
 still resolves workspace and fixture owners before selecting packages. Lint policy still handles deletion facts,
