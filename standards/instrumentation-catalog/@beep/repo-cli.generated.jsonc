@@ -3231,6 +3231,7 @@
     {"name":"QualityTasks.renderStepOutput","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityTasks.reportFilesAreOrdinary","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityTasks.reportOnlyScannerInputsTracked","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"QualityTasks.requireCoverageNode","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityTasks.requireWorkspaceTaskFilters","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityTasks.resolveAffectedCoverageScope","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityTasks.resolveCiCoverageArtifactPlan","owner":"@beep/repo-cli","family":"tooling","conforms":true},

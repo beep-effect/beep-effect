@@ -21,6 +21,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
+import { coverageNodeVersion } from "../../../Quality/internal/CoverageEnvironment.ts";
 import {
   VersionCategoryReport,
   VersionDriftItem,
@@ -189,12 +190,12 @@ const isCanonicalCoverageRuntimePin = S.is(
     S.Struct({
       file: S.tag(".github/workflows/check.yml"),
       jobName: S.Literals(["test-unit-shard", "labs", "coverage-regression"]),
-      currentValue: S.tag("22.23.4"),
+      currentValue: S.tag(coverageNodeVersion),
     }),
     S.Struct({
       file: S.tag(".github/workflows/shard-overflow.yml"),
       jobName: S.tag("test-unit-shard"),
-      currentValue: S.tag("22.23.4"),
+      currentValue: S.tag(coverageNodeVersion),
     }),
   ])
 );
