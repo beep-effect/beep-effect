@@ -14,6 +14,7 @@ import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
 const RestrictedImports = S.Struct({
+  level: S.String,
   options: S.Struct({
     paths: S.Record(S.String, S.String),
     patterns: S.Array(S.Struct({ group: S.NonEmptyArray(S.String), message: S.String })),
@@ -45,6 +46,26 @@ const NESTED_CONFIGS = [
   "packages/foundation/modeling/toml/biome.jsonc",
 ];
 
+const EXPECTED_ALLOWLISTS: ReadonlyArray<{
+  readonly config: string;
+  readonly includes: ReadonlyArray<string>;
+  readonly allowed: ReadonlyArray<string>;
+}> = [
+  { config: "biome.jsonc", includes: ["packages/foundation/modeling/yaml/test/**"], allowed: ["yaml"] },
+  { config: "biome.jsonc", includes: ["packages/foundation/modeling/toml/test/**"], allowed: ["smol-toml"] },
+  { config: "biome.jsonc", includes: ["packages/foundation/modeling/jsonc/test/**"], allowed: ["jsonc-parser"] },
+  { config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] },
+  {
+    config: "biome.jsonc",
+    includes: ["packages/foundation/capability/config-file/test/conformance/**"],
+    allowed: ["yaml", "smol-toml", "jsonc-parser"],
+  },
+  { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
+  { config: "biome.jsonc", includes: ["packages/foundation/modeling/schema/src/Xml.ts"], allowed: ["fast-xml-parser"] },
+  { config: "packages/foundation/modeling/yaml/biome.jsonc", includes: ["test/**"], allowed: ["yaml"] },
+  { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
+];
+
 const readConfig = Effect.fn("EffectImportDenyTableTest.readConfig")(function* (relative: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -53,8 +74,19 @@ const readConfig = Effect.fn("EffectImportDenyTableTest.readConfig")(function* (
   return yield* Jsonc.parse(text).pipe(Effect.flatMap(decodeConfig));
 });
 
-const overrideTables = (config: typeof BiomeConfig.Type): ReadonlyArray<RestrictedImports> =>
-  A.getSomes(A.map(config.overrides ?? [], (override) => tableOf(override.linter)));
+const overrideTables = (
+  config: string,
+  decoded: typeof BiomeConfig.Type
+): ReadonlyArray<{
+  readonly config: string;
+  readonly includes: ReadonlyArray<string>;
+  readonly table: RestrictedImports;
+}> =>
+  A.getSomes(
+    A.map(decoded.overrides ?? [], (override) =>
+      O.map(tableOf(override.linter), (table) => ({ config, includes: override.includes, table }))
+    )
+  );
 
 const namedModules = (message: string): ReadonlyArray<string> =>
   A.filter(
@@ -88,25 +120,32 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
       })
     );
 
-    it.effect("allowlists by dropping rows from the root table, never by changing a message", () =>
+    it.effect("allowlists exactly the declared packages per scope by dropping whole rows from the root table", () =>
       Effect.gen(function* () {
         const root = yield* readConfig("biome.jsonc");
         const table = yield* Effect.fromOption(tableOf(root.linter));
+        expect(table.level).toBe("error");
+        expect(R.has(table.options.paths, "uuid")).toBe(true);
+        expect(A.some(table.options.patterns, (pattern) => A.contains(pattern.group, "uuid/**"))).toBe(true);
         const nested = yield* Effect.forEach(NESTED_CONFIGS, readConfig, { concurrency: "unbounded" });
-        const overrides = A.flatMap([root, ...nested], overrideTables);
-        expect(A.length(overrides)).toBe(4);
-        for (const override of overrides) {
-          const allowed = A.filter(R.keys(table.options.paths), (name) => !R.has(override.options.paths, name));
-          expect(A.isReadonlyArrayNonEmpty(allowed)).toBe(true);
-          expect(override.options.paths).toEqual(
-            R.filter(table.options.paths, (_, name) => !A.contains(allowed, name))
-          );
-          expect(override.options.patterns).toEqual(
-            A.filter(
-              table.options.patterns,
-              (pattern) => !A.some(allowed, (name) => A.contains(pattern.group, `${name}/**`))
-            )
-          );
+        const overrides = A.flatMap(A.zip(["biome.jsonc", ...NESTED_CONFIGS], [root, ...nested]), ([config, decoded]) =>
+          overrideTables(config, decoded)
+        );
+        expect(A.map(overrides, ({ config, includes }) => ({ config, includes }))).toEqual(
+          A.map(EXPECTED_ALLOWLISTS, ({ config, includes }) => ({ config, includes }))
+        );
+        for (const [override, expected] of A.zip(overrides, EXPECTED_ALLOWLISTS)) {
+          expect(override.table).toEqual({
+            level: table.level,
+            options: {
+              paths: R.filter(table.options.paths, (_, name) => !A.contains(expected.allowed, name)),
+              patterns: A.filter(
+                table.options.patterns,
+                (pattern) => !A.some(expected.allowed, (name) => A.contains(pattern.group, `${name}/**`))
+              ),
+            },
+          });
+          for (const name of expected.allowed) expect(R.has(table.options.paths, name), name).toBe(true);
         }
       })
     );

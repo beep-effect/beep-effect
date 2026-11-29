@@ -20,11 +20,54 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
 import { Visitor } from "oxc-parser";
-import { idiomLineAt, idiomLineStarts, idiomWrote, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
+import { idiomLineAt, idiomLineStarts, idiomWrittenCover, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
 import { EFFECT_IDIOM_TELLS, EffectIdiomHint } from "./EffectIdiomHints.model.ts";
 import type { Argument, Expression, ParseResult } from "oxc-parser";
 import type { IdiomScanSource } from "../IdiomHook/IdiomHook.model.ts";
+
+const UNMEASURED_PATH =
+  /(?:^|\/)(?:node_modules|dist|build|out|\.next|generated|__generated__|fixtures?|__fixtures__|spec|e2e|vendor|\.repos)\/|\.(?:bench|stories)\.tsx?$|\.generated\.|\.mts$|\.cts$/;
+
+/**
+ * The longest source text, in characters, the effect idiom scanner reads: the
+ * cap the tell measurement sampled under.
+ *
+ * **Example** (Read the source cap)
+ *
+ * ```ts import.meta.vitest name="Read the effect idiom source cap"
+ * import { EFFECT_IDIOM_SOURCE_LIMIT } from "@beep/repo-cli/commands/EffectIdioms"
+ *
+ * EFFECT_IDIOM_SOURCE_LIMIT // => 400000
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000;
+
+/**
+ * Whether the effect idiom scanner reads a path: a `.ts` or `.tsx` source
+ * that {@link isIdiomHintPath} accepts and that lies in the population the
+ * tells were measured on, so not build output, generated code, fixtures,
+ * stories, benchmarks, end-to-end specs or vendored and reference trees.
+ *
+ * **Example** (Skip a story)
+ *
+ * ```ts import.meta.vitest name="Skip a story"
+ * import { isEffectIdiomHintPath } from "@beep/repo-cli/commands/EffectIdioms"
+ *
+ * isEffectIdiomHintPath("src/Layout.ts") // => true
+ * isEffectIdiomHintPath("src/Layout.stories.tsx") // => false
+ * ```
+ *
+ * @param file - The edited file's path.
+ * @returns `true` when the scanner reads the file.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const isEffectIdiomHintPath = (file: string): boolean => isIdiomHintPath(file) && !UNMEASURED_PATH.test(file);
 
 type Declared = {
   readonly name: string;
@@ -83,9 +126,10 @@ const importedModules = (parsed: ParseResult): HashSet.HashSet<string> =>
  *
  * **Details**
  *
- * Returns no hints for a path {@link isIdiomHintPath} rejects or a file that
- * does not parse cleanly. For an `Edit`, a declaration is hinted only when it
- * lies inside the written fragment (see {@link idiomWrote}). A declaration
+ * Returns no hints for a path {@link isEffectIdiomHintPath} rejects, a text
+ * longer than {@link EFFECT_IDIOM_SOURCE_LIMIT} or a file that does not parse
+ * cleanly. For an `Edit`, a declaration is hinted only when it
+ * lies inside the written fragment (see {@link idiomWrittenCover}). A declaration
  * takes the first tell its name matches. Hints are sorted by line.
  *
  * **Example** (Hint a hand-rolled clamp)
@@ -112,7 +156,11 @@ export const effectIdiomHintsOfParse: {
   (parsed: ParseResult): (source: IdiomScanSource) => ReadonlyArray<EffectIdiomHint>;
   (source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<EffectIdiomHint>;
 } = dual(2, (source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<EffectIdiomHint> => {
-  if (!isIdiomHintPath(source.file) || A.isReadonlyArrayNonEmpty(parsed.errors)) {
+  if (
+    !isEffectIdiomHintPath(source.file) ||
+    Str.length(source.text) > EFFECT_IDIOM_SOURCE_LIMIT ||
+    A.isReadonlyArrayNonEmpty(parsed.errors)
+  ) {
     return A.empty();
   }
   const imported = importedModules(parsed);
@@ -125,20 +173,18 @@ export const effectIdiomHintsOfParse: {
   }
   const starts = idiomLineStarts(source.text);
   const hints = A.getSomes(
-    A.map(
-      A.filter(declarationsOf(parsed), (declaration) => idiomWrote(source, declaration)),
-      (declaration) =>
-        O.map(
-          A.findFirst(live, (tell) => tell.namePattern.test(declaration.name)),
-          (tell) =>
-            EffectIdiomHint.make({
-              line: idiomLineAt(starts, declaration.start),
-              name: declaration.name,
-              tell: tell.id,
-              module: tell.module,
-              exports: tell.exports,
-            })
-        )
+    A.map(A.filter(declarationsOf(parsed), idiomWrittenCover(source)), (declaration) =>
+      O.map(
+        A.findFirst(live, (tell) => tell.namePattern.test(declaration.name)),
+        (tell) =>
+          EffectIdiomHint.make({
+            line: idiomLineAt(starts, declaration.start),
+            name: declaration.name,
+            tell: tell.id,
+            module: tell.module,
+            exports: tell.exports,
+          })
+      )
     )
   );
   return A.sort(hints, byLine);

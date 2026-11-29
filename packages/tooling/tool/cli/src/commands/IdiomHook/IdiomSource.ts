@@ -16,13 +16,15 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
+import { constTrue, dual, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type { IdiomScanSource } from "./IdiomHook.model.ts";
 
 const $I = $RepoCliId.create("commands/IdiomHook/IdiomSource");
+
+const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/g;
 
 const SOURCE_EXTENSION = /\.(?:ts|tsx|mts|cts)$/;
 
@@ -75,7 +77,8 @@ export class IdiomTextSpan extends S.Opaque<IdiomTextSpan, { readonly brand: uni
 export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(file) && !EXCLUDED_PATH.test(file);
 
 /**
- * The offset of the first character of every line of a text, in order.
+ * The offset of the first character of every line of a text, in order,
+ * breaking lines where TypeScript does: at CRLF, CR, LF, U+2028 and U+2029.
  *
  * **Example** (Find line starts)
  *
@@ -83,6 +86,7 @@ export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(
  * import { idiomLineStarts } from "@beep/repo-cli/commands/IdiomHook"
  *
  * idiomLineStarts("ab\ncd\n") // => [0, 3, 6]
+ * idiomLineStarts("ab\r\ncd\rx") // => [0, 4, 7]
  * ```
  *
  * @param text - The file's full text.
@@ -90,8 +94,10 @@ export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(
  * @category parsing
  * @since 0.0.0
  */
-export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
-  A.scan(Str.split(text, "\n"), 0, (start, line) => start + Str.length(line) + 1);
+export const idiomLineStarts = (text: string): ReadonlyArray<number> => [
+  0,
+  ...A.map(A.fromIterable(Str.matchAll(LINE_BREAK)(text)), (match) => (match.index ?? 0) + Str.length(match[0])),
+];
 
 /**
  * The 1-based line holding a character offset, given the
@@ -129,6 +135,40 @@ const uniqueSpanOf =
     );
 
 /**
+ * The predicate {@link idiomWrote} applies, built once per edited file: it
+ * locates each written fragment a single time, so a scanner testing many
+ * nodes does not search the file again for each one.
+ *
+ * **Example** (Test many nodes against one Edit)
+ *
+ * ```ts import.meta.vitest name="Test many nodes against one Edit"
+ * import { IdiomScanSource, idiomWrittenCover } from "@beep/repo-cli/commands/IdiomHook"
+ * import * as O from "effect/Option"
+ *
+ * const wrote = idiomWrittenCover(
+ *   IdiomScanSource.make({ file: "a.ts", text: "const a = 1\nconst b = 2\n", written: O.some(["const b = 2"]) })
+ * )
+ * wrote({ start: 12, end: 23 }) // => true
+ * wrote({ start: 0, end: 11 }) // => false
+ * ```
+ *
+ * @param source - The edited file and its written fragments.
+ * @returns Whether a node's `[start, end)` range may be hinted.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const idiomWrittenCover = (
+  source: Pick<IdiomScanSource, "text" | "written">
+): ((node: { readonly start: number; readonly end: number }) => boolean) =>
+  O.match(source.written, {
+    onNone: () => constTrue,
+    onSome: (fragments) => {
+      const spans = A.flatMap(fragments, uniqueSpanOf(source.text));
+      return (node) => A.some(spans, (span) => span.start <= node.start && node.end <= span.end);
+    },
+  });
+
+/**
  * Whether a scanner may hint a node of the edited file: always for a `Write`,
  * and for an `Edit` only when the node's `[start, end)` range lies inside a
  * written fragment that occurs exactly once in the file.
@@ -161,13 +201,5 @@ export const idiomWrote: {
   (
     source: Pick<IdiomScanSource, "text" | "written">,
     node: { readonly start: number; readonly end: number }
-  ): boolean =>
-    O.match(source.written, {
-      onNone: () => true,
-      onSome: (fragments) =>
-        A.some(
-          A.flatMap(fragments, uniqueSpanOf(source.text)),
-          (span) => span.start <= node.start && node.end <= span.end
-        ),
-    })
+  ): boolean => idiomWrittenCover(source)(node)
 );

@@ -74,7 +74,7 @@ export const EFFECT_IDIOM_TELLS: ReadonlyArray<EffectIdiomTell> = [
     id: "number-helpers",
     namePattern: /^(?:clamp|roundTo|between|inRange|isBetween|sum|sumBy|average|mean)$/,
     module: "effect/Number",
-    exports: ["clamp", "between", "sumAll"],
+    exports: ["clamp", "between", "round", "sumAll"],
     quietWhen: ["effect/Number", "effect/Array"],
   }),
   EffectIdiomTell.make({

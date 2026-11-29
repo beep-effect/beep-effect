@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * The scanner reads the paths `isIdiomHintPath` accepts and remembers each
+ * The scanner reads the paths `isEffectIdiomHintPath` accepts and remembers each
  * hint by `("effect-idiom", name, tell)` within the session and file, so a
  * declined hint is not repeated on the next edit.
  *
@@ -12,9 +12,8 @@
  * @since 0.0.0
  */
 
-import { isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
-import { effectIdiomHintsOfParse } from "./EffectIdiomHints.ts";
-import { renderEffectIdiomHintMessage } from "./EffectIdioms.render.ts";
+import { effectIdiomHintsOfParse, isEffectIdiomHintPath } from "./EffectIdiomHints.ts";
+import { EFFECT_IDIOM_HINT_LIMIT, renderEffectIdiomHintMessage } from "./EffectIdioms.render.ts";
 import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
 import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts";
 
@@ -39,8 +38,9 @@ import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts";
  */
 export const effectIdiomScanner: IdiomScanner<EffectIdiomHint> = {
   id: "effect-idiom",
-  accepts: isIdiomHintPath,
+  accepts: isEffectIdiomHintPath,
   hints: effectIdiomHintsOfParse,
   keyParts: (hint) => ["effect-idiom", hint.name, hint.tell],
+  detailLimit: EFFECT_IDIOM_HINT_LIMIT,
   render: renderEffectIdiomHintMessage,
 };

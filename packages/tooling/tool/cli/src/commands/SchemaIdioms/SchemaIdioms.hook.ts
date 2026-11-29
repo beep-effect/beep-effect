@@ -16,7 +16,7 @@ import * as Effect from "effect/Effect";
 import { idiomHookOutput } from "../IdiomHook/IdiomHook.ts";
 import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts";
 import { isSchemaIdiomHintPath, schemaIdiomHintsOfParse } from "./SchemaIdiomHints.ts";
-import { renderSchemaIdiomHintMessage } from "./SchemaIdioms.render.ts";
+import { renderSchemaIdiomHintMessage, SCHEMA_IDIOM_HINT_LIMIT } from "./SchemaIdioms.render.ts";
 import type * as O from "effect/Option";
 import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
 import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
@@ -55,6 +55,7 @@ export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
       parsed
     ),
   keyParts: (hint) => [hint.field, hint.kind],
+  detailLimit: SCHEMA_IDIOM_HINT_LIMIT,
   render: renderSchemaIdiomHintMessage,
 };
 

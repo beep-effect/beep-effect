@@ -75,7 +75,8 @@ const archiveTarBytes = (bytes: Uint8Array) =>
  * **Details**
  *
  * A gzip or zstd archive is decompressed as it streams, failing once it inflates past 1000 times its compressed
- * size. Only the entries whose path ends with a requested suffix are read into memory.
+ * size. Only the entries whose path ends with a requested suffix are read into memory, and an archive that decodes to
+ * zero bytes fails like an unreadable one.
  *
  * @param options - Archive bytes, required paths, and error context.
  * @returns The extracted UTF-8 text keyed by requested path suffix.
@@ -121,6 +122,8 @@ export const extractArchiveTextEntries = Effect.fn("FreeLawProject.extractArchiv
             ),
     });
   const entries = yield* archiveTarBytes(options.bytes).pipe(
+    Stream.filter((chunk) => chunk.byteLength > 0),
+    Stream.orElseIfEmpty(() => Stream.fail("The archive decodes to zero bytes.")),
     Stream.pipeThroughChannel(Tar.decode()),
     Stream.mapError(extractionFailure(O.none())),
     Stream.runFoldEffect(R.empty<string, string>, collectEntry)

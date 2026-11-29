@@ -518,6 +518,27 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })((it) => {
     );
 
     it.effect(
+      "refuses an archive that decodes to zero bytes, plain or compressed",
+      Effect.fnUntraced(
+        function* () {
+          for (const bytes of [
+            new Uint8Array(0),
+            NodeZlib.gzipSync(new Uint8Array(0)),
+            NodeZlib.zstdCompressSync(new Uint8Array(0)),
+          ]) {
+            for (const pathSuffixes of [["fixture.txt"], []]) {
+              const error = yield* extractArchiveTextEntries({ bytes, pathSuffixes, targetId: "fixture-target" }).pipe(
+                Effect.flip
+              );
+              expect(error.message).toBe("Failed to extract pinned Free Law Project archive.");
+            }
+          }
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
       "extracts an archive entry from a gzip-compressed tar archive",
       Effect.fnUntraced(
         function* () {

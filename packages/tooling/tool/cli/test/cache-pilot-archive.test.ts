@@ -17,6 +17,12 @@ const encodeTar = (entry: Tar.Entry) =>
 const makeTar = (text = "safe task output\n", options: Tar.EntryOptions = {}) =>
   encodeTar(Tar.file(path, text, { mode: 0o644, ...options }));
 const inspect = (tar: Uint8Array) => inspectCacheSignedPilotArchive(NodeZlib.zstdCompressSync(tar), []);
+const resealHeaderChecksum = (tar: Uint8Array): Uint8Array => {
+  tar.fill(0x20, 148, 156);
+  const sum = tar.subarray(0, 512).reduce((total, byte) => total + byte, 0);
+  tar.set(new TextEncoder().encode(`${Str.padStart(6, "0")(sum.toString(8))}\0 `), 148);
+  return tar;
+};
 
 it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot archive", (it) => {
   it.effect("inspects the sole task log without extraction", () =>
@@ -75,9 +81,12 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot arch
   );
   it.effect("reports malformed base-256 header numbers as typed failures", () =>
     Effect.gen(function* () {
+      const intact = yield* makeTar();
+      const resealed = yield* inspect(resealHeaderChecksum(intact.slice())).pipe(Effect.result);
+      expect(Result.isSuccess(resealed)).toBe(true);
       const bytes = yield* makeTar();
       bytes[124] = 0x81;
-      const failure = yield* inspect(bytes).pipe(Effect.flip);
+      const failure = yield* inspect(resealHeaderChecksum(bytes)).pipe(Effect.flip);
       expect(failure.message).toBe("Signed pilot archive header is invalid.");
     })
   );

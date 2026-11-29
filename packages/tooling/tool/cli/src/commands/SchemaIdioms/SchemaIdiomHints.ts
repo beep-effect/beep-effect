@@ -44,7 +44,7 @@ import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import { Visitor } from "oxc-parser";
 import { parseIdiomSource } from "../IdiomHook/IdiomHook.ts";
-import { idiomLineAt, idiomLineStarts, idiomWrote, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
+import { idiomLineAt, idiomLineStarts, idiomWrittenCover, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
 import { SCHEMA_IDIOM_TELLS, SCHEMA_PRIMITIVE_HEADS, SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
 import type {
   Argument,
@@ -556,7 +556,7 @@ export const schemaIdiomHintsOfParse: {
         onSome: effectiveFields,
       })
     ),
-    (property) => idiomWrote(input, property)
+    idiomWrittenCover(input)
   );
   const hints = A.getSomes(
     A.map(properties, (property) =>

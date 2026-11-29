@@ -87,6 +87,7 @@ import type { CapturedStreams } from "@beep/repo-cli-kit/process/StepExec";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as Exit from "effect/Exit";
+import type { PlatformError } from "effect/PlatformError";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
 import type { KnowledgeStaticCommandTree } from "./Knowledge.command-surface.ts";
@@ -1463,8 +1464,18 @@ export const makeKnowledgeArchiveOracle = Effect.fn("Knowledge.makeArchiveOracle
 
 const READABLE_ARCHIVE_TYPEFLAGS = HashSet.make("0", "\0", "5");
 const MAX_ARCHIVE_PATH_DEPTH = 1024;
+const PERMISSION_BITS = 0o777;
+const BUFFERED_BODY_LIMIT = 4 * 1024 * 1024;
+const ARCHIVE_WRITE_CONCURRENCY = 16;
+
+type BufferedArchiveFile = {
+  readonly target: string;
+  readonly mode: number;
+  readonly body: Uint8Array;
+};
 const ARCHIVE_PATH_ROOT = /^(?:[\\/]|[A-Za-z]:)/u;
-const ARCHIVE_PATH_SEPARATOR = /[\\/]/u;
+const ARCHIVE_PARENT_SEGMENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/u;
+const ARCHIVE_READ_CHUNK = 1024 * 1024;
 
 const isReadableArchiveEntry = (header: Tar.Header): boolean =>
   HashSet.has(READABLE_ARCHIVE_TYPEFLAGS, header.typeflag);
@@ -1474,11 +1485,12 @@ const isArchiveDirectory = (header: Tar.Header): boolean =>
 
 const unsafeArchivePathReason = Match.type<string>().pipe(
   Match.when(
-    (entryPath) => A.length(Str.split("/")(entryPath)) > MAX_ARCHIVE_PATH_DEPTH,
+    (entryPath) =>
+      Str.length(entryPath) > MAX_ARCHIVE_PATH_DEPTH && A.length(Str.split("/")(entryPath)) > MAX_ARCHIVE_PATH_DEPTH,
     () => O.some("path excessively deep")
   ),
   Match.when(
-    (entryPath) => A.contains(Str.split(ARCHIVE_PATH_SEPARATOR)(entryPath), ".."),
+    (entryPath) => ARCHIVE_PARENT_SEGMENT.test(entryPath),
     () => O.some("path contains '..'")
   ),
   Match.when(
@@ -1501,22 +1513,32 @@ const extractArchive = Effect.fn("Knowledge.extractArchive")(function* (
   );
   const realRoot = yield* fs.realPath(root).pipe(extractionFailure);
   const verifiedDirectories = MutableHashSet.empty<string>();
+  const claimedFiles = MutableHashSet.empty<string>();
   const refuse = (entryPath: string, reason: string) => Effect.fail(`${reason}: ${entryPath}`);
-  const ensureDirectory = Effect.fnUntraced(function* (directory: string, mode: O.Option<number>) {
-    if (MutableHashSet.has(verifiedDirectories, directory)) return;
-    yield* fs.makeDirectory(
-      directory,
-      O.match(mode, { onNone: () => ({ recursive: true }), onSome: (value) => ({ recursive: true, mode: value }) })
-    );
+  MutableHashSet.add(verifiedDirectories, root);
+  const verifyExisting = Effect.fnUntraced(function* (directory: string) {
     const realDirectory = yield* fs.realPath(directory);
     if (realDirectory !== path.join(realRoot, path.relative(root, directory))) {
       return yield* refuse(directory, "cannot extract through symbolic link");
     }
-    MutableHashSet.add(verifiedDirectories, directory);
   });
-  const extractEntry = Effect.fnUntraced(function* <E>(entry: Tar.Entry<E>) {
+  const ensureDirectory: (directory: string, mode: O.Option<number>) => Effect.Effect<void, PlatformError | string> =
+    Effect.fnUntraced(function* (directory: string, mode: O.Option<number>) {
+      if (MutableHashSet.has(verifiedDirectories, directory)) return;
+      yield* ensureDirectory(path.dirname(directory), O.none());
+      yield* fs
+        .makeDirectory(directory, O.match(mode, { onNone: () => ({}), onSome: (value) => ({ mode: value }) }))
+        .pipe(
+          Effect.catchIf(
+            (error) => error.reason._tag === "AlreadyExists",
+            () => verifyExisting(directory)
+          )
+        );
+      MutableHashSet.add(verifiedDirectories, directory);
+    });
+  const prepareEntry = Effect.fnUntraced(function* <E>(entry: Tar.Entry<E>) {
     const { header } = entry;
-    if (!isReadableArchiveEntry(header) || !admitsPath(header.path)) return;
+    if (!isReadableArchiveEntry(header) || !admitsPath(header.path)) return O.none<BufferedArchiveFile>();
     const unsafe = unsafeArchivePathReason(header.path);
     if (O.isSome(unsafe)) return yield* refuse(header.path, unsafe.value);
     const target = path.resolve(root, header.path);
@@ -1524,19 +1546,63 @@ const extractArchive = Effect.fn("Knowledge.extractArchive")(function* (
       return yield* refuse(header.path, "path escaped extraction target");
     }
     const directory = isArchiveDirectory(header);
-    if (directory) return yield* ensureDirectory(target, O.some((header.mode & 0o7777) | 0o700));
-    if (target === root) return;
+    if (directory) {
+      yield* ensureDirectory(target, O.some((header.mode & PERMISSION_BITS) | 0o700));
+      return O.none<BufferedArchiveFile>();
+    }
+    if (target === root) return O.none<BufferedArchiveFile>();
+    if (MutableHashSet.has(claimedFiles, target)) return yield* refuse(header.path, "duplicate archive entry");
+    MutableHashSet.add(claimedFiles, target);
     yield* ensureDirectory(path.dirname(target), O.none());
-    yield* Effect.scoped(
-      Effect.flatMap(fs.open(target, { flag: "wx", mode: header.mode & 0o7777, noFollow: true }), (file) =>
-        Stream.runForEach(entry.body, (chunk) => file.writeAll(chunk))
-      )
-    );
+    const mode = header.mode & PERMISSION_BITS;
+    if (header.size > BUFFERED_BODY_LIMIT) {
+      yield* Effect.scoped(
+        Effect.flatMap(fs.open(target, { flag: "wx", mode, noFollow: true }), (file) =>
+          Stream.runForEach(entry.body, (chunk) => file.writeAll(chunk))
+        )
+      );
+      return O.none<BufferedArchiveFile>();
+    }
+    const body = yield* Stream.mkUint8Array(entry.body);
+    return O.some<BufferedArchiveFile>({ target, mode, body });
   });
-  yield* fs
-    .stream(archivePath)
-    .pipe(Stream.pipeThroughChannel(Tar.decode()), Stream.runForEach(extractEntry), extractionFailure);
+  yield* fs.stream(archivePath, { chunkSize: ARCHIVE_READ_CHUNK }).pipe(
+    Stream.pipeThroughChannel(Tar.decode()),
+    Stream.mapEffect(prepareEntry),
+    Stream.filter(O.isSome),
+    Stream.mapEffect(({ value }) => fs.writeFile(value.target, value.body, { flag: "wx", mode: value.mode }), {
+      concurrency: ARCHIVE_WRITE_CONCURRENCY,
+      unordered: true,
+    }),
+    Stream.runDrain,
+    extractionFailure
+  );
 });
+
+/**
+ * Extract a Git archive into a directory the way the semantic-delta and
+ * reference-census reads do: only regular files and directories, with paths
+ * checked before any write and permission bits without setuid, setgid or
+ * sticky.
+ *
+ * **Example** (Extract an archive)
+ *
+ * ```ts
+ * import { extractKnowledgeArchiveForTesting } from "@beep/repo-cli/test/Knowledge"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = extractKnowledgeArchiveForTesting("/tmp/tree.tar", "/tmp/tree")
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @param archivePath - The tar file to read.
+ * @param archiveRoot - The existing directory to extract into.
+ * @param admitsPath - Which archive paths to extract; all by default.
+ * @returns An effect that extracts the archive, failing on the first unsafe entry.
+ * @category testing
+ * @since 0.0.0
+ */
+export const extractKnowledgeArchiveForTesting = extractArchive;
 
 const PULL_REQUEST_EVENT_NAMES = HashSet.make("pull_request", "pull_request_target");
 

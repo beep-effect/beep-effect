@@ -1,11 +1,13 @@
 import {
   BEEP_MODULE_OVERLAY,
   EFFECT_IDIOM_HINT_LIMIT,
+  EFFECT_IDIOM_SOURCE_LIMIT,
   EFFECT_IDIOM_TELLS,
   EFFECT_MODULE_NEEDS,
   EffectIdiomHint,
   effectIdiomHintsOfParse,
   effectIdiomScanner,
+  isEffectIdiomHintPath,
   renderEffectIdiomHintMessage,
 } from "@beep/repo-cli/commands/EffectIdioms";
 import { IdiomScanSource, parseIdiomSource } from "@beep/repo-cli/commands/IdiomHook";
@@ -99,6 +101,31 @@ describe("effectIdiomHintsOfParse", () => {
     expect(hintsOf(`${CLAMP}\n`, "src/Layout.gen.ts")).toEqual([]);
     expect(hintsOf(`${CLAMP}\n`, "src/Layout.md")).toEqual([]);
     expect(hintsOf(`${CLAMP}\nexport const = ;\n`)).toEqual([]);
+  });
+
+  it("reads only the population the tells were measured on", () => {
+    for (const file of [
+      "packages/demo/src/helpers.generated.ts",
+      "packages/demo/src/generated/helpers.ts",
+      "packages/demo/src/helpers.stories.tsx",
+      "packages/demo/src/helpers.bench.ts",
+      "packages/demo/fixtures/helpers.ts",
+      "packages/demo/e2e/helpers.ts",
+      "packages/demo/dist/helpers.ts",
+      "packages/demo/src/helpers.mts",
+    ]) {
+      expect(isEffectIdiomHintPath(file), file).toBe(false);
+      expect(hintsOf(`${CLAMP}\n`, file), file).toEqual([]);
+    }
+    expect(isEffectIdiomHintPath("packages/demo/src/helpers.tsx")).toBe(true);
+    expect(hintsOf(`${CLAMP}\n${Str.repeat(EFFECT_IDIOM_SOURCE_LIMIT)(" ")}\n`)).toEqual([]);
+  });
+
+  it("counts lines at every TypeScript line break", () => {
+    expect(hintsOf(`// a\r${CLAMP}\r\n// b ${ESCAPE}\n`)).toEqual([
+      "L2 clamp number-helpers",
+      "L4 escapeRegExp escape-regexp",
+    ]);
   });
 
   it("scopes an Edit to the fragment it wrote", () => {
