@@ -1,3 +1,4 @@
+import { IdiomIndexFile } from "@beep/repo-cli/commands/IdiomIndex";
 import {
   diffSchemaIndexFiles,
   extractSchemaIndex,
@@ -8,7 +9,6 @@ import {
   renderSchemaIndexFiles,
   SCHEMA_INDEX_DIRECTORY,
   SchemaIndexEntry,
-  SchemaIndexFile,
   writeSchemaIndexFiles,
 } from "@beep/repo-cli/commands/SchemaIdioms";
 import { findRepoRoot } from "@beep/repo-utils";
@@ -23,7 +23,7 @@ import * as Path from "effect/Path";
 import * as SemVer from "effect/SemVer";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
-import type { SchemaIndexDrift } from "@beep/repo-cli/commands/SchemaIdioms";
+import type { IdiomIndexDrift } from "@beep/repo-cli/commands/IdiomIndex";
 
 const STUB_MANIFEST = A.join(
   [
@@ -134,7 +134,7 @@ const entryView = (entry: SchemaIndexEntry): string =>
 const failureMessage = <A, R>(effect: Effect.Effect<A, { readonly message: string }, R>) =>
   Effect.map(Effect.flip(effect), (error) => error.message);
 
-const driftView = (drift: SchemaIndexDrift): string => `${drift.file} ${drift.change}`;
+const driftView = (drift: IdiomIndexDrift): string => `${drift.file} ${drift.change}`;
 
 describe("schema index text helpers", () => {
   it("shortens imported qualifiers and whitespace", () => {
@@ -235,9 +235,9 @@ it.layer(NodeTestLayer, { timeout: "120 seconds" })((it) => {
       const root = yield* fs.makeTempDirectoryScoped();
       const directory = path.join(root, SCHEMA_INDEX_DIRECTORY);
       const files = [
-        SchemaIndexFile.make({ file: "a.md", entries: 1, content: "# a\n" }),
-        SchemaIndexFile.make({ file: "b.md", entries: 1, content: "# b\n" }),
-        SchemaIndexFile.make({ file: "c.md", entries: 1, content: "# c\n" }),
+        IdiomIndexFile.make({ file: "a.md", entries: 1, content: "# a\n" }),
+        IdiomIndexFile.make({ file: "b.md", entries: 1, content: "# b\n" }),
+        IdiomIndexFile.make({ file: "c.md", entries: 1, content: "# c\n" }),
       ];
       const absent = yield* diffSchemaIndexFiles(root, files);
       expect(A.map(absent, driftView)).toEqual(["a.md missing", "b.md missing", "c.md missing"]);
@@ -267,7 +267,7 @@ it.layer(NodeTestLayer, { timeout: "120 seconds" })((it) => {
         )(missing)
       ).toBe(true);
       yield* writeSchemaIndexFiles(root, [
-        SchemaIndexFile.make({ file: "wire-number.md", entries: 0, content: "# n\n" }),
+        IdiomIndexFile.make({ file: "wire-number.md", entries: 0, content: "# n\n" }),
       ]);
       const slice = yield* readSchemaIndexSlice(root, "number");
       expect(slice).toBe("# n\n");

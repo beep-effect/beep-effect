@@ -1,0 +1,18 @@
+{
+  "previous": {
+    "//": "9c0bebf873eaa4addca4e8c3b4483a5925c438dd5411ec380f01284236c0b1bc",
+    "@beep/repo-cli": "2391c103f7f4e116127a8733d9082c337bb3ef0f98f1fd2c63aab56c0cae0c36"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5 (effect-idioms-index lane)",
+    "reason": "Re-record the root subject and @beep/repo-cli after its turbo.json declared the committed schema and module indexes and bun.lock as test, test:property and coverage inputs. Configuration review only; no qualification is granted.",
+    "basis": {
+      "path": "docs/reports/effect-idioms-index-cache-review-2026-11-29.md",
+      "sha256": "ae6e59050ef2de5abcf4bb7d56553b4679c9b083135d25cb27c9a8733c701e04"
+    }
+  },
+  "subjects": ["//", "@beep/repo-cli"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}
