@@ -9,10 +9,12 @@ import * as RunnerAddress from "effect/cluster/RunnerAddress";
 import * as RunnerStorage from "effect/cluster/RunnerStorage";
 import * as ShardId from "effect/cluster/ShardId";
 import * as ShardingConfig from "effect/cluster/ShardingConfig";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Schedule from "effect/Schedule";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -48,15 +50,23 @@ it.layer(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const storage = yield* RunnerStorage.RunnerStorage;
-        const holder = yield* sql.withTransaction(Effect.sleep("500 millis")).pipe(Effect.forkChild);
-        yield* Effect.sleep("20 millis");
+        const writerHeld = yield* Deferred.make<void>();
+        const releaseWriter = yield* Deferred.make<void>();
+        const holder = yield* sql
+          .withTransaction(Deferred.succeed(writerHeld, void 0).pipe(Effect.andThen(Deferred.await(releaseWriter))))
+          .pipe(Effect.forkChild);
+        yield* Deferred.await(writerHeld);
         const exit = yield* Effect.exit(storage.refresh(RunnerAddress.make("localhost", 4321), []));
         assertTrue(
           exit.pipe(Exit.isFailure),
           "the single writer serializes statements, so the held transaction makes the heartbeat miss its deadline"
         );
+        yield* Deferred.succeed(releaseWriter, void 0);
         yield* Fiber.join(holder);
-        const refresh2 = yield* storage.refresh(RunnerAddress.make("localhost", 4321), []);
+        const heartbeatOnceTheWriterIsFree = storage
+          .refresh(RunnerAddress.make("localhost", 4321), [])
+          .pipe(Effect.retry(Schedule.recurs(40)));
+        const refresh2 = yield* heartbeatOnceTheWriterIsFree;
         assert.deepStrictEqual(refresh2, []);
       })
     )

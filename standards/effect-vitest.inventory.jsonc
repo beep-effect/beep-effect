@@ -6975,6 +6975,28 @@
       "reason": "Native Bun/EYE child processes, bounded stdout/stderr, cancellation and post-close PGlite recovery are the subjects; a fake spawner or memory filesystem cannot prove them. Owner: @beep/semantica. Exit: retire when the reasoner runs behind a scripted spawner and an in-memory PGlite."
     },
     {
+      "id": "EV010:apps/labs/social-mapper/test/gallery.test.ts:2:@effect/platform-node/NodeFileSystem@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/social-mapper",
+      "file": "apps/labs/social-mapper/test/gallery.test.ts",
+      "line": 2,
+      "endLine": 2,
+      "symbol": "@effect/platform-node/NodeFileSystem",
+      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
+      "class": "platform-filesystem-candidate",
+      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The layer writes a gallery-dl stub shell script to a temp directory that the real child-process spawner then executes; a memory filesystem cannot hold an executable a process runs. Owner: @beep/social-mapper. Exit: retire when GalleryDl runs behind a scripted spawner in this test."
+    },
+    {
       "id": "EV010:apps/practice-identify/test/PracticeIdentify.runtime.test.ts:2:@effect/platform-node/NodeServices@0#1",
       "lens": "resource",
       "ruleId": "EV010",

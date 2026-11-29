@@ -60,7 +60,7 @@ const account = { pk: "99", username: "IgExample", full_name: "IG Example", biog
 
 const script = [
   "#!/bin/sh",
-  'echo "$@" > "$0.asked"',
+  'echo "$@" > "$0.asked.$$" && mv "$0.asked.$$" "$0.asked"',
   "for last; do :; done",
   'case "$last" in',
   '  */igexample/posts) cat "$0.posts" ;;',
@@ -70,7 +70,7 @@ const script = [
   "",
 ];
 
-class Program extends Context.Service<Program, { readonly path: string }>()(
+class Program extends Context.Service<Program, { readonly asked: string }>()(
   "@beep/social-mapper/test/gallery.test/Program"
 ) {}
 
@@ -80,6 +80,15 @@ const closed = InstagramTarget.cases.collection.make({ user: "closedexample", ta
 
 const Platform = Layer.provideMerge(NodeChildProcessSpawner.layer, Layer.merge(NodeFileSystem.layer, NodePath.layer));
 
+const installOnceForConcurrentTests = Effect.fn("installOnceForConcurrentTests")(function* (program: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const lines = yield* Effect.forEach(files, printed, { concurrency: 1 });
+  yield* fs.writeFileString(program, A.join(script, "\n"));
+  yield* fs.chmod(program, 0o755);
+  yield* fs.writeFileString(`${program}.posts`, `${A.join(lines, "\n")}\nnot json at all\n`);
+  yield* fs.writeFileString(`${program}.info`, `${yield* printed(account)}\n`);
+});
+
 const Faked = (signedIn: boolean) =>
   Layer.unwrap(
     Effect.gen(function* () {
@@ -87,6 +96,7 @@ const Faked = (signedIn: boolean) =>
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped();
       const program = path.join(root, "gallery-dl");
+      yield* installOnceForConcurrentTests(program);
       return instagram().pipe(
         Layer.provide(GalleryDl.layerWith(program)),
         Layer.provide(
@@ -98,21 +108,10 @@ const Faked = (signedIn: boolean) =>
             directory: constant(Effect.succeed(signedIn ? O.some(path.join(root, "profile")) : O.none())),
           })
         ),
-        Layer.merge(Layer.succeed(Program, { path: program }))
+        Layer.merge(Layer.succeed(Program, { asked: `${program}.asked` }))
       );
     })
   );
-
-const installed = Effect.fn("installed")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const program = yield* Program;
-  const lines = yield* Effect.forEach(files, printed, { concurrency: 1 });
-  yield* fs.writeFileString(program.path, A.join(script, "\n"));
-  yield* fs.chmod(program.path, 0o755);
-  yield* fs.writeFileString(`${program.path}.posts`, `${A.join(lines, "\n")}\nnot json at all\n`);
-  yield* fs.writeFileString(`${program.path}.info`, `${yield* printed(account)}\n`);
-  return { asked: `${program.path}.asked` };
-});
 
 it.layer(Faked(true).pipe(Layer.provideMerge(Platform)), { timeout: "10 seconds" })(
   "Instagram through gallery-dl",
@@ -120,7 +119,7 @@ it.layer(Faked(true).pipe(Layer.provideMerge(Platform)), { timeout: "10 seconds"
     it.effect("maps a grid, joining the files of one post and marking the pinned one", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const { asked } = yield* installed();
+        const { asked } = yield* Program;
         const pages = yield* Stream.runCollect(InstagramMapper.pages(grid, O.none()));
         const items = A.flatMap(A.fromIterable(pages), ({ items: found }) => found);
         expect(A.map(items, ({ images, videos }) => [images, videos])).toEqual([
@@ -137,7 +136,6 @@ it.layer(Faked(true).pipe(Layer.provideMerge(Platform)), { timeout: "10 seconds"
 
     it.effect("reads posts with files from Instagram's own hosts only, and the account", () =>
       Effect.gen(function* () {
-        yield* installed();
         const read = yield* Stream.runCollect(InstagramReader.posts(grid));
         const posts = A.fromIterable(read);
         const offered = A.map(posts, ({ media }) =>
@@ -158,7 +156,6 @@ it.layer(Faked(true).pipe(Layer.provideMerge(Platform)), { timeout: "10 seconds"
 
     it.effect("asks for a sign-in when gallery-dl is turned away", () =>
       Effect.gen(function* () {
-        yield* installed();
         const refused = yield* InstagramMapper.pages(closed, O.none()).pipe(Stream.runDrain, Effect.flip);
         expect(refused._tag).toBe("AuthRequired");
       })
@@ -172,7 +169,7 @@ it.layer(Faked(false).pipe(Layer.provideMerge(Platform)), { timeout: "10 seconds
     it.effect("asks for a sign-in without running gallery-dl", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const { asked } = yield* installed();
+        const { asked } = yield* Program;
         const refused = yield* InstagramMapper.pages(grid, O.none()).pipe(Stream.runDrain, Effect.flip);
         expect(refused._tag).toBe("AuthRequired");
         const ran = yield* fs.exists(asked);
