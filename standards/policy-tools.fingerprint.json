@@ -5703,6 +5703,7 @@
         "packages/tooling/library/repo-workspaces/src/internal/limits.ts",
         "packages/tooling/library/repo-workspaces/src/internal/manifestFields.ts",
         "packages/tooling/library/repo-workspaces/src/internal/traverse.ts",
+        "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.command.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.errors.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.render.ts",

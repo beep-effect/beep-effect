@@ -5819,6 +5819,7 @@
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/limits.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/manifestFields.ts",
         "$TURBO_ROOT$/packages/tooling/library/repo-workspaces/src/internal/traverse.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.command.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.errors.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.render.ts",
