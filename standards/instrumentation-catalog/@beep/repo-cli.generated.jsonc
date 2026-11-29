@@ -1940,6 +1940,8 @@
     {"name":"GhCommand.ghOutput","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"GhOps.reassertProvenanceFooterAsGhLogin","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"GhOps.recordMonitoredPrSessionAsGhLogin","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Git.pushGuardMain","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Git.pushGuardOutput","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"GitExec.collectStagedPaths","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"GitExec.collectUnstagedPaths","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"GitExec.collectUntrackedPaths","owner":"@beep/repo-cli","family":"tooling","conforms":true},

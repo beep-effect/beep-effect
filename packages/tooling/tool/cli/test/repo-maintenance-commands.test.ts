@@ -1,3 +1,4 @@
+import { Git } from "@beep/git/Git";
 import { gitCommand } from "@beep/repo-cli/commands/Git";
 import { pruneTsgoBackups, toolchainCommand } from "@beep/repo-cli/commands/Toolchain";
 import { it } from "@beep/test-runner";
@@ -8,6 +9,7 @@ import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
@@ -29,7 +31,9 @@ const warningsAsErrors = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 const prunePrefixed = Effect.map(errorLines, A.filter(Str.startsWith("[prune-tsgo-backups]")));
 
-it.layer(NodeServices.layer, { timeout: "60 seconds" })("repo maintenance commands in-process", (it) => {
+const platformWithGit = Layer.merge(NodeServices.layer, Git.layerTest());
+
+it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands in-process", (it) => {
   it.effect(
     "lists the git groups and fails every merge-driver path closed",
     Effect.fnUntraced(function* () {
@@ -47,7 +51,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("repo maintenance comman
       });
       const logged = yield* loggedLines;
       const reported = yield* errorLines;
-      expect(logged).toContain("git commands: merge-driver");
+      expect(logged).toContain("git commands: guard, merge-driver");
       expect(logged).toContain("git merge-driver commands: regenerate");
       expect(reported).toEqual([
         "regenerate merge driver left tsconfig.json conflicted; regenerate it after Git installs the merged tree",
