@@ -34,6 +34,7 @@ import {
   verifyCoverageInvocationRun,
   writeCoverageProducerArtifact,
 } from "../Quality/internal/CoverageArtifacts.ts";
+import { coverageNodeVersion } from "../Quality/internal/CoverageEnvironment.ts";
 import { workspaceCoverageScopeOwners } from "../Quality/internal/CoverageScope.ts";
 import {
   coverageProducerEnvironment,
@@ -189,6 +190,11 @@ const coverageTestRuntimeVersion = Effect.fn("CiCoverage.testRuntimeVersion")(fu
   }).pipe(CiCommandError.mapError(`Failed to inspect test runtime for ${packageName}.`));
   if (version.exitCode !== 0 || version.truncated || Str.isEmpty(version.output)) {
     return yield* CiCommandError.make({ message: `Invalid test runtime version for ${packageName}.` });
+  }
+  if (testRuntime === "node" && version.output !== coverageNodeVersion) {
+    return yield* CiCommandError.make({
+      message: `Coverage for ${packageName} requires Node ${coverageNodeVersion}, found ${version.output}. Put the pinned version first on PATH and rerun.`,
+    });
   }
   return version.output;
 });

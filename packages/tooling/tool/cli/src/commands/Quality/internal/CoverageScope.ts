@@ -835,11 +835,10 @@ const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<str
 const repositoryFixtureCoverageOwnersForFile = (
   owners: ReadonlyArray<CoverageScopeOwner>,
   filePath: string
-): ReadonlyArray<CoverageScopeOwner> =>
-  A.filter(
-    owners,
-    (owner) => isMeasurableOwner(owner) && A.contains(repositoryFixtureOwnerNamesForFile(filePath), owner.packageName)
-  );
+): ReadonlyArray<CoverageScopeOwner> => {
+  const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath);
+  return A.filter(owners, (owner) => isMeasurableOwner(owner) && A.contains(fixtureOwners, owner.packageName));
+};
 
 const packageJsonPath = (owner: CoverageScopeOwner): string => `${owner.packagePath}/package.json`;
 
@@ -852,8 +851,9 @@ const fullReasonForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: 
     return O.some(`${filePath}: package identity or coverage task may have changed`);
   }
 
-  if (A.isReadonlyArrayNonEmpty(repositoryFixtureOwnerNamesForFile(filePath))) {
-    return A.every(repositoryFixtureOwnerNamesForFile(filePath), (name) =>
+  const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath);
+  if (A.isReadonlyArrayNonEmpty(fixtureOwners)) {
+    return A.every(fixtureOwners, (name) =>
       A.some(owners, (owner) => owner.packageName === name && isMeasurableOwner(owner))
     )
       ? O.none()

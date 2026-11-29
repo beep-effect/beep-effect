@@ -19,6 +19,7 @@ import {
   CoverageProducerIdentity,
   CoverageScopeOwner,
   CoverageUnsealedRun,
+  coverageNodeVersion,
   QualityTaskConfigurationError,
   workspaceCoverageScopeOwners,
 } from "@beep/repo-cli/test/Quality";
@@ -158,7 +159,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         readonly args: ReadonlyArray<string>;
       }) =>
         command !== "bunx"
-          ? Effect.succeed({ output: command === "bun" ? "1.4.3" : "22.22.3", exitCode: 0, truncated: false })
+          ? Effect.succeed({ output: command === "bun" ? "1.4.3" : coverageNodeVersion, exitCode: 0, truncated: false })
           : encode(
               A.some(args, (arg) => /^test\/[^*]+\.test\.ts$/u.test(arg))
                 ? A.map(
@@ -175,6 +176,33 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     mocks.plan.mockReturnValue(Effect.succeed(plan(entries)));
     return { fs, path, root };
   });
+
+  it.effect("refuses an off-pin Node before clearing coverage or emitting rows", () =>
+    Effect.gen(function* () {
+      const entry = owner();
+      const { root, fs, path } = yield* fixture([entry], "bunx vitest run");
+      const discover = mocks.discover.getMockImplementation();
+      assertDefined(discover);
+      mocks.discover.mockImplementation((request) =>
+        request.command === "node"
+          ? Effect.succeed({ output: "24.22.1", exitCode: 0, truncated: false })
+          : discover(request)
+      );
+      const proof = CiLanePartitionProof.make({
+        laneId: "test-unit",
+        partition: "unit-a",
+        selectedTaskCount: 1,
+        partitionTaskCount: 1,
+        packages: [entry.packageName],
+      });
+      const error = yield* Effect.flip(runCiCoveragePartition(root, options(), plan([entry]), proof, undefined));
+      expect(error.message).toContain(`requires Node ${coverageNodeVersion}, found 24.22.1`);
+      const previousCoverage = yield* fs.readFileString(path.join(root, entry.packagePath, "coverage/stale"));
+      expect(previousCoverage).toBe("old");
+      expect(mocks.run).not.toHaveBeenCalled();
+      expect(mocks.write).not.toHaveBeenCalled();
+    })
+  );
 
   it.effect("seals a fresh instrumented shard with the complete configured census", () =>
     Effect.gen(function* () {
@@ -752,7 +780,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
           ? encode([{ file: path.join(cwd, "test/census.test.ts") }]).pipe(
               Effect.map((output) => ({ output, exitCode: 0, truncated: false }))
             )
-          : Effect.succeed({ output: command === "bun" ? "1.4.3" : "22.22.3", exitCode: 0, truncated: false })
+          : Effect.succeed({ output: command === "bun" ? "1.4.3" : coverageNodeVersion, exitCode: 0, truncated: false })
       );
       yield* runCiCoverageComparison(repoRoot, options());
       expect(owners.length).toBeGreaterThan(100);
@@ -802,7 +830,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
                 command: input.args?.[0] === "--bun" ? "bun" : "node",
                 args: [vitest, ...A.drop(input.args ?? [], input.args?.[0] === "--bun" ? 2 : 1)],
               })
-            : nativeRunCaptured(input)
+            : input.command === "node"
+              ? Effect.succeed({ output: coverageNodeVersion, exitCode: 0, truncated: false })
+              : nativeRunCaptured(input)
         );
         yield* runCiCoverageComparison(root, options());
         const compared = mocks.compare.mock.calls[0]?.[1];
@@ -1175,13 +1205,13 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
               invocationId: "0",
               testRuntime: "node",
               provider: "v8",
-              testRuntimeVersion: "22.22.3",
+              testRuntimeVersion: coverageNodeVersion,
               testEnvironment: { TESTCONTAINERS_RYUK_DISABLED: "true" },
             }),
             expect.objectContaining({
               invocationId: "1",
               testRuntime: "node",
-              testRuntimeVersion: "22.22.3",
+              testRuntimeVersion: coverageNodeVersion,
               testEnvironment: {},
             }),
           ],
@@ -1529,7 +1559,9 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
               command: input.args?.[0] === "--bun" ? "bun" : "node",
               args: [vitest, ...A.drop(input.args ?? [], input.args?.[0] === "--bun" ? 2 : 1)],
             })
-          : nativeRunCaptured(input)
+          : input.command === "node"
+            ? Effect.succeed({ output: coverageNodeVersion, exitCode: 0, truncated: false })
+            : nativeRunCaptured(input)
       );
       yield* runCiCoverageComparison(root, options());
       const compared = mocks.compare.mock.calls[0]?.[1];

@@ -1,4 +1,4 @@
-import { runTerseEffectRules, TerseEffectRulesOptions } from "@beep/repo-cli/test/Laws";
+import { LawScanProject, runTerseEffectRules, TerseEffectRulesOptions } from "@beep/repo-cli/test/Laws";
 import { it } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
@@ -742,6 +742,42 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           expectCleanTerseSummary(summary);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("saves a shared law-scan project once in write mode", () =>
+      Effect.gen(function* () {
+        const project = new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true });
+        project.createSourceFile("/repo/packages/demo/src/index.ts", "export const value = 1;\n");
+
+        const summary = yield* runTerseRules(true, true).pipe(
+          Effect.provideService(LawScanProject, { project, repoRoot: "/repo" })
+        );
+
+        expectCleanTerseSummary(summary);
+        expect(project.getFileSystem().readFileSync("/repo/packages/demo/src/index.ts")).toBe(
+          "export const value = 1;\n"
+        );
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("fails with a persistence error when the shared project cannot be saved", () =>
+      Effect.gen(function* () {
+        class UnsavableProject extends Project {
+          override save(): Promise<void> {
+            return Promise.reject("disk full");
+          }
+        }
+        const project = new UnsavableProject({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true });
+        project.createSourceFile("/repo/packages/demo/src/index.ts", "export const value = 1;\n");
+
+        const error = yield* runTerseRules(true, false).pipe(
+          Effect.provideService(LawScanProject, { project, repoRoot: "/repo" }),
+          Effect.flip
+        );
+
+        expect(error._tag).toBe("TerseEffectRulesPersistenceError");
+        expect(error.message).toContain("Failed to persist terse Effect style updates");
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
   });
 });

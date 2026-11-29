@@ -9,6 +9,7 @@ import {
   workflowJobContexts,
   workflowPolicyDiagnostics,
 } from "@beep/repo-cli/commands/Ci";
+import { coverageNodeVersion } from "@beep/repo-cli/test/Quality";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -510,6 +511,25 @@ const pinPushViolations = (script: string): ReadonlyArray<string> => [
 ];
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
+  it.effect("keeps every hosted coverage Node pin equal to the local pin", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* findRepoRoot();
+      for (const [file, jobs] of [
+        ["check.yml", ["labs", "test-unit-shard", "coverage-regression"]],
+        ["shard-overflow.yml", ["test-unit-shard"]],
+      ] as const) {
+        const source = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
+        const workflow = parseWorkflowYaml(source);
+        for (const job of jobs) {
+          const steps = yield* decodeWorkflowSteps(yamlAt(workflow, ["jobs", job, "steps"]));
+          const pins = A.flatMap(steps, (step) => O.toArray(O.fromUndefinedOr(step.with?.["node-version"])));
+          expect(pins, `${file} job ${job}`).toEqual([coverageNodeVersion]);
+        }
+      }
+    })
+  );
+
   it.effect("requires a real apt-pruning command before refreshing package indexes", () =>
     Effect.sync(() => {
       const update = "sudo apt-get update";

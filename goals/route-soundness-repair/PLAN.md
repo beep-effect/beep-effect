@@ -205,4 +205,18 @@ Lane fix/route-soundness-repo-scans
 
 Reverse: Drop the ci:repo-sanity:repo-scans step from CiLane.ts and the repoScanSuites exclusion from repo-cli's vitest.config.ts, then delete vitest.repo-scans.config.ts; the four suites rejoin repo-cli's test
 
+### Slice 8 binds coverage to Node 22.23.4, 2026-11-29
+
+Root coverage and baseline writes check the Node executable on PATH before touching existing coverage output. The hosted producer accepts the same exact Node version for V8 invocations, and Bun invocations keep their canonical runtime and argv. The drift test reads all three check.yml coverage jobs and the overflow producer. Cloud bootstrap installs the coverage Node beside the default toolchain. The live CI binary closure excludes every changed file, so the slice requires no binary pin follow-up. Hosted A/B parity on @beep/acp plus two to four V8 packages remains the admission gate under the shared-host restriction.
+
+Lane t3/cove-03-node-coverage-pin
+
+Reverse: Revert the pin, guards, bootstrap provisioning and their tests together.
+
+### ROUT-07 slice 1 replays the corpus path sets, 2026-11-29
+
+P2 verification is in progress for slice 10. The ROUT-05 capture through 2026-11-17 supplies 8,321 pull-request heads. The report in research/rout-07-classifier-differential.md records the comparison boundaries and the evidence required before a sibling narrows routing.
+
+Reverse: Revert the slice 10 changes and restore the previous packet phase note.
+
 <!-- beep:decisions:end -->
