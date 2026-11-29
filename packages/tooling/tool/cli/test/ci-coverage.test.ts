@@ -53,6 +53,15 @@ const UnknownJson = S.fromJsonString(S.Unknown);
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
 
 const nativeRunCaptured = StepExec.runCaptured;
+const runVitestInventory = (vitest: string, input: Parameters<typeof nativeRunCaptured>[0]) => {
+  const args = input.args ?? [];
+  const onBun = args[0] === "--bun";
+  return nativeRunCaptured({
+    ...input,
+    command: onBun ? "bun" : "node",
+    args: [vitest, ...A.drop(args, onBun ? 2 : 1)],
+  });
+};
 const nodeCoverageReplacesBunReplay: ReadonlyArray<string> =
   runtimeObligations["node (eligible to replace Bun replay)"];
 const decodeListedTestFiles = S.decodeUnknownEffect(S.fromJsonString(S.Array(S.Struct({ file: S.String }))));
@@ -856,13 +865,8 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
               return { output: coverageNodeVersion, exitCode: 0, truncated: false };
             }
             expect(input.command).toBe("bunx");
-            const onBun = input.args?.[0] === "--bun";
-            const result = yield* nativeRunCaptured({
-              ...input,
-              command: onBun ? "bun" : "node",
-              args: [vitest, ...A.drop(input.args ?? [], onBun ? 2 : 1)],
-            });
-            if (onBun && result.exitCode === 0 && !result.truncated) {
+            const result = yield* runVitestInventory(vitest, input);
+            if (input.args?.[0] === "--bun" && result.exitCode === 0 && !result.truncated) {
               const files = yield* decodeListedTestFiles(result.output);
               MutableHashMap.set(
                 bunFiles,
@@ -949,11 +953,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         const vitest = path.resolve(import.meta.dirname, "../../../../../node_modules/vitest/vitest.mjs");
         mocks.discover.mockImplementation((input: Parameters<typeof nativeRunCaptured>[0]) =>
           input.command === "bunx"
-            ? nativeRunCaptured({
-                ...input,
-                command: input.args?.[0] === "--bun" ? "bun" : "node",
-                args: [vitest, ...A.drop(input.args ?? [], input.args?.[0] === "--bun" ? 2 : 1)],
-              })
+            ? runVitestInventory(vitest, input)
             : input.command === "node"
               ? Effect.succeed({ output: coverageNodeVersion, exitCode: 0, truncated: false })
               : nativeRunCaptured(input)
