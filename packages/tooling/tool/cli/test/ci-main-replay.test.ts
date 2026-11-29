@@ -718,6 +718,9 @@ describe("buildCiMainReplayReport", () => {
             ["current-layout", "calibrated"],
             ["current-layout", "policy"],
             ["current-layout", "hosted-observed-peak"],
+            ["throughput-layout", "calibrated"],
+            ["throughput-layout", "policy"],
+            ["throughput-layout", "hosted-observed-peak"],
           ]
         );
         strictEqual(report.projections[1]?.capacity.heavySlots, 2);

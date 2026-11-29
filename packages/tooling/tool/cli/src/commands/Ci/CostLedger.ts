@@ -41,7 +41,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CiSupportJobName, ciCallerJobName, ciJobPartition, ciLaneShardJobName } from "./CiLaneJobs.ts";
-import { CI_LANE_PARTITIONS } from "./CiLanePartitions.ts";
+import { CI_LANE_PARTITIONS, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
 import {
   CiLedgerCapture,
   CiLedgerLanePlan,
@@ -269,7 +269,7 @@ const lanePlanVerdict = (plan: CiLedgerLanePlan, partition: string): O.Option<Ci
   Match.value({
     catchAll: HashSet.has(CATCH_ALL_KEYS, legKey(plan.lane, partition)),
     noneSelected: O.exists(plan.selectedTasks, (count) => count === 0),
-    planned: A.contains(plan.partitions, partition),
+    planned: A.every(ciPushLegPartitionIds(partition), (member) => A.contains(plan.partitions, member)),
   }).pipe(
     Match.when({ noneSelected: true }, (): O.Option<CiLedgerLegTasks> => O.some("empty")),
     Match.when({ catchAll: false, planned: true }, (): O.Option<CiLedgerLegTasks> => O.some("selected")),

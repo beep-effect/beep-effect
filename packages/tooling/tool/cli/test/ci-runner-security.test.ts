@@ -2712,7 +2712,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       ]);
       assert.include(
         stepByName(jobSteps(checkJobs, "test-integration-shard"), "Restore main Turbo build cache").if,
-        "matrix.partition == 'int-rest'"
+        "matrix.leg.id == 'int-rest'"
       );
     })
   );
@@ -2767,7 +2767,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "check.yml:Test Plan",
         "check.yml:Lint (${{ matrix.partition }})",
         "check.yml:Test Unit (${{ matrix.partition }})",
-        "check.yml:Test Integration (${{ matrix.partition }})",
+        "check.yml:Test Unit (${{ matrix.leg.id }})",
+        "check.yml:Test Integration (${{ matrix.leg.id }})",
         "check.yml:Property Laws (${{ matrix.partition }})",
         // A Test Unit partition Test Plan routed to the overflow pool; the Test Unit aggregate judges it
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).

@@ -234,6 +234,43 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
 ) {}
 
 /**
+ * Name the leg that runs these partitions.
+ *
+ * **Example** (Name a leg)
+ *
+ * ```ts
+ * import { ciPushLegId } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(ciPushLegId(["lps-int-2", "lps-int-17"])) // "lps-int-2+lps-int-17"
+ * ```
+ *
+ * @param partitions - The leg's partitions in run order.
+ * @returns Their ids joined by `+`.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const ciPushLegId = (partitions: A.NonEmptyReadonlyArray<CiLanePartitionId>): string => A.join(partitions, "+");
+
+/**
+ * Read the partition ids a leg id names, in run order.
+ *
+ * **Example** (Split a leg id)
+ *
+ * ```ts
+ * import { ciPushLegPartitionIds } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(ciPushLegPartitionIds("repo-cli-1+repo-cli-6")) // ["repo-cli-1", "repo-cli-6"]
+ * console.log(ciPushLegPartitionIds("unit-a")) // ["unit-a"]
+ * ```
+ *
+ * @param id - A leg id, or a partition id (a one-partition leg).
+ * @returns The ids it joins.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const ciPushLegPartitionIds = (id: string): ReadonlyArray<string> => Str.split(id, "+");
+
+/**
  * Deterministic Lint and Test Unit package partitions.
  *
  * **Details**

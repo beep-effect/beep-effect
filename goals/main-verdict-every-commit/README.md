@@ -42,11 +42,17 @@ Use this command for execution-capable sessions:
 P1 Implement — in progress 2026-11-29. P0 completed 2026-11-13. The scorecard now reports first-wave pickup,
 heavy wait, main cancels and replay inputs (decision `replay-stop-condition-lifted`), so slice 2 is released:
 `beep ci main-replay` replays a cached certainty corpus against the hosted 60-job ceiling and the heavy pool,
-calibrates the current layout and states its error before any projection. Slices 3 (throughput layout) and 4
-(re-dispatch) come next as replay scenarios.
+calibrates the current layout and states its error before any projection. Slice 3 (throughput layout) passed
+its gate: a push runs the full profile as 27 legs instead of 44 partition jobs. Slice 4 (re-dispatch) is next.
 
 ## Latest Evidence
 
+- 2026-11-29: throughput layout gate,
+  [`history/2026-11-29-throughput-layout.md`](./history/2026-11-29-throughput-layout.md). The census matches
+  the full profile. The worst leg projection is 944 s (budget 960 s, timeout 1200 s), and the worst measured
+  same-run sum is 1073 s. The worst replay paired delta is +0.70 min across the fit, its four neighbours and the
+  cap-2 pair. Heavy slot-hours per day are unchanged (23.3 at the fit, 16.2 at cap 2), and so are main verdicts
+  (85 of 192), because the heavy pool binds.
 - 2026-11-29: merge-timestamp replay of 2026-11-21..27,
   [`history/2026-11-29-merge-timestamp-replay.md`](./history/2026-11-29-merge-timestamp-replay.md). The current
   layout fits at an effective heavy capacity of 5 with a 7-minute boot. Calibration error: first-wave pickup p95

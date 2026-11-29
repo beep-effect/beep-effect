@@ -107,7 +107,7 @@ export type CiMainReplayRunKind = typeof CiMainReplayRunKind.Type;
  * @category models
  * @since 0.0.0
  */
-export const CiMainReplayScenarioId = LiteralKit(["current-layout"]).pipe(
+export const CiMainReplayScenarioId = LiteralKit(["current-layout", "throughput-layout"]).pipe(
   $I.annoteSchema("CiMainReplayScenarioId", {
     description: "Workload rewrite a replay projection runs under.",
   })
