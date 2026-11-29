@@ -90,36 +90,41 @@ const isSafeIntegerInput = (input: unknown): input is number =>
 const isProtobufInt64Input = (input: unknown): input is ProtobufInt64Input =>
   P.isBigInt(input) || P.isString(input) || isSafeIntegerInput(input) || isProtobufLongLike(input);
 
-const parseDecimalBigInt = (decimal: unknown) => {
-  if (!P.isString(decimal) || Str.length(decimal) > maximumDecimalLength || !decimalIntegerPattern.test(decimal)) {
-    throw new SchemaIssue.InvalidValue({ message: "Expected a protobuf 64-bit integer decimal string" });
+const invalidInt64 = (message: string): Effect.Effect<never, SchemaIssue.Issue> =>
+  Effect.fail(new SchemaIssue.InvalidValue({ message }));
+
+const parseDecimalBigInt = (decimal: string): Effect.Effect<bigint, SchemaIssue.Issue> =>
+  Str.length(decimal) > maximumDecimalLength || !decimalIntegerPattern.test(decimal)
+    ? invalidInt64("Expected a protobuf 64-bit integer decimal string")
+    : Effect.succeed(BigInt(decimal));
+
+const decodeProtobufInt64Input = (input: ProtobufInt64Input): Effect.Effect<bigint, SchemaIssue.Issue> => {
+  if (P.isBigInt(input)) {
+    return Effect.succeed(input);
   }
 
-  return BigInt(decimal);
+  if (P.isNumber(input)) {
+    return globalThis.Number.isSafeInteger(input)
+      ? Effect.succeed(BigInt(input))
+      : invalidInt64("Expected a safe protobuf 64-bit integer number");
+  }
+
+  if (P.isString(input)) {
+    return parseDecimalBigInt(input);
+  }
+
+  // A Long-like value's own `toString` can fail; that failure is the generic refusal, as before.
+  return Effect.try({
+    try: () => input.toString(),
+    catch: () => new SchemaIssue.InvalidValue({ message: "Expected a protobuf 64-bit integer value" }),
+  }).pipe(
+    Effect.flatMap((decimal) =>
+      P.isString(decimal)
+        ? parseDecimalBigInt(decimal)
+        : invalidInt64("Expected a protobuf 64-bit integer decimal string")
+    )
+  );
 };
-
-const decodeProtobufInt64Input = (input: ProtobufInt64Input) =>
-  Effect.try({
-    try: () => {
-      if (P.isBigInt(input)) {
-        return input;
-      }
-
-      if (P.isNumber(input)) {
-        if (!globalThis.Number.isSafeInteger(input)) {
-          throw new SchemaIssue.InvalidValue({ message: "Expected a safe protobuf 64-bit integer number" });
-        }
-
-        return BigInt(input);
-      }
-
-      return parseDecimalBigInt(P.isString(input) ? input : input.toString());
-    },
-    catch: (cause) =>
-      SchemaIssue.isIssue(cause)
-        ? cause
-        : new SchemaIssue.InvalidValue({ message: "Expected a protobuf 64-bit integer value" }),
-  });
 
 /**
  * Schema for protobufjs 64-bit integer input values.

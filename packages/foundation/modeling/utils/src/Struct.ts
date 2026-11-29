@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+import { defect } from "@beep/identity/Defect";
 import { $UtilsId } from "@beep/identity/packages";
 import { cast, dual, pipe } from "effect/Function";
 import * as Match from "effect/Match";
@@ -80,7 +81,7 @@ export class EmptyStructError extends S.TaggedError<EmptyStructError, { readonly
     cause: S.OptionFromOptionalKey(S.Defect({ includeStack: true }).annotate({ toEquivalence: () => () => true })),
   },
   $I.annoteError<EmptyStructError>("EmptyStructError", {
-    description: "Invariant violation thrown when a struct expected to have at least one string key is empty.",
+    description: "Invariant violation: a struct expected to have at least one string key is empty.",
   })
 ) {}
 
@@ -90,12 +91,8 @@ function assertStructHasStringKeys<T extends string>(
 ): asserts input is A.NonEmptyArray<T> {
   return Match.value(isNonEmptyStringKeys(input)).pipe(
     Match.when(true, () => undefined),
-    Match.orElse(() => {
-      throw EmptyStructError.make({
-        input: source,
-        cause: O.none(),
-      });
-    })
+    // The type refuses an empty struct; an empty value at runtime is one the types rule out.
+    Match.orElse(() => defect(EmptyStructError.make({ input: source, cause: O.none() })))
   );
 }
 
@@ -105,12 +102,8 @@ function assertStructHasStringEntries<T>(
 ): asserts input is A.NonEmptyReadonlyArray<T> {
   return Match.value(A.isReadonlyArrayNonEmpty(input)).pipe(
     Match.when(true, () => undefined),
-    Match.orElse(() => {
-      throw EmptyStructError.make({
-        input: source,
-        cause: O.none(),
-      });
-    })
+    // The type refuses an empty struct; an empty value at runtime is one the types rule out.
+    Match.orElse(() => defect(EmptyStructError.make({ input: source, cause: O.none() })))
   );
 }
 

@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { identity } from "effect/Function";
 import * as O from "effect/Option";
+import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -26,6 +27,10 @@ const capture = (evaluate: () => unknown): unknown =>
 
 const captureEffectDefect = (effect: Effect.Effect<unknown>) =>
   Effect.map(Effect.exit(effect), (exit) => (Exit.isFailure(exit) ? Cause.squash(exit.cause) : exit.value));
+
+// The file system's typed failure is effect's PlatformError; the private runtime error is its cause.
+const unwrapPlatformError = (failure: unknown): unknown =>
+  PlatformError.isPlatformError(failure) ? failure.cause : failure;
 
 const expectPrivateEquivalence = (first: unknown, second: unknown, different: unknown): void => {
   const schema = P.isObject(first) ? Reflect.get(first, "constructor") : first;
@@ -64,8 +69,14 @@ describe("@beep/utils tagged-error declared equivalence", () => {
       });
 
       try {
-        const fileSystemFirst = yield* captureEffectDefect(FileSystem.existsSync("missing"));
-        const fileSystemSecond = yield* captureEffectDefect(FileSystem.existsSync("missing"));
+        const fileSystemFirst = yield* Effect.map(
+          captureEffectDefect(FileSystem.existsSync("missing")),
+          unwrapPlatformError
+        );
+        const fileSystemSecond = yield* Effect.map(
+          captureEffectDefect(FileSystem.existsSync("missing")),
+          unwrapPlatformError
+        );
         const pathFirst = capture(() => Path.join("one", "two"));
         const pathSecond = capture(() => Path.join("one", "two"));
         const urlFirst = capture(() => NodeUrl.fileURLToPath("file:///tmp/one"));

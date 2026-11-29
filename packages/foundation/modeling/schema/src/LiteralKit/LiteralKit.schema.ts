@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import { defect } from "@beep/identity/Defect";
 import { A } from "@beep/utils";
 import * as HashSet from "effect/HashSet";
 import * as P from "effect/Predicate";
@@ -392,10 +393,9 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
         const literalMembers: ReadonlyArray<S.Literal<L[number]>> = members;
 
         return A.map(literalMembers, (member) => {
+          // The type offers `toTaggedUnion` only over property-key literals; a caller the type does not see is refused.
           if (!P.isPropertyKey(member.literal)) {
-            throw LiteralKitTaggedUnionLiteralError.make({
-              literal: member.literal,
-            });
+            return defect(LiteralKitTaggedUnionLiteralError.make({ literal: member.literal }));
           }
 
           return S.Struct({
@@ -411,20 +411,18 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
     };
 
   // The subset helpers construct a fresh kit over the kept literals; their
-  // precise types live on the interface and the runtime shape is the loose one.
-  const pick = (picked: Literals): LiteralKit<Literals> => {
-    if (!A.isReadonlyArrayNonEmpty(picked)) {
-      throw LiteralKitEmptySubsetError.make({ operation: "pick", literals, argument: picked });
-    }
-    return LiteralKit<Literals>(picked);
-  };
+  // precise types live on the interface and the runtime shape is the loose one. The interface's `pick` takes a
+  // non-empty tuple; a caller the type does not see is refused as its module loads.
+  const pick = (picked: Literals): LiteralKit<Literals> =>
+    A.isReadonlyArrayNonEmpty(picked)
+      ? LiteralKit<Literals>(picked)
+      : defect(LiteralKitEmptySubsetError.make({ operation: "pick", literals, argument: picked }));
   const omit = (dropped: Literals): LiteralKit<Literals> => {
     const droppedSet = HashSet.fromIterable<SchemaAST.LiteralValue>(dropped);
     const kept = A.filter(literals, (literal: SchemaAST.LiteralValue) => !HashSet.has(droppedSet, literal));
-    if (!A.isReadonlyArrayNonEmpty(kept)) {
-      throw LiteralKitEmptySubsetError.make({ operation: "omit", literals, argument: dropped });
-    }
-    return LiteralKit<Literals>(kept);
+    return A.isReadonlyArrayNonEmpty(kept)
+      ? LiteralKit<Literals>(kept)
+      : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals, argument: dropped }));
   };
 
   const helpers = {

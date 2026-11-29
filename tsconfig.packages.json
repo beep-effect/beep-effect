@@ -613,6 +613,9 @@
       "path": "packages/tooling/test-kit/test-runner"
     },
     {
+      "path": "packages/tooling/test-kit/test-throw"
+    },
+    {
       "path": "packages/tooling/test-kit/test-utils"
     },
     {

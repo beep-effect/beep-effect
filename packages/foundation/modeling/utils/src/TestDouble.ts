@@ -16,6 +16,7 @@
  * @since 0.0.0
  */
 
+import { defect } from "@beep/identity/Defect";
 import { $UtilsId } from "@beep/identity/packages";
 import * as Effect from "effect/Effect";
 import * as R from "effect/Record";
@@ -170,13 +171,11 @@ export declare namespace UnstubbedTarget {
  *
  * ```ts
  * import { unstubbedFor } from "@beep/utils/TestDouble"
+ * import * as Result from "effect/Result"
  *
  * const unstubbed = unstubbedFor({ service: "CheckRun" })
- * try {
- *   unstubbed("create")
- * } catch (error) {
- *   console.log(String(error).includes("CheckRun.makeTest: create()")) // true
- * }
+ * const called = Result.try(() => unstubbed("create"))
+ * console.log(Result.isFailure(called) && String(called.failure).includes("CheckRun.makeTest: create()")) // true
  * ```
  *
  * @category testing
@@ -186,9 +185,8 @@ export const unstubbedFor =
   ({ service, hint = "pass an override", access = "called" }: UnstubbedTarget.Encoded) =>
   (member: string): never => {
     const used = access === "read" ? `${member} was read` : `${member}() was called`;
-    throw UnstubbedMemberError.make({
-      message: `${service}.makeTest: ${used} but not stubbed — ${hint}.`,
-    });
+    // A member called without a stub is a misuse of the double, refused through the kit's one defect.
+    return defect(UnstubbedMemberError.make({ message: `${service}.makeTest: ${used} but not stubbed — ${hint}.` }));
   };
 
 /**

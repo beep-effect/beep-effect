@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+import { defect } from "@beep/identity/Defect";
 import { A, R } from "@beep/utils";
 import { pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -170,23 +171,28 @@ const validateMappings = <M extends MappedPairs>(mappings: M): void =>
       } satisfies SeenState,
       (state, [fromLiteral, toLiteral], index): SeenState => {
         const seenFrom = HashMap.get(state.from, fromLiteral);
+        // Met while the module defines its kit: one literal mapped twice on either side.
         if (O.isSome(seenFrom)) {
-          throw MappedLiteralDuplicateError.make({
-            side: "from",
-            literal: fromLiteral,
-            firstIndex: seenFrom.value,
-            secondIndex: index,
-          });
+          return defect(
+            MappedLiteralDuplicateError.make({
+              side: "from",
+              literal: fromLiteral,
+              firstIndex: seenFrom.value,
+              secondIndex: index,
+            })
+          );
         }
 
         const seenTo = HashMap.get(state.to, toLiteral);
         if (O.isSome(seenTo)) {
-          throw MappedLiteralDuplicateError.make({
-            side: "to",
-            literal: toLiteral,
-            firstIndex: seenTo.value,
-            secondIndex: index,
-          });
+          return defect(
+            MappedLiteralDuplicateError.make({
+              side: "to",
+              literal: toLiteral,
+              firstIndex: seenTo.value,
+              secondIndex: index,
+            })
+          );
         }
 
         return {
@@ -361,18 +367,16 @@ export function MappedLiteralKit<const M extends MappedPairs>(mappings: M): Mapp
   const pick = (picked: Literals): MappedLiteralKit<MappedPairs> => {
     const pickedSet = HashSet.fromIterable<LiteralValue>(picked);
     const kept = pairsWhere((fromLiteral) => HashSet.has(pickedSet, fromLiteral));
-    if (!A.isReadonlyArrayNonEmpty(kept)) {
-      throw LiteralKitEmptySubsetError.make({ operation: "pick", literals: from, argument: picked });
-    }
-    return MappedLiteralKit(kept);
+    return A.isReadonlyArrayNonEmpty(kept)
+      ? MappedLiteralKit(kept)
+      : defect(LiteralKitEmptySubsetError.make({ operation: "pick", literals: from, argument: picked }));
   };
   const omit = (dropped: Literals): MappedLiteralKit<MappedPairs> => {
     const droppedSet = HashSet.fromIterable<LiteralValue>(dropped);
     const kept = pairsWhere((fromLiteral) => !HashSet.has(droppedSet, fromLiteral));
-    if (!A.isReadonlyArrayNonEmpty(kept)) {
-      throw LiteralKitEmptySubsetError.make({ operation: "omit", literals: from, argument: dropped });
-    }
-    return MappedLiteralKit(kept);
+    return A.isReadonlyArrayNonEmpty(kept)
+      ? MappedLiteralKit(kept)
+      : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals: from, argument: dropped }));
   };
 
   return literalKitBuilders.attachStatics(From, (schema) => ({

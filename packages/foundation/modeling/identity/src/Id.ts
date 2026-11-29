@@ -40,6 +40,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
+import { defect } from "./Defect.ts";
 import { BaseSegmentSchema, ModuleSegmentSchema, validateModuleSegment, validateSegment } from "./internal/Segment.ts";
 import * as SchemaStatics from "./internal/schemaStatics.ts";
 import type { TString } from "@beep/types";
@@ -97,18 +98,15 @@ const $I = {
  * Passing interpolated expressions is forbidden because identity strings
  * must be statically deterministic.
  *
- * **Example** (Reject an interpolated tag call)
+ * **Example** (The error an interpolated tag call fails with)
+ *
+ * A call such as `$MyPkgId` with an interpolated `${"Name"}` does not compile: the tag takes no interpolation. A
+ * caller the type does not see is refused when its module loads, with this error.
  *
  * ```ts
- * import { make, IdentityInterpolationError } from "@beep/identity/Id"
+ * import { IdentityInterpolationError } from "@beep/identity/Id"
  *
- * const { $MyPkgId } = make("my-pkg")
- *
- * try {
- *   $MyPkgId`User${"Name"}`
- * } catch (error) {
- *   console.log(error instanceof IdentityInterpolationError)
- * }
+ * console.log(IdentityInterpolationError.make({}).message)
  * ```
  *
  * @since 0.0.0
@@ -1494,7 +1492,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category constructors
    */
-  (strings: TemplateStringsArray, ...values: ReadonlyArray<unknown>): IdentityString<`${Value}/${string}`>;
+  (strings: TemplateStringsArray, ...values: []): IdentityString<`${Value}/${string}`>;
 }
 
 type NormalizedBase<Base extends TString.NonEmpty> = Base extends `@beep/${infer Rest extends TString.NonEmpty}`
@@ -1643,23 +1641,18 @@ const toTaggedKey = <const Segment extends TString.NonEmpty>(segment: Segment): 
 const validateTemplateInterpolations = (values: ReadonlyArray<unknown>): void =>
   A.match(values, {
     onEmpty: Fn.constVoid,
-    onNonEmpty: () => {
-      throw IdentityInterpolationError.make({});
-    },
+    // The tag's type takes no interpolation; a caller the type does not see is refused as the module loads.
+    onNonEmpty: () => defect(IdentityInterpolationError.make({})),
   });
 
 const singleTemplateSegment = (strings: TemplateStringsArray): string =>
   A.match(strings, {
-    onEmpty: () => {
-      throw IdentitySegmentCountError.make({});
-    },
+    onEmpty: () => defect(IdentitySegmentCountError.make({})),
     onNonEmpty: (segments) =>
       A.match(A.drop(segments, 1), {
         onEmpty: () =>
           O.getOrThrowWith(O.fromUndefinedOr(A.headNonEmpty(segments)), () => IdentitySegmentCountError.make({})),
-        onNonEmpty: () => {
-          throw IdentitySegmentCountError.make({});
-        },
+        onNonEmpty: () => defect(IdentitySegmentCountError.make({})),
       }),
   });
 

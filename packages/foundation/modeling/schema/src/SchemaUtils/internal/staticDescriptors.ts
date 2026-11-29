@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+import { defect } from "@beep/identity/Defect";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { $SchemaId } from "../../internal/SchemaId.ts";
@@ -47,18 +48,20 @@ const shouldInstallDescriptor = (
   if (Object.is(descriptorValue(target, key, existing), nextValue)) {
     return false;
   }
-  if (existing.configurable === false) {
-    throw StaticDescriptorRedefinitionError.make({
-      key,
-      message: `Cannot redefine non-configurable static '${key}'.`,
-    });
-  }
-  return true;
+  // Met while the module defines its schema's statics: a protected static given a second value.
+  return existing.configurable === false
+    ? defect(
+        StaticDescriptorRedefinitionError.make({
+          key,
+          message: `Cannot redefine non-configurable static '${key}'.`,
+        })
+      )
+    : true;
 };
 
 const defineStaticDescriptor = (target: object, key: string, descriptor: PropertyDescriptor): void => {
   if (!Reflect.defineProperty(target, key, descriptor)) {
-    throw StaticDescriptorRedefinitionError.make({ key, message: `Cannot define static '${key}'.` });
+    defect(StaticDescriptorRedefinitionError.make({ key, message: `Cannot define static '${key}'.` }));
   }
 };
 
