@@ -9,11 +9,11 @@ workflows in skills.
 
 Use exact model and effort pins below. Default orchestrator: Claude Code
 `claude-fable-5-1` medium; every Claude child: `claude-opus-5-5` medium;
-Codex substantive work: `gpt-6.1-sol` medium. Preserve the lightweight route
+Codex substantive work: `gpt-6.2-sol` medium. Preserve the lightweight route
 (`gpt-6-luna`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`). Historical provenance and
 model-parsing fixtures keep the models they recorded.
-Codex CLI pin: `--model gpt-6.1-sol -c 'model_reasoning_effort="medium"'`;
-the Codex plugin uses `--model gpt-6.1-sol --effort medium`.
+Codex CLI pin: `--model gpt-6.2-sol -c 'model_reasoning_effort="medium"'`;
+the Codex plugin uses `--model gpt-6.2-sol --effort medium`.
 
 Before launching a provider, load [agent-pools.md](docs/runbooks/agent-pools.md)
 for its CLI recipe, quota floor, sandbox and credential constraints. Do not use
@@ -58,11 +58,11 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 | --- | --- | --- | --- |
 | child.heavy | claude-code | `claude-opus-5-5` | — |
 | child.heavy | proxy-workflow | `claude-opus-5-5` | — |
-| codex.heavy | codex-cli | `gpt-6.1-sol` | `medium` |
-| codex.heavy | codex-plugin | `gpt-6.1-sol` | `medium` |
-| codex.heavy | proxy-workflow | `gpt-6.1-sol` | `medium` |
-| codex.heavy | jetbrains-codex | `gpt-6.1-sol` | `medium` |
-| codex.plan | codex-cli | `gpt-6.1-sol` | `medium` |
+| codex.heavy | codex-cli | `gpt-6.2-sol` | `medium` |
+| codex.heavy | codex-plugin | `gpt-6.2-sol` | `medium` |
+| codex.heavy | proxy-workflow | `gpt-6.2-sol` | `medium` |
+| codex.heavy | jetbrains-codex | `gpt-6.2-sol` | `medium` |
+| codex.plan | codex-cli | `gpt-6.2-sol` | `medium` |
 | fallback.cursor | cursor-seat | `claude-opus-5-5-medium` | — |
 | fallback.grok | grok-cli | `grok-4.7` | `medium` |
 | child.lightweight | proxy-workflow | `gpt-6-luna` | — |
@@ -70,7 +70,7 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 | research.web | proxy-workflow | `grok-4.7` | — |
 | orchestrator | claude-code | `claude-fable-5-1` | `medium` |
 | orchestrator | proxy-workflow | `claude-fable-5-1` | — |
-| review.panel | codex-cli | `gpt-6-astra` | `xhigh` |
+| review.panel | codex-cli | `gpt-6.2-astra` | `xhigh` |
 | review.panel | claude-code | `claude-fable-5-1` | `xhigh` |
 | review.panel | grok-cli | `grok-4.7` | `xhigh` |
 | muse.opt-in | proxy-workflow | `muse-wonder-1.0` | `medium` |
@@ -82,7 +82,7 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 | qa.judge | claude-code | `claude-opus-5-5` | — |
 | deprecated.routable | proxy-workflow | `gpt-daybreak-blue-latest` | — |
 
-superseded: gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
+superseded: gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end volume-pools -->
 
 ## 1Password

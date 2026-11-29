@@ -1,5 +1,6 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import {
+  CI_PUSH_LEG_TIMEOUT_SECONDS,
   CiCommandError,
   ciShardOverflowCommand,
   decideShardOverflow,
@@ -24,7 +25,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -506,7 +507,10 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     Effect.gen(function* () {
       const { document: overflow, text: overflowText } = readWorkflow("shard-overflow.yml");
       const { document: check } = readWorkflow("check.yml");
-      const asHosted = Str.replaceAll("inputs.partition", "matrix.partition");
+      const asHosted = flow(
+        Str.replaceAll("format('[\\\"{0}\\\"]', inputs.partition)", "toJSON(matrix.leg.partitions)"),
+        Str.replaceAll("inputs.partition", "matrix.leg.id")
+      );
       const hostedJob = ["jobs", "test-unit-shard"];
       const overflowSteps = yield* encodeJson(yamlAt(overflow, [...hostedJob, "steps"]));
       const hostedSteps = yield* encodeJson(yamlAt(check, [...hostedJob, "steps"]));
@@ -518,9 +522,11 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
           Str.replaceAll("inputs.docs_only", "needs.change-profile.outputs.docs_only")
         )
       ).toBe(hostedSteps);
-      for (const key of ["timeout-minutes", "environment", "permissions"]) {
+      for (const key of ["environment", "permissions"]) {
         expect(yamlAt(overflow, [...hostedJob, key]), key).toStrictEqual(yamlAt(check, [...hostedJob, key]));
       }
+      expect(yamlAt(check, [...hostedJob, "timeout-minutes"])).toBe("${{ matrix.leg.timeoutMinutes }}");
+      expect(yamlAt(overflow, [...hostedJob, "timeout-minutes"])).toBe(CI_PUSH_LEG_TIMEOUT_SECONDS / 60);
       // The workflow-level coverage and pull-request pins reach the called job too.
       expect(yamlAt(overflow, ["env"])).toStrictEqual(yamlAt(check, ["env"]));
       // No secret beyond the hosted shard's: the same names, through the same push guards.

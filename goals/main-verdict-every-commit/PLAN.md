@@ -9,7 +9,7 @@ Status: `in-progress`
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Land the cancel ban (slice 1) and settle the facts the later slices need: which scorecard fields report main verdicts, first-wave pickup, heavy wait and cancel attribution; whether the re-run API accepts a cancelled push run. | Slice 1 merged; each fact recorded as a decision file or a `history/` note with its evidence. |
-| P1 Implement | in-progress | Slices 2 to 4 in the order below, each behind its admission gate. | Each slice merged, or refused by its gate and the refusal recorded. |
+| P1 Implement | complete | Slices 2 to 4 in the order below, each behind its admission gate. | Each slice merged, or refused by its gate and the refusal recorded. |
 | P2 Verify | pending | Read the 7-day (and 14-day) windows from the scorecard. | Acceptance numbers recorded under `history/`, the residual against the 95% bar named as `merge-queue-activation`'s. |
 | P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
 | P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
@@ -113,6 +113,14 @@ Lane claude/amazing-swirles-67011b
 
 Reverse: Set P0 back to in-progress and delete this checkpoint if a P0 fact is found unrecorded.
 
+### P1 complete: slices 1 to 3 merged, slice 4 refused by its gate, 2026-11-29
+
+Slice 4 (HOST-01 c) was refused by its admission gate before any workflow was built (decision `slice-4-redispatch-refused-at-cap-two`, history note `2026-11-29-redispatch-admission`). The `redispatch` scenario passes the 1-minute pickup and heavy-wait bounds at the fit and its four neighbours, but at the cap-2 pair it offers the heavy pool more work. Only the replay scenario, its offered-heavy-demand and re-dispatch readings, and the evidence land. With slice 1 (#3111, guard #3140), slice 2 (#3667) and slice 3 (#3669) merged and slice 4 refused with its refusal recorded, every P1 slice is settled and P1 Implement is complete. Slice 3b was not triggered: the heavy-lane batching question was reported to the driver. The open residual is the operator money question on heavy capacity above cap 2. Next: P2 Verify (the 7- and 14-day scorecard windows), which this lane does not start.
+
+Lane t3/main-verdict-redispatch
+
+Reverse: Set P1 back to in-progress and delete this checkpoint if the operator raises the heavy cap and slice 4 is re-admitted.
+
 ### P1 started; slice 2 replay published, 2026-11-29
 
 P1 Implement is in progress. Slice 2 is released (decision `replay-stop-condition-lifted`) and built: `beep ci main-replay` in `@beep/repo-cli` replays a cached certainty corpus against the hosted 60-job ceiling, the heavy pool and the main concurrency group, fits the current layout over a heavy-slots × boot grid, and states the calibration error before any projection. The first report is `history/2026-11-29-merge-timestamp-replay.md` (2026-11-21..27). Next: slice 3 (the throughput layout) and slice 4 (re-dispatch) each add a `CiMainReplayScenarioId` literal and are admitted by paired deltas, not by the calibration error (decision `replay-gate-reads-paired-delta`). The policy projection at heavy cap 2 does not carry the week's heavy demand; that gap is reported, not acted on (decision `heavy-pool-stays-cap-two`).
@@ -120,5 +128,13 @@ P1 Implement is in progress. Slice 2 is released (decision `replay-stop-conditio
 Lane t3/ci-main-verdict-replay
 
 Reverse: Set P1 back to pending and delete this checkpoint if the replay report is withdrawn.
+
+### Slice 3 throughput layout admitted by its gate; heavy pool stays the binding constraint, 2026-11-29
+
+Slice 3 (HOST-01 b) passed every part of its admission gate on the 2026-11-21..27 corpus (history note `2026-11-29-throughput-layout`). A push runs the full profile as 27 legs instead of 44 partition jobs, from `ciPushLegs` over the committed partition table. The census-parity test pins the canonical test-id census to the full profile. Every leg is projected at 944 s or less against the 960 s budget, and its worst real same-run sum is 1073 s against the 1200 s timeout. Every partition still writes its own coverage manifest. The `throughput-layout` replay paired delta is at most +0.70 min at the fit, at its four neighbours and at the cap-2 pair, which is read under decision `cap-two-pair-reads-heavy-demand`. Heavy slot-hours per day are unchanged: 23.3 at the fit and 16.2 at cap 2. The main verdict count is also unchanged (85 of 192 at the fit), because heavy capacity binds. Whether heavy lanes should batch on push (slice 3b) is reported to the driver and not built. Next: slice 4 (re-dispatch).
+
+Lane t3/main-push-throughput-partitions
+
+Reverse: Revert the slice-3 commit (the push branch publishes every partition again) and delete this checkpoint.
 
 <!-- beep:decisions:end -->

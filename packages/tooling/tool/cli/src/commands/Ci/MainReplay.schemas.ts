@@ -19,6 +19,7 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import { CiCertaintyDistribution } from "./Certainty.schemas.ts";
 
@@ -92,9 +93,12 @@ export type CiMainReplayRunKind = typeof CiMainReplayRunKind.Type;
  *
  * **Details**
  *
- * `current-layout` replays every run as captured. The throughput layout and
- * re-dispatch slices of `goals/main-verdict-every-commit` add their own
- * literals here and their rewrite in `ciMainReplayScenario`.
+ * `current-layout` replays every run as captured. `throughput-layout` runs
+ * main push runs as the slice-3 push legs. `redispatch` is the throughput
+ * layout plus slice 4: whenever a main run finishes inside the window and the
+ * group then has no waiting run, the newest non-docs main commit still
+ * without a verdict is re-run into the free place, at most
+ * `mainRedispatchAttempts` times per commit.
  *
  * **Example** (List the scenarios)
  *
@@ -107,7 +111,7 @@ export type CiMainReplayRunKind = typeof CiMainReplayRunKind.Type;
  * @category models
  * @since 0.0.0
  */
-export const CiMainReplayScenarioId = LiteralKit(["current-layout"]).pipe(
+export const CiMainReplayScenarioId = LiteralKit(["current-layout", "throughput-layout", "redispatch"]).pipe(
   $I.annoteSchema("CiMainReplayScenarioId", {
     description: "Workload rewrite a replay projection runs under.",
   })
@@ -246,6 +250,7 @@ export class CiMainReplayRun extends S.Opaque<CiMainReplayRun, { readonly brand:
 export class CiMainReplayWorkload extends S.Opaque<CiMainReplayWorkload, { readonly brand: unique symbol }>()(
   S.Struct({
     days: S.Finite.check(S.isGreaterThan(0)),
+    mainRedispatchAttempts: NonNegativeInt.pipe(S.withConstructorDefault(Effect.succeed(0))),
     mainTemplates: NonNegativeInt,
     runs: S.Array(CiMainReplayRun),
     sinceMillis: S.Finite,
@@ -253,7 +258,7 @@ export class CiMainReplayWorkload extends S.Opaque<CiMainReplayWorkload, { reado
   }).pipe(
     $I.annoteSchema("CiMainReplayWorkload", {
       description:
-        "Replayed run attempts of one corpus window, with the window bounds and the number of completed main runs the main runs without their own jobs borrow from.",
+        "Replayed run attempts of one corpus window, with the window bounds, the number of completed main runs the main runs without their own jobs borrow from, and how many times one main commit without a verdict may be re-dispatched.",
     })
   )
 ) {}
@@ -394,11 +399,14 @@ export class CiMainReplayProjection extends S.Opaque<CiMainReplayProjection, { r
   S.Struct({
     capacity: CiMainReplayCapacity,
     capacityLabel: CiMainReplayCapacityLabel,
+    heavyOfferedHoursPerDay: NonNegativeFinite,
+    mainRedispatches: NonNegativeInt,
     metrics: CiMainReplayMetrics,
     scenario: CiMainReplayScenarioId,
   }).pipe(
     $I.annoteSchema("CiMainReplayProjection", {
-      description: "One scenario replayed at one capacity.",
+      description:
+        "One scenario replayed at one capacity, with the heavy job-hours per day its admitted in-window runs offer the heavy pool, started or still queued, and the main re-dispatches it made.",
     })
   )
 ) {}
@@ -512,7 +520,8 @@ export class CiMainReplayRequest extends S.Opaque<CiMainReplayRequest, { readonl
  *
  * `starts` holds each job's simulated start in epoch milliseconds (`None`
  * when it never started); `admitted` is false only for a main run replaced
- * while it waited in the shared group.
+ * while it waited in the shared group and never re-dispatched into a run;
+ * `redispatches` counts the times the run was re-dispatched.
  *
  * **Example** (Read whether a run was admitted)
  *
@@ -529,6 +538,7 @@ export class CiMainReplayRequest extends S.Opaque<CiMainReplayRequest, { readonl
 export class CiMainReplayRunOutcome extends S.Opaque<CiMainReplayRunOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
     admitted: S.Boolean,
+    redispatches: NonNegativeInt,
     run: CiMainReplayRun,
     starts: S.Finite.pipe(S.Option, S.Array),
   }).pipe(

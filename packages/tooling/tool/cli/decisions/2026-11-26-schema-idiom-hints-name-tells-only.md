@@ -1,11 +1,11 @@
 ---
 title: Schema idiom hints fire only on definition-site name tells, once per field per session, from an index of the installed effect
 date: 2026-11-26
-reversal: Add rows to SCHEMA_IDIOM_TELLS in src/commands/SchemaIdioms/SchemaIdiomHints.model.ts for any further tell, and drop the seen-hint filter in schemaIdiomHookOutput (src/commands/SchemaIdioms/SchemaIdioms.hook.ts) to repeat hints on every edit.
+reversal: Add rows to SCHEMA_IDIOM_TELLS in src/commands/SchemaIdioms/SchemaIdiomHints.model.ts for any further tell, and drop the seen-hint filter in idiomHookOutput (src/commands/IdiomHook/IdiomHook.ts) to repeat hints on every edit.
 governs:
   - src/commands/SchemaIdioms/SchemaIdiomHints.model.ts#SCHEMA_IDIOM_TELLS
   - src/commands/SchemaIdioms/SchemaIdiomHints.ts#schemaIdiomHints
-  - src/commands/SchemaIdioms/SchemaIdioms.hook.ts#schemaIdiomHookOutput
+  - src/commands/IdiomHook/IdiomHook.ts#idiomHookOutput
   - src/commands/SchemaIdioms/SchemaIdioms.extract.ts#extractSchemaIndex
 enforcedBy:
   - test/schema-idioms-hints.test.ts#an interface member is not a schema field

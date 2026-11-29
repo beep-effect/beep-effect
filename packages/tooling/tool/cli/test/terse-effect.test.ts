@@ -1,10 +1,12 @@
 import { runTerseEffectRules, TerseEffectRulesOptions } from "@beep/repo-cli/test/Laws";
 import { it } from "@beep/test-runner";
-import { A } from "@beep/utils";
+import { A, Str } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
+import { pipe } from "effect/Function";
 import * as TestConsole from "effect/testing/TestConsole";
+import { Project } from "ts-morph";
 import {
   NodeTestLayer,
   readProjectFile,
@@ -623,6 +625,89 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           expect(summary.nestedOptionMatchCandidatesDetected).toBe(0);
           expect(summary.nestedBoolMatchCandidatesDetected).toBe(0);
           expect(summary.dualOverloadCandidatesDetected).toBe(0);
+        })
+      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("reports overloads exported through a local export clause beside an unresolvable import", () =>
+      Effect.andThen(
+        temporaryWorkingDirectory,
+        Effect.gen(function* () {
+          yield* writeDefaultTsconfig;
+          yield* writeProjectFile(
+            DemoSourcePath,
+            A.join(
+              [
+                'import { missing } from "./missing.ts";',
+                "",
+                "type Options = Readonly<{ name: string }>;",
+                "",
+                "function withName(name: string, options: Options): Options;",
+                "function withName(name: string): (options: Options) => Options;",
+                "function withName(name: string, options?: Options): Options | ((options: Options) => Options) {",
+                "  return options === undefined ? (self) => ({ ...self, name }) : { ...options, name };",
+                "}",
+                "",
+                "function hidden(name: string, options: Options): Options;",
+                "function hidden(name: string): (options: Options) => Options;",
+                "function hidden(name: string, options?: Options): Options | ((options: Options) => Options) {",
+                "  return options === undefined ? (self) => ({ ...self, name }) : { ...options, name };",
+                "}",
+                "",
+                "export { withName };",
+                "export const used = [hidden, missing];",
+                "",
+              ],
+              "\n"
+            )
+          );
+
+          const summary = yield* runTerseRules(false, true);
+
+          expect(summary.dualOverloadCandidatesDetected).toBe(1);
+          expect(summary.blockingFindings).toEqual([`${DemoSourcePath}:7:1 dual-overload`]);
+        })
+      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
+    it.effect("lists files in the directory-depth order of a project that loads every match at once", () =>
+      Effect.andThen(
+        temporaryWorkingDirectory,
+        Effect.gen(function* () {
+          yield* writeDefaultTsconfig;
+          const finding = A.join(
+            [
+              'import * as A from "effect/Array";',
+              "",
+              "export const values = { onNone: () => A.empty<string>() };",
+              "",
+            ],
+            "\n"
+          );
+          const files = [
+            "packages/zeta/src/deep/nested/a.ts",
+            "packages/alpha/src/b.ts",
+            "apps/web/src/c.ts",
+            "packages/alpha/src/inner/d.ts",
+            "packages/alpha/e.ts",
+            "apps/web/src/test/excluded.ts",
+            "packages/beta/src/f.ts",
+          ];
+          for (const file of files) {
+            yield* writeProjectFile(file, finding);
+          }
+          const loadedAtOnce = new Project({ skipAddingFilesFromTsConfig: true });
+          loadedAtOnce.addSourceFilesAtPaths(["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}", "!**/docs/**"]);
+          const expected = pipe(
+            loadedAtOnce.getSourceFiles(),
+            A.map((sourceFile) => Str.slice(process.cwd().length + 1)(sourceFile.getFilePath())),
+            A.filter((file) => !Str.includes("/test/")(file))
+          );
+
+          const summary = yield* runTerseRules(false, true);
+
+          expect(summary.changedFiles).toEqual(expected);
+          expect(A.length(summary.changedFiles)).toBe(6);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );

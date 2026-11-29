@@ -340,8 +340,9 @@ describe("invocations", () => {
 
   it("builds the four routes with their model, effort, read-only mode and report source", () => {
     const byName = (name: string) => A.findFirst(DEFAULT_CRITIC_REVIEWERS, (r) => r.name === name);
-    const astra = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("codex-gpt-6-astra")) });
+    const astra = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("codex-gpt-6.2-astra")) });
     expect(astra.executable).toBe("codex");
+    expect(astra.args).toContain("gpt-6.2-astra");
     expect(astra.args).toContain('model_reasoning_effort="xhigh"');
     expect(astra.args).toContain("read-only");
     expect(astra.args).toContain("/pack/render/pg-1.png");
@@ -424,7 +425,7 @@ describe("invocations", () => {
         Cause.fail(
           DrawingsCommandError.make({
             message:
-              '"gpt-3" is not a known reviewer; known: codex-gpt-6-astra, grok-4.7, claude-fable-5.1, kimi-k3, claude-opus-5.5.',
+              '"gpt-3" is not a known reviewer; known: codex-gpt-6.2-astra, grok-4.7, claude-fable-5.1, kimi-k3, claude-opus-5.5.',
           })
         )
       );

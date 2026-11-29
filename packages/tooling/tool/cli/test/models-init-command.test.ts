@@ -59,7 +59,7 @@ layer(testLayer, { timeout: "30 seconds" })("models init command", (it) => {
       yield* runModelsCommand(["init", "--adopt", "--home", home, "--repo", home, "--manifest", manifestPath]);
 
       const rewritten = yield* fs.readFileString(manifestPath);
-      expect(rewritten).toContain("gpt-6.1-sol");
+      expect(rewritten).toContain("gpt-6.2-sol");
       const siblings = yield* fs.readDirectory(path.dirname(manifestPath));
       const backups = A.filter(siblings, Str.startsWith("models.yaml.bak-"));
       expect(backups).toHaveLength(1);
@@ -92,7 +92,7 @@ layer(testLayer, { timeout: "30 seconds" })("models init command", (it) => {
       expect(A.filter(siblings, Str.startsWith("models.yaml.bak-"))).toHaveLength(2);
       expect(A.filter(siblings, Str.startsWith("models.yaml.tmp-"))).toHaveLength(0);
       const readFileString5 = yield* fs.readFileString(manifestPath);
-      expect(readFileString5).toContain("gpt-6.1-sol");
+      expect(readFileString5).toContain("gpt-6.2-sol");
     }).pipe(withFreshConsole)
   );
 

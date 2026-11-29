@@ -16,7 +16,7 @@ const CATALOGS = [
   "https://raw.githubusercontent.com/router-for-me/models/refs/heads/main/models.json",
   "https://models.router-for.me/models.json",
 ];
-const REQUIRED = ["gpt-6.1-sol", "grok-4.7", "claude-fable-5-1", "muse-wonder-1.0"];
+const REQUIRED = ["gpt-6.2-sol", "grok-4.7", "claude-fable-5-1", "muse-wonder-1.0"];
 
 type Mode = "network" | "registered";
 

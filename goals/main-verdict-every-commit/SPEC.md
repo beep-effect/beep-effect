@@ -420,6 +420,14 @@ Lane claude/amazing-swirles-67011b
 
 Reverse: When a certainty-scorecard slice adds the missing fields, record a decision naming them and release slice 2 from the stop condition.
 
+### At the diverging cap-2 pair, heavy wait is read as unchanged heavy demand, not as a percentile delta, 2026-11-29
+
+At heavy cap 2 the 2026-11-21..27 heavy demand exceeds supply (about 24 heavy job-hours a day plus boot against 48 slot-hours), so the queue grows for the whole window: `current-layout @ policy` reports heavy-wait p95 1575 min and 13 of 192 verdicts, and the number depends on the window length rather than on the layout. A percentile delta read there is unstable: it measures backlog age at the window end. Decision `replay-gate-reads-paired-delta` still requires the cap-2 pair, so a slice passes it when all three hold: (1) the PR first-wave pickup p95 delta is at most 1 min (the hosted pool does not diverge, so this percentile is stable); (2) the slice offers the heavy pool no more work, read on the offered heavy demand of the rewritten workload: every heavy job of the replay workload, started or still queued at window end, with total heavy job-minutes no greater than the baseline arm's. The replay's started-job readings (heavy slot-hours and held hours per day, heavy-wait percentiles) cannot see a job still queued at window end, so they are reported beside it and do not stand in for it; no fewer main verdicts is also required; (3) the literal heavy-wait p95 delta is reported beside it and is at most 1 min. Because (2) reads offered demand, not started work, a slice that adds heavy jobs which stay queued fails it. A slice that changes no heavy job (slice 3 touches only hosted Test Unit and Test Integration shards) passes (2) by construction: `ci-push-legs.test.ts` proves the throughput rewrite leaves every heavy job of a workload as it was, and the replay readings agree. Rejected: dropping the cap-2 pair (D11 makes it the admission condition), and reading it at a raised cap (money, decision `heavy-pool-stays-cap-two`).
+
+Lane t3/main-push-throughput-partitions
+
+Reverse: Delete this decision and read the cap-2 heavy-wait delta as a plain percentile if a corpus week fits at heavy 2 without an unbounded queue.
+
 ### Slice gates read the paired replay delta, held across the fit's grid neighbours, 2026-11-29
 
 The SPEC stop condition that bars a slice regressing PR first-wave pickup p95 or heavy-wait p95 by more than 1 min reads the **paired delta**: the slice scenario minus `current-layout @ calibrated`, both replayed by `beep ci main-replay` on the same corpus, with the same request and at the same fitted capacity. The calibration error (simulated minus measured) bounds the absolute projections only. It is not a noise floor on the delta: both arms share the calibration bias, and the replay is deterministic (no random input; stable sorts; equal-time ties go to the earlier index; at one instant a completion runs before a release, a release before an arrival, and pools are visited hosted, heavy, overflow), so a delta carries no run-to-run noise.
@@ -439,6 +447,14 @@ One corpus fact the replay depends on: jobs that end `cancelled` with an empty o
 Lane t3/ci-main-verdict-replay
 
 Reverse: Delete this decision and set P1 back to pending if a listed scorecard field is found missing or wrong.
+
+### Slice 4 re-dispatch refused: it offers the diverging cap-2 heavy pool more work, 2026-11-29
+
+The `redispatch` replay scenario (throughput layout plus re-dispatch of the newest non-docs main commit without a verdict into a free waiting place, at most 2 times per commit, never displacing a pending run) passes every percentile bound on 2026-11-21..27: the worst PR first-wave pickup p95 paired delta is +0.31 min and the worst heavy-wait p95 delta +0.85 min across the fit (heavy 5, boot 7) and its four neighbours. It fails condition (2) of decision `cap-two-pair-reads-heavy-demand`: at the cap-2 pair with a 6-minute boot it raises offered heavy demand from 18.41 to 18.69 job-hours a day (14 to 19 verdicts). The boot-7 and boot-8 cap-2 rows add none only because every re-dispatch there was replaced by a newer push before it ran; any admitted re-dispatch adds a whole Check run's heavy jobs, and at the fit it adds 3.4 heavy job-hours a day. Slice 4 is therefore not built: no workflow job, no re-dispatch subcommand. The scenario stays in `beep ci main-replay` so the gate can be re-read. The residual (re-dispatch would lift the projected main verdict rate from 44.3% to 67.2% at the fitted capacity, for about 3.4 heavy job-hours a day) is an operator money question on heavy capacity, per decision `heavy-pool-stays-cap-two`. Evidence: `history/2026-11-29-redispatch-admission.md`. Rejected: admitting on the boot-7 cap-2 row alone (it passes by accident), and reading the gate at a raised cap (money).
+
+Lane t3/main-verdict-redispatch
+
+Reverse: If the operator raises the heavy cap, re-run the redispatch scenario at the new policy cap and record a new decision; a pass admits slice 4 as PLAN describes.
 
 <!-- beep:decisions:end -->
 
