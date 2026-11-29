@@ -46,10 +46,18 @@ Slice 8 (COVE-03) checks the exact Node version before local coverage and baseli
 installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.
 The slice's hosted coverage parity check is pending.
 
+Slice 10 (ROUT-07 slice 1) merged in #3678. Slice 14 uses one versioned RoutePlan registry for change-profile,
+coverage path rules and lint-policy path escalation. Change-profile still reads the PR base's patterns. Coverage
+still resolves workspace and fixture owners before selecting packages. Lint policy still handles deletion facts,
+deprecation annotations and seal availability in its planner. The CI binary closure requires an operator hand
+merge followed by a pin PR.
+
 ## Latest Evidence
 
 - [ROUT-07 slice 1 differential](./research/rout-07-classifier-differential.md) replays 8,321 pull-request heads.
   The report gives the scope of the Test Plan partition projection and the evidence still needed for a narrowing change.
+- Slice 14 replayed the same 8,321 heads after each adapter migration. All 65 admitted groups retained their
+  verdict splits and witness sets.
 
 - The root task fixture refuses coverage and baseline writes on an off-pin Node and preserves the existing
   coverage summary and baseline. CI producer fixtures cover refusal before writing artifacts, and the workflow
