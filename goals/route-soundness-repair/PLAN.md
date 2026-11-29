@@ -205,4 +205,10 @@ Lane fix/route-soundness-repo-scans
 
 Reverse: Drop the ci:repo-sanity:repo-scans step from CiLane.ts and the repoScanSuites exclusion from repo-cli's vitest.config.ts, then delete vitest.repo-scans.config.ts; the four suites rejoin repo-cli's test
 
+### ROUT-07 slice 1 replays the corpus path sets, 2026-11-29
+
+P2 verification is in progress for slice 10. The ROUT-05 capture through 2026-11-17 supplies 8,321 pull-request heads. The report in research/rout-07-classifier-differential.md records the comparison boundaries and the evidence required before a sibling narrows routing.
+
+Reverse: Revert the slice 10 changes and restore the previous packet phase note.
+
 <!-- beep:decisions:end -->
