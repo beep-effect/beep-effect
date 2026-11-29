@@ -24,9 +24,12 @@ import {
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
+import { it } from "@beep/test-runner";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { expect } from "@effect/vitest";
+import { assertSome } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -50,6 +53,36 @@ const CorpusPaths = S.Struct({
   cases: S.Array(S.Tuple([S.NonEmptyArray(CommitSha), S.Array(S.Tuple([ChangedPathStatus, S.Int]))])),
 });
 const decodePaths = S.decodeUnknownEffect(S.fromJsonString(CorpusPaths));
+const decodeOperationalPatterns = S.decodeUnknownEffect(S.fromJsonString(CiOperationalPatterns));
+const decodeLaneShellPatterns = S.decodeUnknownEffect(
+  S.Struct({ codegen: S.String, ecosystem: S.String, nix: S.String, desktop_ipc: S.String })
+);
+const ProfilePathSet = S.Array(
+  S.Tuple([
+    S.Literals(["docs", "goals/example", "packages/example", "apps/labs/example", ".github/workflows", "scripts"]),
+    S.Literals([
+      "README.md",
+      "SPEC.md",
+      "guide.mdx",
+      "ops/manifest.json",
+      "ops/probe.ts",
+      "src/index.ts",
+      "tsconfig.json",
+      "config.yml",
+    ]),
+  ])
+);
+const admissionForPaths = (changedPaths: ReadonlyArray<string>) =>
+  decideHeavyAdmission(
+    HeavyAdmissionEvent.make({
+      eventName: "pull_request",
+      labels: [],
+      draft: false,
+      headRepository: "beep-effect/beep-effect",
+      baseRepository: "beep-effect/beep-effect",
+      changedPaths,
+    })
+  );
 const decodeString = S.decodeUnknownEffect(S.String);
 const decodeSteps = S.decodeUnknownEffect(
   S.Array(
@@ -122,6 +155,15 @@ const disagreement = (lane: string, verdicts: Readonly<Record<string, boolean>>)
     : [];
 };
 
+it.prop(
+  "change profile and heavy admission agree across generated docs, code and CI paths",
+  { entries: Arbitrary.schema(ProfilePathSet) },
+  ({ entries }) => {
+    const paths = A.map(entries, ([directory, file]) => `${directory}/${file}`);
+    expect(admissionForPaths(paths).docsOnly).toBe(classifyChangeProfile(ciOperationalPatterns, paths).docsOnly);
+  }
+);
+
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
   it.effect(
     "compares current CI selectors on every pinned corpus PR path set",
@@ -166,10 +208,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
         const workflowLabs = yield* grepMatches(labsPattern, files);
         const shellPatterns = yield* fs
           .readFileString(path.join(root, "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json"))
-          .pipe(Effect.flatMap(S.decodeUnknownEffect(S.fromJsonString(CiOperationalPatterns))));
-        const laneShellPatterns = yield* S.decodeUnknownEffect(
-          S.Struct({ codegen: S.String, ecosystem: S.String, nix: S.String, desktop_ipc: S.String })
-        )(shellPatterns.lanes);
+          .pipe(Effect.flatMap(decodeOperationalPatterns));
+        const laneShellPatterns = yield* decodeLaneShellPatterns(shellPatterns.lanes);
         const workflowCodegen = yield* grepMatches(laneShellPatterns.codegen, files);
         const workflowEcosystem = yield* grepMatches(laneShellPatterns.ecosystem, files);
         const workflowNix = yield* grepMatches(laneShellPatterns.nix, files);
@@ -190,7 +230,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           }),
         ]);
         const seal = yield* readLintPolicySeal(root);
-        expect(O.isSome(seal)).toBe(true);
+        assertSome(seal);
         const owners = yield* workspaceCoverageScopeOwners(root);
         const workspaces = yield* workspaceManifests(root);
         const workspacesByPath = workspaces.pipe(
@@ -249,16 +289,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           const route = new Map(
             A.map(routeLaneDecisions(atoms, []), ({ lane, decision }) => [lane, decision !== "skipped"] as const)
           );
-          const admission = decideHeavyAdmission(
-            HeavyAdmissionEvent.make({
-              eventName: "pull_request",
-              labels: [],
-              draft: false,
-              headRepository: "beep-effect/beep-effect",
-              baseRepository: "beep-effect/beep-effect",
-              changedPaths: paths,
-            })
-          );
+          const admission = admissionForPaths(paths);
           const heavySkips = decideHeavyLaneSkips("pull_request", O.some(paths), O.some(ciOperationalPatterns));
           const coverage = planCoverageAffectedScope(owners, paths);
           const coveredPackages = Match.valueTags(coverage, {
