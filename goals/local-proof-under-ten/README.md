@@ -50,6 +50,10 @@ Slices 13 and 15 depend on the two-week result. See the [slice 10 checkpoint](./
 
 ## Latest Evidence
 
+- 2026-11-29: Slice 17 (TEST-04) records which workspace unit and coverage tasks require Node, Bun, or both.
+  For `@beep/data` and `@beep/types`, the guard compares the exact Vitest file inventories of Bun unit and Node
+  coverage and rejects extra invocations or continuations. Repo-cli retains both obligations. This slice records
+  eligibility for future replay changes. See the [slice 17 checkpoint](./decisions/2026-11-29-slice-17-runtime-obligation-census.md).
 - 2026-11-10: P0 baseline checkpoint against `origin/main` `b757bd0400f`: fleet economics (pre-push p95 39.8 min,
   cheap-gates p95 10.0 min), scheduler status (2068 quarantine lines, 3/5 tokens) and the seven upstream
   prerequisites (SCHE-09, MEAS-02, MEAS-07, PERIL-11, COVE-02, COVE-03, COVE-04) all still open.
@@ -132,7 +136,7 @@ Slices 13 and 15 depend on the two-week result. See the [slice 10 checkpoint](./
 - Waits: weights and the admission of final-check and agent-shell work wait on certainty-scorecard's
   admission history retention (SCHE-09, owned there, D23); the WaveOrder re-seed on its attribution fix
   (MEAS-02); final-check lane-proof reuse and C4.2 enforcement on MEAS-07 and ruling 80's bar, shadow under the
-  R2 pause. COVE-01 waits on route-soundness-repair's COVE-02, COVE-03 and COVE-04; TEST-04 on COVE-03.
+  R2 pause. COVE-01 also depends on route-soundness-repair's COVE-02, COVE-03 and COVE-04. COVE-03 landed in #3679.
 - Already landed elsewhere: LINT-01 and LINT-04 (#3019), which YEET-02 needed; it now waits on ROUT-07 and on the receipt-grain
   fixture landing in YEET-05 and YEET-06 (PLAN.md slices 21 and 22).
 - Already landed: part of PERIL-03 in #3032 (90 s default poll, rate-limit sleep); #3008 made bare local
