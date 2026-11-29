@@ -423,6 +423,7 @@ export const releaseRetiredSemanticChunk = (heap: O.Option<RuntimeHeap>): Effect
       Effect.sync(() =>
         O.map(heap, (runtime) => {
           runtime.gc(true);
+          // oxlint-disable-next-line typescript/no-deprecated -- Bun.shrink has no replacement and is what returns freed pages between chunks. Owner: @beep/repo-cli. Exit: Bun ships a successor or a probe shows Bun.gc(true) alone holds peak RSS.
           runtime.shrink();
         })
       )
