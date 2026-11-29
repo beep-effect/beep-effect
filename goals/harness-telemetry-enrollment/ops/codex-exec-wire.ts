@@ -93,12 +93,12 @@ export class CodexCanaryWireError extends S.TaggedError<CodexCanaryWireError, { 
  */
 export class CodexCanarySource extends S.Opaque<CodexCanarySource, { readonly brand: unique symbol }>()(
   S.Struct({
-    version: S.tag("codex-canary-source/v1"),
+    version: S.tag("codex-canary-source/v2"),
     sourceSessionId: Sha256Hex,
     protocol: S.tag("rust-v0.166.0/exec-jsonl"),
     response: S.tag("exact-constant-matched"),
     nativeUsage: usage,
-    requestedModel: S.tag("gpt-6.1-sol"),
+    requestedModel: S.tag("gpt-6.2-sol"),
     requestedEffort: S.tag("medium"),
     pinBasis: S.tag("launch-enforced"),
   }).pipe(
