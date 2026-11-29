@@ -1,4 +1,4 @@
-import { IDIOM_HINTS_STATE_ENV, idiomHintsHookMain } from "@beep/repo-cli/commands/IdiomHints";
+import { IDIOM_HINTS_STATE_ENV, idiomHintsHookMain, idiomHintsHookOutput } from "@beep/repo-cli/commands/IdiomHints";
 import { IdiomHookOutput } from "@beep/repo-cli/commands/IdiomHook";
 import { schemaIdiomHookOutput } from "@beep/repo-cli/commands/SchemaIdioms";
 import { it } from "@beep/test-runner";
@@ -368,6 +368,18 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
       expect(unstatedFields).toEqual(["timeoutMs", "listenPort"]);
       const empty = yield* runHookMain("", {});
       expect(empty).toBe("");
+    })
+  );
+
+  it.effect("the combined hook output hints written schema fields and ignores a payload that does not decode", () =>
+    Effect.gen(function* () {
+      const { file } = yield* sourceFile(SOURCE);
+      const stdin = yield* payload("Write", file, { content: SOURCE });
+      const output = yield* idiomHintsHookOutput(stdin, O.none());
+      const fields = yield* hintedFields(output);
+      const undecodable = yield* idiomHintsHookOutput("not json", O.none());
+      expect(fields).toEqual(["timeoutMs", "listenPort"]);
+      assertNone(undecodable);
     })
   );
 });
