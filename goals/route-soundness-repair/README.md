@@ -46,6 +46,9 @@ Slice 8 (COVE-03) checks the exact Node version before local coverage and baseli
 installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.
 The slice's hosted coverage parity check is pending.
 
+Slice 9 (COVE-04) adds typed diagnostics for coverage failures and missing-baseline warnings. The comparator
+keeps its existing console output and exit status. Hosted coverage verification is pending.
+
 ## Latest Evidence
 
 - [ROUT-07 slice 1 differential](./research/rout-07-classifier-differential.md) replays 8,321 pull-request heads.

@@ -16,6 +16,7 @@ import { CiCoverageArtifactPlan, QualityTaskStep } from "@beep/repo-cli/commands
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
   CoverageArtifacts,
+  CoverageDiagnostics,
   CoverageProducerIdentity,
   CoverageScopeOwner,
   CoverageUnsealedRun,
@@ -41,7 +42,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { vi } from "vitest";
 import { parseCLI } from "vitest/node";
-import type { CoverageProducerPackage } from "@beep/repo-cli/test/Quality";
+import type { CoverageDiagnostic, CoverageProducerPackage } from "@beep/repo-cli/test/Quality";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
 
@@ -195,7 +196,24 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         partitionTaskCount: 1,
         packages: [entry.packageName],
       });
-      const error = yield* Effect.flip(runCiCoveragePartition(root, options(), plan([entry]), proof, undefined));
+      const rows: Array<CoverageDiagnostic> = [];
+      const error = yield* runCiCoveragePartition(root, options(), plan([entry]), proof, undefined).pipe(
+        Effect.provideService(CoverageDiagnostics, {
+          record: (batch) =>
+            Effect.sync(() => {
+              rows.push(...batch);
+            }),
+        }),
+        Effect.flip
+      );
+      expect(rows).toEqual([
+        {
+          _tag: "wrong-runtime",
+          packageName: entry.packageName,
+          expectedVersion: coverageNodeVersion,
+          actualVersion: "24.22.1",
+        },
+      ]);
       expect(error.message).toContain(`requires Node ${coverageNodeVersion}, found 24.22.1`);
       const previousCoverage = yield* fs.readFileString(path.join(root, entry.packagePath, "coverage/stale"));
       expect(previousCoverage).toBe("old");

@@ -1253,6 +1253,7 @@
     {"name":"CoverageArtifacts.verifyInvocationRun","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CoverageArtifacts.writeProducer","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CoverageConfig.inspectSources","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"CoverageDiagnostics.report","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CoverageOwners.runCoverageOwnersLint","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CoverageRegression.baselineDocumentFromSnapshot","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CoverageRegression.cleanCoverageRegressionOutputs","owner":"@beep/repo-cli","family":"tooling","conforms":true},

@@ -2,6 +2,7 @@ import { Git } from "@beep/git/Git";
 import { LenientManifest } from "@beep/package-json/LenientManifest";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
+  CoverageDiagnostics,
   CoveragePackageArtifact,
   CoverageProducerCompareOptions,
   CoverageProducerIdentity,
@@ -46,6 +47,7 @@ import * as Struct from "effect/Struct";
 import { ts } from "ts-morph";
 import { parse } from "vite";
 import { hostNodeExecutable } from "./helpers/native-node.ts";
+import type { CoverageDiagnostic } from "@beep/repo-cli/test/Quality";
 
 class CoverageArtifactsTestOperationError extends S.TaggedError<
   CoverageArtifactsTestOperationError,
@@ -1201,8 +1203,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         Effect.gen(function* () {
           const f = yield* fixture();
           yield* f.write(1);
-          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip);
+          const rows: Array<CoverageDiagnostic> = [];
+          const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(
+            Effect.provideService(CoverageDiagnostics, {
+              record: (batch) =>
+                Effect.sync(() => {
+                  rows.push(...batch);
+                }),
+            }),
+            Effect.flip
+          );
           expect(failure.message).toContain("missing producer partitions: unit-2.");
+          expect(rows).toEqual([{ _tag: "missing-producer-artifact", partitionId: "unit-2" }]);
         })
       );
 
@@ -1925,8 +1937,19 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
 
     it.effect("refuses an unsealed run of a package the plan seals", () =>
       Effect.gen(function* () {
-        const outcome = yield* collectWithUnsealed([listed], "unsharded", [], "@beep/example");
+        const rows: Array<CoverageDiagnostic> = [];
+        const outcome = yield* collectWithUnsealed([listed], "unsharded", [], "@beep/example").pipe(
+          Effect.provideService(CoverageDiagnostics, {
+            record: (batch) =>
+              Effect.sync(() => {
+                rows.push(...batch);
+              }),
+          })
+        );
         expect(outcome).toContain("unsealed run of planned package @beep/example; planned packages must be sealed.");
+        expect(rows).toEqual([
+          { _tag: "failed-producer-artifact", packageName: "@beep/example", packagePath: "packages/law" },
+        ]);
       })
     );
 
