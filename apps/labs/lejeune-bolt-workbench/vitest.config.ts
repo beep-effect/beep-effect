@@ -1,6 +1,6 @@
 import * as NodeURL from "node:url";
 import { defineConfig, mergeConfig } from "vitest/config";
-import shared, { vitestDoctestActive } from "../../../vitest.shared.ts";
+import shared, { packageTestTimeout, vitestDoctestActive } from "../../../vitest.shared.ts";
 
 export default mergeConfig(
   shared,
@@ -13,7 +13,7 @@ export default mergeConfig(
     test: {
       environment: "jsdom",
       include: vitestDoctestActive ? [] : ["test/**/*.test.{ts,tsx}"],
-      testTimeout: 90_000,
+      testTimeout: packageTestTimeout(90_000),
     },
   })
 );
