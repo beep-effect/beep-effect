@@ -117,7 +117,6 @@ const bindingNames = (name: ts.BindingName, names: HashSet.HashSet<string>): Has
   return result;
 };
 
-// Preserve the prototype scanner's call boundary: even an identity call is treated as fresh.
 const rawSample = (node: ts.Node, names: HashSet.HashSet<string>): boolean => {
   let found = false;
   const visit = (child: ts.Node): void => {
@@ -129,9 +128,6 @@ const rawSample = (node: ts.Node, names: HashSet.HashSet<string>): boolean => {
   return found;
 };
 
-// One hop of plain aliases: `const x = sample` or `const { a } = sample` inside the callback keeps
-// the sample raw. The initializer must reference a parameter outside any call, so the call boundary
-// above (`identity(sample)` is fresh) is unchanged.
 const aliasDeclarations = (body: ts.Node): ReadonlyArray<ts.VariableDeclaration> => {
   const found = A.empty<ts.VariableDeclaration>();
   const visit = (child: ts.Node): void => {
@@ -163,9 +159,6 @@ const collectArgumentSamples = (node: ts.Node, names: HashSet.HashSet<string>): 
   return ts.isCallExpression(node) ? A.reduce(node.arguments, scope, collectParameters) : scope;
 };
 
-// A call is a property run when an argument's type is an Arbitrary (effect/Arbitrary and fast-check
-// both name it so), directly or as an array/tuple element. Resolving the type rather than matching
-// the argument text also catches a hoisted `const arb = Arbitrary.schema(X)` passed by name.
 const isArbitraryType = (type: ts.Type): boolean => (type.aliasSymbol ?? type.getSymbol())?.getName() === "Arbitrary";
 
 const elementTypes = (checker: ts.TypeChecker, type: ts.Type): ReadonlyArray<ts.Type> =>
@@ -178,8 +171,6 @@ const holdsArbitrary =
     return isArbitraryType(type) || A.some(elementTypes(checker, type), isArbitraryType);
   };
 
-// Calls that enclose a strict-equality assertion, keyed by node identity. Scope reaches findings only
-// through descendants, so a call with no assertion below it never needs a type query.
 type AssertionPaths = MutableHashSet.MutableHashSet<ts.Node>;
 
 const sampleScope = (
@@ -252,6 +243,15 @@ const assertionFinding = (checker: ts.TypeChecker, samples: HashSet.HashSet<stri
 
 /**
  * Detect unsafe assertions in compiler sources using the prototype scanner's exact rule.
+ *
+ * **Details**
+ *
+ * A call is a property run when one of its arguments has an `Arbitrary` type
+ * (effect/Arbitrary and fast-check both name it so), directly or as an array or
+ * tuple element, so a hoisted `const arb = Arbitrary.schema(X)` passed by name
+ * counts. A sample stays raw through one hop of plain aliases inside the
+ * callback (`const x = sample`, `const { a } = sample`); passing it through any
+ * call, even an identity call, makes it fresh.
  *
  * **Example** (Scan an empty compiler program)
  * ```ts
@@ -383,7 +383,6 @@ const configFindings = (
   return detectOpaqueRoundtrips(program)(sources);
 };
 
-// The tracked test files the scan type-checks.
 const TEST_FILE_PATHSPEC = ["*.test.ts", "*.test.tsx"];
 
 const scan = Effect.fn("OpaqueRoundtrips.scan")(function* () {

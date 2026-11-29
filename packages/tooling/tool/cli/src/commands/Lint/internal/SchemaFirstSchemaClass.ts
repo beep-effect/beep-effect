@@ -255,8 +255,6 @@ const objectHasDeclarationHook = (expression: ts.Expression): boolean =>
       DECLARATION_HOOK_KEY_PATTERN.test(property.name.text)
   );
 
-// Class-level `to*` Declaration hooks (`toCodecArbitrary`, `toEquivalence`, ...) passed inline or through
-// `$I.annote(name, { ... })` in the annotations argument; an S.Opaque cannot carry them on a class Declaration.
 const hasDeclarationHooks = (kind: SchemaClassKind, heritage: ts.CallExpression): boolean =>
   A.some(A.drop(heritage.arguments, kind === "TaggedClass" || kind === "TaggedError" ? 2 : 1), (argument) =>
     ts.isCallExpression(argument)
@@ -296,11 +294,9 @@ const schemaClassDeclaration = (
   });
 };
 
-// `class Y extends X` subclasses X; `class Y extends X.extend<Y>(...)(...)` is collected from the `.extend` access.
 const subclassReference = (heritage: ts.Expression): O.Option<string> =>
   ts.isCallExpression(heritage) ? O.none() : referencedName(heritage);
 
-// `X.extend<Y>(...)` names its root X only when the `.extend` access is the callee.
 const extendRootReference = (node: ts.Node): O.Option<string> =>
   ts.isPropertyAccessExpression(node) &&
   node.name.text === "extend" &&
@@ -324,7 +320,6 @@ const schemaInstanceOfReference = (node: ts.Node): O.Option<string> =>
     ? pipe(O.fromUndefinedOr(node.arguments[0]), O.flatMap(referencedName))
     : O.none();
 
-// The four reference shapes match disjoint node kinds, so the first Some is the only candidate.
 const nodeReference = (node: ts.Node): O.Option<string> =>
   pipe(
     extendRootReference(node),
@@ -418,9 +413,6 @@ const isGeneratedSourceText = (text: string): boolean =>
     O.exists((leading) => GENERATED_HEADER_PATTERN.test(leading))
   );
 
-// Every S.Class / S.TaggedClass / S.Error / S.TaggedError / S.Opaque declaration carries a nominal brand such as
-// `{ readonly brand: unique symbol }` (D4). A missing brand argument or an explicit structural `{}` brand is a
-// candidate until the inventory records a schema-first exception for it.
 const unbrandedEntry = (
   declaration: SchemaClassDeclaration,
   file: string,
@@ -440,14 +432,6 @@ const unbrandedEntry = (
         owner,
       });
 
-// Plain-data heuristic (D1, D3): in-file facts plus a project-wide name index. A declaration is a candidate when it
-// is an S.Class or S.TaggedClass (errors use S.Error/S.TaggedError and entities their own kits, so neither matches),
-// its body has no instance members (statics are allowed), its annotations carry no class-level `to*` Declaration
-// hooks, and its name is not in `referencedNames`: no project file (tests included) uses it as an `.extend` root,
-// base class, `instanceof` / `new` target or `S.instanceOf` argument. The name index is conservative: a same-named
-// class anywhere suppresses the finding. Classes that stay classes for reasons the scan cannot see (the codemod's
-// keep-class allowlist, cross-file fields expressions, non-literal `_tag` fields) are inventory exceptions. Callers
-// skip generated files.
 const plainDataEntry = (
   declaration: SchemaClassDeclaration,
   file: string,
@@ -468,11 +452,6 @@ const plainDataEntry = (
       })
     : O.none();
 
-// Tooling identity rule: an `S.Class<...>(...)(...)` declaration with a `$I` template identity must pass
-// `$I.annote(...)` or `$I.annoteSchema(...)` in its heritage, and an `S.Opaque<...>()(...)` over an inline schema must pipe
-// `$I.annoteSchema(...)` (or `$I.annote(...)`). Type arguments are parsed, so brands such as
-// `{ readonly brand: unique symbol }` and nested generics never hide a class. An S.Opaque over a named schema is
-// skipped: its annotation lives on that schema.
 const missingIdentityAnnotationOffsets = (fileName: string, content: string): ReadonlyArray<number> => {
   const sourceFile = ts.createSourceFile(
     fileName,
@@ -509,6 +488,17 @@ const missingIdentityAnnotationOffsets = (fileName: string, content: string): Re
  * `missingIdentityAnnotationOffsets` finds tooling schema classes without
  * `$I.annote(...)` / `$I.annoteSchema(...)` metadata, parsing type arguments
  * so brands and nested generics never hide a class.
+ *
+ * A Declaration hook is a class-level `to*` annotation such as
+ * `toEquivalence`, passed inline or through `$I.annote(name, { ... })`; an
+ * `S.Opaque` cannot carry one on a class Declaration, so a class with hooks
+ * stays a class. Statics do not count as instance members, and tests count as
+ * project files. The reference index is by name, so a same-named class
+ * anywhere in the project suppresses the finding. Callers skip generated files.
+ * The identity rule applies to an `S.Class` with a `$I` template identity and
+ * to an `S.Opaque` over an inline schema, which must pipe
+ * `$I.annoteSchema(...)` or `$I.annote(...)`; an `S.Opaque` over a named schema
+ * is skipped, because its annotation lives on that schema.
  *
  * **Example** (List detector names)
  *

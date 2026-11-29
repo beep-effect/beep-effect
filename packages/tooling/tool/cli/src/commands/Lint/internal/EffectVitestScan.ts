@@ -233,11 +233,15 @@ export const browserModeIncludeGlobs = (config: SourceFile): ReadonlyArray<strin
       O.getOrElse(O.flatMap(propertyInitializer(project, "include"), literalStrings), A.empty<string>)
   );
 
-// `@effect/vitest/utils` asserters wrap `node:assert`, which a real browser runtime does not provide.
 const NODE_ASSERT_REPLACEMENT_RULES = ["EV006"];
 
 /**
  * Drop rows whose canonical replacement needs `node:assert` when the file runs in a browser project.
+ *
+ * **Details**
+ *
+ * EV006 rows are dropped: their replacement asserters, from the Effect Vitest utils
+ * module, wrap `node:assert`, which a real browser runtime does not provide.
  *
  * **Example** (Keep Node rows and drop browser data-assertion rows)
  *
@@ -393,11 +397,8 @@ export const preserveEffectVitestExceptions: {
   );
   const previousByKey = HashMap.fromIterable(keyedPrevious);
   const groupIds = (rows: ReadonlyArray<EffectVitestFinding>) => HashSet.fromIterable(A.map(rows, (row) => row.id));
-  // The id without its ordinal: the line and column the occurrence sits at.
   const positionedApart = (rows: ReadonlyArray<EffectVitestFinding>): boolean =>
     HashSet.size(HashSet.fromIterable(A.map(rows, (row) => Str.replace(/#\d+$/u, "")(row.id)))) === rows.length;
-  // Unique on both sides: the anchor alone identifies the occurrence. A
-  // duplicate group identifies it only while its exact ids are unchanged.
   const unambiguous = (candidate: EffectVitestFinding, finding: EffectVitestFinding): boolean => {
     const before = MutableHashMap.get(previousGroups, occurrenceGroup(candidate));
     const after = MutableHashMap.get(liveGroups, occurrenceGroup(finding));
@@ -689,15 +690,11 @@ const isVitestConfigFileName = S.is(
   )
 );
 
-// Repository-relative ancestor directories of a file, nearest last, without the root itself.
 const ancestorDirectories = (file: string): ReadonlyArray<string> => {
   const segments = A.dropRight(Str.split(file, "/"), 1);
   return A.makeBy(A.length(segments), (index) => A.join(A.take(segments, index + 1), "/"));
 };
 
-// Browser-mode membership for a scoped run. A vitest config's `include` globs resolve from its
-// own directory, so only the configs in a file's ancestor directories can include it; reading
-// those gives the full scan's answer for these files without walking the repository.
 const scopedBrowserModeFiles = Effect.fn("EffectVitestScan.scopedBrowserModeFiles")(function* (
   root: string,
   files: ReadonlyArray<string>
@@ -740,7 +737,6 @@ const scopedBrowserModeFiles = Effect.fn("EffectVitestScan.scopedBrowserModeFile
   return HashSet.fromIterable(A.flatten(included));
 }, EffectVitestLintError.mapError("Unable to read the vitest configs above the scoped files."));
 
-// Resolve ownership by ascending only the named file's directories, never discovering workspaces.
 const scopedFileOwner = Effect.fnUntraced(function* (root: string, file: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -773,8 +769,6 @@ const refuseBaselinePinMismatch = (
       )
     : Effect.void;
 
-// The full scan's per-file report names only files; a scoped run also names each new row's
-// rule and line, which is what a worker needs to fix it without a hosted round trip.
 const reportScopedMembership = (
   merged: ReadonlyArray<EffectVitestFinding>,
   baseline: ReadonlyArray<EffectVitestFinding>
@@ -802,10 +796,10 @@ const reportScopedMembership = (
  * primitive graph, and compared with the committed baseline rows of the same
  * files, so a finding the full ratchet would call new fails here too and is
  * named with its rule and line. Browser-mode filtering reads only the vitest
- * configs in the files' ancestor directories. Nothing is written. On
- * dankserver one test file took 0.5 s and 166 MB, where the full scan held
- * 2.24 GB; a worker host runs it from `yeet final-check` while Lint Policy is
- * left to hosted CI.
+ * configs in the files' ancestor directories, because a vitest config's `include`
+ * globs resolve from its own directory, so this matches the full scan's answer.
+ * Nothing is written. A worker host runs it from `yeet final-check` while Lint
+ * Policy is left to hosted CI.
  *
  * **Example** (Check one test file)
  *

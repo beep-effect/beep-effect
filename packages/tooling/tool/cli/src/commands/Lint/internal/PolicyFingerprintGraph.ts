@@ -52,9 +52,7 @@ export interface PolicySourceTree {
 }
 
 interface ImportEdge {
-  /** Local names bound by a named or default import; `none` for namespace, side-effect, re-export or dynamic edges. */
   readonly bindings: O.Option<ReadonlyArray<string>>;
-  /** A literal `import("...")` expression rather than a declaration. */
   readonly dynamic: boolean;
   readonly specifier: string;
 }
@@ -70,7 +68,6 @@ type ExportTarget =
 
 interface CommandDefinition {
   readonly name: O.Option<string>;
-  /** One entry per subcommand: the local binding, or `none` for an expression the walk cannot name. */
   readonly subcommands: ReadonlyArray<O.Option<string>>;
 }
 
@@ -83,7 +80,6 @@ interface ModuleSyntax {
   readonly starExports: ReadonlyArray<string>;
 }
 
-// Mutable accumulator for one module's top-level statements.
 interface SyntaxCollector {
   readonly arrays: MutableHashMap.MutableHashMap<string, ReadonlyArray<ts.Expression>>;
   readonly definitions: Array<readonly [string, ts.Expression]>;
@@ -137,7 +133,6 @@ const declaration = (specifier: string, bindings: O.Option<ReadonlyArray<string>
   dynamic: false,
 });
 
-// The local names an import clause binds at runtime, recorded for export resolution.
 const importLocals = (collector: SyntaxCollector, specifier: string, clause: ts.ImportClause) => {
   const named = clause.namedBindings;
   const elements =
@@ -155,7 +150,6 @@ const namespaceOf = (clause: ts.ImportClause | undefined): O.Option<string> => {
   return named !== undefined && ts.isNamespaceImport(named) ? O.some(named.name.text) : O.none();
 };
 
-// Side-effect and namespace imports bind nothing the subcommand cut can name.
 const collectUnnamedImport = (collector: SyntaxCollector, specifier: string, namespace: O.Option<string>) => {
   if (O.isSome(namespace) && specifier === CLI_COMMAND_MODULE)
     MutableHashSet.add(collector.namespaces, namespace.value);
@@ -215,7 +209,6 @@ const collectStatement = (collector: SyntaxCollector, statement: ts.Statement) =
 const isDynamicImport = (node: ts.Node): node is ts.CallExpression =>
   ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
 
-// Literal `import("x")` is an edge anywhere in the module; a computed one makes the module opaque.
 const collectDynamicImports = (collector: SyntaxCollector, node: ts.Node): void => {
   if (isDynamicImport(node)) {
     const specifier = stringLiteral(node.arguments[0]);
@@ -250,7 +243,6 @@ const withSubcommands = (base: CommandAnalysis, subcommands: ReadonlyArray<O.Opt
   subcommands: [...base.subcommands, ...subcommands],
 });
 
-// `Command.make(...)`, `Command.withSubcommands(self, [...])` and `<command>.pipe(..., Command.withSubcommands([...]))`.
 const analyzeCommand = (collector: SyntaxCollector, node: ts.Expression): CommandAnalysis => {
   const inner = unwrap(node);
   if (!ts.isCallExpression(inner)) return NO_ANALYSIS;
@@ -281,6 +273,14 @@ const commandDefinitions = (collector: SyntaxCollector): HashMap.HashMap<string,
 
 /**
  * Read the import edges, export map and command definitions of one module.
+ *
+ * **Details**
+ *
+ * An edge's `bindings` holds the local names a named or default import binds,
+ * and is `none` for namespace, side-effect, re-export and dynamic edges;
+ * `dynamic` marks a literal `import("...")` expression. A command definition
+ * lists one entry per subcommand: its local binding, or `none` for an
+ * expression the walk cannot name.
  *
  * **Example** (Read a module's runtime edges)
  *
@@ -450,11 +450,9 @@ const packageNameOf = (specifier: string): string => {
   return Str.startsWith("@")(specifier) ? A.join(A.take(segments, 2), "/") : (segments[0] ?? "");
 };
 
-/** An entry of a closure walk and the edges it follows. */
 interface WalkItem {
   readonly follow: EdgeFilter;
   readonly module: string;
-  /** Reached through another module rather than named as an entry. */
   readonly transitive: boolean;
 }
 
@@ -468,7 +466,6 @@ interface WalkState {
 
 const followAll: EdgeFilter = () => Effect.succeed(true);
 
-/** The options of {@link makePolicyGraph}. */
 interface PolicyGraphOptions {
   readonly tree: PolicySourceTree;
   readonly workspaces: ReadonlyArray<PolicyWorkspace>;
@@ -481,6 +478,16 @@ interface PolicyGraphOptions {
  *
  * The reader caches parsed modules, so one reader serves every key of a
  * fingerprint computation.
+ *
+ * `shellClosure` is everything the bin loads before it dispatches. It never
+ * enters the commands directory: a dispatch edge into it is a declaration in a
+ * shell entry or a literal `import()`. A static import of a command module from
+ * any other shell module fails the computation, because it would run that
+ * module for every command. A shell entry's computed dynamic import targets
+ * another shell entry and does not make it opaque. In the shell and command
+ * closures an unresolvable relative import fails the computation instead of
+ * dropping a module. `moduleClosure` follows every edge with no command-tree pruning, as
+ * `bun build` does when it bundles an entry.
  *
  * **Example** (Create a graph reader)
  *
@@ -564,7 +571,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     return yield* resolveRelative(`${workspace.value.directory}/package.json`, target.value);
   });
 
-  // Resolve one specifier from a module; external packages resolve to `none`.
   const resolve = (from: string, specifier: string): Effect.Effect<O.Option<string>, PolicyFingerprintError> => {
     if (Str.startsWith(".")(specifier)) return resolveRelative(from, specifier);
     return Str.startsWith("#")(specifier)
@@ -598,7 +604,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
       ? resolveLocal(module, target.local, depth + 1)
       : viaSpecifier(module, target.specifier, (next) => resolveExport(next, target.imported, depth + 1));
 
-  // Follow an exported name through local bindings, re-exports and `export *` barrels.
   const resolveExport = (
     module: string,
     name: string,
@@ -627,7 +632,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     });
   };
 
-  // Resolve a local binding to the module and binding that define it.
   const resolveLocal = (
     module: string,
     local: string,
@@ -683,7 +687,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     } satisfies PathStep;
   });
 
-  // Walk argv tokens from the root command; returns every matched command, root first.
   const commandPath = Effect.fnUntraced(function* (layout: PolicyCliLayout, tokens: ReadonlyArray<string>) {
     let step = yield* rootStep(layout);
     const nodes = [step.node];
@@ -702,7 +705,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
       (bindings) => A.isReadonlyArrayNonEmpty(bindings) && A.every(bindings, (name) => HashSet.has(subcommands, name))
     );
 
-  // The specifiers of a command node's module whose imports only bind its subcommands.
   const subcommandSpecifiers = Effect.fnUntraced(function* (node: PolicyCommandNode) {
     const syntax = yield* syntaxOf(node.module);
     const definition = yield* definitionOf(node.module, node.binding);
@@ -778,15 +780,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     });
   });
 
-  // Everything the bin loads before it dispatches. The walk never enters the
-  // commands directory; a dispatch edge into it is a declaration in a shell
-  // entry or a literal `import()` (a lazy dispatch manifest). A static import
-  // of a command module from any other shell module would run that module for
-  // every command, so it fails the computation. A shell entry's computed
-  // dynamic import (`bin.ts` loading `bin-main.js` by URL) targets another
-  // shell entry, so it is not treated as opaque. Like the command walk, an
-  // unresolvable relative import fails the computation instead of being
-  // skipped: the import graph would otherwise silently lose a module.
   const shellClosure = (layout: PolicyCliLayout) => {
     const entries = HashSet.fromIterable(layout.shell);
     const insideCommands = Str.startsWith(`${layout.commandsDirectory}/`);
@@ -807,7 +800,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     );
   };
 
-  // The closure of one command path, without the shell.
   const commandClosure = Effect.fnUntraced(function* (nodes: ReadonlyArray<PolicyCommandNode>) {
     const entries = yield* Effect.forEach(
       nodes,
@@ -825,9 +817,6 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     return yield* walk(entries, followAll);
   });
 
-  // The full static runtime closure of entry modules: every edge is followed,
-  // with no command-tree pruning. The CI binary closure digest walks
-  // `bin-ci.ts` this way, since `bun build` bundles every module it reaches.
   const moduleClosure = (entries: ReadonlyArray<string>) =>
     walk(
       A.map(entries, (module): WalkItem => ({ module, follow: followAll, transitive: false })),
@@ -852,7 +841,6 @@ const assetExtension = (file: string): O.Option<string> => {
   return O.map(Str.lastIndexOf(".")(base), (index) => Str.slice(index + 1)(base));
 };
 
-// A reached workspace's manifest plus its asset globs, or its whole `src` when opaque.
 const workspaceInputs = Effect.fnUntraced(function* (tree: PolicySourceTree, directory: string, opaque: boolean) {
   if (opaque) return [`${directory}/package.json`, `${directory}/src/**`];
   const files1 = yield* tree.files(`${directory}/src`);

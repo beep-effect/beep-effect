@@ -355,10 +355,6 @@ const runObsSession = Effect.fn("QaRecord.runObsSession")(function* (
   const started = yield* obs
     .startRecording(StartRecordingRequest.make({ recordDirectory: layout.videoDir }))
     .pipe(QaCommandError.mapError("qa record could not start the OBS recording."));
-  // Ctrl-C interrupts this fiber at `awaitStop`, before the sequential stop
-  // below, and the scoped websocket teardown never sends StopRecord — so the
-  // stop is also registered as a scope finalizer. After a normal stop the
-  // redundant request fails inside OBS (output not active) and is swallowed.
   yield* Effect.addFinalizer(() => obs.stopRecording().pipe(Effect.ignore));
 
   yield* printLines([
@@ -399,9 +395,6 @@ const runObsLane = Effect.fn("QaRecord.runObsLane")(function* (
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
 > {
   const layer = yield* obsLayer();
-  // The OBS connection is built into the round's own scope rather than at the
-  // CLI entry point, so the playwright lane never opens an obs-websocket
-  // socket, and Ctrl-C tears the connection down with the collector.
   const context = yield* Layer.build(layer).pipe(
     Effect.catchTag("ObsError", (cause) =>
       Effect.fail(
@@ -447,6 +440,15 @@ const serveAndRun = Effect.fn("QaRecord.serveAndRun")(function* (
 
 /**
  * Record one QA round on the selected lane.
+ *
+ * **Details**
+ *
+ * The OBS lane opens its obs-websocket connection in the round's own scope, so
+ * the playwright lane never opens one and Ctrl-C tears it down with the
+ * collector. Stopping the recording is also a scope finalizer, because Ctrl-C
+ * interrupts the round before its normal stop; after a normal stop the second
+ * request fails inside OBS and is ignored. A nonzero harness exit is reported
+ * first, and a clean exit with an empty witness log still fails the round.
  *
  * **Example** (Record one QA round)
  *
@@ -562,7 +564,5 @@ export const runQaRecord = Effect.fn("QaRecord.run")(function* (
   if (outcome.exitCode !== 0) {
     return yield* failWithReportedExit(`qa record: harness exited ${outcome.exitCode}`, outcome.exitCode);
   }
-  // The harness exit is mirrored first (the more specific diagnosis); a clean
-  // exit with an empty witness log is still an incomplete round.
   yield* requireCapturedEvents(eventLog);
 });

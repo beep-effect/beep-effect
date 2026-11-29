@@ -56,6 +56,16 @@ const utf8Decoder = new TextDecoder();
 /**
  * Re-validate a round's committed inventory against its evidence.
  *
+ * **Details**
+ *
+ * Only a missing inventory removes a certificate left by an earlier run; any
+ * other read failure keeps it. A copied inventory can pass another round's
+ * cross-check, since seqs restart per round and frame names repeat, so the
+ * declared round is checked as well. A clean run must leave its certificate,
+ * so a write failure fails the run after the verdict is printed. On a failing
+ * run the certificate is best effort: the run's own failure stays the reported
+ * error and a certificate-write failure goes to stderr.
+ *
  * **Example** (Lint inventory for round)
  *
  * ```ts
@@ -83,8 +93,6 @@ export const runQaJudgeLint = Effect.fn("QaJudgeLint.run")(function* (
 
   const layout = store.roundLayout(qaRootPath(path, cwd), options.round);
   const inventoryPath = inventoryJsonPath(path, layout);
-  // Only a genuinely missing inventory invalidates a certificate left by an
-  // earlier run; any other read failure (permissions, I/O) keeps it.
   const removeStaleCertificate = fs
     .remove(path.join(layout.root, GATE_CERTIFICATE_FILE), { force: true })
     .pipe(
@@ -103,9 +111,6 @@ export const runQaJudgeLint = Effect.fn("QaJudgeLint.run")(function* (
   const subject = yield* inventoryEvidenceSubject(bytes);
   const certify = (settlement: Pick<QaJudgeSettlement, "artifact" | "crossCheck" | "decode" | "eventId" | "round">) =>
     writeQaJudgeCertificate(layout, QaJudgeSettlement.make({ ...settlement, inventory: subject }));
-  // On a failing run the certificate is best-effort evidence: the run's own
-  // failure stays the reported error, and a certificate-write failure is
-  // printed to stderr instead of replacing it.
   const certifyAfterFailure = (
     settlement: Pick<QaJudgeSettlement, "artifact" | "crossCheck" | "decode" | "eventId" | "round">
   ) =>
@@ -133,8 +138,6 @@ export const runQaJudgeLint = Effect.fn("QaJudgeLint.run")(function* (
       })
     )
   );
-  // A copied inventory can pass another round's cross-check (seqs restart per
-  // round, frame names repeat), so round coherence is checked explicitly.
   const round = yield* evaluateDeclaredRoundCoherent(
     DeclaredRoundCoherentInput.make({ declaredRound: inventory.round, requestedRound: options.round })
   );
@@ -167,13 +170,10 @@ export const runQaJudgeLint = Effect.fn("QaJudgeLint.run")(function* (
 
   if (!isCrossCheckClean(check)) {
     yield* printLines([renderCrossCheckFailure(options.round, check)]);
-    // A dirty run keeps the cross-check failure as its reported outcome.
     yield* certifyAfterFailure(settledCertificate);
     return yield* failWithReportedExit(`qa judge-lint: round ${options.round} inventory is not backed by evidence`, 1);
   }
 
   yield* printLines(["  cross-check: ok"]);
-  // A clean run must leave its certificate, so a write failure fails it after
-  // the verdict has been printed.
   yield* certify(settledCertificate);
 });

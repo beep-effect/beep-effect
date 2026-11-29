@@ -14,32 +14,26 @@ import { Node, SyntaxKind, VariableDeclarationKind } from "ts-morph";
 import { SchemaFirstInventoryEntry } from "../Lint.schemas.ts";
 
 const SCHEMA_CODEC_HELPERS = [
-  // Effect-returning codecs.
   "decodeUnknownEffect",
   "decodeEffect",
   "encodeUnknownEffect",
   "encodeEffect",
-  // Result-returning codecs.
   "decodeUnknownResult",
   "decodeResult",
   "encodeUnknownResult",
   "encodeResult",
-  // Option-returning codecs.
   "decodeUnknownOption",
   "decodeOption",
   "encodeUnknownOption",
   "encodeOption",
-  // Exit-returning codecs.
   "decodeUnknownExit",
   "decodeExit",
   "encodeUnknownExit",
   "encodeExit",
-  // Promise-returning codecs.
   "decodeUnknownPromise",
   "decodePromise",
   "encodeUnknownPromise",
   "encodePromise",
-  // Synchronous throwing codecs (most common in unit tests).
   "decodeUnknownSync",
   "decodeSync",
   "encodeUnknownSync",
@@ -48,12 +42,6 @@ const SCHEMA_CODEC_HELPERS = [
 const SCHEMA_ARBITRARY_NAMESPACE_NAMES = ["S", "Schema", "Arbitrary"] as const;
 const SCHEMA_ARBITRARY_HELPERS = ["toArbitrary", "schema"] as const;
 const REPO_SCHEMA_ARBITRARY_HELPERS = ["assertSchemaArbitraryDecodesToSelf"] as const;
-// Schema-derived property coverage requires deriving the arbitrary from the
-// schema itself and using it in a property, or through repo-owned helpers that
-// perform that property assertion internally. Bare arbitrary construction is not
-// coverage and must not suppress the advisory.
-// Only test entry files count: support modules under `test/` (harnesses,
-// fixtures, executable peers) assert nothing on their own.
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.tsx?$/;
 const TEST_FILE_EXCLUDED_SEGMENTS = [
   "/.repos/",
@@ -73,12 +61,6 @@ const isSchemaFirstTestFile = (filePath: string): boolean =>
 const isSchemaCodecHelperName = (name: string): boolean =>
   A.some(SCHEMA_CODEC_HELPERS, (helperName) => Str.Equivalence(helperName, name));
 
-// Matches schema codec calls of the form `<Identifier>.<codecHelper>(...)`. This
-// covers the namespace forms `S.decodeUnknownSync(Schema)` / `Schema.decode...`
-// AND the class-local static API promoted by this repo, e.g.
-// `NamedNode.decodeUnknownResult(...)` or `ContactSubmission.decodeUnknownEffect(...)`,
-// so migrating to class statics cannot silently evade the advisory. The codec
-// helper names are Effect-Schema-specific, so any-identifier objects are safe.
 const isSchemaCodecCallExpression = (callExpression: import("ts-morph").CallExpression): boolean => {
   const expression = callExpression.getExpression();
   return (
@@ -96,8 +78,6 @@ const isSchemaMember = (expression: import("ts-morph").Node, member: string): bo
   literalMemberEquals(SCHEMA_NAMESPACE_NAMES, expression.getExpression().getText()) &&
   Str.Equivalence(expression.getName(), member);
 
-// `S.Unknown` and `S.fromJsonString(S.Unknown)` are JSON plumbing, not a schema
-// whose values a property test could generate. Same-file `const` aliases resolve.
 const isUnknownSchemaExpression = (
   expression: import("ts-morph").Node,
   unknownAliases: HashSet.HashSet<string>
@@ -172,8 +152,6 @@ const isSchemaArbitraryCallExpression = (callExpression: import("ts-morph").Call
   );
 };
 
-// Matches a bare `Arbitrary.schema` / `S.toArbitrary` reference passed as a
-// pipe argument, e.g. `EvidenceTier.pipe(S.Array, Arbitrary.schema)`.
 const isSchemaArbitraryHelperReference = (expression: import("ts-morph").Expression): boolean =>
   Node.isPropertyAccessExpression(expression) &&
   Node.isIdentifier(expression.getExpression()) &&
@@ -185,10 +163,6 @@ const isSchemaArbitraryExpression = (
   schemaArbitraryIdentifiers: HashSet.HashSet<string>
 ): boolean => {
   if (Node.isIdentifier(expression)) {
-    // Repo idiom: cross-field generators are exported as colocated
-    // `<Model>Arbitrary` companions built with `Arbitrary.schema`; imported
-    // companions are schema-derived even though their initializer lives in
-    // another module.
     return (
       HashSet.has(schemaArbitraryIdentifiers, expression.getText()) || Str.endsWith("Arbitrary")(expression.getText())
     );
@@ -261,10 +235,6 @@ const isRepoSchemaArbitraryHelperCallExpression = (callExpression: import("ts-mo
   return Node.isIdentifier(expression) && literalMemberEquals(REPO_SCHEMA_ARBITRARY_HELPERS, expression.getText());
 };
 
-// Snapshot @effect/vitest `it.prop` / `it.effect.prop` accept only Schema or
-// native Arbitrary inputs (raw fast-check generators are rejected by type), so
-// any `it....prop(...)` call in a schema-heavy test file is schema-derived
-// property coverage.
 const isVitestPropCallExpression = (callExpression: import("ts-morph").CallExpression): boolean => {
   const expression = callExpression.getExpression();
   if (!Node.isPropertyAccessExpression(expression) || !Str.Equivalence(expression.getName(), "prop")) {
@@ -307,6 +277,16 @@ const sourceHasSchemaArbitraryPropertyCoverage = (sourceFile: import("ts-morph")
 /**
  * Test whether source text contains schema-derived arbitrary coverage.
  *
+ * **Details**
+ *
+ * Coverage means an arbitrary derived from the schema itself and used in a
+ * property, or a repo helper such as `assertSchemaArbitraryDecodesToSelf` that
+ * runs that property internally. Bare arbitrary construction is not coverage.
+ * A bare `Arbitrary.schema` or `S.toArbitrary` pipe argument counts, and so
+ * does an identifier ending in `Arbitrary`, the colocated `<Model>Arbitrary`
+ * companion idiom, even when it is imported. Any `it.prop` or `it.effect.prop`
+ * call counts, because those accept only a Schema or a native Arbitrary.
+ *
  * **Example** (Inspect schema arbitrary coverage)
  *
  * ```ts
@@ -345,8 +325,6 @@ const arbitraryTestsEntryFromSourceFile = (
     return O.none();
   }
 
-  // The row stays anchored at the first codec call of any kind so excluding
-  // S.Unknown plumbing from the count never re-keys an existing entry.
   const line = sourceFile.getLineAndColumnAtPos(codecCalls[0]?.getStart() ?? sourceFile.getStart()).line;
   return SchemaFirstInventoryEntry.makeOption({
     file,
@@ -362,6 +340,17 @@ const arbitraryTestsEntryFromSourceFile = (
 
 /**
  * Grouped helpers for schema-derived arbitrary coverage detection.
+ *
+ * **Details**
+ *
+ * `arbitraryTestsEntryFromSourceFile` reads only test entry files
+ * (`.test` or `.spec`); support modules under `test/` assert nothing on their
+ * own. It counts codec calls of every `<Identifier>.<codec>(...)` form, so class
+ * statics such as `NamedNode.decodeUnknownResult(...)` count like
+ * `S.decodeUnknownSync(...)`. Calls on `S.Unknown` or
+ * `S.fromJsonString(S.Unknown)`, same-file `const` aliases included, are JSON
+ * plumbing and are not counted. The row stays anchored at the first codec call
+ * of any kind, so the exclusion never re-keys an existing entry.
  *
  * **Example** (Inspect schema arbitrary coverage)
  *

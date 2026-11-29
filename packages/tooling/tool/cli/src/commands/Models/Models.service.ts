@@ -98,8 +98,6 @@ export * from "./Models.manifest.service.ts";
  */
 export * from "./Models.paths.ts";
 
-// ── Check orchestration ─────────────────────────────────────────────────────
-
 /**
  * **Example** (Describe one check run)
  *
@@ -156,13 +154,25 @@ export interface ModelsCheckShape {
 /**
  * The `check` orchestrator.
  *
+ * **Details**
+ *
+ * An id is reported unknown only when a catalog covering its surface answered;
+ * no overlay enumerates direct Anthropic (`claude-code`) or Junie (`junie-cli`)
+ * models. A per-model pointer is resolved against the model its binding names
+ * now, before every read. Catalog availability and file drift are independent:
+ * a finding keeps the target's actual value even when a live overlay drops the
+ * model. A target path that leaves its declared root is never opened, and its
+ * `optional` flag does not excuse it.
+ *
  * **Gotchas**
  *
  * An offline run suppresses the catalog diff: the availability overlays report
  * different effort ladders than upstream, so a projected diff would be a wall
  * of phantom `levelsChanged`. Such a run returns an empty `diff` and reports
  * `diffScope: "suppressed-offline"` — read that field before treating an empty
- * diff as "no upstream churn".
+ * diff as "no upstream churn". An offline run also never records its snapshot
+ * as the ledger baseline: it omits the upstream layer, so the next online run
+ * would report every upstream-only model as `added`.
  *
  * **Example** (Describe a check run)
  *
@@ -189,7 +199,6 @@ const surfaceOverlay = (surface: RoutingSurface): O.Option<CatalogSource> =>
     Match.when("grok-cli", () => O.some<CatalogSource>("grok-cache")),
     Match.when("cursor-seat", () => O.some<CatalogSource>("cursor-agent")),
     Match.when("proxy-workflow", () => O.some<CatalogSource>("proxy-v1-models")),
-    // No overlay enumerates direct Anthropic or Junie JetBrains-route models.
     Match.whenOr("claude-code", "junie-cli", O.none<CatalogSource>),
     Match.exhaustive
   );
@@ -252,8 +261,6 @@ const absentModelProblem = (
   reference: LocatorBinding,
   answered: ReadonlyArray<CatalogSource>
 ): O.Option<DriftKind> => {
-  // Junie has no catalog overlay; only an answering catalog for this surface
-  // supplies evidence that an absent id is unknown.
   const catalogAnswered =
     binding.surface !== "junie-cli" &&
     (A.contains(answered, "router-for-me") ||
@@ -358,8 +365,6 @@ const bindingFinding = (input: LocatorCheckInput, expected: O.Option<string>): O
   );
 };
 
-// A per-model pointer must read the entry for the model the binding names
-// right now, so the bound-model segment is resolved before every read.
 const boundLocator = (input: LocatorCheckInput): Locator =>
   input.locator._tag === "md-generated-block"
     ? input.locator
@@ -406,8 +411,6 @@ const checkLocator = Effect.fnUntraced(function* (
   const expected = expectedFor(input);
   const upstreamProblem = bindingFinding(input, expected);
   if (O.isSome(upstreamProblem)) {
-    // Catalog availability and file drift are independent observations. Keep
-    // the actual target value visible even when a live overlay drops a model.
     // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
     return O.some(
       DriftFinding.make({
@@ -445,17 +448,10 @@ const makeCheck = (): ModelsCheckShape => ({
         ModelsCatalogOptions.make({ home: options.home, offline: options.offline })
       );
       const previous = yield* ledger.latest(options.home);
-      // An offline snapshot omits the upstream layer, so recording it would
-      // make the next online run report every upstream-only model as `added`
-      // and a later offline run report them as `removed`. Only an online
-      // snapshot is a baseline.
       if (!options.offline) {
         yield* ledger.record(options.home, snapshot);
       }
 
-      // An offline snapshot has no upstream layer, so comparing it with the
-      // online baseline would report every upstream-only model as `removed`.
-      // An offline run carries an empty catalog diff instead.
       const diff = options.offline
         ? CatalogDiff.make({ added: [], removed: [], levelsChanged: [] })
         : diffSnapshots(previous, snapshot);
@@ -479,9 +475,6 @@ const makeCheck = (): ModelsCheckShape => ({
             })
           );
 
-          // A path that leaves its declared root is never opened, and the
-          // `optional` flag does not excuse it: the manifest is wrong, not the
-          // filesystem.
           if (O.isNone(resolved)) {
             return A.map(target.locators, (locator) =>
               finding(target, locator, O.none(), `a path inside the ${target.root} root`, "missing-file")

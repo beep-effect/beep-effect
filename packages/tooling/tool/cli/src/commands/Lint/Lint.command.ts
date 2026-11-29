@@ -62,9 +62,6 @@ const lintSubcommands = [
   lintTsconfigOverlayCommand,
 ];
 
-// `beep lint` alone is the root lint sweep, which bin-main sends to the quality
-// task before this group loads. A root flag such as `--log-level` keeps argv off
-// that route, so it lands here. Exiting 0 would report a sweep that never ran.
 const BARE_LINT_SUMMARY = "beep lint: nothing ran; a root flag such as --log-level skips the lint sweep.";
 
 const bareLintLines: ReadonlyArray<string> = [

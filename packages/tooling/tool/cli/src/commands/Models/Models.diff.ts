@@ -108,8 +108,6 @@ const mergeUpstream = (drafts: Drafts, upstream: UpstreamCatalog): void => {
 const mergeCodex = (drafts: Drafts, cache: CodexModelsCache): void => {
   A.forEach(cache.models, (entry) => {
     const draft = touch(drafts, entry.slug, "codex-cache");
-    // A `hide` slug exists in the cache but is not operator-selectable, so it
-    // is a member of the catalog without being Codex availability.
     draft.codexCli = entry.visibility !== "hide";
     draft.codexLevels = pipe(
       O.fromNullishOr(entry.supported_reasoning_levels),
@@ -162,6 +160,8 @@ const mergeProxy = (drafts: Drafts, listing: ProxyModelsResponse): void => {
  * list, proxy listing, and the first layer that reports an id becomes that
  * model's `origin`. An overlay-only id — every Cursor seat, a cache-only Codex
  * slug — is a full catalog member with `provider: None`.
+ * A Codex cache slug with `hide` visibility is a catalog member but not Codex
+ * CLI availability, because the operator cannot select it.
  *
  * **Example** (Merge an upstream-only catalog)
  *

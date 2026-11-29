@@ -69,8 +69,6 @@ import type { ModelsApplyMode, ModelsLocatorWrite } from "./Models.manifest.sche
 const $I = $RepoCliId.create("commands/Models/Models.apply.service");
 const encodeJournal = S.encodeEffect(S.fromJsonString(ModelsApplyJournal));
 const isTrackedPublication = S.is(ModelsTrackedPublication);
-// A pending publication may still be mid-step; terminal states are completed,
-// recovered and refused.
 const pendingState = ModelsPublicationState.isAnyOf([
   "intent",
   "backed-up",
@@ -80,7 +78,6 @@ const pendingState = ModelsPublicationState.isAnyOf([
   "recovering",
 ]);
 const isRecoveryState = ModelsPublicationState.isAnyOf(["recovering", "recovered", "refused", "abandoned"]);
-// Explicit restore also retries a publication automatic recovery refused.
 const retryableState = ModelsPublicationState.isAnyOf([
   "intent",
   "backed-up",
@@ -91,8 +88,6 @@ const retryableState = ModelsPublicationState.isAnyOf([
   "refused",
 ]);
 const textBytes = (text: string) => new TextEncoder().encode(text);
-// What recovery finds on one recorded path: nothing, a symlink or non-regular
-// entry it never removes, or a regular file and the SHA-256 of its bytes.
 const Observation = S.TaggedUnion({ absent: {}, foreign: {}, file: { hash: S.String } });
 type Observation = typeof Observation.Type;
 const decodeJournal = S.decodeEffect(S.fromJsonString(ModelsApplyJournal));
@@ -101,8 +96,6 @@ const nativeFields = S.Record(S.String, S.Unknown);
 const encodeValue = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const decodeJsonText = (text: string) => modelsParseJson(text).pipe(Effect.map((tree) => tree.toValue()));
 
-// Mask exactly the owned leaves in parsed native data. This assertion is
-// independent of the stronger byte-preservation assertion below.
 const maskOwned = (value: unknown, paths: ReadonlyArray<ReadonlyArray<string>>): unknown => {
   if (A.some(paths, A.isReadonlyArrayEmpty)) return "owned-model-leaf";
   const childPaths = (key: string) =>
@@ -196,7 +189,6 @@ const assertOwnedBytes = Effect.fnUntraced(function* (
     });
   });
   yield* assertParsedProjection(after, writes);
-  // Re-resolve all owned locators, including absent-key removal assertions.
   for (const write of writes) {
     const resolved = yield* modelsWriteSpans(after, write);
     if (write.remove === true && A.isReadonlyArrayNonEmpty(resolved)) {
@@ -220,7 +212,11 @@ const assertOwnedBytes = Effect.fnUntraced(function* (
  * reconciles every interrupted publication in a backup directory whose owning
  * process has died, and reports what it did. `apply --write` runs the same
  * reconciliation for its own target first, and `restore` runs it for its
- * journal, so manual and automatic recovery share one code path.
+ * journal, so manual and automatic recovery share one code path. A refusal
+ * keeps its artifacts and does not block the write, which edits only owned
+ * fields of the live bytes. `restore` also retries a publication that
+ * automatic recovery refused. `recover` skips journals that do not decode or
+ * are misnamed.
  *
  * **Example** (Describe the owned operations)
  *
@@ -270,6 +266,24 @@ export interface ModelsApplyShape {
  * foreign file displaced into the stage is exchanged back to the live path. Any
  * other target, or any artifact holding foreign bytes, is refused with a typed
  * reason and every artifact is kept.
+ *
+ * Once an exchange has started, an `mv` result that cannot be read counts as
+ * exchanged, so both occupants are kept. A publication that fails before its exchange records the
+ * terminal `abandoned` state and drops the backup of its unchanged target. When
+ * recording `abandoned` fails, the original error and the pending journal stay,
+ * and recovery reconciles the journal as pending. When the writer dies after
+ * recording `abandoned` but before dropping the backup, the next recovery drops
+ * that backup.
+ *
+ * Recovery takes the exclusive per-journal lock before the owner check and
+ * re-reads the journal under it, so two recoverers never settle one
+ * publication twice; the loser reports `lock-held` or `settled`. It records
+ * `recovering` before it changes anything, so a crash during recovery is
+ * reconciled again from the bytes on disk. Only a pending publication waits
+ * for a live owner; a refusal is terminal whoever wrote it. A journal's
+ * recorded paths must be its own artifacts beside its own target, compared
+ * after resolving symlinks, so a tampered journal cannot steer a removal or an
+ * exchange elsewhere.
  *
  * **Example** (Access the writer)
  *
@@ -339,8 +353,11 @@ const checkReadOnlyDrift = Effect.fnUntraced(function* (text: string, writes: Re
  * with {@link ModelsExchangeFault} when the host refuses, or with
  * {@link ModelsExchangeLaunchError} when it could not be run at all. The live
  * primitives are `/proc/self/mountinfo`, GNU `stat --file-system` and
- * `mv --exchange` (renameat2 `RENAME_EXCHANGE`). Tests supply their own to
- * simulate a refusing filesystem, a bind mount or a changed identity.
+ * `mv --exchange` (renameat2 `RENAME_EXCHANGE`). The live `mv` passes
+ * `--no-target-directory`, so two directories are exchanged, never nested into each
+ * other. When `mv` predates `--exchange`, the live `exchange` calls glibc `renameat2`
+ * through `python3`, whose refusal prints the same C strerror text. Tests supply their
+ * own to simulate a refusing filesystem, a bind mount or a changed identity.
  *
  * **Example** (Describe the primitives)
  *
@@ -483,7 +500,6 @@ export const modelsExchangeHostRefusal: {
       : O.none()
 );
 
-// mountinfo octal-escapes space, tab, newline and backslash in mount points.
 const decodeMountPoint = (field: string): string =>
   Str.replaceWith(field, /\\([0-7]{3})/g, (_match: string, octal: unknown) =>
     String.fromCharCode(Number.parseInt(String(octal), 8))
@@ -498,10 +514,11 @@ const containsPath = (point: string, path: string) =>
  * **Details**
  *
  * Reads `/proc/self/mountinfo` text: field 1 is the mount id and field 5 the
- * octal-escaped mount point. The deepest mount point that contains the path
- * wins, and among mounts stacked on the same point the last line (the visible
- * one) wins. A file that is itself bind-mounted therefore resolves to its own
- * mount, not its parent's. Malformed lines are skipped.
+ * mount point, with space, tab, newline and backslash octal-escaped. The
+ * deepest mount point that contains the path wins, and among mounts stacked on
+ * the same point the last line (the visible one) wins. A file that is itself
+ * bind-mounted therefore resolves to its own mount, not its parent's.
+ * Malformed lines are skipped.
  *
  * **Example** (Resolve a bind-mounted file)
  *
@@ -594,8 +611,6 @@ export const makeModelsAtomicExchange = Effect.fn("ModelsAtomicExchange.make")(f
           )
         )
       );
-  // The disposable pair lives in a fresh directory inside the target's parent,
-  // on the same mount, and the scope removes it whatever the outcome.
   const probe = Effect.fnUntraced(function* (directory: string, device: bigint, mount: bigint) {
     const probeError = ModelsExchangeProbeError.mapError("Cannot run the atomic exchange probe.", directory);
     const root = yield* fs
@@ -640,9 +655,6 @@ export const makeModelsAtomicExchange = Effect.fn("ModelsAtomicExchange.make")(f
       ModelsExchangeQualification.make({ directory, identity, capability });
     if (own.dev !== parent.dev)
       return qualification(unsupported("exdev", "Target is a mount point separate from its parent directory."));
-    // An equal device id does not prove an equal mount: a bind mount of a file
-    // or directory from the same filesystem keeps st_dev, but rename across it
-    // fails with EXDEV. Compare real mount ids before any probe or backup.
     const targetMount = yield* system.mount(target);
     if (targetMount.id !== identity.mount)
       return qualification(
@@ -666,8 +678,6 @@ export const makeModelsAtomicExchange = Effect.fn("ModelsAtomicExchange.make")(f
   return ModelsAtomicExchange.of({ exchange, qualify });
 });
 
-// renameat2(AT_FDCWD, left, AT_FDCWD, right, RENAME_EXCHANGE) through glibc. A
-// refusal prints the C strerror text, which classifies like mv's own refusals.
 const renameExchangeScript = A.join(
   [
     "import ctypes, os, sys",
@@ -752,11 +762,7 @@ const makeExchangeSystemLive = Effect.fn("ModelsExchangeSystem.make")(function* 
       )
     );
   const exchange: ModelsExchangeSystemShape["exchange"] = Effect.fnUntraced(function* (left, right) {
-    // `--no-target-directory` keeps a directory operand from being read as a
-    // destination folder, so two directories are exchanged rather than nested.
     const mv = yield* run("mv", ["--exchange", "--no-copy", "--no-target-directory", "--", left, right]);
-    // An mv that predates `--exchange` gives no verdict about the filesystem;
-    // the glibc renameat2 wrapper answers the same question when python3 exists.
     const [stderr, code] = modelsExchangeOptionMissing(mv[1], mv[0])
       ? yield* run("python3", ["-I", "-S", "-c", renameExchangeScript, left, right]).pipe(
           Effect.orElseSucceed(() => mv)
@@ -848,8 +854,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
   });
   const hash = (text: string) => hashBytes(textBytes(text));
   const io = ModelsLocatorError.mapError("Native configuration I/O failed.");
-  // Durable writes, journal records and owner liveness are the shared ledger
-  // primitives, built over this writer's FileSystem.
   const ledger = yield* makePublicationLedger();
   const writeDurable = (file: string, bytes: Uint8Array) => ledger.writeDurable(file, bytes).pipe(io);
   const readNative = Effect.fnUntraced(function* (file: string) {
@@ -859,8 +863,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
   const suffix = Effect.map(publicationSuffix, (unique) => `models-${unique}`);
 
   const { exchange, qualify } = yield* modelsAtomicExchangeOrLive;
-  // The retained fail-closed boundary: every write and restore qualifies its
-  // actual target filesystem before any backup, journal, staging or exchange.
   const requireExchange = Effect.fnUntraced(function* (target: string) {
     const qualification = yield* qualify(target).pipe(
       Effect.mapError((error) =>
@@ -885,10 +887,8 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     O.isSome(left.ino) && O.isSome(right.ino) && left.dev === right.dev && left.ino.value === right.ino.value;
 
   const matches = Effect.fnUntraced(function* (file: string, info: FileSystem.File.Info, expectedHash: string) {
-    // stat follows a link, while exchange moves the link itself. Never accept a
-    // displaced symlink merely because its target has the planned inode/hash.
-    const pipe5 = yield* fs.readLink(file).pipe(Effect.option);
-    if (O.isSome(pipe5)) return false;
+    const statWouldFollowLink = yield* fs.readLink(file).pipe(Effect.option);
+    if (O.isSome(statWouldFollowLink)) return false;
     const pipe6 = yield* fs.stat(file).pipe(io);
     return sameInode(info, pipe6) && (yield* yield* Effect.map(readNative(file), hash)) === expectedHash;
   });
@@ -905,8 +905,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     }
   });
 
-  // Recovery returns each actual displaced pathname occupant through another
-  // verified exchange, preserving both files if contention continues.
   const recover = Effect.fnUntraced(function* (
     file: string,
     temporary: string,
@@ -952,8 +950,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     }
   });
 
-  // Journal publication: an fsynced sibling file, then an exclusive link for the
-  // first state or a rename for every later one, then a directory fsync.
   const publishJournal = Effect.fnUntraced(function* (
     backupDirectory: string,
     journal: ModelsApplyJournal,
@@ -975,8 +971,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       role === "publication" ? { ...journal, publication } : { ...journal, restoration: O.some(publication) }
     );
 
-  // The ledger owns the latest journal for one publication and durably writes
-  // each next state before the caller performs the step it guards.
   const makeLedger = (
     backupDirectory: string,
     journal: ModelsApplyJournal,
@@ -1010,12 +1004,8 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     const pipe10 = yield* fs.readFile(file).pipe(io);
     return Observation.cases.file.make({ hash: yield* hashBytes(pipe10) });
   });
-  // Removal tolerates an artifact another recoverer or a cleanup already removed.
   const discard = (file: string) => ledger.discard(file).pipe(io);
 
-  // The exclusive per-journal recovery lock `<id>.recovering` is the shared
-  // ledger's: a fsynced owner stamp published with `link`, where only EEXIST
-  // means "held" and every other failure is a typed `lock-unavailable` refusal.
   const recoveryLock = (backupDirectory: string, id: string) =>
     ledger.recoveryLock(backupDirectory, id).pipe(
       Effect.catchTags({
@@ -1025,8 +1015,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       })
     );
 
-  // Recorded paths must be this journal's own artifacts beside its own target,
-  // so a tampered journal can never steer a removal or an exchange elsewhere.
   const ownsArtifacts = Effect.fnUntraced(function* (
     backupDirectory: string,
     journal: ModelsApplyJournal,
@@ -1038,8 +1026,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       path.dirname(file) === path.dirname(journal.file) &&
       Str.startsWith(prefix)(path.basename(file)) &&
       Str.endsWith(extension)(file);
-    // The backup directory may be named through a symlink by one caller and
-    // resolved by another, so compare resolved directories.
     const resolved = (directory: string) => fs.realPath(directory).pipe(Effect.option);
     const ownBackup = (backup: string) =>
       Effect.zipWith(
@@ -1059,8 +1045,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
   const refuse = (reason: ModelsRecoveryRefusal, detail: string) =>
     ModelsRecoveryResult.cases.refused.make({ reason, detail });
 
-  // A foreign file the exchange displaced into the stage goes back to the live
-  // path through another qualified exchange; the publication is then refused.
   const returnDisplaced = Effect.fnUntraced(function* (publication: ModelsTrackedPublication, foreign: string) {
     const qualification = yield* requireExchange(publication.target);
     if (modelsExchangeIdentityKey(qualification.identity) !== publication.filesystem)
@@ -1075,7 +1059,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     );
   });
 
-  // Which recorded content the live target holds, or why recovery must refuse.
   const liveOutcome = (publication: ModelsTrackedPublication, target: Observation) =>
     Match.value(target).pipe(
       Match.tagsExhaustive({
@@ -1092,8 +1075,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       })
     );
 
-  // Drop the stage and preimage link; a publication that never landed also
-  // drops its backup, which only copies the unchanged target.
   const finish = Effect.fnUntraced(function* (publication: ModelsTrackedPublication, outcome: ModelsRecoveryOutcome) {
     yield* discard(publication.staging);
     yield* discard(publication.retained);
@@ -1103,8 +1084,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     return ModelsRecoveryResult.cases.recovered.make({ outcome });
   });
 
-  // Decide from the bytes on disk, never from the recorded step alone: the step
-  // only says which artifacts may exist.
   const settle = Effect.fnUntraced(function* (
     backupDirectory: string,
     journal: ModelsApplyJournal,
@@ -1132,17 +1111,12 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
   const fromStep = (state: ModelsPublicationState): ModelsPublicationStep =>
     isRecoveryState(state) ? state.from : state._tag;
 
-  // Reconcile one publication the caller holds the recovery lock for. It
-  // records `recovering` before changing anything, so a crash during recovery is
-  // reconciled again from the bytes on disk.
   const reconcileLocked = Effect.fnUntraced(function* (
     backupDirectory: string,
     journal: ModelsApplyJournal,
     role: ModelsPublicationRole,
     publication: ModelsTrackedPublication
   ) {
-    // Only a pending publication can still be in its owner's hands; a refusal
-    // is terminal whoever wrote it.
     if (pendingState(publication.state) && (yield* ownerAlive(publication.owner)))
       return { journal, result: ModelsRecoveryResult.cases.skipped.make({ reason: "owner-alive" }) };
     const from = fromStep(publication.state);
@@ -1171,10 +1145,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     return { journal: ledger.journal(), result };
   });
 
-  // The one reconciliation path behind automatic recovery, `recover` and
-  // `restore`. The exclusive recovery lock is taken before the owner check and
-  // the journal is re-read under it, so two recoverers never settle one
-  // publication twice; the loser reports `lock-held` or `settled`.
   const reconcile = (
     backupDirectory: string,
     journal: ModelsApplyJournal,
@@ -1194,7 +1164,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       })
     );
 
-  // Undecodable or misnamed journals are not this writer's to judge.
   const readJournalEntry = (backupDirectory: string, entry: string) =>
     fs
       .readFileString(path.join(backupDirectory, entry))
@@ -1204,8 +1173,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
         Effect.map(O.filter((journal) => entry === `${journal.id}.json`))
       );
 
-  // Reconcile each pending publication of one journal, threading the journal
-  // each reconciliation rewrote into the next.
   const reconcileJournal = Effect.fnUntraced(function* (backupDirectory: string, initial: ModelsApplyJournal) {
     if (!isTrackedPublication(initial.publication))
       return [
@@ -1215,8 +1182,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
           result: ModelsRecoveryResult.cases.skipped.make({ reason: "legacy" }),
         }),
       ];
-    // An abandoned publication's backup copies an untouched target; a writer that
-    // died between recording `abandoned` and dropping it leaves it for here.
     if (initial.publication.state._tag === "abandoned") {
       if (!(yield* ownsArtifacts(backupDirectory, initial, "publication", initial.publication)))
         return [
@@ -1296,8 +1261,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
             yield* advance(ModelsPublicationState.cases.staged.make({}));
             yield* Effect.uninterruptible(
               Effect.gen(function* () {
-                // Once publication starts, a failed process observation is uncertain:
-                // retain both occupants even if mv cannot report its final status.
                 exchanged = true;
                 progress.exchanged = true;
                 yield* exchange(temporary, file);
@@ -1333,10 +1296,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     );
   });
 
-  // A publication that fails before its exchange never touched the target, and
-  // atomic's releases already dropped its stage and preimage link: record the
-  // terminal `abandoned` state, then drop the backup of the unchanged target. A
-  // failure to record keeps the original error and the pending journal.
   const abandonUnexchanged =
     (ledger: ReturnType<typeof makeLedger>, progress: { readonly exchanged: boolean }, backup: O.Option<string>) =>
     (error: ModelsLocatorError) =>
@@ -1351,9 +1310,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
               Effect.ignore
             );
 
-  // Automatic recovery: reconcile this target's interrupted publications before
-  // reading the bytes a write is planned from. A refusal keeps its artifacts and
-  // does not block the write, which edits only owned fields of the live bytes.
   const recoverTarget = Effect.fnUntraced(function* (file: string, backupDirectory: string) {
     const reports = yield* fs.realPath(file).pipe(
       Effect.option,
@@ -1366,7 +1322,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     );
   });
 
-  // Record intent, take the durable backup, then publish through the ledger.
   const publishApply = Effect.fnUntraced(function* (
     file: string,
     actual: string,
@@ -1455,8 +1410,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       const after = yield* modelsApplySpans(before, spans);
       yield* validate(after, writes);
       yield* assertNativeFields(before, after, writes);
-      // Re-resolve every address in the candidate. Replacing only those spans with
-      // the old scalar bytes must reconstruct the complete original native file.
       yield* assertOwnedBytes(before, after, nativeWrites, spans);
       if (after === before) return O.none();
       if (mode === "dry-run") return O.none();
@@ -1510,8 +1463,6 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
       })
     );
 
-  // Manual recovery takes the same reconciliation path as automatic recovery,
-  // and also retries a publication automatic recovery refused.
   const reconcileForRestore = Effect.fnUntraced(function* (root: string, initial: ModelsApplyJournal) {
     let journal = initial;
     let restored = false;
@@ -1525,14 +1476,11 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     return { journal, restored };
   });
 
-  // A publication recovered to its preimage, or abandoned before its exchange,
-  // never landed: nothing to restore.
   const neverLanded = (journal: ModelsApplyJournal) =>
     isTrackedPublication(journal.publication) &&
     ((journal.publication.state._tag === "recovered" && journal.publication.state.outcome === "preimage") ||
       journal.publication.state._tag === "abandoned");
 
-  // The fingerprint-fenced undo, published as the journal's restoration.
   const undo = Effect.fnUntraced(function* (root: string, journal: ModelsApplyJournal) {
     const writes = yield* recoveryWrites(journal);
     yield* assertDestination(journal);

@@ -180,15 +180,6 @@ const isMappedDirectionFacet = (access: PropertyAccessExpression): boolean =>
     O.exists((symbol) => A.every(symbol.getDeclarations(), isDeclaredIn(MAPPED_LITERAL_KIT_MODULE)))
   );
 
-/**
- * The symbol `name` resolves to at `site`, across every enclosing scope
- * (parameters, catch bindings, nested declarations, the module, globals) and
- * every meaning (value, type, namespace).
- *
- * @param site - The node whose scope chain the lookup starts from.
- * @param name - The identifier text to resolve.
- * @returns The resolved symbol, or `None` when `name` is free at `site`.
- */
 const resolveAt = (site: Node, name: string): O.Option<ts.Symbol> =>
   O.fromNullishOr(
     site.getProject().getTypeChecker().compilerObject.resolveName(name, site.compilerNode, ts.SymbolFlags.All, false)
@@ -380,19 +371,6 @@ const sameModuleBaseRewrite = (receiver: Expression, base: Identifier): Result.R
     }))
   );
 
-/**
- * Resolve the kit a decorated schema was built from.
- *
- * `Base.pipe(S.brand(...), withLiteralKitStatics(Base))` is not an
- * `S.Literals`, so it has no `.literals`; the rewrite reads the underlying
- * kit instead. Same-module bases are referenced directly; cross-module bases
- * are imported from the module the receiver itself was imported from, when
- * that module exports them.
- *
- * @param receiver - The facet receiver whose type is a decorated schema.
- * @returns The receiver replacement and the imports it needs, or a
- * `decorated-base-*` residue reason when the base cannot be referenced safely.
- */
 const resolveDecoratedBase = (receiver: Expression): Result.Result<ReceiverRewrite, string> =>
   pipe(
     decoratedDeclaration(receiver),
@@ -638,8 +616,6 @@ const planLiteralKitFacets = (
       ? A.map(planFacet(access, facet), (decision) => ({ facet, decision }))
       : A.empty<{ readonly facet: LiteralKitRetiredFacet; readonly decision: SiteDecision }>();
   });
-  // A rewrite that replaces a whole subexpression (the omitOptions argument)
-  // subsumes every site inside it; keeping them would overlap its edit.
   const consumed = A.getSomes(
     A.map(planned, ({ decision }) => (decision._tag === "Rewrite" ? decision.consumes : O.none()))
   );

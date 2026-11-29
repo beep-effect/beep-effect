@@ -149,8 +149,6 @@ export const readingAsOf = (envelope: ParcelEnvelope): DateTime.Utc =>
     })
   );
 
-// Every hot parcel read concurrently, each given `wait`; a parcel that times
-// out or fails is an `Unknown` line naming the block's bound.
 const readHotLines = Effect.fnUntraced(function* (wait: Duration.Duration, timeout: Duration.Duration) {
   return yield* Effect.forEach(
     HotParcelId.literals,
@@ -181,7 +179,9 @@ const readHotLines = Effect.fnUntraced(function* (wait: Duration.Duration, timeo
  *
  * Succeeds with one line per parcel when the block finishes in time (a slow
  * parcel is its own `Unknown` line); fails with one `Unknown` text when the
- * runtime cannot be built or the block as a whole overruns.
+ * runtime cannot be built or the block as a whole overruns. The block gets
+ * 250 ms of grace over `timeout`, so a parcel's own timeout wins when the
+ * runtime built quickly.
  *
  * **Example** (Build the bounded read)
  *
@@ -223,8 +223,6 @@ export const hotParcels: {
       return yield* readHotLines(Duration.millis(left), timeout).pipe(Effect.provideContext(context));
     }).pipe(
       Effect.scoped,
-      // A little grace over the per-read bound, so a parcel's own timeout wins
-      // when the runtime built quickly.
       Effect.timeoutOption(timeout.pipe(Duration.sum(Duration.millis(250)))),
       Effect.map(
         O.match({
@@ -264,8 +262,6 @@ export const renderHotBlock = (result: Result.Result<ReadonlyArray<HotParcelLine
     ],
   });
 
-// A previous line that can be carried once more: a read line, or a carried
-// one under the cap, with the summary and read time to say what it was.
 const carryOf = (current: HotParcelLine) => (previous: HotParcelLine) =>
   (previous.state === "read" || (previous.state === "carried" && previous.carries < MAX_HOT_LINE_CARRIES)) &&
   O.isSome(previous.summary) &&
@@ -373,7 +369,8 @@ export const stageHotParcels = Effect.fn("Palantiri.stageHotParcels")(function* 
 /**
  * Stage the hot block for the SessionStart hook when it finished in time,
  * then print it as staged (carried lines included). Never fails and never takes much more than `timeout`
- * reading; a failed staging write is logged at debug level only.
+ * reading; a failed staging write is logged at debug level only and the read
+ * is printed as is.
  *
  * **Example** (Build the print effect)
  *
@@ -406,8 +403,6 @@ export const printHotParcels: {
   2,
   Effect.fnUntraced(function* <E, R>(runtime: Layer.Layer<PalantiriClient, E, R>, timeout: Duration.Duration) {
     const result = yield* hotParcels(runtime, timeout);
-    // A finished block is staged first, so a timed-out parcel prints the
-    // carried line the hook will show; a failed write prints this read as is.
     const printed = yield* Result.match(result, {
       onFailure: () => Effect.succeed(result),
       onSuccess: (lines) =>

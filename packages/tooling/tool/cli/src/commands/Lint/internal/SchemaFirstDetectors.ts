@@ -1065,12 +1065,6 @@ const equivalenceEntryFromVariableDeclaration = (
   });
 };
 
-// Upstream-parity detectors (SFV4-default-wrapper, SFV4-opaque-wrapper).
-// A reference counts only when its binding resolves to the @beep/schema declaration it names;
-// every finding carries a content anchor and ratchets on committed backlog membership.
-
-// SchemaUtils default-combinator wrappers matched by export name; BoolKeyDefault* are named
-// schema constants the parity audit keeps, so they are not listed.
 const SchemaUtilsDefaultWrapper = LiteralKit([
   "optionalKeyWithDefault",
   "withEncodeDefault",
@@ -1101,9 +1095,6 @@ const opaqueWrapperUpstreamForm = OpaqueSchemaWrapper.match({
   OpaqueUnknown: () => "S.Unknown",
 });
 
-// F15 codec statics: `withCodecStatics` is matched like a wrapper export, and a `withStatics`
-// call counts once per property of its returned object that binds an effect/Schema codec
-// function (a codec facade). Non-codec statics stay legitimate `withStatics` uses.
 const CodecStaticWrapper = LiteralKit(["withCodecStatics"]).pipe(
   $I.annoteSchema("CodecStaticWrapper", {
     description: "SchemaUtils combinators that attach effect/Schema codec functions as schema statics.",
@@ -1146,8 +1137,6 @@ const SchemaCodecFunction = LiteralKit([
 const isSchemaCodecFunction = S.is(SchemaCodecFunction);
 const WITH_STATICS_SIGNAL_PATTERN = /\bwithStatics\b/u;
 
-// The module an unresolved wrapper binding points at: the @beep/schema root (the opaque
-// wrappers and the SchemaUtils namespace), the SchemaUtils modules, or the Opaque module.
 const ParityWrapperModule = LiteralKit(["schema-root", "schema-utils", "opaque"]).pipe(
   $I.annoteSchema("ParityWrapperModule", {
     description: "The @beep/schema module kind an unresolved parity wrapper binding is imported from.",
@@ -1207,14 +1196,12 @@ const codecStaticWrapper = (name: string): ParityWrapper => ({
   reason: `${name} attaches an effect/Schema codec function as a schema static; call the S.* codec function over the schema at the use site (Effect caches parsers per AST) and keep SchemaUtils.withStatics for non-codec helpers.`,
 });
 
-// The anchor names the attached key; the reason names the combinator that attached it.
 const codecFacadeWrapper = (key: string): ParityWrapper => ({
   ruleId: "SFV4-codec-static",
   name: key,
   reason: `SchemaUtils.withStatics attaches "${key}" as a codec facade over an effect/Schema codec function; call that S.* function over the schema at the use site (Effect caches parsers per AST) and keep withStatics for non-codec helpers.`,
 });
 
-// The parity wrapper a SchemaUtils export of this name is: a default wrapper or a codec-static one.
 const schemaUtilsWrapper = (name: string): O.Option<ParityWrapper> =>
   pipe(
     name,
@@ -1256,7 +1243,6 @@ const wrapperExportedBy =
 const aliasedTarget = (symbol: MorphSymbol): O.Option<MorphSymbol> =>
   symbol.isAlias() ? O.fromUndefinedOr(symbol.getAliasedSymbol()) : O.some(symbol);
 
-// Follow the binding through imports and barrel re-exports to the declaration it names.
 const declaredWrapper = (reference: Node): O.Option<ParityWrapper> =>
   pipe(
     O.fromUndefinedOr(reference.getSymbol()),
@@ -1275,8 +1261,6 @@ const declaredWrapper = (reference: Node): O.Option<ParityWrapper> =>
 const isUnresolvedAlias = (symbol: MorphSymbol): boolean =>
   symbol.isAlias() && !O.exists(aliasedTarget(symbol), (target) => A.isReadonlyArrayNonEmpty(target.getDeclarations()));
 
-// When the imported module does not resolve (fixtures, unmapped paths) the import declaration is
-// the only evidence left, so an unresolved alias falls back to its module specifier.
 const unresolvedWrapperBinding = (identifier: Node): O.Option<UnresolvedWrapperBinding> =>
   pipe(
     O.fromUndefinedOr(identifier.getSymbol()),
@@ -1308,8 +1292,6 @@ const memberAccessName = (node: Node): O.Option<string> =>
         )
       : O.none();
 
-// The wrapper module an unresolved receiver denotes: a namespace import of a wrapper module, the
-// `SchemaUtils` namespace imported from the root, or `<root namespace>.SchemaUtils`.
 const unresolvedReceiverModule = (receiver: Node): O.Option<ParityWrapperModule> => {
   const expression = unwrapParentheses(receiver);
   return Node.isIdentifier(expression)
@@ -1336,8 +1318,6 @@ const unresolvedReceiverModule = (receiver: Node): O.Option<ParityWrapperModule>
       : O.none();
 };
 
-// A reference is any identifier use that is not an import/export specifier, a member or
-// property name, or the name of a declaration.
 const isBindingReference = (identifier: Node): boolean => {
   const parent = identifier.getParent();
   return !(
@@ -1391,7 +1371,6 @@ const elementAccessCandidate = (literal: Node): O.Option<ParityCandidate> => {
     : O.none();
 };
 
-// Local names that can denote a wrapper: the export names plus aliases a named import gives them.
 const wrapperReferenceNames = (sourceFile: SourceFile): HashSet.HashSet<string> =>
   HashSet.fromIterable([
     ...PARITY_WRAPPER_NAMES,
@@ -1403,7 +1382,6 @@ const wrapperReferenceNames = (sourceFile: SourceFile): HashSet.HashSet<string> 
     ),
   ]);
 
-// Local names bound to the Schema module through its subpath or the legacy root barrel.
 const schemaModuleNames = (sourceFile: SourceFile): HashSet.HashSet<string> =>
   HashSet.fromIterable(
     A.flatMap(sourceFile.getImportDeclarations(), (declaration) =>
@@ -1423,7 +1401,6 @@ const schemaModuleNames = (sourceFile: SourceFile): HashSet.HashSet<string> =>
     )
   );
 
-// The member a callee names: `withStatics`, `SchemaUtils.withStatics`, `SchemaUtils["withStatics"]`.
 const calleeMember = (expression: Node): O.Option<{ readonly nameNode: Node; readonly name: string }> =>
   Node.isIdentifier(expression)
     ? O.some({ nameNode: expression, name: expression.getText() })
@@ -1438,8 +1415,6 @@ const calleeMember = (expression: Node): O.Option<{ readonly nameNode: Node; rea
           )
         : O.none();
 
-// When the module does not resolve: a named import of `withStatics` (aliased or not) from a SchemaUtils
-// module, or a `withStatics` member reached through the SchemaUtils namespace.
 const unresolvedWithStatics = (expression: Node, name: string): boolean =>
   Node.isIdentifier(expression)
     ? O.exists(
@@ -1468,8 +1443,6 @@ const isWithStaticsValueType = (expression: Node): boolean =>
     )
   );
 
-// A `withStatics` callee resolved through the checker to the SchemaUtils declaration, whatever local
-// name or access form reaches it; when the module does not resolve, the import declaration decides.
 const isWithStaticsCallee = (callee: Node): boolean => {
   const expression = unwrapParentheses(callee);
   return O.exists(calleeMember(expression), ({ nameNode, name }) => {
@@ -1490,11 +1463,8 @@ const isWithStaticsCallee = (callee: Node): boolean => {
   });
 };
 
-// How far local bindings, callback references and spreads are followed inside one file.
 const FACADE_RESOLUTION_DEPTH = 3;
 
-// An expression without its parentheses and type-only wrappers (`as`, `satisfies`, `!`, `<T>x`): they
-// change what the checker believes, not the value that is attached or called.
 const unwrapTypeWrappers = (node: Node): Node =>
   Node.isParenthesizedExpression(node) ||
   Node.isAsExpression(node) ||
@@ -1510,8 +1480,6 @@ type StaticsFunction = StaticsCallback | MethodDeclaration | GetAccessorDeclarat
 const isStaticsCallback = (node: Node): node is StaticsCallback =>
   Node.isArrowFunction(node) || Node.isFunctionExpression(node) || Node.isFunctionDeclaration(node);
 
-// The same-file declaration a local identifier resolves to; imports and other modules are a known
-// limit (helpers imported from another module are not followed).
 const localDeclaration = (identifier: Node): O.Option<Node> =>
   pipe(
     O.fromUndefinedOr(identifier.getSymbol()),
@@ -1519,8 +1487,6 @@ const localDeclaration = (identifier: Node): O.Option<Node> =>
     O.filter((declaration) => declaration.getSourceFile() === identifier.getSourceFile())
   );
 
-// The initializer of a `const` declaration; a `let` or `var` may be reassigned after it, so its
-// initializer says nothing about the value that is finally used.
 const constInitializer = (declaration: Node): O.Option<Node> =>
   Node.isVariableDeclaration(declaration) &&
   Node.isVariableDeclarationList(declaration.getParent()) &&
@@ -1528,7 +1494,6 @@ const constInitializer = (declaration: Node): O.Option<Node> =>
     ? O.fromUndefinedOr(declaration.getInitializer())
     : O.none();
 
-// What an expression denotes after following `const` bindings in the same file.
 const followBinding = (node: Node, depth = 0): Node => {
   const value = unwrapTypeWrappers(node);
   if (!Node.isIdentifier(value) || depth >= FACADE_RESOLUTION_DEPTH) {
@@ -1541,7 +1506,6 @@ const followBinding = (node: Node, depth = 0): Node => {
   );
 };
 
-// The function a `withStatics` callback argument is: inline, or a same-file function reference.
 const resolveStaticsCallback = (node: Node, depth = 0): O.Option<StaticsCallback> => {
   const value = unwrapTypeWrappers(node);
   if (isStaticsCallback(value)) {
@@ -1560,10 +1524,8 @@ const resolveStaticsCallback = (node: Node, depth = 0): O.Option<StaticsCallback
   );
 };
 
-// The body of a statics function.
 const functionBody = (fn: StaticsFunction): O.Option<Node> => O.fromUndefinedOr(fn.getBody());
 
-// The expression a function returns: its expression body, or the last `return` of its block.
 const lastReturned = (fn: StaticsFunction): O.Option<Node> =>
   O.flatMap(functionBody(fn), (body) =>
     Node.isBlock(body)
@@ -1575,7 +1537,6 @@ const lastReturned = (fn: StaticsFunction): O.Option<Node> =>
       : O.some(unwrapTypeWrappers(body))
   );
 
-// The expression a function returns when it does nothing else: an expression body or a single `return`.
 const onlyReturned = (fn: StaticsFunction): O.Option<Node> =>
   O.flatMap(functionBody(fn), (body) => {
     if (!Node.isBlock(body)) {
@@ -1587,7 +1548,6 @@ const onlyReturned = (fn: StaticsFunction): O.Option<Node> =>
       : O.none();
   });
 
-// The statics object a callback returns, following a local binding (`return statics`).
 const returnedStaticsObject = (callback: StaticsCallback): O.Option<ObjectLiteralExpression> =>
   pipe(
     lastReturned(callback),
@@ -1599,9 +1559,6 @@ type StaticsMember = Exclude<ObjectLiteralElementLike, SpreadAssignment>;
 
 const NO_STATICS_MEMBERS: ReadonlyArray<StaticsMember> = A.empty();
 
-// The runtime key a member attaches: `is`, `"is"` and `["is"]` (or a `const` bound to "is") are the
-// same key. A computed key that does not resolve to a string literal is unknown: it neither replaces
-// nor is replaced by another member.
 const memberKey = (member: StaticsMember): O.Option<string> => {
   const nameNode = member.getNameNode();
   if (Node.isComputedPropertyName(nameNode)) {
@@ -1616,7 +1573,6 @@ const memberKey = (member: StaticsMember): O.Option<string> => {
 const sameKey = (left: StaticsMember, right: StaticsMember): boolean =>
   O.exists(memberKey(left), (key) => O.exists(memberKey(right), (other) => Str.Equivalence(key, other)));
 
-// Later members replace earlier members of the same key, as they do on the attached object.
 const overrideMembers = (
   members: ReadonlyArray<StaticsMember>,
   later: ReadonlyArray<StaticsMember>
@@ -1625,8 +1581,6 @@ const overrideMembers = (
   ...later,
 ];
 
-// Whether a spread that is not a local object literal may replace a member, judged by its type: an
-// `any`, `unknown` or index-signature type may replace every key, an object type only its own keys.
 const spreadMayReplace =
   (spread: Node) =>
   (member: StaticsMember): boolean => {
@@ -1641,8 +1595,6 @@ const spreadMayReplace =
     );
   };
 
-// The members a statics object attaches, with spreads of locally bound objects flattened in. A spread
-// that cannot be resolved removes only the earlier members its type may replace.
 const staticsMembers = (object: ObjectLiteralExpression, depth = 0): ReadonlyArray<StaticsMember> =>
   A.reduce(object.getProperties(), NO_STATICS_MEMBERS, (members, property) => {
     if (!Node.isSpreadAssignment(property)) {
@@ -1654,7 +1606,6 @@ const staticsMembers = (object: ObjectLiteralExpression, depth = 0): ReadonlyArr
       : A.filter(members, (member) => !spreadMayReplace(property.getExpression())(member));
   });
 
-// The effect/Schema codec function a call invokes (`S.is(...)` is `is`); none for any other call.
 const codecCallName =
   (schemaNames: HashSet.HashSet<string>) =>
   (node: CallExpression): O.Option<string> => {
@@ -1668,8 +1619,6 @@ const codecCallName =
       : O.none();
   };
 
-// A local binding (parameter, `const`, nested declaration) that hides the effect/Schema import of the
-// same name; an unresolved name keeps the import-based reading.
 const isShadowed = (identifier: Node): boolean =>
   O.exists(
     O.map(O.fromUndefinedOr(identifier.getSymbol()), (symbol) => symbol.getDeclarations()),
@@ -1682,8 +1631,6 @@ const isShadowed = (identifier: Node): boolean =>
       )
   );
 
-// The declarations that denote the schema: the callback's first parameter and the declaration the
-// decorated schema is bound to (a parameterless callback closes over it).
 type SchemaBindings = ReadonlyArray<Node>;
 
 const schemaBindings = (callback: StaticsCallback, call: Node): SchemaBindings => [
@@ -1691,9 +1638,6 @@ const schemaBindings = (callback: StaticsCallback, call: Node): SchemaBindings =
   ...O.toArray(O.fromUndefinedOr(call.getFirstAncestorByKind(SyntaxKind.VariableDeclaration))),
 ];
 
-// The schema itself, a member call on it (`schema.pipe(...)`), or a call that takes it
-// (`S.fromJsonString(schema)`). An identifier counts only when it resolves to the schema's own
-// declaration: a property name, or a parameter that shadows the schema, is not.
 const isSchemaOperand =
   (bindings: SchemaBindings) =>
   (node: Node): boolean => {
@@ -1711,7 +1655,6 @@ const isSchemaOperand =
     );
   };
 
-// `S.<codec>(schema)` bound to the schema; `S.asserts` is binary and only forwards (below).
 const isSchemaCodec =
   (schemaNames: HashSet.HashSet<string>, bindings: SchemaBindings) =>
   (node: Node): boolean =>
@@ -1719,7 +1662,6 @@ const isSchemaCodec =
     O.exists(codecCallName(schemaNames)(node), (name) => !Str.Equivalence(name, "asserts")) &&
     O.exists(A.head(node.getArguments()), isSchemaOperand(bindings));
 
-// Calls that only unwrap a codec result: `Result.getOrThrow(...)`, `O.getOrThrowWith(...)`.
 const UNWRAPPER_NAMES = HashSet.fromIterable(["getOrThrow", "getOrThrowWith"]);
 const isUnwrapperReference = (node: Node): boolean => {
   const value = unwrapTypeWrappers(node);
@@ -1743,7 +1685,6 @@ const isParameterOperand =
     return Node.isIdentifier(value) && HashSet.has(parameters, value.getText());
   };
 
-// One forwarding form, tested against a call whose callee is already unwrapped.
 type ForwardingForm = (
   context: FacadeContext,
   parameters: HashSet.HashSet<string>,
@@ -1751,13 +1692,11 @@ type ForwardingForm = (
   callee: Node
 ) => boolean;
 
-// `decode(u)`: a codec applied to the function's own parameters.
 const forwardsCodecCall: ForwardingForm = (context, parameters, call, callee) =>
   isCodecReference(context)(callee) &&
   A.isReadonlyArrayNonEmpty(call.getArguments()) &&
   A.every(call.getArguments(), isParameterOperand(parameters));
 
-// `S.asserts(schema, u)`: the binary assertion forwarding the parameters after the schema.
 const forwardsAssertion: ForwardingForm = (context, parameters, call) => {
   const rest = A.drop(call.getArguments(), 1);
   return (
@@ -1768,13 +1707,11 @@ const forwardsAssertion: ForwardingForm = (context, parameters, call) => {
   );
 };
 
-// `Result.getOrThrow(decode(u))`: an unwrapper around a forwarding call.
 const forwardsUnwrapped: ForwardingForm = (context, parameters, call, callee) =>
   isUnwrapperReference(callee) && O.exists(A.head(call.getArguments()), isForwardingExpression(context, parameters));
 
 const EFFECT_MODULE_PATTERN = /^effect(?:\/|$)/u;
 
-// Whether an identifier is a named or namespace import from `effect` or an `effect/*` module.
 const isEffectImport = (identifier: Node): boolean =>
   O.exists(
     localDeclaration(identifier),
@@ -1785,8 +1722,6 @@ const isEffectImport = (identifier: Node): boolean =>
       )
   );
 
-// Effect's own `name` function as a callee: the imported `pipe`, or `F.pipe`, `Effect.pipe`,
-// `F["pipe"]` on an effect import. A local or an unrelated module's function of that name is not.
 const isEffectFunctionCallee =
   (name: string) =>
   (callee: Node): boolean =>
@@ -1799,7 +1734,6 @@ const isEffectFunctionCallee =
 
 const isPipeCallee = isEffectFunctionCallee("pipe");
 
-// `pipe(u, S.decodeUnknownResult(schema), Result.getOrThrow)`, also through `F.pipe` or `Effect.pipe`.
 const forwardsPipe: ForwardingForm = (context, parameters, call, callee) => {
   const args = call.getArguments();
   return (
@@ -1817,8 +1751,6 @@ const FORWARDING_FORMS: ReadonlyArray<ForwardingForm> = [
   forwardsPipe,
 ];
 
-// An expression that only runs a schema codec on the function's own parameters, in one of the
-// forwarding forms above.
 const isForwardingExpression =
   (context: FacadeContext, parameters: HashSet.HashSet<string>) =>
   (node: Node): boolean => {
@@ -1830,7 +1762,6 @@ const isForwardingExpression =
     return A.some(FORWARDING_FORMS, (form) => form(context, parameters, value, callee));
   };
 
-// A function that only forwards its own parameters into a schema codec.
 const isForwardingFunction =
   (context: FacadeContext) =>
   (fn: Node): boolean => {
@@ -1841,8 +1772,6 @@ const isForwardingFunction =
     return O.exists(onlyReturned(fn), isForwardingExpression(context, parameters));
   };
 
-// A statics value that is a codec: a schema codec, its `.bind(...)`, a `flow` of it into unwrappers,
-// or a function that only forwards into one, after following local bindings.
 const isCodecFacadeValue =
   (context: FacadeContext) =>
   (node: Node): boolean => {
@@ -1865,8 +1794,6 @@ const isCodecFacadeValue =
     );
   };
 
-// The value a statics member exposes: an initializer, the shorthand's local binding, or a getter's
-// returned expression. Methods are judged as functions instead.
 const staticsMemberValue = (member: StaticsMember): O.Option<Node> => {
   if (Node.isPropertyAssignment(member)) {
     return O.fromUndefinedOr(member.getInitializer());
@@ -1881,7 +1808,6 @@ const staticsMemberValue = (member: StaticsMember): O.Option<Node> => {
   return Node.isGetAccessorDeclaration(member) ? onlyReturned(member) : O.none();
 };
 
-// Whether a statics member is a codec facade; a domain helper is not.
 const isCodecFacadeMember =
   (context: FacadeContext) =>
   (member: StaticsMember): boolean =>
@@ -1889,7 +1815,6 @@ const isCodecFacadeMember =
       ? isForwardingFunction(context)(member)
       : O.exists(staticsMemberValue(member), isCodecFacadeValue(context));
 
-// The key of a statics member that is a codec facade; none for a domain helper or an unknown key.
 const codecFacadeName =
   (context: FacadeContext) =>
   (member: StaticsMember): O.Option<string> =>
@@ -1970,8 +1895,6 @@ const occurrencePathSegment = (node: Node): O.Option<string> =>
         )
       : O.none();
 
-// The lexical path names the declarations and property keys enclosing a node, outermost first.
-// It is the display half of the anchor; the content hash carries the identity.
 const occurrencePath = (node: Node): string =>
   pipe(
     node.getAncestors(),
@@ -1992,9 +1915,6 @@ const chainHead = (node: Node): Node => {
   return isChainLink(parent, node) ? chainHead(parent) : node;
 };
 
-// The anchored content is the member/call chain that starts at the wrapper, widened to the call
-// that receives it as an argument (`X.pipe(SchemaUtils.withEncodeDefault)`), so two wrappers that
-// default different schemas keep different anchors.
 const occurrenceSubject = (node: Node): Node => {
   const head = chainHead(node);
   const parent = head.getParent();
@@ -2003,8 +1923,6 @@ const occurrenceSubject = (node: Node): Node => {
     : head;
 };
 
-// A formatting-insensitive token stream: whitespace and comments are skipped, a trailing comma
-// before a closing token is dropped, and string literals compare by value, not quote style.
 const normalizedTokenText = (text: string): string => {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text);
   const tokens = A.empty<readonly [kind: SyntaxKind, value: string]>();
@@ -2104,6 +2022,40 @@ const parityEntriesFromSourceFile = Effect.fnUntraced(function* (sourceFile: Sou
 
 /**
  * Grouped schema-first AST detectors consumed by the scan orchestrator.
+ *
+ * **Details**
+ *
+ * `parityEntriesFromSourceFile` reports the upstream-parity rules
+ * (`SFV4-default-wrapper`, `SFV4-opaque-wrapper`, `SFV4-codec-static`). A
+ * reference counts only when its binding resolves, through imports and barrel
+ * re-exports, to the `@beep/schema` declaration it names; when the module does
+ * not resolve (fixtures, unmapped paths), the import declaration decides. The
+ * `BoolKeyDefault*` schema constants are not wrappers. `withCodecStatics`
+ * counts like a wrapper, and a `withStatics` call counts once per codec facade
+ * it attaches: a member whose value is an effect/Schema codec applied to the
+ * schema (the callback's first parameter or the decorated schema's binding),
+ * its `.bind(...)`, a `flow` of it into `getOrThrow` or `getOrThrowWith`, or a
+ * function that only forwards its own parameters into one, directly, after
+ * `S.asserts(schema, ...)`, inside an unwrapper or through Effect's own
+ * `pipe`. A local binding that shadows the effect/Schema import, or a local
+ * `pipe`, is not a codec. Other statics are legitimate `withStatics` uses.
+ *
+ * Facade resolution looks through parentheses and type-only wrappers (`as`,
+ * `satisfies`, `!`) and follows same-file `const` bindings, callback
+ * references and spreads up to three steps; `let` and `var` bindings and
+ * helpers imported from another module are not followed. Members are keyed by
+ * runtime key (`is`, `"is"`, `["is"]` and a `const` bound to `"is"` are one
+ * key), later members replace earlier ones, a computed key that resolves to no
+ * string literal neither replaces nor is replaced, and an unresolved spread
+ * removes only the earlier members its type may replace: every key for an
+ * `any`, `unknown` or index-signature type, its own keys for an object type.
+ *
+ * Every finding ratchets on committed backlog membership by its anchor: the
+ * lexical path of enclosing declarations and property keys, plus a hash of the
+ * wrapper's member or call chain widened to the call that receives it, over a
+ * token stream that ignores whitespace, comments, trailing commas and quote
+ * style. A codec-static anchor names the attached key; its reason names the
+ * combinator.
  *
  * **Example** (Check interface schema candidate)
  *

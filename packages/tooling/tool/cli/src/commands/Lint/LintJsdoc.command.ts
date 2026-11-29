@@ -20,9 +20,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import { lintPackageFlag, resolveLintPackage } from "./internal/LintPackage.ts";
 
-// Root-only targets are every non-workspace source file; `.oxlintrc.docs.json`
-// ignores tests and internals, so a target set made only of ignored files is
-// "nothing to lint", not a failure.
 const runDocsWorker = Effect.fn("Lint.docsWorker")(function* (
   root: string,
   targets: ReadonlyArray<string>,
@@ -48,6 +45,12 @@ const runDocsWorker = Effect.fn("Lint.docsWorker")(function* (
 
 /**
  * Checks one package, or the non-workspace sources, with the repo-owned documentation oxlint rules.
+ *
+ * **Details**
+ *
+ * `--root-only` lints every non-workspace source file. `.oxlintrc.docs.json`
+ * ignores tests and internals, so a root target set made only of ignored files
+ * passes as nothing to lint instead of failing.
  *
  * **Example** (Inspect the subcommand name)
  *

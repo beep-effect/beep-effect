@@ -80,18 +80,13 @@ import type { PolicyGraph, PolicySourceTree } from "./internal/PolicyFingerprint
 
 const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint");
 
-/** Repo-relative path of the generated declaration. */
 const FINGERPRINT_PATH = "standards/policy-tools.fingerprint.json";
-/** The drift check task; policy tasks declare this edge and `--write` rewrites it. */
 const CHECK_TASK = "//#lint:policy-fingerprint";
 const CLI_WORKSPACE = "@beep/repo-cli";
-/** Every seal id carries it: `@beep/repo-cli#…` now, `//#…` for the root seals before 2026-11-02. */
 const SEAL_MARKER = "#lint:policy-fingerprint:";
 const SEAL_TASK_PREFIX = `${CLI_WORKSPACE}${SEAL_MARKER}`;
-/** The root seals' `true` scripts; `--write` removes any left over. */
 const SEAL_SCRIPT_PREFIX = "lint:policy-fingerprint:";
 const SHARED_KEY = "shared";
-/** Seal inputs are root-relative, the seal task belongs to the CLI workspace. */
 const TURBO_ROOT = "$TURBO_ROOT$/";
 
 class TurboTask extends S.Opaque<TurboTask, { readonly brand: unique symbol }>()(
@@ -146,7 +141,6 @@ const isFingerprintEdge = (dependency: string) => dependency === CHECK_TASK || i
 
 const sealTask = (key: string) => `${SEAL_TASK_PREFIX}${key}`;
 
-// One policy task's script in one manifest.
 interface PolicyTaskScript {
   readonly manifest: string;
   readonly script: string;
@@ -161,7 +155,6 @@ const scriptWords = (script: string) => A.filter(Str.split(Str.trim(script), /\s
 const startsWithWords = (words: ReadonlyArray<string>) => (prefix: ReadonlyArray<string>) =>
   A.every(prefix, (word, index) => words[index] === word);
 
-// `bun run <root script> [args]`: the root script's text with the remaining args appended.
 const rootScriptCall = (words: ReadonlyArray<string>, rootScripts: Readonly<Record<string, string>>) => {
   const [first, second, name] = words;
   return first === "bun" && second === "run" && name !== undefined
@@ -169,8 +162,6 @@ const rootScriptCall = (words: ReadonlyArray<string>, rootScripts: Readonly<Reco
     : O.none<string>();
 };
 
-// Split a script into `beep` argv: `beep-cli <argv>`, `bun run beep <argv>`, or `bun run <root script>`
-// followed recursively. Shell operators are rejected: the task would run more than one command.
 const scriptArgv = (
   script: string,
   rootScripts: Readonly<Record<string, string>>,
@@ -186,14 +177,12 @@ const scriptArgv = (
 
 const isQualityTask = S.is(QualityTaskName);
 
-// Whether `bin-main.ts` routes this argv to a fast path the graph does not model.
 const usesFastPath = (argv: ReadonlyArray<string>): boolean => {
   const [first, second] = argv;
   if (first === "ci") return true;
   return isQualityTask(first) && !(first === "lint" && A.contains(LINT_POLICY_SUBCOMMANDS, second ?? ""));
 };
 
-/** Decoded inputs the computation reads from one repository root. */
 interface FingerprintSources {
   readonly cliDirectory: string;
   readonly rootManifestText: string;
@@ -206,7 +195,6 @@ interface FingerprintSources {
   }>;
 }
 
-// Read a repo-relative file under `root` as text.
 const rootFileReader = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -216,7 +204,6 @@ const rootFileReader = Effect.fnUntraced(function* (root: string) {
       .pipe(Effect.mapError((cause) => PolicyFingerprintError.make({ message: `Cannot read ${file}`, cause })));
 });
 
-// Every workspace manifest under `root`, sorted by package name.
 const readWorkspaceEntries = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
   const read = yield* rootFileReader(root);
@@ -306,7 +293,6 @@ const liveTree = Effect.fnUntraced(function* (root: string) {
   );
   const tree: PolicySourceTree = {
     read,
-    // Every seal renders the same workspace listings, so each directory is globbed once.
     files: (directory) =>
       O.match(MutableHashMap.get(listings, directory), {
         onSome: Effect.succeed,
@@ -374,6 +360,16 @@ export const readPolicyWorkspaces = Effect.fn("readPolicyWorkspaces")(function* 
  * import graph. Fails when a policy script is not a single `beep` command or
  * routes through a `bin-main.ts` fast path.
  *
+ * A script may be `beep-cli <argv>`, `bun run beep <argv>`, or
+ * `bun run <root script>`, which is followed recursively; a shell operator
+ * fails, because the task would run more than one command. A task that carries
+ * the fingerprint edge but has no script fails too. The shared seal holds the
+ * shell, the root command's own module, the root files every command loads and
+ * the routed root files the shell reads. Each command-path prefix declares only
+ * what its parent chain does not already declare, and a prefix that adds
+ * nothing hands its tasks to the nearest ancestor that does, or to the shared
+ * seal.
+ *
  * **Example** (Prepare a fingerprint computation)
  *
  * ```ts
@@ -417,7 +413,6 @@ const taskScripts = (sources: FingerprintSources, task: string) =>
 
 const fingerprintFailure = (message: string, cause: unknown) => PolicyFingerprintError.make({ message, cause });
 
-// Every policy task's scripts; a marker edge without a script is an authoring error.
 const policyTaskScripts = Effect.fnUntraced(function* (sources: FingerprintSources) {
   const tasks = A.sort(A.filter(R.keys(sources.turbo.tasks), isPolicyTask(sources)), Order.String);
   const missing = A.findFirst(tasks, (task) => A.isReadonlyArrayEmpty(taskScripts(sources, task)));
@@ -430,7 +425,6 @@ const policyTaskScripts = Effect.fnUntraced(function* (sources: FingerprintSourc
   return A.flatMap(tasks, (task) => taskScripts(sources, task));
 });
 
-/** One command-path prefix: its command node, parent prefix and the policy tasks that end there. */
 interface PrefixSeal {
   readonly command: ReadonlyArray<string>;
   readonly node: PolicyCommandNode;
@@ -440,7 +434,6 @@ interface PrefixSeal {
 
 const prefixKey = (command: ReadonlyArray<string>) => A.join(command, "-");
 
-// The command path one policy script runs, root excluded.
 const scriptPath = Effect.fnUntraced(function* (
   graph: PolicyGraph,
   layout: PolicyCliLayout,
@@ -497,11 +490,8 @@ const cliLayout = (cli: string): PolicyCliLayout =>
     commandsDirectory: `${cli}/src/commands`,
   });
 
-/** The routed root files one closure reads. */
 type RootFileReads = (closure: PolicyClosure) => Effect.Effect<ReadonlyArray<string>, PolicyFingerprintError>;
 
-// The shared seal: the shell, the root command's own module, the root files every command loads
-// and the routed root files the shell reads.
 const sharedInputs = Effect.fnUntraced(function* (
   tree: PolicySourceTree,
   graph: PolicyGraph,
@@ -523,7 +513,6 @@ const sharedInputs = Effect.fnUntraced(function* (
   ]);
 });
 
-// A rendered prefix: its own inputs, everything its chain declares, and the seal its tasks land on.
 interface RenderedPrefix {
   readonly covered: HashSet.HashSet<string>;
   readonly effective: O.Option<string>;
@@ -559,7 +548,6 @@ const renderPrefix = Effect.fnUntraced(function* (
   } satisfies RenderedPrefix;
 });
 
-// Parents before children, so each prefix subtracts what its chain already declares.
 const renderPrefixes = Effect.fnUntraced(function* (
   tree: PolicySourceTree,
   graph: PolicyGraph,
@@ -584,7 +572,6 @@ const renderPrefixes = Effect.fnUntraced(function* (
   return A.map(ordered, ([key]) => O.getOrThrow(HashMap.get(rendered, key)));
 });
 
-// A prefix that adds nothing hands its tasks to the nearest ancestor that does (or the shared seal).
 const delegatesTo = (target: O.Option<string>) => (prefix: RenderedPrefix) =>
   A.isReadonlyArrayEmpty(prefix.inputs) && O.getOrUndefined(prefix.parentEffective) === O.getOrUndefined(target);
 
@@ -610,10 +597,6 @@ const sealEntries = (rendered: ReadonlyArray<RenderedPrefix>) =>
     byKeyOrder
   );
 
-// The drift check has no dependents, so its inputs are whole workspaces: any
-// edit that can change a closure (an import, an export map, a root-file
-// literal) is inside one. It also reads the declaration and every seal's
-// root files.
 const checkInputs = (
   graph: PolicyGraph,
   shared: ReadonlyArray<string>,
@@ -660,7 +643,6 @@ const fingerprintFromSources = Effect.fnUntraced(function* (sources: Fingerprint
   });
 });
 
-// The fingerprint edges each policy task should carry, keyed by task id.
 const expectedEdges = (fingerprint: PolicyToolsFingerprint): HashMap.HashMap<string, ReadonlyArray<string>> =>
   A.reduce(
     [
@@ -687,7 +669,6 @@ const rewriteEdges = (dependsOn: ReadonlyArray<string>, seals: ReadonlyArray<str
   return [...A.take(kept, before), ...seals, ...A.drop(kept, before)];
 };
 
-/** A generated seal task's `turbo.json` value. */
 interface SealTaskValue {
   readonly cache: true;
   readonly dependsOn?: ReadonlyArray<string>;
@@ -695,8 +676,6 @@ interface SealTaskValue {
   readonly outputs: ReadonlyArray<string>;
 }
 
-// Seal inputs are declared root-relative and rendered for the CLI workspace task;
-// a negated input keeps its `!` ahead of the root prefix.
 const renderSealInput = (input: string): string =>
   Str.startsWith("!")(input) ? `!${TURBO_ROOT}${Str.slice(1)(input)}` : `${TURBO_ROOT}${input}`;
 
@@ -707,7 +686,6 @@ const sealTaskValue = (declared: ReadonlyArray<string>, dependsOn: ReadonlyArray
     : { cache: true, outputs: [], dependsOn, inputs };
 };
 
-// Every generated task in `turbo.json`, keyed by task id.
 const expectedSealTasks = (fingerprint: PolicyToolsFingerprint): HashMap.HashMap<string, SealTaskValue> =>
   HashMap.fromIterable([
     [sealTask(SHARED_KEY), sealTaskValue(fingerprint.shared, [])] as const,
@@ -720,7 +698,6 @@ const expectedSealTasks = (fingerprint: PolicyToolsFingerprint): HashMap.HashMap
 const isOwnedTask = (property: string) => property === CHECK_TASK || isSealTask(property);
 const isSealScript = Str.startsWith(SEAL_SCRIPT_PREFIX);
 
-// Apply the generated edits to `turbo.json` text.
 const materializeTurbo = (text: string, turbo: TurboConfiguration, fingerprint: PolicyToolsFingerprint): string => {
   const seals = expectedSealTasks(fingerprint);
   const stale = A.filter(R.keys(turbo.tasks), (task) => isSealTask(task) && !HashMap.has(seals, task));
@@ -743,18 +720,11 @@ const materializeTurbo = (text: string, turbo: TurboConfiguration, fingerprint: 
   );
 };
 
-// Remove the root seals' leftover scripts from the root manifest text; a CLI-workspace seal needs none.
 const materializeRootManifest = (text: string, scripts: Readonly<Record<string, string>>): string =>
   A.reduce(A.filter(R.keys(scripts), isSealScript), text, (next, name) =>
     modifyJson({ text: next, path: ["scripts", name], value: undefined })
   );
 
-/**
- * What the drift comparison leaves out: the inputs and tasks of subjects the checkout pruned or owns
- * (goals/prunable-product-leaves, seam 1b). The committed files still name a pruned workspace's
- * files, the checkout no longer holds them, so they are not drift. The full checkout prunes nothing,
- * which is `keepEverything`.
- */
 interface DriftScope {
   readonly keepInput: (input: string) => boolean;
   readonly keepTask: (task: string) => boolean;
@@ -762,13 +732,11 @@ interface DriftScope {
 
 const keepEverything: DriftScope = { keepInput: () => true, keepTask: () => true };
 
-// A declared input as a repository path: its negation and its Turbo root prefix removed.
 const inputPath = (input: string): string => {
   const positive = Str.startsWith("!")(input) ? Str.slice(1)(input) : input;
   return Str.startsWith(TURBO_ROOT)(positive) ? Str.slice(TURBO_ROOT.length)(positive) : positive;
 };
 
-// A package task id names its workspace before the `#`: `@beep/demo#lint:laws`.
 const TASK_WORKSPACE = /^(@[^#]+)#/u;
 
 const prunedDriftScope = (inventory: CheckoutInventory): DriftScope => ({
@@ -854,7 +822,6 @@ const turboDrift = (tasks: Readonly<Record<string, TurboTask>>, fingerprint: Pol
 const scriptDrift = (rootScripts: Readonly<Record<string, string>>) =>
   A.map(A.filter(R.keys(rootScripts), isSealScript), (name) => `package.json scripts["${name}"] (stale)`);
 
-// The drift between a repository's generated files and a fingerprint, outside what `scope` leaves out.
 const driftOf = Effect.fnUntraced(function* (
   sources: FingerprintSources,
   declarationText: O.Option<string>,
@@ -876,6 +843,18 @@ interface PolicyToolsFingerprintPolicyShape {
 /**
  * Checks or writes the generated per-task fingerprint files of one repository root.
  *
+ * **Details**
+ *
+ * The drift check task's inputs widen every reached workspace to its manifest
+ * and whole `src`, so any edit that can change a closure (an import, an export
+ * map, a root-file literal) reruns it; they also hold the declaration and
+ * `turbo.json`. `check` ignores drift that names only inputs or tasks of
+ * subjects the checkout pruned or owns: the committed files still name a
+ * pruned workspace's files that the checkout no longer holds. A full checkout
+ * prunes nothing. A seal is recognized by its `#lint:policy-fingerprint:`
+ * marker, so `--write` also removes a legacy root seal task
+ * (`//#lint:policy-fingerprint:<key>`) and rewrites every edge that names one.
+ *
  * **Example** (Reference the fingerprint policy service)
  *
  * ```ts
@@ -895,7 +874,6 @@ export class PolicyToolsFingerprintPolicy extends Context.Service<
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const fsUtils = yield* FsUtils;
-    // The checkout inventory asks git which build output it ignores (goals/prunable-product-leaves, seam 1b).
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const provide = <A, E>(
       effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path | FsUtils | ChildProcessSpawner.ChildProcessSpawner>
@@ -918,8 +896,6 @@ export class PolicyToolsFingerprintPolicy extends Context.Service<
         return { sources, fingerprint: yield* fingerprintFromSources(sources, tree) } as const;
       })
     );
-    // Drift that only names subjects the checkout pruned or owns is no drift. The inventory is read
-    // only when there is drift, so a current checkout reads nothing more.
     const residualDrift = Effect.fnUntraced(function* (
       sources: FingerprintSources,
       declarationText: O.Option<string>,

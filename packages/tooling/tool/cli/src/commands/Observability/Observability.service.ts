@@ -76,13 +76,21 @@ const failure =
 export interface InstrumentationCatalogShape {
   /** Scans `packages/**\/src` and `apps/**\/src` for span names. */
   readonly harvest: Effect.Effect<SpanHarvest, ObservabilityCommandError>;
-  /** Imports every `src/**\/*.instruments.ts` file and keeps its declarations exports. */
+  /**
+   * Imports every `src/**\/*.instruments.ts` file and keeps its declarations exports.
+   *
+   * Scoped runs load every declaration file too: an in-scope instrument may use
+   * an attribute declared in another package.
+   */
   readonly loadDeclarations: Effect.Effect<ReadonlyArray<DeclarationsFile>, ObservabilityCommandError>;
   /**
    * Builds the catalog, then writes or checks the catalog shards and the standard's generated section.
    *
    * With `scope`, only the shards of the packages owning those paths are
-   * built and compared, and the standard's generated section is skipped.
+   * built and compared, and the standard's generated section is skipped. A
+   * scoped run harvests the full scan's files narrowed to those owners, so its
+   * shard text equals the full scan's, and only an in-scope owner that lost its
+   * last span is an orphan.
    */
   readonly run: (
     mode: CatalogRunMode,
@@ -120,9 +128,6 @@ const makeInstrumentationCatalog = Effect.fn("InstrumentationCatalog.make")(func
     Effect.mapError(failure(repoRoot, "Failed to resolve workspace packages."))
   );
 
-  // The source harvest globs with the full scan's globs; a scoped run narrows the matched files
-  // with `includes`, so a scoped shard is parsed from exactly the files the full scan attributes
-  // to it. Declarations are never narrowed (see `loadDeclarations`).
   const harvestFiles = Effect.fn("InstrumentationCatalog.harvestFiles")(function* (
     includes: (absolutePath: string) => boolean
   ) {
@@ -160,7 +165,6 @@ const makeInstrumentationCatalog = Effect.fn("InstrumentationCatalog.make")(func
 
   const harvest = harvestFiles(everyFile).pipe(Effect.withSpan("InstrumentationCatalog.harvest"));
 
-  // Declarations are repository-wide vocabulary, so every run, scoped or full, loads all of them.
   const loadDeclarations = Effect.gen(function* () {
     const files = yield* fsUtils
       .globFiles(DECLARATION_GLOBS, { absolute: true, cwd: repoRoot, ignore: SOURCE_IGNORE })
@@ -236,10 +240,6 @@ const makeInstrumentationCatalog = Effect.fn("InstrumentationCatalog.make")(func
     return A.sort([...A.map(shards, relative), ...(retired ? [RETIRED_INSTRUMENTATION_CATALOG_PATH] : [])], Str.Order);
   });
 
-  // A scoped run reads only the owning packages' sources. Shards never mix
-  // packages, so the scoped text equals the full scan's text for those owners;
-  // the standard's generated section and orphan retirement need the whole
-  // catalog and are left to the full run.
   const resolveScope = Effect.fn("InstrumentationCatalog.resolveScope")(function* (paths: ReadonlyArray<string>) {
     const scope = yield* resolveShardScope(repoRoot, paths, ownerOf).pipe(
       Effect.mapError(failure(repoRoot, "Failed to resolve the owning packages of the scoped paths.")),
@@ -262,10 +262,6 @@ const makeInstrumentationCatalog = Effect.fn("InstrumentationCatalog.make")(func
       onNone: () => harvest,
       onSome: ({ includes }) => harvestFiles(includes),
     });
-    // Declarations are repository-wide vocabulary: an in-scope instrument may
-    // reference an attribute declared in another package (the desktop metrics
-    // use `beep.outcome` from @beep/observability), so even a scoped run loads
-    // every declaration file and scopes only the harvested spans and shards.
     const files = yield* loadDeclarations;
     const build = buildCatalog(
       harvested,
@@ -288,7 +284,6 @@ const makeInstrumentationCatalog = Effect.fn("InstrumentationCatalog.make")(func
       },
       { concurrency: 1 }
     );
-    // Scoped: only an in-scope owner that lost its last span is an orphan.
     const orphans = yield* O.match(scopedOwners, {
       onNone: () =>
         Effect.map(
