@@ -214,7 +214,15 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { afterAll, assert, beforeAll, describe, expect, vi } from "@effect/vitest";
-import { assertDefined, assertNone, assertSome, assertTrue, deepStrictEqual } from "@effect/vitest/utils";
+import {
+  assertDefined,
+  assertFailure,
+  assertNone,
+  assertSome,
+  assertSuccess,
+  assertTrue,
+  deepStrictEqual,
+} from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -237,7 +245,6 @@ import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
@@ -7884,7 +7891,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               }),
           };
           const warningOnly = yield* compare(90, 0);
-          expect(Result.isSuccess(warningOnly.result)).toBe(true);
+          assertSuccess(warningOnly.result, undefined);
           const classifiedWarning = yield* compare(90, 0).pipe(Effect.provideService(CoverageDiagnostics, capture));
           expect(classifiedWarning).toEqual(warningOnly);
           expect(rows).toEqual([{ _tag: "missing-baseline", packageName: "@beep/new", packagePath: "packages/new" }]);
@@ -7895,12 +7902,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
           rows.length = 0;
           const regression = yield* compare(89, 1);
-          const failure = Result.getFailure(regression.result);
-          assertSome(failure, QualityTaskFailed.new(1, "coverage:ratchet", "beep-cli coverage"));
+          assertFailure(regression.result, QualityTaskFailed.new(1, "coverage:ratchet", "beep-cli coverage"));
           expect(regression.errors[0]).toMatch(/^\[coverage-ratchet\] coverage regression\(s\) detected:/u);
           const classifiedRegression = yield* compare(89, 1).pipe(Effect.provideService(CoverageDiagnostics, capture));
           expect(classifiedRegression).toEqual(regression);
-          expect(rows).toEqual([
+          deepStrictEqual(rows, [
             { _tag: "missing-baseline", packageName: "@beep/new", packagePath: "packages/new" },
             {
               _tag: "regression",
