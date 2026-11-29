@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/storybook",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/storybook#build",
       "command": "bun run beep:build",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/epistemic-ui#build",
         "@beep/graph-3d#build",
@@ -70,7 +70,7 @@
     {
       "computation": "@beep/storybook#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/dock-react#check",
         "@beep/editor#check",
@@ -126,7 +126,7 @@
     {
       "computation": "@beep/storybook#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -161,7 +161,7 @@
     {
       "computation": "@beep/storybook#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/epistemic-ui#transit",
         "@beep/graph-3d#transit",
@@ -228,7 +228,7 @@
     {
       "computation": "@beep/storybook#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -258,7 +258,7 @@
     {
       "computation": "@beep/storybook#lint:jsdoc",
       "command": "beep-cli lint jsdoc --package .",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -314,7 +314,7 @@
     {
       "computation": "@beep/storybook#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -360,7 +360,7 @@
     {
       "computation": "@beep/storybook#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/epistemic-ui#transit",
         "@beep/graph-3d#transit",
@@ -407,7 +407,7 @@
     {
       "computation": "@beep/storybook#storybook",
       "command": "portless storybook.beep sh -c 'storybook dev -p \"${PORT:-6006}\"'",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -436,7 +436,7 @@
     {
       "computation": "@beep/storybook#storybook:build",
       "command": "NODE_OPTIONS=--disable-warning=DEP0205 storybook build -o storybook-static",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/epistemic-ui#build",
         "@beep/graph-3d#build",
@@ -485,7 +485,7 @@
     {
       "computation": "@beep/storybook#storybook:start",
       "command": "portless storybook.beep sh -c 'vite preview --host 0.0.0.0 --port \"${PORT:-6006}\" --outDir storybook-static'",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/storybook#storybook:build"
       ],
@@ -515,7 +515,7 @@
     {
       "computation": "@beep/storybook#test",
       "command": "bun run beep:test",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/epistemic-ui#transit",
         "@beep/graph-3d#transit",
@@ -574,7 +574,7 @@
     {
       "computation": "@beep/storybook#test:storybook",
       "command": "bun run scripts/run-storybook-tests.mjs",
-      "commandDigest": "7c883b7c955b23c5f6a0472c6c2525c3a9054e2dccafb96890116b02c5c86695",
+      "commandDigest": "4cbde101888313d32e7343088b5668644bdc47f9ec697513b9ed7d0d5a607e39",
       "dependencies": [
         "@beep/epistemic-ui#build",
         "@beep/graph-3d#build",

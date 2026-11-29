@@ -13,7 +13,27 @@ import { ChunkId, DocumentId } from "@/schema/Ids";
 
 const $I = $SemanticaId.create("schema/Text");
 
-class ParsedOutcome extends S.Opaque<ParsedOutcome, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Build a parsed outcome)
+ *
+ * ```ts import.meta.vitest name="Build a parsed outcome"
+ * import { ParsedOutcome } from "@/schema/Text"
+ * import { DocumentId } from "@/schema/Ids"
+ * import { SourceTextExtractor } from "@beep/text"
+ *
+ * const parsed = ParsedOutcome.make({
+ *   outcome: "Parsed",
+ *   document: DocumentId.make("0".repeat(64)),
+ *   text: "Hello",
+ *   extractor: SourceTextExtractor.make({ name: "utf8", version: "1" })
+ * })
+ * parsed.text // => "Hello"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ParsedOutcome extends S.Opaque<ParsedOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
     outcome: S.tag("Parsed"),
     document: DocumentId,
@@ -26,7 +46,26 @@ class ParsedOutcome extends S.Opaque<ParsedOutcome, { readonly brand: unique sym
   )
 ) {}
 
-class DegradedParseOutcome extends S.Opaque<DegradedParseOutcome, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Build a degraded parse outcome)
+ *
+ * ```ts import.meta.vitest name="Build a degraded parse outcome"
+ * import { DegradedParseOutcome } from "@/schema/Text"
+ * import { DocumentId } from "@/schema/Ids"
+ *
+ * const degraded = DegradedParseOutcome.make({
+ *   outcome: "Degraded",
+ *   document: DocumentId.make("0".repeat(64)),
+ *   kind: "truncated",
+ *   detail: "Input ended early."
+ * })
+ * degraded.kind // => "truncated"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class DegradedParseOutcome extends S.Opaque<DegradedParseOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
     outcome: S.tag("Degraded"),
     document: DocumentId,

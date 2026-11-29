@@ -21,7 +21,22 @@ import { ApiAudience } from "./Catalog.models.ts";
 import { Catalog, resolveCatalogSpecPath } from "./Catalog.ts";
 import type { CatalogEntry, CatalogSlug, CatalogSource, SpecFormat } from "./Catalog.models.ts";
 
-class DocsRoutesOperationError extends S.TaggedError<DocsRoutesOperationError, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Wrap a failed operation)
+ *
+ * ```ts import.meta.vitest name="Wrap a failed operation"
+ * import { DocsRoutesOperationError } from "@beep/api-docs/src/Docs.routes"
+ *
+ * new DocsRoutesOperationError({ cause: "spec missing" })._tag // => "DocsRoutesOperationError"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class DocsRoutesOperationError extends S.TaggedError<
+  DocsRoutesOperationError,
+  { readonly brand: unique symbol }
+>()(
   "DocsRoutesOperationError",
   { cause: S.Defect({ includeStack: true }) },
   { description: "A failed external operation in Docs.routes.ts." }

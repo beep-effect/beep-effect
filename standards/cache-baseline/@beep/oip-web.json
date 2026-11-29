@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/oip-web",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/oip-web#build",
       "command": "bun run beep:build",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#build",
         "@beep/hubspot#build",
@@ -90,7 +90,7 @@
     {
       "computation": "@beep/oip-web#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#build",
         "@beep/hubspot#build",
@@ -148,7 +148,7 @@
     {
       "computation": "@beep/oip-web#coverage",
       "command": "bunx vitest run --coverage",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#build",
         "@beep/hubspot#build",
@@ -208,7 +208,7 @@
     {
       "computation": "@beep/oip-web#dev",
       "command": "NEXT_DISABLE_PWA=1 portless oip-web.beep next dev --turbopack",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#build",
         "@beep/hubspot#build",
@@ -248,7 +248,7 @@
     {
       "computation": "@beep/oip-web#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -282,7 +282,7 @@
     {
       "computation": "@beep/oip-web#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#transit",
         "@beep/hubspot#transit",
@@ -355,7 +355,7 @@
     {
       "computation": "@beep/oip-web#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -385,7 +385,7 @@
     {
       "computation": "@beep/oip-web#lint:jsdoc",
       "command": "beep-cli lint jsdoc --package .",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -441,7 +441,7 @@
     {
       "computation": "@beep/oip-web#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -487,7 +487,7 @@
     {
       "computation": "@beep/oip-web#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#transit",
         "@beep/hubspot#transit",
@@ -540,7 +540,7 @@
     {
       "computation": "@beep/oip-web#test",
       "command": "bun run beep:test",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#transit",
         "@beep/hubspot#transit",
@@ -605,7 +605,7 @@
     {
       "computation": "@beep/oip-web#test:property",
       "command": "bun run beep:test",
-      "commandDigest": "b671c97395d1f40e73f8a5e936beab8616c7443664c9d7f624d03b1022531c9b",
+      "commandDigest": "ee173a49600763a435190eea68ff4b968dad4090110a7bf8b33970459c3ba432",
       "dependencies": [
         "@beep/alchemy-vercel#transit",
         "@beep/hubspot#transit",

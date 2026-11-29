@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/trustgraph-workbench",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/trustgraph-workbench#build",
       "command": "bun run beep:build",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#build",
         "@beep/test-runner#build",
@@ -69,7 +69,7 @@
     {
       "computation": "@beep/trustgraph-workbench#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#build",
         "@beep/test-runner#build",
@@ -119,7 +119,7 @@
     {
       "computation": "@beep/trustgraph-workbench#coverage",
       "command": "bun run beep:coverage",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#build",
         "@beep/test-runner#build",
@@ -171,7 +171,7 @@
     {
       "computation": "@beep/trustgraph-workbench#dev",
       "command": "portless trustgraph-workbench.labs.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-5173}\" --strictPort'",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#build",
         "@beep/test-runner#build",
@@ -203,7 +203,7 @@
     {
       "computation": "@beep/trustgraph-workbench#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -237,7 +237,7 @@
     {
       "computation": "@beep/trustgraph-workbench#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis",
@@ -302,7 +302,7 @@
     {
       "computation": "@beep/trustgraph-workbench#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -332,7 +332,7 @@
     {
       "computation": "@beep/trustgraph-workbench#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -378,7 +378,7 @@
     {
       "computation": "@beep/trustgraph-workbench#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/test-runner#transit",
@@ -423,7 +423,7 @@
     {
       "computation": "@beep/trustgraph-workbench#test",
       "command": "bun run beep:test",
-      "commandDigest": "f3aa0e22053611c8db0bd181057d858e61107d8a1d2656bf4fcbebb8ee3fa734",
+      "commandDigest": "bde3e7ceff4a0ad8a877076ada37c71d18d7d5d8dc43fb5175362381bcf04c9c",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/repo-gate-vitest#transit",

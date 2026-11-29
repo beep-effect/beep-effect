@@ -12,7 +12,26 @@ import { MediaType } from "@/schema/MediaType";
 
 const $I = $SemanticaId.create("schema/Document");
 
-class W1PaperOrigin extends S.Opaque<W1PaperOrigin, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Create a W1 paper origin)
+ *
+ * ```ts import.meta.vitest name="Create a W1 paper origin"
+ * import { W1PaperOrigin } from "@/schema/Document"
+ * import { CorpusPaperId } from "@/corpus/Manifest"
+ *
+ * const origin = W1PaperOrigin.make({
+ *   kind: "W1Paper",
+ *   corpusId: "academia",
+ *   paperId: CorpusPaperId.make("0123456789ab"),
+ *   relativePath: "papers/0123456789ab.pdf"
+ * })
+ * origin.paperId // => "0123456789ab"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class W1PaperOrigin extends S.Opaque<W1PaperOrigin, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("W1Paper"),
     corpusId: S.NonEmptyString,
@@ -67,7 +86,27 @@ export class FixtureDeclaration extends S.Opaque<FixtureDeclaration, { readonly 
   )
 ) {}
 
-class FixtureOrigin extends S.Opaque<FixtureOrigin, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Create a parsing fixture origin)
+ *
+ * ```ts import.meta.vitest name="Create a parsing fixture origin"
+ * import { FixtureDeclaration, FixtureOrigin } from "@/schema/Document"
+ * import { F1FixtureId } from "@/fixtures/F1"
+ * import * as O from "effect/Option"
+ *
+ * const origin = FixtureOrigin.make({
+ *   kind: "Fixture",
+ *   fixtureId: F1FixtureId.make("md-structure"),
+ *   relativePath: "documents/md-structure.md",
+ *   declared: FixtureDeclaration.make({ expectation: "parses", degradedKind: O.none() })
+ * })
+ * origin.declared.expectation // => "parses"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FixtureOrigin extends S.Opaque<FixtureOrigin, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("Fixture"),
     fixtureId: F1FixtureId,

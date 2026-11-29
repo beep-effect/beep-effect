@@ -146,7 +146,67 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   run a whole `next build` or `vite build` first. The scripts lint reports a
   missing override as a `derivation-conflict` on `check`, and
   `bun run beep create-package` emits it for service, runtime-proof, Next.js,
-  Vite and Tauri apps.
+  Vite and Tauri apps. Its check leads with the declaration check below, not
+  with the no-emit program.
+
+#### Apps check the declaration program
+
+A package whose `beep:build` is not declaration-only (today the 19 bundler and
+no-emit apps and labs) leads its generated `beep:check` with
+`DECLARATION_CHECK_COMMAND` in place of `tsrs -p tsconfig.check.json`; flags on
+that first segment and every later segment are kept:
+
+```text
+before: tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit
+after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit
+```
+
+- It checks `tsconfig.json`, the program the editor opens, with declaration
+  emit forced on. Every app `tsconfig.check.json` only extends `tsconfig.json`
+  with emit options and the same references, so the type-checked program is
+  the same; what `check` gains is the declaration-emit diagnostics (TS2527,
+  TS4023, TS5088, TS7056) and composite file-list errors (TS6307) that the
+  editor already shows and the no-emit check never reported.
+- The flag order is load-bearing. `--noEmit false` comes before
+  `--emitDeclarationOnly`, so the command never opens with
+  `tsrs -p tsconfig.json --emitDeclarationOnly`: `checkLeadsWithBuild` and
+  `isDeclarationOnlyBuild` both stay false for it and the own-build-edge
+  contract still classifies apps correctly. Build the text from the constant,
+  never by hand.
+- Output goes to the package's `node_modules/.cache/beep-declaration-check/`
+  (`DECLARATION_CHECK_DIR`): `.d.ts` files only (`--declarationMap false`)
+  plus the build info. `--tsBuildInfoFile` is mandatory, because the base
+  config puts build info in `${configDir}/dist`, which for an app is the
+  bundler's output. Never add `--incremental false`: composite projects reject
+  it with TS6379, and incremental warm runs re-report cached emit diagnostics,
+  so they are safe. Expect up to a few MB per app.
+- Keep the output under `node_modules/`. Git, every Turbo task's inputs
+  (`!**/node_modules/**` or the gitignore-aware default) and every repo file
+  walker skip it, and no Turbo `outputs` glob names it, so it never changes a
+  hash and is never cached. A gitignored directory such as `.beep/` is not
+  enough: Turbo hashes gitignored files that an explicit input glob such as
+  `lint:laws`'s `**/*.{ts,tsx}` matches, and test-tsgo discovery reads emitted
+  `test/*.d.ts` files as test sources.
+- The Turbo graph is unchanged: an app's `check` still depends on `^build`
+  only.
+- Rule: an app `tsconfig.json` must `include` every file it imports from
+  outside its own directories, such as the root `vite.shared.ts` (which
+  `vitest.shared.ts` imports) and JSON fixtures. Under composite emit a missing
+  entry is TS6307 and `check` fails. The `create-package` app templates list
+  `vite.shared.ts`.
+- The rewrite is `declarationCheckSegments` plus `generatedCheck` in
+  `PackageScripts.schemas.ts`: the policy writer, the scaffold and
+  `create-package` all derive `beep:check` through `generatedCheck`, which
+  serves a declaration-only build's check from the build and leads every other
+  check with the declaration check. An `ownSourceCheckOverrides` row suppresses
+  both. `bun run beep lint package-scripts` reports the old opening as
+  `retired-impl` drift and `--write` regenerates it. The app and lab
+  `beep:check` default rows stay `tsrs -p tsconfig.check.json`, so an app with
+  a declaration-only build is still served by its build.
+- Effect-diagnostics project discovery follows each check's `-p`, so for these
+  apps it reads `tsconfig.json`; `checkRunsBuildConfig` names both shapes.
+- Decision record:
+  `packages/tooling/library/repo-cli-kit/decisions/2026-11-29-apps-check-the-declaration-program.md`.
 - The Turbo `check` task still declares `outputs: []`, although its first step
   can write `dist` and `dist/tsconfig.tsbuildinfo`. That is intended: the
   own-build edge already ran `build` in the same invocation, so under Turbo the
@@ -156,21 +216,28 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   declarations into `dist` as a side effect, because its first step is the
   build. A read-only checkout, or a worker-profile lane that expects `check` to
   write nothing, notices this.
-- `tsconfig.check.json` stays. The two override packages still run it, the
-  check-program census (`bun run beep quality check-census`) measures every
+- `tsconfig.check.json` stays. The two override packages still run it (an
+  app's check no longer does; its overlay is read only by tooling
+  inventories), the check-program census (`bun run beep quality check-census`) measures every
   check overlay, the build-equivalence census below compares it with the build
   program, and editors and tools that open a package's check config keep working.
 - The contract is the "check once" block of
   `packages/tooling/tool/cli/test/build-turbo-outputs.test.ts`, derived from the
   live manifests and `turbo.json` files: no package whose build is not
-  declaration-only depends on its own build or had its check rewritten, every
-  declaration-only check leads with the build program (its own flags allowed)
-  unless overridden, and
-  each `tsconfig.check.json` the build serves adds nothing to the build program
+  declaration-only depends on its own build or leads with the build program,
+  every declaration-only check leads with the build program (its own flags
+  allowed) unless overridden, every other check leads with the declaration
+  check unless overridden, and
+  each `tsconfig.check.json` whose check runs `tsconfig.json` adds nothing to
+  the build program
   (it extends the package's own build config, declares no `include`, `files`
   or `exclude`,
   keeps the build's `references`, and sets only emit options). The packages
-  whose check config does add something are exactly `ownSourceCheckOverrides`.
+  whose check config does add something, across every package with a check,
+  are exactly `ownSourceCheckOverrides`. The same block pins the declaration
+  check off every Turbo hash and output, and a compiler fixture proves the
+  no-emit check passes a file the declaration check fails with TS4023, and
+  that a warm rerun clears it once the type is exported.
 
 ### Updating tsrs and @effect/tsgo
 

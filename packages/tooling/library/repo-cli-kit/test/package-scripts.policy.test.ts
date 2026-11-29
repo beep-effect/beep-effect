@@ -1,7 +1,8 @@
 import {
-  buildServedCheck,
   CheckerEngineExemption,
+  DECLARATION_CHECK_COMMAND,
   DECLARATION_ONLY_BUILD_COMMAND,
+  generatedCheck,
   ImplScriptDrift,
   JavaScriptBuildOverride,
   OwnSourceCheckOverride,
@@ -55,7 +56,7 @@ const isRetiredAppImpl = (name: string, value: string) =>
   A.some(retiredImplScripts, (row) => row.kind === "app" && row.name === name && row.value === value);
 const isServedCheck = (impls: HashMap.HashMap<string, string>, name: string, value: string) =>
   name === "beep:check" &&
-  O.isSome(O.flatMap(HashMap.get(impls, "beep:build"), (build) => buildServedCheck(value, build)));
+  O.isSome(O.flatMap(HashMap.get(impls, "beep:build"), (build) => generatedCheck(value, build)));
 const checkOffOwnBuild = { extends: ["//"], tasks: { check: { dependsOn: ["^build"] } } };
 const fixture = Effect.fn("fixture")(function* (files: Readonly<Record<string, unknown>>) {
   const fs = yield* FileSystem.FileSystem;
@@ -148,7 +149,7 @@ describe("package scripts policy", () => {
         expect(drift).toContainEqual({ _tag: "missing-impl", name: "beep:check" });
         const record = yield* O.getOrThrow(R.get(codecs, "lab")).encode(expected);
         expect(record["lint:jsdoc"]).toBeUndefined();
-        expect(record["beep:check"]).toBe("tsrs -p tsconfig.check.json");
+        expect(record["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
       })
     );
   });
@@ -607,6 +608,26 @@ describe("package scripts policy", () => {
           extends: ["//"],
           tasks: { build: { outputs: [] }, check: { dependsOn: ["^build"] } },
         },
+        "apps/vite/package.json": {
+          name: "@beep/vite",
+          scripts: {
+            "beep:build": "vite build",
+            "beep:check": "tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit",
+          },
+        },
+        "apps/vite/turbo.json": checkOffOwnBuild,
+        "apps/wide-app/package.json": {
+          name: "@beep/wide-app",
+          scripts: { "beep:build": "vite build", "beep:check": "tsrs -p tsconfig.check.json" },
+        },
+        "apps/wide-app/turbo.json": checkOffOwnBuild,
+        "apps/gateway/package.json": {
+          name: "@beep/gateway",
+          scripts: {
+            "beep:build": DECLARATION_ONLY_BUILD_COMMAND,
+            "beep:check": `${DECLARATION_ONLY_BUILD_COMMAND} && bun run beep:check:tests`,
+          },
+        },
       });
     const scriptsOf = Effect.fnUntraced(function* (root: string, dir: string) {
       const fs = yield* FileSystem.FileSystem;
@@ -617,11 +638,15 @@ describe("package scripts policy", () => {
       manifest: "packages/wide/package.json",
       reason: "tsconfig.check.json adds scripts to include",
     });
+    const wideApp = OwnSourceCheckOverride.make({
+      manifest: "apps/wide-app/package.json",
+      reason: "tsconfig.check.json adds scripts to include",
+    });
     it.effect(
       "leads a declaration-only check with its build, carries its flags, and keeps overrides and other builds",
       Effect.fnUntraced(function* () {
         const root = yield* servedFixture();
-        const policy = yield* PackageScriptsPolicy.make(root, [], [], [wide]);
+        const policy = yield* PackageScriptsPolicy.make(root, [], [], [wide, wideApp]);
         const initial = yield* policy.check(root);
         const checkRows = (dir: string) =>
           A.filter(
@@ -649,7 +674,23 @@ describe("package scripts policy", () => {
               "tsrs -p tsconfig.check.json --checkerCostCache a.cache --pretty false && tsrs -p test/tsconfig.json --checkerCostCache b.cache",
           },
         ]);
-        for (const dir of ["packages/wide", "apps/noemit"]) expect(checkRows(dir), dir).toEqual([]);
+        expect(checkRows("apps/noemit"), "a no-emit build leads its check with the declaration check").toEqual([
+          {
+            _tag: "retired-impl",
+            name: "beep:check",
+            expected: DECLARATION_CHECK_COMMAND,
+            actual: "tsrs -p tsconfig.check.json",
+          },
+        ]);
+        expect(checkRows("apps/vite"), "a bundler build keeps the later segments after the declaration check").toEqual([
+          {
+            _tag: "retired-impl",
+            name: "beep:check",
+            expected: `${DECLARATION_CHECK_COMMAND} && tsrs -p tsconfig.stories.json --noEmit`,
+            actual: "tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit",
+          },
+        ]);
+        for (const dir of ["packages/wide", "apps/wide-app", "apps/gateway"]) expect(checkRows(dir), dir).toEqual([]);
         yield* policy.write(root);
         expect(HashMap.size((yield* policy.check(root)).drift)).toBe(0);
         expect(HashSet.size((yield* policy.write(root)).written)).toBe(0);
@@ -669,7 +710,17 @@ describe("package scripts policy", () => {
         const kept = yield* scriptsOf(root, "packages/wide");
         expect(kept["beep:check"]).toBe("tsrs -p tsconfig.check.json && bun run beep:check:tests");
         const noemit = yield* scriptsOf(root, "apps/noemit");
-        expect(noemit["beep:check"]).toBe("tsrs -p tsconfig.check.json");
+        expect(noemit["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
+        const vite = yield* scriptsOf(root, "apps/vite");
+        expect(vite["beep:check"]).toBe(`${DECLARATION_CHECK_COMMAND} && tsrs -p tsconfig.stories.json --noEmit`);
+        const wideAppScripts = yield* scriptsOf(root, "apps/wide-app");
+        expect(wideAppScripts["beep:check"], "an own-source check override keeps the no-emit check").toBe(
+          "tsrs -p tsconfig.check.json"
+        );
+        const gateway = yield* scriptsOf(root, "apps/gateway");
+        expect(gateway["beep:check"], "an app with a declaration-only build keeps its build-served check").toBe(
+          `${DECLARATION_ONLY_BUILD_COMMAND} && bun run beep:check:tests`
+        );
       })
     );
     it.effect(
@@ -680,6 +731,8 @@ describe("package scripts policy", () => {
         yield* policy.write(root);
         const served = yield* scriptsOf(root, "packages/wide");
         expect(served["beep:check"]).toBe(`${DECLARATION_ONLY_BUILD_COMMAND} && bun run beep:check:tests`);
+        const wideAppScripts = yield* scriptsOf(root, "apps/wide-app");
+        expect(wideAppScripts["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
       })
     );
   });

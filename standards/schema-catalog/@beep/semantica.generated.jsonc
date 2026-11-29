@@ -25,7 +25,9 @@
     {"file":"apps/labs/semantica/src/runtime/Config.ts","symbol":"LabConfigValue","kind":"struct-const","owner":"@beep/semantica","identity":"LabConfigValue","description":"Environment-decoded configuration used by the headless Semantica runtime."},
     {"file":"apps/labs/semantica/src/runtime/Config.ts","symbol":"RuntimeMode","kind":"literal-kit","owner":"@beep/semantica","identity":"RuntimeMode","description":"Explicit live-provider or cache-only runtime selection."},
     {"file":"apps/labs/semantica/src/schema/Degraded.ts","symbol":"DegradedKind","kind":"literal-kit","owner":"@beep/semantica","identity":"DegradedKind","description":"Exhaustive typed parse and extraction degradation kinds admitted by C0."},
+    {"file":"apps/labs/semantica/src/schema/Document.ts","symbol":"FixtureOrigin","kind":"struct-const","owner":"@beep/semantica","identity":"FixtureOrigin","description":"Committed synthetic F1 fixture origin."},
     {"file":"apps/labs/semantica/src/schema/Document.ts","symbol":"Origin","kind":"tagged-union","owner":"@beep/semantica","identity":"Origin","description":"Tagged source origin for a W1 paper or synthetic F1 fixture."},
+    {"file":"apps/labs/semantica/src/schema/Document.ts","symbol":"W1PaperOrigin","kind":"struct-const","owner":"@beep/semantica","identity":"W1PaperOrigin","description":"Manifest-backed origin for one W1 academia paper."},
     {"file":"apps/labs/semantica/src/schema/Errors.ts","symbol":"AnchorRejected","kind":"tagged-error","owner":"@beep/semantica","identity":"AnchorRejected"},
     {"file":"apps/labs/semantica/src/schema/Errors.ts","symbol":"C0ExecutionFailed","kind":"tagged-error","owner":"@beep/semantica","identity":"C0ExecutionFailed"},
     {"file":"apps/labs/semantica/src/schema/Errors.ts","symbol":"DocumentUnavailable","kind":"tagged-error","owner":"@beep/semantica","identity":"DocumentUnavailable"},
@@ -49,7 +51,9 @@
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"ClaimBody","kind":"tagged-union","owner":"@beep/semantica","identity":"ClaimBody","description":"Exhaustive anchored entity, relation, and structure evidence bodies."},
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"ConflictBasis","kind":"literal-kit","owner":"@beep/semantica","identity":"ConflictBasis","description":"Same-anchor label disagreement or same-endpoint predicate disagreement."},
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"DegradedClaim","kind":"struct-const","owner":"@beep/semantica","identity":"DegradedClaim","description":"Typed chunk-scoped extraction degradation that never silently becomes a claim."},
+    {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"DegradedExtractOutcome","kind":"struct-const","owner":"@beep/semantica","identity":"DegradedExtractOutcome","description":"Typed document-and-lane extraction degradation retained as a value."},
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"ExtractOutcome","kind":"tagged-union","owner":"@beep/semantica","identity":"ExtractOutcome","description":"Extraction result preserving either a validated batch or a typed degraded state."},
+    {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"ExtractedOutcome","kind":"struct-const","owner":"@beep/semantica","identity":"ExtractedOutcome","description":"Successful extraction represented by a validated evidence batch."},
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"ExtractionLane","kind":"literal-kit","owner":"@beep/semantica","identity":"ExtractionLane","description":"Hosted LangExtract and local Wink extraction lanes."},
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"ExtractionMethod","kind":"literal-kit","owner":"@beep/semantica","identity":"ExtractionMethod","description":"Pinned hosted LangExtract and local Wink extraction methods."},
     {"file":"apps/labs/semantica/src/schema/Evidence.ts","symbol":"FrozenRelationPredicate","kind":"literal-kit","owner":"@beep/semantica","identity":"FrozenRelationPredicate","description":"Exact predicate strings represented by the frozen gold-v1 relation labels."},
@@ -106,7 +110,9 @@
     {"file":"apps/labs/semantica/src/schema/Reasoning.ts","symbol":"ReasoningWitness","kind":"struct-const","owner":"@beep/semantica","identity":"ReasoningWitness","description":"C2 evidence for oracle-backed closure, event proofs, and crash-safe rebuild identity."},
     {"file":"apps/labs/semantica/src/schema/Telemetry.ts","symbol":"EvalRunTelemetry","kind":"struct-const","owner":"@beep/semantica","identity":"EvalRunTelemetry","description":"Live-or-replay timing and available byte measurements kept outside every replay-stable digest preimage."},
     {"file":"apps/labs/semantica/src/schema/Text.ts","symbol":"ChunkKind","kind":"literal-kit","owner":"@beep/semantica","identity":"ChunkKind","description":"Heading, paragraph, and sentence units emitted by the C0 chunker."},
+    {"file":"apps/labs/semantica/src/schema/Text.ts","symbol":"DegradedParseOutcome","kind":"struct-const","owner":"@beep/semantica","identity":"DegradedParseOutcome","description":"Typed parser degradation retained as a value."},
     {"file":"apps/labs/semantica/src/schema/Text.ts","symbol":"ParseOutcome","kind":"tagged-union","owner":"@beep/semantica","identity":"ParseOutcome","description":"Parser outcome preserving either raw text or a typed degraded state."},
+    {"file":"apps/labs/semantica/src/schema/Text.ts","symbol":"ParsedOutcome","kind":"struct-const","owner":"@beep/semantica","identity":"ParsedOutcome","description":"Successful raw-text parse with its pinned extractor identity."},
     {"file":"apps/labs/semantica/src/services/DocumentSource.ts","symbol":"DocumentSelection","kind":"struct-const","owner":"@beep/semantica","identity":"DocumentSelection","description":"Verified manifest, F1 index, W1 inclusion, and optional W1 paper selection."}
   ]
 }

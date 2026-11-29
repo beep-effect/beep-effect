@@ -37,6 +37,9 @@
     {"file":"apps/oip-web/stack/OipWebConfig.ts","symbol":"OipRecordType","kind":"literal-kit","owner":"@beep/oip-web","identity":"OipRecordType","description":"DNS record type pointing an oip.law hostname at Vercel."},
     {"file":"apps/oip-web/stack/OipWebConfig.ts","symbol":"OipWebStackConfig","kind":"struct-const","owner":"@beep/oip-web","identity":"OipWebStackConfig","description":"Vercel project, environment variables, domains, DNS records and assets bucket of one stage."},
     {"file":"apps/oip-web/stack/OipWebConfig.ts","symbol":"OipZone","kind":"literal-kit","owner":"@beep/oip-web","identity":"OipZone","description":"Cloudflare zone holding an oip.law DNS record."},
-    {"file":"apps/oip-web/stack/OipWebConfig.ts","symbol":"ReservedBucketName","kind":"literal-kit","owner":"@beep/oip-web","identity":"ReservedBucketName","description":"S3 bucket name owned by a live oip.law stage or by the retiring Pulumi stacks."}
+    {"file":"apps/oip-web/stack/OipWebConfig.ts","symbol":"ReservedBucketName","kind":"literal-kit","owner":"@beep/oip-web","identity":"ReservedBucketName","description":"S3 bucket name owned by a live oip.law stage or by the retiring Pulumi stacks."},
+    {"file":"apps/oip-web/stack/PlanGuard.ts","symbol":"PlanCreateRefused","kind":"tagged-error","owner":"@beep/oip-web","identity":"PlanCreateRefused"},
+    {"file":"apps/oip-web/stack/PlanGuard.ts","symbol":"PlanRefused","kind":"tagged-error","owner":"@beep/oip-web","identity":"PlanRefused"},
+    {"file":"apps/oip-web/stack/PlanGuard.ts","symbol":"PlanUnreadable","kind":"tagged-error","owner":"@beep/oip-web","identity":"PlanUnreadable"}
   ]
 }
