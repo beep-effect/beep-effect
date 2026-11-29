@@ -276,88 +276,106 @@ const admitAndRelease = Effect.fn("MemoryShadowTest.admitAndRelease")(function* 
 it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
   "lease memory sampler (SCHE-07 shadow)",
   (it) => {
-    const holdForSamples = Effect.yieldNow.pipe(Effect.andThen(TestClock.adjust("12 seconds")));
+    it.layer(TestClock.layer())((it) => {
+      it.effect(
+        "keeps the largest anon and file readings of the held lease and counts only readings that succeed",
+        () =>
+          Effect.gen(function* () {
+            const holdForSamples = Effect.yieldNow.pipe(Effect.andThen(TestClock.adjust("12 seconds")));
+            const { calls, stats } = yield* scriptedStats([
+              readingOf(1, 2),
+              readingOf(3, 1),
+              O.none(),
+              readingOf(2, 4),
+            ]);
+            const { released } = yield* admitAndRelease("sampled", "on", stats, holdForSamples);
+            const count = yield* Ref.get(calls);
+            assertTrue(count >= 3);
+            const sample = A.getUnsafe(released, 0).memorySample;
+            deepStrictEqual(
+              O.map(sample, (value) => [value.kind, value.chargedTokens, value.intervalMillis]),
+              O.some(["full-proof", 3, 5000])
+            );
+            const expected = A.getSomes(A.take([readingOf(1, 2), readingOf(3, 1), O.none(), readingOf(2, 4)], count));
+            deepStrictEqual(
+              O.map(sample, (value) => [value.samples, value.anonPeakBytes, value.filePeakBytes]),
+              O.some([
+                A.length(expected),
+                Math.max(...A.map(expected, (reading) => reading.anonBytes)),
+                Math.max(...A.map(expected, (reading) => reading.fileBytes)),
+              ])
+            );
+          })
+      );
+    });
 
-    it.effect("keeps the largest anon and file readings of the held lease and counts only readings that succeed", () =>
-      Effect.gen(function* () {
-        const { calls, stats } = yield* scriptedStats([readingOf(1, 2), readingOf(3, 1), O.none(), readingOf(2, 4)]);
-        const { released } = yield* admitAndRelease("sampled", "on", stats, holdForSamples);
-        const count = yield* Ref.get(calls);
-        assertTrue(count >= 3);
-        const sample = A.getUnsafe(released, 0).memorySample;
-        deepStrictEqual(
-          O.map(sample, (value) => [value.kind, value.chargedTokens, value.intervalMillis]),
-          O.some(["full-proof", 3, 5000])
-        );
-        const expected = A.getSomes(A.take([readingOf(1, 2), readingOf(3, 1), O.none(), readingOf(2, 4)], count));
-        deepStrictEqual(
-          O.map(sample, (value) => [value.samples, value.anonPeakBytes, value.filePeakBytes]),
-          O.some([
-            A.length(expected),
-            Math.max(...A.map(expected, (reading) => reading.anonBytes)),
-            Math.max(...A.map(expected, (reading) => reading.fileBytes)),
-          ])
-        );
-      })
-    );
+    it.layer(TestClock.layer())((it) => {
+      it.effect("samples nothing and writes no key with the pressure gate off", () =>
+        Effect.gen(function* () {
+          const holdForSamples = Effect.yieldNow.pipe(Effect.andThen(TestClock.adjust("12 seconds")));
+          const { calls, stats } = yield* scriptedStats([readingOf(1, 1)]);
+          const { journal, released } = yield* admitAndRelease("gate-off", "off", stats, holdForSamples);
+          const count = yield* Ref.get(calls);
+          strictEqual(count, 0);
+          assertNone(A.getUnsafe(released, 0).memorySample);
+          expect(journal).not.toContain("memorySample");
+        })
+      );
+    });
 
-    it.effect("samples nothing and writes no key with the pressure gate off", () =>
-      Effect.gen(function* () {
-        const { calls, stats } = yield* scriptedStats([readingOf(1, 1)]);
-        const { journal, released } = yield* admitAndRelease("gate-off", "off", stats, holdForSamples);
-        const count = yield* Ref.get(calls);
-        strictEqual(count, 0);
-        assertNone(A.getUnsafe(released, 0).memorySample);
-        expect(journal).not.toContain("memorySample");
-      })
-    );
+    it.layer(TestClock.layer())((it) => {
+      it.effect("writes no sample when every reading fails or the provider cannot read run scopes", () =>
+        Effect.gen(function* () {
+          const holdForSamples = Effect.yieldNow.pipe(Effect.andThen(TestClock.adjust("12 seconds")));
+          const failing = yield* scriptedStats([O.none(), O.none(), O.none(), O.none()]);
+          const unread = yield* admitAndRelease("all-failed", "on", failing.stats, holdForSamples);
+          assertNone(A.getUnsafe(unread.released, 0).memorySample);
+          const legacy = MemoryStats.of({
+            availableGib: Effect.succeed(50),
+            totalGib: Effect.succeed(128),
+            ceilingGib: Effect.succeed(128),
+          });
+          const legacyRun = yield* admitAndRelease("legacy-provider", "on", legacy, holdForSamples);
+          assertNone(A.getUnsafe(legacyRun.released, 0).memorySample);
+          expect(legacyRun.journal).not.toContain("memorySample");
+        })
+      );
+    });
 
-    it.effect("writes no sample when every reading fails or the provider cannot read run scopes", () =>
-      Effect.gen(function* () {
-        const failing = yield* scriptedStats([O.none(), O.none(), O.none(), O.none()]);
-        const unread = yield* admitAndRelease("all-failed", "on", failing.stats, holdForSamples);
-        assertNone(A.getUnsafe(unread.released, 0).memorySample);
-        const legacy = MemoryStats.of({
-          availableGib: Effect.succeed(50),
-          totalGib: Effect.succeed(128),
-          ceilingGib: Effect.succeed(128),
-        });
-        const legacyRun = yield* admitAndRelease("legacy-provider", "on", legacy, holdForSamples);
-        assertNone(A.getUnsafe(legacyRun.released, 0).memorySample);
-        expect(legacyRun.journal).not.toContain("memorySample");
-      })
-    );
-    it.effect("releases the lease when a read stalls or defects", () =>
-      Effect.gen(function* () {
-        const { stats } = yield* scriptedStats([]);
-        const reading = yield* Deferred.make<void>();
-        const stalled = yield* admitAndRelease(
-          "stalled",
-          "on",
-          MemoryStats.of({
-            ...stats,
-            runScopeMemory: Effect.fnUntraced(function* () {
-              yield* Deferred.succeed(reading, undefined);
-              return yield* Effect.never;
+    it.layer(TestClock.layer())((it) => {
+      it.effect("releases the lease when a read stalls or defects", () =>
+        Effect.gen(function* () {
+          const holdForSamples = Effect.yieldNow.pipe(Effect.andThen(TestClock.adjust("12 seconds")));
+          const { stats } = yield* scriptedStats([]);
+          const reading = yield* Deferred.make<void>();
+          const stalled = yield* admitAndRelease(
+            "stalled",
+            "on",
+            MemoryStats.of({
+              ...stats,
+              runScopeMemory: Effect.fnUntraced(function* () {
+                yield* Deferred.succeed(reading, undefined);
+                return yield* Effect.never;
+              }),
             }),
-          }),
-          Deferred.await(reading)
-        );
-        assertNone(A.getUnsafe(stalled.released, 0).memorySample);
-        const broken = yield* admitAndRelease(
-          "defect",
-          "on",
-          MemoryStats.of({
-            ...stats,
-            runScopeMemory: Effect.fnUntraced(function* () {
-              return yield* Effect.die("fixture reader defect");
+            Deferred.await(reading)
+          );
+          assertNone(A.getUnsafe(stalled.released, 0).memorySample);
+          const broken = yield* admitAndRelease(
+            "defect",
+            "on",
+            MemoryStats.of({
+              ...stats,
+              runScopeMemory: Effect.fnUntraced(function* () {
+                return yield* Effect.die("fixture reader defect");
+              }),
             }),
-          }),
-          holdForSamples
-        );
-        assertNone(A.getUnsafe(broken.released, 0).memorySample);
-      })
-    );
+            holdForSamples
+          );
+          assertNone(A.getUnsafe(broken.released, 0).memorySample);
+        })
+      );
+    });
   }
 );
 
