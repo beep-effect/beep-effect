@@ -1,0 +1,19 @@
+{
+  "previous": {
+    "@beep/ai-sync": "0c6754a457b329d7d00b24e59401bc296489cf85779dee369e5d81d5ad6d7e8e",
+    "@beep/repo-cli-kit": "79554c787a493cfa7075f85d04217efc4041c77308cd5028a92349ded8954913",
+    "//": "7b06a53a21e657163db0aa695516a439dd1361e3e7b1ac45f9384e8db76d532c"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
+    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs.",
+    "basis": {
+      "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
+      "sha256": "bc35f781a3fa4ecb83087d14448c513c79791eace59c0296bd36712d4a239ea2"
+    }
+  },
+  "subjects": ["//", "@beep/ai-sync", "@beep/repo-cli-kit"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}

@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Claude Opus 5.5 (effect-idioms-index lane)",
-    "reason": "Re-record the root subject and @beep/repo-cli after its turbo.json declared the committed schema and module indexes and bun.lock as test, test:property and coverage inputs. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
+    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs.",
     "basis": {
-      "path": "docs/reports/effect-idioms-index-cache-review-2026-11-29.md",
-      "sha256": "ae6e59050ef2de5abcf4bb7d56553b4679c9b083135d25cb27c9a8733c701e04"
+      "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
+      "sha256": "bc35f781a3fa4ecb83087d14448c513c79791eace59c0296bd36712d4a239ea2"
     }
   },
   "globalConfiguration": {
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "5e8e363519013d3a767f14539db8a3efb186bf6da93d5d4d611aa40262baab56"
+      "sha256": "b7aea06b6ac4451cbc4905c01a642974fe9821345261cc157c20b0d90c71e0e9"
     }
   ],
   "nodes": [
