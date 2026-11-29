@@ -429,6 +429,14 @@ Lane t3/main-push-throughput-partitions
 
 Reverse: Delete this decision and read the cap-2 heavy-wait delta as a plain percentile if a corpus week fits at heavy 2 without an unbounded queue.
 
+### Commitlint red on b914202e3033 (#3687 squash subject), 2026-11-29
+
+The required Commitlint job in main Check run 46322348827 rejected the sentence-case squash subject of #3687. The readiness monitor omitted squash commitlint from its verdict. This PR adds the missing hold.
+
+The historical commit stays red and main history is preserved without a force push. The next main Check range starts at the push’s before-SHA, so the red does not carry to later commits.
+
+Reverse: revert this PR's MonitorPolicy hold
+
 ### Raise the heavy fleet cap to 5, 2026-11-29
 
 On 2026-11-29 at about 20:48 UTC, the operator answered the slice 4

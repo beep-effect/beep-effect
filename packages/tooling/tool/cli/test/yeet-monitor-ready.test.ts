@@ -9,6 +9,9 @@ import {
   RepoRunContext,
   readYeetAckState,
   runYeetMonitorUntilMerged,
+  SquashCommitlintFail,
+  SquashCommitlintPass,
+  SquashCommitlintUnavailable,
   writeYeetAckReceipt,
   YEET_MONITOR_POLL_ERROR_BUDGET,
   YEET_MONITOR_RATE_LIMIT_BUDGET,
@@ -179,6 +182,7 @@ const rules = (contexts = ["Lint"]) =>
     })
   );
 const options = {
+  squashCommitlint: () => Effect.succeed(SquashCommitlintPass.make({})),
   rulesetRead: () => rules(),
   policy: YeetUntilReadyPolicy.make({}),
   pollInterval: Duration.zero,
@@ -220,6 +224,79 @@ const rows = Effect.fn("readyTest.rows")(function* (root: string) {
   return A.flatMap(Str.split(text, "\n"), (line) => O.toArray(YeetInboxRowJson.decodeOption(line)));
 });
 const lines = TestConsole.logLines.pipe(Effect.map(A.map(String)), Effect.map(A.join("\n")));
+
+it.layer(platform, { timeout: "30 seconds" })("squash commitlint readiness", (test) => {
+  test.effect("holds #3687's sentence-case title and rechecks a title edit on the same head", () =>
+    fixture((root) =>
+      Effect.gen(function* () {
+        const polls = yield* Ref.make(0);
+        const lintedTitles = yield* Ref.make(A.empty<string>());
+        const badTitle = "refactor(ci): RoutePlan registry consumed by change-profile, coverage and lint-policy scopes";
+        const goodTitle = "refactor(ci): use the route plan registry for change profile, coverage and lint policy";
+        const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
+          ...options,
+          collectStatus: () =>
+            Ref.getAndUpdate(polls, (n) => n + 1).pipe(
+              Effect.map((n) => {
+                const value = snapshot(root, [check()]);
+                return YeetStatusSnapshot.make({
+                  ...value,
+                  remote: YeetStatusRemote.make({
+                    ...value.remote,
+                    number: 3687,
+                    title: n < 2 ? badTitle : goodTitle,
+                    body: null,
+                  }),
+                });
+              })
+            ),
+          squashCommitlint: Effect.fn("readyTest.squashCommitlint")(function* (_context, facts) {
+            const { title } = O.getOrThrow(facts);
+            yield* Ref.update(lintedTitles, A.append(title));
+            return title === badTitle
+              ? SquashCommitlintFail.make({ rules: ["subject-case"], offendingLines: [] })
+              : SquashCommitlintPass.make({});
+          }),
+        });
+        expect(terminal).toBe("ready");
+        const titles = yield* Ref.get(lintedTitles);
+        expect(titles).toEqual([badTitle, goodTitle]);
+        const printed = yield* lines;
+        expect(printed).toContain("not merge-ready: blocked on squash-commitlint");
+        expect(printed).toContain("subject-case; shorten or reword the PR title");
+        const readyAt = O.getOrThrow(Str.indexOf("merge-ready: yes")(printed));
+        const blockedAt = O.getOrThrow(Str.indexOf("subject-case")(printed));
+        expect(readyAt).toBeGreaterThan(blockedAt);
+        const written = yield* rows(root);
+        expect(A.map(written, (row) => row.kind)).toEqual(["pr-merge-ready"]);
+      })
+    )
+  );
+
+  test.effect("holds an otherwise ready head when squash commitlint is unavailable", () =>
+    fixture((root) =>
+      Effect.gen(function* () {
+        const priorLogs = yield* lines;
+        const polls = yield* Ref.make(0);
+        const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
+          ...options,
+          collectStatus: () =>
+            Ref.getAndUpdate(polls, (n) => n + 1).pipe(
+              Effect.map((n) => snapshot(root, [check()], true, head, n === 0 ? "OPEN" : "CLOSED"))
+            ),
+          squashCommitlint: () =>
+            Effect.succeed(SquashCommitlintUnavailable.make({ detail: "pull request commits could not be read" })),
+        });
+        expect(terminal).toBe("closed");
+        const allLogs = yield* lines;
+        const printed = Str.slice(priorLogs.length)(allLogs);
+        expect(printed).toContain("not merge-ready: blocked on squash-commitlint");
+        expect(printed).toContain("pull request commits could not be read");
+        expect(printed).not.toContain("merge-ready: yes");
+      })
+    )
+  );
+});
 
 it.layer(platform, { timeout: "30 seconds" })("B8 base conflict and registration memory", (test) => {
   test.effect("names the emptied rollup base-conflict past the budget, then settles the repaired push to ready", () =>
