@@ -554,8 +554,24 @@ A pure function whose one subject is a schema class is a static on that class
 needs no helper wall beside it.
 
 ```ts
+import * as S from "effect/Schema";
+import * as A from "effect/Array";
+import * as Order from "effect/Order";
+import { $SchemaId } from "@beep/identity/packages";
+const $I = $SchemaId.create("examples");
+
+export class Rendition extends S.Opaque<Rendition, { readonly brand: unique symbol }>()(
+  S.Struct({ url: S.String, width: S.Finite }).pipe(
+    $I.annoteSchema("Rendition", { description: "One stored size of a picture." })
+  )
+) {}
+
+const widest = Order.mapInput(Order.Number, (rendition: Rendition) => rendition.width);
+
 export class Picture extends S.Opaque<Picture, { readonly brand: unique symbol }>()(
-  S.Struct({ renditions: S.NonEmptyArray(Rendition) }).pipe($I.annoteSchema("Picture", { description: "..." }))
+  S.Struct({ renditions: S.NonEmptyArray(Rendition) }).pipe(
+    $I.annoteSchema("Picture", { description: "A picture and its stored sizes." })
+  )
 ) {
   static readonly largest = (picture: Picture): Rendition => A.max(picture.renditions, widest);
 }

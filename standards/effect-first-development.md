@@ -262,6 +262,20 @@ export class MyService extends Context.Service<MyService, {
   second service is orchestration and belongs in a function or another service.
 
 ```ts
+import * as Identity from "@beep/identity";
+import * as Context from "effect/Context";
+import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
+
+const { $PackageNameId } = Identity.make("package-name");
+const $I = $PackageNameId.create("relative/path/to/file/from/package/src")
+
+const YouTubeTarget = S.Struct({ url: S.String });
+type YouTubeTarget = typeof YouTubeTarget.Type;
+const MappedItem = S.Struct({ title: S.String });
+type MappedItem = typeof MappedItem.Type;
+class MapperError extends S.TaggedError<MapperError, { readonly brand: unique symbol }>()("MapperError", {}) {}
+
 export class YouTubeMapper extends Context.Service<YouTubeMapper, {
   readonly items: (target: YouTubeTarget) => Stream.Stream<MappedItem, MapperError>
 }>()($I`YouTubeMapper`) {
@@ -1202,8 +1216,25 @@ Avoid this:
   function beside the class.
 
   ```ts
+  import { $SchemaId } from "@beep/identity/packages";
+  import * as A from "effect/Array";
+  import * as Order from "effect/Order";
+  import * as S from "effect/Schema";
+
+  const $I = $SchemaId.create("examples");
+
+  export class Rendition extends S.Opaque<Rendition, { readonly brand: unique symbol }>()(
+    S.Struct({ url: S.String, width: S.Finite }).pipe(
+      $I.annoteSchema("Rendition", { description: "One stored size of a picture." })
+    )
+  ) {}
+
+  const widest = Order.mapInput(Order.Number, (rendition: Rendition) => rendition.width);
+
   export class Picture extends S.Opaque<Picture, { readonly brand: unique symbol }>()(
-    S.Struct({ renditions: S.NonEmptyArray(Rendition) }).pipe($I.annoteSchema("Picture", { description: "..." }))
+    S.Struct({ renditions: S.NonEmptyArray(Rendition) }).pipe(
+      $I.annoteSchema("Picture", { description: "A picture and its stored sizes." })
+    )
   ) {
     static readonly largest = (picture: Picture): Rendition => A.max(picture.renditions, widest);
   }
