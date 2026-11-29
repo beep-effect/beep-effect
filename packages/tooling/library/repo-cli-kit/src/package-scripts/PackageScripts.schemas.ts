@@ -417,11 +417,13 @@ export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, {
  *
  * **Details**
  *
- * It leads the generated `beep:check` of a package whose build only type-checks
- * (apps, labs) and of a declaration-only package listed in
- * `ownSourceCheckOverrides`. Every other declaration-only package leads its
- * `beep:check` with `DECLARATION_ONLY_BUILD_COMMAND` instead, because its build
- * type-checks the same program.
+ * It is the `beep:check` default row of every kind, and `--write` keeps it as
+ * the opening segment only for a package listed in `ownSourceCheckOverrides`.
+ * Every other declaration-only package leads its `beep:check` with
+ * `DECLARATION_ONLY_BUILD_COMMAND`, because its build type-checks the same
+ * program; every package whose build is not declaration-only (apps, labs) leads
+ * with `DECLARATION_CHECK_COMMAND`, which checks the same program and also
+ * reports the declaration-emit diagnostics the editor shows.
  *
  * **Example** (Recognise the no-emit check)
  *
@@ -434,6 +436,63 @@ export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, {
  * @since 0.0.0
  */
 export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json";
+
+/**
+ * Package-relative directory `DECLARATION_CHECK_COMMAND` writes its
+ * declarations and build info to.
+ *
+ * **Details**
+ *
+ * The directory sits under the gitignored `.beep/` tree, which the root
+ * `check` inputs exclude and no Turbo `outputs` glob names, so the emitted
+ * files never change a task hash and are never restored from cache. It is
+ * never the tsconfig `outDir`, which for an app is the bundler's `dist`.
+ *
+ * **Example** (Locate the declaration check output)
+ *
+ * ```ts
+ * import { DECLARATION_CHECK_DIR } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * console.log(DECLARATION_CHECK_DIR) // ".beep/declaration-check"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const DECLARATION_CHECK_DIR = ".beep/declaration-check";
+
+/**
+ * Generated opening of `beep:check` for a package whose `beep:build` is not
+ * declaration-only (apps, labs).
+ *
+ * **Details**
+ *
+ * It checks the package's `tsconfig.json`, the program the editor runs, with
+ * declaration emit forced on, so `check` reports the declaration diagnostics
+ * (TS2527, TS4023, TS5088, TS7056) and composite file-list errors (TS6307) that
+ * a no-emit check never sees. Each app `tsconfig.check.json` only extends
+ * `tsconfig.json` with emit options, so the type-checked program is the same.
+ *
+ * **Gotchas**
+ *
+ * The flag order is load-bearing: `--noEmit false` comes before
+ * `--emitDeclarationOnly`, so the command does not open with
+ * `DECLARATION_ONLY_BUILD_COMMAND` and neither `checkLeadsWithBuild` nor
+ * `isDeclarationOnlyBuild` reads it as a build. `--tsBuildInfoFile` is
+ * required, because the base config otherwise writes build info into the
+ * bundler's `dist`. Never add `--incremental false`: composite projects
+ * reject it.
+ *
+ * **Example** (Read the declaration check command)
+ *
+ * ```ts
+ * import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * console.log(DECLARATION_CHECK_COMMAND) // "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir .beep/declaration-check --tsBuildInfoFile .beep/declaration-check/tsconfig.tsbuildinfo"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const DECLARATION_CHECK_COMMAND = `tsrs -p tsconfig.json --noEmit false ${DECLARATION_ONLY_BUILD_FLAG} --declarationMap false --outDir ${DECLARATION_CHECK_DIR} --tsBuildInfoFile ${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`;
 
 /**
  * **Details**
@@ -1720,11 +1779,41 @@ export const retiredCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
 ];
 
 /**
+ * Leading `beep:check` segments `--write` replaces with the declaration check
+ * when a package's `beep:build` is not declaration-only.
+ *
+ * **Details**
+ *
+ * One row: an app's check no longer opens with the no-emit program
+ * `tsrs -p tsconfig.check.json`. It opens with `DECLARATION_CHECK_COMMAND`,
+ * which checks the editor's program and its declaration emit. Flags on the
+ * first segment and every later segment carry over, so
+ * `@beep/professional-desktop` keeps its scripts and codegen checks.
+ *
+ * **Example** (Inspect the declaration check segment)
+ *
+ * ```ts
+ * import { declarationCheckSegments, DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * console.log(declarationCheckSegments.map((row) => row.segment)) // ["tsrs -p tsconfig.check.json"]
+ * console.log(declarationCheckSegments[0]?.replacement === DECLARATION_CHECK_COMMAND) // true
+ * ```
+ *
+ * @category policies
+ * @since 0.0.0
+ */
+export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
+  RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_CHECK_COMMAND }),
+];
+
+/**
  * Reviewed own-source check overrides: declaration-only packages whose
  * `tsconfig.check.json` checks files the build program does not.
  *
  * **Details**
  *
+ * These are the only packages whose generated `beep:check` still opens with
+ * the no-emit `OWN_SOURCE_CHECK_COMMAND`: a row suppresses both the
+ * build-served check and the declaration check.
  * `@beep/effect-drizzle` and `@beep/markdown` add `scripts` to their check
  * program's `include`, so their build cannot stand in for their check. The
  * contract test in `@beep/repo-cli` asserts this list is exactly the set of
@@ -1764,6 +1853,16 @@ const servedCheck = (check: string, build: string): O.Option<string> =>
       ? O.map(afterLeadingProgram(check, row.segment), (rest) => `${row.replacement}${rest}`)
       : O.none()
   );
+
+const declarationCheck = (check: string, build: string): O.Option<string> =>
+  isDeclarationOnlyBuild(build)
+    ? O.none()
+    : A.findFirst(declarationCheckSegments, (row) =>
+        O.map(afterLeadingProgram(check, row.segment), (rest) => `${row.replacement}${rest}`)
+      );
+
+const generated = (check: string, build: string): O.Option<string> =>
+  O.orElse(servedCheck(check, build), () => declarationCheck(check, build));
 
 /**
  * Whether a `beep:check` opens with the declaration-only build program, alone
@@ -1829,6 +1928,126 @@ export const buildServedCheck: {
   (build: string): (check: string) => O.Option<string>;
 } = dual(2, servedCheck);
 
+/**
+ * Whether a `beep:check` opens with `DECLARATION_CHECK_COMMAND`, alone or
+ * followed by compiler flags of its own.
+ *
+ * **Details**
+ *
+ * This is the shape `declarationCheckFor` writes. As with
+ * `checkLeadsWithBuild`, the command must end at the end of the check, at
+ * whitespace before further flags, or at `&&`.
+ *
+ * **Example** (Recognise declaration checks)
+ *
+ * ```ts
+ * import { checkLeadsWithDeclarationCheck, DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * console.log(checkLeadsWithDeclarationCheck(`${DECLARATION_CHECK_COMMAND} && tsrs -p tsconfig.stories.json --noEmit`)) // true
+ * console.log(checkLeadsWithDeclarationCheck("tsrs -p tsconfig.check.json")) // false
+ * console.log(checkLeadsWithDeclarationCheck("tsrs -p tsconfig.json --emitDeclarationOnly")) // false
+ * ```
+ *
+ * @param check - The manifest's `beep:check` command.
+ * @returns `true` when the command opens with the declaration check program.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const checkLeadsWithDeclarationCheck = (check: string): boolean =>
+  O.isSome(afterLeadingProgram(check, DECLARATION_CHECK_COMMAND));
+
+/**
+ * Whether a `beep:check` opens with a program over the package's
+ * `tsconfig.json`: the declaration-only build or the declaration check.
+ *
+ * **Details**
+ *
+ * Tooling that follows the check's `-p` project (Effect diagnostics
+ * discovery, input inventories) reads `tsconfig.json` for these packages, and
+ * `tsconfig.check.json` only for an `ownSourceCheckOverrides` row.
+ *
+ * **Example** (Classify check programs)
+ *
+ * ```ts
+ * import { checkRunsBuildConfig, DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * console.log(checkRunsBuildConfig("tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests")) // true
+ * console.log(checkRunsBuildConfig(DECLARATION_CHECK_COMMAND)) // true
+ * console.log(checkRunsBuildConfig("tsrs -p tsconfig.check.json")) // false
+ * ```
+ *
+ * @param check - The manifest's `beep:check` command.
+ * @returns `true` when the command opens with either `tsconfig.json` program.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const checkRunsBuildConfig = (check: string): boolean =>
+  checkLeadsWithBuild(check) || checkLeadsWithDeclarationCheck(check);
+
+/**
+ * The `beep:check` a package runs once it opens with the declaration check, or
+ * `None` when its build is declaration-only or no `declarationCheckSegments`
+ * row applies.
+ *
+ * **Details**
+ *
+ * A row applies when the check opens with the row's segment, alone or followed
+ * by compiler flags. Only that program text is replaced: its flags follow the
+ * replacement in the same order and every later segment is kept as written. A
+ * declaration-only build is left to `buildServedCheck`. The caller decides
+ * whether the package keeps its own-source check through
+ * `ownSourceCheckOverrides`.
+ *
+ * **Example** (Lead an app check with the declaration check)
+ *
+ * ```ts
+ * import { declarationCheckFor, DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * import * as O from "effect/Option"
+ * const check = declarationCheckFor("tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit", "vite build")
+ * console.log(O.getOrElse(check, () => "unchanged") === `${DECLARATION_CHECK_COMMAND} && tsrs -p tsconfig.stories.json --noEmit`) // true
+ * const forLibrary = declarationCheckFor("tsrs -p tsconfig.json --emitDeclarationOnly")
+ * console.log(O.isNone(forLibrary("tsrs -p tsconfig.check.json"))) // true
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const declarationCheckFor: {
+  (check: string, build: string): O.Option<string>;
+  (build: string): (check: string) => O.Option<string>;
+} = dual(2, declarationCheck);
+
+/**
+ * The generated `beep:check` for a package's `beep:build`: the build-served
+ * check for a declaration-only build, else the declaration check, or `None`
+ * when neither rewrite applies.
+ *
+ * **Details**
+ *
+ * The policy writer, the scaffold and `create-package` all derive a check
+ * through this function, so a declaration-only package leads with its build
+ * and every other package leads with `DECLARATION_CHECK_COMMAND`. A check that
+ * opens with any other command is left alone, and an `ownSourceCheckOverrides`
+ * row, checked by the caller, suppresses both rewrites.
+ *
+ * **Example** (Derive the generated check for two builds)
+ *
+ * ```ts
+ * import { DECLARATION_CHECK_COMMAND, generatedCheck } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
+ * import * as O from "effect/Option"
+ * const library = generatedCheck("tsrs -p tsconfig.check.json", "tsrs -p tsconfig.json --emitDeclarationOnly")
+ * console.log(O.getOrElse(library, () => "unchanged")) // "tsrs -p tsconfig.json --emitDeclarationOnly"
+ * const app = generatedCheck("vite build")("tsrs -p tsconfig.check.json")
+ * console.log(O.getOrElse(app, () => "unchanged") === DECLARATION_CHECK_COMMAND) // true
+ * console.log(O.isNone(generatedCheck("bun run lint", "vite build"))) // true
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const generatedCheck: {
+  (check: string, build: string): O.Option<string>;
+  (build: string): (check: string) => O.Option<string>;
+} = dual(2, generated);
+
 const scaffoldRule = (scripts: HashMap.HashMap<string, string>, rule: TaskScriptRule) => {
   const binding = rule.binding;
   if (binding._tag === "owned") return scripts;
@@ -1867,7 +2086,7 @@ export const applyScaffoldRuleForTesting: {
 const serveScaffoldCheck = (scripts: HashMap.HashMap<string, string>): HashMap.HashMap<string, string> =>
   pipe(
     O.all([HashMap.get(scripts, "beep:check"), HashMap.get(scripts, "beep:build")]),
-    O.flatMap(([check, build]) => servedCheck(check, build)),
+    O.flatMap(([check, build]) => generated(check, build)),
     O.map((check) => HashMap.set(scripts, "beep:check", check)),
     O.getOrElse(() => scripts)
   );
@@ -1881,9 +2100,10 @@ const scaffoldRuleEnabled =
  * Construct required scaffold bindings and explicitly selected optional tasks from the rule table.
  *
  * **Details**
- * Includes defaults behind enabled indirections. A declaration-only kind's
- * `beep:check` leads with its build command (`buildServedCheck`), as the policy
- * writer would rewrite it.
+ * Includes defaults behind enabled indirections. `beep:check` is derived
+ * through `generatedCheck`, as the policy writer would rewrite it: a
+ * declaration-only kind leads with its build command, and an app or lab leads
+ * with `DECLARATION_CHECK_COMMAND`.
  * Package-owned tasks and extra scripts remain the caller's responsibility. Derived tasks
  * require filesystem evidence and are left to the policy writer.
  *

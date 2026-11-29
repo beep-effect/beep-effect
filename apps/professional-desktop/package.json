@@ -28,7 +28,7 @@
     "test:integration:parallel": "bun run beep:test:integration",
     "test:property": "bun run beep:test",
     "beep:build": "vite build",
-    "beep:check": "tsrs -p tsconfig.check.json && tsrs -p tsconfig.scripts.json --noEmit && bun run codegen:check",
+    "beep:check": "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir .beep/declaration-check --tsBuildInfoFile .beep/declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.scripts.json --noEmit && bun run codegen:check",
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:lint": "biome check package.json postcss.config.mjs tsconfig.json vite.config.ts vitest.config.ts vitest.coverage.config.ts vitest.integration.config.ts index.html public src server scripts test src-tauri/tauri.conf.json src-tauri/capabilities/default.json",
     "beep:lint:fix": "biome check package.json postcss.config.mjs tsconfig.json vite.config.ts vitest.config.ts vitest.coverage.config.ts vitest.integration.config.ts index.html public src server scripts test src-tauri/tauri.conf.json src-tauri/capabilities/default.json --write",

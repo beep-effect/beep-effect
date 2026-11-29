@@ -6,7 +6,7 @@ import {
   testTsgoPrograms,
 } from "@beep/repo-cli/test/Quality";
 import { workspaceManifests } from "@beep/repo-cli/test/SharedInternals";
-import { checkLeadsWithBuild } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import { checkRunsBuildConfig } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { TsconfigLoader } from "@beep/repo-tsconfig/TsconfigLoader";
 import { FsUtilsLive, readPackageJsonFile, toSortedRecord } from "@beep/repo-utils";
 import { findRepoRoot } from "@beep/repo-utils/Root";
@@ -412,7 +412,7 @@ it.layer(FsUtilsLive.pipe(Layer.provideMerge(NodeServices.layer)), { timeout: "6
           const servedByBuild = pipe(
             toSortedRecord(workspace.manifest.scripts),
             R.get("beep:check"),
-            O.exists(checkLeadsWithBuild)
+            O.exists(checkRunsBuildConfig)
           );
           for (const kind of ["tsconfig.check.json", "tsconfig.test.json", "test/tsconfig.json"]) {
             const previous = path.join(workspace.dir, kind);
