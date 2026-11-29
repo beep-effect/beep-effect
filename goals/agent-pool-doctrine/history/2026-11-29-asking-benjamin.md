@@ -51,4 +51,15 @@ for the other listed clients without exercising every mode or delegation path.
   checks it independently of the operator's model manifest and uses its
   existing journal for writes to the owned range. The repo projection gives
   Cursor the same instructions. The repo `grilling` skill mirrors the global one.
-- The Stop-hook judge belongs to a separate implementation lane.
+- The Stop-hook judge (R14.4) is installed for Claude Code (`~/.claude/settings.json` `hooks.Stop`) and Codex
+  (`~/.codex/hooks.json`), running `hooks/asking-benjamin/asking-judge.sh` under each home. It passes a turn that
+  asked through the native tool, a continued turn (`stop_hook_active`) and a known headless run (`codex exec`,
+  Claude print and SDK entrypoints; T3 Code's `t3-code` entrypoint is judged). Otherwise it sends only the last
+  assistant message to `gpt-6-luna` through the local CLIProxyAPI (10 s, about 400 tokens), and fails open on any
+  error. Proof: 19 of 19 staged fixtures matched their expected verdicts against the live proxy. The installed Claude
+  hook blocked a prose "Decision for you" with "Ask Benjamin with AskUserQuestion instead: ...", and passed a clean
+  report and a continued turn. Not yet seen: a full block, ask and stop cycle in a live interactive session.
+- `op-clip` (R14.6) offers the value through `~/.local/bin/op-clip-offer`, a `wl-clipboard-rs` 0.9.4 data-control
+  source that adds `x-kde-passwordManagerHint: secret`. A plain `wl-copy` offer had been saved by Plasma's Klipper
+  into its history (`~/.local/share/klipper/history3.sqlite`). With the hint, a probe value was pasted and then
+  withdrawn, and Klipper kept no copy. A browser Ctrl+V paste is not yet proven.
