@@ -29,6 +29,8 @@ CoverageScope now derives fixture-owner names once per path lookup and reuses th
 
 The package-scoped Node run of the partition, goal-data coverage, lint-policy and heavy-admission suites passed 101 tests. The first full corpus replay failed against an empty admission list and produced the registered witness sets below.
 
+The first hosted run exposed Effect diagnostics in the test harness and a Fallow complexity finding in the head comparison. The test uses Effect child-process and digest services and table-driven lane comparisons in the repair. The Effect-patched package test compiler and the file-scoped Fallow check passed locally after the change.
+
 ## Admitted disagreement groups
 
 ```text
