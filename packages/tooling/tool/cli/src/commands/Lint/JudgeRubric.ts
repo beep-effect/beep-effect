@@ -128,7 +128,7 @@ const DiffJudgeRubricFamily = Fn({ input: JudgeRubricFamilyInput, output: JudgeR
  *
  * The only admitted meta token is the field name `lens`. A prompt that
  * backticks any other non-lens token in its Lenses section reports it as
- * unknown until that token is admitted here.
+ * unknown.
  *
  * **Example** (Detect a drifted lens)
  *

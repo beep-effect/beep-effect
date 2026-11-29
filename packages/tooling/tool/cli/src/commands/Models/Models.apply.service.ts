@@ -269,9 +269,11 @@ export interface ModelsApplyShape {
  *
  * Once an exchange has started, an `mv` result that cannot be read counts as
  * exchanged, so both occupants are kept. A publication that fails before its exchange records the
- * terminal `abandoned` state and drops the backup of its unchanged target; when
- * that record fails, the original error and the pending journal stay, and a
- * later recovery drops the backup.
+ * terminal `abandoned` state and drops the backup of its unchanged target. When
+ * recording `abandoned` fails, the original error and the pending journal stay,
+ * and recovery reconciles the journal as pending. When the writer dies after
+ * recording `abandoned` but before dropping the backup, the next recovery drops
+ * that backup.
  *
  * Recovery takes the exclusive per-journal lock before the owner check and
  * re-reads the journal under it, so two recoverers never settle one
@@ -351,11 +353,11 @@ const checkReadOnlyDrift = Effect.fnUntraced(function* (text: string, writes: Re
  * with {@link ModelsExchangeFault} when the host refuses, or with
  * {@link ModelsExchangeLaunchError} when it could not be run at all. The live
  * primitives are `/proc/self/mountinfo`, GNU `stat --file-system` and
- * `mv --exchange` (renameat2 `RENAME_EXCHANGE`). Two directories are
- * exchanged, never nested into each other. When `mv` predates `--exchange`,
- * the live `exchange` calls glibc `renameat2` through `python3`, whose refusal
- * prints the same C strerror text. Tests supply their own to simulate a
- * refusing filesystem, a bind mount or a changed identity.
+ * `mv --exchange` (renameat2 `RENAME_EXCHANGE`). The live `mv` passes
+ * `--no-target-directory`, so two directories are exchanged, never nested into each
+ * other. When `mv` predates `--exchange`, the live `exchange` calls glibc `renameat2`
+ * through `python3`, whose refusal prints the same C strerror text. Tests supply their
+ * own to simulate a refusing filesystem, a bind mount or a changed identity.
  *
  * **Example** (Describe the primitives)
  *

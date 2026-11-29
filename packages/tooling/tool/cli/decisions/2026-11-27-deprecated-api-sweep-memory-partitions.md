@@ -4,6 +4,7 @@ date: 2026-11-27
 reversal: Replace deprecatedApiSweepPartitions with one partition over every sweep root and drop claimedFamilies.
 governs:
   - src/commands/Lint/LintDeprecatedApis.schemas.ts#claimedFamilies
+  - src/commands/Lint/LintDeprecatedApis.schemas.ts#deprecatedApiSweepPartitions
 enforcedBy: []
 ---
 

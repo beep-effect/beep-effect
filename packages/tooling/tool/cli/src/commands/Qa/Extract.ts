@@ -772,7 +772,9 @@ const executeRequest = Effect.fn("QaExtract.executeRequest")(function* (
  * A video without a usable duration is remuxed whole, because video time zero
  * is recording start and an event-derived cut could drop trailing gestures.
  * Each strip frame is stamped with the epoch of its own seek, and a window's
- * scenario is the last `scenario:` or `gesture:` marker at or before its start.
+ * scenario is the last `scenario:` or `gesture:` marker at or before its start,
+ * because the session's own scenario field holds only the harness script path on
+ * Lane A and nothing on Lane B.
  * The provenance source video path is relative to the session, so committed
  * artifacts never carry a home path.
  *

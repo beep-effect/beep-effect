@@ -172,7 +172,6 @@ const planLiteralKitMatchRename = (
 ): SchemaParityCodemodRulePlan => {
   const text = sourceFile.getFullText();
   const location = (node: Node) => sourceFile.getLineAndColumnAtPos(node.getStart());
-  // `A.filterMap` keeps `Result` successes, so the `Option` planners go through `A.getSomes`.
   const decisions = A.appendAll(
     A.appendAll(
       A.getSomes(A.map(sourceFile.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression), planMatchAccess)),

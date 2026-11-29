@@ -796,7 +796,9 @@ const reportScopedMembership = (
  * primitive graph, and compared with the committed baseline rows of the same
  * files, so a finding the full ratchet would call new fails here too and is
  * named with its rule and line. Browser-mode filtering reads only the vitest
- * configs in the files' ancestor directories. Nothing is written. On
+ * configs in the files' ancestor directories, because a vitest config's `include`
+ * globs resolve from its own directory, so this matches the full scan's answer.
+ * Nothing is written. On
  * dankserver one test file took 0.5 s and 166 MB, where the full scan held
  * 2.24 GB; a worker host runs it from `yeet final-check` while Lint Policy is
  * left to hosted CI.

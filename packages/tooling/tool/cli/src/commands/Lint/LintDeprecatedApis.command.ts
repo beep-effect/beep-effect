@@ -305,9 +305,10 @@ const runLintDeprecatedApis = Effect.fn("Lint.deprecatedApis")(function* (option
  * the memory peak is the largest partition's. Every partition runs even after a
  * red one, so the run reports every finding. Before the ownership proof, the
  * partitioned sweep proves its cover: every partition selects files, no file is
- * selected twice, and the union is exactly the single-run inventory. The Rust
- * ownership proof runs beside the sweep and interrupts it when it fails, and a
- * proof failure outranks a lint failure. `--target` lints every named package
+ * selected twice, and the union is exactly the single-run inventory. With the
+ * default tsrs backend (`BEEP_LINT_TSGOLINT` unset), the Rust ownership proof
+ * runs beside the sweep and interrupts it when it fails, and a proof failure
+ * outranks a lint failure. `--target` lints every named package
  * directory in one oxlint process; a labs package among them may match no
  * files.
  *

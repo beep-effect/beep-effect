@@ -428,12 +428,14 @@ const reportReflectionFindings = Effect.fnUntraced(function* (
  *
  * **Details**
  *
- * The gate reads only the committed `initiative.status`, and only
+ * The gate's status is the committed `initiative.status`, and only
  * `completed-retained` gates a reflection; a `superseded` packet is exempt, and
- * the doctor advises when it carries no supersession pointer. Only a committed
- * `closeout` record keeps a packet inside the gate, so
- * `reflectionRequired: false` cannot opt it out; a legacy `proposedCloseout`
- * key neither enters the gate nor supplies a status.
+ * the doctor advises when it carries no supersession pointer. A committed
+ * `closeout` record keeps the packet in the gate even with
+ * `reflectionRequired: false`, because the final PR that writes the record also
+ * carries the reflection. Without one, `reflectionRequired: false` turns a
+ * missing reflection into an advisory. A legacy `proposedCloseout` key neither
+ * enters the gate nor supplies a status.
  *
  * **Example** (Log lint runner name)
  *

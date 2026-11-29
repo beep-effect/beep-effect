@@ -110,6 +110,7 @@ const claimedFamilies = {
   driversApps: ["packages/drivers"],
 } as const;
 
+// decision: deprecated-api-sweep-memory-partitions
 /**
  * The full sweep's partitions, run one after another.
  *

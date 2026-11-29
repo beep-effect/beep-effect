@@ -168,7 +168,6 @@ export const WORKSPACE_MANIFEST_WALK = "PackageTestImports.collectPackageSourceR
 
 const collectPackageSourceRoots = Effect.fn(WORKSPACE_MANIFEST_WALK)((packagesRoot: string) =>
   underPackagesRoot(packagesRoot, (fs, path) => {
-    // Literal on purpose: the instrumentation catalog rejects interpolated span names.
     const walk = Effect.fn("PackageTestImports.collectPackageSourceRoots.walk")(function* (
       currentPath: string
     ): Effect.fn.Return<ReadonlyArray<PackageSourceRoot>, never, FileSystem.FileSystem | Path.Path> {
