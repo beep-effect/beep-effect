@@ -118,77 +118,6 @@ const tiktok = (origin: string) => {
   };
 };
 
-const instagram = (origin: string) => {
-  const user = { pk: "99", username: "igexample", full_name: "IG Example" };
-  const still = (pk: string) => ({
-    pk,
-    original_width: 1080,
-    original_height: 1350,
-    image_versions2: { candidates: [{ url: `${origin}/files/${pk}.jpg`, width: 1080, height: 1350 }] },
-  });
-  const moving = (pk: string) => ({
-    pk,
-    original_width: 720,
-    original_height: 1280,
-    video_duration: 7.5,
-    image_versions2: { candidates: [{ url: `${origin}/files/${pk}-poster.jpg`, width: 720, height: 1280 }] },
-    video_versions: [{ url: `${origin}/files/${pk}.mp4`, width: 720, height: 1280 }],
-  });
-  const media = [
-    {
-      ...moving("9003"),
-      code: "IGCODE0003",
-      user,
-      taken_at: dated(3) / 1000,
-      product_type: "clips",
-      caption: { text: "a reel" },
-    },
-    {
-      ...still("9002"),
-      code: "IGCODE0002",
-      user,
-      taken_at: dated(2) / 1000,
-      product_type: "carousel_container",
-      caption: null,
-      carousel_media: [still("90021"), moving("90022")],
-    },
-    {
-      ...still("9001"),
-      code: "IGCODE0001",
-      user,
-      taken_at: dated(1) / 1000,
-      product_type: "feed",
-      caption: { text: "first" },
-    },
-  ];
-  const connection = (shown: ReadonlyArray<unknown>, more: boolean) => ({
-    data: {
-      xdt_api__v1__feed__user_timeline_graphql_connection: {
-        edges: A.map(shown, (node) => ({ node })),
-        page_info: { has_next_page: more, end_cursor: "1" },
-      },
-    },
-  });
-  return {
-    owner: data(
-      {
-        require: [
-          ["RelayPrefetchedStreamCache", { data: { user: { ...user, biography: "pictures", is_verified: true } } }],
-        ],
-      },
-      'type="application/json" data-sjs'
-    ),
-    pages: { 0: connection(A.take(media, 2), true), 1: connection(A.drop(media, 2), false) },
-    posts: R.fromIterableWith(media, (shown) => [
-      `/${shown.product_type === "clips" ? "reel" : "p"}/${shown.code}/`,
-      data(
-        { data: { xdt_api__v1__media__shortcode__web_info: { items: [shown] } } },
-        'type="application/json" data-sjs'
-      ),
-    ]),
-  };
-};
-
 const cookie = (name: string) =>
   HttpServerResponse.jsonUnsafe({ ok: true }, { headers: { "set-cookie": `${name}=1; Max-Age=86400; Path=/` } });
 
@@ -260,10 +189,8 @@ export const site = Effect.gen(function* () {
   const signedIn = O.exists(Headers.get(request.headers, "cookie"), Str.includes("sess=1"));
   const gallery = vsco(origin);
   const clips = tiktok(origin);
-  const grid = instagram(origin);
   const routes: Record<string, () => HttpServerResponse.HttpServerResponse> = {
     ...R.map(clips.posts, (embedded) => () => html("", "", embedded)),
-    ...R.map(grid.posts, (embedded) => () => html("", "", embedded)),
     ...R.mapEntries(gallery.posts, (media, route) => [
       `/vscoexample/${route}`,
       () => html("", "", state({ medias: { byId: { [route]: { media } } } })),
@@ -280,20 +207,6 @@ export const site = Effect.gen(function* () {
       html(scrolled("/api/post/item_list/?cursor=0", "/api/post/item_list/?cursor=1"), "", clips.owner),
     "/api/post/item_list/": () =>
       HttpServerResponse.jsonUnsafe(searchParams.get("cursor") === "0" ? clips.pages[0] : clips.pages[1]),
-    "/igexample/": () =>
-      html(
-        `fetch('/graphql/query?noise=1', { method: 'POST' }).then(() => ${scrolled("/graphql/query?after=0", "/graphql/query?after=1")})`,
-        "",
-        grid.owner
-      ),
-    "/graphql/query": () =>
-      HttpServerResponse.jsonUnsafe(
-        searchParams.has("noise")
-          ? { data: { viewer: { id: "1" } } }
-          : searchParams.get("after") === "0"
-            ? grid.pages[0]
-            : grid.pages[1]
-      ),
     "/signin": () =>
       html(
         "Promise.all(['sess', 'auth_id', 'sessionid', 'ds_user_id'].map((name) => fetch('/api2/v2/session/' + name))).then(() => { document.querySelector('p').textContent = 'Signed in to the stand-in. Close this window.' })",

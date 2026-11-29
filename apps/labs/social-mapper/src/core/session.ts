@@ -87,7 +87,9 @@ const unreadable = ({ message }: { readonly message: string }) => BrowserFailed.
  * placement says. A profile serves one window at a time, so a second `tab` of one session waits for the
  * first scope to close. While a sign-in window is open, `tab` and a second
  * `signIn` of that session fail at once: the user decides when a sign-in
- * ends, so nothing may wait on it.
+ * ends, so nothing may wait on it. `directory` names the kept profile of a
+ * session, for a program that reads its cookies without opening a window,
+ * and is none before the first sign-in.
  *
  * **Example** (Sign in once, then map without a window)
  *
@@ -113,6 +115,7 @@ export class Sessions extends Context.Service<
     readonly signIn: (session: Session, entry: URL) => Effect.Effect<void, BrowserFailed>;
     readonly tab: (session: Session) => Effect.Effect<Tab, BrowserFailed, Scope.Scope>;
     readonly forget: (session: Session) => Effect.Effect<void, BrowserFailed>;
+    readonly directory: (session: Session) => Effect.Effect<O.Option<string>, BrowserFailed>;
   }
 >()($I`Sessions`) {
   static readonly layer = (
@@ -202,6 +205,13 @@ export class Sessions extends Context.Service<
           Effect.andThen(free(session), open(session, mapping))
         );
 
+        const directory = Effect.fn("Sessions.directory")(function* (session: Session) {
+          yield* free(session);
+          const kept = path.join(root, session.platform, session.name);
+          const present = yield* Effect.mapError(fs.exists(kept), unreadable);
+          return present ? O.some(kept) : O.none();
+        });
+
         const forget = Effect.fn("Sessions.forget")(function* (session: Session) {
           yield* fs
             .remove(path.join(root, session.platform, session.name), {
@@ -216,6 +226,7 @@ export class Sessions extends Context.Service<
           signIn,
           tab,
           forget,
+          directory,
         };
       })
     );

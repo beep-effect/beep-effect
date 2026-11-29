@@ -237,6 +237,7 @@ it.layer(
           signIn: constant(Effect.void),
           tab: constant(Effect.fail(BrowserFailed.make({ detail: "no browser in this test" }))),
           forget: constant(Effect.void),
+          directory: constant(Effect.succeedNone),
         }),
         Layer.succeed(Downloads, { post: constant(Effect.succeed([])), pending: constant(Effect.succeed([])) }),
         Layer.succeed(Catalog, { installed: [] })

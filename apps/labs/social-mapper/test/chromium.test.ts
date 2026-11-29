@@ -5,6 +5,7 @@ import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { constant } from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpServer from "effect/http/HttpServer";
 import * as Layer from "effect/Layer";
@@ -17,6 +18,7 @@ import { layerWith } from "@/core/browser.playwright";
 import { handleOf } from "@/core/content";
 import { Downloads } from "@/core/download";
 import { Options } from "@/core/feed";
+import { GalleryDl } from "@/core/gallery";
 import { Standing } from "@/core/inventory";
 import { Library } from "@/core/library";
 import { CollectionLocator, Locator, locate, OnlyFansTarget } from "@/core/locator";
@@ -73,6 +75,7 @@ const standIn = Effect.gen(function* () {
         Layer.mergeAll(instagram(options), onlyfans(options), tiktok(options), vsco(options), unmapped)
       ),
       Layer.provideMerge(Sessions.layer(path.join(root, "sessions"))),
+      Layer.provide(Layer.succeed(GalleryDl, { run: constant(Stream.empty) })),
       Layer.provide(Layer.provide(layerWith({ executable: O.some(chromium) }), NodeServices.layer))
     )
   );
@@ -193,26 +196,6 @@ it.layer(Served, { timeout: "180 seconds", excludeTestServices: true })((it) => 
         expect(Standing.guards.complete(mapped.standing)).toBe(true);
         expect(counted(mapped)).toEqual({ posts: 3, images: 2, videos: 2 });
         expect(handleOf(owner.account)).toEqual(O.some("ttexample"));
-        expect(owner.verified).toBe(true);
-        expect(files).toHaveLength(4);
-      }).pipe(Effect.provide(services));
-    })
-  );
-
-  it.effect("maps an Instagram grid out of answers that all come from one address", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      if (!(yield* fs.exists(chromium))) {
-        return;
-      }
-      const { origin, services } = yield* standIn;
-      yield* Effect.gen(function* () {
-        yield* signIn("instagram", origin);
-        const { files, mapped, owner } = yield* walked("https://www.instagram.com/igexample/");
-        expect(Standing.guards.complete(mapped.standing)).toBe(true);
-        expect(counted(mapped)).toEqual({ posts: 3, images: 2, videos: 2 });
-        expect(mapped.pages).toBe(2);
-        expect(handleOf(owner.account)).toEqual(O.some("igexample"));
         expect(owner.verified).toBe(true);
         expect(files).toHaveLength(4);
       }).pipe(Effect.provide(services));

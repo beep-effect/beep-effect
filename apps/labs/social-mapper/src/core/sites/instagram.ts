@@ -1,26 +1,30 @@
 /**
- * Instagram, as a rule for the feed engine.
+ * Instagram, read through gallery-dl with the cookies of a signed-in profile.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import * as A from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { Installed } from "../catalog.ts";
-import { Profile } from "../content.ts";
-import { browsed, FeedPage, mapper, nodes, Options, pixels, reader, served, trees, within } from "../feed.ts";
-import { InstagramTarget } from "../locator.ts";
+import { ConnectionsHidden, Post, Profile } from "../content.ts";
+import { browsed, Options, pixels, served } from "../feed.ts";
+import { GalleryDl, GalleryRequest } from "../gallery.ts";
+import { AuthRequired, InstagramTarget, MappedItem, MapperFailed, Page, RateLimited, Unavailable } from "../locator.ts";
 import { InstagramMapper } from "../mapper.ts";
 import { InstagramReader } from "../reader.ts";
-import { Session } from "../session.ts";
-import type { FeedPart, FeedRule } from "../feed.ts";
-import type { Sessions } from "../session.ts";
+import { Session, Sessions } from "../session.ts";
+import type { GalleryFailed } from "../gallery.ts";
+import type { MapFailure } from "../locator.ts";
 
 const canonical = "https://www.instagram.com";
 
@@ -31,21 +35,20 @@ const maybe = S.OptionFromOptionalNullOr;
 const Key = S.Union([S.String, S.Finite]);
 
 const WireFile = S.Struct({
-  url: S.String,
+  post_id: Key,
+  post_url: S.String,
+  owner_id: Key,
+  username: maybe(S.String),
+  fullname: maybe(S.String),
+  description: maybe(S.String),
+  post_date: maybe(S.String),
+  pinned: maybe(S.Unknown),
+  media_id: Key,
+  display_url: S.String,
+  video_url: maybe(S.String),
   width: maybe(S.Finite),
   height: maybe(S.Finite),
 });
-
-const itemFields = {
-  pk: Key,
-  original_width: maybe(S.Finite),
-  original_height: maybe(S.Finite),
-  video_duration: maybe(S.Finite),
-  image_versions2: maybe(S.Struct({ candidates: WireFile.pipe(S.Array, maybe) })),
-  video_versions: WireFile.pipe(S.Array, maybe),
-};
-
-const WireItem = S.Struct(itemFields);
 
 const WireUser = S.Struct({
   pk: maybe(Key),
@@ -56,249 +59,168 @@ const WireUser = S.Struct({
   is_verified: maybe(S.Boolean),
 });
 
-const WireMedia = S.Struct({
-  ...itemFields,
-  code: S.String,
-  user: WireUser,
-  taken_at: maybe(S.Finite),
-  product_type: maybe(S.String),
-  caption: maybe(S.Struct({ text: maybe(S.String) })),
-  carousel_media: WireItem.pipe(S.Array, maybe),
-});
-
-const WireConnection = S.Struct({
-  edges: S.Array(S.Unknown),
-  page_info: maybe(S.Struct({ has_next_page: maybe(S.Boolean) })),
-});
-
-const listings = [
-  "xdt_api__v1__feed__user_timeline_graphql_connection",
-  "xdt_api__v1__clips__user__connection_v2",
-  "xdt_api__v1__usertags__user_id__feed_connection",
-];
-
-const asMedia = (found: unknown) => S.decodeUnknownOption(WireMedia)(found);
-
-const asUser = (found: unknown) => S.decodeUnknownOption(WireUser)(found);
-
-const asConnection = (found: unknown) => S.decodeUnknownOption(WireConnection)(found);
-
 const own = (host: string) => Str.endsWith(".cdninstagram.com")(host) || Str.endsWith(".fbcdn.net")(host);
 
-const numbered = (user: typeof WireUser.Type) => O.orElse(user.pk, () => user.id);
+const stamped = (printed: string) => O.map(DateTime.make(`${Str.replace(" ", "T")(printed)}Z`), DateTime.toEpochMillis);
 
-const named = (user: typeof WireUser.Type) =>
-  O.match(numbered(user), {
-    onNone: () => ({ by: "handle", handle: Str.toLowerCase(user.username) }),
-    onSome: (number) => ({
-      by: "id",
-      id: `${number}`,
-      handle: Str.toLowerCase(user.username),
-      ...R.getSomes({ name: O.filter(user.full_name, Str.isNonEmpty) }),
-    }),
-  });
-
-const posts = (options: Options) => {
-  const file = served(own)(options);
-  const fetched = (files: O.Option<ReadonlyArray<typeof WireFile.Type>>) =>
-    A.getSomes(
-      A.map(O.getOrElse(files, A.empty), (found) =>
-        O.map(file(found.url), ({ href }) => ({ url: href, ...pixels(found) }))
-      )
-    );
-
-  const item = (wire: typeof WireItem.Type) => {
-    const size = pixels({
-      width: wire.original_width,
-      height: wire.original_height,
-    });
-    const films = fetched(wire.video_versions);
-    const moving = O.exists(wire.video_versions, A.isReadonlyArrayNonEmpty);
-    return {
-      kind: moving ? "video" : "image",
-      id: `${wire.pk}`,
-      ...size,
-      ...R.getSomes({
-        duration: O.filter(
-          O.map(wire.video_duration, (seconds) => seconds * 1000),
-          () => moving
-        ),
-      }),
-      access: {
-        kind: "full",
-        renditions: moving ? films : fetched(O.flatMap(wire.image_versions2, ({ candidates }) => candidates)),
-      },
-    };
-  };
-
-  return (media: typeof WireMedia.Type) => ({
-    source: `${canonical}/${O.contains(media.product_type, "clips") ? "reel" : "p"}/${media.code}/`,
-    id: `${media.pk}`,
-    author: named(media.user),
-    media: A.map(
-      O.getOrElse(O.filter(media.carousel_media, A.isReadonlyArrayNonEmpty), () => A.of<typeof WireItem.Type>(media)),
-      item
-    ),
-    ...R.getSomes({
-      body: O.map(
-        O.filter(
-          O.flatMap(media.caption, ({ text }) => text),
-          Str.isNonEmpty
-        ),
-        (text) => ({ text })
-      ),
-    }),
-    ...R.getSomes({ publishedAt: O.map(media.taken_at, (seconds) => seconds * 1000) }),
-  });
-};
-
-const shown = (found: unknown) => A.findFirst(nodes(found), asMedia);
-
-const nothing: ReadonlyArray<FeedPart> = [];
-
-const alone: ReadonlyArray<FeedPart> = ["post"];
-
-const whole: ReadonlyArray<FeedPart> = ["owner", "timeline"];
-
-const tabs = { posts: "", reels: "reels/", tagged: "tagged/" };
-
-const forms = { post: "p", reel: "reel" };
-
-const asked = (pathname: string) =>
-  pathname === "/graphql/query" ||
-  pathname === "/api/graphql" ||
-  Str.startsWith("/api/v1/feed/user/")(pathname) ||
-  Str.startsWith("/api/v1/users/web_profile_info")(pathname) ||
-  Str.startsWith("/api/v1/media/")(pathname);
-
-const closed = (pathname: string) => (Str.endsWith("/")(pathname) ? pathname : `${pathname}/`);
-
-/**
- * Describes Instagram to the feed engine.
- *
- * **Details**
- *
- * Instagram serves nearly everything a page asks for from one address, so
- * an answer is recognised by what it holds and not by where it came from:
- * a listing is the answer that carries one of the grid connections, and the
- * account is the first user record that bears the profile's name. The page
- * itself embeds the same records for its first screen. A file is offered
- * for download from Instagram's own file hosts only.
- *
- * **Gotchas**
- *
- * Stories and highlights are not read: a run for one hears nothing and is
- * given up after the quiet time.
- *
- * **Example** (Recognise the address Instagram answers from)
- *
- * ```ts import.meta.vitest name="Recognise the address Instagram answers from"
- * import { InstagramTarget } from "@/core/locator"
- * import { rule } from "@/core/sites/instagram"
- *
- * const target = InstagramTarget.cases.collection.make({ user: "example", tab: "posts" })
- * rule().parts(new URL("https://www.instagram.com/graphql/query"), target) // => ["owner", "timeline"]
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const rule = (options: Options = Options.make({})): FeedRule<InstagramTarget> => {
-  const origin = at(options);
-  const encoded = posts(options);
-  const entry = InstagramTarget.match({
-    collection: ({ tab, user }) => new URL(`/${user}/${tabs[tab]}`, origin),
-    stories: ({ user }) => new URL(`/stories/${user}/`, origin),
-    highlight: ({ id }) => new URL(`/stories/highlights/${id}/`, origin),
-    post: ({ form, shortcode }) => new URL(`/${forms[form]}/${shortcode}/`, origin),
-  });
-  return {
-    platform: "instagram",
-    origin,
-    signedIn: ["sessionid", "ds_user_id"],
-    pace: { moved: options.moved, quiet: options.quiet, still: options.still },
-    entry,
-    parts: dual(
-      2,
-      (url, target): ReadonlyArray<FeedPart> =>
-        url.origin === origin.origin && (asked(url.pathname) || closed(url.pathname) === entry(target).pathname)
-          ? InstagramTarget.match(target, {
-              collection: () => whole,
-              stories: () => nothing,
-              highlight: () => nothing,
-              post: () => alone,
-            })
-          : nothing
-    ),
-    page: dual(2, (body, target) =>
-      InstagramTarget.match(target, {
-        collection: () => {
-          const found = trees(body);
-          const connections = A.getSomes(
-            A.map(
-              A.flatMap(listings, (name) => A.flatMap(found, within(name))),
-              asConnection
-            )
-          );
-          return A.match(connections, {
-            onEmpty: () => Effect.succeedNone,
-            onNonEmpty: (held) =>
-              S.decodeUnknownEffect(FeedPage)({
-                posts: A.map(A.getSomes(A.flatMap(held, ({ edges }) => A.map(edges, shown))), encoded),
-                more: A.some(
-                  held,
-                  ({ page_info }) =>
-                    !O.contains(
-                      O.flatMap(page_info, ({ has_next_page }) => has_next_page),
-                      false
-                    )
-                ),
-              }).pipe(Effect.asSome),
-          });
-        },
-        stories: () => Effect.succeedNone,
-        highlight: () => Effect.succeedNone,
-        post: ({ shortcode }) =>
-          O.match(
-            A.findFirst(A.getSomes(A.map(A.flatMap(trees(body), nodes), asMedia)), ({ code }) => code === shortcode),
-            {
-              onNone: () => Effect.succeedNone,
-              onSome: (media) =>
-                S.decodeUnknownEffect(FeedPage)({
-                  posts: [encoded(media)],
-                  more: false,
-                }).pipe(Effect.asSome),
-            }
-          ),
-      })
-    ),
-    profile: dual(2, (body, target) =>
-      O.match(
-        O.flatMap(O.liftPredicate(target, InstagramTarget.guards.collection), ({ user }) =>
-          A.findFirst(
-            A.getSomes(A.map(A.flatMap(trees(body), within("user")), asUser)),
-            (found) => Str.toLowerCase(found.username) === user && O.isSome(numbered(found))
-          )
-        ),
-        {
-          onNone: () => Effect.succeedNone,
-          onSome: (owner) =>
-            S.decodeUnknownEffect(Profile)({
-              source: `${canonical}/${Str.toLowerCase(owner.username)}/`,
-              account: named(owner),
-              verified: O.getOrElse(owner.is_verified, () => false),
-              ...R.getSomes({ bio: O.map(O.filter(owner.biography, Str.isNonEmpty), (text) => ({ text })) }),
-            }).pipe(Effect.asSome),
-        }
-      )
-    ),
-  };
-};
+const held = (pinned: O.Option<unknown>) =>
+  O.exists(pinned, (mark) => mark === true || (A.isArray(mark) && A.isReadonlyArrayNonEmpty(mark)));
 
 const account = Session.make({ platform: "instagram" });
 
+const refused = (failure: GalleryFailed): MapFailure =>
+  failure.unsigned
+    ? AuthRequired.make({ platform: "instagram" })
+    : failure.throttled
+      ? RateLimited.make({ platform: "instagram" })
+      : failure.missing
+        ? Unavailable.make({ platform: "instagram", reason: "missing" })
+        : MapperFailed.make({ platform: "instagram", detail: failure.detail });
+
+const unread = ({ message }: { readonly message: string }): MapFailure =>
+  MapperFailed.make({ platform: "instagram", detail: message });
+
+const asFile = (line: unknown) => Effect.mapError(S.decodeUnknownEffect(WireFile)(line), unread);
+
+const asUser = (line: unknown) => Effect.mapError(S.decodeUnknownEffect(WireUser)(line), unread);
+
+const absent = Unavailable.make({ platform: "instagram", reason: "missing" });
+
+const tabs = { posts: "posts", reels: "reels", tagged: "tagged" };
+
+const forms = { post: "p", reel: "reel" };
+
+const nowhere = (): O.Option<URL> => O.none();
+
+const address = InstagramTarget.match({
+  collection: ({ tab, user }) => O.some(new URL(`/${user}/${tabs[tab]}`, canonical)),
+  stories: nowhere,
+  highlight: nowhere,
+  post: ({ form, shortcode }) => O.some(new URL(`/${forms[form]}/${shortcode}/`, canonical)),
+});
+
+const encoded = (options: Options) => {
+  const file = served(own)(options);
+  return (files: A.NonEmptyReadonlyArray<typeof WireFile.Type>) => {
+    const first = A.headNonEmpty(files);
+    const handle = O.map(O.filter(first.username, Str.isNonEmpty), Str.toLowerCase);
+    return {
+      source: first.post_url,
+      id: `${first.post_id}`,
+      author: {
+        by: "id",
+        id: `${first.owner_id}`,
+        ...R.getSomes({ handle, name: O.filter(first.fullname, Str.isNonEmpty) }),
+      },
+      media: A.map(files, (found) => {
+        const size = pixels(found);
+        const film = O.filter(found.video_url, Str.isNonEmpty);
+        return {
+          kind: O.isSome(film) ? "video" : "image",
+          id: `${found.media_id}`,
+          ...size,
+          access: {
+            kind: "full",
+            renditions: film.pipe(
+              O.getOrElse(() => found.display_url),
+              file,
+              O.map(({ href }) => ({ url: href, ...size })),
+              O.toArray
+            ),
+          },
+        };
+      }),
+      ...R.getSomes({ body: O.map(O.filter(first.description, Str.isNonEmpty), (text) => ({ text })) }),
+      ...R.getSomes({ publishedAt: O.flatMap(first.post_date, stamped) }),
+    };
+  };
+};
+
+const lines = Effect.fn("Instagram.lines")(function* (request: (profile: string) => GalleryRequest) {
+  const sessions = yield* Sessions;
+  const gallery = yield* GalleryDl;
+  const profile = yield* Effect.mapError(sessions.directory(account), ({ detail }) =>
+    MapperFailed.make({ platform: "instagram", detail })
+  );
+  return yield* O.match(profile, {
+    onNone: () => Effect.fail(AuthRequired.make({ platform: "instagram" })),
+    onSome: (directory) => Effect.succeed(Stream.mapError(gallery.run(request(directory)), refused)),
+  });
+});
+
+const listed = (options: Options) => {
+  const post = encoded(options);
+  return (target: InstagramTarget): Stream.Stream<readonly [Post, boolean], MapFailure, GalleryDl | Sessions> =>
+    O.match(address(target), {
+      onNone: () =>
+        Stream.fail(MapperFailed.make({ platform: "instagram", detail: "stories and highlights are not read yet" })),
+      onSome: (found) =>
+        Stream.unwrap(lines((profile) => GalleryRequest.make({ address: found, profile: O.some(profile) }))).pipe(
+          Stream.mapEffect(asFile),
+          Stream.groupAdjacentBy(({ post_id }) => `${post_id}`),
+          Stream.mapEffect(([, files]) =>
+            Effect.mapBoth(S.decodeUnknownEffect(Post)(post(files)), {
+              onFailure: unread,
+              onSuccess: (read) => [read, held(A.headNonEmpty(files).pinned)] as const,
+            })
+          )
+        ),
+    });
+};
+
+const owner = Effect.fn("Instagram.owner")(function* (target: InstagramTarget) {
+  const { user } = yield* Effect.mapError(
+    Effect.fromOption(O.liftPredicate(target, InstagramTarget.guards.collection)),
+    () => absent
+  );
+  const printed = yield* lines((profile) =>
+    GalleryRequest.make({ address: new URL(`/${user}/info`, canonical), profile: O.some(profile), unit: "post" })
+  );
+  const line = yield* Effect.flatMap(Stream.runHead(printed), Effect.fromOption).pipe(
+    Effect.catchTag("NoSuchElementError", () => Effect.fail(absent))
+  );
+  const found = yield* asUser(line);
+  const handle = Str.toLowerCase(found.username);
+  return yield* Effect.mapError(
+    S.decodeUnknownEffect(Profile)({
+      source: `${canonical}/${handle}/`,
+      account: O.match(
+        O.orElse(found.pk, () => found.id),
+        {
+          onNone: () => ({ by: "handle", handle }),
+          onSome: (number) => ({
+            by: "id",
+            id: `${number}`,
+            handle,
+            ...R.getSomes({ name: O.filter(found.full_name, Str.isNonEmpty) }),
+          }),
+        }
+      ),
+      verified: O.getOrElse(found.is_verified, () => false),
+      ...R.getSomes({ bio: O.map(O.filter(found.biography, Str.isNonEmpty), (text) => ({ text })) }),
+    }),
+    unread
+  );
+});
+
 /**
- * Maps and reads Instagram through a signed-in browser session.
+ * Maps and reads Instagram by running gallery-dl over the cookies of the
+ * kept sign-in.
+ *
+ * **Details**
+ *
+ * No browser is driven. A profile tab or a single post is handed to
+ * gallery-dl, which asks Instagram's own API and prints each file as it
+ * finds it; the files of one post arrive together and become that post. A
+ * post Instagram marks as pinned is mapped as pinned. The account comes
+ * from gallery-dl's account listing. A file is offered for download from
+ * Instagram's own file hosts only.
+ *
+ * **Gotchas**
+ *
+ * gallery-dl waits several seconds between requests so the account is not
+ * throttled, which makes a long profile slow to map. Stories and highlights
+ * are not read: a run for one fails at once and says so.
  *
  * **Example** (Provide Instagram to a program)
  *
@@ -313,10 +235,34 @@ const account = Session.make({ platform: "instagram" });
  */
 export const layer = (
   options: Options = Options.make({})
-): Layer.Layer<InstagramMapper | InstagramReader, never, Sessions> =>
-  Layer.merge(
-    Layer.effect(InstagramMapper, mapper(rule(options), account)),
-    Layer.effect(InstagramReader, reader(rule(options), account))
+): Layer.Layer<InstagramMapper | InstagramReader, never, GalleryDl | Sessions> =>
+  Layer.unwrap(
+    Effect.map(Effect.context<GalleryDl | Sessions>(), (context) => {
+      const posts = listed(options);
+      return Layer.merge(
+        Layer.succeed(InstagramMapper, {
+          pages: (target) =>
+            posts(target).pipe(
+              Stream.groupedWithin(12, Duration.seconds(2)),
+              Stream.map((found) =>
+                Page.make({
+                  items: A.map(found, ([post, pinned]) => MappedItem.make({ ...Post.summary(post), pinned })),
+                })
+              ),
+              Stream.provide(context)
+            ),
+        }),
+        Layer.succeed(InstagramReader, {
+          posts: (target) =>
+            posts(target).pipe(
+              Stream.map(([post]) => post),
+              Stream.provide(context)
+            ),
+          profile: flow(owner, Effect.provide(context)),
+          connections: (_, connection) => Stream.fail(ConnectionsHidden.make({ platform: "instagram", connection })),
+        })
+      );
+    })
   );
 
 /**
@@ -332,7 +278,4 @@ export const layer = (
  * @since 0.0.0
  */
 export const installed = (options: Options = Options.make({})): Installed =>
-  Installed.make({
-    platform: "instagram",
-    entry: new URL(options.entry, at(options)),
-  });
+  Installed.make({ platform: "instagram", entry: new URL(options.entry, at(options)) });

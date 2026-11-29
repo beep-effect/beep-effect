@@ -24,6 +24,7 @@ import { Placement } from "../src/core/browser.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { Downloads } from "../src/core/download.ts";
 import { Options } from "../src/core/feed.ts";
+import { GalleryDl } from "../src/core/gallery.ts";
 import { Library } from "../src/core/library.ts";
 import { LibraryHandlers, ReaderHandlers } from "../src/core/protocol.layer.ts";
 import { LibraryRpcs, ReaderRpcs } from "../src/core/protocol.ts";
@@ -85,6 +86,7 @@ const Main = Layer.unwrap(
       ),
       Layer.provideMerge(Sessions.layer(path.join(root, "sessions"), settings.window)),
       Layer.provide(chromium),
+      Layer.provide(GalleryDl.layer),
       Layer.provideMerge(
         Layer.succeed(Catalog, {
           installed: [

@@ -32,10 +32,16 @@ press **Map profile**. VSCO needs no sign-in.
 
 | Platform | Address to paste | Reads |
 | --- | --- | --- |
-| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/` | grid posts, carousels, reels |
+| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/`, or one `/p/` or `/reel/` post | grid posts, carousels, reels |
 | OnlyFans | `https://onlyfans.com/name` | media posts |
 | TikTok | `https://www.tiktok.com/@name` | videos and photo posts |
 | VSCO | `https://vsco.co/name/gallery` | images; videos are listed but not saved |
+
+Instagram is not read through a driven browser. The window you sign in with
+only keeps the sign-in; mapping runs [gallery-dl](https://github.com/mikf/gallery-dl)
+over that profile's cookies, so gallery-dl must be installed
+(`SOCIAL_MAPPER_GALLERY_DL` names it when it is not on the path). gallery-dl
+waits several seconds between requests, so a long profile maps slowly.
 
 Known limits: Instagram stories and highlights are not read. TikTok hands a
 video's address to the browser session that asked for it, so saving one from
@@ -75,11 +81,11 @@ bun run standin
 SOCIAL_MAPPER_ONLYFANS_ORIGIN=http://127.0.0.1:3942 SOCIAL_MAPPER_ONLYFANS_ENTRY=/signin SOCIAL_MAPPER_ONLYFANS_MEDIA=127.0.0.1:3942 SOCIAL_MAPPER_DATA=/tmp/social-mapper-standin bun run dev:tauri
 ```
 
-The stand-in serves three posts for each platform behind a cookie sign-in. Map
-`https://onlyfans.com/example`. The other platforms take the same three
-settings under `INSTAGRAM`, `TIKTOK` and `VSCO`, and their stand-in profiles
-are `https://www.instagram.com/igexample/`, `https://www.tiktok.com/@ttexample`
-and `https://vsco.co/vscoexample/gallery`.
+The stand-in serves three posts for each browser-read platform behind a cookie
+sign-in. Map `https://onlyfans.com/example`. TikTok and VSCO take the same three
+settings under `TIKTOK` and `VSCO`, and their stand-in profiles are
+`https://www.tiktok.com/@ttexample` and `https://vsco.co/vscoexample/gallery`.
+Instagram has no stand-in: gallery-dl always asks the real site.
 
 ## Who may call the server
 
