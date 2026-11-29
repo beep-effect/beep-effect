@@ -42,9 +42,9 @@ import {
   CiLaneRelevance,
   CiOperationalPatterns,
   CiResourceSample,
-  ciOperationalPatterns,
 } from "./CiOperational.schemas.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
+import { RoutePlanRegistry, RoutePlanRegistryLive, routePlanRegistry } from "./RoutePlanRegistry.service.ts";
 import type * as Scope from "effect/Scope";
 
 const $I = $RepoCliId.create("commands/Ci/CiOperational.service");
@@ -94,12 +94,6 @@ const fullProfile = CiChangeProfile.make({
 });
 const inherited = { stdin: "inherit", stdout: "inherit", stderr: "inherit" } as const;
 
-// `grep -E` semantics: a pattern matches a path when it matches anywhere in it.
-const searchFor = (pattern: string) => {
-  const expression = new RegExp(pattern, "u");
-  return (line: string): boolean => expression.test(line);
-};
-
 /**
  * Classify a pinned pull-request diff into the hosted change profile.
  *
@@ -128,31 +122,7 @@ const searchFor = (pattern: string) => {
 export const classifyChangeProfile: {
   (paths: ReadonlyArray<string>): (patterns: CiOperationalPatterns) => CiChangeProfile;
   (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): CiChangeProfile;
-} = dual(2, (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): CiChangeProfile => {
-  const goals = searchFor(patterns.goals);
-  const docs = searchFor(patterns.docs);
-  const codeRoot = searchFor(patterns.codeRoots);
-  const desktop = searchFor(patterns.desktop);
-  const changed = A.isReadonlyArrayNonEmpty(paths);
-  // A lane the pattern file does not describe stays relevant; a described lane runs when a
-  // changed path matches its inputs.
-  const relevant = (pattern: string | undefined): boolean =>
-    O.match(O.fromUndefinedOr(pattern), { onNone: () => true, onSome: (row) => A.some(paths, searchFor(row)) });
-  const lanes = patterns.lanes;
-  return CiChangeProfile.make({
-    goalsOnly: changed && A.every(paths, goals),
-    docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (line: string) => goals(line) || docs(line)),
-    desktopRustRelevant: changed && A.some(paths, desktop),
-    lanes: CiLaneRelevance.make({
-      codegen: relevant(lanes?.codegen),
-      ecosystem: relevant(lanes?.ecosystem),
-      nix: relevant(lanes?.nix),
-      desktop_ipc: relevant(lanes?.desktop_ipc),
-      sast: relevant(lanes?.sast),
-      security: relevant(lanes?.security),
-    }),
-  });
-});
+} = dual(2, routePlanRegistry.changeProfile);
 
 // The GitHub output and shell `eval` text: the three retired-adapter lines, then one
 // `<lane>_relevant` line per relevance lane in declaration order.
@@ -272,7 +242,7 @@ export const readBaseCiPatterns = Effect.fn("Ci.readBaseCiPatterns")(function* (
           onNone: () =>
             Console.error(
               `ci-patterns: base ${base} has no ${PATTERN_FILE}; classifying with the compiled-in patterns`
-            ).pipe(Effect.as(ciOperationalPatterns)),
+            ).pipe(Effect.as(routePlanRegistry.rules.changeProfile)),
           onSome: decodePatterns,
         })
       ),
@@ -332,6 +302,7 @@ export const CiOperationalLive = Layer.effect(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const outputs = yield* ActionOutputs;
+    const registry = yield* RoutePlanRegistry;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const append = (target: string, body: string) => fs.writeFileString(target, body, { flag: "a" });
     const patterns = Effect.fn("Ci.patterns")(
@@ -341,7 +312,7 @@ export const CiOperationalLive = Layer.effect(
           Effect.provideService(Path.Path, path)
         );
         const target = path.join(root, PATTERN_FILE);
-        const projection = `${yield* encodePatterns(ciOperationalPatterns)}\n`;
+        const projection = `${yield* encodePatterns(registry.rules.changeProfile)}\n`;
         if (write) yield* fs.writeFileString(target, projection);
         else if ((yield* fs.readFileString(target)) !== projection)
           return yield* CiCommandError.make({ message: "CI pattern projection is stale." });
@@ -386,7 +357,7 @@ export const CiOperationalLive = Layer.effect(
         const patterns = O.isSome(paths) ? yield* basePatterns(base) : O.none<CiOperationalPatterns>();
         const profile = O.match(O.all([paths, patterns]), {
           onNone: () => fullProfile,
-          onSome: ([changed, recorded]) => classifyChangeProfile(recorded, changed),
+          onSome: ([changed, recorded]) => registry.changeProfile(recorded, changed),
         });
         const output = renderChangeProfile(profile);
         const target = yield* text("GITHUB_OUTPUT");
@@ -700,4 +671,4 @@ export const CiOperationalLive = Layer.effect(
     );
     return { patterns, changeProfile, jobEnvironment, pruneAptSources, runnerResources };
   })
-).pipe(Layer.provide(CiRunnerOutputsLive));
+).pipe(Layer.provide([CiRunnerOutputsLive, RoutePlanRegistryLive]));
