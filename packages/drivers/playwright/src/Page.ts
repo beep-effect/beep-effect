@@ -149,16 +149,6 @@ export interface PageShape {
    */
   readonly clearPageErrors: Effect.Effect<void, PlaywrightError>;
   /**
-   * Clicks an element matching the given selector.
-   *
-   * @deprecated Use {@link PageShape.locator} to create a locator and then call `click` on it instead.
-   * @see {@link CorePage.click} for the wrapped Playwright method.
-   */
-  readonly click: (
-    selector: string,
-    options?: Parameters<CorePage["click"]>[1]
-  ) => Effect.Effect<void, PlaywrightError>;
-  /**
    * Access the clock.
    */
   readonly clock: ClockShape;

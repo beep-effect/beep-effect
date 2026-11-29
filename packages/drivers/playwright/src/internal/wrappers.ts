@@ -467,17 +467,16 @@ export const makeFrame = (frame: CoreFrame): FrameShape => {
     webmcp: makeWebMCP(frame.webmcp),
     frameElement: use((f) => f.frameElement()),
     name: () => frame.name(),
-    click: Effect.fn("Frame.click")((selector, options) => use((f) => f.click(selector, options))),
   };
 };
 
 /** @internal */
 export const makeFrameLocator = (frameLocator: CoreFrameLocator): FrameLocatorShape => ({
   _raw: frameLocator,
-  first: () => makeFrameLocator(frameLocator.first()),
+  first: () => makeFrameLocator(frameLocator.owner().first().contentFrame()),
   frameLocator: (selector) => makeFrameLocator(frameLocator.frameLocator(selector)),
-  last: () => makeFrameLocator(frameLocator.last()),
-  nth: (index) => makeFrameLocator(frameLocator.nth(index)),
+  last: () => makeFrameLocator(frameLocator.owner().last().contentFrame()),
+  nth: (index) => makeFrameLocator(frameLocator.owner().nth(index).contentFrame()),
   owner: () => makeLocator(frameLocator.owner()),
   locator: (selectorOrLocator, options) => makeLocator(frameLocator.locator(unwrapLocator(selectorOrLocator), options)),
   getByRole: (role, options) => makeLocator(frameLocator.getByRole(role, options)),
@@ -734,7 +733,6 @@ export const makePage = (page: CorePage): PageShape => {
     dragAndDrop: Effect.fn("Page.dragAndDrop")((source, target, options) =>
       use((p) => p.dragAndDrop(source, target, options))
     ),
-    click: Effect.fn("Page.click")((selector, options) => use((p) => p.click(selector, options))),
     emulateMedia: Effect.fn("Page.emulateMedia")((options) => use((p) => p.emulateMedia(options))),
     eventStream: <K extends keyof CorePageEventMap>(event: K) =>
       closingEventStream<CorePageEventMap[K]>(

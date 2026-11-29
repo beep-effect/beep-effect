@@ -36,16 +36,6 @@ export interface FrameShape {
    */
   readonly childFrames: () => ReadonlyArray<FrameShape>;
   /**
-   * Clicks an element matching the given selector.
-   *
-   * @deprecated Use {@link FrameShape.locator} to create a locator and then call `click` on it instead.
-   * @see {@link CoreFrame.click} for the wrapped Playwright method.
-   */
-  readonly click: (
-    selector: string,
-    options?: Parameters<CoreFrame["click"]>[1]
-  ) => Effect.Effect<void, PlaywrightError>;
-  /**
    * Returns the full HTML contents of the frame, including the doctype.
    *
    * **Details**

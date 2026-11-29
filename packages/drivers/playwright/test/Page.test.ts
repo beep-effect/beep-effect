@@ -63,7 +63,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
       }).pipe(PlaywrightSpawner.withBrowser)
     );
 
-    it.effect("click should click an element", () =>
+    it.effect("locator click should click an element", () =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const page = yield* browser.newPage();
@@ -73,7 +73,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
           Reflect.set(window, "clicked", false);
         });
 
-        yield* page.click("#mybutton");
+        yield* page.locator("#mybutton").click();
 
         const clicked = yield* page.evaluate(() => Reflect.get(window, "clicked"));
         assert(clicked === true);
@@ -215,7 +215,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
       }).pipe(PlaywrightSpawner.withBrowser)
     );
 
-    it.effect("click should work with options", () =>
+    it.effect("locator click should work with options", () =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const page = yield* browser.newPage();
@@ -228,7 +228,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
           });
         });
 
-        yield* page.click("#mybutton", { position: { x: 10, y: 10 } });
+        yield* page.locator("#mybutton").click({ position: { x: 10, y: 10 } });
 
         const coords = yield* page.evaluate(() => Reflect.get(window, "clickCoords"));
         assert(coords !== null);
