@@ -54,6 +54,7 @@ import {
   AdmissionFairnessMode,
   AdmissionPriority,
   AdmissionRoute,
+  admissionMemorySampleFields,
   admissionPressureFields,
   admissionUnitFields,
   QualitySchedulerError,
@@ -694,7 +695,9 @@ class AdmissionJournalCheckoutIdentity extends S.Class<
  *
  * Besides the lease's admission-unit fields, the row carries the pressure
  * stamp ({@link admissionPressureFields}) read just before the release is
- * journaled, when the protocol's `pressure` gate is on at that moment.
+ * journaled, when the protocol's `pressure` gate is on at that moment, and
+ * under the same gate the lease's anon and file envelope
+ * ({@link admissionMemorySampleFields}) sampled while it was held.
  *
  * **Example** (Read the release version)
  *
@@ -715,6 +718,7 @@ export class AdmissionJournalReleasedV3 extends AdmissionJournalCheckoutIdentity
     schemaVersion: S.tag("yeet-admission-journal/v3"),
     ...admissionUnitFields,
     ...admissionPressureFields,
+    ...admissionMemorySampleFields,
   },
   $I.annote("AdmissionJournalReleasedV3", { description: "A released lease with direct checkout attribution." })
 ) {}
