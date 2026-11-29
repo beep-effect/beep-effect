@@ -64,22 +64,6 @@ export class DownloadFailed extends S.TaggedError<DownloadFailed, { readonly bra
   })
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace DownloadFailed {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
-  export interface Encoded {
-    readonly _tag: "DownloadFailed";
-    readonly detail: string;
-    readonly post: PostLocatorFromUrl.Encoded;
-  }
-}
-
 const endings = { image: ".jpg", video: ".mp4" };
 
 const samePost = S.toEquivalence(PostLocatorFromUrl);

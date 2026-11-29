@@ -56,25 +56,13 @@ export class Listing extends S.Opaque<Listing, { readonly brand: unique symbol }
   static readonly owed = ({ inventory }: Listing): number => Num.sumAll(A.map(inventory.entries, Entry.pending));
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export const Tone = LiteralKit(["default", "secondary", "destructive", "outline"]).pipe(
+const Tone = LiteralKit(["default", "secondary", "destructive", "outline"]).pipe(
   $I.annoteSchema("Tone", { description: "How loudly a status is shown." })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type Tone = typeof Tone.Type;
+type Tone = typeof Tone.Type;
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Status extends S.Opaque<Status, { readonly brand: unique symbol }>()(
+class Status extends S.Opaque<Status, { readonly brand: unique symbol }>()(
   S.Struct({ label: S.String, tone: Tone }).pipe(
     $I.annoteSchema("Status", { description: "A listing's standing in words a user reads." })
   )

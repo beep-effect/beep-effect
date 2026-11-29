@@ -16,7 +16,7 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Tuple from "effect/Tuple";
-import { CollectionLocatorFromUrl, Cursor, MapFailure, MappedItem } from "./locator.ts";
+import { CollectionLocatorFromUrl, Cursor, flag, MapFailure, MappedItem } from "./locator.ts";
 import type * as DateTime from "effect/DateTime";
 import type { CollectionLocator, Page, PostLocator } from "./locator.ts";
 
@@ -35,13 +35,6 @@ const counted = (description: string) =>
     S.annotateKey({ description }),
     S.withDecodingDefaultTypeKey(Effect.succeed(0)),
     S.withConstructorDefault(Effect.succeed(0))
-  );
-
-const flagged = (description: string) =>
-  S.Boolean.pipe(
-    S.annotateKey({ description }),
-    S.withDecodingDefaultTypeKey(Effect.succeed(false)),
-    S.withConstructorDefault(Effect.succeed(false))
   );
 
 /**
@@ -160,21 +153,9 @@ export const Halt = LiteralKit(["stopped", "idle", "deadline"]).pipe(
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type Halt = typeof Halt.Type;
+type Halt = typeof Halt.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Halt {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Halt {
   export type Encoded = typeof Halt.Encoded;
 }
 
@@ -182,52 +163,28 @@ const StandingState = LiteralKit(["unmapped", "mapping", "complete", "partial", 
   $I.annoteSchema("StandingState", { description: "Where a listing's record stands." })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Unmapped extends S.Opaque<Unmapped, { readonly brand: unique symbol }>()(
+class Unmapped extends S.Opaque<Unmapped, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("unmapped") }).pipe(
     $I.annoteSchema("Unmapped", { description: "No run has read the listing." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Unmapped {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Unmapped {
   export interface Encoded {
     readonly state: "unmapped";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
+class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("mapping"),
     startedAt: S.DateTimeUtcFromMillis,
-    resumed: flagged("Whether the run continues an earlier one from its cursor."),
+    resumed: flag("Whether the run continues an earlier one from its cursor."),
     placed: counted("Entries at the front of the record this run has put in listing order."),
   }).pipe($I.annoteSchema("Mapping", { description: "A run is reading the listing now." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Mapping {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Mapping {
   export interface Encoded {
     readonly placed?: Count.Encoded;
     readonly resumed?: boolean;
@@ -236,27 +193,15 @@ export declare namespace Mapping {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
+class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("complete"),
     finishedAt: S.DateTimeUtcFromMillis,
-    caughtUp: flagged("Whether the run ended on posts it already knew and not on the end of the listing."),
+    caughtUp: flag("Whether the run ended on posts it already knew and not on the end of the listing."),
   }).pipe($I.annoteSchema("Complete", { description: "The record holds every post the listing shows." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Complete {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Complete {
   export interface Encoded {
     readonly caughtUp?: boolean;
     readonly finishedAt: number;
@@ -264,25 +209,13 @@ export declare namespace Complete {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Partial extends S.Opaque<Partial, { readonly brand: unique symbol }>()(
+class Partial extends S.Opaque<Partial, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("partial"), finishedAt: S.DateTimeUtcFromMillis, halt: Halt }).pipe(
     $I.annoteSchema("Partial", { description: "A run ended while the site still had more to list." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Partial {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Partial {
   export interface Encoded {
     readonly finishedAt: number;
     readonly halt: Halt.Encoded;
@@ -290,25 +223,13 @@ export declare namespace Partial {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Failed extends S.Opaque<Failed, { readonly brand: unique symbol }>()(
+class Failed extends S.Opaque<Failed, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("failed"), finishedAt: S.DateTimeUtcFromMillis, failure: MapFailure }).pipe(
     $I.annoteSchema("Failed", { description: "The site or the mapper ended the run, and `failure` says how." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Failed {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Failed {
   export interface Encoded {
     readonly failure: MapFailure.Encoded;
     readonly finishedAt: number;

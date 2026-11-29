@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
@@ -94,7 +95,7 @@ describe("LocatorFromUrl", () => {
     ["https://www.reddit.com/r/pics/comments/abc123", "https://www.reddit.com/comments/abc123"],
     ["https://new.reddit.com/user/example/comments/abc123/some_title/", "https://www.reddit.com/comments/abc123"],
   ])("canonicalizes %s", (input, expected) => {
-    expect(canonical(input)).toEqual(O.some(expected));
+    assertSome(canonical(input), expected);
   });
 
   it.each([
@@ -122,7 +123,7 @@ describe("LocatorFromUrl", () => {
     "https://www.reddit.com/r/pics",
     "https://www.pinterest.com/pin/some-slug--abc",
   ])("rejects %s", (input) => {
-    expect(O.isNone(decode(input))).toBe(true);
+    assertNone(decode(input));
   });
 
   it("discriminates the platform and then the kind of target", () => {
@@ -139,13 +140,13 @@ describe("LocatorFromUrl", () => {
         ({ platform }) => platform
       )
     );
-    expect(described).toEqual(O.some("jack #20"));
+    assertSome(described, "jack #20");
   });
 
   it("refuses a Facebook tab on a page named only by its identifier", () => {
     const page = { by: "id", id: "100012345" } as const;
-    expect(O.isNone(FacebookTarget.cases.collection.makeOption({ page, tab: "photos" }))).toBe(true);
-    expect(O.isSome(FacebookTarget.cases.collection.makeOption({ page, tab: "posts" }))).toBe(true);
+    assertNone(FacebookTarget.cases.collection.makeOption({ page, tab: "photos" }));
+    FacebookTarget.cases.collection.makeOption({ page, tab: "posts" }).pipe(O.isSome, assertTrue);
   });
 
   it.prop(
@@ -153,7 +154,7 @@ describe("LocatorFromUrl", () => {
     [Arbitrary.schema(Locator)],
     ([locator]) => {
       const reread = O.flatMap(encode(locator), decode);
-      expect(O.isSome(reread) && sameLocator(reread.value, locator)).toBe(true);
+      assertTrue(O.isSome(reread) && sameLocator(reread.value, locator));
     }
   );
 });
@@ -161,20 +162,16 @@ describe("LocatorFromUrl", () => {
 describe("landing", () => {
   it("resolves a post to its owner's listing only when the URL names the owner", () => {
     const home = (url: string) => decode(url).pipe(O.flatMap(landing), O.flatMap(encode));
-    expect(home("https://x.com/jack/status/20")).toEqual(O.some("https://x.com/jack"));
-    expect(home("https://www.youtube.com/@veritasium/shorts")).toEqual(O.some("https://www.youtube.com/@veritasium"));
-    expect(home("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toEqual(O.none());
-    expect(home("https://www.redgifs.com/watch/calmclip")).toEqual(O.none());
-    expect(home("https://www.instagram.com/stories/example")).toEqual(O.some("https://www.instagram.com/example"));
-    expect(home("https://www.instagram.com/p/CxYz_12-ab")).toEqual(O.none());
-    expect(home("https://onlyfans.com/123456/example")).toEqual(O.some("https://onlyfans.com/example"));
-    expect(home("https://www.tiktok.com/@example/video/7300000000000000000")).toEqual(
-      O.some("https://www.tiktok.com/@example")
-    );
-    expect(home("https://www.facebook.com/example.page/reels")).toEqual(
-      O.some("https://www.facebook.com/example.page")
-    );
-    expect(home("https://www.reddit.com/comments/abc123")).toEqual(O.none());
+    assertSome(home("https://x.com/jack/status/20"), "https://x.com/jack");
+    assertSome(home("https://www.youtube.com/@veritasium/shorts"), "https://www.youtube.com/@veritasium");
+    assertNone(home("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+    assertNone(home("https://www.redgifs.com/watch/calmclip"));
+    assertSome(home("https://www.instagram.com/stories/example"), "https://www.instagram.com/example");
+    assertNone(home("https://www.instagram.com/p/CxYz_12-ab"));
+    assertSome(home("https://onlyfans.com/123456/example"), "https://onlyfans.com/example");
+    assertSome(home("https://www.tiktok.com/@example/video/7300000000000000000"), "https://www.tiktok.com/@example");
+    assertSome(home("https://www.facebook.com/example.page/reels"), "https://www.facebook.com/example.page");
+    assertNone(home("https://www.reddit.com/comments/abc123"));
   });
 });
 
@@ -193,9 +190,9 @@ describe("PostLocator and CollectionLocator", () => {
     O.map(read(url), (locator) => [S.is(PostLocator)(locator), S.is(CollectionLocator)(locator)]);
 
   it("read the platform-first union by the kind of target instead", () => {
-    expect(kinds("https://x.com/jack/status/20")).toEqual(O.some([true, false]));
-    expect(kinds("https://x.com/jack/media")).toEqual(O.some([false, true]));
-    expect(kinds("https://www.instagram.com/stories/example")).toEqual(O.some([false, false]));
+    assertSome(kinds("https://x.com/jack/status/20"), [true, false]);
+    assertSome(kinds("https://x.com/jack/media"), [false, true]);
+    assertSome(kinds("https://www.instagram.com/stories/example"), [false, false]);
   });
 
   it("give a narrowed locator its site's post fields once the platform is known", () => {
@@ -204,11 +201,14 @@ describe("PostLocator and CollectionLocator", () => {
       O.flatMap(PostLocator.makeOption),
       O.map((post) => (post.platform === "youtube" ? post.target.id : post.platform))
     );
-    expect(id).toEqual(O.some("dQw4w9WgXcQ"));
+    assertSome(id, "dQw4w9WgXcQ");
   });
 
   it("type the landing of any locator as a collection", () => {
     const home = O.flatMap(read("https://x.com/jack/status/20"), landing);
-    expect(O.map(home, ({ target }) => target.kind)).toEqual(O.some("collection"));
+    assertSome(
+      O.map(home, ({ target }) => target.kind),
+      "collection"
+    );
   });
 });

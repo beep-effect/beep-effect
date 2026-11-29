@@ -1,7 +1,9 @@
+import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -52,21 +54,24 @@ const counted = (inventory: Inventory) => ({
   images: A.reduce(inventory.entries, 0, (sum, { item }) => sum + item.images),
   videos: A.reduce(inventory.entries, 0, (sum, { item }) => sum + item.videos),
 });
+class StandIn extends Context.Service<StandIn, { readonly origin: URL }>()(
+  "@beep/social-mapper/test/chromium.test/StandIn"
+) {}
 
-const standIn = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const server = yield* HttpServer.HttpServer;
-  const origin = new URL(HttpServer.formatAddress(server.address));
-  const root = yield* fs.makeTempDirectoryScoped();
-  const options = Options.make({
-    origin: O.some(origin),
-    media: [origin.host],
-    moved: Duration.millis(50),
-    still: Duration.millis(100),
-  });
-  const services = yield* Layer.build(
-    Downloads.layer(path.join(root, "files")).pipe(
+const Stack = Layer.unwrap(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const server = yield* HttpServer.HttpServer;
+    const origin = new URL(HttpServer.formatAddress(server.address));
+    const root = yield* fs.makeTempDirectoryScoped();
+    const options = Options.make({
+      origin: O.some(origin),
+      media: [origin.host],
+      moved: Duration.millis(50),
+      still: Duration.millis(100),
+    });
+    return Downloads.layer(path.join(root, "files")).pipe(
       Layer.provide(FetchHttpClient.layer),
       Layer.provideMerge(Library.layer()),
       Layer.provideMerge(Inventories.layer),
@@ -76,20 +81,25 @@ const standIn = Effect.gen(function* () {
       ),
       Layer.provideMerge(Sessions.layer(path.join(root, "sessions"))),
       Layer.provide(Layer.succeed(GalleryDl, { run: constant(Stream.empty) })),
-      Layer.provide(Layer.provide(layerWith({ executable: O.some(chromium) }), NodeServices.layer))
-    )
-  );
-  return { origin, services };
-});
+      Layer.provide(
+        Layer.provide(layerWith({ executable: O.some(chromium), sandbox: false }), NodeChildProcessSpawner.layer)
+      ),
+      Layer.merge(Layer.succeed(StandIn, { origin }))
+    );
+  })
+);
 
-const signIn = Effect.fn("signIn")(function* (platform: Platform, origin: URL) {
+const signIn = Effect.fn("signIn")(function* (platform: Platform) {
   const sessions = yield* Sessions;
+  const { origin } = yield* StandIn;
   yield* Effect.scoped(
     Effect.gen(function* () {
       const tab = yield* sessions.tab(Session.make({ platform }));
       yield* tab.visit(new URL("/signin", origin)).pipe(Stream.take(4), Stream.runDrain);
     })
   );
+  const kept = yield* sessions.list;
+  expect(kept).toContainEqual(Session.make({ platform }));
 });
 
 const walked = Effect.fn("walked")(function* (address: string) {
@@ -110,17 +120,16 @@ const Served = Layer.effectDiscard(Effect.flatMap(HttpServer.HttpServer, (server
 );
 
 it.layer(Served, { timeout: "180 seconds", excludeTestServices: true })((it) => {
-  it.effect("signs in once, then maps, reads and downloads through a real browser", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      if (!(yield* fs.exists(chromium))) {
-        return;
-      }
-      const { origin, services } = yield* standIn;
-      const source = CollectionLocator.make(
-        Locator.cases.onlyfans.make({ target: OnlyFansTarget.cases.collection.make({ user: "example" }) })
-      );
-      yield* Effect.gen(function* () {
+  it.layer(Stack, { timeout: "60 seconds", buildPerTest: true })((it) => {
+    it.effect("signs in once, then maps, reads and downloads through a real browser", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        if (!(yield* fs.exists(chromium))) {
+          return;
+        }
+        const source = CollectionLocator.make(
+          Locator.cases.onlyfans.make({ target: OnlyFansTarget.cases.collection.make({ user: "example" }) })
+        );
         const library = yield* Library;
         const sessions = yield* Sessions;
         const downloads = yield* Downloads;
@@ -129,7 +138,7 @@ it.layer(Served, { timeout: "180 seconds", excludeTestServices: true })((it) => 
         const refused = yield* finished(library, source);
         expect(Standing.guards.failed(refused.standing) && refused.standing.failure._tag).toBe("AuthRequired");
 
-        yield* signIn("onlyfans", origin);
+        yield* signIn("onlyfans");
         const kept = yield* sessions.list;
         expect(kept).toEqual([Session.make({ platform: "onlyfans" })]);
 
@@ -155,50 +164,44 @@ it.layer(Served, { timeout: "180 seconds", excludeTestServices: true })((it) => 
         );
         const again = yield* downloads.post(source, holder.item.source);
         expect(again).toEqual([]);
-      }).pipe(Effect.provide(services));
-    })
-  );
+      })
+    );
 
-  it.effect("maps a VSCO gallery from the page's own data and its later fetches, with no sign-in", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      if (!(yield* fs.exists(chromium))) {
-        return;
-      }
-      const { services } = yield* standIn;
-      const { files, mapped, owner, texts } = yield* walked("https://vsco.co/vscoexample/gallery").pipe(
-        Effect.provide(services)
-      );
-      expect(Standing.guards.complete(mapped.standing)).toBe(true);
-      expect(counted(mapped)).toEqual({ posts: 3, images: 2, videos: 1 });
-      expect(O.getOrElse(owner.account.name, () => "")).toBe("Vsco Example");
-      expect(files).toHaveLength(2);
-      expect(texts).toEqual(["not really a jpeg", "not really a jpeg"]);
-    })
-  );
+    it.effect("maps a VSCO gallery from the page's own data and its later fetches, with no sign-in", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        if (!(yield* fs.exists(chromium))) {
+          return;
+        }
+        const { files, mapped, owner, texts } = yield* walked("https://vsco.co/vscoexample/gallery");
+        expect(Standing.guards.complete(mapped.standing)).toBe(true);
+        expect(counted(mapped)).toEqual({ posts: 3, images: 2, videos: 1 });
+        expect(O.getOrElse(owner.account.name, () => "")).toBe("Vsco Example");
+        expect(files).toHaveLength(2);
+        expect(texts).toEqual(["not really a jpeg", "not really a jpeg"]);
+      })
+    );
 
-  it.effect("maps a TikTok profile, photo posts included, once signed in", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      if (!(yield* fs.exists(chromium))) {
-        return;
-      }
-      const { origin, services } = yield* standIn;
-      yield* Effect.gen(function* () {
+    it.effect("maps a TikTok profile, photo posts included, once signed in", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        if (!(yield* fs.exists(chromium))) {
+          return;
+        }
         const library = yield* Library;
         const source = yield* locate("https://www.tiktok.com/@ttexample").pipe(Effect.map(CollectionLocator.make));
         yield* library.map(source, "fresh");
         const refused = yield* finished(library, source);
         expect(Standing.guards.failed(refused.standing) && refused.standing.failure._tag).toBe("AuthRequired");
 
-        yield* signIn("tiktok", origin);
+        yield* signIn("tiktok");
         const { files, mapped, owner } = yield* walked("https://www.tiktok.com/@ttexample");
         expect(Standing.guards.complete(mapped.standing)).toBe(true);
         expect(counted(mapped)).toEqual({ posts: 3, images: 2, videos: 2 });
-        expect(handleOf(owner.account)).toEqual(O.some("ttexample"));
+        assertSome(handleOf(owner.account), "ttexample");
         expect(owner.verified).toBe(true);
         expect(files).toHaveLength(4);
-      }).pipe(Effect.provide(services));
-    })
-  );
+      })
+    );
+  });
 });

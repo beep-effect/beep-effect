@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { assertSome, deepStrictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
@@ -76,7 +77,7 @@ it.layer(
       const locator = yield* locate("https://twitter.com/jack");
       const found = yield* profile(locator);
       const read = yield* posts(locator).pipe(Stream.runCollect);
-      expect(handleOf(found.account)).toEqual(O.some("jack"));
+      assertSome(handleOf(found.account), "jack");
       expect(A.length(read)).toBe(1);
     })
   );
@@ -86,7 +87,7 @@ it.layer(
       const locator = yield* locate("https://x.com/jack");
       const followers = yield* connections(locator, "followers").pipe(Stream.runCollect);
       const following = yield* pipe(locator, connections("following"), Stream.runCollect);
-      expect(A.map(followers, handleOf)).toEqual([O.some("fan")]);
+      deepStrictEqual(A.map(followers, handleOf), [O.some("fan")]);
       expect(A.length(following)).toBe(0);
     })
   );

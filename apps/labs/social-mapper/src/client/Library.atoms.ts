@@ -27,21 +27,7 @@ const protocol = RpcClient.layerProtocolHttp({ url: "/rpc" }).pipe(
   Layer.provide([RpcSerialization.layerNdjson, FetchHttpClient.layer])
 );
 
-/**
- * Calls the library the desktop server hosts.
- *
- * **Example** (List what the library keeps)
- *
- * ```ts
- * import { LibraryClient } from "@/client/Library.atoms"
- *
- * const kept = LibraryClient.use((client) => client("InventoryList", {}))
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export class LibraryClient extends AtomRpc.Service<LibraryClient>()("LibraryClient", {
+class LibraryClient extends AtomRpc.Service<LibraryClient>()("LibraryClient", {
   group: LibraryRpcs,
   protocol,
 }) {}

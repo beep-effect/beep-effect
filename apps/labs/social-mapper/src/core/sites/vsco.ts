@@ -4,18 +4,31 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as P from "effect/Predicate";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { Installed } from "../catalog.ts";
 import { Profile } from "../content.ts";
-import { browsed, FeedPage, mapper, nodes, Options, pixels, reader, served, trees, within } from "../feed.ts";
+import {
+  biography,
+  browsed,
+  FeedPage,
+  lone,
+  mapper,
+  nodes,
+  Options,
+  pixels,
+  reader,
+  served,
+  trees,
+  within,
+} from "../feed.ts";
 import { VscoTarget } from "../locator.ts";
 import { VscoMapper } from "../mapper.ts";
 import { VscoReader } from "../reader.ts";
@@ -84,7 +97,7 @@ const address = (responsive: string): string =>
 const own = (host: string) => host === "vsco.co" || Str.endsWith(".vsco.co")(host);
 
 const worded = (text: O.Option<string>) =>
-  R.getSomes({
+  O.getSomesStruct({
     body: O.map(O.filter(text, Str.isNonEmpty), (written) => ({ text: written })),
   });
 
@@ -116,7 +129,7 @@ const posts = (options: Options) => {
         },
       ],
       ...worded(image.description),
-      ...R.getSomes({ publishedAt: image.upload_date }),
+      ...O.getSomesStruct({ publishedAt: image.upload_date }),
     };
   };
 
@@ -126,7 +139,7 @@ const posts = (options: Options) => {
     author: { by: "handle", handle: user },
     media: [{ kind: "video", id: video.id, ...pixels(video), access: { kind: "full", renditions: [] } }],
     ...worded(video.description),
-    ...R.getSomes({ publishedAt: video.created_date }),
+    ...O.getSomesStruct({ publishedAt: video.created_date }),
   });
 
   return (user: string, body: unknown) => {
@@ -150,35 +163,7 @@ const continued = (body: unknown) =>
 
 const forms = { image: "media", video: "video" };
 
-/**
- * Describes VSCO to the feed engine.
- *
- * **Details**
- *
- * A gallery page embeds the account and its first images in its HTML and
- * fetches the rest from the profile-media address as it is scrolled, each
- * answer naming the cursor of the next. An image is offered for download
- * from VSCO's own image hosts only. No sign-in is needed.
- *
- * **Gotchas**
- *
- * A video is served as a stream of segments and not as one file, so it
- * reads as a viewable item with nothing to fetch.
- *
- * **Example** (Recognise the answers of a gallery page)
- *
- * ```ts import.meta.vitest name="Recognise the answers of a gallery page"
- * import { VscoTarget } from "@/core/locator"
- * import { rule } from "@/core/sites/vsco"
- *
- * const target = VscoTarget.cases.collection.make({ user: "example" })
- * rule().parts(new URL("https://vsco.co/api/3.0/medias/profile?site_id=7"), target) // => ["timeline"]
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const rule = (options: Options = Options.make({})): FeedRule<VscoTarget> => {
+const rule = (options: Options = Options.make({})): FeedRule<VscoTarget> => {
   const origin = at(options);
   const encoded = posts(options);
   const entry = VscoTarget.match({
@@ -210,13 +195,7 @@ export const rule = (options: Options = Options.make({})): FeedRule<VscoTarget> 
         collection: ({ user }) =>
           S.decodeUnknownEffect(FeedPage)({ posts: encoded(user, body), more: continued(body) }).pipe(Effect.asSome),
         post: ({ id, user }) =>
-          O.match(
-            A.findFirst(encoded(user, body), (post) => Str.toLowerCase(post.id) === Str.toLowerCase(id)),
-            {
-              onNone: () => Effect.succeedNone,
-              onSome: (post) => S.decodeUnknownEffect(FeedPage)({ posts: [post], more: false }).pipe(Effect.asSome),
-            }
-          ),
+          lone(A.findFirst(encoded(user, body), (post) => Str.toLowerCase(post.id) === Str.toLowerCase(id))),
       })
     ),
     profile: dual(2, (body, { user }) =>
@@ -229,9 +208,9 @@ export const rule = (options: Options = Options.make({})): FeedRule<VscoTarget> 
               by: "id",
               id: `${id}`,
               handle: user,
-              ...R.getSomes({ name: O.filter(name, Str.isNonEmpty) }),
+              ...O.getSomesStruct({ name: O.filter(name, Str.isNonEmpty) }),
             },
-            ...R.getSomes({ bio: O.map(O.filter(description, Str.isNonEmpty), (text) => ({ text })) }),
+            ...biography(description),
           }).pipe(Effect.asSome),
       })
     ),

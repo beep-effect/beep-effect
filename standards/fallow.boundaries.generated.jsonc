@@ -5804,18 +5804,22 @@
         "allow": [
           "@beep/brand",
           "@beep/identity",
+          "@beep/memfs",
           "@beep/playwright",
           "@beep/schema",
           "@beep/social-mapper",
-          "@beep/ui"
+          "@beep/ui",
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/brand",
           "@beep/identity",
+          "@beep/memfs",
           "@beep/playwright",
           "@beep/schema",
           "@beep/social-mapper",
-          "@beep/ui"
+          "@beep/ui",
+          "@beep/utils"
         ]
       },
       {

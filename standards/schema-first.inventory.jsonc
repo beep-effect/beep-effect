@@ -4,50 +4,12 @@
   "scope": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
   "entries": [
     {
-      "file": "apps/labs/social-mapper/server/Guard.ts",
-      "symbol": "Admission",
-      "kind": "exported-interface",
-      "status": "candidate",
-      "owner": "@beep/social-mapper",
-      "reason": "Exported pure-data interface should be modeled as an annotated schema."
-    },
-    {
-      "file": "apps/labs/social-mapper/server/main.ts",
-      "symbol": "browsed.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 49,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/browser.playwright.ts",
-      "symbol": "layerWith.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 192,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
       "file": "apps/labs/social-mapper/src/core/browser.ts",
       "symbol": "Exchange",
       "kind": "exported-interface",
-      "status": "candidate",
+      "status": "exception",
       "owner": "@beep/social-mapper",
-      "reason": "Exported pure-data interface should be modeled as an annotated schema."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/feed.ts",
-      "symbol": "pixels.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 313,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
+      "reason": "Runtime handle for one browser response whose body is a lazily run Effect that reads the response only when a rule asks for it, which cannot be schema data; the status, retry hint and URL travel with that handle."
     },
     {
       "file": "apps/labs/social-mapper/src/core/feed.ts",
@@ -55,229 +17,9 @@
       "kind": "schema-policy-advisory",
       "status": "advisory",
       "ruleId": "SFV4-fn-schema",
-      "line": 306,
+      "line": 290,
       "owner": "@beep/social-mapper",
       "reason": "Exported function \"pixels\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/instagram.ts",
-      "symbol": "encoded.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 113,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/instagram.ts",
-      "symbol": "encoded.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 133,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/instagram.ts",
-      "symbol": "encoded.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 134,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/instagram.ts",
-      "symbol": "owner.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 195,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/instagram.ts",
-      "symbol": "owner.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 200,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/onlyfans.ts",
-      "symbol": "item.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 103,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/onlyfans.ts",
-      "symbol": "item.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 89,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/onlyfans.ts",
-      "symbol": "posts.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 129,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/onlyfans.ts",
-      "symbol": "posts.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 130,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/onlyfans.ts",
-      "symbol": "rule.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 217,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/onlyfans.ts",
-      "symbol": "rule.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 219,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/tiktok.ts",
-      "symbol": "film.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 126,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/tiktok.ts",
-      "symbol": "named.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 96,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/tiktok.ts",
-      "symbol": "posts.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 158,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/tiktok.ts",
-      "symbol": "posts.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 159,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/tiktok.ts",
-      "symbol": "rule.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 251,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/tiktok.ts",
-      "symbol": "rule.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 254,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/vsco.ts",
-      "symbol": "clip.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 129,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/vsco.ts",
-      "symbol": "rule.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 232,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/vsco.ts",
-      "symbol": "rule.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 234,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/vsco.ts",
-      "symbol": "still.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 119,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
-    },
-    {
-      "file": "apps/labs/social-mapper/src/core/sites/vsco.ts",
-      "symbol": "worded.R.getSomes",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-getsomes-struct",
-      "line": 87,
-      "owner": "@beep/social-mapper",
-      "reason": "R.getSomes over an inline Option-struct literal should use O.getSomesStruct (@beep/utils) to preserve literal keys and per-key value types; R.getSomes remains for homogeneous dynamic-key dictionaries (Law 20/47 as amended 2026-07-05)."
     },
     {
       "file": "apps/labs/social-mapper/test/content.test.ts",
@@ -285,7 +27,7 @@
       "kind": "schema-policy-advisory",
       "status": "advisory",
       "ruleId": "SFV4-arbitrary-tests",
-      "line": 22,
+      "line": 23,
       "owner": "@beep/social-mapper",
       "reason": "Schema-heavy test file has 14 Schema codec assertions but no schema-derived property coverage."
     },
@@ -649,25 +391,9 @@
       "file": "packages/drivers/playwright/src/Page.ts",
       "symbol": "PageEventMap",
       "kind": "exported-interface",
-      "status": "candidate",
+      "status": "exception",
       "owner": "@beep/playwright",
-      "reason": "Exported pure-data interface should be modeled as an annotated schema."
-    },
-    {
-      "file": "packages/drivers/playwright/src/WebMCP.ts",
-      "symbol": "WebMCPTool",
-      "kind": "exported-interface",
-      "status": "candidate",
-      "owner": "@beep/playwright",
-      "reason": "Exported pure-data interface should be modeled as an annotated schema."
-    },
-    {
-      "file": "packages/drivers/playwright/src/WebMCP.ts",
-      "symbol": "WebMCPToolAnnotations",
-      "kind": "exported-interface",
-      "status": "candidate",
-      "owner": "@beep/playwright",
-      "reason": "Exported pure-data interface should be modeled as an annotated schema."
+      "reason": "Event payload map for Page.eventStream whose values are live Playwright handles (pages, frames, requests, workers, a WebSocket, an Error), not serializable data, so it cannot be an annotated schema."
     },
     {
       "file": "packages/drivers/runpod/scripts/openapi.lowering.ts",

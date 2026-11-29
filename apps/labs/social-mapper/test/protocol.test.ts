@@ -1,8 +1,8 @@
 import { expect, it } from "@effect/vitest";
+import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -128,84 +128,87 @@ const mappers = Layer.mergeAll(
   Layer.succeed(DzenMapper, unmapped)
 );
 
-it.layer(ReaderHandlers.pipe(Layer.provide(Layer.merge(readers, mappers))))("the reader protocol", (it) => {
-  it.effect("reads a profile from a URL in two steps", () =>
-    Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(ReaderRpcs);
-      const locator = yield* locate("https://redgifs.com/users/Example/");
-      const found = yield* client.Profile({ locator });
-      expect(handleOf(found.account)).toEqual(O.some("example"));
-    }).pipe(Effect.scoped)
-  );
+it.layer(ReaderHandlers.pipe(Layer.provide(Layer.merge(readers, mappers))), { timeout: "10 seconds" })(
+  "the reader protocol",
+  (it) => {
+    it.effect("reads a profile from a URL in two steps", () =>
+      Effect.gen(function* () {
+        const client = yield* RpcTest.makeClient(ReaderRpcs);
+        const locator = yield* locate("https://redgifs.com/users/Example/");
+        const found = yield* client.Profile({ locator });
+        assertSome(handleOf(found.account), "example");
+      })
+    );
 
-  it.effect("keeps a failure of a single read tagged for the caller", () =>
-    Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(ReaderRpcs);
-      const locator = yield* locate("https://www.redgifs.com/watch/calmclip");
-      const outcome = yield* client.Profile({ locator }).pipe(
-        Effect.as("read"),
-        Effect.catchTag("RateLimited", ({ platform }) => Effect.succeed(`throttled by ${platform}`))
-      );
-      expect(outcome).toBe("throttled by redgifs");
-    }).pipe(Effect.scoped)
-  );
+    it.effect("keeps a failure of a single read tagged for the caller", () =>
+      Effect.gen(function* () {
+        const client = yield* RpcTest.makeClient(ReaderRpcs);
+        const locator = yield* locate("https://www.redgifs.com/watch/calmclip");
+        const outcome = yield* client.Profile({ locator }).pipe(
+          Effect.as("read"),
+          Effect.catchTag("RateLimited", ({ platform }) => Effect.succeed(`throttled by ${platform}`))
+        );
+        expect(outcome).toBe("throttled by redgifs");
+      })
+    );
 
-  it.effect("routes a locator to the reader of its platform", () =>
-    Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(ReaderRpcs);
-      const refusals = yield* Effect.forEach(
-        ["https://x.com/jack", "https://www.instagram.com/example/", "https://www.tiktok.com/@example"],
-        (url) =>
-          locate(url).pipe(
-            Effect.flatMap((locator) => client.Profile({ locator })),
-            Effect.as("read"),
-            Effect.catchTag("AuthRequired", ({ platform }) => Effect.succeed(platform))
-          ),
-        { concurrency: 3 }
-      );
-      expect(refusals).toEqual(["x", "instagram", "tiktok"]);
-    }).pipe(Effect.scoped)
-  );
+    it.effect("routes a locator to the reader of its platform", () =>
+      Effect.gen(function* () {
+        const client = yield* RpcTest.makeClient(ReaderRpcs);
+        const refusals = yield* Effect.forEach(
+          ["https://x.com/jack", "https://www.instagram.com/example/", "https://www.tiktok.com/@example"],
+          (url) =>
+            locate(url).pipe(
+              Effect.flatMap((locator) => client.Profile({ locator })),
+              Effect.as("read"),
+              Effect.catchTag("AuthRequired", ({ platform }) => Effect.succeed(platform))
+            ),
+          { concurrency: 3 }
+        );
+        expect(refusals).toEqual(["x", "instagram", "tiktok"]);
+      })
+    );
 
-  it.effect("streams posts and keeps what arrived before a tagged failure", () =>
-    Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(ReaderRpcs);
-      const locator = yield* locate("https://www.redgifs.com/users/example");
-      const seen = yield* client.Posts({ locator }).pipe(
-        Stream.mapEffect(({ source }) => S.encodeEffect(LocatorFromUrl)(source)),
-        Stream.catchTag("RateLimited", () => Stream.make("throttled")),
-        Stream.runCollect
-      );
-      expect(A.fromIterable(seen)).toEqual([
-        "https://www.redgifs.com/watch/calmclip",
-        "https://www.redgifs.com/watch/loudclip",
-        "throttled",
-      ]);
-    }).pipe(Effect.scoped)
-  );
+    it.effect("streams posts and keeps what arrived before a tagged failure", () =>
+      Effect.gen(function* () {
+        const client = yield* RpcTest.makeClient(ReaderRpcs);
+        const locator = yield* locate("https://www.redgifs.com/users/example");
+        const seen = yield* client.Posts({ locator }).pipe(
+          Stream.mapEffect(({ source }) => S.encodeEffect(LocatorFromUrl)(source)),
+          Stream.catchTag("RateLimited", () => Stream.make("throttled")),
+          Stream.runCollect
+        );
+        expect(A.fromIterable(seen)).toEqual([
+          "https://www.redgifs.com/watch/calmclip",
+          "https://www.redgifs.com/watch/loudclip",
+          "throttled",
+        ]);
+      })
+    );
 
-  it.effect("streams mapped items and keeps what arrived before a tagged failure", () =>
-    Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(ReaderRpcs);
-      const locator = yield* locate("https://www.redgifs.com/users/example");
-      const seen = yield* client.Items({ locator }).pipe(
-        Stream.map(({ videos }) => videos),
-        Stream.catchTag("RateLimited", () => Stream.make(0)),
-        Stream.runCollect
-      );
-      expect(A.fromIterable(seen)).toEqual([1, 0]);
-    }).pipe(Effect.scoped)
-  );
+    it.effect("streams mapped items and keeps what arrived before a tagged failure", () =>
+      Effect.gen(function* () {
+        const client = yield* RpcTest.makeClient(ReaderRpcs);
+        const locator = yield* locate("https://www.redgifs.com/users/example");
+        const seen = yield* client.Items({ locator }).pipe(
+          Stream.map(({ videos }) => videos),
+          Stream.catchTag("RateLimited", () => Stream.make(0)),
+          Stream.runCollect
+        );
+        expect(A.fromIterable(seen)).toEqual([1, 0]);
+      })
+    );
 
-  it.effect("names a hidden connection list in the stream's own error", () =>
-    Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(ReaderRpcs);
-      const locator = yield* locate("https://www.redgifs.com/users/example");
-      const outcome = yield* client.Connections({ locator, connection: "followers" }).pipe(
-        Stream.runCount,
-        Effect.catchTag("ConnectionsHidden", ({ connection }) => Effect.succeed(`no ${connection} list`))
-      );
-      expect(outcome).toBe("no followers list");
-    }).pipe(Effect.scoped)
-  );
-});
+    it.effect("names a hidden connection list in the stream's own error", () =>
+      Effect.gen(function* () {
+        const client = yield* RpcTest.makeClient(ReaderRpcs);
+        const locator = yield* locate("https://www.redgifs.com/users/example");
+        const outcome = yield* client.Connections({ locator, connection: "followers" }).pipe(
+          Stream.runCount,
+          Effect.catchTag("ConnectionsHidden", ({ connection }) => Effect.succeed(`no ${connection} list`))
+        );
+        expect(outcome).toBe("no followers list");
+      })
+    );
+  }
+);

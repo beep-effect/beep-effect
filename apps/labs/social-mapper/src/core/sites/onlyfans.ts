@@ -4,12 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -86,7 +87,7 @@ const posts = (options: Options) => {
   const item = (open: boolean) => (media: typeof WireMedia.Type) =>
     O.map(R.get(kinds, media.type), (kind) => {
       const full = O.flatMap(media.files, ({ full }) => full);
-      const size = R.getSomes({
+      const size = O.getSomesStruct({
         width: O.filter(
           O.flatMap(full, ({ width }) => width),
           S.is(Pixels)
@@ -100,7 +101,7 @@ const posts = (options: Options) => {
         kind,
         id: `${media.id}`,
         ...size,
-        ...R.getSomes({
+        ...O.getSomesStruct({
           duration: O.filter(
             O.map(media.duration, (seconds) => seconds * 1000),
             () => kind === "video"
@@ -126,8 +127,8 @@ const posts = (options: Options) => {
     id: `${post.id}`,
     author: { by: "id", id: `${post.author.id}`, handle: user },
     media: A.getSomes(A.map(O.getOrElse(post.media, A.empty), item(!denied(post.canViewMedia)))),
-    ...R.getSomes({ body: O.map(post.rawText, (text) => ({ text })) }),
-    ...R.getSomes({ publishedAt: O.map(post.postedAt, DateTime.toEpochMillis) }),
+    ...O.getSomesStruct({ body: O.map(post.rawText, (text) => ({ text })) }),
+    ...O.getSomesStruct({ publishedAt: O.map(post.postedAt, DateTime.toEpochMillis) }),
   });
 };
 
@@ -139,38 +140,7 @@ const single = Str.match(/^\/api2\/v2\/posts\/(\d+)$/);
 
 const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1));
 
-/**
- * Describes OnlyFans to the feed engine.
- *
- * **Details**
- *
- * The profile page fetches the account by name and then its posts by
- * number; a `pinned` query marks the side list. A post opened on its own
- * fetches that one post, with freshly signed file addresses. A file is
- * offered for download only from the site's file hosts: any other address
- * is kept out of the post, as is the address of an item the viewer has not
- * paid for.
- *
- * **Gotchas**
- *
- * Items the site serves only through its protected player have no file
- * address. They read as viewable items with nothing to fetch.
- *
- * **Example** (Recognise the answers of a profile page)
- *
- * ```ts import.meta.vitest name="Recognise the answers of a profile page"
- * import { OnlyFansTarget } from "@/core/locator"
- * import { rule } from "@/core/sites/onlyfans"
- *
- * const target = OnlyFansTarget.cases.collection.make({ user: "example" })
- * const part = rule().parts(new URL("https://onlyfans.com/api2/v2/users/7/posts?pinned=1"), target)
- * part // => ["aside"]
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const rule = (options: Options = Options.make({})): FeedRule<OnlyFansTarget> => {
+const rule = (options: Options = Options.make({})): FeedRule<OnlyFansTarget> => {
   const encoded = posts(options);
   const origin = browsed(options);
   const listing = (url: URL): O.Option<FeedPart> =>
@@ -214,9 +184,9 @@ export const rule = (options: Options = Options.make({})): FeedRule<OnlyFansTarg
       S.decodeUnknownEffect(WireOwner)(body).pipe(
         Effect.map(({ id, isVerified, name, rawAbout, username }) => ({
           source: `${canonical}/${user}`,
-          account: { by: "id", id: `${id}`, handle: username, ...R.getSomes({ name }) },
+          account: { by: "id", id: `${id}`, handle: username, ...O.getSomesStruct({ name }) },
           verified: O.getOrElse(isVerified, () => false),
-          ...R.getSomes({ bio: O.map(rawAbout, (text) => ({ text })) }),
+          ...O.getSomesStruct({ bio: O.map(rawAbout, (text) => ({ text })) }),
         })),
         Effect.flatMap(S.decodeUnknownEffect(Profile)),
         Effect.asSome

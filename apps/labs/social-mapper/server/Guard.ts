@@ -15,28 +15,12 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as S from "effect/Schema";
 import type * as Layer from "effect/Layer";
 
 const $I = $SocialMapperId.create("server/Guard");
 
-/**
- * **Details**
- *
- * `foreign` is a request a browser sent from a page of another site, and
- * `unsigned` one that does not carry this launch's token.
- *
- * **Example** (Recognise a refusal)
- *
- * ```ts
- * import { Verdict } from "./Guard.ts"
- *
- * Verdict.is.foreign("foreign") // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const Verdict = LiteralKit(["allowed", "foreign", "unsigned"]).pipe(
+const Verdict = LiteralKit(["allowed", "foreign", "unsigned"]).pipe(
   $I.annoteSchema("Verdict", { description: "Whether a request may reach the library, and why not." })
 );
 
@@ -47,14 +31,47 @@ export const Verdict = LiteralKit(["allowed", "foreign", "unsigned"]).pipe(
 export type Verdict = typeof Verdict.Type;
 
 /**
- * Who may call the library.
+ * **Example** (Admit the app window)
+ *
+ * ```ts
+ * import * as Redacted from "effect/Redacted"
+ * import { Admission } from "./Guard.ts"
+ *
+ * const admission = Admission.make({ token: Redacted.make("launch"), origins: ["http://app.localhost"] })
+ * ```
  *
  * @category models
  * @since 0.0.0
  */
-export interface Admission {
-  readonly origins: ReadonlyArray<string>;
-  readonly token: Redacted.Redacted;
+export class Admission extends S.Opaque<
+  Admission,
+  {
+    readonly brand: unique symbol;
+  }
+>()(
+  S.Struct({
+    origins: S.Array(S.NonEmptyString).pipe(
+      S.annotateKey({ description: "Origins whose pages may call the library; a request naming another is refused." })
+    ),
+    token: S.Redacted(S.String, { disallowJsonEncode: true }).pipe(
+      S.annotateKey({ description: "Token made for this launch that every request must carry as a bearer credential." })
+    ),
+  }).pipe($I.annoteSchema("Admission", { description: "Who may call the library." }))
+) {}
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Admission {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export interface Encoded {
+    readonly origins: ReadonlyArray<string>;
+    readonly token: Redacted.Redacted<string>;
+  }
 }
 
 /**
@@ -74,9 +91,9 @@ export interface Admission {
  * ```ts
  * import * as Headers from "effect/http/Headers"
  * import * as Redacted from "effect/Redacted"
- * import { judge } from "./Guard.ts"
+ * import { Admission, judge } from "./Guard.ts"
  *
- * const admission = { token: Redacted.make("launch"), origins: ["http://app.localhost"] }
+ * const admission = Admission.make({ token: Redacted.make("launch"), origins: ["http://app.localhost"] })
  * const headers = Headers.fromInput({ origin: "https://elsewhere.example", authorization: "Bearer launch" })
  * judge(headers, admission) // => "foreign"
  * ```
@@ -110,9 +127,9 @@ const refusal = Verdict.match({
  *
  * ```ts
  * import * as Redacted from "effect/Redacted"
- * import { layer } from "./Guard.ts"
+ * import { Admission, layer } from "./Guard.ts"
  *
- * const guarded = layer({ token: Redacted.make("launch"), origins: [] })
+ * const guarded = layer(Admission.make({ token: Redacted.make("launch"), origins: [] }))
  * ```
  *
  * @category layers

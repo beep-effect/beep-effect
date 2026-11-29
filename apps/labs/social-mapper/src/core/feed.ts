@@ -6,12 +6,14 @@
  */
 import { $SocialMapperId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { constVoid, dual, flow } from "effect/Function";
 import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
+import * as Match from "effect/Match";
+import * as Num from "effect/Number";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -30,25 +32,7 @@ import type { Session } from "./session.ts";
 
 const $I = $SocialMapperId.create("core/feed");
 
-/**
- * **Details**
- *
- * `owner` is the answer that describes the account a page belongs to,
- * `timeline` a page of its listing, `aside` a page of a side list such as
- * pinned posts, and `post` the answer for one post opened on its own.
- *
- * **Example** (Tell a side list from the timeline)
- *
- * ```ts import.meta.vitest name="Tell a side list from the timeline"
- * import { FeedPart } from "@/core/feed"
- *
- * FeedPart.is.aside("aside") // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const FeedPart = LiteralKit(["owner", "timeline", "aside", "post"]).pipe(
+const FeedPart = LiteralKit(["owner", "timeline", "aside", "post"]).pipe(
   $I.annoteSchema("FeedPart", { description: "What one answer of a site contributes to a mapping run." })
 );
 
@@ -310,9 +294,50 @@ export const pixels = ({
   readonly height: O.Option<number>;
   readonly width: O.Option<number>;
 }): { readonly height?: number; readonly width?: number } =>
-  R.getSomes({
+  O.getSomesStruct({
     width: O.filter(width, S.is(Pixels)),
     height: O.filter(height, S.is(Pixels)),
+  });
+
+/**
+ * The `bio` of a profile from the text a site shows, left out when the site shows none.
+ *
+ * **Example** (Drop an empty bio)
+ *
+ * ```ts import.meta.vitest name="Drop an empty bio"
+ * import { biography } from "@/core/feed"
+ * import * as O from "effect/Option"
+ *
+ * biography(O.some("")) // => {}
+ * biography(O.some("hello")) // => { bio: { text: "hello" } }
+ * ```
+ *
+ * @category getters
+ * @since 0.0.0
+ */
+export const biography = (text: O.Option<string>) =>
+  O.getSomesStruct({ bio: O.map(O.filter(text, Str.isNonEmpty), (shown) => ({ text: shown })) });
+
+/**
+ * The page of a single post, or none when the body did not hold the post.
+ *
+ * **Example** (Answer a post the body lacks)
+ *
+ * ```ts import.meta.vitest name="Answer a post the body lacks"
+ * import { lone } from "@/core/feed"
+ * import * as Effect from "effect/Effect"
+ * import * as O from "effect/Option"
+ *
+ * Effect.runSync(lone(O.none())) // => O.none()
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const lone = (post: O.Option<unknown>): Effect.Effect<O.Option<FeedPage>, S.SchemaError> =>
+  O.match(post, {
+    onNone: () => Effect.succeedNone,
+    onSome: (found) => S.decodeUnknownEffect(FeedPage)({ posts: [found], more: false }).pipe(Effect.asSome),
   });
 
 /**
@@ -428,30 +453,20 @@ const heard = <Target>(rule: FeedRule<Target>, session: Session) => {
   const answer = (
     parts: ReadonlyArray<FeedPart>,
     { body, retryAfter, status }: Exchange
-  ): Stream.Stream<Heard, MapFailure> =>
-    refused(status)
-      ? Stream.fail(AuthRequired.make({ platform: rule.platform }))
-      : status === 429
-        ? Stream.fail(RateLimited.make({ platform: rule.platform, retryAfter }))
-        : status === 404 && !A.every(parts, FeedPart.is.aside)
-          ? Stream.fail(
-              Unavailable.make({
-                platform: rule.platform,
-                reason: "missing",
-              })
-            )
-          : status >= 400
-            ? Stream.empty
-            : Stream.fromEffect(Effect.mapError(body, lost)).pipe(
-                Stream.flatMap((read) =>
-                  Stream.fromIterable(
-                    A.map(parts, (part) => ({
-                      part,
-                      body: read,
-                    }))
-                  )
-                )
-              );
+  ): Stream.Stream<Heard, MapFailure> => {
+    const missing = (code: number) => code === 404 && !A.every(parts, FeedPart.is.aside);
+    return Match.value(status).pipe(
+      Match.when(refused, () => Stream.fail(AuthRequired.make({ platform: rule.platform }))),
+      Match.when(429, () => Stream.fail(RateLimited.make({ platform: rule.platform, retryAfter }))),
+      Match.when(missing, () => Stream.fail(Unavailable.make({ platform: rule.platform, reason: "missing" }))),
+      Match.when(Num.isGreaterThanOrEqualTo(400), () => Stream.empty),
+      Match.orElse(() =>
+        Stream.fromEffect(Effect.mapError(body, lost)).pipe(
+          Stream.flatMap((read) => Stream.fromIterable(A.map(parts, (part) => ({ part, body: read }))))
+        )
+      )
+    );
+  };
 
   return (target: Target): Stream.Stream<Heard, MapFailure, Sessions> =>
     Stream.unwrap(
@@ -549,10 +564,11 @@ const summary = (pinned: boolean) => (post: Post) => {
  *
  * ```ts import.meta.vitest name="Map a site from a rule"
  * import { mapper } from "@/core/feed"
+ * import type { FeedRule } from "@/core/feed"
+ * import type { OnlyFansTarget } from "@/core/locator"
  * import { Session } from "@/core/session"
- * import { rule } from "@/core/sites/onlyfans"
  *
- * const site = mapper(rule(), Session.make({ platform: "onlyfans" }))
+ * const site = (rule: FeedRule<OnlyFansTarget>) => mapper(rule, Session.make({ platform: "onlyfans" }))
  * ```
  *
  * @category constructors
@@ -594,10 +610,11 @@ export const mapper: {
  *
  * ```ts import.meta.vitest name="Read a site from a rule"
  * import { reader } from "@/core/feed"
+ * import type { FeedRule } from "@/core/feed"
+ * import type { OnlyFansTarget } from "@/core/locator"
  * import { Session } from "@/core/session"
- * import { rule } from "@/core/sites/onlyfans"
  *
- * const site = reader(rule(), Session.make({ platform: "onlyfans" }))
+ * const site = (rule: FeedRule<OnlyFansTarget>) => reader(rule, Session.make({ platform: "onlyfans" }))
  * ```
  *
  * @category constructors

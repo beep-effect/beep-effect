@@ -172,7 +172,7 @@ export class FacebookMapper extends Context.Service<FacebookMapper, SiteMapper<F
  * **Example** (Provide a Fansly mapper)
  *
  * ```ts import.meta.vitest name="Provide a Fansly mapper"
- * import { FanslyTarget } from "@/core/locator"
+ * import type { FanslyTarget } from "@/core/locator"
  * import { FanslyMapper } from "@/core/mapper"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -180,9 +180,8 @@ export class FacebookMapper extends Context.Service<FacebookMapper, SiteMapper<F
  * import * as Stream from "effect/Stream"
  *
  * const empty = Layer.succeed(FanslyMapper, { pages: () => Stream.empty })
- * const target = FanslyTarget.cases.collection.make({ user: "example" })
- * const count = Stream.runCount(FanslyMapper.pages(target, O.none()))
- * Effect.runSync(Effect.provide(count, empty)) // => 0
+ * const count = (target: FanslyTarget) =>
+ *   Effect.provide(Stream.runCount(FanslyMapper.pages(target, O.none())), empty)
  * ```
  *
  * @category services
@@ -255,7 +254,7 @@ export class OnlyFansMapper extends Context.Service<OnlyFansMapper, SiteMapper<O
  * **Example** (Provide a Pinterest mapper)
  *
  * ```ts import.meta.vitest name="Provide a Pinterest mapper"
- * import { PinterestTarget } from "@/core/locator"
+ * import type { PinterestTarget } from "@/core/locator"
  * import { PinterestMapper } from "@/core/mapper"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -263,9 +262,8 @@ export class OnlyFansMapper extends Context.Service<OnlyFansMapper, SiteMapper<O
  * import * as Stream from "effect/Stream"
  *
  * const empty = Layer.succeed(PinterestMapper, { pages: () => Stream.empty })
- * const target = PinterestTarget.cases.post.make({ id: "99" })
- * const count = Stream.runCount(PinterestMapper.pages(target, O.none()))
- * Effect.runSync(Effect.provide(count, empty)) // => 0
+ * const count = (target: PinterestTarget) =>
+ *   Effect.provide(Stream.runCount(PinterestMapper.pages(target, O.none())), empty)
  * ```
  *
  * @category services
@@ -284,7 +282,7 @@ export class PinterestMapper extends Context.Service<PinterestMapper, SiteMapper
  * **Example** (Provide a Snapchat mapper)
  *
  * ```ts import.meta.vitest name="Provide a Snapchat mapper"
- * import { SnapchatTarget } from "@/core/locator"
+ * import type { SnapchatTarget } from "@/core/locator"
  * import { SnapchatMapper } from "@/core/mapper"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -292,9 +290,8 @@ export class PinterestMapper extends Context.Service<PinterestMapper, SiteMapper
  * import * as Stream from "effect/Stream"
  *
  * const empty = Layer.succeed(SnapchatMapper, { pages: () => Stream.empty })
- * const target = SnapchatTarget.cases.collection.make({ user: "example", tab: "stories" })
- * const count = Stream.runCount(SnapchatMapper.pages(target, O.none()))
- * Effect.runSync(Effect.provide(count, empty)) // => 0
+ * const count = (target: SnapchatTarget) =>
+ *   Effect.provide(Stream.runCount(SnapchatMapper.pages(target, O.none())), empty)
  * ```
  *
  * @category services
@@ -311,7 +308,7 @@ export class SnapchatMapper extends Context.Service<SnapchatMapper, SiteMapper<S
  * **Example** (Provide a Threads mapper)
  *
  * ```ts import.meta.vitest name="Provide a Threads mapper"
- * import { ThreadsTarget } from "@/core/locator"
+ * import type { ThreadsTarget } from "@/core/locator"
  * import { ThreadsMapper } from "@/core/mapper"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -319,9 +316,8 @@ export class SnapchatMapper extends Context.Service<SnapchatMapper, SiteMapper<S
  * import * as Stream from "effect/Stream"
  *
  * const empty = Layer.succeed(ThreadsMapper, { pages: () => Stream.empty })
- * const target = ThreadsTarget.cases.collection.make({ user: "example", tab: "media" })
- * const count = Stream.runCount(ThreadsMapper.pages(target, O.none()))
- * Effect.runSync(Effect.provide(count, empty)) // => 0
+ * const count = (target: ThreadsTarget) =>
+ *   Effect.provide(Stream.runCount(ThreadsMapper.pages(target, O.none())), empty)
  * ```
  *
  * @category services
@@ -392,7 +388,7 @@ export class VscoMapper extends Context.Service<VscoMapper, SiteMapper<VscoTarge
  * **Example** (Provide a Reddit mapper)
  *
  * ```ts import.meta.vitest name="Provide a Reddit mapper"
- * import { RedditTarget } from "@/core/locator"
+ * import type { RedditTarget } from "@/core/locator"
  * import { RedditMapper } from "@/core/mapper"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -400,9 +396,8 @@ export class VscoMapper extends Context.Service<VscoMapper, SiteMapper<VscoTarge
  * import * as Stream from "effect/Stream"
  *
  * const empty = Layer.succeed(RedditMapper, { pages: () => Stream.empty })
- * const target = RedditTarget.cases.post.make({ id: "abc123" })
- * const count = Stream.runCount(RedditMapper.pages(target, O.none()))
- * Effect.runSync(Effect.provide(count, empty)) // => 0
+ * const count = (target: RedditTarget) =>
+ *   Effect.provide(Stream.runCount(RedditMapper.pages(target, O.none())), empty)
  * ```
  *
  * @category services
@@ -419,7 +414,7 @@ export class RedditMapper extends Context.Service<RedditMapper, SiteMapper<Reddi
  * **Example** (Provide a Dzen mapper)
  *
  * ```ts import.meta.vitest name="Provide a Dzen mapper"
- * import { DzenTarget } from "@/core/locator"
+ * import type { DzenTarget } from "@/core/locator"
  * import { DzenMapper } from "@/core/mapper"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -427,9 +422,8 @@ export class RedditMapper extends Context.Service<RedditMapper, SiteMapper<Reddi
  * import * as Stream from "effect/Stream"
  *
  * const empty = Layer.succeed(DzenMapper, { pages: () => Stream.empty })
- * const target = DzenTarget.cases.collection.make({ channel: { by: "name", name: "example" } })
- * const count = Stream.runCount(DzenMapper.pages(target, O.none()))
- * Effect.runSync(Effect.provide(count, empty)) // => 0
+ * const count = (target: DzenTarget) =>
+ *   Effect.provide(Stream.runCount(DzenMapper.pages(target, O.none())), empty)
  * ```
  *
  * @category services

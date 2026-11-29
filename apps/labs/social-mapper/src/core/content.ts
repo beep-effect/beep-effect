@@ -202,11 +202,7 @@ const Offset = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("Offset", { description: "UTF-16 code unit offset into a text." })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
+class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
   S.Struct({ start: Offset, end: Offset })
     .check(
       S.makeFilter(
@@ -221,15 +217,7 @@ export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
     .pipe($I.annoteSchema("Span", { description: "Half-open range of a text that an entity occupies." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Span {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Span {
   export interface Encoded {
     readonly end: number;
     readonly start: number;
@@ -245,25 +233,13 @@ const TextEntityKind = LiteralKit(["mention", "hashtag", "link"]).pipe(
   $I.annoteSchema("TextEntityKind", { description: "What a marked part of a text refers to." })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Mention extends S.Opaque<Mention, { readonly brand: unique symbol }>()(
+class Mention extends S.Opaque<Mention, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("mention"), account: Account, span }).pipe(
     $I.annoteSchema("Mention", { description: "An account named in a text." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Mention {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Mention {
   export interface Encoded {
     readonly account: Account.Encoded;
     readonly kind: "mention";
@@ -271,25 +247,13 @@ export declare namespace Mention {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Hashtag extends S.Opaque<Hashtag, { readonly brand: unique symbol }>()(
+class Hashtag extends S.Opaque<Hashtag, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("hashtag"), tag: S.NonEmptyString, span }).pipe(
     $I.annoteSchema("Hashtag", { description: "A hashtag in a text, without its leading #." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Hashtag {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Hashtag {
   export interface Encoded {
     readonly kind: "hashtag";
     readonly span?: Span.Encoded;
@@ -297,25 +261,13 @@ export declare namespace Hashtag {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Link extends S.Opaque<Link, { readonly brand: unique symbol }>()(
+class Link extends S.Opaque<Link, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("link"), url: S.URLFromString, span }).pipe(
     $I.annoteSchema("Link", { description: "A URL in a text, expanded from any shortener the site applied." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Link {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Link {
   export interface Encoded {
     readonly kind: "link";
     readonly span?: Span.Encoded;
@@ -341,21 +293,9 @@ export const TextEntity = TextEntityKind.mapMembers(() => Tuple.make(Mention, Ha
   $I.annoteSchema("TextEntity", { description: "A mention, hashtag or link inside a text, discriminated by `kind`." })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type TextEntity = typeof TextEntity.Type;
+type TextEntity = typeof TextEntity.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace TextEntity {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace TextEntity {
   export type Encoded = Mention.Encoded | Hashtag.Encoded | Link.Encoded;
 }
 
@@ -490,15 +430,7 @@ export class RichText extends S.Opaque<
     );
 }
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace RichText {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace RichText {
   export interface Encoded {
     readonly entities?: ReadonlyArray<TextEntity.Encoded>;
     readonly text: string;
@@ -708,21 +640,9 @@ export const RichTextFromString = S.String.pipe(
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type RichTextFromString = typeof RichTextFromString.Type;
+type RichTextFromString = typeof RichTextFromString.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace RichTextFromString {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace RichTextFromString {
   export type Encoded = string;
 }
 
@@ -737,21 +657,13 @@ const Taxonomy = LiteralKit(["tag", "niche", "flair", "topic"]).pipe(
   })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class TagLabel extends S.Opaque<TagLabel, { readonly brand: unique symbol }>()(
+class TagLabel extends S.Opaque<TagLabel, { readonly brand: unique symbol }>()(
   S.Struct({ taxonomy: S.tag("tag"), name: S.NonEmptyString }).pipe(
     $I.annoteSchema("TagLabel", { description: "A free-form keyword the author or site attached." })
   )
 ) {}
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class NicheLabel extends S.Opaque<
+class NicheLabel extends S.Opaque<
   NicheLabel,
   {
     readonly brand: unique symbol;
@@ -762,11 +674,7 @@ export class NicheLabel extends S.Opaque<
   )
 ) {}
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class FlairLabel extends S.Opaque<
+class FlairLabel extends S.Opaque<
   FlairLabel,
   {
     readonly brand: unique symbol;
@@ -777,11 +685,7 @@ export class FlairLabel extends S.Opaque<
   )
 ) {}
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class TopicLabel extends S.Opaque<
+class TopicLabel extends S.Opaque<
   TopicLabel,
   {
     readonly brand: unique symbol;
@@ -792,47 +696,16 @@ export class TopicLabel extends S.Opaque<
   )
 ) {}
 
-/**
- * **Details**
- *
- * A label is classification the site stores outside the caption: RedGifs tags
- * and niches, Reddit flair, a Threads topic, YouTube keywords. A hashtag
- * written in the caption is a {@link TextEntity} instead.
- *
- * **Example** (Label a clip with a niche)
- *
- * ```ts import.meta.vitest name="Label a clip with a niche"
- * import { Label } from "@/core/content"
- *
- * const label = Label.cases.niche.make({ name: "Sunsets" })
- * Label.isAnyOf(["niche", "topic"])(label) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const Label = Taxonomy.mapMembers(() => Tuple.make(TagLabel, NicheLabel, FlairLabel, TopicLabel)).pipe(
+const Label = Taxonomy.mapMembers(() => Tuple.make(TagLabel, NicheLabel, FlairLabel, TopicLabel)).pipe(
   S.toTaggedUnion("taxonomy"),
   $I.annoteSchema("Label", {
     description: "One classification a site attaches to a post outside its text, discriminated by `taxonomy`.",
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type Label = typeof Label.Type;
+type Label = typeof Label.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Label {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Label {
   export interface Encoded {
     readonly name: string;
     readonly taxonomy: "tag" | "niche" | "flair" | "topic";
@@ -957,15 +830,7 @@ export class Picture extends S.Opaque<
   static readonly largest = (picture: Picture): Rendition => A.max(picture.renditions, widest);
 }
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Picture {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Picture {
   export interface Encoded {
     readonly renditions: readonly [Rendition.Encoded, ...Array<Rendition.Encoded>];
   }
@@ -977,53 +842,20 @@ const Unit = S.Finite.check(S.isBetween({ minimum: 0, maximum: 1 })).pipe(
   $I.annoteSchema("Unit", { description: "Fraction of a width or height, from 0 at the left or top edge to 1." })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Point extends S.Opaque<Point, { readonly brand: unique symbol }>()(
+class Point extends S.Opaque<Point, { readonly brand: unique symbol }>()(
   S.Struct({ x: Unit, y: Unit }).pipe(
     $I.annoteSchema("Point", { description: "Position on a media item, independent of its pixel size." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Point {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Point {
   export interface Encoded {
     readonly x: number;
     readonly y: number;
   }
 }
 
-/**
- * **Details**
- *
- * A tag belongs to one gallery item, never to the post: Instagram pins each
- * tag to a point on one carousel child, and X lists tagged accounts per photo
- * without a position.
- *
- * **Example** (Tag an account at a point)
- *
- * ```ts import.meta.vitest name="Tag an account at a point"
- * import { PersonTag } from "@/core/content"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- *
- * const tag = S.decodeUnknownOption(PersonTag)({ account: { by: "handle", handle: "jack" }, position: { x: 0.5, y: 0.25 } })
- * O.isSome(O.flatMap(tag, ({ position }) => position)) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PersonTag extends S.Opaque<
+class PersonTag extends S.Opaque<
   PersonTag,
   {
     readonly brand: unique symbol;
@@ -1035,15 +867,7 @@ export class PersonTag extends S.Opaque<
   }).pipe($I.annoteSchema("PersonTag", { description: "An account tagged on one media item." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace PersonTag {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace PersonTag {
   export interface Encoded {
     readonly account: Account.Encoded;
     readonly position?: Point.Encoded;
@@ -1060,11 +884,7 @@ const AccessKind = LiteralKit(["full", "preview", "locked"]).pipe(
   })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class FullAccess extends S.Opaque<
+class FullAccess extends S.Opaque<
   FullAccess,
   {
     readonly brand: unique symbol;
@@ -1076,26 +896,14 @@ export class FullAccess extends S.Opaque<
   }).pipe($I.annoteSchema("FullAccess", { description: "The viewer may fetch the original." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace FullAccess {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace FullAccess {
   export interface Encoded {
     readonly kind: "full";
     readonly renditions?: ReadonlyArray<Rendition.Encoded>;
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class PreviewAccess extends S.Opaque<
+class PreviewAccess extends S.Opaque<
   PreviewAccess,
   {
     readonly brand: unique symbol;
@@ -1111,26 +919,14 @@ export class PreviewAccess extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace PreviewAccess {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace PreviewAccess {
   export interface Encoded {
     readonly kind: "preview";
     readonly renditions?: ReadonlyArray<Rendition.Encoded>;
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class LockedAccess extends S.Opaque<
+class LockedAccess extends S.Opaque<
   LockedAccess,
   {
     readonly brand: unique symbol;
@@ -1141,15 +937,7 @@ export class LockedAccess extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace LockedAccess {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace LockedAccess {
   export interface Encoded {
     readonly kind: "locked";
   }
@@ -1181,21 +969,9 @@ export const Access = AccessKind.mapMembers(() => Tuple.make(FullAccess, Preview
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type Access = typeof Access.Type;
+type Access = typeof Access.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Access {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Access {
   export type Encoded = FullAccess.Encoded | PreviewAccess.Encoded | LockedAccess.Encoded;
 }
 
@@ -1227,35 +1003,19 @@ interface ItemEncoded {
   readonly width?: number;
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Image extends S.Opaque<Image, { readonly brand: unique symbol }>()(
+class Image extends S.Opaque<Image, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("image"), ...itemFields }).pipe(
     $I.annoteSchema("Image", { description: "A still image in a post." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Image {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Image {
   export interface Encoded extends ItemEncoded {
     readonly kind: "image";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Video extends S.Opaque<Video, { readonly brand: unique symbol }>()(
+class Video extends S.Opaque<Video, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("video"),
     ...itemFields,
@@ -1264,15 +1024,7 @@ export class Video extends S.Opaque<Video, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("Video", { description: "A video in a post." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Video {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Video {
   export interface Encoded extends ItemEncoded {
     readonly duration?: number;
     readonly kind: "video";
@@ -1370,11 +1122,7 @@ const Count = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("Count", { description: "A whole number of accounts, posts or reactions." })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class ExactTally extends S.Opaque<
+class ExactTally extends S.Opaque<
   ExactTally,
   {
     readonly brand: unique symbol;
@@ -1385,26 +1133,14 @@ export class ExactTally extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace ExactTally {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace ExactTally {
   export interface Encoded {
     readonly count: number;
     readonly kind: "exact";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class RoundedTally extends S.Opaque<
+class RoundedTally extends S.Opaque<
   RoundedTally,
   {
     readonly brand: unique symbol;
@@ -1417,26 +1153,14 @@ export class RoundedTally extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace RoundedTally {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace RoundedTally {
   export interface Encoded {
     readonly count: number;
     readonly kind: "rounded";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class HiddenTally extends S.Opaque<
+class HiddenTally extends S.Opaque<
   HiddenTally,
   {
     readonly brand: unique symbol;
@@ -1447,41 +1171,13 @@ export class HiddenTally extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace HiddenTally {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace HiddenTally {
   export interface Encoded {
     readonly kind: "hidden";
   }
 }
 
-/**
- * **Details**
- *
- * `hidden` is a count that exists and is withheld, as when a creator turns
- * off a subscriber count. A site that has no such figure at all leaves the
- * tally absent on the enclosing value.
- *
- * **Example** (Tell an abbreviated count from a withheld one)
- *
- * ```ts import.meta.vitest name="Tell an abbreviated count from a withheld one"
- * import { Tally, counted } from "@/core/content"
- * import * as O from "effect/Option"
- *
- * counted(Tally.cases.rounded.make({ count: 1400 })) // => O.some(1400)
- * counted(Tally.cases.hidden.make({})) // => O.none()
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const Tally = TallyKind.mapMembers(() => Tuple.make(ExactTally, RoundedTally, HiddenTally)).pipe(
+const Tally = TallyKind.mapMembers(() => Tuple.make(ExactTally, RoundedTally, HiddenTally)).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("Tally", {
     description: "A count a site publishes about a post or an account, discriminated by `kind`.",
@@ -1512,10 +1208,11 @@ export declare namespace Tally {
  * **Example** (Read an exact count)
  *
  * ```ts import.meta.vitest name="Read an exact count"
- * import { Tally, counted } from "@/core/content"
+ * import { counted } from "@/core/content"
+ * import type { Tally } from "@/core/content"
  * import * as O from "effect/Option"
  *
- * counted(Tally.cases.exact.make({ count: 20 })) // => O.some(20)
+ * const shown = (tally: Tally) => O.getOrElse(counted(tally), () => 0)
  * ```
  *
  * @category getters
@@ -1527,26 +1224,7 @@ export const counted: (tally: Tally) => O.Option<number> = Tally.match({
   hidden: () => O.none(),
 });
 
-/**
- * **Details**
- *
- * An absent tally means the site has no such figure. A figure it keeps but
- * withholds is a `hidden` tally. Neither is zero.
- *
- * **Example** (Record only what a site shows)
- *
- * ```ts import.meta.vitest name="Record only what a site shows"
- * import { Engagement, Tally } from "@/core/content"
- * import * as O from "effect/Option"
- *
- * const shown = Engagement.make({ likes: Tally.cases.exact.makeOption({ count: 12 }) })
- * O.isNone(shown.views) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class Engagement extends S.Opaque<
+class Engagement extends S.Opaque<
   Engagement,
   {
     readonly brand: unique symbol;
@@ -1561,15 +1239,7 @@ export class Engagement extends S.Opaque<
   }).pipe($I.annoteSchema("Engagement", { description: "Audience reaction counts a site publishes for a post." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Engagement {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Engagement {
   export interface Encoded {
     readonly comments?: Tally.Encoded;
     readonly likes?: Tally.Encoded;
@@ -1579,11 +1249,7 @@ export declare namespace Engagement {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class PostByLocator extends S.Opaque<
+class PostByLocator extends S.Opaque<
   PostByLocator,
   {
     readonly brand: unique symbol;
@@ -1594,26 +1260,14 @@ export class PostByLocator extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace PostByLocator {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace PostByLocator {
   export interface Encoded {
     readonly by: "locator";
     readonly locator: PostLocatorFromUrl.Encoded;
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class PostById extends S.Opaque<PostById, { readonly brand: unique symbol }>()(
+class PostById extends S.Opaque<PostById, { readonly brand: unique symbol }>()(
   S.Struct({ by: S.tag("id"), id: SiteId }).pipe(
     $I.annoteSchema("PostById", {
       description: "Another post of the same site known only by an identifier that prints no URL.",
@@ -1621,15 +1275,7 @@ export class PostById extends S.Opaque<PostById, { readonly brand: unique symbol
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace PostById {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace PostById {
   export interface Encoded {
     readonly by: "id";
     readonly id: SiteId.Encoded;
@@ -1652,86 +1298,46 @@ const Relation = LiteralKit(["reply", "quote", "repost", "crosspost", "remix"]).
   })
 );
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Reply extends S.Opaque<Reply, { readonly brand: unique symbol }>()(
+class Reply extends S.Opaque<Reply, { readonly brand: unique symbol }>()(
   S.Struct({ relation: S.tag("reply"), post: PostPointer }).pipe(
     $I.annoteSchema("Reply", { description: "A post that answers another." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Reply {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Reply {
   export interface Encoded {
     readonly post: PostPointer.Encoded;
     readonly relation: "reply";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Quote extends S.Opaque<Quote, { readonly brand: unique symbol }>()(
+class Quote extends S.Opaque<Quote, { readonly brand: unique symbol }>()(
   S.Struct({ relation: S.tag("quote"), post: PostPointer }).pipe(
     $I.annoteSchema("Quote", { description: "A post that shows another beneath its own text." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Quote {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Quote {
   export interface Encoded {
     readonly post: PostPointer.Encoded;
     readonly relation: "quote";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Repost extends S.Opaque<Repost, { readonly brand: unique symbol }>()(
+class Repost extends S.Opaque<Repost, { readonly brand: unique symbol }>()(
   S.Struct({ relation: S.tag("repost"), post: PostPointer }).pipe(
     $I.annoteSchema("Repost", { description: "A post that repeats another without adding text." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Repost {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Repost {
   export interface Encoded {
     readonly post: PostPointer.Encoded;
     readonly relation: "repost";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Crosspost extends S.Opaque<
+class Crosspost extends S.Opaque<
   Crosspost,
   {
     readonly brand: unique symbol;
@@ -1742,101 +1348,36 @@ export class Crosspost extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Crosspost {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Crosspost {
   export interface Encoded {
     readonly post: PostPointer.Encoded;
     readonly relation: "crosspost";
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Remix extends S.Opaque<Remix, { readonly brand: unique symbol }>()(
+class Remix extends S.Opaque<Remix, { readonly brand: unique symbol }>()(
   S.Struct({ relation: S.tag("remix"), post: PostPointer }).pipe(
     $I.annoteSchema("Remix", { description: "A post that reuses the media of another, as a duet or stitch does." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Remix {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Remix {
   export interface Encoded {
     readonly post: PostPointer.Encoded;
     readonly relation: "remix";
   }
 }
 
-/**
- * **Details**
- *
- * A reference is a pointer, never an embedded copy. Sites that nest the whole
- * original (an X repost, a Reddit crosspost, a Threads quote) yield two posts
- * and one reference between them. Two layers discriminate it: `relation`
- * says how the post builds on the other, and `post.by` says how the payload
- * names it.
- *
- * **Example** (Describe a quoted post through both layers)
- *
- * ```ts import.meta.vitest name="Describe a quoted post through both layers"
- * import { PostReference } from "@/core/content"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- *
- * const reference = S.decodeOption(PostReference)({
- *   relation: "quote",
- *   post: { by: "locator", locator: "https://twitter.com/jack/status/20" },
- * })
- * const described = O.map(
- *   reference,
- *   PostReference.matchOrElse(
- *     { quote: ({ post }) => `quotes a post named by ${post.by}` },
- *     ({ relation }) => relation
- *   )
- * )
- * described // => O.some("quotes a post named by locator")
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const PostReference = Relation.mapMembers(() => Tuple.make(Reply, Quote, Repost, Crosspost, Remix)).pipe(
+const PostReference = Relation.mapMembers(() => Tuple.make(Reply, Quote, Repost, Crosspost, Remix)).pipe(
   S.toTaggedUnion("relation"),
   $I.annoteSchema("PostReference", {
     description: "Another post this one builds on, discriminated by `relation`.",
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PostReference = typeof PostReference.Type;
+type PostReference = typeof PostReference.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace PostReference {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace PostReference {
   export type Encoded = Reply.Encoded | Quote.Encoded | Repost.Encoded | Crosspost.Encoded | Remix.Encoded;
 }
 
@@ -1847,11 +1388,7 @@ const Shelf = LiteralKit(["community", "board", "playlist", "story", "highlight"
 const shelfId = absent(SiteId, "Identifier of the container.");
 const shelfName = absent(S.NonEmptyString, "Name of the container as the site shows it.");
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Community extends S.Opaque<
+class Community extends S.Opaque<
   Community,
   {
     readonly brand: unique symbol;
@@ -1862,15 +1399,7 @@ export class Community extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Community {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Community {
   export interface Encoded {
     readonly id?: SiteId.Encoded;
     readonly kind: "community";
@@ -1878,25 +1407,13 @@ export declare namespace Community {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Playlist extends S.Opaque<Playlist, { readonly brand: unique symbol }>()(
+class Playlist extends S.Opaque<Playlist, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("playlist"), id: shelfId, name: shelfName }).pipe(
     $I.annoteSchema("Playlist", { description: "An ordered list of videos the post belongs to." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Playlist {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Playlist {
   export interface Encoded {
     readonly id?: SiteId.Encoded;
     readonly kind: "playlist";
@@ -1904,11 +1421,7 @@ export declare namespace Playlist {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Highlight extends S.Opaque<
+class Highlight extends S.Opaque<
   Highlight,
   {
     readonly brand: unique symbol;
@@ -1919,15 +1432,7 @@ export class Highlight extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Highlight {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Highlight {
   export interface Encoded {
     readonly id?: SiteId.Encoded;
     readonly kind: "highlight";
@@ -1935,11 +1440,7 @@ export declare namespace Highlight {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Collection extends S.Opaque<
+class Collection extends S.Opaque<
   Collection,
   {
     readonly brand: unique symbol;
@@ -1950,15 +1451,7 @@ export class Collection extends S.Opaque<
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Collection {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Collection {
   export interface Encoded {
     readonly id?: SiteId.Encoded;
     readonly kind: "collection";
@@ -1966,11 +1459,7 @@ export declare namespace Collection {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Board extends S.Opaque<Board, { readonly brand: unique symbol }>()(
+class Board extends S.Opaque<Board, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("board"),
     id: shelfId,
@@ -1981,15 +1470,7 @@ export class Board extends S.Opaque<Board, { readonly brand: unique symbol }>()(
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Board {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Board {
   export interface Encoded {
     readonly id?: SiteId.Encoded;
     readonly kind: "board";
@@ -1998,69 +1479,29 @@ export declare namespace Board {
   }
 }
 
-/**
- * @category models
- * @since 0.0.0
- */
-export class Story extends S.Opaque<Story, { readonly brand: unique symbol }>()(
+class Story extends S.Opaque<Story, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("story"), id: shelfId }).pipe(
     $I.annoteSchema("Story", { description: "The unnamed, expiring reel of an account." })
   )
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Story {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Story {
   export interface Encoded {
     readonly id?: SiteId.Encoded;
     readonly kind: "story";
   }
 }
 
-/**
- * **Example** (File a pin in a board section)
- *
- * ```ts import.meta.vitest name="File a pin in a board section"
- * import { Container } from "@/core/content"
- * import * as O from "effect/Option"
- *
- * const shelf = Container.cases.board.make({ name: O.some("Recipes"), section: O.some("Soups") })
- * Container.matchOrElse(shelf, { board: ({ section }) => section }, () => O.none()) // => O.some("Soups")
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const Container = Shelf.mapMembers(() =>
-  Tuple.make(Community, Board, Playlist, Story, Highlight, Collection)
-).pipe(
+const Container = Shelf.mapMembers(() => Tuple.make(Community, Board, Playlist, Story, Highlight, Collection)).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("Container", {
     description: "Where a post was filed besides its author's timeline, discriminated by `kind`.",
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type Container = typeof Container.Type;
+type Container = typeof Container.Type;
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Container {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace Container {
   export type Encoded =
     | Community.Encoded
     | Board.Encoded
@@ -2211,22 +1652,7 @@ export declare namespace Post {
   }
 }
 
-/**
- * **Example** (Link a storefront from a profile)
- *
- * ```ts import.meta.vitest name="Link a storefront from a profile"
- * import { ProfileLink } from "@/core/content"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- *
- * const link = S.decodeUnknownOption(ProfileLink)({ url: "https://shop.example/", title: "Shop" })
- * O.flatMap(link, ({ title }) => title) // => O.some("Shop")
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ProfileLink extends S.Opaque<
+class ProfileLink extends S.Opaque<
   ProfileLink,
   {
     readonly brand: unique symbol;
@@ -2238,15 +1664,7 @@ export class ProfileLink extends S.Opaque<
   }).pipe($I.annoteSchema("ProfileLink", { description: "An outbound link an account lists on its profile." }))
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace ProfileLink {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
+declare namespace ProfileLink {
   export interface Encoded {
     readonly title?: string;
     readonly url: string;

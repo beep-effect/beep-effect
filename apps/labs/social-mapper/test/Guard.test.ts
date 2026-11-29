@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Headers from "effect/http/Headers";
 import * as Redacted from "effect/Redacted";
-import { judge } from "../server/Guard.ts";
+import { Admission, judge } from "../server/Guard.ts";
 
-const admission = { token: Redacted.make("launch"), origins: ["http://app.localhost"] };
+const admission = Admission.make({ token: Redacted.make("launch"), origins: ["http://app.localhost"] });
 
 const signed = { authorization: "Bearer launch" };
 

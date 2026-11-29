@@ -7921,6 +7921,28 @@
       "reason": "PGlite's persistent dataDir is the integration subject; its internal filesystem cannot use the Effect memory filesystem, and the scoped temporary directories must outlive both database clients. Owner: @beep/pglite. Exit: retire when the persistence cases are covered by an in-memory PGlite reopen check."
     },
     {
+      "id": "EV010:packages/drivers/playwright/test/BrowserContext.test.ts:3:@effect/platform-node/NodeFileSystem@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/playwright",
+      "file": "packages/drivers/playwright/test/BrowserContext.test.ts",
+      "line": 3,
+      "endLine": 3,
+      "symbol": "@effect/platform-node/NodeFileSystem",
+      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
+      "class": "platform-filesystem-candidate",
+      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The tracing cases hand a temp-directory path to Playwright, which writes the trace and chunk zips through Node's fs outside the Effect FileSystem service; MemoryFileSystem cannot observe those files, so the native disk is the subject. Owner: @beep/playwright. Exit: retire when Tracing exposes the trace bytes through an Effect sink instead of a host path."
+    },
+    {
       "id": "EV010:packages/drivers/postgres/test/Postgres.errors.test.ts:24:@effect/platform-node/NodeServices@0#1",
       "lens": "resource",
       "ruleId": "EV010",

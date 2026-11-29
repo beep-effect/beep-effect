@@ -4,20 +4,20 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { Installed } from "../catalog.ts";
 import { ConnectionsHidden, Post, Profile } from "../content.ts";
-import { browsed, Options, pixels, served } from "../feed.ts";
+import { biography, browsed, Options, pixels, served } from "../feed.ts";
 import { GalleryDl, GalleryRequest } from "../gallery.ts";
 import { AuthRequired, InstagramTarget, MappedItem, MapperFailed, Page, RateLimited, Unavailable } from "../locator.ts";
 import { InstagramMapper } from "../mapper.ts";
@@ -110,7 +110,7 @@ const encoded = (options: Options) => {
       author: {
         by: "id",
         id: `${first.owner_id}`,
-        ...R.getSomes({ handle, name: O.filter(first.fullname, Str.isNonEmpty) }),
+        ...O.getSomesStruct({ handle, name: O.filter(first.fullname, Str.isNonEmpty) }),
       },
       media: A.map(files, (found) => {
         const size = pixels(found);
@@ -130,8 +130,8 @@ const encoded = (options: Options) => {
           },
         };
       }),
-      ...R.getSomes({ body: O.map(O.filter(first.description, Str.isNonEmpty), (text) => ({ text })) }),
-      ...R.getSomes({ publishedAt: O.flatMap(first.post_date, stamped) }),
+      ...O.getSomesStruct({ body: O.map(O.filter(first.description, Str.isNonEmpty), (text) => ({ text })) }),
+      ...O.getSomesStruct({ publishedAt: O.flatMap(first.post_date, stamped) }),
     };
   };
 };
@@ -192,12 +192,12 @@ const owner = Effect.fn("Instagram.owner")(function* (target: InstagramTarget) {
             by: "id",
             id: `${number}`,
             handle,
-            ...R.getSomes({ name: O.filter(found.full_name, Str.isNonEmpty) }),
+            ...O.getSomesStruct({ name: O.filter(found.full_name, Str.isNonEmpty) }),
           }),
         }
       ),
       verified: O.getOrElse(found.is_verified, () => false),
-      ...R.getSomes({ bio: O.map(O.filter(found.biography, Str.isNonEmpty), (text) => ({ text })) }),
+      ...biography(found.biography),
     }),
     unread
   );

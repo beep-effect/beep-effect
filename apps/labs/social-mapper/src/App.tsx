@@ -98,38 +98,48 @@ function Add() {
   );
 }
 
-function Actions({ listing }: { readonly listing: Listing }) {
+function MapChoices({ listing }: { readonly listing: Listing }) {
   const update = useAtomSet(run("incremental"));
   const resume = useAtomSet(run("resume"));
   const remap = useAtomSet(run("fresh"));
+  const { standing } = listing.inventory;
+  return (
+    <>
+      {Standing.guards.complete(standing) ? (
+        <Button size="sm" variant="outline" onClick={() => update(listing.address)}>
+          Update
+        </Button>
+      ) : null}
+      {Standing.guards.partial(standing) ? (
+        <Button size="sm" variant="outline" onClick={() => resume(listing.address)}>
+          Resume
+        </Button>
+      ) : null}
+      <Button size="sm" variant="outline" onClick={() => remap(listing.address)}>
+        Map again
+      </Button>
+    </>
+  );
+}
+
+function MapActions({ listing }: { readonly listing: Listing }) {
   const halt = useAtomSet(stop);
+  return Inventory.mapping(listing.inventory) ? (
+    <Button size="sm" variant="destructive" onClick={() => halt(listing.address)}>
+      Stop
+    </Button>
+  ) : (
+    <MapChoices listing={listing} />
+  );
+}
+
+function Actions({ listing }: { readonly listing: Listing }) {
   const [saving, save] = useAtom(download(listing.address));
   const owed = Listing.owed(listing);
-  const { standing } = listing.inventory;
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex gap-2">
-        {Inventory.mapping(listing.inventory) ? (
-          <Button size="sm" variant="destructive" onClick={() => halt(listing.address)}>
-            Stop
-          </Button>
-        ) : (
-          <>
-            {Standing.guards.complete(standing) ? (
-              <Button size="sm" variant="outline" onClick={() => update(listing.address)}>
-                Update
-              </Button>
-            ) : null}
-            {Standing.guards.partial(standing) ? (
-              <Button size="sm" variant="outline" onClick={() => resume(listing.address)}>
-                Resume
-              </Button>
-            ) : null}
-            <Button size="sm" variant="outline" onClick={() => remap(listing.address)}>
-              Map again
-            </Button>
-          </>
-        )}
+        <MapActions listing={listing} />
         {saving.waiting ? (
           <Button size="sm" variant="destructive" onClick={() => save(Atom.Interrupt)}>
             Stop saving, {owed} left

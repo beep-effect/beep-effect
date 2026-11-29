@@ -4,17 +4,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual, flow, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { Installed } from "../catalog.ts";
 import { Profile } from "../content.ts";
-import { browsed, FeedPage, mapper, Options, pixels, reader, served, trees, within } from "../feed.ts";
+import { biography, browsed, FeedPage, lone, mapper, Options, pixels, reader, served, trees, within } from "../feed.ts";
 import { TikTokTarget } from "../locator.ts";
 import { TikTokMapper } from "../mapper.ts";
 import { TikTokReader } from "../reader.ts";
@@ -93,7 +93,7 @@ const named = ({ id, nickname, uniqueId }: typeof WireItem.Type.author) =>
       by: "id",
       id: number,
       handle: Str.toLowerCase(uniqueId),
-      ...R.getSomes({ name: O.filter(nickname, Str.isNonEmpty) }),
+      ...O.getSomesStruct({ name: O.filter(nickname, Str.isNonEmpty) }),
     }),
   });
 
@@ -123,7 +123,7 @@ const posts = (options: Options) => {
       kind: "video",
       id,
       ...size,
-      ...R.getSomes({ duration: O.map(video.duration, (seconds) => seconds * 1000) }),
+      ...O.getSomesStruct({ duration: O.map(video.duration, (seconds) => seconds * 1000) }),
       access: {
         kind: "full",
         renditions: A.appendAll(
@@ -155,41 +155,13 @@ const posts = (options: Options) => {
       id: item.id,
       author: named(item.author),
       media: photo ? A.map(images, picture) : A.map(O.toArray(item.video), (video) => film(item.id, video)),
-      ...R.getSomes({ body: O.map(O.filter(item.desc, Str.isNonEmpty), (text) => ({ text })) }),
-      ...R.getSomes({ publishedAt: O.map(item.createTime, (seconds) => seconds * 1000) }),
+      ...O.getSomesStruct({ body: O.map(O.filter(item.desc, Str.isNonEmpty), (text) => ({ text })) }),
+      ...O.getSomesStruct({ publishedAt: O.map(item.createTime, (seconds) => seconds * 1000) }),
     };
   };
 };
 
-/**
- * Describes TikTok to the feed engine.
- *
- * **Details**
- *
- * A profile page embeds the account in its HTML and fetches its posts from
- * the item-list address as it is scrolled. A post opened on its own embeds
- * that one post. A file is offered for download from TikTok's own file
- * hosts only.
- *
- * **Gotchas**
- *
- * TikTok serves a video file only to the browser session that was handed
- * its address, so a download made outside the browser can be refused.
- *
- * **Example** (Recognise the answers of a profile page)
- *
- * ```ts import.meta.vitest name="Recognise the answers of a TikTok profile page"
- * import { TikTokTarget } from "@/core/locator"
- * import { rule } from "@/core/sites/tiktok"
- *
- * const target = TikTokTarget.cases.collection.make({ user: "example" })
- * rule().parts(new URL("https://www.tiktok.com/api/post/item_list/?cursor=0"), target) // => ["timeline"]
- * ```
- *
- * @category constructors
- * @since 0.0.0
- */
-export const rule = (options: Options = Options.make({})): FeedRule<TikTokTarget> => {
+const rule = (options: Options = Options.make({})): FeedRule<TikTokTarget> => {
   const origin = at(options);
   const encoded = posts(options);
   const entry = TikTokTarget.match({
@@ -225,16 +197,14 @@ export const rule = (options: Options = Options.make({})): FeedRule<TikTokTarget
             Effect.asSome
           ),
         post: ({ id }) =>
-          O.match(
-            A.findFirst(
-              A.getSomes(A.map(A.flatMap(trees(body), within("itemStruct")), asItem)),
-              (item) => item.id === id
-            ),
-            {
-              onNone: () => Effect.succeedNone,
-              onSome: (item) =>
-                S.decodeUnknownEffect(FeedPage)({ posts: [encoded(item)], more: false }).pipe(Effect.asSome),
-            }
+          lone(
+            O.map(
+              A.findFirst(
+                A.getSomes(A.map(A.flatMap(trees(body), within("itemStruct")), asItem)),
+                (item) => item.id === id
+              ),
+              encoded
+            )
           ),
       })
     ),
@@ -248,10 +218,10 @@ export const rule = (options: Options = Options.make({})): FeedRule<TikTokTarget
               by: "id",
               id: owner.id,
               handle: Str.toLowerCase(owner.uniqueId),
-              ...R.getSomes({ name: O.filter(owner.nickname, Str.isNonEmpty) }),
+              ...O.getSomesStruct({ name: O.filter(owner.nickname, Str.isNonEmpty) }),
             },
             verified: O.getOrElse(owner.verified, () => false),
-            ...R.getSomes({ bio: O.map(O.filter(owner.signature, Str.isNonEmpty), (text) => ({ text })) }),
+            ...biography(owner.signature),
           }).pipe(Effect.asSome),
       })
     ),

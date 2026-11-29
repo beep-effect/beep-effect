@@ -107,26 +107,7 @@ export class Busy extends S.TaggedError<Busy, B.Brand<"Busy">>($I`Busy`)(
   $I.annoteError<Busy>("Busy", { description: "A run is already reading this listing." })
 ) {}
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace Busy {
-  /**
-   * @category type-level
-   * @since 0.0.0
-   */
-  export interface Encoded {
-    readonly _tag: "Busy";
-    readonly source: CollectionLocatorFromUrl.Encoded;
-  }
-}
-
-/**
- * @category errors
- * @since 0.0.0
- */
-export class Halted extends S.TaggedError<Halted, { readonly brand: unique symbol }>($I`Halted`)(
+class Halted extends S.TaggedError<Halted, { readonly brand: unique symbol }>($I`Halted`)(
   "Halted",
   { halt: Halt },
   $I.annoteError<Halted>("Halted", { description: "A run gave up before the listing ended." })

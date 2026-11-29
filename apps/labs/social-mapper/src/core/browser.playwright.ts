@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 import { chromium, Playwright } from "@beep/playwright";
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Deferred from "effect/Deferred";
@@ -14,7 +15,6 @@ import * as FileSystem from "effect/FileSystem";
 import { constVoid } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -91,6 +91,9 @@ const drawn = (wayland: boolean) => ({
  * next time the same directory is opened. An `offscreen` window is drawn
  * on the X display of the process; `wayland` says the user's own screen is
  * a Wayland one, so a `screen` window is sent there and not to that display.
+ * Windows run inside Chromium's sandbox unless `sandbox` is false, which
+ * only a host that cannot create the sandbox's user namespaces needs, such
+ * as a CI runner reading a local stand-in site.
  *
  * **Example** (Drive the system Chromium)
  *
@@ -108,10 +111,12 @@ export const layerWith = ({
   executable,
   preferred = O.none(),
   wayland = false,
+  sandbox = true,
 }: {
   readonly executable: O.Option<string>;
   readonly preferred?: O.Option<string>;
   readonly wayland?: boolean;
+  readonly sandbox?: boolean;
 }): Layer.Layer<Browser, never, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path> =>
   Layer.effect(
     Browser,
@@ -188,8 +193,8 @@ export const layerWith = ({
           const context = yield* playwright
             .launchPersistentContextScoped(chromium, directory, {
               ...drawn(wayland)[window],
-              chromiumSandbox: true,
-              ...R.getSomes({ executablePath: O.orElse(kept, () => executable) }),
+              chromiumSandbox: sandbox,
+              ...O.getSomesStruct({ executablePath: O.orElse(kept, () => executable) }),
             })
             .pipe(Effect.mapError(failed));
           const page = yield* O.match(A.head(context.pages()), {

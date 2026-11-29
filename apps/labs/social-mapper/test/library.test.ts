@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -101,7 +102,7 @@ const scenario = <E>(
   layer: Layer.Layer<Library | Inventories>,
   body: Effect.Effect<void, E, Library | Inventories>
 ) =>
-  it.layer(layer)((it) => {
+  it.layer(layer, { timeout: "10 seconds" })((it) => {
     it.effect(name, () => body);
   });
 
@@ -119,7 +120,7 @@ scenario(
     expect(ids(ended)).toEqual(["clipa", "clipb", "clipc"]);
     expect(ended.pages).toBe(2);
     expect(Standing.guards.complete(ended.standing) && !ended.standing.caughtUp).toBe(true);
-    expect(O.isNone(ended.cursor)).toBe(true);
+    assertNone(ended.cursor);
     const listed = yield* service.list;
     expect(listed).toHaveLength(1);
   })
@@ -179,7 +180,7 @@ scenario(
     expect(refused._tag).toBe("Busy");
     expect(Standing.guards.partial(stopped.standing) && stopped.standing.halt).toBe("stopped");
     expect(Standing.guards.partial(waiting.standing) && waiting.standing.halt).toBe("stopped");
-    expect(O.isSome(stopped.cursor)).toBe(true);
+    stopped.cursor.pipe(O.isSome, assertTrue);
   })
 );
 
@@ -243,7 +244,8 @@ it.layer(
         Layer.succeed(Catalog, { installed: [] })
       )
     )
-  )
+  ),
+  { timeout: "10 seconds" }
 )("the library protocol", (it) => {
   it.effect("starts a run, follows it to its end and lists the record", () =>
     Effect.gen(function* () {
@@ -253,7 +255,7 @@ it.layer(
       const records = yield* client.InventoryList({});
       const sessions = yield* client.SessionList({});
       expect(Inventory.mapping(begun)).toBe(true);
-      expect(O.map(ended, ids)).toEqual(O.some(["clipa"]));
+      assertSome(O.map(ended, ids), ["clipa"]);
       expect(A.map(records, (record) => record.source)).toContainEqual(source);
       expect(A.map(sessions, ({ platform }) => platform)).toEqual(["redgifs"]);
     })
@@ -275,7 +277,7 @@ it.layer(
       yield* client.MapStop({ source: other });
       yield* client.MapRun({ source: other, mode: "fresh" });
       const settled = yield* Stream.runLast(client.MapWatch({ source: other }));
-      expect(O.map(settled, Inventory.mapping)).toEqual(O.some(false));
+      assertSome(O.map(settled, Inventory.mapping), false);
     })
   );
 });

@@ -24,29 +24,13 @@ import * as Str from "effect/String";
 
 const $I = $SocialMapperId.create("core/gallery");
 
-/**
- * **Example** (Ask for one line per file)
- *
- * ```ts import.meta.vitest name="Ask for one line per file"
- * import { GalleryUnit } from "@/core/gallery"
- *
- * GalleryUnit.is.file("file") // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const GalleryUnit = LiteralKit(["file", "post"]).pipe(
+const GalleryUnit = LiteralKit(["file", "post"]).pipe(
   $I.annoteSchema("GalleryUnit", {
     description: "What one printed line stands for: a file of a post, or a post or account as a whole.",
   })
 );
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type GalleryUnit = typeof GalleryUnit.Type;
+type GalleryUnit = typeof GalleryUnit.Type;
 
 /**
  * **Example** (Describe a run over a signed-in profile)

@@ -4,6 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "@beep/utils/Option";
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -12,10 +14,8 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as KeyValueStore from "effect/persistence/KeyValueStore";
-import * as R from "effect/Record";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as S from "effect/Schema";
@@ -46,7 +46,7 @@ const browsed = (site: string) =>
     media: Config.option(Config.Array(S.NonEmptyString, `SOCIAL_MAPPER_${site}_MEDIA`)),
   }).pipe(
     Config.map(({ entry, media, origin }) =>
-      Options.make({ origin, ...R.getSomes({ entry }), ...R.getSomes({ media }) })
+      Options.make({ origin, ...O.getSomesStruct({ entry }), ...O.getSomesStruct({ media }) })
     )
   );
 
@@ -104,7 +104,9 @@ const Main = Layer.unwrap(
     );
     const Routes = Layer.merge(
       RpcServer.layerProtocolHttp({ path: "/rpc" }).pipe(Layer.provide(HttpRouter.layer)),
-      Guard.layer({ token: settings.token, origins: settings.origins }).pipe(Layer.provide(HttpRouter.layer))
+      Guard.layer(Guard.Admission.make({ token: settings.token, origins: settings.origins })).pipe(
+        Layer.provide(HttpRouter.layer)
+      )
     );
     return HttpRouter.serve(Served.pipe(Layer.provideMerge(Routes)), { disableLogger: true }).pipe(
       Layer.provide(
