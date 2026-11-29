@@ -3070,6 +3070,89 @@ export * from "./Value.ts";
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
+  it.effect("collects aliased, default, destructured and merged exports from each file's own statements", () =>
+    Effect.gen(function* () {
+      yield* temporaryRepository;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const tmpDir = process.cwd();
+      yield* fs.writeFileString(
+        path.join(tmpDir, "package.json"),
+        yield* encodeJson({
+          name: "@beep/test-root",
+          private: true,
+          workspaces: ["packages/foundation/*/*"],
+        })
+      );
+
+      const packageDir = path.join(tmpDir, "packages", "foundation", "modeling", "schema");
+      yield* fs.makeDirectory(path.join(packageDir, "src", "internal"), { recursive: true });
+      yield* fs.writeFileString(
+        path.join(packageDir, "package.json"),
+        yield* encodeJson({ name: "@beep/schema", version: "0.0.0" })
+      );
+      yield* fs.writeFileString(
+        path.join(packageDir, "docgen.json"),
+        yield* encodeJson({ srcDir: "src", exclude: ["src/internal/**"] })
+      );
+      yield* fs.writeFileString(
+        path.join(packageDir, "src", "index.ts"),
+        `/**
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+export const { left, right: [first] } = { left: 1, right: [2] };
+
+const hidden = 1;
+export { hidden as exposed };
+export default hidden;
+
+export class Box {}
+export declare namespace Box {
+  type Encoded = string;
+}
+
+export namespace Outer.Inner {
+  export const value = 1;
+}
+
+declare global {
+  interface BoxRegistry {
+    readonly box: Box;
+  }
+}
+
+export * from "./Other.ts";
+`
+      );
+      yield* fs.writeFileString(
+        path.join(packageDir, "src", "Other.ts"),
+        "/**\n * @packageDocumentation\n * @since 0.0.0\n */\n\nexport const other = 1;\n"
+      );
+      yield* fs.writeFileString(path.join(packageDir, "src", "internal", "Hidden.ts"), "export const secret = 1;\n");
+
+      const packages = yield* discoverDocgenWorkspacePackages(tmpDir);
+      const target = O.getOrUndefined(A.findFirst(packages, (pkg) => pkg.name === "@beep/schema"));
+
+      expect(target).toBeDefined();
+
+      const analysis = yield* analyzePackageDocumentation(target!);
+      expect(A.map(analysis.exports, (entry) => `${entry.filePath}:${entry.line}:${entry.name}:${entry.kind}`)).toEqual(
+        [
+          "src/index.ts:12:Box:class",
+          "src/index.ts:13:Box:namespace",
+          "src/index.ts:17:Outer:namespace",
+          "src/index.ts:6:first:const",
+          "src/index.ts:6:left:const",
+          "src/index.ts:8:default:const",
+          "src/index.ts:8:exposed:const",
+          "src/Other.ts:6:other:const",
+        ]
+      );
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
   it.effect("emits schema v2 partial package reports when the package budget is exhausted", () =>
     Effect.gen(function* () {
       yield* temporaryRepository;
