@@ -2634,6 +2634,9 @@
       ],
       "@beep/playwright": ["./packages/drivers/playwright/src/index.ts"],
       "@beep/playwright/*": ["./packages/drivers/playwright/src/*"],
+      "@beep/repo-cli/commands/EffectIdioms": [
+        "./packages/tooling/tool/cli/src/commands/EffectIdioms/index.ts"
+      ],
       "@beep/repo-cli/commands/IdiomHook": [
         "./packages/tooling/tool/cli/src/commands/IdiomHook/index.ts"
       ],

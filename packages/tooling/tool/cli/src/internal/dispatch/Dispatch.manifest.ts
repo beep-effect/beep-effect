@@ -292,6 +292,13 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/SchemaIdioms/index.ts").then((module) => module.schemaIdiomsCommand)),
   groupRoute(
+    {
+      name: "effect-idioms",
+      description: "The generated index of installed Effect modules grouped by need (index, lookup)",
+    },
+    []
+  )(() => import("../../commands/EffectIdioms/index.ts").then((module) => module.effectIdiomsCommand)),
+  groupRoute(
     { name: "skills", description: "Manage repo-local Claude and Codex skill mirrors" },
     []
   )(() => import("../../commands/Skills/index.ts").then((module) => module.skillsCommand)),
