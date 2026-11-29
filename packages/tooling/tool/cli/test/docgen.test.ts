@@ -3076,25 +3076,19 @@ export * from "./Value.ts";
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const tmpDir = process.cwd();
-      yield* fs.writeFileString(
-        path.join(tmpDir, "package.json"),
-        yield* encodeJson({
-          name: "@beep/test-root",
-          private: true,
-          workspaces: ["packages/foundation/*/*"],
-        })
-      );
+      const rootManifest = yield* encodeJson({
+        name: "@beep/test-root",
+        private: true,
+        workspaces: ["packages/foundation/*/*"],
+      });
+      yield* fs.writeFileString(path.join(tmpDir, "package.json"), rootManifest);
 
       const packageDir = path.join(tmpDir, "packages", "foundation", "modeling", "schema");
+      const packageManifest = yield* encodeJson({ name: "@beep/schema", version: "0.0.0" });
+      const docgenConfig = yield* encodeJson({ srcDir: "src", exclude: ["src/internal/**"] });
       yield* fs.makeDirectory(path.join(packageDir, "src", "internal"), { recursive: true });
-      yield* fs.writeFileString(
-        path.join(packageDir, "package.json"),
-        yield* encodeJson({ name: "@beep/schema", version: "0.0.0" })
-      );
-      yield* fs.writeFileString(
-        path.join(packageDir, "docgen.json"),
-        yield* encodeJson({ srcDir: "src", exclude: ["src/internal/**"] })
-      );
+      yield* fs.writeFileString(path.join(packageDir, "package.json"), packageManifest);
+      yield* fs.writeFileString(path.join(packageDir, "docgen.json"), docgenConfig);
       yield* fs.writeFileString(
         path.join(packageDir, "src", "index.ts"),
         `/**
