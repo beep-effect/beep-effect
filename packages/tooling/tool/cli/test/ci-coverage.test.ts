@@ -20,6 +20,7 @@ import {
   CoverageScopeOwner,
   CoverageUnsealedRun,
   coverageNodeVersion,
+  discoverWorkspacePackages,
   QualityTaskConfigurationError,
   workspaceCoverageScopeOwners,
 } from "@beep/repo-cli/test/Quality";
@@ -33,7 +34,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { identity as identityFunction } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -41,6 +44,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { vi } from "vitest";
 import { parseCLI } from "vitest/node";
+import runtimeObligations from "./fixtures/runtime-obligations.json" with { type: "json" };
 import type { CoverageProducerPackage } from "@beep/repo-cli/test/Quality";
 
 const UnknownJson = S.fromJsonString(S.Unknown);
@@ -49,6 +53,25 @@ const UnknownJson = S.fromJsonString(S.Unknown);
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
 
 const nativeRunCaptured = StepExec.runCaptured;
+const runVitestInventory = (vitest: string, input: Parameters<typeof nativeRunCaptured>[0]) => {
+  const args = input.args ?? [];
+  const onBun = args[0] === "--bun";
+  return nativeRunCaptured({
+    ...input,
+    command: onBun ? "bun" : "node",
+    args: [vitest, ...A.drop(args, onBun ? 2 : 1)],
+  });
+};
+const nodeCoverageReplacesBunReplay: ReadonlyArray<string> =
+  runtimeObligations["node (eligible to replace Bun replay)"];
+const decodeListedTestFiles = S.decodeUnknownEffect(S.fromJsonString(S.Array(S.Struct({ file: S.String }))));
+
+const testScriptRuntimes = (script: string, packageName: string) =>
+  A.map(Str.split(" && ")(script), (segment) => {
+    const command = Str.match(/^(?:\w+=\S+\s+)*bunx\s+(?:(--bun)\s+)?vitest\s+run(?:\s|$)/u)(segment);
+    expect(O.isSome(command), `${packageName}: unclassified test command ${segment}`).toBe(true);
+    return O.exists(command, (match) => match[1] === "--bun") ? "bun" : "node";
+  });
 
 const mocks = vi.hoisted(() => ({
   plan: vi.fn(),
@@ -789,6 +812,111 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   );
 
+  it.effect("pins the workspace unit and coverage runtime obligations", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = path.resolve(import.meta.dirname, "../../../../..");
+      const workspaces = yield* discoverWorkspacePackages(root, path);
+      const owners = yield* workspaceCoverageScopeOwners(root);
+      const rows = A.flatMap(owners, (owner) => {
+        const workspace = MutableHashMap.get(workspaces, owner.packageName);
+        const entry = O.getOrUndefined(workspace);
+        assertDefined(entry);
+        const scripts = entry.packageJson.scripts ?? {};
+        if (scripts.test === undefined && !owner.hasCoverage) return [];
+        expect(scripts.test, owner.packageName).toBe("bun run beep:test");
+        const unitRuntimes = testScriptRuntimes(scripts["beep:test"] ?? "", owner.packageName);
+        const coverage = scripts.coverage === "bun run beep:coverage" ? scripts["beep:coverage"] : scripts.coverage;
+        const coverageRuntimes = owner.hasCoverage ? testScriptRuntimes(coverage ?? "", owner.packageName) : [];
+        const runtimes = A.sort(A.dedupe(A.appendAll(unitRuntimes, coverageRuntimes)), Order.String);
+        const obligation = A.contains(nodeCoverageReplacesBunReplay, owner.packageName)
+          ? "node (eligible to replace Bun replay)"
+          : A.join(runtimes, " and ");
+        return [{ packageName: owner.packageName, obligation }];
+      });
+      expect(
+        R.map(
+          A.groupBy(rows, (row) => row.obligation),
+          A.map((row) => row.packageName)
+        )
+      ).toEqual(runtimeObligations);
+      expect(runtimeObligations["bun and node"]).toContain("@beep/repo-cli");
+    })
+  );
+
+  it.effect(
+    "proves exact nonempty Bun and Node test-file parity for every eligible package",
+    () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const root = path.resolve(import.meta.dirname, "../../../../..");
+        const workspaces = yield* discoverWorkspacePackages(root, path);
+        const workspaceOwners = yield* workspaceCoverageScopeOwners(root);
+        const owners = A.filter(workspaceOwners, (owner) =>
+          A.contains(nodeCoverageReplacesBunReplay, owner.packageName)
+        );
+        expect(A.map(owners, (owner) => owner.packageName)).toEqual(nodeCoverageReplacesBunReplay);
+        mocks.plan.mockReturnValue(Effect.succeed(plan(owners)));
+        const bunFiles = MutableHashMap.empty<string, ReadonlyArray<string>>();
+        const vitest = path.join(root, "node_modules/vitest/vitest.mjs");
+        mocks.discover.mockImplementation((input: Parameters<typeof nativeRunCaptured>[0]) =>
+          Effect.gen(function* () {
+            if (input.command === "node") {
+              return { output: coverageNodeVersion, exitCode: 0, truncated: false };
+            }
+            expect(input.command).toBe("bunx");
+            const result = yield* runVitestInventory(vitest, input);
+            if (input.args?.[0] === "--bun" && result.exitCode === 0 && !result.truncated) {
+              const files = yield* decodeListedTestFiles(result.output);
+              MutableHashMap.set(
+                bunFiles,
+                input.cwd ?? root,
+                A.sort(
+                  A.map(files, ({ file }) => path.relative(root, file)),
+                  Order.String
+                )
+              );
+            }
+            return result;
+          })
+        );
+        for (const owner of owners) {
+          expect(owner.hasCoverage, owner.packageName).toBe(true);
+          const scripts = O.getOrUndefined(
+            O.map(MutableHashMap.get(workspaces, owner.packageName), (entry) => entry.packageJson.scripts)
+          );
+          expect(scripts, owner.packageName).toMatchObject({
+            test: "bun run beep:test",
+            "beep:test": "bunx --bun vitest run",
+            coverage: "bunx vitest run --coverage",
+          });
+        }
+        yield* runCiCoverageComparison(root, options());
+        const compared = mocks.compare.mock.calls[0]?.[1];
+        assertDefined(compared);
+        const invocations = A.flatMap(compared.expectedPartitions, (partition) => partition.packages);
+        for (const owner of owners) {
+          const selected = A.filter(invocations, (entry) => entry.packageName === owner.packageName);
+          expect(selected, owner.packageName).toHaveLength(1);
+          const invocation = selected[0];
+          assertDefined(invocation);
+          expect(invocation).toMatchObject({
+            testRuntime: "node",
+            provider: "v8",
+            testOnly: false,
+            continuationScripts: [],
+            preparationCommands: [],
+          });
+          expect(invocation.expectedTestFiles.length).toBeGreaterThan(0);
+          expect(O.getOrUndefined(MutableHashMap.get(bunFiles, path.join(root, owner.packagePath)))).toEqual(
+            invocation.expectedTestFiles
+          );
+        }
+        expect(mocks.run).not.toHaveBeenCalled();
+      }),
+    { timeout: 30_000 }
+  );
+
   it.effect(
     "discovers the real legacy integration/config census and adds only disjoint Unit files",
     () =>
@@ -825,11 +953,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         const vitest = path.resolve(import.meta.dirname, "../../../../../node_modules/vitest/vitest.mjs");
         mocks.discover.mockImplementation((input: Parameters<typeof nativeRunCaptured>[0]) =>
           input.command === "bunx"
-            ? nativeRunCaptured({
-                ...input,
-                command: input.args?.[0] === "--bun" ? "bun" : "node",
-                args: [vitest, ...A.drop(input.args ?? [], input.args?.[0] === "--bun" ? 2 : 1)],
-              })
+            ? runVitestInventory(vitest, input)
             : input.command === "node"
               ? Effect.succeed({ output: coverageNodeVersion, exitCode: 0, truncated: false })
               : nativeRunCaptured(input)
