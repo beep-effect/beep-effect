@@ -38,6 +38,7 @@ import { constant, dual, pipe } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as Ref from "effect/Ref";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
@@ -1021,9 +1022,14 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
       );
       const watchedCapture = P.isUndefined(abortWhen)
         ? capture
-        : Effect.raceFirst(
-            capture,
-            abortWhen.pipe(Effect.tapError(() => interruptTimedOutCapture(handle, forceKillAfter)))
+        : Effect.raceFirst(Effect.map(capture, Result.succeed), Effect.map(Effect.flip(abortWhen), Result.fail)).pipe(
+            Effect.flatMap((outcome) =>
+              Result.match(outcome, {
+                onSuccess: Effect.succeed,
+                onFailure: (error) =>
+                  interruptTimedOutCapture(handle, forceKillAfter).pipe(Effect.andThen(Effect.fail(error))),
+              })
+            )
           );
       const [elapsed, [captured, exitCode]] = yield* Effect.timed(
         P.isUndefined(timeout)
