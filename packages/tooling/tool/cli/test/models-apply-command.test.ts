@@ -14,6 +14,7 @@ import { A } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node-shared/NodeCrypto";
 import { expect, layer } from "@effect/vitest";
+import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
@@ -149,13 +150,13 @@ layer(ModelsApplyLive.pipe(Layer.provideMerge(modelsTestExchangeLayer), Layer.pr
       ];
       const claudeJournal = yield* writer.apply(claude, write(false), "write", backupDirectory);
       const junieJournal = yield* writer.apply(junie, write(true), "write", backupDirectory);
-      expect(O.isSome(claudeJournal)).toBe(true);
+      assertTrue(O.isSome(claudeJournal));
       const projectedClaude = yield* fs.readFileString(claude);
       const projectedJunie = yield* fs.readFileString(junie);
       const repeatedWrite = yield* writer.apply(junie, write(true), "write", backupDirectory);
       expect(projectedClaude).toBe(claudeCurrent);
       expect(projectedJunie).toBe(`${claudeCurrent}${suffix}`);
-      expect(repeatedWrite).toEqual(O.none());
+      assertNone(repeatedWrite);
 
       yield* check;
       const currentLines = yield* TestConsole.logLines;

@@ -17,6 +17,12 @@ const offsets = (text: string, pattern: RegExp) =>
 
 const invalidBlock = (message: string) => ModelsLocatorError.make({ message });
 
+const wellFormed = (text: string, start: number, close: number, end: number, block: string): boolean => {
+  const opening = beginMarker.exec(block);
+  if (opening === null || start + Str.length(opening[0]) > close) return false;
+  return Str.endsWith(endMarker)(block) && (end === Str.length(text) || /^\r?\n/.test(Str.slice(end)(text)));
+};
+
 const blockBounds = Effect.fnUntraced(function* (text: string) {
   const opens = offsets(text, begins);
   const closes = offsets(text, ends);
@@ -27,14 +33,7 @@ const blockBounds = Effect.fnUntraced(function* (text: string) {
   const close = O.getOrThrow(A.head(closes));
   const end = close + Str.length(endMarker);
   const block = Str.slice(start, end)(text);
-  const opening = beginMarker.exec(block);
-  if (
-    opening === null ||
-    start + Str.length(opening[0]) > close ||
-    !Str.endsWith(endMarker)(block) ||
-    (end < Str.length(text) && !/^\r?\n/.test(Str.slice(end)(text)))
-  )
-    return yield* invalidBlock("Malformed Asking Benjamin markers.");
+  if (!wellFormed(text, start, close, end, block)) return yield* invalidBlock("Malformed Asking Benjamin markers.");
   return O.some({ start, end, block });
 });
 

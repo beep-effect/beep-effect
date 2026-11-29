@@ -216,6 +216,35 @@ export const modelsNativeText = (bytes: Uint8Array) =>
     catch: () => error("Native configuration must be valid UTF-8; refusing byte normalization."),
   });
 
+const ownedPathsEligibility = Effect.fnUntraced(function* (
+  parsed: unknown,
+  writes: ReadonlyArray<ModelsLocatorWrite>,
+  operation: "apply" | "restore"
+) {
+  const cases = ModelsEligibilityResult.cases;
+  let removalsPresent = false;
+  for (const { locator, remove } of writes) {
+    const owned = Match.value(locator).pipe(
+      Match.tag("toml-top-level-key", ({ key }) => modelsParsedLeaf(parsed, [key])),
+      Match.tag("toml-table-key", ({ table, key }) => modelsParsedLeaf(parsed, [...Str.split(table, "."), key])),
+      Match.tag("json-key", ({ pointer, fallbacks }) =>
+        A.findFirst(
+          A.map([pointer, ...fallbacks], (segments) => modelsParsedLeaf(parsed, segments)),
+          O.isSome
+        ).pipe(O.flatten)
+      ),
+      Match.orElse(() => O.none())
+    );
+    yield* removalShapeEligibility(owned, remove);
+    removalsPresent = removalsPresent || (remove === true && O.isSome(owned));
+    if (O.isNone(owned) && !(operation === "apply" && remove === true))
+      return yield* Effect.fail(
+        cases["absent-owned-path"].make({ message: "Owned path is absent from the parsed native document." })
+      );
+  }
+  return removalsPresent;
+});
+
 /**
  * Resolve and certify native ownership with one canonical-path and byte gate.
  *
@@ -277,26 +306,7 @@ export const modelsEligibility = Effect.fn("Models.eligibility")(function* (
       Match.orElse(() => modelsParseToml(content)),
       Effect.mapError(({ message }) => cases["parse-error"].make({ message }))
     );
-    let removalsPresent = false;
-    for (const { locator, remove } of writes) {
-      const owned = Match.value(locator).pipe(
-        Match.tag("toml-top-level-key", ({ key }) => modelsParsedLeaf(parsed, [key])),
-        Match.tag("toml-table-key", ({ table, key }) => modelsParsedLeaf(parsed, [...Str.split(table, "."), key])),
-        Match.tag("json-key", ({ pointer, fallbacks }) =>
-          A.findFirst(
-            A.map([pointer, ...fallbacks], (segments) => modelsParsedLeaf(parsed, segments)),
-            O.isSome
-          ).pipe(O.flatten)
-        ),
-        Match.orElse(() => O.none())
-      );
-      yield* removalShapeEligibility(owned, remove);
-      removalsPresent = removalsPresent || (remove === true && O.isSome(owned));
-      if (O.isNone(owned) && !(operation === "apply" && remove === true))
-        return yield* Effect.fail(
-          cases["absent-owned-path"].make({ message: "Owned path is absent from the parsed native document." })
-        );
-    }
+    const removalsPresent = yield* ownedPathsEligibility(parsed, writes, operation);
     return cases.eligible.make({ actual, content, removalsPresent });
   }).pipe(Effect.catch(Effect.succeed));
 });
@@ -648,6 +658,36 @@ const jsonSpans = Effect.fnUntraced(function* (
     : [span(content, node.value.offset, node.value.offset + node.value.length, after)];
 });
 
+const tomlRemovalSpans = Effect.fnUntraced(function* (
+  content: string,
+  ownedKey: string
+): Effect.fn.Return<ReadonlyArray<ModelsWriteSpan>, ModelsLocatorError> {
+  const bounds = yield* tableRegion(content, O.none());
+  const end = O.getOrElse(A.get(bounds, 1), () => Str.length(content));
+  const parsed = yield* modelsParseToml(content).pipe(ModelsLocatorError.mapError("Invalid TOML removal target."));
+  if (!R.has(parsed, ownedKey)) return [];
+  if (P.isObjectOrArray(parsed[ownedKey])) return yield* error(unsupportedRemovalShape);
+  const assignments = captures(
+    Str.slice(0, end)(content),
+    /(^[ \t]*(?:[\w-]+|"(?:\\.|[^"\\])*"|'[^']*')[ \t]*=[^\r\n]*(?:\r?\n|$))/dgm,
+    ""
+  );
+  const matches = yield* Effect.filter(
+    assignments,
+    Effect.fnUntraced(function* (entry) {
+      const key = Str.slice(
+        0,
+        O.getOrElse(Str.indexOf("=")(entry.before), () => 0)
+      )(entry.before);
+      const fields = yield* modelsParseToml(`${key}= true`).pipe(
+        ModelsLocatorError.mapError("Cannot resolve TOML removal key.")
+      );
+      return O.contains(R.get(fields, ownedKey), true);
+    })
+  );
+  return yield* one(matches);
+});
+
 /**
  * Resolve the complete owned range set, rejecting missing or ambiguous addresses.
  * JSON fallbacks are read compatibility only: writes own the primary pointer.
@@ -674,31 +714,7 @@ export const modelsWriteSpans = Effect.fn("Models.writeSpans")(function* (
   if (request.remove === true) {
     if (request.locator._tag !== "toml-top-level-key")
       return yield* error("Removal owns only a top-level TOML assignment.");
-    const ownedKey = request.locator.key;
-    const bounds = yield* tableRegion(content, O.none());
-    const end = O.getOrElse(A.get(bounds, 1), () => Str.length(content));
-    const parsed = yield* modelsParseToml(content).pipe(ModelsLocatorError.mapError("Invalid TOML removal target."));
-    if (!R.has(parsed, ownedKey)) return [];
-    if (P.isObjectOrArray(parsed[ownedKey])) return yield* error(unsupportedRemovalShape);
-    const assignments = captures(
-      Str.slice(0, end)(content),
-      /(^[ \t]*(?:[\w-]+|"(?:\\.|[^"\\])*"|'[^']*')[ \t]*=[^\r\n]*(?:\r?\n|$))/dgm,
-      ""
-    );
-    const matches = yield* Effect.filter(
-      assignments,
-      Effect.fnUntraced(function* (entry) {
-        const key = Str.slice(
-          0,
-          O.getOrElse(Str.indexOf("=")(entry.before), () => 0)
-        )(entry.before);
-        const fields = yield* modelsParseToml(`${key}= true`).pipe(
-          ModelsLocatorError.mapError("Cannot resolve TOML removal key.")
-        );
-        return O.contains(R.get(fields, ownedKey), true);
-      })
-    );
-    return yield* one(matches);
+    return yield* tomlRemovalSpans(content, request.locator.key);
   }
   if (request.locator._tag === "asking-benjamin-block")
     return yield* askingBenjaminSpans(content, request.expected, request.locator.junieMirror);
