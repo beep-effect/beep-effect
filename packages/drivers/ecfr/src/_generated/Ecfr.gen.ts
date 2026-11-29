@@ -1593,42 +1593,6 @@ export type ListAgencies200 = AgenciesResponse;
 export const ListAgencies200 = AgenciesResponse;
 
 /**
- * Generated ListCorrectionsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type ListCorrectionsParams = {
-  readonly date?: string;
-  readonly title?: string;
-  readonly error_corrected_date?: string;
-};
-
-/**
- * Generated ListCorrectionsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect ListCorrectionsParams)
- *
- * ```ts
- * import { ListCorrectionsParams } from "@beep/ecfr"
- *
- * console.log(ListCorrectionsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const ListCorrectionsParams = S.Struct({
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  title: S.optionalKey(S.String),
-  error_corrected_date: S.optionalKey(S.String.annotate({ format: "date" })),
-}).pipe(
-  $I.annoteSchema("ListCorrectionsParams", {
-    description: "Generated ECFR schema for ListCorrectionsParams.",
-  }),
-);
-
-/**
  * Generated ListCorrectionsQuery declaration for \@beep/ecfr.
  *
  * @category models
@@ -1743,73 +1707,6 @@ export type ListTitleCorrections200 = CorrectionsResponse;
 export const ListTitleCorrections200 = CorrectionsResponse;
 
 /**
- * Generated SearchResultsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchResultsParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchResultsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchResultsParams)
- *
- * ```ts
- * import { SearchResultsParams } from "@beep/ecfr"
- *
- * console.log(SearchResultsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchResultsParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchResultsParams", {
-    description: "Generated ECFR schema for SearchResultsParams.",
-  }),
-);
-
-/**
  * Generated SearchResultsQuery declaration for \@beep/ecfr.
  *
  * @category models
@@ -1899,73 +1796,6 @@ export type SearchResults200 = SearchResultsResponse;
  * @since 0.0.0
  */
 export const SearchResults200 = SearchResultsResponse;
-
-/**
- * Generated SearchCountParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchCountParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchCountParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchCountParams)
- *
- * ```ts
- * import { SearchCountParams } from "@beep/ecfr"
- *
- * console.log(SearchCountParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchCountParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchCountParams", {
-    description: "Generated ECFR schema for SearchCountParams.",
-  }),
-);
 
 /**
  * Generated SearchCountQuery declaration for \@beep/ecfr.
@@ -2059,73 +1889,6 @@ export type SearchCount200 = SearchCountResponse;
 export const SearchCount200 = SearchCountResponse;
 
 /**
- * Generated SearchSummaryParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchSummaryParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchSummaryParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchSummaryParams)
- *
- * ```ts
- * import { SearchSummaryParams } from "@beep/ecfr"
- *
- * console.log(SearchSummaryParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchSummaryParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchSummaryParams", {
-    description: "Generated ECFR schema for SearchSummaryParams.",
-  }),
-);
-
-/**
  * Generated SearchSummaryQuery declaration for \@beep/ecfr.
  *
  * @category models
@@ -2215,73 +1978,6 @@ export type SearchSummary200 = SearchSummaryResponse;
  * @since 0.0.0
  */
 export const SearchSummary200 = SearchSummaryResponse;
-
-/**
- * Generated SearchDailyCountsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchDailyCountsParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchDailyCountsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchDailyCountsParams)
- *
- * ```ts
- * import { SearchDailyCountsParams } from "@beep/ecfr"
- *
- * console.log(SearchDailyCountsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchDailyCountsParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchDailyCountsParams", {
-    description: "Generated ECFR schema for SearchDailyCountsParams.",
-  }),
-);
 
 /**
  * Generated SearchDailyCountsQuery declaration for \@beep/ecfr.
@@ -2375,73 +2071,6 @@ export type SearchDailyCounts200 = SearchDailyCountsResponse;
 export const SearchDailyCounts200 = SearchDailyCountsResponse;
 
 /**
- * Generated SearchTitleCountsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchTitleCountsParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchTitleCountsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchTitleCountsParams)
- *
- * ```ts
- * import { SearchTitleCountsParams } from "@beep/ecfr"
- *
- * console.log(SearchTitleCountsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchTitleCountsParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchTitleCountsParams", {
-    description: "Generated ECFR schema for SearchTitleCountsParams.",
-  }),
-);
-
-/**
  * Generated SearchTitleCountsQuery declaration for \@beep/ecfr.
  *
  * @category models
@@ -2531,73 +2160,6 @@ export type SearchTitleCounts200 = SearchTitleCountsResponse;
  * @since 0.0.0
  */
 export const SearchTitleCounts200 = SearchTitleCountsResponse;
-
-/**
- * Generated SearchHierarchyCountsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchHierarchyCountsParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchHierarchyCountsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchHierarchyCountsParams)
- *
- * ```ts
- * import { SearchHierarchyCountsParams } from "@beep/ecfr"
- *
- * console.log(SearchHierarchyCountsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchHierarchyCountsParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchHierarchyCountsParams", {
-    description: "Generated ECFR schema for SearchHierarchyCountsParams.",
-  }),
-);
 
 /**
  * Generated SearchHierarchyCountsQuery declaration for \@beep/ecfr.
@@ -2691,73 +2253,6 @@ export type SearchHierarchyCounts200 = SearchHierarchyCountsResponse;
 export const SearchHierarchyCounts200 = SearchHierarchyCountsResponse;
 
 /**
- * Generated SearchSuggestionsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type SearchSuggestionsParams = {
-  readonly query?: string;
-  readonly "agency_slugs[]"?: globalThis.ReadonlyArray<string>;
-  readonly date?: string;
-  readonly order?:
-    | "citations"
-    | "hierarchy"
-    | "newest_first"
-    | "oldest_first"
-    | "relevance"
-    | "suggestions";
-  readonly paginate_by?: "date" | "results";
-  readonly page?: number;
-  readonly per_page?: number;
-  readonly last_modified_after?: string;
-  readonly last_modified_before?: string;
-  readonly last_modified_on_or_after?: string;
-  readonly last_modified_on_or_before?: string;
-};
-
-/**
- * Generated SearchSuggestionsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect SearchSuggestionsParams)
- *
- * ```ts
- * import { SearchSuggestionsParams } from "@beep/ecfr"
- *
- * console.log(SearchSuggestionsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const SearchSuggestionsParams = S.Struct({
-  query: S.optionalKey(S.String),
-  "agency_slugs[]": S.Array(S.String).pipe(S.optionalKey),
-  date: S.optionalKey(S.String.annotate({ format: "date" })),
-  order: S.optionalKey(
-    S.Literals([
-      "citations",
-      "hierarchy",
-      "newest_first",
-      "oldest_first",
-      "relevance",
-      "suggestions",
-    ]),
-  ),
-  paginate_by: S.optionalKey(S.Literals(["date", "results"])),
-  page: S.optionalKey(S.Int.annotate({ default: 1 })),
-  per_page: S.optionalKey(S.Int.annotate({ default: 20 })),
-  last_modified_after: S.optionalKey(S.String),
-  last_modified_before: S.optionalKey(S.String),
-  last_modified_on_or_after: S.optionalKey(S.String),
-  last_modified_on_or_before: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("SearchSuggestionsParams", {
-    description: "Generated ECFR schema for SearchSuggestionsParams.",
-  }),
-);
-
-/**
  * Generated SearchSuggestionsQuery declaration for \@beep/ecfr.
  *
  * @category models
@@ -2847,50 +2342,6 @@ export type SearchSuggestions200 = SearchSuggestionsResponse;
  * @since 0.0.0
  */
 export const SearchSuggestions200 = SearchSuggestionsResponse;
-
-/**
- * Generated GetAncestryParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type GetAncestryParams = {
-  readonly subtitle?: string;
-  readonly chapter?: string;
-  readonly subchapter?: string;
-  readonly part?: string;
-  readonly subpart?: string;
-  readonly section?: string;
-  readonly appendix?: string;
-};
-
-/**
- * Generated GetAncestryParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect GetAncestryParams)
- *
- * ```ts
- * import { GetAncestryParams } from "@beep/ecfr"
- *
- * console.log(GetAncestryParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const GetAncestryParams = S.Struct({
-  subtitle: S.optionalKey(S.String),
-  chapter: S.optionalKey(S.String),
-  subchapter: S.optionalKey(S.String),
-  part: S.optionalKey(S.String),
-  subpart: S.optionalKey(S.String),
-  section: S.optionalKey(S.String),
-  appendix: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("GetAncestryParams", {
-    description: "Generated ECFR schema for GetAncestryParams.",
-  }),
-);
 
 /**
  * Generated GetAncestryPathParams declaration for \@beep/ecfr.
@@ -2995,50 +2446,6 @@ export type GetAncestry200 = AncestryResponse;
 export const GetAncestry200 = AncestryResponse;
 
 /**
- * Generated GetFullTitleXmlParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type GetFullTitleXmlParams = {
-  readonly subtitle?: string;
-  readonly chapter?: string;
-  readonly subchapter?: string;
-  readonly part?: string;
-  readonly subpart?: string;
-  readonly section?: string;
-  readonly appendix?: string;
-};
-
-/**
- * Generated GetFullTitleXmlParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect GetFullTitleXmlParams)
- *
- * ```ts
- * import { GetFullTitleXmlParams } from "@beep/ecfr"
- *
- * console.log(GetFullTitleXmlParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const GetFullTitleXmlParams = S.Struct({
-  subtitle: S.optionalKey(S.String),
-  chapter: S.optionalKey(S.String),
-  subchapter: S.optionalKey(S.String),
-  part: S.optionalKey(S.String),
-  subpart: S.optionalKey(S.String),
-  section: S.optionalKey(S.String),
-  appendix: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("GetFullTitleXmlParams", {
-    description: "Generated ECFR schema for GetFullTitleXmlParams.",
-  }),
-);
-
-/**
  * Generated GetFullTitleXmlPathParams declaration for \@beep/ecfr.
  *
  * @category models
@@ -3141,50 +2548,6 @@ export type GetFullTitleXml200TextXml = string;
 export const GetFullTitleXml200TextXml = S.String.annotate({
   description: "Raw XML payload.",
 });
-
-/**
- * Generated GetStructureParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type GetStructureParams = {
-  readonly subtitle?: string;
-  readonly chapter?: string;
-  readonly subchapter?: string;
-  readonly part?: string;
-  readonly subpart?: string;
-  readonly section?: string;
-  readonly appendix?: string;
-};
-
-/**
- * Generated GetStructureParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect GetStructureParams)
- *
- * ```ts
- * import { GetStructureParams } from "@beep/ecfr"
- *
- * console.log(GetStructureParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const GetStructureParams = S.Struct({
-  subtitle: S.optionalKey(S.String),
-  chapter: S.optionalKey(S.String),
-  subchapter: S.optionalKey(S.String),
-  part: S.optionalKey(S.String),
-  subpart: S.optionalKey(S.String),
-  section: S.optionalKey(S.String),
-  appendix: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("GetStructureParams", {
-    description: "Generated ECFR schema for GetStructureParams.",
-  }),
-);
 
 /**
  * Generated GetStructurePathParams declaration for \@beep/ecfr.
@@ -3311,58 +2674,6 @@ export type ListTitles200 = TitlesResponse;
  * @since 0.0.0
  */
 export const ListTitles200 = TitlesResponse;
-
-/**
- * Generated ListVersionsParams declaration for \@beep/ecfr.
- *
- * @category models
- * @since 0.0.0
- */
-export type ListVersionsParams = {
-  readonly subtitle?: string;
-  readonly chapter?: string;
-  readonly subchapter?: string;
-  readonly part?: string;
-  readonly subpart?: string;
-  readonly section?: string;
-  readonly appendix?: string;
-  readonly "issue_date[on]"?: string;
-  readonly "issue_date[lte]"?: string;
-  readonly "issue_date[gte]"?: string;
-  readonly page?: number;
-};
-
-/**
- * Generated ListVersionsParams declaration for \@beep/ecfr.
- *
- * **Example** (Inspect ListVersionsParams)
- *
- * ```ts
- * import { ListVersionsParams } from "@beep/ecfr"
- *
- * console.log(ListVersionsParams)
- * ```
- *
- * @category tools
- * @since 0.0.0
- */
-export const ListVersionsParams = S.Struct({
-  subtitle: S.optionalKey(S.String),
-  chapter: S.optionalKey(S.String),
-  subchapter: S.optionalKey(S.String),
-  part: S.optionalKey(S.String),
-  subpart: S.optionalKey(S.String),
-  section: S.optionalKey(S.String),
-  appendix: S.optionalKey(S.String),
-  "issue_date[on]": S.optionalKey(S.String.annotate({ format: "date" })),
-  "issue_date[lte]": S.optionalKey(S.String.annotate({ format: "date" })),
-  "issue_date[gte]": S.optionalKey(S.String.annotate({ format: "date" })),
-  page: S.optionalKey(S.Int),
-}).pipe(
-  $I.annoteSchema("ListVersionsParams", {
-    description: "Generated ECFR schema for ListVersionsParams.",
-  }),
-);
 
 /**
  * Generated ListVersionsPathParams declaration for \@beep/ecfr.
