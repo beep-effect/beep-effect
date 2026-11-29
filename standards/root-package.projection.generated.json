@@ -1,8 +1,8 @@
 {
   "config": {
     "effectSource": {
-      "version": "4.1.6",
-      "commit": "4cc54fe400f5107b5a418466c09dad5d0c618d78"
+      "version": "4.1.7",
+      "commit": "a941c311b27b97c58ab30cfa0eb8774f2da1baa8"
     }
   },
   "devDependencies": {
