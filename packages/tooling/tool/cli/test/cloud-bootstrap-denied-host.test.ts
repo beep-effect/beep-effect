@@ -416,11 +416,18 @@ const remedy = (hosts: string) =>
   `ERROR: required download host denied: ${hosts}; remedy: add ${hosts} to the environment's allowed domains (docs/runbooks/cloud-environments.md).`;
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap required-host denial", (it) => {
-  it.effect("provisions coverage Node beside the default Node", () =>
+  it.effect("provisions coverage Node beside the default Node without creating an nvm default alias", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const fixture = yield* prepareFixture({ provisionCoverageNode: true });
+      const nvm = path.join(fixture.home, ".nvm");
+      const aliasPath = path.join(nvm, "alias", "default");
+      yield* fs.makeDirectory(path.dirname(aliasPath), { recursive: true });
+      yield* fs.writeFileString(
+        path.join(nvm, "nvm.sh"),
+        'nvm() { printf "%s\\n" "$2" > "$NVM_DIR/alias/default"; }\n'
+      );
       const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned" });
       expect(result.exitCode, result.stderr).toBe(0);
       expect(result.stdout).toContain(`coverage Node ${coverageNodeVersion}: prepend`);
@@ -428,6 +435,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
         path.join(fixture.home, ".local", `node${coverageNodeVersion}`, "bin/node")
       );
       expect(coverageNodeInstalled).toBe(true);
+      const defaultAliasExists = yield* fs.exists(aliasPath);
+      expect(defaultAliasExists).toBe(false);
       const defaultPin = yield* fs.readFileString(path.join(fixture.root, ".nvmrc"));
       const defaultVersion = Str.trim(defaultPin);
       expect(result.stdout).toContain(`node v${defaultVersion}`);

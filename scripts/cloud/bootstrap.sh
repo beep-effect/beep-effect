@@ -88,9 +88,9 @@ fetch_worker() {
   }
 
   fetch_node() {
-    # nvm first when the image ships it (Cursor); otherwise the official tarball
-    # from nodejs.org, which the Claude Trusted allowlist admits.
-    if [ -s "${NVM_DIR:-${HOME}/.nvm}/nvm.sh" ]; then
+    # Core Node can use nvm on Cursor. Coverage uses the bounded tarball worker
+    # so it leaves the nvm default alias intact.
+    if [ "${kind}" = "node" ] && [ -s "${NVM_DIR:-${HOME}/.nvm}/nvm.sh" ]; then
       printf 'nvm' > "${run_dir}/${kind}.mode"
       return 0
     fi
@@ -232,9 +232,6 @@ if ! [[ "${COVERAGE_NODE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 COVERAGE_NODE_PREFIX="${HOME}/.local/node${COVERAGE_NODE_VERSION}"
 COVERAGE_NODE_BIN_DIR="${COVERAGE_NODE_PREFIX}/bin"
-if [ -s "${NVM_DIR:-${HOME}/.nvm}/nvm.sh" ]; then
-  COVERAGE_NODE_BIN_DIR="${NVM_DIR:-${HOME}/.nvm}/versions/node/v${COVERAGE_NODE_VERSION}/bin"
-fi
 export BUN_INSTALL="${BUN_INSTALL:-${HOME}/.bun}"
 NODE_PREFIX="${HOME}/.local/node${NODE_VERSION}"
 # Directory holding the Node this script provisioned. The tarball path fills
@@ -372,10 +369,15 @@ if [ "${need_node}" = "1" ]; then
   timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker node "${run_dir}" "${NODE_VERSION}" & pids+=("$!:node")
 fi
 need_coverage_node=0
+coverage_nvm_bin_dir="${NVM_DIR:-${HOME}/.nvm}/versions/node/v${COVERAGE_NODE_VERSION}/bin"
 if [ -n "${COVERAGE_NODE_VERSION}" ] && [ "${COVERAGE_NODE_VERSION}" != "${NODE_VERSION}" ] && [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" != "${COVERAGE_NODE_VERSION}" ]; then
-  need_coverage_node=1
-  log "fetching coverage Node ${COVERAGE_NODE_VERSION}"
-  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker coverage-node "${run_dir}" "${COVERAGE_NODE_VERSION}" & pids+=("$!:coverage-node")
+  if [ "$(tool_version "${coverage_nvm_bin_dir}/node" --version)" = "${COVERAGE_NODE_VERSION}" ]; then
+    COVERAGE_NODE_BIN_DIR="${coverage_nvm_bin_dir}"
+  else
+    need_coverage_node=1
+    log "fetching coverage Node ${COVERAGE_NODE_VERSION}"
+    timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker coverage-node "${run_dir}" "${COVERAGE_NODE_VERSION}" & pids+=("$!:coverage-node")
+  fi
 fi
 if [ "${BEEP_CLOUD_SKIP_OP:-0}" != "1" ]; then
   log "fetching 1Password CLI ${OP_PINNED_VERSION}"
@@ -507,21 +509,10 @@ if [ "${node_ok}" != "1" ] || ! command -v node >/dev/null 2>&1 || [ "$(timeout 
 fi
 
 if [ "${need_coverage_node}" = "1" ] && [ "${coverage_node_ok}" = "1" ]; then
-  case "$(cat "${run_dir}/coverage-node.mode" 2>/dev/null || true)" in
-    nvm)
-      (
-        export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
-        set +e
-        . "${NVM_DIR}/nvm.sh" && nvm install "${COVERAGE_NODE_VERSION}" --no-use
-      ) || warn "nvm could not install coverage Node ${COVERAGE_NODE_VERSION}."
-      ;;
-    tarball)
-      if ! { install -d -m 0755 "${COVERAGE_NODE_PREFIX}" &&
-        tar -xJf "${run_dir}/coverage-node/node.tar.xz" -C "${COVERAGE_NODE_PREFIX}" --strip-components=1; }; then
-        warn "Could not place coverage Node ${COVERAGE_NODE_VERSION}."
-      fi
-      ;;
-  esac
+  if ! { install -d -m 0755 "${COVERAGE_NODE_PREFIX}" &&
+    tar -xJf "${run_dir}/coverage-node/node.tar.xz" -C "${COVERAGE_NODE_PREFIX}" --strip-components=1; }; then
+    warn "Could not place coverage Node ${COVERAGE_NODE_VERSION}."
+  fi
 fi
 if [ -n "${COVERAGE_NODE_VERSION}" ]; then
   if [ "${COVERAGE_NODE_VERSION}" = "${NODE_VERSION}" ]; then
