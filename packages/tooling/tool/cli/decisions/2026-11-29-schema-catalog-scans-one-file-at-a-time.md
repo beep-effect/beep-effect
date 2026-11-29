@@ -1,7 +1,7 @@
 ---
 title: The schema catalog parses one file at a time and resolves identifiers within that file
 date: 2026-11-29
-reversal: Restore identifier.getSymbol()?.getDeclarations() in initializerFromIdentifier and add every matched path to the project before the exclusion check in collectCatalogEntriesFromPaths.
+reversal: Restore identifier.getSymbol()?.getDeclarations() in initializerFromIdentifier; in collectCatalogEntriesFromPaths, add every matched path to the project before the exclusion check and drop the project.removeSourceFile(sourceFile) call so all files stay loaded until collection ends.
 governs:
   - src/commands/Lint/SchemaCatalog.ts#initializerFromIdentifier
   - src/commands/Lint/SchemaCatalog.ts#collectCatalogEntriesFromPaths
