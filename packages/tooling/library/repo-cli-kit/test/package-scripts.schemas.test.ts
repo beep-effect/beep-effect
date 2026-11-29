@@ -247,14 +247,14 @@ describe("canonical package scripts schemas", () => {
   it("keeps the declaration check off the build and declaration-only shapes", () => {
     const D = DECLARATION_CHECK_COMMAND;
     expect(D).toBe(
-      "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir .beep/declaration-check --tsBuildInfoFile .beep/declaration-check/tsconfig.tsbuildinfo"
+      "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo"
     );
     expect([checkLeadsWithBuild(D), isDeclarationOnlyBuild(D), checkLeadsWithDeclarationCheck(D)]).toEqual([
       false,
       false,
       true,
     ]);
-    expect(Str.startsWith(".beep/")(DECLARATION_CHECK_DIR)).toBe(true);
+    expect(Str.startsWith("node_modules/")(DECLARATION_CHECK_DIR)).toBe(true);
     expect(D).toContain(`--tsBuildInfoFile ${DECLARATION_CHECK_DIR}/`);
     expect(D).not.toContain("--incremental false");
     expect(

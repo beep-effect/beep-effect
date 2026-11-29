@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/ciops",
   "review": {
-    "reviewer": "Claude Opus 5.5 (route-soundness-repair ROUT-03 slice 2 lane)",
-    "reason": "Re-record the root subject and six packages after their per-package turbo.json files declared the goal and exploration paths, and the law-practice use-cases fixtures, that their tests read as test inputs. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/rout-03-slice-2-cache-review-2026-11-26.md",
-      "sha256": "08d809e1d5cea47d4cdeb26a9ca56f7fec2af2b0f076b7b2c01319d1aba03dd5"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/ciops#build",
       "command": "bun run beep:build",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -56,7 +56,7 @@
     {
       "computation": "@beep/ciops#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -107,7 +107,7 @@
     {
       "computation": "@beep/ciops#coverage",
       "command": "bun run beep:coverage",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -160,7 +160,7 @@
     {
       "computation": "@beep/ciops#dev",
       "command": "portless ciops.labs.beep sh -c 'bun --watch src/main.ts'",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#build",
         "@beep/schema#build",
@@ -191,9 +191,61 @@
       }
     },
     {
+      "computation": "@beep/ciops#doctest",
+      "command": "bun run beep:doctest",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
+      "dependencies": [
+        "@beep/identity#transit",
+        "@beep/schema#transit",
+        "@beep/test-runner#transit",
+        "@beep/test-utils#transit",
+        "@beep/utils#transit"
+      ],
+      "configuration": {
+        "cache": true,
+        "inputs": [
+          "!**/node_modules/**",
+          "!../../../package.json",
+          "!node_modules/**",
+          "../../../.bun-version",
+          "../../../.nvmrc",
+          "../../../packages/foundation/modeling/utils/src/**",
+          "../../../packages/tooling/tool/cli/test/global-cleanup.ts",
+          "../../../standards/root-package.projection.generated.json",
+          "../../../tsconfig.base.json",
+          "../../../tsconfig.json",
+          "../../../tsconfig.packages.json",
+          "../../../vite.shared.ts",
+          "../../../vitest.aliases.generated.json",
+          "../../../vitest.setup.ts",
+          "../../../vitest.shared.ts",
+          ".env",
+          ".env.*",
+          "package.json",
+          "src/**",
+          "test/**",
+          "tsconfig*.json",
+          "vitest*.config.ts"
+        ],
+        "env": [
+          "BEEP_VITEST_DOCTEST"
+        ],
+        "passThroughEnv": [],
+        "outputs": [],
+        "dependsOn": [
+          "@beep/utils#transit",
+          "^transit"
+        ],
+        "persistent": false,
+        "interactive": false,
+        "interruptible": false,
+        "outputLogs": "full"
+      }
+    },
+    {
       "computation": "@beep/ciops#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -227,7 +279,7 @@
     {
       "computation": "@beep/ciops#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#transit",
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis",
@@ -293,7 +345,7 @@
     {
       "computation": "@beep/ciops#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -323,7 +375,7 @@
     {
       "computation": "@beep/ciops#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -369,7 +421,7 @@
     {
       "computation": "@beep/ciops#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#transit",
         "@beep/schema#transit",
@@ -415,7 +467,7 @@
     {
       "computation": "@beep/ciops#test",
       "command": "bun run beep:test",
-      "commandDigest": "9f38890a7d6b50da60aff4f8d1363062cd7ef46368bf3808c9e17cca6fd7e059",
+      "commandDigest": "be36d88a4219a94c1c0819e7ea91c2a8916d3ad3968fb52740bf9b11d7077857",
       "dependencies": [
         "@beep/identity#transit",
         "@beep/repo-gate-vitest#transit",

@@ -615,17 +615,15 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const repoRoot = yield* findRepoRoot();
       const fs = yield* FileSystem.FileSystem;
       const text = yield* fs.readFileString(`${repoRoot}/turbo.json`);
-      const inputs = (yield* decodeRootCheckInputs(text)).tasks.check.inputs;
-      expect(inputs).toContain("!.beep/**");
       const taskOutputs = yield* decodeRootTaskOutputs(text);
       const outputs = A.flatMap(R.values(taskOutputs.tasks), (task) => task.outputs ?? []);
       expect(outputs.length).toBeGreaterThan(0);
       const cached = yield* Effect.fromResult(GlobSet.compileResult(outputs));
-      expect(
-        A.filter([`${DECLARATION_CHECK_DIR}/src/index.d.ts`, `${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`], (file) =>
-          cached.matches(file)
-        )
-      ).toEqual([]);
+      expect(A.filter(DECLARATION_CHECK_EMITS, (file) => cached.matches(file))).toEqual([]);
+      expect(Str.startsWith(NODE_MODULES)(DECLARATION_CHECK_DIR)).toBe(true);
+      expect(R.keys(R.filter(taskOutputs.tasks, (config) => reachesNodeModulesUnguarded(config.inputs ?? [])))).toEqual(
+        []
+      );
       expect([
         checkLeadsWithBuild(DECLARATION_CHECK_COMMAND),
         isDeclarationOnlyBuild(DECLARATION_CHECK_COMMAND),
@@ -693,12 +691,33 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
 });
 
 const RootTaskOutputs = S.Struct({
-  tasks: S.Record(S.String, S.Struct({ outputs: S.String.pipe(S.Array, S.optionalKey) })),
+  tasks: S.Record(
+    S.String,
+    S.Struct({ inputs: S.String.pipe(S.Array, S.optionalKey), outputs: S.String.pipe(S.Array, S.optionalKey) })
+  ),
 }).pipe(
   $I.annoteSchema("RootTaskOutputs", {
-    description: "Every root Turbo task's declared outputs, decoded from the repository Turbo configuration.",
+    description:
+      "Every root Turbo task's declared inputs and outputs, decoded from the repository Turbo configuration.",
   })
 );
+
+const DECLARATION_CHECK_EMITS = [
+  `${DECLARATION_CHECK_DIR}/src/index.d.ts`,
+  `${DECLARATION_CHECK_DIR}/test/app.test.d.ts`,
+  `${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`,
+];
+
+const NODE_MODULES = "node_modules/";
+const NODE_MODULES_EXCLUSIONS = ["!node_modules/**", "!**/node_modules/**"];
+
+const matchesAnyFileUnderNodeModules = (glob: string): boolean =>
+  (Str.startsWith("**")(glob) || Str.startsWith(NODE_MODULES)(glob)) &&
+  O.exists(A.last(Str.split(glob, "/")), Str.includes("*"));
+
+const reachesNodeModulesUnguarded = (inputs: ReadonlyArray<string>): boolean =>
+  A.some(inputs, matchesAnyFileUnderNodeModules) &&
+  !A.some(NODE_MODULES_EXCLUSIONS, (exclusion) => A.contains(inputs, exclusion));
 
 const decodeRootTaskOutputs = S.decodeEffect(S.fromJsonString(RootTaskOutputs));
 

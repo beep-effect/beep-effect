@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/social-mapper",
   "review": {
-    "reviewer": "Claude Fable 5.2 (@slop/11-25-26 lane, PR #3662)",
-    "reason": "Record the new @beep/social-mapper and @beep/playwright subjects and re-record the root policy fingerprint inputs that gained their two manifests. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/social-mapper-playwright-cache-review-2026-11-28.md",
-      "sha256": "40f3039eac24329785f29b9700885f557a07928ea98e92c3e90ba0ddfc9b7cbb"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/social-mapper#build",
       "command": "bun run beep:build",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
         "@beep/identity#build",
@@ -72,7 +72,7 @@
     {
       "computation": "@beep/social-mapper#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
         "@beep/identity#build",
@@ -126,7 +126,7 @@
     {
       "computation": "@beep/social-mapper#coverage",
       "command": "bun run beep:coverage",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
         "@beep/identity#build",
@@ -182,7 +182,7 @@
     {
       "computation": "@beep/social-mapper#dev",
       "command": "portless social-mapper.labs.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-1420}\" --strictPort'",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
         "@beep/identity#build",
@@ -218,7 +218,7 @@
     {
       "computation": "@beep/social-mapper#doctest",
       "command": "bun run beep:doctest",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/identity#transit",
@@ -273,7 +273,7 @@
     {
       "computation": "@beep/social-mapper#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -307,7 +307,7 @@
     {
       "computation": "@beep/social-mapper#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/identity#transit",
@@ -376,7 +376,7 @@
     {
       "computation": "@beep/social-mapper#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -406,7 +406,7 @@
     {
       "computation": "@beep/social-mapper#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -452,7 +452,7 @@
     {
       "computation": "@beep/social-mapper#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/identity#transit",
@@ -501,7 +501,7 @@
     {
       "computation": "@beep/social-mapper#test",
       "command": "bun run beep:test",
-      "commandDigest": "7f5e5208e1926424fae375666a64e7fe699e1f0793e80a3faad1f20b0c1d40f9",
+      "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
         "@beep/identity#transit",

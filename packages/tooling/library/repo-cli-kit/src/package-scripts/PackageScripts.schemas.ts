@@ -443,22 +443,30 @@ export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json";
  *
  * **Details**
  *
- * The directory sits under the gitignored `.beep/` tree, which the root
- * `check` inputs exclude and no Turbo `outputs` glob names, so the emitted
- * files never change a task hash and are never restored from cache. It is
- * never the tsconfig `outDir`, which for an app is the bundler's `dist`.
+ * The directory sits under the package's `node_modules/`, which git, every
+ * Turbo task's inputs and every repo file walker skip and no Turbo `outputs`
+ * glob names, so the emitted files never change a task hash and are never
+ * restored from cache. It is never the tsconfig `outDir`, which for an app is
+ * the bundler's `dist`.
+ *
+ * **Gotchas**
+ *
+ * A gitignored directory such as `.beep/` is not enough: Turbo hashes
+ * gitignored files that an explicit input glob matches (`lint:laws` globs every
+ * `.ts` and `.tsx` file), and test-tsgo discovery reads emitted test
+ * declarations as test sources.
  *
  * **Example** (Locate the declaration check output)
  *
  * ```ts
  * import { DECLARATION_CHECK_DIR } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(DECLARATION_CHECK_DIR) // ".beep/declaration-check"
+ * console.log(DECLARATION_CHECK_DIR) // "node_modules/.cache/beep-declaration-check"
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
-export const DECLARATION_CHECK_DIR = ".beep/declaration-check";
+export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check";
 
 /**
  * Generated opening of `beep:check` for a package whose `beep:build` is not
@@ -486,7 +494,7 @@ export const DECLARATION_CHECK_DIR = ".beep/declaration-check";
  *
  * ```ts
  * import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(DECLARATION_CHECK_COMMAND) // "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir .beep/declaration-check --tsBuildInfoFile .beep/declaration-check/tsconfig.tsbuildinfo"
+ * console.log(DECLARATION_CHECK_COMMAND) // "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo"
  * ```
  *
  * @category configuration

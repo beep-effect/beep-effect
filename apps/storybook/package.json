@@ -22,7 +22,7 @@
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
     "beep:build": "bun run storybook:build",
-    "beep:check": "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir .beep/declaration-check --tsBuildInfoFile .beep/declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit",
+    "beep:check": "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit",
     "beep:lint": "sh -c 'biome check alchemy.run.ts package.json postcss.config.mjs tsconfig.json tsconfig.stories.json vitest.config.ts vitest.storybook.config.ts vitest.storybook.setup.ts .storybook/ scripts/ \"$(git rev-parse --show-toplevel)\"/packages/foundation/ui-system/*/stories/'",
     "beep:lint:fix": "sh -c 'biome check alchemy.run.ts package.json postcss.config.mjs tsconfig.json tsconfig.stories.json vitest.config.ts vitest.storybook.config.ts vitest.storybook.setup.ts .storybook/ scripts/ \"$(git rev-parse --show-toplevel)\"/packages/foundation/ui-system/*/stories/ --write'",
     "beep:test": "bunx --bun vitest run --passWithNoTests",

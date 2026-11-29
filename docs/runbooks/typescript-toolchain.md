@@ -158,7 +158,7 @@ that first segment and every later segment are kept:
 
 ```text
 before: tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit
-after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir .beep/declaration-check --tsBuildInfoFile .beep/declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit
+after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit
 ```
 
 - It checks `tsconfig.json`, the program the editor opens, with declaration
@@ -173,16 +173,20 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
   `isDeclarationOnlyBuild` both stay false for it and the own-build-edge
   contract still classifies apps correctly. Build the text from the constant,
   never by hand.
-- Output goes to the package's `.beep/declaration-check/`
+- Output goes to the package's `node_modules/.cache/beep-declaration-check/`
   (`DECLARATION_CHECK_DIR`): `.d.ts` files only (`--declarationMap false`)
   plus the build info. `--tsBuildInfoFile` is mandatory, because the base
   config puts build info in `${configDir}/dist`, which for an app is the
   bundler's output. Never add `--incremental false`: composite projects reject
   it with TS6379, and incremental warm runs re-report cached emit diagnostics,
-  so they are safe. The directory is gitignored (`**/.beep/*`), excluded from
-  the root `check` inputs (`!.beep/**`) and named by no Turbo `outputs` glob,
-  so it never changes a hash and is never cached or cleaned; expect up to a few
-  MB per app.
+  so they are safe. Expect up to a few MB per app.
+- Keep the output under `node_modules/`. Git, every Turbo task's inputs
+  (`!**/node_modules/**` or the gitignore-aware default) and every repo file
+  walker skip it, and no Turbo `outputs` glob names it, so it never changes a
+  hash and is never cached. A gitignored directory such as `.beep/` is not
+  enough: Turbo hashes gitignored files that an explicit input glob such as
+  `lint:laws`'s `**/*.{ts,tsx}` matches, and test-tsgo discovery reads emitted
+  `test/*.d.ts` files as test sources.
 - The Turbo graph is unchanged: an app's `check` still depends on `^build`
   only.
 - Rule: an app `tsconfig.json` must `include` every file it imports from

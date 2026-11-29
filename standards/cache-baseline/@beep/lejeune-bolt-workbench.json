@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/lejeune-bolt-workbench",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/lejeune-bolt-workbench#build",
       "command": "bun run beep:build",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/doc-text#build",
@@ -81,7 +81,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/doc-text#build",
@@ -143,7 +143,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#coverage",
       "command": "bun run beep:coverage",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/doc-text#build",
@@ -207,7 +207,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#dev",
       "command": "portless lejeune-bolt-workbench.labs.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-5173}\" --strictPort'",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/doc-text#build",
@@ -249,9 +249,72 @@
       }
     },
     {
+      "computation": "@beep/lejeune-bolt-workbench#doctest",
+      "command": "bun run beep:doctest",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
+      "dependencies": [
+        "@beep/anthropic#transit",
+        "@beep/doc-text#transit",
+        "@beep/duckdb#transit",
+        "@beep/file-processing#transit",
+        "@beep/identity#transit",
+        "@beep/langextract#transit",
+        "@beep/oxigraph#transit",
+        "@beep/pglite#transit",
+        "@beep/rdf#transit",
+        "@beep/schema#transit",
+        "@beep/semantic-web#transit",
+        "@beep/test-runner#transit",
+        "@beep/test-utils#transit",
+        "@beep/text#transit",
+        "@beep/ui#transit",
+        "@beep/utils#transit"
+      ],
+      "configuration": {
+        "cache": true,
+        "inputs": [
+          "!**/node_modules/**",
+          "!../../../package.json",
+          "!node_modules/**",
+          "../../../.bun-version",
+          "../../../.nvmrc",
+          "../../../packages/foundation/modeling/utils/src/**",
+          "../../../packages/tooling/tool/cli/test/global-cleanup.ts",
+          "../../../standards/root-package.projection.generated.json",
+          "../../../tsconfig.base.json",
+          "../../../tsconfig.json",
+          "../../../tsconfig.packages.json",
+          "../../../vite.shared.ts",
+          "../../../vitest.aliases.generated.json",
+          "../../../vitest.setup.ts",
+          "../../../vitest.shared.ts",
+          ".env",
+          ".env.*",
+          "package.json",
+          "src/**",
+          "test/**",
+          "tsconfig*.json",
+          "vitest*.config.ts"
+        ],
+        "env": [
+          "BEEP_VITEST_DOCTEST"
+        ],
+        "passThroughEnv": [],
+        "outputs": [],
+        "dependsOn": [
+          "@beep/utils#transit",
+          "^transit"
+        ],
+        "persistent": false,
+        "interactive": false,
+        "interruptible": false,
+        "outputLogs": "full"
+      }
+    },
+    {
       "computation": "@beep/lejeune-bolt-workbench#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -285,7 +348,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#transit",
         "@beep/doc-text#transit",
@@ -362,7 +425,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -392,7 +455,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -438,7 +501,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#transit",
         "@beep/doc-text#transit",
@@ -495,7 +558,7 @@
     {
       "computation": "@beep/lejeune-bolt-workbench#test",
       "command": "bun run beep:test",
-      "commandDigest": "84798f3119ada96941f06eccd80672b945c18fcd53ee41de6d666438a6ecf81d",
+      "commandDigest": "104a63341270468262e8e43a09ad529372c74ac174bf5803c5a77a948b63de37",
       "dependencies": [
         "@beep/anthropic#transit",
         "@beep/doc-text#transit",
