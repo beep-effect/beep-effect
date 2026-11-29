@@ -187,7 +187,7 @@ describe("research library mine runner profiles", () => {
       '{"mcpServers":{}}',
       "--no-session-persistence",
     ];
-    expect(argvOf("proxy-sol")).toStrictEqual(proxy("gpt-6.1-sol(medium)"));
+    expect(argvOf("proxy-sol")).toStrictEqual(proxy("gpt-6.2-sol(medium)"));
     expect(argvOf("proxy-opus")).toStrictEqual(proxy("claude-opus-5-5"));
     expect(argvOf("junie")).toStrictEqual([
       "junie",

@@ -103,7 +103,7 @@ export type CriticScope = typeof CriticScope.Type;
  * import { CriticReviewer } from "@beep/repo-cli/commands/Drawings"
  * import * as O from "effect/Option"
  *
- * const astra = CriticReviewer.make({ name: "codex-gpt-6-astra", idPrefix: "A", route: "codex", model: "gpt-6-astra", effort: O.some("xhigh"), scope: "matter" })
+ * const astra = CriticReviewer.make({ name: "codex-gpt-6.2-astra", idPrefix: "A", route: "codex", model: "gpt-6.2-astra", effort: O.some("xhigh"), scope: "matter" })
  * console.log(astra.idPrefix) // "A"
  * ```
  *
@@ -951,7 +951,7 @@ const CriticReportSourceKind = LiteralKit(["file", "stdout"]);
  * ```ts
  * import { CriticReportSource } from "@beep/repo-cli/commands/Drawings"
  *
- * const source = CriticReportSource.cases.file.make({ kind: "file", path: "/loop/codex-gpt-6-astra.json" })
+ * const source = CriticReportSource.cases.file.make({ kind: "file", path: "/loop/codex-gpt-6.2-astra.json" })
  * console.log(source.kind) // "file"
  * ```
  *

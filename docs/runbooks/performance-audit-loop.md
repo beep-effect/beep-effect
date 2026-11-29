@@ -10,7 +10,8 @@ For the November 2026 performance effort, the operator assigned:
 
 1. Claude Fable 5.1, xhigh.
 2. Claude Opus 5.5, xhigh.
-3. GPT-6.1 Sol, xhigh.
+3. GPT-6.2 Sol, xhigh (assigned as GPT-6.1 Sol; moved to the GPT-6.2
+   generation by the 2026-11-29 ruling R13).
 
 These are explicit review assignments, not changes to ordinary worker defaults.
 Use existing authorized subscriptions and capture the model and effort at launch.
