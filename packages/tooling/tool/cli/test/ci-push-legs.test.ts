@@ -113,7 +113,7 @@ describe("ciPushLegs", () => {
 
   it("projects every push leg inside the budget, and the budget inside both shard timeouts", () => {
     for (const job of ["test-unit-shard", "test-integration-shard"]) {
-      strictEqual(yamlAt(checkWorkflow, ["jobs", job, "timeout-minutes"]), CI_PUSH_LEG_TIMEOUT_SECONDS / 60);
+      strictEqual(yamlAt(checkWorkflow, ["jobs", job, "timeout-minutes"]), "${{ matrix.leg.timeoutMinutes }}");
     }
     assertTrue(CI_PUSH_LEG_BUDGET_SECONDS < CI_PUSH_LEG_TIMEOUT_SECONDS);
     for (const leg of CI_PUSH_LEGS) {
@@ -225,7 +225,9 @@ describe("check.yml push legs", () => {
     expect(run).toContain(`if [[ "$(jq --raw-output 'length' <<<"$OVERFLOW_TEST_UNIT")" == "0" ]]; then`);
     expect(run).toContain('unit="$PUSH_TEST_UNIT_LEGS"');
     expect(run).toContain('integration="$PUSH_TEST_INTEGRATION_LEGS"');
-    expect(run).toContain(`'map({id: join("+"), partitions: .})'`);
+    expect(run).toContain(
+      `'map({id: join("+"), partitions: ., timeoutMinutes: (${CI_PUSH_LEG_TIMEOUT_SECONDS / 60} * length)})'`
+    );
     expect(run).toContain("([$legs[].partitions[]] | sort) == ($hosted | sort)");
     expect(yamlAt(legs, ["env", "HOSTED_TEST_UNIT"])).toBe("${{ steps.split.outputs.test_unit_hosted }}");
     expect(yamlAt(legs, ["env", "PLANNED_TEST_INTEGRATION"])).toBe("${{ steps.plan.outputs.test_integration }}");
@@ -335,6 +337,16 @@ describe("ciMainReplayPushLegs", () => {
     const rewritten = ciMainReplayPushLegs([leg], 86_000)(workload([pullRequest, skipped]));
     deepStrictEqual(rewritten.runs[0]?.jobs, pullRequest.jobs);
     deepStrictEqual(rewritten.runs[1]?.jobs, skipped.jobs);
+  });
+
+  it("offers the heavy pool exactly the heavy jobs it was offered", () => {
+    const heavy = job("Heavy / Check", 900_000, O.some(0), "heavy");
+    const main = run("main", [...jobs, heavy]);
+    const rewritten = ciMainReplayPushLegs([leg], 86_000)(workload([main]));
+    const heavyJobs = (entries: ReadonlyArray<CiMainReplayRun>) =>
+      A.flatMap(entries, (entry) => A.filter(entry.jobs, (candidate) => candidate.pool === "heavy"));
+    deepStrictEqual(heavyJobs(rewritten.runs), heavyJobs([main]));
+    strictEqual(A.length(heavyJobs(rewritten.runs)), 1);
   });
 
   it("is the throughput-layout scenario with the committed legs", () => {

@@ -1,5 +1,6 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import {
+  CI_PUSH_LEG_TIMEOUT_SECONDS,
   CiCommandError,
   ciShardOverflowCommand,
   decideShardOverflow,
@@ -521,9 +522,11 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
           Str.replaceAll("inputs.docs_only", "needs.change-profile.outputs.docs_only")
         )
       ).toBe(hostedSteps);
-      for (const key of ["timeout-minutes", "environment", "permissions"]) {
+      for (const key of ["environment", "permissions"]) {
         expect(yamlAt(overflow, [...hostedJob, key]), key).toStrictEqual(yamlAt(check, [...hostedJob, key]));
       }
+      expect(yamlAt(check, [...hostedJob, "timeout-minutes"])).toBe("${{ matrix.leg.timeoutMinutes }}");
+      expect(yamlAt(overflow, [...hostedJob, "timeout-minutes"])).toBe(CI_PUSH_LEG_TIMEOUT_SECONDS / 60);
       // The workflow-level coverage and pull-request pins reach the called job too.
       expect(yamlAt(overflow, ["env"])).toStrictEqual(yamlAt(check, ["env"]));
       // No secret beyond the hosted shard's: the same names, through the same push guards.

@@ -18,7 +18,15 @@ on `test-unit-shard` and `test-integration-shard`.
 | Test Integration | 20 | 11 | lps-int 2+13, 3+10, 4+14, 5+8, 6+7, 9+17, 11+18, 12+19, 15+16 |
 
 `repo-cli-5`, `unit-a` to `unit-g`, `lps-int-1` and `int-rest` stay their own legs. Each leg runs its partitions
-one after another, each with its own coverage output and manifest.
+one after another, each with its own coverage output and manifest. After each partition the leg projects that
+partition's unit timings and, in a leg of two or more, moves its raw Vitest reports to
+`.beep/ci-unit-reports/<leg>/<partition>/`, so the next partition can neither overwrite them nor be read in their
+place. The failure upload includes that directory.
+
+Each leg object also carries `timeoutMinutes`, 20 for each partition it runs, and both shard jobs take
+`timeout-minutes: ${{ matrix.leg.timeoutMinutes }}`. A one-partition leg, so every pull-request run, keeps 20. The
+admission gate below still holds every leg to the 960 s projection and the measured sum under 1200 s. The longer
+timeout only stops a slow cold-cache push leg from being cancelled.
 
 ## Admission gate
 
@@ -59,8 +67,9 @@ both arms (heavy-wait p95 1575 min). It is read under decision `cap-two-pair-rea
 conditions:
 
 - The pickup delta is 0.
-- The layout offers the heavy pool no more work: heavy slot-hours and held hours per day are unchanged, and so
-  are the main verdicts.
+- The layout offers the heavy pool no more work. Offered heavy demand, started or still queued at window end, is
+  identical, because the rewrite leaves every heavy job as it was (`ci-push-legs.test.ts`). Heavy slot-hours, held
+  hours per day and the main verdicts are unchanged too.
 - The literal heavy-wait delta is 0.
 
 Projected heavy slot-hours per day: 23.3 at the fit (56.8 held hours with boot), and 16.2 at cap 2 (40.4 held).
@@ -83,6 +92,10 @@ PR merges inside the window, its merge time is an annotated event, and the censu
   partition jobs.
 - **From the event on:** push runs at or after the squash commit run 16 and 11 legs. Such a run has at least one
   job whose name contains `+`, for example `Test Unit (repo-cli-1+repo-cli-6)`.
+- **Overflow exception:** a push at or after the event whose Test Unit overflow routed any partition runs each
+  hosted Test Unit partition as its own leg, so its Test Unit jobs have no `+` in their names. It still runs the
+  11 Test Integration legs. Classify it by commit position, not by the `+` test, and count its Test Unit jobs as
+  partition jobs.
 - **Per-job minutes:** a push leg's wall time is the sum of its partitions, so per-job minutes are not comparable
   across the split. Run-level and per-partition totals are comparable.
 

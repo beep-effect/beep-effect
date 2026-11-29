@@ -1037,7 +1037,7 @@ jobs:
       # same full profile. A push whose Test Unit overflow routed anything, and
       # every pull request, runs each hosted partition as its own leg, which is
       # the partition's own job. The legs hold the hosted partitions exactly
-      # once, or the plan fails.
+      # once, or the plan fails. Each leg's timeout is 20 minutes per partition.
       - name: Group hosted partitions into legs
         id: legs
         shell: bash
@@ -1049,7 +1049,7 @@ jobs:
           set -euo pipefail
           publish_legs() {
             local name="$1" hosted="$2" grouped="$3" legs
-            legs="$(jq --compact-output 'map({id: join("+"), partitions: .})' <<<"$grouped")"
+            legs="$(jq --compact-output 'map({id: join("+"), partitions: ., timeoutMinutes: (20 * length)})' <<<"$grouped")"
             jq --exit-status --null-input --argjson hosted "$hosted" --argjson legs "$legs" \
               '([$legs[].partitions[]] | sort) == ($hosted | sort) and ([$legs[].partitions[]] | unique | length) == ($hosted | length) and all($legs[]; (.partitions | length) > 0)' > /dev/null
             echo "${name}=${legs}" >> "$GITHUB_OUTPUT"
@@ -1097,7 +1097,7 @@ jobs:
     needs: [change-profile, test-plan]
     if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_unit_hosted != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.leg.timeoutMinutes }}
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -1282,7 +1282,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.leg.id || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.leg.id || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
@@ -1386,7 +1386,7 @@ jobs:
     needs: [change-profile, test-plan]
     if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_integration != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.leg.timeoutMinutes }}
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:
       contents: read
@@ -1505,7 +1505,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.leg.id || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.leg.id || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
