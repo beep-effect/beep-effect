@@ -6,15 +6,10 @@
  */
 
 import { $PlaywrightId } from "@beep/identity/packages";
-import * as A from "effect/Array";
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import { makeFrameLocator } from "./FrameLocator.ts";
-import { useHelper } from "./internal/use.ts";
-import { makePage } from "./Page.ts";
+import * as Wrappers from "./internal/wrappers.ts";
+import type * as Effect from "effect/Effect";
+import type * as O from "effect/Option";
 import type { Locator as CoreLocator, ElementHandle, JSHandle } from "playwright";
 import type { FrameLocatorShape } from "./FrameLocator.ts";
 import type { PageShape } from "./Page.ts";
@@ -28,8 +23,8 @@ const $I = $PlaywrightId.create("Locator");
  *
  * **When to use**
  *
- * Use locators for resilient element selection, interaction, assertions, and
- * browser-side evaluation. Locator-producing operations are synchronous;
+ * Use to select elements resiliently, interact with them, assert on them, and
+ * evaluate code against them in the browser. Locator-producing operations are synchronous;
  * operations that query or interact with the page return `Effect`.
  *
  * @category models
@@ -646,7 +641,7 @@ export class Locator extends Context.Service<Locator, LocatorShape>()($I`Locator
  *
  * **When to use**
  *
- * Use after an escape-hatch operation returns a native locator that should
+ * Use when an escape-hatch operation returns a native locator that should
  * re-enter the Effect wrapper API.
  *
  * **Example** (Re-wrap a native locator)
@@ -665,144 +660,4 @@ export class Locator extends Context.Service<Locator, LocatorShape>()($I`Locator
  * @category constructors
  * @since 0.0.0
  */
-export const makeLocator = (locator: CoreLocator): LocatorShape => {
-  const use = useHelper(locator);
-  const unwrap = Match.type<CoreLocator | LocatorShape>().pipe(
-    Match.when(P.hasProperty("_raw"), (wrapped) => wrapped._raw),
-    Match.orElse((native) => native)
-  );
-
-  return Locator.of({
-    _raw: locator,
-    click: Effect.fn("Locator.click")((options) => use((l) => l.click(options))),
-    check: Effect.fn("Locator.check")((options) => use((l) => l.check(options))),
-    fill: Effect.fn("Locator.fill")((value, options) => use((l) => l.fill(value, options))),
-    getAttribute: Effect.fn("Locator.getAttribute")((name, options) => use((l) => l.getAttribute(name, options))),
-    innerText: Effect.fn("Locator.innerText")((options) => use((l) => l.innerText(options))),
-    innerHTML: Effect.fn("Locator.innerHTML")((options) => use((l) => l.innerHTML(options))),
-    inputValue: Effect.fn("Locator.inputValue")((options) => use((l) => l.inputValue(options))),
-    textContent: Effect.fn("Locator.textContent")((options) => use((l) => l.textContent(options))),
-    allInnerTexts: use((l) => l.allInnerTexts()),
-    allTextContents: use((l) => l.allTextContents()),
-    ariaSnapshot: Effect.fn("Locator.ariaSnapshot")((options) => use((l) => l.ariaSnapshot(options))),
-    ariaSnapshotJSON: Effect.fn("Locator.ariaSnapshotJSON")((options) => use((l) => l.ariaSnapshotJSON(options))),
-    boundingBox: Effect.fn("Locator.boundingBox")((options) =>
-      use((l) => l.boundingBox(options)).pipe(Effect.map(O.fromNullishOr))
-    ),
-    describe: (description) => makeLocator(locator.describe(description)),
-    description: () => O.fromNullishOr(locator.description()),
-    count: use((l) => l.count()),
-    first: () => makeLocator(locator.first()),
-    last: () => makeLocator(locator.last()),
-    nth: (index) => makeLocator(locator.nth(index)),
-    all: use((l) => l.all()).pipe(Effect.map(A.map(makeLocator))),
-    and: (locatorOrService) => makeLocator(locator.and(unwrap(locatorOrService))),
-    contentFrame: () => makeFrameLocator(locator.contentFrame()),
-    filter: (options) => makeLocator(locator.filter(options)),
-    frameLocator: (selector) => makeFrameLocator(locator.frameLocator(selector)),
-    or: (locatorOrService) => makeLocator(locator.or(unwrap(locatorOrService))),
-    within: (locatorOrService) => makeLocator(locator.within(unwrap(locatorOrService))),
-    page: () => makePage(locator.page()),
-    locator: (selectorOrLocator, options) =>
-      makeLocator(
-        P.isString(selectorOrLocator)
-          ? locator.locator(selectorOrLocator, options)
-          : locator.locator(unwrap(selectorOrLocator), options)
-      ),
-    getByRole: (role, options) => makeLocator(locator.getByRole(role, options)),
-    getByText: (text, options) => makeLocator(locator.getByText(text, options)),
-    getByLabel: (text, options) => makeLocator(locator.getByLabel(text, options)),
-    getByPlaceholder: (text, options) => makeLocator(locator.getByPlaceholder(text, options)),
-    getByAltText: (text, options) => makeLocator(locator.getByAltText(text, options)),
-    getByTitle: (text, options) => makeLocator(locator.getByTitle(text, options)),
-    getByTestId: (testId) => makeLocator(locator.getByTestId(testId)),
-    isChecked: Effect.fn("Locator.isChecked")((options) => use((l) => l.isChecked(options))),
-    isDisabled: Effect.fn("Locator.isDisabled")((options) => use((l) => l.isDisabled(options))),
-    isEditable: Effect.fn("Locator.isEditable")((options) => use((l) => l.isEditable(options))),
-    isEnabled: Effect.fn("Locator.isEnabled")((options) => use((l) => l.isEnabled(options))),
-    isHidden: Effect.fn("Locator.isHidden")((options) => use((l) => l.isHidden(options))),
-    isVisible: Effect.fn("Locator.isVisible")((options) => use((l) => l.isVisible(options))),
-    visible: () => makeLocator(locator.visible()),
-    waitFor: Effect.fn("Locator.waitFor")((options) => use((l) => l.waitFor(options))),
-    waitForFunction: Effect.fn("Locator.waitForFunction")(
-      <R, Arg = void, E extends SVGElement | HTMLElement = SVGElement | HTMLElement>(
-        pageFunction: (element: E, arg: Unboxed<Arg>) => R | Promise<R>,
-        arg?: Arg,
-        options?: Parameters<CoreLocator["waitForFunction"]>[2]
-      ) =>
-        use((l) =>
-          l.waitForFunction<Arg, E>(
-            pageFunction as unknown as Parameters<typeof l.waitForFunction<Arg, E>>[0],
-            arg,
-            options
-          )
-        )
-    ),
-    evaluate: Effect.fn("Locator.evaluate")(
-      <R, Arg = void, E extends SVGElement | HTMLElement = SVGElement | HTMLElement>(
-        pageFunction: (element: E, arg: Unboxed<Arg>) => R | Promise<R>,
-        arg?: Arg,
-        options?: Parameters<CoreLocator["evaluate"]>[2]
-      ) =>
-        use((l) =>
-          l.evaluate<R, Arg, E>(pageFunction as unknown as Parameters<typeof l.evaluate<R, Arg, E>>[0], arg, options)
-        )
-    ),
-    evaluateAll: Effect.fn("Locator.evaluateAll")(
-      <R, Arg = void, E extends SVGElement | HTMLElement = SVGElement | HTMLElement>(
-        pageFunction: (elements: E[], arg: Unboxed<Arg>) => R | Promise<R>,
-        arg?: Arg
-      ) =>
-        use((l) =>
-          l.evaluateAll<R, Arg, E>(pageFunction as unknown as Parameters<typeof l.evaluateAll<R, Arg, E>>[0], arg)
-        )
-    ),
-    evaluateHandle: Effect.fn("Locator.evaluateHandle")(
-      <R, Arg = void, E extends SVGElement | HTMLElement = SVGElement | HTMLElement>(
-        pageFunction: (element: E, arg: Unboxed<Arg>) => R | Promise<R>,
-        arg?: Arg,
-        options?: Parameters<CoreLocator["evaluateHandle"]>[2]
-      ): Effect.Effect<JSHandle<R>, PlaywrightError> =>
-        use((l) =>
-          l.evaluateHandle<R, Arg, E>(
-            pageFunction as unknown as Parameters<typeof l.evaluateHandle<R, Arg, E>>[0],
-            arg,
-            options
-          )
-        )
-    ),
-    elementHandle: Effect.fn("Locator.elementHandle")((options) =>
-      use((l) => l.elementHandle(options)).pipe(Effect.map(O.fromNullishOr))
-    ),
-    elementHandles: use((l) => l.elementHandles()),
-    highlight: Effect.fn("Locator.highlight")((options) => use((l) => l.highlight(options))),
-    hideHighlight: use((l) => l.hideHighlight()),
-    drop: Effect.fn("Locator.drop")((data, options) => use((l) => l.drop(data, options))),
-    normalize: use((l) => l.normalize()).pipe(Effect.map(makeLocator)),
-    screenshot: Effect.fn("Locator.screenshot")((options) => use((l) => l.screenshot(options))),
-    blur: Effect.fn("Locator.blur")((options) => use((l) => l.blur(options))),
-    clear: Effect.fn("Locator.clear")((options) => use((l) => l.clear(options))),
-    dblclick: Effect.fn("Locator.dblclick")((options) => use((l) => l.dblclick(options))),
-    dispatchEvent: Effect.fn("Locator.dispatchEvent")((type, eventInit, options) =>
-      use((l) => l.dispatchEvent(type, eventInit, options))
-    ),
-    dragTo: Effect.fn("Locator.dragTo")((target, options) => use((l) => l.dragTo(unwrap(target), options))),
-    focus: Effect.fn("Locator.focus")((options) => use((l) => l.focus(options))),
-    hover: Effect.fn("Locator.hover")((options) => use((l) => l.hover(options))),
-    press: Effect.fn("Locator.press")((key, options) => use((l) => l.press(key, options))),
-    pressSequentially: Effect.fn("Locator.pressSequentially")((text, options) =>
-      use((l) => l.pressSequentially(text, options))
-    ),
-    scrollIntoViewIfNeeded: Effect.fn("Locator.scrollIntoViewIfNeeded")((options) =>
-      use((l) => l.scrollIntoViewIfNeeded(options))
-    ),
-    selectOption: Effect.fn("Locator.selectOption")((values, options) => use((l) => l.selectOption(values, options))),
-    selectText: Effect.fn("Locator.selectText")((options) => use((l) => l.selectText(options))),
-    setChecked: Effect.fn("Locator.setChecked")((checked, options) => use((l) => l.setChecked(checked, options))),
-    setInputFiles: Effect.fn("Locator.setInputFiles")((files, options) => use((l) => l.setInputFiles(files, options))),
-    tap: Effect.fn("Locator.tap")((options) => use((l) => l.tap(options))),
-    uncheck: Effect.fn("Locator.uncheck")((options) => use((l) => l.uncheck(options))),
-    toString: () => locator.toString(),
-    use,
-  });
-};
+export const makeLocator: (locator: CoreLocator) => LocatorShape = Wrappers.makeLocator;

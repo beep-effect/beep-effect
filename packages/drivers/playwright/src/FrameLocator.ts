@@ -7,9 +7,7 @@
 
 import { $PlaywrightId } from "@beep/identity/packages";
 import * as Context from "effect/Context";
-import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
-import { makeLocator } from "./Locator.ts";
+import * as Wrappers from "./internal/wrappers.ts";
 import type { FrameLocator as CoreFrameLocator, Locator as CoreLocator } from "playwright";
 import type { LocatorShape } from "./Locator.ts";
 
@@ -165,26 +163,4 @@ export class FrameLocator extends Context.Service<FrameLocator, FrameLocatorShap
  * @category constructors
  * @since 0.0.0
  */
-export const makeFrameLocator = (frameLocator: CoreFrameLocator): FrameLocatorShape => {
-  const unwrap = Match.type<string | CoreLocator | LocatorShape>().pipe(
-    Match.when(P.hasProperty("_raw"), (wrapped) => wrapped._raw),
-    Match.orElse((native) => native)
-  );
-
-  return FrameLocator.of({
-    _raw: frameLocator,
-    first: () => makeFrameLocator(frameLocator.first()),
-    frameLocator: (selector) => makeFrameLocator(frameLocator.frameLocator(selector)),
-    last: () => makeFrameLocator(frameLocator.last()),
-    nth: (index) => makeFrameLocator(frameLocator.nth(index)),
-    owner: () => makeLocator(frameLocator.owner()),
-    locator: (selectorOrLocator, options) => makeLocator(frameLocator.locator(unwrap(selectorOrLocator), options)),
-    getByRole: (role, options) => makeLocator(frameLocator.getByRole(role, options)),
-    getByText: (text, options) => makeLocator(frameLocator.getByText(text, options)),
-    getByLabel: (text, options) => makeLocator(frameLocator.getByLabel(text, options)),
-    getByPlaceholder: (text, options) => makeLocator(frameLocator.getByPlaceholder(text, options)),
-    getByAltText: (text, options) => makeLocator(frameLocator.getByAltText(text, options)),
-    getByTitle: (text, options) => makeLocator(frameLocator.getByTitle(text, options)),
-    getByTestId: (testId) => makeLocator(frameLocator.getByTestId(testId)),
-  });
-};
+export const makeFrameLocator: (frameLocator: CoreFrameLocator) => FrameLocatorShape = Wrappers.makeFrameLocator;

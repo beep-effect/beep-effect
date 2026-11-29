@@ -8,58 +8,80 @@
 import { $PlaywrightId } from "@beep/identity/packages";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
+import * as S from "effect/Schema";
 import { useHelper } from "./internal/use.ts";
+import { wrapError } from "./PlaywrightError.ts";
 import type { WebMCP as CoreWebMCP } from "playwright";
 import type { PlaywrightError } from "./PlaywrightError.ts";
 
 const $I = $PlaywrightId.create("WebMCP");
 
 /**
- * Hints a page provides about a WebMCP tool.
+ * **Example** (Mark a tool as read-only)
+ *
+ * ```ts
+ * import { WebMCPToolAnnotations } from "@beep/playwright"
+ *
+ * const hints = WebMCPToolAnnotations.make({ readOnly: true })
+ * ```
  *
  * @category models
  * @since 0.0.0
  */
-export interface WebMCPToolAnnotations {
-  /**
-   * The tool takes a consequential action, such as placing an order.
-   */
-  readonly consequential?: boolean;
-  /**
-   * The tool does not modify any state.
-   */
-  readonly readOnly?: boolean;
-  /**
-   * The tool output may contain third-party content.
-   */
-  readonly untrustedContent?: boolean;
-}
+export class WebMCPToolAnnotations extends S.Opaque<WebMCPToolAnnotations, { readonly brand: unique symbol }>()(
+  S.Struct({
+    consequential: S.optionalKey(S.Boolean).pipe(
+      $I.annoteKey("WebMCPToolAnnotations.consequential", {
+        description: "The tool takes a consequential action, such as placing an order.",
+      })
+    ),
+    readOnly: S.optionalKey(S.Boolean).pipe(
+      $I.annoteKey("WebMCPToolAnnotations.readOnly", { description: "The tool does not modify any state." })
+    ),
+    untrustedContent: S.optionalKey(S.Boolean).pipe(
+      $I.annoteKey("WebMCPToolAnnotations.untrustedContent", {
+        description: "The tool output may contain third-party content.",
+      })
+    ),
+  }).pipe(
+    $I.annoteSchema("WebMCPToolAnnotations", {
+      description: "Hints a page provides about a WebMCP tool.",
+    })
+  )
+) {}
 
 /**
- * A tool registered by a frame through the WebMCP browser API.
+ * **Example** (Describe a page tool)
+ *
+ * ```ts
+ * import { WebMCPTool } from "@beep/playwright"
+ *
+ * const add = WebMCPTool.make({ name: "add", description: "Adds two numbers." })
+ * ```
  *
  * @see {@link CoreWebMCP.tools} for the Playwright method that lists them.
  * @category models
  * @since 0.0.0
  */
-export interface WebMCPTool {
-  /**
-   * Hints the page provides about the tool.
-   */
-  readonly annotations?: WebMCPToolAnnotations;
-  /**
-   * Tool description.
-   */
-  readonly description: string;
-  /**
-   * JSON Schema of the tool input, when the page provides one.
-   */
-  readonly inputSchema?: unknown;
-  /**
-   * Tool name, unique within the frame.
-   */
-  readonly name: string;
-}
+export class WebMCPTool extends S.Opaque<WebMCPTool, { readonly brand: unique symbol }>()(
+  S.Struct({
+    annotations: S.optionalKey(WebMCPToolAnnotations),
+    description: S.String.pipe($I.annoteKey("WebMCPTool.description", { description: "Tool description." })),
+    inputSchema: S.optionalKey(S.Unknown).pipe(
+      $I.annoteKey("WebMCPTool.inputSchema", {
+        description: "JSON Schema of the tool input, when the page provides one.",
+      })
+    ),
+    name: S.String.pipe($I.annoteKey("WebMCPTool.name", { description: "Tool name, unique within the frame." })),
+  }).pipe(
+    $I.annoteSchema("WebMCPTool", {
+      description: "A tool registered by a frame through the WebMCP browser API.",
+    })
+  )
+) {}
+
+const decodeTools = S.decodeUnknownEffect(S.Array(WebMCPTool));
 
 /**
  * Tools that a frame registers through the experimental
@@ -141,6 +163,8 @@ export const makeWebMCP = (webmcp: CoreWebMCP): WebMCPShape => {
 
   return WebMCP.of({
     callTool: Effect.fn("WebMCP.callTool")((name, input, options) => use((w) => w.callTool(name, input, options))),
-    tools: Effect.fn("WebMCP.tools")((options) => use((w) => w.tools(options))),
+    tools: Effect.fn("WebMCP.tools")((options) =>
+      use((w) => w.tools(options)).pipe(Effect.flatMap(flow(decodeTools, Effect.mapError(wrapError))))
+    ),
   });
 };

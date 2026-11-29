@@ -23,7 +23,7 @@ const $I = $PlaywrightId.create("PlaywrightSpawner");
  *
  * **When to use**
  *
- * Use through `PlaywrightSpawner.withBrowser` for the common case, or access
+ * Use with `PlaywrightSpawner.withBrowser` for the common case, or access
  * `browser` directly when composing a custom scoped layer.
  *
  * @category models
@@ -104,8 +104,8 @@ export class PlaywrightSpawner extends Context.Service<PlaywrightSpawner, Playwr
    *
    * **When to use**
    *
-   * Use this as the concise alternative to accessing `PlaywrightSpawner` and
-   * its `browser` effect directly.
+   * Use as the concise alternative to accessing `PlaywrightSpawner` and its
+   * `browser` effect directly.
    *
    * **Details**
    *

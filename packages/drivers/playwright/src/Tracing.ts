@@ -90,8 +90,8 @@ export interface TracingShape {
  *
  * **When to use**
  *
- * Prefer `startScoped` over pairing `start` with `stop`, so the trace is
- * stopped even when the workflow fails or is interrupted.
+ * Use with `startScoped` rather than pairing `start` with `stop`, so the trace
+ * is stopped even when the workflow fails or is interrupted.
  *
  * **Gotchas**
  *

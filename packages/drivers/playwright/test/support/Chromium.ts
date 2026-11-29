@@ -4,7 +4,7 @@ import * as FileSystem from "effect/FileSystem";
 
 export { chromium } from "playwright";
 
-export const chromiumPath = "/usr/bin/chromium";
+const chromiumPath = "/usr/bin/chromium";
 
 export const launchOptions = { executablePath: chromiumPath, headless: true } as const;
 

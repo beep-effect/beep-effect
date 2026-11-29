@@ -29,7 +29,7 @@ type LaunchPersistentContextOptions = Parameters<BrowserType["launchPersistentCo
  *
  * **When to use**
  *
- * Use this service when browser acquisition is part of an Effect program.
+ * Use when browser acquisition is part of an Effect program.
  * Prefer the `Scoped` variants unless ownership must outlive the current scope.
  *
  * @category models
@@ -72,7 +72,7 @@ export interface PlaywrightShape {
    *
    * **When to use**
    *
-   * Use this as the default CDP connection API. Scope finalization closes the
+   * Use as the default CDP connection API. Scope finalization closes the
    * connection but does not stop the remote browser process.
    *
    * **Example** (Connecting over CDP within a scope)
@@ -202,7 +202,7 @@ export interface PlaywrightShape {
    *
    * **When to use**
    *
-   * Use this as the default browser acquisition API. The browser closes when
+   * Use as the default browser acquisition API. The browser closes when
    * the scope ends, including after failure or interruption.
    *
    * **Example** (Launching a scoped browser)

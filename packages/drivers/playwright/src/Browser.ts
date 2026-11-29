@@ -7,18 +7,13 @@
  */
 
 import { $PlaywrightId } from "@beep/identity/packages";
-import * as A from "effect/Array";
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Queue from "effect/Queue";
-import * as Stream from "effect/Stream";
-import { makeBrowserContext } from "./BrowserContext.ts";
-import { useHelper } from "./internal/use.ts";
-import { makePage } from "./Page.ts";
-import type { LazyArg } from "effect/Function";
+import * as Wrappers from "./internal/wrappers.ts";
+import type * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
-import type { BrowserType, Browser as CoreBrowser, BrowserContext as CoreBrowserContext, chromium } from "playwright";
+import type { BrowserType, Browser as CoreBrowser, chromium } from "playwright";
 import type { BrowserContextShape } from "./BrowserContext.ts";
+import type { BrowserEventStream } from "./internal/wrappers.ts";
 import type { PageShape } from "./Page.ts";
 import type { PlaywrightError } from "./PlaywrightError.ts";
 
@@ -46,44 +41,13 @@ export type NewPageOptions = Parameters<CoreBrowser["newPage"]>[0];
  */
 export type NewContextOptions = Parameters<CoreBrowser["newContext"]>[0];
 
-interface BrowserEvents {
-  readonly context: CoreBrowserContext;
-  readonly disconnected: CoreBrowser;
-}
-
-interface BrowserEventValues {
-  readonly context: BrowserContextShape;
-  readonly disconnected: BrowserShape;
-}
-
-type EventMappings = {
-  readonly [K in keyof BrowserEvents]: (value: BrowserEvents[K]) => BrowserEventValues[K];
-};
-
-type EventListeners = {
-  readonly [K in keyof BrowserEvents]: (
-    listener: (value: BrowserEvents[K]) => void
-  ) => readonly [subscribe: LazyArg<unknown>, unsubscribe: LazyArg<unknown>];
-};
-
-const eventMappings: EventMappings = {
-  disconnected: (browser) => makeBrowser(browser),
-  context: (context) => makeBrowserContext(context),
-};
-
-const eventListeners = (browser: CoreBrowser): EventListeners => ({
-  disconnected: (listener) => [() => browser.on("disconnected", listener), () => browser.off("disconnected", listener)],
-  context: (listener) => [() => browser.on("context", listener), () => browser.off("context", listener)],
-});
-
 /**
  * Effect-friendly operations for a running Playwright browser.
  *
  * **When to use**
  *
- * Use this service to create pages or isolated browser contexts, inspect the
- * browser, consume browser events, or access an unsupported native operation.
- * Prefer `Playwright.launchScoped` or `PlaywrightSpawner.withBrowser` when this
+ * Use to create pages or isolated browser contexts, inspect the browser,
+ * consume browser events, or access an unsupported native operation. Prefer `Playwright.launchScoped` or `PlaywrightSpawner.withBrowser` when this
  * service owns the browser process.
  *
  * @category models
@@ -127,7 +91,7 @@ export interface BrowserShape {
    *
    * @see {@link CoreBrowser.on} for the wrapped Playwright method.
    */
-  readonly eventStream: <K extends keyof BrowserEvents>(event: K) => Stream.Stream<BrowserEventValues[K]>;
+  readonly eventStream: BrowserEventStream;
   /**
    * Returns whether the browser is connected.
    *
@@ -164,8 +128,8 @@ export interface BrowserShape {
    *
    * **When to use**
    *
-   * Use this escape hatch only when `BrowserShape` does not expose the native
-   * Playwright operation you need.
+   * Use when `BrowserShape` does not expose the native Playwright operation
+   * you need.
    *
    * **Gotchas**
    *
@@ -233,45 +197,4 @@ export class Browser extends Context.Service<Browser, BrowserShape>()($I`Browser
  * @category constructors
  * @since 0.0.0
  */
-export const makeBrowser = (browser: CoreBrowser): BrowserShape => {
-  const use = useHelper(browser);
-  const listeners = eventListeners(browser);
-
-  return Browser.of({
-    newPage: Effect.fn("Browser.newPage")((options) => use((b) => b.newPage(options).then(makePage))),
-    close: use((b) => b.close()),
-    contexts: () => A.map(browser.contexts(), makeBrowserContext),
-    newContext: Effect.fn("Browser.newContext")((options) =>
-      Effect.acquireRelease(
-        use((b) => b.newContext(options).then(makeBrowserContext)),
-        (context) => context.close.pipe(Effect.ignore({ log: true }))
-      )
-    ),
-    browserType: () => browser.browserType(),
-    version: () => browser.version(),
-    isConnected: () => browser.isConnected(),
-    bind: Effect.fn("Browser.bind")((title, options) => use((b) => b.bind(title, options))),
-    unbind: use((b) => b.unbind()),
-    eventStream: <K extends keyof BrowserEvents>(event: K) =>
-      Stream.callback<BrowserEvents[K]>((queue) => {
-        const [subscribe, unsubscribe] = listeners[event]((value) => {
-          Queue.offerUnsafe(queue, value);
-        });
-        const end = () => {
-          Queue.endUnsafe(queue);
-        };
-        return Effect.acquireRelease(
-          Effect.sync(() => {
-            subscribe();
-            browser.once("disconnected", end);
-          }),
-          () =>
-            Effect.sync(() => {
-              unsubscribe();
-              browser.off("disconnected", end);
-            })
-        );
-      }).pipe(Stream.map((value) => eventMappings[event](value))),
-    use,
-  });
-};
+export const makeBrowser: (browser: CoreBrowser) => BrowserShape = Wrappers.makeBrowser;

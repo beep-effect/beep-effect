@@ -939,9 +939,16 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
 
         const workerFiber = yield* page.eventStream("worker").pipe(Stream.runHead, Effect.forkChild);
 
-        yield* page.goto(
-          "data:text/html,<script>new Worker(URL.createObjectURL(new Blob(['console.log(\"worker\")'], {type: 'application/javascript'})));</script>"
+        yield* page.use((playwrightPage) =>
+          playwrightPage.route("http://worker.test/", (route) =>
+            route.fulfill({ body: "<!doctype html><title>Worker</title>" })
+          )
         );
+        yield* page.goto("http://worker.test/");
+        yield* page.evaluate(() => {
+          const source = new Blob(['console.log("worker")'], { type: "application/javascript" });
+          Reflect.set(window, "spawnedWorker", new Worker(URL.createObjectURL(source)));
+        });
 
         yield* Fiber.join(workerFiber);
 

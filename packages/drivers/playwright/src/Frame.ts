@@ -6,16 +6,10 @@
  */
 
 import { $PlaywrightId } from "@beep/identity/packages";
-import * as A from "effect/Array";
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import { makeResponse } from "./Common.ts";
-import { makeFrameLocator } from "./FrameLocator.ts";
-import { useHelper } from "./internal/use.ts";
-import { makeLocator } from "./Locator.ts";
-import { makePage } from "./Page.ts";
-import { makeWebMCP } from "./WebMCP.ts";
+import * as Wrappers from "./internal/wrappers.ts";
+import type * as Effect from "effect/Effect";
+import type * as O from "effect/Option";
 import type { Frame as CoreFrame, ElementHandle } from "playwright";
 import type { ResponseShape } from "./Common.ts";
 import type { FrameLocatorShape } from "./FrameLocator.ts";
@@ -299,53 +293,4 @@ export class Frame extends Context.Service<Frame, FrameShape>()($I`Frame`) {}
  * @category constructors
  * @since 0.0.0
  */
-export const makeFrame = (frame: CoreFrame): FrameShape => {
-  const use = useHelper(frame);
-
-  return Frame.of({
-    goto: Effect.fn("Frame.goto")((url, options) =>
-      use((f) => f.goto(url, options)).pipe(Effect.map(O.fromNullishOr), Effect.map(O.map(makeResponse)))
-    ),
-    waitForURL: Effect.fn("Frame.waitForURL")((url, options) => use((f) => f.waitForURL(url, options))),
-    waitForLoadState: Effect.fn("Frame.waitForLoadState")((state, options) =>
-      use((f) => f.waitForLoadState(state, options))
-    ),
-    evaluate: Effect.fn("Frame.evaluate")(
-      <R, Arg = void>(
-        pageFunction: PageFunction<Arg, R>,
-        arg?: Arg,
-        options?: Parameters<CoreFrame["evaluate"]>[2]
-      ): Effect.Effect<R, PlaywrightError> =>
-        use((f) =>
-          f.evaluate<R, Arg | undefined>(
-            pageFunction as unknown as Parameters<typeof f.evaluate<R, Arg | undefined>>[0],
-            arg,
-            options
-          )
-        )
-    ),
-    title: use((f) => f.title()),
-    use,
-    locator: (selector, options) => makeLocator(frame.locator(selector, options)),
-    frameLocator: (selector) => makeFrameLocator(frame.frameLocator(selector)),
-    getByRole: (role, options) => makeLocator(frame.getByRole(role, options)),
-    getByText: (text, options) => makeLocator(frame.getByText(text, options)),
-    getByLabel: (label, options) => makeLocator(frame.getByLabel(label, options)),
-    getByTestId: (testId) => makeLocator(frame.getByTestId(testId)),
-    getByPlaceholder: (text, options) => makeLocator(frame.getByPlaceholder(text, options)),
-    getByAltText: (text, options) => makeLocator(frame.getByAltText(text, options)),
-    getByTitle: (text, options) => makeLocator(frame.getByTitle(text, options)),
-    page: () => makePage(frame.page()),
-    parentFrame: () => O.fromNullishOr(frame.parentFrame()).pipe(O.map(makeFrame)),
-    childFrames: () => A.map(frame.childFrames(), makeFrame),
-    isDetached: () => frame.isDetached(),
-    waitForTimeout: Effect.fn("Frame.waitForTimeout")((timeout) => use((f) => f.waitForTimeout(timeout))),
-    setContent: Effect.fn("Frame.setContent")((html, options) => use((f) => f.setContent(html, options))),
-    url: () => frame.url(),
-    content: Effect.fn("Frame.content")((options) => use((f) => f.content(options))),
-    webmcp: makeWebMCP(frame.webmcp),
-    frameElement: use((f) => f.frameElement()),
-    name: () => frame.name(),
-    click: Effect.fn("Frame.click")((selector, options) => use((f) => f.click(selector, options))),
-  });
-};
+export const makeFrame: (frame: CoreFrame) => FrameShape = Wrappers.makeFrame;

@@ -8,13 +8,10 @@
 
 import { $PlaywrightId } from "@beep/identity/packages";
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Stream from "effect/Stream";
-import { makeFrame } from "./Frame.ts";
-import { useHelper } from "./internal/use.ts";
-import { makePage } from "./Page.ts";
-import { wrapError } from "./PlaywrightError.ts";
+import * as Wrappers from "./internal/wrappers.ts";
+import type * as Effect from "effect/Effect";
+import type * as O from "effect/Option";
+import type * as Stream from "effect/Stream";
 import type {
   Dialog as CoreDialog,
   Download as CoreDownload,
@@ -198,34 +195,7 @@ export class Request extends Context.Service<Request, RequestShape>()($I`Request
  * @category constructors
  * @since 0.0.0
  */
-export const makeRequest = (request: CoreRequest): RequestShape => {
-  const use = useHelper(request);
-
-  return Request.of({
-    allHeaders: use((r) => r.allHeaders()),
-    existingResponse: () => O.fromNullishOr(request.existingResponse()).pipe(O.map(makeResponse)),
-    failure: () => O.fromNullishOr(request.failure()),
-    frame: Effect.try({ try: () => makeFrame(request.frame()), catch: wrapError }),
-    headerValue: Effect.fn("Request.headerValue")((name) =>
-      use((r) => r.headerValue(name)).pipe(Effect.map(O.fromNullishOr))
-    ),
-    headers: () => request.headers(),
-    headersArray: use((r) => r.headersArray()),
-    isNavigationRequest: () => request.isNavigationRequest(),
-    method: () => request.method(),
-    postData: () => O.fromNullishOr(request.postData()),
-    postDataBuffer: () => O.fromNullishOr(request.postDataBuffer()),
-    postDataJSON: Effect.try({ try: () => request.postDataJSON(), catch: wrapError }).pipe(Effect.map(O.fromNullishOr)),
-    redirectedFrom: () => O.fromNullishOr(request.redirectedFrom()).pipe(O.map(makeRequest)),
-    redirectedTo: () => O.fromNullishOr(request.redirectedTo()).pipe(O.map(makeRequest)),
-    resourceType: () => request.resourceType(),
-    response: use((r) => r.response()).pipe(Effect.map(O.fromNullishOr), Effect.map(O.map(makeResponse))),
-    serviceWorker: () => O.fromNullishOr(request.serviceWorker()).pipe(O.map(makeWorker)),
-    sizes: use((r) => r.sizes()),
-    timing: () => request.timing(),
-    url: () => request.url(),
-  });
-};
+export const makeRequest: (request: CoreRequest) => RequestShape = Wrappers.makeRequest;
 
 /**
  * A network response received by a page, with body reads as Effects and nullable reads as Options.
@@ -393,33 +363,7 @@ export class Response extends Context.Service<Response, ResponseShape>()($I`Resp
  * @category constructors
  * @since 0.0.0
  */
-export const makeResponse = (response: CoreResponse): ResponseShape => {
-  const use = useHelper(response);
-
-  return Response.of({
-    allHeaders: use((r) => r.allHeaders()),
-    body: use((r) => r.body()),
-    finished: use((r) => r.finished()),
-    frame: Effect.try({ try: () => makeFrame(response.frame()), catch: wrapError }),
-    fromServiceWorker: () => response.fromServiceWorker(),
-    headers: () => response.headers(),
-    headersArray: use((r) => r.headersArray()),
-    headerValue: Effect.fn("Response.headerValue")((name) =>
-      use((r) => r.headerValue(name)).pipe(Effect.map(O.fromNullishOr))
-    ),
-    headerValues: Effect.fn("Response.headerValues")((name) => use((r) => r.headerValues(name))),
-    httpVersion: use((r) => r.httpVersion()),
-    json: use((r) => r.json()),
-    ok: () => response.ok(),
-    request: () => makeRequest(response.request()),
-    securityDetails: use((r) => r.securityDetails()).pipe(Effect.map(O.fromNullishOr)),
-    serverAddr: use((r) => r.serverAddr()).pipe(Effect.map(O.fromNullishOr)),
-    status: () => response.status(),
-    statusText: () => response.statusText(),
-    text: use((r) => r.text()),
-    url: () => response.url(),
-  });
-};
+export const makeResponse: (response: CoreResponse) => ResponseShape = Wrappers.makeResponse;
 
 /**
  * A web or service worker started by a page.
@@ -480,21 +424,7 @@ export class Worker extends Context.Service<Worker, WorkerShape>()($I`Worker`) {
  * @category constructors
  * @since 0.0.0
  */
-export const makeWorker = (worker: CoreWorker): WorkerShape => {
-  const use = useHelper(worker);
-
-  return Worker.of({
-    evaluate: Effect.fn("Worker.evaluate")(<R, Arg>(pageFunction: PageFunction<Arg, R>, arg?: Arg) =>
-      use((w) =>
-        w.evaluate<R, Arg | undefined>(
-          pageFunction as unknown as Parameters<typeof w.evaluate<R, Arg | undefined>>[0],
-          arg
-        )
-      )
-    ),
-    url: () => worker.url(),
-  });
-};
+export const makeWorker: (worker: CoreWorker) => WorkerShape = Wrappers.makeWorker;
 
 /**
  * A JavaScript dialog (`alert`, `confirm`, `prompt` or `beforeunload`) opened by a page.
@@ -580,18 +510,7 @@ export class Dialog extends Context.Service<Dialog, DialogShape>()($I`Dialog`) {
  * @category constructors
  * @since 0.0.0
  */
-export const makeDialog = (dialog: CoreDialog): DialogShape => {
-  const use = useHelper(dialog);
-
-  return Dialog.of({
-    accept: Effect.fn("Dialog.accept")((promptText) => use((d) => d.accept(promptText))),
-    defaultValue: () => dialog.defaultValue(),
-    dismiss: use((d) => d.dismiss()),
-    message: () => dialog.message(),
-    page: () => O.fromNullishOr(dialog.page()).pipe(O.map(makePage)),
-    type: () => dialog.type(),
-  });
-};
+export const makeDialog: (dialog: CoreDialog) => DialogShape = Wrappers.makeDialog;
 
 /**
  * A file chooser opened by a page, typically by clicking a file input.
@@ -664,16 +583,7 @@ export class FileChooser extends Context.Service<FileChooser, FileChooserShape>(
  * @category constructors
  * @since 0.0.0
  */
-export const makeFileChooser = (fileChooser: CoreFileChooser): FileChooserShape => {
-  const use = useHelper(fileChooser);
-
-  return FileChooser.of({
-    element: () => fileChooser.element(),
-    isMultiple: () => fileChooser.isMultiple(),
-    page: () => makePage(fileChooser.page()),
-    setFiles: Effect.fn("FileChooser.setFiles")((files, options) => use((f) => f.setFiles(files, options))),
-  });
-};
+export const makeFileChooser: (fileChooser: CoreFileChooser) => FileChooserShape = Wrappers.makeFileChooser;
 
 /**
  * A file download started by a page, with its data available as a stream.
@@ -783,22 +693,4 @@ export class Download extends Context.Service<Download, DownloadShape>()($I`Down
  * @category constructors
  * @since 0.0.0
  */
-export const makeDownload = (download: CoreDownload): DownloadShape => {
-  const use = useHelper(download);
-
-  return Download.of({
-    cancel: use((d) => d.cancel()),
-    stream: use((d) => d.createReadStream()).pipe(
-      Effect.map((readable) => Stream.fromAsyncIterable<Uint8Array, PlaywrightError>(readable, wrapError)),
-      Stream.unwrap
-    ),
-    delete: use((d) => d.delete()),
-    failure: use((d) => d.failure()).pipe(Effect.map(O.fromNullishOr)),
-    page: () => makePage(download.page()),
-    path: use((d) => d.path()).pipe(Effect.map(O.fromNullishOr)),
-    saveAs: Effect.fn("Download.saveAs")((path) => use((d) => d.saveAs(path))),
-    suggestedFilename: () => download.suggestedFilename(),
-    url: () => download.url(),
-    use,
-  });
-};
+export const makeDownload: (download: CoreDownload) => DownloadShape = Wrappers.makeDownload;

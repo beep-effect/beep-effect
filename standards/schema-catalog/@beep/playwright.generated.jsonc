@@ -5,6 +5,8 @@
   "owner": "@beep/playwright",
   "entries": [
     {"file":"packages/drivers/playwright/src/PlaywrightError.ts","symbol":"PlaywrightError","kind":"tagged-error","owner":"@beep/playwright","identity":"PlaywrightError"},
-    {"file":"packages/drivers/playwright/src/PlaywrightError.ts","symbol":"PlaywrightErrorReason","kind":"literal-kit","owner":"@beep/playwright","identity":"PlaywrightErrorReason","description":"Why a Playwright operation failed: a timeout was reached, or anything else."}
+    {"file":"packages/drivers/playwright/src/PlaywrightError.ts","symbol":"PlaywrightErrorReason","kind":"literal-kit","owner":"@beep/playwright","identity":"PlaywrightErrorReason","description":"Why a Playwright operation failed: a timeout was reached, or anything else."},
+    {"file":"packages/drivers/playwright/src/WebMCP.ts","symbol":"WebMCPTool","kind":"struct-const","owner":"@beep/playwright","identity":"WebMCPTool","description":"A tool registered by a frame through the WebMCP browser API."},
+    {"file":"packages/drivers/playwright/src/WebMCP.ts","symbol":"WebMCPToolAnnotations","kind":"struct-const","owner":"@beep/playwright","identity":"WebMCPToolAnnotations","description":"Hints a page provides about a WebMCP tool."}
   ]
 }

@@ -7,39 +7,12 @@
  */
 
 import { $PlaywrightId } from "@beep/identity/packages";
-import * as A from "effect/Array";
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { flow, identity } from "effect/Function";
-import * as O from "effect/Option";
-import * as Queue from "effect/Queue";
-import * as Stream from "effect/Stream";
-import { makeBrowserContext } from "./BrowserContext.ts";
-import { makeClock } from "./Clock.ts";
-import { makeDialog, makeDownload, makeFileChooser, makeRequest, makeResponse, makeWorker } from "./Common.ts";
-import { makeFrame } from "./Frame.ts";
-import { makeFrameLocator } from "./FrameLocator.ts";
-import { useHelper } from "./internal/use.ts";
-import { makeKeyboard } from "./Keyboard.ts";
-import { makeLocator } from "./Locator.ts";
-import { makeMouse } from "./Mouse.ts";
-import { makeScreencast } from "./Screencast.ts";
-import { makeTouchscreen } from "./Touchscreen.ts";
-import { makeWebMCP } from "./WebMCP.ts";
-import { makeWebStorage } from "./WebStorage.ts";
-import type {
-  ConsoleMessage,
-  Dialog as CoreDialog,
-  Download as CoreDownload,
-  FileChooser as CoreFileChooser,
-  Frame as CoreFrame,
-  Page as CorePage,
-  Request as CoreRequest,
-  Response as CoreResponse,
-  Worker as CoreWorker,
-  ElementHandle,
-  WebSocket,
-} from "playwright";
+import * as Wrappers from "./internal/wrappers.ts";
+import type * as Effect from "effect/Effect";
+import type * as O from "effect/Option";
+import type * as Stream from "effect/Stream";
+import type { ConsoleMessage, Page as CorePage, ElementHandle, WebSocket } from "playwright";
 import type { BrowserContextShape } from "./BrowserContext.ts";
 import type { ClockShape } from "./Clock.ts";
 import type {
@@ -52,7 +25,6 @@ import type {
 } from "./Common.ts";
 import type { FrameShape } from "./Frame.ts";
 import type { FrameLocatorShape } from "./FrameLocator.ts";
-import type { PatchedEvents } from "./internal/events.ts";
 import type { KeyboardShape } from "./Keyboard.ts";
 import type { LocatorShape } from "./Locator.ts";
 import type { MouseShape } from "./Mouse.ts";
@@ -64,29 +36,6 @@ import type { WebMCPShape } from "./WebMCP.ts";
 import type { WebStorageShape } from "./WebStorage.ts";
 
 const $I = $PlaywrightId.create("Page");
-
-interface CorePageEventMap {
-  close: CorePage;
-  console: ConsoleMessage;
-  crash: CorePage;
-  dialog: CoreDialog;
-  dialogclosed: CoreDialog;
-  domcontentloaded: CorePage;
-  download: CoreDownload;
-  filechooser: CoreFileChooser;
-  frameattached: CoreFrame;
-  framedetached: CoreFrame;
-  framenavigated: CoreFrame;
-  load: CorePage;
-  pageerror: Error;
-  popup: CorePage;
-  request: CoreRequest;
-  requestfailed: CoreRequest;
-  requestfinished: CoreRequest;
-  response: CoreResponse;
-  websocket: WebSocket;
-  worker: CoreWorker;
-}
 
 /**
  * Values emitted by {@link PageShape.eventStream} for each supported page
@@ -119,15 +68,13 @@ export interface PageEventMap {
   readonly worker: WorkerShape;
 }
 
-type PageWithPatchedEvents = PatchedEvents<CorePage, CorePageEventMap>;
-
 /**
  * Effect-friendly operations for a Playwright page.
  *
  * **When to use**
  *
- * Use for navigation, DOM interaction, evaluation, page state, and page event
- * streams. Operations that can fail return `Effect`; safe synchronous
+ * Use to navigate, interact with the DOM, evaluate scripts, read page state,
+ * and stream page events. Operations that can fail return `Effect`; safe synchronous
  * observations remain plain functions, and nullable Playwright results are
  * represented with `Option`.
  *
@@ -836,161 +783,4 @@ export class Page extends Context.Service<Page, PageShape>()($I`Page`) {}
  * @category constructors
  * @since 0.0.0
  */
-export const makePage = (page: CorePage): PageShape => {
-  const events = page as PageWithPatchedEvents;
-  const use = useHelper(page);
-  const optionalResponse = Effect.map(flow(O.fromNullishOr<CoreResponse | null>, O.map(makeResponse)));
-
-  return Page.of({
-    clock: makeClock(page.clock),
-    localStorage: makeWebStorage(page.localStorage),
-    keyboard: makeKeyboard(page.keyboard),
-    mouse: makeMouse(page.mouse),
-    touchscreen: makeTouchscreen(page.touchscreen),
-    screencast: makeScreencast(page.screencast),
-    sessionStorage: makeWebStorage(page.sessionStorage),
-    webmcp: makeWebMCP(page.webmcp),
-    goto: Effect.fn("Page.goto")((url, options) => use((p) => p.goto(url, options)), optionalResponse),
-    setContent: Effect.fn("Page.setContent")((html, options) => use((p) => p.setContent(html, options))),
-    waitForTimeout: Effect.fn("Page.waitForTimeout")((timeout) => use((p) => p.waitForTimeout(timeout))),
-    setDefaultNavigationTimeout: (timeout) => page.setDefaultNavigationTimeout(timeout),
-    setDefaultTimeout: (timeout) => page.setDefaultTimeout(timeout),
-    setExtraHTTPHeaders: Effect.fn("Page.setExtraHTTPHeaders")((headers) => use((p) => p.setExtraHTTPHeaders(headers))),
-    setViewportSize: Effect.fn("Page.setViewportSize")((viewportSize) => use((p) => p.setViewportSize(viewportSize))),
-    viewportSize: () => O.fromNullishOr(page.viewportSize()),
-    waitForURL: Effect.fn("Page.waitForURL")((url, options) => use((p) => p.waitForURL(url, options))),
-    waitForLoadState: Effect.fn("Page.waitForLoadState")((state, options) =>
-      use((p) => p.waitForLoadState(state, options))
-    ),
-    title: use((p) => p.title()),
-    content: Effect.fn("Page.content")((options) => use((p) => p.content(options))),
-    evaluate: Effect.fn("Page.evaluate")(function* <R, Arg = void>(
-      pageFunction: PageFunction<Arg, R>,
-      arg?: Arg,
-      options?: Parameters<CorePage["evaluate"]>[2]
-    ): Effect.fn.Return<R, PlaywrightError> {
-      return yield* use((p) =>
-        p.evaluate<R, Arg | undefined>(
-          pageFunction as unknown as Parameters<typeof p.evaluate<R, Arg | undefined>>[0],
-          arg,
-          options
-        )
-      );
-    }),
-    addInitScript: Effect.fn("Page.addInitScript")(function* <Arg>(
-      script: PageFunction<Arg, unknown> | { path?: string; content?: string },
-      arg?: Arg,
-      options?: Parameters<CorePage["addInitScript"]>[2]
-    ): Effect.fn.Return<void, PlaywrightError> {
-      yield* use((p) =>
-        p.addInitScript<Arg>(script as unknown as Parameters<typeof p.addInitScript<Arg>>[0], arg, options)
-      );
-    }),
-    addScriptTag: Effect.fn("Page.addScriptTag")((options) => use((p) => p.addScriptTag(options))),
-    addStyleTag: Effect.fn("Page.addStyleTag")((options) => use((p) => p.addStyleTag(options))),
-    exposeFunction: Effect.fn("Page.exposeFunction")(function* <A, E, R, Args extends unknown[]>(
-      name: string,
-      effectFn: (...args: Args) => Effect.Effect<A, E, R>
-    ): Effect.fn.Return<void, PlaywrightError, R> {
-      const context = yield* Effect.context<R>();
-      const runPromise = Effect.runPromiseWith(context);
-      yield* use((p) => p.exposeFunction(name, (...args: Args) => runPromise(effectFn(...args))));
-    }),
-    exposeEffect: Effect.fn("Page.exposeEffect")(function* <A, E, R>(
-      name: string,
-      effect: Effect.Effect<A, E, R>
-    ): Effect.fn.Return<void, PlaywrightError, R> {
-      const context = yield* Effect.context<R>();
-      const runPromise = Effect.runPromiseWith(context);
-      yield* use((p) => p.exposeFunction(name, () => runPromise(effect)));
-    }),
-    locator: (selector, options) => makeLocator(page.locator(selector, options)),
-    frameLocator: (selector) => makeFrameLocator(page.frameLocator(selector)),
-    getByRole: (role, options) => makeLocator(page.getByRole(role, options)),
-    getByText: (text, options) => makeLocator(page.getByText(text, options)),
-    getByLabel: (label, options) => makeLocator(page.getByLabel(label, options)),
-    getByTestId: (testId) => makeLocator(page.getByTestId(testId)),
-    getByRef: (ref) => makeLocator(page.getByRef(ref)),
-    getByAltText: (text, options) => makeLocator(page.getByAltText(text, options)),
-    getByPlaceholder: (text, options) => makeLocator(page.getByPlaceholder(text, options)),
-    getByTitle: (text, options) => makeLocator(page.getByTitle(text, options)),
-    url: () => page.url(),
-    hideHighlight: use((p) => p.hideHighlight()),
-    clearConsoleMessages: use((p) => p.clearConsoleMessages()),
-    clearPageErrors: use((p) => p.clearPageErrors()),
-    consoleMessages: Effect.fn("Page.consoleMessages")((options) => use((p) => p.consoleMessages(options))),
-    pageErrors: Effect.fn("Page.pageErrors")((options) => use((p) => p.pageErrors(options))),
-    requests: use((p) => p.requests()).pipe(Effect.map(A.map(makeRequest))),
-    pickLocator: use((p) => p.pickLocator().then(makeLocator)),
-    cancelPickLocator: use((p) => p.cancelPickLocator()),
-    ariaSnapshot: Effect.fn("Page.ariaSnapshot")((options) => use((p) => p.ariaSnapshot(options))),
-    ariaSnapshotJSON: Effect.fn("Page.ariaSnapshotJSON")((options) => use((p) => p.ariaSnapshotJSON(options))),
-    context: () => makeBrowserContext(page.context()),
-    opener: use((p) => p.opener()).pipe(Effect.map(flow(O.fromNullishOr, O.map(makePage)))),
-    workers: () => A.map(page.workers(), makeWorker),
-    frame: (frameSelector) => O.map(O.fromNullishOr(page.frame(frameSelector)), makeFrame),
-    frames: use((p) => Promise.resolve(A.map(p.frames(), makeFrame))),
-    mainFrame: () => makeFrame(page.mainFrame()),
-    reload: Effect.fn("Page.reload")((options) => use((p) => p.reload(options)), optionalResponse),
-    goBack: Effect.fn("Page.goBack")((options) => use((p) => p.goBack(options)), optionalResponse),
-    goForward: Effect.fn("Page.goForward")((options) => use((p) => p.goForward(options)), optionalResponse),
-    requestGC: use((p) => p.requestGC()),
-    bringToFront: use((p) => p.bringToFront()),
-    pause: use((p) => p.pause()),
-    close: use((p) => p.close()),
-    isClosed: () => page.isClosed(),
-    screenshot: Effect.fn("Page.screenshot")((options) => use((p) => p.screenshot(options))),
-    pdf: Effect.fn("Page.pdf")((options) => use((p) => p.pdf(options))),
-    dragAndDrop: Effect.fn("Page.dragAndDrop")((source, target, options) =>
-      use((p) => p.dragAndDrop(source, target, options))
-    ),
-    click: Effect.fn("Page.click")((selector, options) => use((p) => p.click(selector, options))),
-    emulateMedia: Effect.fn("Page.emulateMedia")((options) => use((p) => p.emulateMedia(options))),
-    eventStream: <K extends keyof CorePageEventMap>(event: K) =>
-      Stream.callback<CorePageEventMap[K]>((queue) => {
-        const emit = (value: CorePageEventMap[K]) => {
-          Queue.offerUnsafe(queue, value);
-        };
-        const end = () => {
-          Queue.endUnsafe(queue);
-        };
-        return Effect.acquireRelease(
-          Effect.sync(() => {
-            events.on(event, emit);
-            events.once("close", end);
-          }),
-          () =>
-            Effect.sync(() => {
-              events.off(event, emit);
-              events.off("close", end);
-            })
-        );
-      }).pipe(Stream.map(eventMappings[event])),
-    use,
-  });
-};
-
-const eventMappings: {
-  readonly [K in keyof CorePageEventMap]: (value: CorePageEventMap[K]) => PageEventMap[K];
-} = {
-  close: (page) => makePage(page),
-  console: identity,
-  crash: (page) => makePage(page),
-  dialog: (dialog) => makeDialog(dialog),
-  dialogclosed: (dialog) => makeDialog(dialog),
-  domcontentloaded: (page) => makePage(page),
-  download: (download) => makeDownload(download),
-  filechooser: (fileChooser) => makeFileChooser(fileChooser),
-  frameattached: (frame) => makeFrame(frame),
-  framedetached: (frame) => makeFrame(frame),
-  framenavigated: (frame) => makeFrame(frame),
-  load: (page) => makePage(page),
-  pageerror: identity,
-  popup: (page) => makePage(page),
-  request: (request) => makeRequest(request),
-  requestfailed: (request) => makeRequest(request),
-  requestfinished: (request) => makeRequest(request),
-  response: (response) => makeResponse(response),
-  websocket: identity,
-  worker: (worker) => makeWorker(worker),
-};
+export const makePage: (page: CorePage) => PageShape = Wrappers.makePage;
