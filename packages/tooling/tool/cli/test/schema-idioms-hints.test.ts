@@ -359,6 +359,43 @@ describe("schema idiom hints", () => {
     ).toEqual([]);
   });
 
+  it("a second binding of the alias in any declaration form untrusts it", () => {
+    const wire = "export const Wire = S.Struct({ timeoutMs: S.Number });";
+    expect(hintsOf(lines(wire, 'declare module "effect/Schema" {}'))).toEqual(["L2 timeoutMs duration number"]);
+    expect(
+      A.map(
+        [
+          "declare function S(value: number): void;",
+          "declare function check(S: number): void;",
+          "abstract class Base { abstract run(S: number): void }",
+          "class Holder { constructor(readonly S: number) {} }",
+          "const { first, ...S } = source;",
+          "class S {}",
+          "const Named = class S {};",
+          'import { S as Other, Schema as S2 } from "./other";',
+          'import { S } from "./other";',
+          'import S from "./other";',
+          'import * as S from "./other";',
+          'import S = require("./other");',
+          "enum S { A }",
+          "namespace S {}",
+        ],
+        (rebinding) => hintsOf(lines(wire, rebinding))
+      )
+    ).toEqual([[], [], [], [], [], [], [], ["L2 timeoutMs duration number"], [], [], [], [], [], []]);
+  });
+
+  it("a field whose value is no schema expression, or whose key is no name, is not hinted", () => {
+    expect(
+      hintsOf(
+        lines(
+          "declare const flag: boolean;",
+          "export const Wire = S.Struct({ timeoutMs: S.Number, retryMs: flag ? S.Number : S.String, 1: S.Number });"
+        )
+      )
+    ).toEqual(["L3 timeoutMs duration number"]);
+  });
+
   it("hints an alias and const bound exactly once", () => {
     expect(
       hintsOf(
