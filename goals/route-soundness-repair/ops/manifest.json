@@ -6,7 +6,7 @@
     "title": "Route Soundness Repair",
     "status": "active",
     "created": "2026-11-09",
-    "updated": "2026-11-12",
+    "updated": "2026-11-29",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/route-soundness-repair",
@@ -32,7 +32,8 @@
     "goals/route-soundness-repair/SPEC.md",
     "goals/route-soundness-repair/PLAN.md",
     "goals/route-soundness-repair/GOAL.md",
-    "goals/route-soundness-repair/research/SOURCES.md"
+    "goals/route-soundness-repair/research/SOURCES.md",
+    "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts"
   ],
   "researchReports": [
     "research/SOURCES.md",

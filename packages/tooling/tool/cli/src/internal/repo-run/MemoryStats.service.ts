@@ -20,7 +20,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
 import { constrainedCeilingGib, liveComputeMemorySource } from "./ComputeProfile.ts";
-import { CgroupBytes, CgroupMemoryBudget } from "./MemoryStats.schemas.ts";
+import { CgroupBytes, CgroupMemoryBudget, CgroupMemoryReading } from "./MemoryStats.schemas.ts";
 import { processIdentityStatus } from "./ProcessIdentity.ts";
 import { QualitySchedulerError } from "./QualityScheduler.schemas.ts";
 import { RunScopeCgroupPath } from "./RunScope.schemas.ts";
@@ -67,6 +67,10 @@ export interface MemoryStatsShape {
     config: AdmissionConfig,
     destination?: O.Option<string>
   ) => Effect.Effect<number>;
+  /** The caller's own run scope `memory.stat` anon and file bytes, `None` outside a run scope or when unreadable.
+   * Legacy providers omit this and the admission sampler records nothing.
+   */
+  readonly runScopeMemory?: (unitName: string) => Effect.Effect<O.Option<CgroupMemoryReading>>;
   /** Installed physical memory in GiB (`MemTotal`). */
   readonly totalGib: Effect.Effect<number>;
 }
@@ -340,6 +344,53 @@ const readUnadmittedSliceBytes = Effect.fnUntraced(function* (leases: ReadonlyAr
   return Math.max(0, sliceBytes - Num.sumAll(leaseBytes));
 });
 
+const memoryStatField = (lines: ReadonlyArray<string>, field: string): O.Option<number> =>
+  pipe(
+    lines,
+    A.findFirst(Str.startsWith(`${field} `)),
+    O.flatMap((line) => decodeCgroupBytes(Str.trim(Str.slice(field.length + 1)(line))))
+  );
+
+/**
+ * Parse the `anon` and `file` byte counts out of one cgroup's `memory.stat` text.
+ *
+ * **Example** (Read anon and file bytes)
+ *
+ * ```ts
+ * import { parseCgroupMemoryStat } from "@beep/repo-cli/test/RepoRun"
+ * import * as O from "effect/Option"
+ *
+ * const reading = parseCgroupMemoryStat("anon 4096\nfile 8192\nkernel 12\n")
+ * console.log(O.isSome(reading)) // true
+ * ```
+ *
+ * @param text - The `memory.stat` file contents.
+ * @returns Both byte counts, or `None` when either line is missing or malformed.
+ * @internal
+ * @category parsing
+ * @since 0.0.0
+ */
+export const parseCgroupMemoryStat = (text: string): O.Option<CgroupMemoryReading> => {
+  const lines = Str.split(text, "\n");
+  return pipe(
+    O.all({ anonBytes: memoryStatField(lines, "anon"), fileBytes: memoryStatField(lines, "file") }),
+    O.flatMap(CgroupMemoryReading.makeOption)
+  );
+};
+
+const readOwnRunScopeMemory = Effect.fnUntraced(function* (unitName: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const ownMembership = yield* readCgroupMembership(process.pid);
+  const scope = yield* requireBudgetMetadata(
+    O.filter(ownMembership, (cgroup) => Str.endsWith(`${AGENT_RUNS_SLICE_SUFFIX}/${unitName}`)(cgroup))
+  );
+  const mounts = yield* fs.readFileString(MOUNTINFO_PATH);
+  const mount = yield* requireBudgetMetadata(cgroupMountOf(mounts));
+  const mountedScope = yield* requireBudgetMetadata(O.liftPredicate(scope, (path) => cgroupContains(mount.root, path)));
+  const text = yield* fs.readFileString(`${cgroupDirectoryFor(mount.root, mount.point, mountedScope)}/memory.stat`);
+  return parseCgroupMemoryStat(text);
+});
+
 /**
  * Read the host-pressure part of an admission row's pressure stamp (SCHE-09 slice 2).
  *
@@ -418,6 +469,11 @@ const makeMemoryStats = Effect.fnUntraced(function* (
   );
   return {
     availableGib,
+    runScopeMemory: (unitName) =>
+      readOwnRunScopeMemory(unitName).pipe(
+        Effect.provideService(FileSystem.FileSystem, fs),
+        Effect.orElseSucceed(O.none<CgroupMemoryReading>)
+      ),
     reservationCapacity: makeReservationCapacity(fs, source, memAvailableGib, availableGib),
     totalGib,
     ceilingGib: Effect.flatMap(constrainedGib, O.match({ onNone: () => totalGib, onSome: Effect.succeed })),

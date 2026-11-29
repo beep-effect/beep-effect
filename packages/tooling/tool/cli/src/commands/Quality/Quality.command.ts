@@ -60,6 +60,7 @@ import {
   AdmissionPressureEmission,
   AdmissionUnitEmission,
   adaptGitKitError,
+  foldAdmissionMemoryShadow,
   GITHUB_CHECK_MODE_VALUES,
   installAgentRunsSlice,
   isAgedAdmissionJournalArchiveSegment,
@@ -4104,6 +4105,21 @@ const renderAdmissionPressureLines = (events: AdmissionJournalHistory["events"])
     : [];
 };
 
+const renderAdmissionMemoryShadowLines = (events: AdmissionJournalHistory["events"]): ReadonlyArray<string> => {
+  const report = foldAdmissionMemoryShadow(events, AdmissionConfig.make({}).slotSizeGib);
+  return O.match(O.all({ start: report.windowStartMillis, readable: report.readableAtMillis }), {
+    onNone: () => [],
+    onSome: ({ readable, start }) => [
+      `- memory shadow (SCHE-07): ${report.samples} sampled release(s) over ${A.length(report.units)} unit(s) since ${formatAdmissionInstant(start)}, readable ${formatAdmissionInstant(readable)}; ${report.undercharges} undercharge(s) against the raise-only calibration, ${report.seedUndercharges} against the charged weight`,
+      ...A.map(
+        report.units,
+        (unit) =>
+          `  - ${unit.unitKey}: ${unit.samples} sample(s), charged ${unit.seedTokens}, peak measured ${unit.peakMeasuredTokens}, calibrated ${unit.calibratedTokens}, ${unit.undercharges} undercharge(s)`
+      ),
+    ],
+  });
+};
+
 const renderAdmissionJournalHistoryLines = (history: AdmissionJournalHistory): ReadonlyArray<string> => [
   `admission history: ${A.length(history.events)} rows from ${A.match(history.archive.segments, {
     onEmpty: () => "no archive segments",
@@ -4113,6 +4129,7 @@ const renderAdmissionJournalHistoryLines = (history: AdmissionJournalHistory): R
   renderAdmissionWaitLine(history.events),
   ...renderAdmissionRouteLines(history.events),
   ...renderAdmissionPressureLines(history.events),
+  ...renderAdmissionMemoryShadowLines(history.events),
   `- archive: ${history.archive.directory} (the reap pass prunes segments older than ${formatQuarantineAge(ADMISSION_JOURNAL_ARCHIVE_RETENTION_MILLIS)}; --json lists every row)`,
 ];
 

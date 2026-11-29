@@ -22,6 +22,7 @@ import {
   AdmissionJournalTicketEvictedV3,
   AdmissionJournalWithdrawn,
   AdmissionLeaseReapClaim,
+  AdmissionMemorySample,
   AdmissionPressureStamp,
   AdmissionPromotionTransition,
   AdmissionReapClaim,
@@ -2162,6 +2163,40 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
             const stampedText = yield* TestConsole.logLines;
             expect(A.map(A.drop(stampedText, A.length(routedText)), String)).toContain(
               "- pressure stamps: 1 of 4 admitted, 0 of 1 v3 released rows (--json lists them)"
+            );
+            expect(A.map(stampedText, String)).not.toContainEqual(expect.stringContaining("- memory shadow"));
+
+            const sampledRelease = (nonce: string, releasedAtMillis: number, anonPeakBytes: number) =>
+              AdmissionJournalReleasedV3.make({
+                ...orderingTicket({ attemptId: O.some(JOURNALED_ATTEMPT_ID) }),
+                nonce,
+                schemaVersion: "yeet-admission-journal/v3",
+                _tag: "admission-released",
+                releasedAtMillis,
+                memorySample: AdmissionMemorySample.makeOption({
+                  kind: "full-proof",
+                  chargedTokens: 3,
+                  admittedAtMillis: releasedAtMillis - 1,
+                  samples: 4,
+                  intervalMillis: 5000,
+                  anonPeakBytes,
+                  filePeakBytes: 1024,
+                }),
+              });
+            const shadowStart = DateTime.toEpochMillis(DateTime.makeUnsafe("2026-11-29T00:00:00Z"));
+            const sampledLines = yield* encodeLines([
+              sampledRelease("sampled-1", shadowStart, 2 * 1024 ** 3),
+              sampledRelease("sampled-2", shadowStart + 1000, 21 * 1024 ** 3),
+            ]);
+            yield* writeJournal(tempRoot, [...liveLines, ...sampledLines]);
+            yield* runQualityCommand(["scheduler", "history"]);
+            const sampledText = yield* TestConsole.logLines;
+            const shadowLines = A.map(A.drop(sampledText, A.length(stampedText)), String);
+            expect(shadowLines).toContain(
+              "- memory shadow (SCHE-07): 2 sampled release(s) over 1 unit(s) since 2026-11-29T00:00:00.000Z, readable 2026-12-13T00:00:00.000Z; 1 undercharge(s) against the raise-only calibration, 1 against the charged weight"
+            );
+            expect(shadowLines).toContain(
+              "  - tier:full-proof: 2 sample(s), charged 3, peak measured 5, calibrated 5, 1 undercharge(s)"
             );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
