@@ -536,13 +536,15 @@ const baseOf = (base: string): O.Option<IRI> =>
 const baseIri = (base: string): string => O.getOrThrowWith(baseOf(base), unregistered(base));
 
 /**
- * Refusal of an instance IRI that the generated registry already publishes, or of an empty raw key.
+ * Refusal of an instance IRI that the generated registry already publishes, or of an empty or unencodable raw key.
  *
  * **Details**
  *
  * `reason` is `LiveTerm` when the minted IRI is a live term IRI,
  * `DeprecatedTerm` when it is a deprecated term IRI, `NamespaceIri` when it
- * is a namespace IRI and `EmptyKey` when {@link mintEncoded} gets an empty key.
+ * is a namespace IRI, `EmptyKey` when {@link mintEncoded} gets an empty key and
+ * `UnencodableKey` when it gets a key holding a lone UTF-16 surrogate that
+ * `encodeURIComponent` refuses.
  *
  * **Example** (Construct a mint refusal)
  *
