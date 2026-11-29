@@ -1,5 +1,6 @@
 import { describe, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
@@ -353,4 +354,39 @@ describe("the links of a profile", () => {
       ["https://x.com/example", "https://www.threads.com/@example", "https://www.snapchat.com/@example"]
     );
   });
+});
+
+describe("every value the content schemas admit", () => {
+  const wholeValueFilters = { arbitrary: { maxDiscards: 1_000_000 } };
+  const sameProfile = S.toEquivalence(Profile);
+
+  it.prop(
+    "reads a stored post back into one that stores the same way",
+    [Arbitrary.schema(Post)],
+    ([post]) => {
+      const stored = S.encodeOption(Post)(post);
+      stored.pipe(O.isSome, assertTrue);
+      deepStrictEqual(O.flatMap(O.flatMap(stored, readPost), S.encodeOption(Post)), stored);
+    },
+    wholeValueFilters
+  );
+
+  it.prop(
+    "stores a profile in a form that reads back as the same profile",
+    [Arbitrary.schema(Profile)],
+    ([profile]) => {
+      const reread = O.flatMap(S.encodeOption(Profile)(profile), readProfile);
+      assertTrue(O.isSome(reread) && sameProfile(reread.value, profile));
+    },
+    wholeValueFilters
+  );
+
+  it.prop(
+    "offers nothing to fetch from a locked gallery item",
+    [Arbitrary.schema(Media)],
+    ([media]) => {
+      assertTrue(!Access.guards.locked(media.access) || A.isReadonlyArrayEmpty(fetchable(media)));
+    },
+    wholeValueFilters
+  );
 });

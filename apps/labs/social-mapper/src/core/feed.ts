@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 import { $SocialMapperId } from "@beep/identity/packages";
+import { Fn } from "@beep/schema/Fn";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
@@ -270,7 +271,27 @@ export const nodes = (value: unknown): ReadonlyArray<unknown> =>
       ? A.prepend(A.flatMap(R.values(value), nodes), value)
       : A.empty();
 
-const Pixels = S.Int.check(S.isGreaterThan(0));
+const Pixels = S.Int.check(S.isGreaterThan(0)).pipe(
+  $I.annoteSchema("Pixels", { description: "A positive length in pixels." })
+);
+
+const WireSize = S.Struct({
+  width: S.Option(S.Finite).pipe(S.annotateKey({ description: "Width the site printed, when it printed one." })),
+  height: S.Option(S.Finite).pipe(S.annotateKey({ description: "Height the site printed, when it printed one." })),
+}).pipe($I.annoteSchema("WireSize", { description: "The width and height a site printed on a wire object." }));
+
+type WireSize = typeof WireSize.Type;
+
+const Size = S.Struct({
+  width: S.optionalKey(Pixels).pipe(S.annotateKey({ description: "Width in pixels, left out when unusable." })),
+  height: S.optionalKey(Pixels).pipe(S.annotateKey({ description: "Height in pixels, left out when unusable." })),
+}).pipe($I.annoteSchema("Size", { description: "The usable pixel counts of a wire object's size." }));
+
+type Size = typeof Size.Type;
+
+const PixelsOf = Fn({ input: WireSize, output: Size }).pipe(
+  $I.annoteSchema("PixelsOf", { description: "Keeps the usable pixel counts of a printed size." })
+);
 
 /**
  * The width and height of a wire object that are usable pixel counts.
@@ -287,17 +308,12 @@ const Pixels = S.Int.check(S.isGreaterThan(0));
  * @category getters
  * @since 0.0.0
  */
-export const pixels = ({
-  height,
-  width,
-}: {
-  readonly height: O.Option<number>;
-  readonly width: O.Option<number>;
-}): { readonly height?: number; readonly width?: number } =>
+export const pixels: (size: WireSize) => Size = PixelsOf.implementSync(({ height, width }) =>
   O.getSomesStruct({
     width: O.filter(width, S.is(Pixels)),
     height: O.filter(height, S.is(Pixels)),
-  });
+  })
+);
 
 /**
  * The `bio` of a profile from the text a site shows, left out when the site shows none.

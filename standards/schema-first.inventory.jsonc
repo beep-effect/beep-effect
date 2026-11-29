@@ -12,26 +12,6 @@
       "reason": "Runtime handle for one browser response whose body is a lazily run Effect that reads the response only when a rule asks for it, which cannot be schema data; the status, retry hint and URL travel with that handle."
     },
     {
-      "file": "apps/labs/social-mapper/src/core/feed.ts",
-      "symbol": "pixels",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-fn-schema",
-      "line": 290,
-      "owner": "@beep/social-mapper",
-      "reason": "Exported function \"pixels\" carries inline object contracts in a schema-modeled file; model them with Fn({ input, output }) from @beep/schema or an S.Class so the contract is executable."
-    },
-    {
-      "file": "apps/labs/social-mapper/test/content.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "advisory",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 23,
-      "owner": "@beep/social-mapper",
-      "reason": "Schema-heavy test file has 14 Schema codec assertions but no schema-derived property coverage."
-    },
-    {
       "file": "apps/oip-web/src/content/OipSeo.ts",
       "symbol": "oipTwitterHandle",
       "kind": "schema-policy-advisory",
