@@ -411,6 +411,52 @@
       "file": "apps/labs/social-mapper/src/core/inventory.ts",
       "exports": ["Unmapped", "Mapping", "Complete", "Partial", "Failed"]
     },
+    // App schema and error classes exported only so the apps declaration check
+    // (`beep:check`, tsconfig.json with declarations) can name their unique-symbol
+    // brands; the exported unions, layers and commands of the same app use them.
+    {
+      "file": "apps/labs/api-docs/src/Docs.routes.ts",
+      "exports": ["DocsRoutesOperationError"]
+    },
+    {
+      "file": "apps/labs/ciops/src/projection/Schemas.ts",
+      "exports": [
+        "AdmissionJournalReleased",
+        "AdmissionJournalLeaseEvicted",
+        "AdmissionJournalTicketEvicted",
+        "AdmissionJournalEnqueued",
+        "AdmissionJournalWithdrawn",
+        "AdmissionJournalReleasedV3",
+        "AdmissionJournalLeaseEvictedV3",
+        "AdmissionJournalTicketEvictedV3"
+      ]
+    },
+    {
+      "file": "apps/labs/lejeune-bolt-workbench/src/domain/Bundle.ts",
+      "exports": ["PublishedReplayAggregate"]
+    },
+    {
+      "file": "apps/labs/semantica/src/schema/Document.ts",
+      "exports": ["W1PaperOrigin", "FixtureOrigin"]
+    },
+    {
+      "file": "apps/labs/semantica/src/schema/Evidence.ts",
+      "exports": [
+        "EntityClaimBody",
+        "RelationClaimBody",
+        "StructureClaimBody",
+        "ExtractedOutcome",
+        "DegradedExtractOutcome"
+      ]
+    },
+    {
+      "file": "apps/labs/semantica/src/schema/Text.ts",
+      "exports": ["ParsedOutcome", "DegradedParseOutcome"]
+    },
+    {
+      "file": "apps/oip-web/stack/PlanGuard.ts",
+      "exports": ["PlanRefused", "PlanUnreadable", "PlanCreateRefused"]
+    },
     { "file": "apps/*/src/app/*.tsx", "exports": ["instant"] },
     { "file": "apps/*/src/app/**/*.tsx", "exports": ["instant"] }
   ],

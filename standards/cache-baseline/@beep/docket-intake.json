@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/docket-intake",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/docket-intake#build",
       "command": "bun run beep:build",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/identity#build",
@@ -63,7 +63,7 @@
     {
       "computation": "@beep/docket-intake#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/identity#build",
@@ -121,7 +121,7 @@
     {
       "computation": "@beep/docket-intake#coverage",
       "command": "bunx vitest run --coverage",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/anthropic#build",
         "@beep/identity#build",
@@ -181,7 +181,7 @@
     {
       "computation": "@beep/docket-intake#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -215,7 +215,7 @@
     {
       "computation": "@beep/docket-intake#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/anthropic#transit",
         "@beep/identity#transit",
@@ -288,7 +288,7 @@
     {
       "computation": "@beep/docket-intake#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -318,7 +318,7 @@
     {
       "computation": "@beep/docket-intake#lint:jsdoc",
       "command": "beep-cli lint jsdoc --package .",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -374,7 +374,7 @@
     {
       "computation": "@beep/docket-intake#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -420,7 +420,7 @@
     {
       "computation": "@beep/docket-intake#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/anthropic#transit",
         "@beep/identity#transit",
@@ -473,7 +473,7 @@
     {
       "computation": "@beep/docket-intake#test",
       "command": "bun run beep:test",
-      "commandDigest": "fedad5f4d0472f1bfe4d6a9af31167d78919535f33adef27bb96e5d0fcf2c66f",
+      "commandDigest": "0a19e7cae187a3b3d02421d15ff9697f8c2fd38b4421a33896d0b3475c82df7b",
       "dependencies": [
         "@beep/anthropic#transit",
         "@beep/identity#transit",

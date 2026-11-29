@@ -26,7 +26,7 @@ import {
   readRetiredPackageNames,
 } from "@beep/repo-cli-kit/cli/Labs/index";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { buildServedCheck, scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import { generatedCheck, scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { runToExit } from "@beep/repo-cli-kit/process/StepExec";
 import {
   DomainError,
@@ -1929,7 +1929,7 @@ const STORIES_CHECK = "tsrs -p tsconfig.check.json && bun run beep:check:tests &
 const storiesCheck = (scripts: Readonly<Record<string, string>>): string =>
   pipe(
     R.get(scripts, "beep:build"),
-    O.flatMap((build) => buildServedCheck(STORIES_CHECK, build)),
+    O.flatMap((build) => generatedCheck(STORIES_CHECK, build)),
     O.getOrElse(constant(STORIES_CHECK))
   );
 

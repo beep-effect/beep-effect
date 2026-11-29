@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/beep-effect-web",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/beep-effect-web#build",
       "command": "bun run beep:build",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#build"
       ],
@@ -67,7 +67,7 @@
     {
       "computation": "@beep/beep-effect-web#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#build"
       ],
@@ -115,7 +115,7 @@
     {
       "computation": "@beep/beep-effect-web#coverage",
       "command": "bunx vitest run --coverage",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#build"
       ],
@@ -165,7 +165,7 @@
     {
       "computation": "@beep/beep-effect-web#dev",
       "command": "portless beep-effect-web.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-5173}\" --strictPort'",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#build"
       ],
@@ -195,7 +195,7 @@
     {
       "computation": "@beep/beep-effect-web#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -229,7 +229,7 @@
     {
       "computation": "@beep/beep-effect-web#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#transit",
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis"
@@ -292,7 +292,7 @@
     {
       "computation": "@beep/beep-effect-web#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -322,7 +322,7 @@
     {
       "computation": "@beep/beep-effect-web#lint:jsdoc",
       "command": "beep-cli lint jsdoc --package .",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -378,7 +378,7 @@
     {
       "computation": "@beep/beep-effect-web#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -424,7 +424,7 @@
     {
       "computation": "@beep/beep-effect-web#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#transit"
       ],
@@ -467,7 +467,7 @@
     {
       "computation": "@beep/beep-effect-web#test",
       "command": "bun run beep:test",
-      "commandDigest": "6d75669ca99d11147cd5932538bca1133497fea21ec294e67e7b0587215d6771",
+      "commandDigest": "66c7c5469fc41e0195869399d97800c8cb4faf50c5817df3771f59567258529a",
       "dependencies": [
         "@beep/public-site#transit",
         "@beep/repo-gate-vitest#transit",

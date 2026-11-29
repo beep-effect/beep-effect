@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/professional-desktop",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/professional-desktop#build",
       "command": "bun run beep:build",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#build",
         "@beep/agents-domain#build",
@@ -122,7 +122,7 @@
     {
       "computation": "@beep/professional-desktop#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#build",
         "@beep/agents-domain#build",
@@ -224,7 +224,7 @@
     {
       "computation": "@beep/professional-desktop#codegen",
       "command": "bun run scripts/sync-migration-bundle.ts --write",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#codegen",
         "@beep/agents-domain#codegen",
@@ -308,7 +308,7 @@
     {
       "computation": "@beep/professional-desktop#coverage",
       "command": "bunx vitest run --config vitest.coverage.config.ts --coverage",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#build",
         "@beep/agents-domain#build",
@@ -410,7 +410,7 @@
     {
       "computation": "@beep/professional-desktop#dev",
       "command": "portless professional-desktop.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-1421}\" --strictPort'",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#build",
         "@beep/agents-domain#build",
@@ -492,7 +492,7 @@
     {
       "computation": "@beep/professional-desktop#docgen",
       "command": "bun run beep:docgen",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/professional-desktop#transit",
         "@beep/repo-docgen#transit"
@@ -532,7 +532,7 @@
     {
       "computation": "@beep/professional-desktop#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -566,7 +566,7 @@
     {
       "computation": "@beep/professional-desktop#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#transit",
         "@beep/agents-domain#transit",
@@ -681,7 +681,7 @@
     {
       "computation": "@beep/professional-desktop#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -711,7 +711,7 @@
     {
       "computation": "@beep/professional-desktop#lint:jsdoc",
       "command": "beep-cli lint jsdoc --package .",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -767,7 +767,7 @@
     {
       "computation": "@beep/professional-desktop#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -813,7 +813,7 @@
     {
       "computation": "@beep/professional-desktop#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#transit",
         "@beep/agents-domain#transit",
@@ -908,7 +908,7 @@
     {
       "computation": "@beep/professional-desktop#test",
       "command": "bun run beep:test",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#transit",
         "@beep/agents-domain#transit",
@@ -1015,7 +1015,7 @@
     {
       "computation": "@beep/professional-desktop#test:integration",
       "command": "bun run beep:test:integration",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#build",
         "@beep/agents-domain#build",
@@ -1107,7 +1107,7 @@
     {
       "computation": "@beep/professional-desktop#test:integration:parallel",
       "command": "bun run beep:test:integration",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#build",
         "@beep/agents-domain#build",
@@ -1199,7 +1199,7 @@
     {
       "computation": "@beep/professional-desktop#test:property",
       "command": "bun run beep:test",
-      "commandDigest": "deb8db6376ec7b0068c4ce795828d121e590a8f0f2cd428e56010666fb169659",
+      "commandDigest": "974427030de52db1016508b14ac422349b27ede2d32e0af8f6a0ec42b0375bdc",
       "dependencies": [
         "@beep/agents-client#transit",
         "@beep/agents-domain#transit",

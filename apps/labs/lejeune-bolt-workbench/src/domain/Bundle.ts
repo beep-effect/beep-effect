@@ -1574,7 +1574,19 @@ const PublishedReplayAggregateModel =
   PublishedReplayAggregateFields.mapFields(identity).check(PublishedReplayAggregateCheck);
 const decodeUnknownPublishedReplayAggregateModelType = S.decodeUnknownEffect(S.toType(PublishedReplayAggregateModel));
 
-class PublishedReplayAggregate extends S.Opaque<PublishedReplayAggregate, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Read the receipt field of a publication)
+ *
+ * ```ts import.meta.vitest name="Read the receipt field of a publication"
+ * import { GoldenReplayReceipt, PublishedReplayAggregate } from "@/domain/Bundle"
+ *
+ * PublishedReplayAggregate.fields.receipt === GoldenReplayReceipt // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PublishedReplayAggregate extends S.Opaque<PublishedReplayAggregate, { readonly brand: unique symbol }>()(
   PublishedReplayAggregateModel.pipe(
     $I.annoteSchema("PublishedReplayAggregate", {
       description: "A fully decoded and cross-checked durable bundle publication before its atomic promotion.",

@@ -6,8 +6,15 @@ import {
   CheckerScriptName,
   checkerEngineExemptions,
   checkLeadsWithBuild,
+  checkLeadsWithDeclarationCheck,
+  checkRunsBuildConfig,
+  DECLARATION_CHECK_COMMAND,
+  DECLARATION_CHECK_DIR,
   DECLARATION_ONLY_BUILD_COMMAND,
   DECLARATION_ONLY_BUILD_FLAG,
+  declarationCheckFor,
+  declarationCheckSegments,
+  generatedCheck,
   implScriptDefaults,
   isDeclarationOnlyBuild,
   JavaScriptBuildOverride,
@@ -204,13 +211,70 @@ describe("canonical package scripts schemas", () => {
     for (const kind of ["library", "tool", "ecosystem"] as const)
       expect(scaffoldPackageScripts(kind, [])["beep:check"], kind).toBe(served);
     for (const kind of ["app", "lab"] as const)
-      expect(scaffoldPackageScripts(kind, [])["beep:check"], kind).toBe(OWN_SOURCE_CHECK_COMMAND);
+      expect(scaffoldPackageScripts(kind, [])["beep:check"], kind).toBe(DECLARATION_CHECK_COMMAND);
     expect(A.map(ownSourceCheckOverrides, (row) => row.manifest)).toEqual([
       "packages/ecosystem/effect-drizzle/package.json",
       "packages/foundation/modeling/markdown/package.json",
     ]);
     const override = { manifest: "packages/a/package.json", reason: "the check program adds scripts" };
     expect(A.map([override, { ...override, reason: "" }], S.is(OwnSourceCheckOverride))).toEqual([true, false]);
+  });
+  it("leads a check with the declaration check when the build is not declaration-only", () => {
+    const later = "tsrs -p tsconfig.stories.json --noEmit";
+    expect(A.map(declarationCheckSegments, (row) => [row.segment, row.replacement])).toEqual([
+      [OWN_SOURCE_CHECK_COMMAND, DECLARATION_CHECK_COMMAND],
+    ]);
+    assertSome(
+      generatedCheck(`${OWN_SOURCE_CHECK_COMMAND} && ${later}`, "vite build"),
+      `${DECLARATION_CHECK_COMMAND} && ${later}`
+    );
+    assertSome(
+      generatedCheck("vite build")(`${OWN_SOURCE_CHECK_COMMAND} --pretty false && ${later}`),
+      `${DECLARATION_CHECK_COMMAND} --pretty false && ${later}`
+    );
+    assertSome(generatedCheck(OWN_SOURCE_CHECK_COMMAND, OWN_SOURCE_CHECK_COMMAND), DECLARATION_CHECK_COMMAND);
+    assertSome(
+      generatedCheck(`${OWN_SOURCE_CHECK_COMMAND} && bun run beep:check:tests`, DECLARATION_ONLY_BUILD_COMMAND),
+      `${DECLARATION_ONLY_BUILD_COMMAND} && bun run beep:check:tests`
+    );
+    assertNone(declarationCheckFor(OWN_SOURCE_CHECK_COMMAND, DECLARATION_ONLY_BUILD_COMMAND));
+    assertNone(declarationCheckFor(`bun run codegen && ${DECLARATION_ONLY_BUILD_COMMAND}`)(OWN_SOURCE_CHECK_COMMAND));
+    assertSome(declarationCheckFor("next build")(OWN_SOURCE_CHECK_COMMAND), DECLARATION_CHECK_COMMAND);
+    assertNone(generatedCheck(`bun run codegen && ${OWN_SOURCE_CHECK_COMMAND}`, "vite build"));
+    assertNone(generatedCheck(`${OWN_SOURCE_CHECK_COMMAND}c`, "vite build"));
+    assertNone(generatedCheck(DECLARATION_CHECK_COMMAND, "vite build"));
+  });
+  it("keeps the declaration check off the build and declaration-only shapes", () => {
+    const D = DECLARATION_CHECK_COMMAND;
+    expect(D).toBe(
+      "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo"
+    );
+    expect([checkLeadsWithBuild(D), isDeclarationOnlyBuild(D), checkLeadsWithDeclarationCheck(D)]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(Str.startsWith("node_modules/")(DECLARATION_CHECK_DIR)).toBe(true);
+    expect(D).toContain(`--tsBuildInfoFile ${DECLARATION_CHECK_DIR}/`);
+    expect(D).not.toContain("--incremental false");
+    expect(
+      A.map(
+        [
+          `${D} && tsrs -p tsconfig.scripts.json --noEmit`,
+          `${D} --pretty false`,
+          `${D}Extra`,
+          `bun run codegen && ${D}`,
+          OWN_SOURCE_CHECK_COMMAND,
+        ],
+        checkLeadsWithDeclarationCheck
+      )
+    ).toEqual([true, true, false, false, false]);
+    expect(
+      A.map(
+        [D, `${DECLARATION_ONLY_BUILD_COMMAND} && bun run beep:check:tests`, OWN_SOURCE_CHECK_COMMAND, "vite build"],
+        checkRunsBuildConfig
+      )
+    ).toEqual([true, true, false, false]);
   });
   it("leaves exempt task ownership with the caller even when every task is selected", () => {
     expect(scaffoldPackageScripts("exempt", TaskScriptName.literals)).toEqual({});

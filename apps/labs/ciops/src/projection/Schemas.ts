@@ -947,12 +947,26 @@ export class AdmissionJournalAdmitted extends S.Opaque<AdmissionJournalAdmitted,
 ) {}
 
 /**
- * Released event view accepted from live or S6-redacted journal records.
+ * **Example** (Decode a redacted released event)
  *
- * @internal
+ * ```ts import.meta.vitest name="Decode a redacted released event"
+ * import { AdmissionJournalReleased } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalReleased)({
+ *   _tag: "admission-released",
+ *   schemaVersion: "yeet-admission-journal/v1",
+ *   nonce: "request-1",
+ *   releasedAtMillis: 3000
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
  * @since 0.0.0
  */
-class AdmissionJournalReleased extends S.Opaque<AdmissionJournalReleased, { readonly brand: unique symbol }>()(
+export class AdmissionJournalReleased extends S.Opaque<AdmissionJournalReleased, { readonly brand: unique symbol }>()(
   S.TaggedStruct("admission-released", {
     schemaVersion: S.tag("yeet-admission-journal/v1"),
     nonce: S.NonEmptyString,
@@ -983,12 +997,31 @@ const AdmissionTicketEvictionReason = LiteralKit(["queued-submitter-death"]).pip
 );
 
 /**
- * Lease-eviction event accepted from the v2 admission journal.
+ * **Example** (Decode a v2 lease eviction)
  *
- * @internal
+ * ```ts import.meta.vitest name="Decode a v2 lease eviction"
+ * import { AdmissionJournalLeaseEvicted } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalLeaseEvicted)({
+ *   _tag: "admission-lease-evicted",
+ *   schemaVersion: "yeet-admission-journal/v2",
+ *   nonce: "request-1",
+ *   pid: 4242,
+ *   evictedAtMillis: 5000,
+ *   reason: "owner-dead-or-reused"
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
  * @since 0.0.0
  */
-class AdmissionJournalLeaseEvicted extends S.Opaque<AdmissionJournalLeaseEvicted, { readonly brand: unique symbol }>()(
+export class AdmissionJournalLeaseEvicted extends S.Opaque<
+  AdmissionJournalLeaseEvicted,
+  { readonly brand: unique symbol }
+>()(
   S.TaggedStruct("admission-lease-evicted", {
     schemaVersion: S.tag("yeet-admission-journal/v2"),
     nonce: S.NonEmptyString,
@@ -1006,7 +1039,28 @@ class AdmissionJournalLeaseEvicted extends S.Opaque<AdmissionJournalLeaseEvicted
     )
 ) {}
 
-class AdmissionJournalTicketEvicted extends S.Opaque<
+/**
+ * **Example** (Decode a v2 ticket eviction)
+ *
+ * ```ts import.meta.vitest name="Decode a v2 ticket eviction"
+ * import { AdmissionJournalTicketEvicted } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalTicketEvicted)({
+ *   _tag: "admission-ticket-evicted",
+ *   schemaVersion: "yeet-admission-journal/v2",
+ *   nonce: "request-2",
+ *   evictedAtMillis: 6000,
+ *   reason: "queued-submitter-death"
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
+ * @since 0.0.0
+ */
+export class AdmissionJournalTicketEvicted extends S.Opaque<
   AdmissionJournalTicketEvicted,
   { readonly brand: unique symbol }
 >()(
@@ -1068,21 +1122,103 @@ class AdmissionJournalQueuedIdentity extends AdmissionJournalV3Identity.extend<A
   })
 ) {}
 
-class AdmissionJournalEnqueued extends AdmissionJournalQueuedIdentity.extend<AdmissionJournalEnqueued>(
+/**
+ * **Example** (Decode a live v3 enqueue)
+ *
+ * ```ts import.meta.vitest name="Decode a live v3 enqueue"
+ * import { AdmissionJournalEnqueued } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalEnqueued)({
+ *   _tag: "admission-enqueued",
+ *   schemaVersion: "yeet-admission-journal/v3",
+ *   nonce: "request-3",
+ *   pid: 4242,
+ *   procStart: "123456",
+ *   checkoutRoot: "/work/lane-a",
+ *   branch: "feat/lane-a",
+ *   kind: "full-proof",
+ *   priority: "verify",
+ *   originKey: "origin-a",
+ *   enqueuedAtMillis: 1000,
+ *   weightTokens: 3
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
+ * @since 0.0.0
+ */
+export class AdmissionJournalEnqueued extends AdmissionJournalQueuedIdentity.extend<AdmissionJournalEnqueued>(
   $I`AdmissionJournalEnqueued`
 )(
   { _tag: S.tag("admission-enqueued"), weightTokens: S.Finite },
   $I.annote("AdmissionJournalEnqueued", { description: "V3 request enqueue; does not charge admitted tokens." })
 ) {}
 
-class AdmissionJournalWithdrawn extends AdmissionJournalQueuedIdentity.extend<AdmissionJournalWithdrawn>(
+/**
+ * **Example** (Decode a surrogate v3 withdrawal)
+ *
+ * ```ts import.meta.vitest name="Decode a surrogate v3 withdrawal"
+ * import { AdmissionJournalWithdrawn } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalWithdrawn)({
+ *   _tag: "admission-withdrawn",
+ *   schemaVersion: "yeet-admission-journal/v3",
+ *   nonce: "request-4",
+ *   ownerRef: "01e0c0c6c4e1",
+ *   ownerRefVariant: "pid_pair",
+ *   checkoutRef: "7a3f9c2b1d0e",
+ *   branch: "feat/lane-b",
+ *   kind: "review-fix",
+ *   priority: "publish",
+ *   originKey: "origin-b",
+ *   enqueuedAtMillis: 1000,
+ *   withdrawnAtMillis: 2000
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
+ * @since 0.0.0
+ */
+export class AdmissionJournalWithdrawn extends AdmissionJournalQueuedIdentity.extend<AdmissionJournalWithdrawn>(
   $I`AdmissionJournalWithdrawn`
 )(
   { _tag: S.tag("admission-withdrawn"), withdrawnAtMillis: S.Finite },
   $I.annote("AdmissionJournalWithdrawn", { description: "V3 queued withdrawal; does not release admitted tokens." })
 ) {}
 
-class AdmissionJournalReleasedV3 extends S.Opaque<AdmissionJournalReleasedV3, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Decode a live v3 release)
+ *
+ * ```ts import.meta.vitest name="Decode a live v3 release"
+ * import { AdmissionJournalReleasedV3 } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalReleasedV3)({
+ *   _tag: "admission-released",
+ *   schemaVersion: "yeet-admission-journal/v3",
+ *   nonce: "request-5",
+ *   pid: 4242,
+ *   checkoutRoot: "/work/lane-a",
+ *   branch: "feat/lane-a",
+ *   releasedAtMillis: 3000
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
+ * @since 0.0.0
+ */
+export class AdmissionJournalReleasedV3 extends S.Opaque<
+  AdmissionJournalReleasedV3,
+  { readonly brand: unique symbol }
+>()(
   S.Struct({ ...AdmissionJournalReleased.fields, ...AdmissionJournalV3Identity.fields })
     .check(v3OneOwner, pairedOwnerVariant, v3OneCheckout)
     .pipe(
@@ -1090,7 +1226,32 @@ class AdmissionJournalReleasedV3 extends S.Opaque<AdmissionJournalReleasedV3, { 
     )
 ) {}
 
-class AdmissionJournalLeaseEvictedV3 extends S.Opaque<
+/**
+ * **Example** (Decode a live v3 lease eviction)
+ *
+ * ```ts import.meta.vitest name="Decode a live v3 lease eviction"
+ * import { AdmissionJournalLeaseEvictedV3 } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalLeaseEvictedV3)({
+ *   _tag: "admission-lease-evicted",
+ *   schemaVersion: "yeet-admission-journal/v3",
+ *   nonce: "request-6",
+ *   pid: 4242,
+ *   checkoutRoot: "/work/lane-a",
+ *   branch: "feat/lane-a",
+ *   evictedAtMillis: 5000,
+ *   reason: "owner-dead-or-reused",
+ *   lastHeartbeatAtMillis: 4000
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
+ * @since 0.0.0
+ */
+export class AdmissionJournalLeaseEvictedV3 extends S.Opaque<
   AdmissionJournalLeaseEvictedV3,
   { readonly brand: unique symbol }
 >()(
@@ -1107,7 +1268,32 @@ class AdmissionJournalLeaseEvictedV3 extends S.Opaque<
     )
 ) {}
 
-class AdmissionJournalTicketEvictedV3 extends S.Opaque<
+/**
+ * **Example** (Decode a surrogate v3 ticket eviction)
+ *
+ * ```ts import.meta.vitest name="Decode a surrogate v3 ticket eviction"
+ * import { AdmissionJournalTicketEvictedV3 } from "@/projection/Schemas"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const decoded = S.decodeUnknownOption(AdmissionJournalTicketEvictedV3)({
+ *   _tag: "admission-ticket-evicted",
+ *   schemaVersion: "yeet-admission-journal/v3",
+ *   nonce: "request-7",
+ *   ownerRef: "01e0c0c6c4e1",
+ *   ownerRefVariant: "pid_pair",
+ *   checkoutRef: "7a3f9c2b1d0e",
+ *   branch: "feat/lane-b",
+ *   evictedAtMillis: 6000,
+ *   reason: "queued-submitter-death"
+ * })
+ * O.isSome(decoded) // => true
+ * ```
+ *
+ * @category domain-events
+ * @since 0.0.0
+ */
+export class AdmissionJournalTicketEvictedV3 extends S.Opaque<
   AdmissionJournalTicketEvictedV3,
   { readonly brand: unique symbol }
 >()(

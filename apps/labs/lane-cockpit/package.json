@@ -22,7 +22,7 @@
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
     "beep:build": "tsrs -p tsconfig.check.json",
-    "beep:check": "tsrs -p tsconfig.check.json",
+    "beep:check": "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo",
     "beep:coverage": "bunx vitest run --coverage --exclude=test/integration/**",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
