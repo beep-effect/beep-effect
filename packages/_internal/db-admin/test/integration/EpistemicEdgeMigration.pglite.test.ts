@@ -29,6 +29,7 @@ import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 const { shouldRunPgliteIntegration } = makePgliteIntegrationGate();
 const migrationsFolder = NodeURL.fileURLToPath(new URL("../../drizzle", import.meta.url));
@@ -124,15 +125,23 @@ if (!shouldRunPgliteIntegration) {
           yield* migrate(db, { migrationsFolder, migrationsSchema });
 
           const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          const constraintRows = yield* sql<{ readonly conname: string; readonly relname: string }>`
-            SELECT constraint_class.conname, table_class.relname
-            FROM pg_constraint AS constraint_class
-            JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
-            WHERE constraint_class.contype IN ('c', 'f', 'u', 'x')
-          `;
-          const indexRows = yield* sql<{ readonly indexname: string; readonly tablename: string }>`
-            SELECT indexname, tablename FROM pg_indexes WHERE indexname LIKE '%\\_idx'
-          `;
+          const constraintRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ conname: S.String, relname: S.String }),
+            execute: () => sql`
+              SELECT constraint_class.conname, table_class.relname
+              FROM pg_constraint AS constraint_class
+              JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
+              WHERE constraint_class.contype IN ('c', 'f', 'u', 'x')
+            `,
+          })();
+          const indexRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ indexname: S.String, tablename: S.String }),
+            execute: () => sql`
+              SELECT indexname, tablename FROM pg_indexes WHERE indexname LIKE '%\\_idx'
+            `,
+          })();
 
           const constraintNames = pipe(
             constraintRows,

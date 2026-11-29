@@ -14,6 +14,7 @@ import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 class SqliteClientTestLoadError extends S.TaggedError<SqliteClientTestLoadError, { readonly brand: unique symbol }>()(
   "SqliteClientTestLoadError",
@@ -47,7 +48,11 @@ describe.skipIf(!isBunRuntime)("SqliteClient (Bun runtime)", () => {
       "executes select 1 through the generic SqlClient",
       Effect.fnUntraced(function* () {
         const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-        const rows = yield* sql<{ readonly one: number }>`SELECT 1 AS one`;
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: S.Struct({ one: S.Finite }),
+          execute: () => sql`SELECT 1 AS one`,
+        })();
 
         expect(A.map(rows, (row) => row.one)).toEqual([1]);
       })

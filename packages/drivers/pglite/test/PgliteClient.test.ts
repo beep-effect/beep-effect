@@ -15,6 +15,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 class PgliteClientTestOperationError extends S.TaggedError<
   PgliteClientTestOperationError,
@@ -138,7 +139,11 @@ it.layer(PgliteTestLayer, { timeout: "30 seconds" })("PgliteClient (in-memory)",
       const sql = (yield* SqlClient.SqlClient).withoutTransforms();
       yield* sql`CREATE TABLE notes (id SERIAL PRIMARY KEY, body TEXT NOT NULL)`;
       yield* sql`INSERT INTO notes (body) VALUES ('hello'), ('world')`;
-      const rows = yield* sql<{ readonly body: string }>`SELECT body FROM notes ORDER BY id`;
+      const rows = yield* SqlSchema.findAll({
+        Request: S.Void,
+        Result: S.Struct({ body: S.String }),
+        execute: () => sql`SELECT body FROM notes ORDER BY id`,
+      })();
 
       expect(A.map(rows, (row) => row.body)).toEqual(["hello", "world"]);
     })

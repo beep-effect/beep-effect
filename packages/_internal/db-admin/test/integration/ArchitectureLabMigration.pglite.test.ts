@@ -9,7 +9,9 @@ import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 const { shouldRunPgliteIntegration } = makePgliteIntegrationGate();
 const migrationsFolder = NodeURL.fileURLToPath(new URL("../../drizzle", import.meta.url));
@@ -72,12 +74,20 @@ if (!shouldRunPgliteIntegration) {
             INSERT INTO architecture_lab_work_item (id, title, status, assignee_id, priority)
             VALUES ('migration-proof-1', 'Prove db-admin migration', 'assigned', 1, 'high')
           `;
-          const rows = yield* sql<{ readonly id: string }>`
-            SELECT id FROM architecture_lab_work_item ORDER BY id ASC
-          `;
-          const workerRows = yield* sql<{ readonly display_name: string }>`
-            SELECT display_name FROM architecture_lab_worker ORDER BY id ASC
-          `;
+          const rows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ id: S.String }),
+            execute: () => sql`
+              SELECT id FROM architecture_lab_work_item ORDER BY id ASC
+            `,
+          })();
+          const workerRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ display_name: S.String }),
+            execute: () => sql`
+              SELECT display_name FROM architecture_lab_worker ORDER BY id ASC
+            `,
+          })();
 
           yield* sql`
             INSERT INTO workspace_workspace (
@@ -117,9 +127,13 @@ if (!shouldRunPgliteIntegration) {
               1
             )
           `;
-          const workspaceRows = yield* sql<{ readonly vault_root_path: string | null }>`
-            SELECT vault_root_path FROM workspace_workspace ORDER BY id ASC
-          `;
+          const workspaceRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ vault_root_path: S.NullOr(S.String) }),
+            execute: () => sql`
+              SELECT vault_root_path FROM workspace_workspace ORDER BY id ASC
+            `,
+          })();
 
           yield* sql`
             INSERT INTO workspace_thread (
@@ -259,12 +273,20 @@ if (!shouldRunPgliteIntegration) {
               21
             )
           `;
-          const turnRows = yield* sql<{ readonly id: number; readonly parent_turn_id: number | null }>`
-            SELECT id, parent_turn_id FROM workspace_turn ORDER BY id ASC
-          `;
-          const messageRows = yield* sql<{ readonly role: string }>`
-            SELECT role FROM workspace_message ORDER BY id ASC
-          `;
+          const turnRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ id: S.Finite, parent_turn_id: S.NullOr(S.Finite) }),
+            execute: () => sql`
+              SELECT id, parent_turn_id FROM workspace_turn ORDER BY id ASC
+            `,
+          })();
+          const messageRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ role: S.String }),
+            execute: () => sql`
+              SELECT role FROM workspace_message ORDER BY id ASC
+            `,
+          })();
 
           yield* sql`
             INSERT INTO epistemic_usage_record (
@@ -318,9 +340,13 @@ if (!shouldRunPgliteIntegration) {
               30
             )
           `;
-          const usageRows = yield* sql<{ readonly public_id: string; readonly provider: string }>`
-            SELECT public_id, provider FROM epistemic_usage_record ORDER BY id ASC
-          `;
+          const usageRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ public_id: S.String, provider: S.String }),
+            execute: () => sql`
+              SELECT public_id, provider FROM epistemic_usage_record ORDER BY id ASC
+            `,
+          })();
 
           expect(
             pipe(

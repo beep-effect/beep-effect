@@ -33,8 +33,10 @@ import * as Queue from "effect/Queue";
 import * as RcMap from "effect/RcMap";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { decodeJson, encodeJsonEffect, runMigrations } from "./internal/storage.ts";
 import type * as Scope from "effect/Scope";
 import type { SqlError } from "effect/sql/SqlError";
@@ -281,6 +283,20 @@ export const makeStoreSql: (
     lock: S.mutableKey(S.String),
   }).pipe($I.annoteSchema("Element", { description: "DuckDB Element persisted row." }));
   type Element = typeof Element.Type;
+  const PolledElement = Element.mapFields(Struct.omit(["lock"])).pipe(
+    $I.annoteSchema("PolledElement", {
+      description: "DuckDB persisted row claimed by a poll, before its lock is attached.",
+    })
+  );
+  const PollRequest = S.Struct({ size: S.Finite, lock: S.String }).pipe(
+    $I.annoteSchema("PollRequest", { description: "Number of rows to claim and the claim lock id." })
+  );
+  const ExecutedRow = Element.mapFields(Struct.pick(["sequence"])).pipe(
+    $I.annoteSchema("ExecutedRow", { description: "Sequence of a completed or failed persisted row." })
+  );
+  const QueueEntryRequest = S.Struct({ id: S.String, name: S.String }).pipe(
+    $I.annoteSchema("QueueEntryRequest", { description: "Element id and queue name of a persisted row." })
+  );
   const queueStates = makeQueueStates();
   const mailboxes = yield* RcMap.make({
     lookup: Effect.fnUntraced(function* (name: string) {
@@ -315,10 +331,12 @@ export const makeStoreSql: (
         Effect.interruptible
       );
 
-      const poll = (size: number, lockSql: Fragment) =>
-        sql<Element>`
+      const poll = SqlSchema.findAll({
+        Request: PollRequest,
+        Result: PolledElement,
+        execute: ({ size, lock }) => sql`
             UPDATE ${tableNameSql}
-            SET acquired_at = ${sqlNow}, acquired_by = ${lockSql}, attempts = attempts + 1
+            SET acquired_at = ${sqlNow}, acquired_by = ${stringLiteral(lock)}, attempts = attempts + 1
             WHERE sequence IN (
               SELECT sequence FROM ${tableNameSql}
               WHERE queue_name = ${name}
@@ -330,7 +348,8 @@ export const makeStoreSql: (
               LIMIT ${sql.literal(size.toString())}
             )
             RETURNING sequence, id, element, attempts
-          `;
+          `,
+      });
 
       yield* Effect.gen(function* () {
         while (true) {
@@ -339,15 +358,14 @@ export const makeStoreSql: (
           nudge.closeUnsafe();
           const lock = yield* crypto.uuidV4();
           // beep: no zero-takers short-circuit; a taker leaving mid-iteration polls `LIMIT 0`, which returns no rows.
-          const results = yield* poll(takers.current, stringLiteral(lock));
-          if (results.length === 0) {
+          const rows = yield* poll({ size: takers.current, lock });
+          if (rows.length === 0) {
             yield* Effect.race(Effect.sleep(pollInterval), nudge.await);
             continue;
           }
           takenLatch.closeUnsafe();
+          const results = A.map(rows, (row): Element => ({ ...row, lock }));
           for (const row of results) {
-            row.attempts = Number(row.attempts);
-            row.lock = lock;
             held = HashSet.add(held, row);
           }
           yield* Queue.offerAll(queue, results);
@@ -367,7 +385,7 @@ export const makeStoreSql: (
   });
 
   const cleanupBatch = (state: string, seconds: number) =>
-    sql<{ readonly deleted: number }>`
+    sql`
         DELETE FROM ${tableNameSql}
         WHERE sequence IN (
           SELECT sequence FROM ${tableNameSql}
@@ -386,12 +404,17 @@ export const makeStoreSql: (
     );
 
   // beep: On DuckDB the transaction holds the single writer, so concurrent offers queue behind it (D71).
-  const replaceExecuted = <A, E, R>(id: string, name: string, insert: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(
-      sql<{ readonly sequence: number | string }>`
+  const findExecuted = SqlSchema.findAll({
+    Request: QueueEntryRequest,
+    Result: ExecutedRow,
+    execute: ({ id, name }) => sql`
         SELECT sequence FROM ${tableNameSql}
         WHERE id = ${id} AND queue_name = ${name} AND state IN ('completed', 'failed')
       `,
+  });
+  const replaceExecuted = <A, E, R>(id: string, name: string, insert: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(
+      findExecuted({ id, name }),
       A.match({
         onEmpty: () => insert,
         onNonEmpty: ([executed]) =>

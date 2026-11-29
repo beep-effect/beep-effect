@@ -63,6 +63,7 @@ import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
 import pullFixture from "./fixtures/yeet-merge-gate/pull.json" with { type: "json" };
 import { provideSpawner } from "./support/ScriptedProcess.ts";
@@ -78,6 +79,7 @@ const ExternalCheckBody = S.Struct({ external_id: S.String });
 const decodeExternalCheckBody = S.decodeUnknownResult(ExternalCheckBody);
 const CompletedCheckBody = S.Struct({ external_id: S.String, conclusion: S.String });
 const decodeCompletedCheckBody = S.decodeUnknownResult(CompletedCheckBody);
+const SettledRow = S.Struct({ settled: S.Finite });
 const ObserverJson = S.toCodecJson(OwnerCheckpointObserver);
 const encodeObserverJson = S.encodeEffect(ObserverJson);
 const UnknownRecord = S.Record(S.String, S.Unknown);
@@ -2156,9 +2158,11 @@ describe("inert owner publication fence", () => {
         const outbox = yield* publisher.owner.outbox(binding, 1);
         expect(O.getOrThrow(outbox).delivery._tag).toBe("Pending");
         const sql = yield* SqlClient.SqlClient;
-        const fence = yield* sql<{
-          settled: number;
-        }>`SELECT settled FROM yeet_owner_checkpoint_publication WHERE revision=1`;
+        const fence = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: SettledRow,
+          execute: () => sql`SELECT settled FROM yeet_owner_checkpoint_publication WHERE revision=1`,
+        })();
         expect(fence).toEqual([{ settled: 0 }]);
         yield* publisher.owner.apply(request(1, OwnerCheckpointCommand.cases.Revoke.make({})), policy, now);
         expect((yield* Effect.flip(publisher.publish(binding, 2))).reason).toBe("uncertain");
@@ -2219,9 +2223,11 @@ describe("inert owner publication fence", () => {
       const outbox = yield* publisher.owner.outbox(binding, 1);
       expect(O.getOrThrow(outbox).delivery._tag).toBe("Pending");
       const sql = yield* SqlClient.SqlClient;
-      const fence = yield* sql<{
-        settled: number;
-      }>`SELECT settled FROM yeet_owner_checkpoint_publication WHERE revision=1`;
+      const fence = yield* SqlSchema.findAll({
+        Request: S.Void,
+        Result: SettledRow,
+        execute: () => sql`SELECT settled FROM yeet_owner_checkpoint_publication WHERE revision=1`,
+      })();
       expect(fence).toEqual([{ settled: 0 }]);
       yield* publisher.owner.apply(request(1, OwnerCheckpointCommand.cases.Revoke.make({})), policy, now);
       expect((yield* Effect.flip(publisher.publish(binding, 2))).reason).toBe("uncertain");
@@ -2310,9 +2316,11 @@ describe("inert owner publication fence", () => {
         expect(fixture.native().conclusion).toBe("success");
         const outbox = yield* publisher.owner.outbox(binding, 1);
         expect(O.getOrThrow(outbox).delivery._tag).toBe("Pending");
-        const fence = yield* sql<{
-          settled: number;
-        }>`SELECT settled FROM yeet_owner_checkpoint_publication WHERE revision=1`;
+        const fence = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: SettledRow,
+          execute: () => sql`SELECT settled FROM yeet_owner_checkpoint_publication WHERE revision=1`,
+        })();
         expect(fence).toEqual([{ settled: 0 }]);
         expect(A.filter(fixture.github.calls, (call) => call.method === "PATCH")).toHaveLength(1);
       }).pipe(inMemory, provideTestLayer(CheckRun.layer), offline, fixture.github.provide);

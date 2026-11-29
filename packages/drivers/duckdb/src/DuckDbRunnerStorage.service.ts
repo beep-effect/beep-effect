@@ -20,12 +20,11 @@ import * as ShardingConfig from "effect/cluster/ShardingConfig";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { runPrefixedMigrations } from "./internal/storage.ts";
 import type * as Scope from "effect/Scope";
 import type { SqlError } from "effect/sql/SqlError";
@@ -39,7 +38,18 @@ const $I = $DuckdbId.create("DuckDbRunnerStorage.service");
 const RunnerRegistration = S.Struct({ machine_id: S.Finite }).pipe(
   $I.annoteSchema("RunnerRegistration", { description: "Registered DuckDB runner machine id." })
 );
-const RunnerRegistrations = S.NonEmptyArray(RunnerRegistration);
+const RunnerRegistrationRequest = S.Struct({ address: S.String, runner: S.String, healthy: S.Boolean }).pipe(
+  $I.annoteSchema("RunnerRegistrationRequest", { description: "DuckDB runner registration upsert input." })
+);
+const ShardLeaseRequest = S.Struct({ address: S.String, shardIds: S.Array(S.String) }).pipe(
+  $I.annoteSchema("ShardLeaseRequest", { description: "Runner address and the shard ids it leases." })
+);
+const ShardIdRow = S.Struct({ shard_id: S.String }).pipe(
+  $I.annoteSchema("ShardIdRow", { description: "Shard id leased by a DuckDB runner." })
+);
+const RunnerHealthRow = S.Struct({ runner: S.String, healthy: S.Finite }).pipe(
+  $I.annoteSchema("RunnerHealthRow", { description: "Encoded runner with its stored 0 or 1 health flag." })
+);
 
 // beep: DuckDB uses shared-client table leases only (single process, D65).
 const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: string | undefined }) {
@@ -85,8 +95,10 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
 
   const encodeBoolean = (b: boolean) => (b ? 1 : 0);
 
-  const insertRunner = (address: string, runner: string, healthy: boolean) =>
-    sql<{ machine_id: number }>`
+  const insertRunner = SqlSchema.findNonEmpty({
+    Request: RunnerRegistrationRequest,
+    Result: RunnerRegistration,
+    execute: ({ address, runner, healthy }) => sql`
         INSERT INTO ${runnersTableSql} (address, runner, last_heartbeat, healthy)
         VALUES (${address}, ${runner}, ${sqlNow}, ${encodeBoolean(healthy)})
         ON CONFLICT(address) DO UPDATE SET
@@ -94,7 +106,8 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
           last_heartbeat = excluded.last_heartbeat,
           healthy = excluded.healthy
         RETURNING machine_id;
-      `;
+      `,
+  });
 
   const execWithLockConn = <A>(effect: Statement.Statement<A>) => effect;
 
@@ -117,13 +130,18 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
   };
 
   // beep: Advisory lock maps are unnecessary for the shared DuckDB writer.
-  const acquiredLocks = (address: string, shardIds: ReadonlyArray<string>) =>
-    sql<{ shard_id: string }>`
+  const findAcquiredLocks = SqlSchema.findAll({
+    Request: ShardLeaseRequest,
+    Result: ShardIdRow,
+    execute: ({ address, shardIds }) => sql`
       SELECT shard_id FROM ${sql(locksTable)}
       WHERE address = ${address}
       AND acquired_at >= ${lockExpiresAt}
       AND shard_id IN ${stringLiteralArr(shardIds)}
-    `.pipe(
+    `,
+  });
+  const acquiredLocks = (address: string, shardIds: ReadonlyArray<string>) =>
+    findAcquiredLocks({ address, shardIds }).pipe(
       // beep: DuckDB hash scans are unordered; preserve the upstream input shard order.
       Effect.map((rows) => A.filter(shardIds, (id) => A.some(rows, (row) => row.shard_id === id)))
     );
@@ -132,13 +150,24 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
   const stringLiteral = (s: string) => sql.literal(wrapString(s));
   const stringLiteralArr = (arr: ReadonlyArray<string>) => sql.literal(`(${A.join(A.map(arr, wrapString), ",")})`);
 
-  const refreshShards = (address: string, shardIds: ReadonlyArray<string>) =>
-    sql<{ shard_id: string }>`
+  const refreshLocks = SqlSchema.findAll({
+    Request: ShardLeaseRequest,
+    Result: ShardIdRow,
+    execute: ({ address, shardIds }) => sql`
         UPDATE ${locksTableSql}
         SET acquired_at = ${sqlNow}
         WHERE address = ${address} AND shard_id IN ${stringLiteralArr(shardIds)}
         RETURNING shard_id
-      `.pipe(Effect.map(A.map((row) => row.shard_id)));
+      `,
+  });
+  const refreshShards = (address: string, shardIds: ReadonlyArray<string>) =>
+    refreshLocks({ address, shardIds }).pipe(Effect.map(A.map((row) => row.shard_id)));
+
+  const findRunners = SqlSchema.findAll({
+    Request: S.Void,
+    Result: RunnerHealthRow,
+    execute: () => sql`SELECT runner, healthy FROM ${runnersTableSql} WHERE last_heartbeat > ${lockExpiresAt}`,
+  });
 
   const withLockOperationDeadline = withDeadline;
 
@@ -148,22 +177,15 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
   const releaseAllShards = (address: string) => sql`DELETE FROM ${locksTableSql} WHERE address = ${address}`;
 
   return RunnerStorage.makeEncoded({
-    getRunners: sql<{
-      runner: string;
-      healthy: number;
-    }>`SELECT runner, healthy FROM ${runnersTableSql} WHERE last_heartbeat > ${lockExpiresAt}`.pipe(
+    getRunners: findRunners().pipe(
       PersistenceError.refail,
       Effect.map(A.map(({ runner, healthy }): readonly [string, boolean] => [runner, Boolean(healthy)])),
       withTracerDisabled
     ),
 
     register: (address, runner, healthy) =>
-      insertRunner(address, runner, healthy).pipe(
-        Effect.map((rows) =>
-          Number(
-            A.headNonEmpty(Result.getOrThrowWith(S.decodeUnknownResult(RunnerRegistrations)(rows), identity)).machine_id
-          )
-        ),
+      insertRunner({ address, runner, healthy }).pipe(
+        Effect.map((rows) => Number(A.headNonEmpty(rows).machine_id)),
         PersistenceError.refail,
         withTracerDisabled
       ),

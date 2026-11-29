@@ -32,6 +32,7 @@ import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type { TierGateShape } from "@beep/mcp-kit";
 
 const migrationsFolder = NodeURL.fileURLToPath(new URL("../../../../_internal/db-admin/drizzle", import.meta.url));
@@ -93,18 +94,26 @@ const rawSql = Effect.map(Effect.service(SqlClient.SqlClient), (client) => clien
 
 const readRunKeys = Effect.fnUntraced(function* () {
   const sql = yield* rawSql;
-  const rows = yield* sql<{ readonly run_key: string }>`
-    SELECT DISTINCT run_key FROM execution_authority_decision
-  `;
+  const rows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: S.Struct({ run_key: S.String }),
+    execute: () => sql`
+      SELECT DISTINCT run_key FROM execution_authority_decision
+    `,
+  })();
   return A.map(rows, (row) => row.run_key);
 });
 
 const countDecisions = Effect.fnUntraced(function* () {
   const sql = yield* rawSql;
-  const rows = yield* sql<{ readonly count: number }>`
-    SELECT COUNT(*)::int AS count FROM execution_authority_decision
-  `;
-  return rows[0]?.count ?? -1;
+  const row = yield* SqlSchema.findOneOption({
+    Request: S.Void,
+    Result: S.Struct({ count: S.Finite }),
+    execute: () => sql`
+      SELECT COUNT(*)::int AS count FROM execution_authority_decision
+    `,
+  })();
+  return O.match(row, { onNone: () => -1, onSome: (decisionCount) => decisionCount.count });
 });
 
 const newRunKeySince = Effect.fnUntraced(function* (before: ReadonlyArray<string>) {

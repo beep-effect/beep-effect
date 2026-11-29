@@ -422,7 +422,7 @@ const makeFromNative = Effect.fnUntraced(function* (
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* DuckDbClient.make({ databasePath: ":memory:" })
- *   return yield* sql<{ readonly n: number }>`select 1 as n`
+ *   return yield* sql`select 1 as n`
  * }).pipe(Effect.scoped, Effect.provide(Reactivity.layer))
  *
  * Effect.runPromise(program).then((rows) => console.log(rows)) // [{ n: 1 }]

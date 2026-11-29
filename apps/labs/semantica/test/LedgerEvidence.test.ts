@@ -18,7 +18,9 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { canonicalJson } from "@/corpus/Canonical";
 import { LedgerLive, LedgerLiveOptions } from "@/layers/LedgerLive";
 import { sha256TextSync } from "@/schema/Digest";
@@ -49,6 +51,7 @@ const ingested = ProvenanceEvent.make({
 
 const RawRow = S.Struct({ table: S.String, id: S.String, digest: S.String, payload: S.String });
 type RawRow = typeof RawRow.Type;
+const TableRow = RawRow.mapFields((fields) => Struct.omit(fields, ["table"]));
 const RawRowsJson = S.fromJsonString(S.Array(RawRow), { space: 2 });
 const FixtureJson = S.Unknown.pipe(S.Array, S.fromJsonString);
 const V1OutcomesJson = LedgerEvidenceV1Outcome.pipe(S.Array, S.fromJsonString);
@@ -160,16 +163,16 @@ const seedRows = Effect.fn("LedgerEvidenceTest.seedRows")(function* (rows: Reado
 
 const rawRows = Effect.fn("LedgerEvidenceTest.rawRows")(function* () {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const batches = yield* sql<{
-    id: string;
-    digest: string;
-    payload: string;
-  }>`SELECT id, digest, payload FROM batches ORDER BY id`;
-  const claims = yield* sql<{
-    id: string;
-    digest: string;
-    payload: string;
-  }>`SELECT id, digest, payload FROM claims ORDER BY id`;
+  const batches = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: TableRow,
+    execute: () => sql`SELECT id, digest, payload FROM batches ORDER BY id`,
+  })();
+  const claims = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: TableRow,
+    execute: () => sql`SELECT id, digest, payload FROM claims ORDER BY id`,
+  })();
   return A.appendAll(
     A.map(batches, (row) => ({ table: "batches", ...row })),
     A.map(claims, (row) => ({ table: "claims", ...row }))

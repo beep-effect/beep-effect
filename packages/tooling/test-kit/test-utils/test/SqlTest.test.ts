@@ -35,8 +35,11 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { vi } from "vitest";
 import type { SqlTestHooks } from "@beep/test-utils";
+
+const ValueRow = S.Struct({ value: S.String });
 
 const decodeUnknownSqlTestHarnessError = S.decodeUnknownEffect(SqlTestHarnessError);
 const encodeUnknownPgExternalConnectionUri = S.encodeUnknownEffect(PgExternalConnectionUri);
@@ -186,7 +189,7 @@ const makeLayer = <MigrateError = never, SeedError = never>(hooks?: SqlTestHooks
 
 const doesTableExist = Effect.fn("SqlTest.doesTableExist")(function* (tableName: string) {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const rows = yield* sql<{ readonly name: string }>`
+  const rows = yield* sql`
       SELECT name
       FROM sqlite_master
       WHERE type = 'table' AND name = ${tableName}
@@ -303,11 +306,15 @@ describe("SqlTest", () => {
     Effect.fnUntraced(function* () {
       const values = yield* Effect.gen(function* () {
         const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-        const rows = yield* sql<{ readonly value: string }>`
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: ValueRow,
+          execute: () => sql`
           SELECT value
           FROM seeded_values
           ORDER BY value ASC
-        `;
+        `,
+        })();
 
         return pipe(
           rows,
@@ -426,11 +433,15 @@ describe("SqlTest", () => {
         const databasePath = yield* Effect.fromOption(info.databasePath).pipe(Effect.orDie);
         const tempDir = yield* Effect.fromOption(info.tempDir).pipe(Effect.orDie);
 
-        const rows = yield* sql<{ readonly value: string }>`
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: ValueRow,
+          execute: () => sql`
           SELECT value
           FROM seeded_values
           ORDER BY value ASC
-        `;
+        `,
+        })();
 
         return {
           databasePathExists: yield* fs.exists(databasePath),

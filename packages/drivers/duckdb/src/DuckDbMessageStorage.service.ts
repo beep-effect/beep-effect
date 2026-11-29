@@ -31,9 +31,11 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
 import { isSqlError } from "effect/sql/SqlError";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { decodeJson, encodeJson, runPrefixedMigrations } from "./internal/storage.ts";
 import type * as EntityAddress from "effect/cluster/EntityAddress";
 import type * as Envelope from "effect/cluster/Envelope";
@@ -349,12 +351,16 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
     );
   // beep: The SQLite branch: no SKIP LOCKED, since DuckDB serializes every writer statement (D70).
   const lockDeletable = (eligible: Fragment, limit: number) =>
-    sql<{ id: string | bigint }>`
+    SqlSchema.findAll({
+      Request: S.Void,
+      Result: RequestIdRow,
+      execute: () => sql`
       SELECT ${idColumn} FROM ${messagesTableSql}
       WHERE ${eligible}
       ORDER BY last_reply_id ASC
       ${limitFragment(limit)}
-    `;
+    `,
+    })();
 
   const limitFragment = (limit: number) => sql.literal(`LIMIT ${Math.floor(limit)}`);
   // beep: Effect grouping replaces upstream native Map state.
@@ -395,7 +401,11 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
     now: number,
     filters: UnprocessedFilters
   ) =>
-    sql<MessageJoinRow>`
+    SqlSchema.findAll({
+      Request: S.Void,
+      Result: MessageJoinRow,
+      execute: () =>
+        sql`
         SELECT ${messageJoinColumns}
         FROM ${messagesTableSql} m ${updateLock}
         LEFT JOIN ${repliesTableSql} r ON r.id = m.last_reply_id
@@ -412,7 +422,8 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
         ORDER BY m.seq ASC
         ${filters.limit}
         ${forUpdate}
-      `.unprepared.pipe(
+      `.unprepared,
+    })().pipe(
       Effect.tap((rows) => {
         if (rows.length === 0) {
           return Effect.void;
@@ -445,6 +456,76 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
       SET last_read = NULL
       WHERE processed = ${sqlFalse} AND ${filter}
     `;
+
+  const findRequestIdsByMessageId = SqlSchema.findAll({
+    Request: S.String,
+    Result: RequestIdRow,
+    execute: (messageId) => sql`SELECT ${idColumn} FROM ${messagesTableSql} WHERE message_id = ${messageId}`,
+  });
+
+  const findRequestsForAddress = SqlSchema.findAll({
+    Request: AddressTagRequest,
+    Result: MessageRow,
+    execute: ({ entityType, entityId, tag }) => sql`
+        SELECT ${sql.literal(messageColumns)}
+        FROM ${messagesTableSql} m
+        WHERE m.entity_type = ${entityType}
+        AND m.entity_id = ${entityId}
+        AND m.tag = ${tag}
+        AND m.kind = ${messageKindRequest}
+      `,
+  });
+
+  const findReplies = SqlSchema.findAll({
+    Request: RequestIds,
+    Result: ReplyRow,
+    execute: (requestIds) =>
+      sql`
+        SELECT ${replyColumns}
+        FROM ${repliesTableSql}
+        WHERE request_id IN (${sql.literal(A.join(requestIds, ","))})
+        AND (
+          kind = ${replyKindWithExit}
+          OR (
+            kind IS NULL
+            AND acked = ${sqlFalse}
+          )
+        )
+        ORDER BY seq ASC
+      `.unprepared,
+  });
+
+  const findRepliesUnfiltered = SqlSchema.findAll({
+    Request: RequestIds,
+    Result: ReplyRow,
+    execute: (requestIds) =>
+      sql`
+        SELECT ${replyColumns}
+        FROM ${repliesTableSql}
+        WHERE request_id IN (${sql.literal(A.join(requestIds, ","))})
+        ORDER BY seq ASC
+      `.unprepared,
+  });
+
+  const findUnprocessedMessagesById = SqlSchema.findAll({
+    Request: UnprocessedByIdRequest,
+    Result: MessageJoinRow,
+    execute: ({ ids, now }) =>
+      sql`
+        SELECT ${messageJoinColumns}
+        FROM ${messagesTableSql} m
+        LEFT JOIN ${repliesTableSql} r ON r.id = m.last_reply_id
+        WHERE m.id IN (${sql.literal(A.join(ids, ","))})
+        AND NOT EXISTS (
+          SELECT 1 FROM ${repliesTableSql}
+          WHERE request_id = m.request_id
+          AND (kind = ${replyKindWithExit} OR acked = ${sqlFalse})
+        )
+        AND m.processed = ${sqlFalse}
+        AND (m.deliver_at IS NULL OR m.deliver_at <= ${sql.literal(String(now))})
+        ORDER BY m.seq ASC
+      `.unprepared,
+  });
 
   const encoded: MessageStorage.Encoded = {
     saveEnvelope: ({ deliverAt, envelope, primaryKey }) =>
@@ -560,14 +641,10 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
 
     requestIdForPrimaryKey: (primaryKey) =>
       messageIdForPrimaryKey(primaryKey).pipe(
-        Effect.flatMap(
-          (messageId) =>
-            sql<{ id: string | bigint }>`SELECT ${idColumn} FROM ${messagesTableSql} WHERE message_id = ${messageId}`
-        ),
+        Effect.flatMap(findRequestIdsByMessageId),
         Effect.filterOrElse(
           (rows) => rows.length !== 0 || !mayHaveLegacyRow(primaryKey),
-          () =>
-            sql<{ id: string | bigint }>`SELECT ${idColumn} FROM ${messagesTableSql} WHERE message_id = ${primaryKey}`
+          () => findRequestIdsByMessageId(primaryKey)
         ),
         Effect.map((rows) => O.map(O.fromNullishOr(rows[0]?.id), Snowflake.Snowflake)),
         Effect.provideService(SqlClient.SafeIntegers, true),
@@ -576,14 +653,7 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
       ),
 
     requestsForAddress: ({ address, tag }) =>
-      sql<MessageRow>`
-        SELECT ${sql.literal(messageColumns)}
-        FROM ${messagesTableSql} m
-        WHERE m.entity_type = ${address.entityType}
-        AND m.entity_id = ${address.entityId}
-        AND m.tag = ${tag}
-        AND m.kind = ${messageKindRequest}
-      `.pipe(
+      findRequestsForAddress({ entityType: address.entityType, entityId: address.entityId, tag }).pipe(
         Effect.map((rows) =>
           A.map(
             A.filter(
@@ -599,19 +669,7 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
       ),
 
     repliesFor: (requestIds) =>
-      sql<ReplyRow>`
-        SELECT ${replyColumns}
-        FROM ${repliesTableSql}
-        WHERE request_id IN (${sql.literal(A.join(requestIds, ","))})
-        AND (
-          kind = ${replyKindWithExit}
-          OR (
-            kind IS NULL
-            AND acked = ${sqlFalse}
-          )
-        )
-        ORDER BY seq ASC
-      `.unprepared.pipe(
+      findReplies(requestIds).pipe(
         Effect.provideService(SqlClient.SafeIntegers, true),
         Effect.map(A.map(replyFromRow)),
         PersistenceError.refail,
@@ -619,12 +677,7 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
       ),
 
     repliesForUnfiltered: (requestIds) =>
-      sql<ReplyRow>`
-        SELECT ${replyColumns}
-        FROM ${repliesTableSql}
-        WHERE request_id IN (${sql.literal(A.join(requestIds, ","))})
-        ORDER BY seq ASC
-      `.unprepared.pipe(
+      findRepliesUnfiltered(requestIds).pipe(
         Effect.provideService(SqlClient.SafeIntegers, true),
         Effect.map(A.map(replyFromRow)),
         PersistenceError.refail,
@@ -646,20 +699,7 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
 
     unprocessedMessagesById(ids, now) {
       const idArr = A.map(A.fromIterable(ids), String);
-      return sql<MessageRow & ReplyJoinRow>`
-        SELECT ${messageJoinColumns}
-        FROM ${messagesTableSql} m
-        LEFT JOIN ${repliesTableSql} r ON r.id = m.last_reply_id
-        WHERE m.id IN (${sql.literal(A.join(idArr, ","))})
-        AND NOT EXISTS (
-          SELECT 1 FROM ${repliesTableSql}
-          WHERE request_id = m.request_id
-          AND (kind = ${replyKindWithExit} OR acked = ${sqlFalse})
-        )
-        AND m.processed = ${sqlFalse}
-        AND (m.deliver_at IS NULL OR m.deliver_at <= ${sql.literal(String(now))})
-        ORDER BY m.seq ASC
-      `.unprepared.pipe(
+      return findUnprocessedMessagesById({ ids: idArr, now }).pipe(
         Effect.map(A.map(messageFromRow)),
         Effect.provideService(SqlClient.SafeIntegers, true),
         PersistenceError.refail,
@@ -1099,7 +1139,22 @@ const ReplyJoinRow = S.Struct({
 }).pipe($I.annoteSchema("ReplyJoinRow", { description: "DuckDB ReplyJoinRow persisted row." }));
 type ReplyJoinRow = typeof ReplyJoinRow.Type;
 
-type MessageJoinRow = MessageRow &
-  ReplyJoinRow & {
-    readonly sequence: number | bigint;
-  };
+const MessageJoinRow = MessageRow.mapFields(Struct.assign(ReplyJoinRow.fields)).pipe(
+  $I.annoteSchema("MessageJoinRow", { description: "DuckDB message row joined with its last sent reply." })
+);
+
+const RequestIdRow = S.Struct({ id: S.String }).pipe(
+  $I.annoteSchema("RequestIdRow", { description: "DuckDB request id read as text." })
+);
+
+const AddressTagRequest = S.Struct({ entityType: S.String, entityId: S.String, tag: S.String }).pipe(
+  $I.annoteSchema("AddressTagRequest", { description: "Entity address and request tag to look up." })
+);
+
+const RequestIds = S.Array(S.String).pipe(
+  $I.annoteSchema("RequestIds", { description: "Request ids whose replies are read." })
+);
+
+const UnprocessedByIdRequest = S.Struct({ ids: S.Array(S.String), now: S.Finite }).pipe(
+  $I.annoteSchema("UnprocessedByIdRequest", { description: "Message ids to read and the delivery cutoff in millis." })
+);

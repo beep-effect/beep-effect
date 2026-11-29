@@ -28,9 +28,11 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
+import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 class PassScenario extends Domain.Model("VaultSync", {
   aggregates: VaultSyncPassModel.aggregates,
@@ -172,8 +174,12 @@ describe("VaultSyncPass SQL durability", () => {
           const ackRows = yield* sql`SELECT seq FROM alchemy_aggregate_event
             WHERE model='VaultSync' AND aggregate='SyncItem' AND id=${fileId} AND tag='ItemPushed'`;
           expect(ackRows).toHaveLength(1);
-          const commandIds = yield* sql<{ readonly command_id: string }>`SELECT command_id
-            FROM alchemy_aggregate_event WHERE model='VaultSync' AND command_id LIKE ${`${phase}/%`}`;
+          const commandIds = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ command_id: S.String }),
+            execute: () => sql`SELECT command_id
+            FROM alchemy_aggregate_event WHERE model='VaultSync' AND command_id LIKE ${`${phase}/%`}`,
+          })();
           expect(commandIds.length).toBeGreaterThan(0);
           const leaked = A.filter(commandIds, (row) =>
             A.some(["file.txt", "a.txt", "folder"], (part) => Str.includes(part)(row.command_id))

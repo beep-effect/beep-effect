@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import {
   OwnerCheckpointDelivery,
   OwnerCheckpointError,
@@ -31,6 +32,7 @@ const encodeRecord = S.encodeEffect(RecordJson);
 const encodeOutbox = S.encodeEffect(OutboxJson);
 const decodeRecord = S.decodeUnknownEffect(RecordJson);
 const decodeOutbox = S.decodeUnknownEffect(OutboxJson);
+const PayloadRow = S.Struct({ payload: S.String });
 const storage = () => OwnerCheckpointError.make({ reason: "storage" });
 const conflict = () => OwnerCheckpointError.make({ reason: "conflict" });
 const sameBase = S.toEquivalence(OwnerCheckpointSnapshot.fields.base);
@@ -66,8 +68,12 @@ export const makeOwnerCheckpointStore = Effect.fn("OwnerCheckpoint.makeStore")(f
     repository TEXT NOT NULL, pr INTEGER NOT NULL, revision INTEGER NOT NULL,
     payload TEXT NOT NULL, PRIMARY KEY(repository, pr, revision))`.pipe(Effect.mapError(storage));
   const read = Effect.fn("OwnerCheckpoint.read")(function* (binding: OwnerCheckpointBinding) {
-    const rows = yield* sql<{ payload: string }>`SELECT payload FROM yeet_owner_checkpoint
-      WHERE repository=${binding.repository} AND pr=${binding.prNumber}`.pipe(Effect.mapError(storage));
+    const rows = yield* SqlSchema.findAll({
+      Request: S.Void,
+      Result: PayloadRow,
+      execute: () => sql`SELECT payload FROM yeet_owner_checkpoint
+      WHERE repository=${binding.repository} AND pr=${binding.prNumber}`,
+    })().pipe(Effect.mapError(storage));
     if (rows.length === 0) return O.none<OwnerCheckpointRecord>();
     const found = yield* decodeRecord((yield* requiredValue(A.head(rows))).payload).pipe(Effect.mapError(storage));
     if (!sameOwnerCheckpointBinding(found.binding, binding))
@@ -75,10 +81,12 @@ export const makeOwnerCheckpointStore = Effect.fn("OwnerCheckpoint.makeStore")(f
     return O.some(found);
   });
   const outbox = Effect.fn("OwnerCheckpoint.outbox")(function* (binding: OwnerCheckpointBinding, revision: number) {
-    const rows = yield* sql<{ payload: string }>`SELECT payload FROM yeet_owner_checkpoint_outbox
-      WHERE repository=${binding.repository} AND pr=${binding.prNumber} AND revision=${revision}`.pipe(
-      Effect.mapError(storage)
-    );
+    const rows = yield* SqlSchema.findAll({
+      Request: S.Void,
+      Result: PayloadRow,
+      execute: () => sql`SELECT payload FROM yeet_owner_checkpoint_outbox
+      WHERE repository=${binding.repository} AND pr=${binding.prNumber} AND revision=${revision}`,
+    })().pipe(Effect.mapError(storage));
     if (rows.length === 0) return O.none<OwnerCheckpointOutbox>();
     const found = yield* decodeOutbox((yield* requiredValue(A.head(rows))).payload).pipe(Effect.mapError(storage));
     if (!sameOwnerCheckpointBinding(found.binding, binding))
@@ -156,9 +164,13 @@ export const makeOwnerCheckpointStore = Effect.fn("OwnerCheckpoint.makeStore")(f
     claimId: OwnerCheckpointBinding["owner"],
     delivery: OwnerCheckpointDelivery
   ) {
-    const entries = yield* sql<{ payload: string }>`SELECT payload FROM yeet_owner_checkpoint_outbox
+    const entries = yield* SqlSchema.findAll({
+      Request: S.Void,
+      Result: PayloadRow,
+      execute: () => sql`SELECT payload FROM yeet_owner_checkpoint_outbox
       WHERE repository=${current.binding.repository} AND pr=${current.binding.prNumber} AND revision <= ${current.revision}
-      ORDER BY revision DESC LIMIT 2`.pipe(Effect.mapError(storage));
+      ORDER BY revision DESC LIMIT 2`,
+    })().pipe(Effect.mapError(storage));
     // Claimed -> Uncertain adds one metadata row; confirmation may follow it.
     for (const row of entries) {
       const entry = yield* decodeOutbox(row.payload).pipe(Effect.mapError(storage));

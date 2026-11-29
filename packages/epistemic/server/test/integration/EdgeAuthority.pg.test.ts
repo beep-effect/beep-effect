@@ -23,6 +23,7 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { expectBothWritersWaiting } from "./PostgresLock.test-kit.ts";
 import type { EdgeVersion } from "@beep/epistemic-domain/entities/EdgeVersion";
 import type { EdgeAuthorityError, EdgeAuthorityRepositoryShape } from "@beep/epistemic-use-cases/EdgeAuthority";
@@ -52,6 +53,12 @@ const decodeRecord = S.decodeUnknownEffect(RecordEdgeFact);
 const decodeSupersede = S.decodeUnknownEffect(SupersedeEdgeFact);
 
 const systemPrincipal = { component: "Runtime", kind: "System" } as const;
+
+const ConstraintNameRow = S.Struct({ conname: S.String });
+const IndexNameRow = S.Struct({ indexname: S.String });
+const BackendPidRow = S.Struct({ pid: S.Finite });
+const EdgeVersionCountRow = S.Struct({ n: S.Finite });
+const OpenHeadRow = S.Struct({ supersedes_id: S.NullOr(S.Finite), version: S.Finite });
 
 const rawSnakeCaseSql = Effect.map(Effect.service(SqlClient.SqlClient), (client) => client.withoutTransforms());
 
@@ -203,14 +210,22 @@ if (externalUrl.length === 0) {
         Effect.fnUntraced(function* () {
           const sql = yield* rawSnakeCaseSql;
 
-          const constraints = yield* sql<{ readonly conname: string }>`
-            SELECT conname FROM pg_constraint
-            WHERE conname IN ('epistemic_edge_no_overlap', 'epistemic_edge_logical_version_unique')
-            ORDER BY conname ASC
-          `;
-          const indexes = yield* sql<{ readonly indexname: string }>`
-            SELECT indexname FROM pg_indexes WHERE indexname = 'epistemic_edge_open_head_idx'
-          `;
+          const constraints = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: ConstraintNameRow,
+            execute: () => sql`
+              SELECT conname FROM pg_constraint
+              WHERE conname IN ('epistemic_edge_no_overlap', 'epistemic_edge_logical_version_unique')
+              ORDER BY conname ASC
+            `,
+          })();
+          const indexes = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: IndexNameRow,
+            execute: () => sql`
+              SELECT indexname FROM pg_indexes WHERE indexname = 'epistemic_edge_open_head_idx'
+            `,
+          })();
 
           expect(
             A.map(constraints, (row) => row.conname),
@@ -261,7 +276,11 @@ if (externalUrl.length === 0) {
                     sql
                       .withTransaction(
                         Effect.gen(function* () {
-                          const rows = yield* sql<{ readonly pid: number }>`SELECT pg_backend_pid()::int AS pid`;
+                          const rows = yield* SqlSchema.findAll({
+                            Request: S.Void,
+                            Result: BackendPidRow,
+                            execute: () => sql`SELECT pg_backend_pid()::int AS pid`,
+                          })();
                           const backend = yield* requireHead(rows, "the writer backend PID");
                           yield* Deferred.succeed(index === 0 ? firstPid : secondPid, backend.pid);
                           return yield* supersedeFact(scenario.identity, { amount: `15${index}` }, 2_000 + index).pipe(
@@ -270,7 +289,7 @@ if (externalUrl.length === 0) {
                           );
                         })
                       )
-                      .pipe(Effect.catchTag("SqlError", Effect.die))
+                      .pipe(Effect.catchTag(["SqlError", "SchemaError"], Effect.die))
                   )
                 )
               ),
@@ -285,13 +304,21 @@ if (externalUrl.length === 0) {
           expect(A.length(failures), "the loser re-reads under READ COMMITTED and finds its head gone").toBe(1);
           pipe(A.every(failures, SupersessionConflict.is), assertTrue);
 
-          const versions = yield* sql<{ readonly n: number }>`
-            SELECT COUNT(*)::int AS n FROM epistemic_edge_version WHERE logical_key = ${scenario.logicalKey}
-          `;
-          const openHead = yield* sql<{ readonly version: number; readonly supersedes_id: number }>`
-            SELECT version, supersedes_id FROM epistemic_edge_version
-            WHERE logical_key = ${scenario.logicalKey} AND valid_to IS NULL AND expired_at IS NULL
-          `;
+          const versions = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: EdgeVersionCountRow,
+            execute: () => sql`
+              SELECT COUNT(*)::int AS n FROM epistemic_edge_version WHERE logical_key = ${scenario.logicalKey}
+            `,
+          })();
+          const openHead = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: OpenHeadRow,
+            execute: () => sql`
+              SELECT version, supersedes_id FROM epistemic_edge_version
+              WHERE logical_key = ${scenario.logicalKey} AND valid_to IS NULL AND expired_at IS NULL
+            `,
+          })();
 
           expect(A.map(versions, (row) => row.n)).toEqual([2]);
           expect(A.map(openHead, (row) => row.version)).toEqual([2]);
@@ -329,9 +356,13 @@ if (externalUrl.length === 0) {
             "both creators derive version 1 and one public id, so any equivalent unique index may reject the loser"
           ).toMatch(/epistemic_edge_(?:open_head_idx|no_overlap|logical_version_unique|version_public_id_unique_idx)/u);
 
-          const rows = yield* sql<{ readonly n: number }>`
-            SELECT COUNT(*)::int AS n FROM epistemic_edge_version WHERE logical_key = ${scenario.logicalKey}
-          `;
+          const rows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: EdgeVersionCountRow,
+            execute: () => sql`
+              SELECT COUNT(*)::int AS n FROM epistemic_edge_version WHERE logical_key = ${scenario.logicalKey}
+            `,
+          })();
           expect(A.map(rows, (row) => row.n)).toEqual([1]);
         }),
         120_000

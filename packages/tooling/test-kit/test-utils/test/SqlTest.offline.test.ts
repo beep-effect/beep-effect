@@ -22,8 +22,12 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as O from "effect/Option";
 import * as Queue from "effect/Queue";
+import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
+
+const BodyRow = S.Struct({ body: S.String });
 
 const nodeRuntimeEffectIt = it.effect.skipIf(process.versions.bun !== undefined);
 
@@ -91,11 +95,15 @@ const seed = Effect.gen(function* () {
 const readOfflineFixture = Effect.fnUntraced(function* () {
   const info = yield* TestDatabaseInfo;
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const rows = yield* sql<{ readonly body: string }>`
+  const rows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: BodyRow,
+    execute: () => sql`
     SELECT body
     FROM offline_notes
     ORDER BY id ASC
-  `;
+  `,
+  })();
 
   return {
     bodies: A.map(rows, (row) => row.body),

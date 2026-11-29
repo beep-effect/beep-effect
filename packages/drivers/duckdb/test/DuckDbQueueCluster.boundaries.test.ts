@@ -14,8 +14,10 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type * as MessageStorage from "effect/cluster/MessageStorage";
 
 const databasePerBlock = Layer.mergeAll(DuckDbTestLayer, NodeCrypto.layer, ShardingConfig.layerDefaults);
@@ -28,13 +30,14 @@ it.layer(databasePerBlock, { timeout: "30 seconds" })((it) => {
       const store = yield* QueueStore.makeStoreSql({ tableName: "wide_queue", pollInterval: "10 millis" });
       const before = yield* Clock.Clock.defaultValue().currentTimeMillis;
       yield* store.offer({ name: "wide", id: "a", element: "payload", isCustomId: true });
-      const rows = yield* sql<{
-        sequence: number;
-        created: number;
-      }>`SELECT sequence, epoch_ms(created_at) AS created FROM wide_queue`;
-      assert.strictEqual(rows[0]?.sequence, 4294967296);
-      assert.isAtLeast(rows[0]?.created ?? 0, before);
-      assert.isAbove(rows[0]?.created ?? 0, 2147483647);
+      const row = yield* SqlSchema.findOne({
+        Request: S.Void,
+        Result: S.Struct({ sequence: S.Finite, created: S.Finite }),
+        execute: () => sql`SELECT sequence, epoch_ms(created_at) AS created FROM wide_queue`,
+      })();
+      assert.strictEqual(row.sequence, 4294967296);
+      assert.isAtLeast(row.created, before);
+      assert.isAbove(row.created, 2147483647);
       const takeScope = yield* Scope.make();
       const taken = yield* store
         .take({ name: "wide", maxAttempts: 1, retryDelay: () => Effect.succeed(Duration.zero) })
@@ -122,8 +125,12 @@ it.layer(databasePerBlock, { timeout: "30 seconds" })((it) => {
       yield* a.releaseAll(address);
       const refresh9 = yield* b.refresh(other, [shard]);
       assert.deepStrictEqual(refresh9, [shard]);
-      const rows = yield* sql<{ millis: number }>`SELECT epoch_ms(last_heartbeat) AS millis FROM wide_runners`;
-      assert.isAbove(rows[0]?.millis ?? 0, 2147483647);
+      const row = yield* SqlSchema.findOne({
+        Request: S.Void,
+        Result: S.Struct({ millis: S.Finite }),
+        execute: () => sql`SELECT epoch_ms(last_heartbeat) AS millis FROM wide_runners`,
+      })();
+      assert.isAbove(row.millis, 2147483647);
       yield* b.releaseAll(other);
       const acquire10 = yield* a.acquire(address, [shard]);
       assert.deepStrictEqual(acquire10, [shard]);

@@ -8,15 +8,15 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
+import * as S from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 // Ported from effect@4.0.5 packages/sql/pglite/test/Migrator.test.ts.
 
-type MigrationRow = {
-  readonly migration_id: number;
-  readonly name: string;
-  readonly created_at: unknown;
-};
+const MigrationIdRow = S.Struct({ migration_id: S.Finite });
+const MigrationRow = MigrationIdRow.mapFields(Struct.assign({ name: S.String, created_at: S.Unknown }));
 
 const withSql = <A, E>(f: (sql: SqlClient.SqlClient) => Effect.Effect<A, E>) =>
   Effect.flatMap(Effect.service(SqlClient.SqlClient), f);
@@ -24,7 +24,11 @@ const withSql = <A, E>(f: (sql: SqlClient.SqlClient) => Effect.Effect<A, E>) =>
 const recordedIds = (table: string) =>
   withSql((sql) =>
     Effect.map(
-      sql<{ readonly migration_id: number }>`SELECT migration_id FROM ${sql(table)} ORDER BY migration_id`,
+      SqlSchema.findAll({
+        Request: S.Void,
+        Result: MigrationIdRow,
+        execute: () => sql`SELECT migration_id FROM ${sql(table)} ORDER BY migration_id`,
+      })(),
       A.map((row) => row.migration_id)
     )
   );
@@ -32,8 +36,12 @@ const recordedIds = (table: string) =>
 const tableExists = (name: string) =>
   withSql((sql) =>
     Effect.map(
-      sql<{ readonly n: number }>`SELECT count(*) AS n FROM duckdb_tables() WHERE table_name = ${name}`,
-      (rows) => rows[0]?.n === 1
+      SqlSchema.findOne({
+        Request: S.Void,
+        Result: S.Struct({ n: S.Finite }),
+        execute: () => sql`SELECT count(*) AS n FROM duckdb_tables() WHERE table_name = ${name}`,
+      })(),
+      (row) => row.n === 1
     )
   );
 
@@ -53,10 +61,13 @@ describe("DuckDbMigrator, per-test migration and data tables isolate tests shari
           [1, "create"],
           [2, "seed"],
         ]);
-        const rows = yield* sql<{ readonly value: string }>`SELECT value FROM migrator_test`;
+        const rows = yield* sql`SELECT value FROM migrator_test`;
         assert.deepStrictEqual(rows, [{ value: "hello" }]);
-        const migrations =
-          yield* sql<MigrationRow>`SELECT migration_id, name, created_at FROM effect_sql_migrations ORDER BY migration_id`;
+        const migrations = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: MigrationRow,
+          execute: () => sql`SELECT migration_id, name, created_at FROM effect_sql_migrations ORDER BY migration_id`,
+        })();
         assert.deepStrictEqual(
           A.map(migrations, (row) => [row.migration_id, row.name]),
           [

@@ -15,7 +15,9 @@ import * as Snowflake from "effect/cluster/Snowflake";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type * as Envelope from "effect/cluster/Envelope";
 
 const address = { shardId: { group: "default", id: 1 }, entityType: "test", entityId: "1" };
@@ -159,19 +161,27 @@ it.layer(Layer.mergeAll(DuckDbTestLayer, NodeCrypto.layer, Snowflake.layerGenera
       yield* sql`DROP INDEX retention_messages_retention_idx`;
       yield* sql`DELETE FROM retention_migrations WHERE migration_id > 3`;
       const storage = yield* migrate;
-      const indexes = yield* sql<{ readonly index_name: string }>`
+      const indexes = yield* SqlSchema.findAll({
+        Request: S.Void,
+        Result: S.Struct({ index_name: S.String }),
+        execute: () => sql`
         SELECT index_name FROM duckdb_indexes() WHERE table_name = 'retention_messages' ORDER BY index_name
-      `;
+      `,
+      })();
       assert.deepStrictEqual(
         A.map(indexes, (row) => row.index_name),
         ["retention_messages_request_id_idx", "retention_messages_retention_idx", "retention_messages_shard_idx"],
         "a schema left by the earlier port, where only migrations 1-3 ran, gains the retention index"
       );
-      const migrations = yield* sql<{ readonly migration_id: number }>`
+      const migrations = yield* SqlSchema.findAll({
+        Request: S.Void,
+        Result: S.Struct({ migration_id: S.Finite }),
+        execute: () => sql`
         SELECT migration_id FROM retention_migrations ORDER BY migration_id
-      `;
+      `,
+      })();
       assert.deepStrictEqual(
-        A.map(migrations, (row) => Number(row.migration_id)),
+        A.map(migrations, (row) => row.migration_id),
         [1, 2, 3, 4, 5],
         "migration 5 reaches files migrated before deleteProcessed existed, without editing migration 1"
       );

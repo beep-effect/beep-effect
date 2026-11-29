@@ -53,7 +53,7 @@ export * from "./DuckDb.test-layer.ts";
  *
  * const program = Effect.gen(function* () {
  *   const sql = yield* DuckDbClient.DuckDbClient
- *   return yield* sql<{ readonly n: number }>`select 1 as n`
+ *   return yield* sql`select 1 as n`
  * }).pipe(Effect.provide(DuckDbClient.layer({ databasePath: ":memory:" })))
  *
  * Effect.runPromise(program).then((rows) => console.log(rows)) // [{ n: 1 }]

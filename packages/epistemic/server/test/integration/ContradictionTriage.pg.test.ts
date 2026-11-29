@@ -60,6 +60,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type { EdgeVersion } from "@beep/epistemic-domain/entities/EdgeVersion";
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
@@ -265,8 +266,16 @@ const openStack = Effect.fnUntraced(function* () {
   };
 });
 
+const BackendPidRow = S.Struct({ pid: S.Finite });
+const RowCountRow = S.Struct({ count: S.Finite });
+const EdgeVersionCountsRow = S.Struct({ count: S.Finite, openCount: S.Finite });
+
 const readBackendPid = Effect.fnUntraced(function* (sql: SqlClient.SqlClient) {
-  const rows = yield* sql<{ readonly pid: number }>`SELECT pg_backend_pid()::int AS pid`;
+  const rows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: BackendPidRow,
+    execute: () => sql`SELECT pg_backend_pid()::int AS pid`,
+  })();
   return yield* pipe(
     rows,
     A.head,
@@ -377,11 +386,15 @@ if (Str.isEmpty(externalUrl)) {
             assertTrue
           );
 
-          const dispositionCounts = yield* sql<{ readonly count: number }>`
-            SELECT COUNT(*)::int AS count
-            FROM epistemic_contradiction_disposition
-            WHERE candidate_id = ${candidateId}
-          `;
+          const dispositionCounts = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: RowCountRow,
+            execute: () => sql`
+              SELECT COUNT(*)::int AS count
+              FROM epistemic_contradiction_disposition
+              WHERE candidate_id = ${candidateId}
+            `,
+          })();
           expect(A.map(dispositionCounts, (row) => row.count)).toEqual([1]);
 
           const persisted = yield* Effect.scoped(
@@ -592,21 +605,26 @@ if (Str.isEmpty(externalUrl)) {
                 { concurrency: 1 }
               );
               const latest = yield* restarted.edges.readLatest(shared.logicalKey);
-              const edgeCounts = yield* restarted.sql<{
-                readonly count: number;
-                readonly openCount: number;
-              }>`
-                SELECT
-                  COUNT(*)::int AS count,
-                  COUNT(*) FILTER (WHERE expired_at IS NULL)::int AS "openCount"
-                FROM epistemic_edge_version
-                WHERE logical_key = ${shared.logicalKey}
-              `;
-              const dispositionCounts = yield* restarted.sql<{ readonly count: number }>`
-                SELECT COUNT(*)::int AS count
-                FROM epistemic_contradiction_disposition
-                WHERE candidate_id = ${firstId} OR candidate_id = ${secondId}
-              `;
+              const edgeCounts = yield* SqlSchema.findAll({
+                Request: S.Void,
+                Result: EdgeVersionCountsRow,
+                execute: () => restarted.sql`
+                  SELECT
+                    COUNT(*)::int AS count,
+                    COUNT(*) FILTER (WHERE expired_at IS NULL)::int AS "openCount"
+                  FROM epistemic_edge_version
+                  WHERE logical_key = ${shared.logicalKey}
+                `,
+              })();
+              const dispositionCounts = yield* SqlSchema.findAll({
+                Request: S.Void,
+                Result: RowCountRow,
+                execute: () => restarted.sql`
+                  SELECT COUNT(*)::int AS count
+                  FROM epistemic_contradiction_disposition
+                  WHERE candidate_id = ${firstId} OR candidate_id = ${secondId}
+                `,
+              })();
               return { candidates, dispositionCounts, edgeCounts, latest };
             })
           );

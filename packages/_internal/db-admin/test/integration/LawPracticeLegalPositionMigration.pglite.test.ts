@@ -31,6 +31,7 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 const decodeUnknownActFrame = S.decodeUnknownEffect(ActFrame);
 const decodeUnknownCorrectionDelta = S.decodeUnknownEffect(CorrectionDelta);
@@ -197,6 +198,9 @@ const primaFacieOppositionInput = {
 
 const sortedNames = (names: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(names, Order.String);
 
+const ConstraintRow = S.Struct({ conname: S.String, relname: S.String });
+const TriggerRow = S.Struct({ tgname: S.String, relname: S.String });
+
 const migrateAndRecord = Effect.fnUntraced(function* () {
   const info = yield* TestDatabaseInfo;
   const db = yield* makeDrizzle();
@@ -208,18 +212,26 @@ const migrateAndRecord = Effect.fnUntraced(function* () {
   yield* migrate(db, { migrationsFolder, migrationsSchema });
 
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const constraintRows = yield* sql<{ readonly conname: string; readonly relname: string }>`
-    SELECT constraint_class.conname, table_class.relname
-    FROM pg_constraint AS constraint_class
-    JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
-    WHERE constraint_class.contype IN ('c', 'f', 'p', 'u')
-  `;
-  const triggerRows = yield* sql<{ readonly tgname: string; readonly relname: string }>`
-    SELECT trigger_class.tgname, table_class.relname
-    FROM pg_trigger AS trigger_class
-    JOIN pg_class AS table_class ON table_class.oid = trigger_class.tgrelid
-    WHERE NOT trigger_class.tgisinternal
-  `;
+  const constraintRows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: ConstraintRow,
+    execute: () => sql`
+      SELECT constraint_class.conname, table_class.relname
+      FROM pg_constraint AS constraint_class
+      JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
+      WHERE constraint_class.contype IN ('c', 'f', 'p', 'u')
+    `,
+  })();
+  const triggerRows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: TriggerRow,
+    execute: () => sql`
+      SELECT trigger_class.tgname, table_class.relname
+      FROM pg_trigger AS trigger_class
+      JOIN pg_class AS table_class ON table_class.oid = trigger_class.tgrelid
+      WHERE NOT trigger_class.tgisinternal
+    `,
+  })();
 
   expect(
     pipe(
