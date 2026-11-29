@@ -79,7 +79,7 @@ const binding = (
   });
 
 const codexDefault = O.some(
-  "Codex default; GPT-6.2-Sol since 2026-11-27 (GPT-6.1-Sol 2026-10-01..11-26). Codex uses only GPT-6.2-Sol for substantive work."
+  "Codex default; GPT-6.2-Sol since 2026-11-27 (GPT-6.1-Sol 2026-10-01..11-26); step 2 of the Claude chain since 2026-10-18 (R11). Codex uses only GPT-6.2-Sol for substantive work."
 );
 const cursorFallback = O.some(
   "Step 2 of the Codex chain and step 3 of the Claude chain (R11, 2026-10-18); the listed id reports Claude Opus 5.5 300K Medium (verified 2026-10-14)."

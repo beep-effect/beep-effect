@@ -461,6 +461,7 @@ const makeCheck = (): ModelsCheckShape => ({
         A.map(manifest.bindings, (entry) => [bindingKey(entry.role, entry.surface), entry] as const)
       );
       const boundModels = HashSet.fromIterable(A.map(manifest.bindings, (binding) => binding.modelId));
+      const supersededModels = HashSet.fromIterable(A.map(manifest.superseded, (entry) => entry.id));
 
       const manual: Array<ManualVerification> = [];
       const findings = yield* Effect.forEach(
@@ -512,7 +513,12 @@ const makeCheck = (): ModelsCheckShape => ({
         manual,
         candidates: pipe(
           snapshot.models,
-          A.filter((model) => model.availability.codexCli && !HashSet.has(boundModels, model.id)),
+          A.filter(
+            (model) =>
+              model.availability.codexCli &&
+              !HashSet.has(boundModels, model.id) &&
+              !HashSet.has(supersededModels, model.id)
+          ),
           A.map((model) => model.id)
         ),
         hasDrift: A.isReadonlyArrayNonEmpty(findings),

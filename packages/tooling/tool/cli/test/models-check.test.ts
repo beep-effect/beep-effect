@@ -32,6 +32,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import {
   FixtureCatalogSources,
   FixtureCatalogSourcesCursorOnly,
@@ -293,7 +294,46 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
   it.effect("reports routable unbound Codex candidates without proposing hidden or already-bound slugs", () =>
     Effect.gen(function* () {
       const report = yield* runCheck("manifest.yaml");
-      expect(report.candidates).toEqual(["gpt-5.6-luna", "gpt-5.6-sol"]);
+      expect(report.candidates).toEqual(["gpt-5.6-luna"]);
+    })
+  );
+
+  it.effect("never proposes an id the superseded ledger retires as a candidate", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const check = yield* ModelsCheck;
+      const workspace = yield* stageWorkspace("manifest.yaml");
+      const fixture = yield* fs.readFileString(workspace.manifestPath);
+      const run = Effect.fnUntraced(function* (superseded: string) {
+        yield* fs.writeFileString(workspace.manifestPath, Str.replace(/^superseded:[\s\S]*$/m, superseded)(fixture));
+        const report = yield* check.run(
+          ModelsCheckOptions.make({
+            home: workspace.root,
+            repo: workspace.root,
+            manifestPath: workspace.manifestPath,
+            offline: true,
+          })
+        );
+        return report.candidates;
+      });
+
+      const unretired = yield* run("superseded: []\n");
+      expect(unretired).toEqual(["gpt-5.6-luna", "gpt-5.6-sol"]);
+
+      const retired = yield* run(
+        A.join(
+          [
+            "superseded:",
+            "  - id: gpt-5.6-sol",
+            '    retiredAt: "2026-09-22T00:00:00Z"',
+            "  - id: gpt-5.6-luna",
+            '    retiredAt: "2026-10-14T00:00:00Z"',
+            "",
+          ],
+          "\n"
+        )
+      );
+      expect(retired).toEqual([]);
     })
   );
 

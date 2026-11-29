@@ -102,7 +102,6 @@ copied).
 | 2026-10-14 | R1–R9 of the routing refresh (Fable orchestrator with Opus children, `gpt-6-astra` as `review.panel`, `grok-4.7` research, `muse.opt-in`, `gpt-6-luna` lightweight, Cursor `-medium`/`-high` ids, Junie volume pool, Junie accounts meter). | Operator rulings in a grilling session over a live routing audit; full table in [`history/2026-10-14-routing-refresh.md`](./history/2026-10-14-routing-refresh.md). | Per-row reversal in that record; re-adopt the seed with `beep models init --adopt`. |
 | 2026-10-14 | R10: the accounts poller reuses the Junie access token (cached, then stored) and refreshes in memory only after a 401/403, aborts on a rotated refresh token, and never writes the credential back. | Junie persists a stale access token; JetBrains does not rotate refresh tokens (verified: keyring item unmodified since 2026-09-25 across refreshes; refresh response returned the same token). | Drop the Junie provider from `AccountProvider`. |
 | 2026-10-18 | R11: Codex `gpt-6.1-sol` medium (the `codex.heavy` codex-cli binding) is step 2 of the Claude Code fallback chain (Opus 5.5 child → Codex → Cursor `claude-opus-5-5-medium` → grok-build `grok-4.7`); the Codex chain is unchanged and direct Claude stays out of it. | Operator ruling 2026-10-18 while Cursor's Opus quota was exhausted and the Codex CLI had returned to a paid account: Codex is an idle paid pool a Claude orchestrator should be allowed to step down to; record in [`history/2026-10-18-codex-claude-fallback.md`](./history/2026-10-18-codex-claude-fallback.md). | Delete the Codex column from the Claude row in `AGENTS.md` and the runbook; restore the "never in the Claude chain" sentence. |
-| 2026-11-29 | R13: Codex pins move to the GPT-6.2 generation — `codex.heavy` and `codex.plan` bind `gpt-6.2-sol` medium (effective 2026-11-27) and the `review.panel` Codex seat binds `gpt-6.2-astra` xhigh (2026-11-29); `gpt-6.1-sol` and `gpt-6-astra` join the superseded list; chain shapes and efforts are unchanged. | The Codex catalog labels both old pins "Previous generation" and ranks `gpt-6.2-sol` and `gpt-6.2-astra` first and second; both passed `codex exec` and proxy probes on 2026-11-29; the 2026-11-27 change had left the review seat and the repo/Junie targets stale. Record in [`history/2026-11-29-gpt-6-2-generation.md`](./history/2026-11-29-gpt-6-2-generation.md). | Re-bind `codex.heavy`/`codex.plan` to `gpt-6.1-sol` and the Codex `review.panel` seat to `gpt-6-astra`, drop both from the superseded list, re-adopt. |
 
 <!-- beep:decisions:begin -->
 _Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug agent-pool-doctrine`; add a `kind: decision` file there, never edit this block._
@@ -122,6 +121,16 @@ This amendment adds evidence only; it changes no acceptance criterion. The ownin
 Lane feat/research-intake-2026-11
 
 Reverse: Delete this decision file and regenerate the block; the findings stay in the library and in research-intake-2026-11/research/routing.jsonl
+
+### R13: Codex pins move to the GPT-6.2 generation, 2026-11-29
+
+Operator ruling 2026-11-29 (R13): `codex.heavy` and `codex.plan` bind `gpt-6.2-sol` medium (effective 2026-11-27) and the `review.panel` Codex seat binds `gpt-6.2-astra` xhigh (2026-11-29); `gpt-6.1-sol` and `gpt-6-astra` join the superseded list; chain shapes and efforts are unchanged, so Codex stays step 2 of the Claude chain (R11).
+
+The Codex catalog labels both old pins "Previous generation" and ranks `gpt-6.2-sol` and `gpt-6.2-astra` first and second; both passed `codex exec` and proxy probes on 2026-11-29; the 2026-11-27 change had left the review seat and the repo/Junie targets stale. Record: goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-generation.md.
+
+Lane chore/gpt-6-2-routing · PR #3673
+
+Reverse: Re-bind codex.heavy/codex.plan to gpt-6.1-sol and the Codex review.panel seat to gpt-6-astra, drop both from the superseded list, re-adopt with beep models init --adopt
 
 <!-- beep:decisions:end -->
 
