@@ -11,7 +11,7 @@ enforcedBy: []
 
 `analyzePackageDocumentation` reads each file's exports from its own top-level statements, then drops the file from the ts-morph Project. The `.d.ts` and `docgen.json` exclude filters run on the globbed paths, before any file is parsed.
 
-Reason: `getExportedDeclarations()` asks the type checker for `getExportsOfModule`. That builds a Program over every file in the package plus everything those files import, and keeps it for the whole package. `docgen local` runs during `yeet final-check` and checks several packages at once, so a wide diff held several package programs at the same time. MEASUREMENTS_PLACEHOLDER
+Reason: `getExportedDeclarations()` asks the type checker for `getExportsOfModule`. That builds a Program over every file in the package plus everything those files import, and keeps it for the whole package. `docgen local` runs during `yeet final-check` and checks several packages at once, so a wide diff held several package programs at the same time. Measured with `/usr/bin/time -v` on `docgen analyze --json` over all 197 configured packages (concurrency 4, `nice -n 19`), peak RSS fell from 36.6 GB to 16.8 GB and wall time from 1:49:41 to 1:33:53.
 
 The analysis only ever used declarations in the file being analyzed, so the checker added no information:
 
@@ -23,6 +23,6 @@ The analysis only ever used declarations in the file being analyzed, so the chec
 
 Declaration order within a name no longer follows the binder's functions-first order. Output order is unchanged because `byIssueAscending` sorts on priority, file, line and name, and two declarations of one name never start on the same line.
 
-Proof: `docgen analyze --json` over every configured package gives the same output before and after the change once timestamps are removed.
+Proof: with timestamps removed, `docgen analyze --json` gives byte-identical output for all 197 configured packages. The 196 packages whose source did not change between the measured base and this branch were compared run to run. `@beep/repo-cli` was compared at main against this branch, whose only source change in that package is this analyzer. Its peak RSS on its own fell from 20.2 GB to 14.0 GB.
 
 Rejected: keeping `getExportedDeclarations` and narrowing the Project's roots. The checker still loads each file's resolved imports, which is most of the memory.
