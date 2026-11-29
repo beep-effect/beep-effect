@@ -8,16 +8,20 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
+import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Str from "effect/String";
 import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts";
-import { RoutePlanRules } from "./RoutePlanRegistry.schemas.ts";
+import { RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts";
 import type { CiOperationalPatterns } from "./CiOperational.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.service");
 
 interface RoutePlanRegistryShape {
   readonly changeProfile: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => CiChangeProfile;
+  readonly isCoverageNoopInput: (path: string) => boolean;
+  readonly isGlobalCoverageInput: (path: string) => boolean;
   readonly rules: RoutePlanRules;
 }
 
@@ -61,6 +65,76 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
   });
 };
 
+const compilePathRule = (rule: RoutePathRule): ((path: string) => boolean) =>
+  RoutePathRule.match(rule, {
+    Exact: ({ paths }) => {
+      const exact = HashSet.fromIterable(paths);
+      return (path: string) => HashSet.has(exact, path);
+    },
+    Prefix: ({ prefixes }) => {
+      const matches = A.map(prefixes, (prefix) => Str.startsWith(prefix));
+      return (path: string) => A.some(matches, (matchesPath) => matchesPath(path));
+    },
+    PrefixAndSuffix:
+      ({ prefix, suffix }) =>
+      (path: string) =>
+        Str.startsWith(prefix)(path) && Str.endsWith(suffix)(path),
+  });
+
+const compilePathRules = (rules: ReadonlyArray<RoutePathRule>): ((path: string) => boolean) => {
+  const matches = A.map(rules, compilePathRule);
+  return (path) => A.some(matches, (matchesPath) => matchesPath(path));
+};
+
+const coverageBaselinePath = "standards/coverage.regression-baseline.jsonc";
+
+const rules = RoutePlanRules.make({
+  version: "route-plan-rules/v1",
+  changeProfile: ciOperationalPatterns,
+  coverage: {
+    baselinePath: coverageBaselinePath,
+    global: [
+      {
+        _tag: "Exact",
+        paths: [
+          ".bun-version",
+          "bun.lock",
+          "package.json",
+          coverageBaselinePath,
+          "packages/tooling/library/repo-cli-kit/src/cli/EnvConfig.ts",
+          "packages/tooling/tool/cli/src/commands/Quality/Quality.errors.ts",
+          "packages/tooling/tool/cli/src/commands/Quality/Quality.schemas.ts",
+          "packages/tooling/tool/cli/src/commands/Quality/Tasks.ts",
+          "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
+          "packages/tooling/tool/cli/src/internal/repo-run/ChangedFiles.ts",
+          "turbo.json",
+          "tsconfig.base.json",
+          "tsconfig.json",
+          "tsconfig.packages.json",
+          "vitest.config.ts",
+        ],
+      },
+      {
+        _tag: "Prefix",
+        prefixes: [
+          ".github/",
+          "packages/tooling/library/repo-cli-kit/src/artifacts/",
+          "packages/tooling/library/repo-cli-kit/src/process/",
+          "packages/tooling/test-kit/",
+          "packages/tooling/tool/cli/src/commands/Ci/",
+          "packages/tooling/tool/cli/src/commands/Quality/internal/Coverage",
+          "packages/tooling/tool/cli/src/internal/ratchet/",
+        ],
+      },
+    ],
+    noop: [
+      { _tag: "Exact", paths: ["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md"] },
+      { _tag: "Prefix", prefixes: [".changeset/", "docs/", "explorations/", "goals/", "research/"] },
+      { _tag: "PrefixAndSuffix", prefix: "standards/", suffix: ".md" },
+    ],
+  },
+});
+
 /**
  * Shared registry for the synchronous planner adapters.
  *
@@ -69,7 +143,9 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
  * @since 0.0.0
  */
 export const routePlanRegistry: RoutePlanRegistryShape = {
-  rules: RoutePlanRules.make({ version: "route-plan-rules/v1", changeProfile: ciOperationalPatterns }),
+  rules,
+  isGlobalCoverageInput: compilePathRules(rules.coverage.global),
+  isCoverageNoopInput: compilePathRules(rules.coverage.noop),
   changeProfile,
 };
 
