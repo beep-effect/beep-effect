@@ -227,7 +227,22 @@ declare namespace XTab {
   export type Encoded = "" | "/media" | "/with_replies" | "/highlights";
 }
 
-class XCollection extends S.Opaque<
+/**
+ * **Example** (Print an X replies tab as its URL)
+ *
+ * ```ts import.meta.vitest name="Print an X replies tab as its URL"
+ * import { LocatorFromUrl, XCollection, XLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const replies = XCollection.make({ handle: "jack", tab: "replies" })
+ * S.encodeOption(LocatorFromUrl)(XLocator.make({ target: replies })) // => O.some("https://x.com/jack/with_replies")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class XCollection extends S.Opaque<
   XCollection,
   {
     readonly brand: unique symbol;
@@ -240,7 +255,15 @@ class XCollection extends S.Opaque<
   }).pipe($I.annoteSchema("XCollection", { description: "One timeline tab of an X account." }))
 ) {}
 
-declare namespace XCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace XCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly handle: XHandle.Encoded;
     readonly kind: "collection";
@@ -248,13 +271,34 @@ declare namespace XCollection {
   }
 }
 
-class XPost extends S.Opaque<XPost, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Keep an X status out of the timeline cases)
+ *
+ * ```ts import.meta.vitest name="Keep an X status out of the timeline cases"
+ * import { XPost, XTarget } from "@/core/locator"
+ *
+ * const status = XPost.make({ handle: "jack", id: "20" })
+ * XTarget.guards.collection(status) // => false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class XPost extends S.Opaque<XPost, { readonly brand: unique symbol }>()(
   S.Struct({ kind: S.tag("post"), handle: XHandle, id: PostNumber }).pipe(
     $I.annoteSchema("XPost", { description: "One X status and the account that posted it." })
   )
 ) {}
 
-declare namespace XPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace XPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly handle: XHandle.Encoded;
     readonly id: PostNumber.Encoded;
@@ -455,7 +499,25 @@ declare namespace YouTubeTab {
   export type Encoded = "" | "/videos" | "/shorts" | "/streams";
 }
 
-class YouTubeCollection extends S.Opaque<
+/**
+ * **Example** (Point at the live streams of a channel by its ID)
+ *
+ * ```ts import.meta.vitest name="Point at the live streams of a channel by its ID"
+ * import { LocatorFromUrl, YouTubeCollection, YouTubeLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const streams = YouTubeCollection.make({
+ *   channel: { by: "id", id: "UCHnyfMqiRRG1u-2MsSQLbXA" },
+ *   tab: "streams",
+ * })
+ * S.encodeOption(LocatorFromUrl)(YouTubeLocator.make({ target: streams })) // => O.some("https://www.youtube.com/channel/UCHnyfMqiRRG1u-2MsSQLbXA/streams")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class YouTubeCollection extends S.Opaque<
   YouTubeCollection,
   {
     readonly brand: unique symbol;
@@ -468,7 +530,15 @@ class YouTubeCollection extends S.Opaque<
   }).pipe($I.annoteSchema("YouTubeCollection", { description: "One tab of a YouTube channel." }))
 ) {}
 
-declare namespace YouTubeCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace YouTubeCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly channel: YouTubeChannelFromPath.Encoded;
     readonly kind: "collection";
@@ -476,7 +546,20 @@ declare namespace YouTubeCollection {
   }
 }
 
-class YouTubeVideo extends S.Opaque<
+/**
+ * **Example** (Tell a YouTube video from a channel tab)
+ *
+ * ```ts import.meta.vitest name="Tell a YouTube video from a channel tab"
+ * import { YouTubeTarget, YouTubeVideo } from "@/core/locator"
+ *
+ * const video = YouTubeVideo.make({ id: "dQw4w9WgXcQ" })
+ * YouTubeTarget.match(video, { collection: () => "channel tab", post: () => "video" }) // => "video"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class YouTubeVideo extends S.Opaque<
   YouTubeVideo,
   {
     readonly brand: unique symbol;
@@ -487,7 +570,15 @@ class YouTubeVideo extends S.Opaque<
   )
 ) {}
 
-declare namespace YouTubeVideo {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace YouTubeVideo {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: YouTubeVideoId.Encoded;
     readonly kind: "post";
@@ -598,7 +689,21 @@ declare namespace YouTubeTargetFromRoute {
     | `${YouTubeChannelFromPath.Encoded}${"/featured" | "/about" | "/playlists" | "/community" | "/posts" | "/live"}`;
 }
 
-class RedGifsCollection extends S.Opaque<
+/**
+ * **Example** (Accept a RedGifs listing as a target)
+ *
+ * ```ts import.meta.vitest name="Accept a RedGifs listing as a target"
+ * import { RedGifsCollection, RedGifsTarget } from "@/core/locator"
+ * import * as S from "effect/Schema"
+ *
+ * const listing = RedGifsCollection.make({ user: "example" })
+ * S.is(RedGifsTarget)(listing) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RedGifsCollection extends S.Opaque<
   RedGifsCollection,
   {
     readonly brand: unique symbol;
@@ -609,14 +714,37 @@ class RedGifsCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace RedGifsCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedGifsCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: RedGifsUser.Encoded;
   }
 }
 
-class RedGifsClip extends S.Opaque<
+/**
+ * **Example** (Read a RedGifs embed as the clip it plays)
+ *
+ * ```ts import.meta.vitest name="Read a RedGifs embed as the clip it plays"
+ * import { LocatorFromUrl, RedGifsClip } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const clip = RedGifsClip.make({ id: "happyfluffycat" })
+ * O.map(S.decodeOption(LocatorFromUrl)("https://redgifs.com/ifr/HappyFluffyCat"), (locator) => locator.target) // => O.some(clip)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RedGifsClip extends S.Opaque<
   RedGifsClip,
   {
     readonly brand: unique symbol;
@@ -627,7 +755,15 @@ class RedGifsClip extends S.Opaque<
   )
 ) {}
 
-declare namespace RedGifsClip {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedGifsClip {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: RedGifsClipId.Encoded;
     readonly kind: "post";
@@ -842,7 +978,21 @@ declare namespace FacebookPostForm {
   export type Encoded = "/reel/" | "/photo?fbid=" | "/watch?v=";
 }
 
-class FacebookCollection extends S.Opaque<
+/**
+ * **Example** (Refuse a tab on a Facebook page known only by number)
+ *
+ * ```ts import.meta.vitest name="Refuse a tab on a Facebook page known only by number"
+ * import { FacebookCollection } from "@/core/locator"
+ * import * as S from "effect/Schema"
+ *
+ * const listing = { kind: "collection", page: { by: "id", id: "100064" }, tab: "photos" }
+ * S.is(FacebookCollection)(listing) // => false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookCollection extends S.Opaque<
   FacebookCollection,
   {
     readonly brand: unique symbol;
@@ -866,7 +1016,15 @@ class FacebookCollection extends S.Opaque<
     .pipe($I.annoteSchema("FacebookCollection", { description: "One listing of a Facebook page." }))
 ) {}
 
-declare namespace FacebookCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly page: FacebookPageFromPath.Encoded;
@@ -874,7 +1032,22 @@ declare namespace FacebookCollection {
   }
 }
 
-class FacebookPost extends S.Opaque<
+/**
+ * **Example** (Print a Facebook photo as its canonical link)
+ *
+ * ```ts import.meta.vitest name="Print a Facebook photo as its canonical link"
+ * import { FacebookLocator, FacebookPost, LocatorFromUrl } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const photo = FacebookPost.make({ form: "photo", id: "10150123456789" })
+ * S.encodeOption(LocatorFromUrl)(FacebookLocator.make({ target: photo })) // => O.some("https://www.facebook.com/photo?fbid=10150123456789")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookPost extends S.Opaque<
   FacebookPost,
   {
     readonly brand: unique symbol;
@@ -889,7 +1062,15 @@ class FacebookPost extends S.Opaque<
   )
 ) {}
 
-declare namespace FacebookPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "reel" | "photo" | "video";
     readonly id: PostNumber.Encoded;
@@ -1011,7 +1192,20 @@ declare namespace FanslyUser {
   export type Encoded = string;
 }
 
-class FanslyCollection extends S.Opaque<
+/**
+ * **Example** (Pair a Fansly listing with its platform)
+ *
+ * ```ts import.meta.vitest name="Pair a Fansly listing with its platform"
+ * import { FanslyCollection, Locator } from "@/core/locator"
+ *
+ * const locator = Locator.cases.fansly.make({ target: FanslyCollection.make({ user: "example" }) })
+ * Locator.guards.fansly(locator) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FanslyCollection extends S.Opaque<
   FanslyCollection,
   {
     readonly brand: unique symbol;
@@ -1022,14 +1216,36 @@ class FanslyCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace FanslyCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FanslyCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: FanslyUser.Encoded;
   }
 }
 
-class FanslyPost extends S.Opaque<
+/**
+ * **Example** (Admit a Fansly post where a post is required)
+ *
+ * ```ts import.meta.vitest name="Admit a Fansly post where a post is required"
+ * import { FanslyPost, Locator, PostLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ *
+ * const locator = Locator.cases.fansly.make({ target: FanslyPost.make({ id: "512345678901234567" }) })
+ * O.isSome(PostLocator.makeOption(locator)) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FanslyPost extends S.Opaque<
   FanslyPost,
   {
     readonly brand: unique symbol;
@@ -1040,7 +1256,15 @@ class FanslyPost extends S.Opaque<
   )
 ) {}
 
-declare namespace FanslyPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FanslyPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "post";
@@ -1173,7 +1397,24 @@ declare namespace InstagramPostForm {
   export type Encoded = "/p/" | "/reel/";
 }
 
-class InstagramCollection extends S.Opaque<
+/**
+ * **Example** (Print the URL of an Instagram reels tab)
+ *
+ * ```ts import.meta.vitest name="Print the URL of an Instagram reels tab"
+ * import { InstagramCollection, Locator, LocatorFromUrl } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = Locator.cases.instagram.make({
+ *   target: InstagramCollection.make({ user: "natgeo", tab: "reels" }),
+ * })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://www.instagram.com/natgeo/reels")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramCollection extends S.Opaque<
   InstagramCollection,
   {
     readonly brand: unique symbol;
@@ -1186,7 +1427,15 @@ class InstagramCollection extends S.Opaque<
   }).pipe($I.annoteSchema("InstagramCollection", { description: "One grid tab of an Instagram account." }))
 ) {}
 
-declare namespace InstagramCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "posts" | "reels" | "tagged";
@@ -1194,7 +1443,22 @@ declare namespace InstagramCollection {
   }
 }
 
-class InstagramStories extends S.Opaque<
+/**
+ * **Example** (Drop the story number from an Instagram story link)
+ *
+ * ```ts import.meta.vitest name="Drop the story number from an Instagram story link"
+ * import { InstagramStories, LocatorFromUrl } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const read = S.decodeOption(LocatorFromUrl)("https://www.instagram.com/stories/natgeo/3141592653/")
+ * O.map(read, (locator) => locator.target) // => O.some(InstagramStories.make({ user: "natgeo" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramStories extends S.Opaque<
   InstagramStories,
   {
     readonly brand: unique symbol;
@@ -1205,14 +1469,35 @@ class InstagramStories extends S.Opaque<
   )
 ) {}
 
-declare namespace InstagramStories {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramStories {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "stories";
     readonly user: InstagramUser.Encoded;
   }
 }
 
-class InstagramHighlight extends S.Opaque<
+/**
+ * **Example** (Accept a highlight reel without an account)
+ *
+ * ```ts import.meta.vitest name="Accept a highlight reel without an account"
+ * import { InstagramHighlight, InstagramTarget } from "@/core/locator"
+ *
+ * const highlight = InstagramHighlight.make({ id: "17912345678901234" })
+ * InstagramTarget.guards.highlight(highlight) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramHighlight extends S.Opaque<
   InstagramHighlight,
   {
     readonly brand: unique symbol;
@@ -1225,14 +1510,39 @@ class InstagramHighlight extends S.Opaque<
   )
 ) {}
 
-declare namespace InstagramHighlight {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramHighlight {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "highlight";
   }
 }
 
-class InstagramPost extends S.Opaque<
+/**
+ * **Example** (Print an Instagram reel without its account)
+ *
+ * ```ts import.meta.vitest name="Print an Instagram reel without its account"
+ * import { InstagramPost, Locator, LocatorFromUrl } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = Locator.cases.instagram.make({
+ *   target: InstagramPost.make({ form: "reel", shortcode: "C1a2B3c4D5e" }),
+ * })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://www.instagram.com/reel/C1a2B3c4D5e")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramPost extends S.Opaque<
   InstagramPost,
   {
     readonly brand: unique symbol;
@@ -1247,7 +1557,15 @@ class InstagramPost extends S.Opaque<
   )
 ) {}
 
-declare namespace InstagramPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "post" | "reel";
     readonly kind: "post";
@@ -1423,7 +1741,22 @@ declare namespace OnlyFansUser {
   export type Encoded = string;
 }
 
-class OnlyFansCollection extends S.Opaque<
+/**
+ * **Example** (Read an OnlyFans list link as the whole account)
+ *
+ * ```ts import.meta.vitest name="Read an OnlyFans list link as the whole account"
+ * import { LocatorFromUrl, OnlyFansCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const read = S.decodeOption(LocatorFromUrl)("https://onlyfans.com/example/c12")
+ * O.map(read, (locator) => locator.target) // => O.some(OnlyFansCollection.make({ user: "example" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class OnlyFansCollection extends S.Opaque<
   OnlyFansCollection,
   {
     readonly brand: unique symbol;
@@ -1434,14 +1767,37 @@ class OnlyFansCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace OnlyFansCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace OnlyFansCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: OnlyFansUser.Encoded;
   }
 }
 
-class OnlyFansPost extends S.Opaque<
+/**
+ * **Example** (Print an OnlyFans post with its id first)
+ *
+ * ```ts import.meta.vitest name="Print an OnlyFans post with its id first"
+ * import { Locator, LocatorFromUrl, OnlyFansPost } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = Locator.cases.onlyfans.make({ target: OnlyFansPost.make({ user: "example", id: "42" }) })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://onlyfans.com/42/example")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class OnlyFansPost extends S.Opaque<
   OnlyFansPost,
   {
     readonly brand: unique symbol;
@@ -1452,7 +1808,15 @@ class OnlyFansPost extends S.Opaque<
   )
 ) {}
 
-declare namespace OnlyFansPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace OnlyFansPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "post";
@@ -1566,7 +1930,21 @@ declare namespace PinterestUser {
   export type Encoded = string;
 }
 
-class PinterestCollection extends S.Opaque<
+/**
+ * **Example** (Refuse a Pinterest path reserved for the site)
+ *
+ * ```ts import.meta.vitest name="Refuse a Pinterest path reserved for the site"
+ * import { PinterestCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ *
+ * O.isNone(PinterestCollection.makeOption({ user: "ideas" })) // => true
+ * O.isSome(PinterestCollection.makeOption({ user: "nasa" })) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PinterestCollection extends S.Opaque<
   PinterestCollection,
   {
     readonly brand: unique symbol;
@@ -1577,14 +1955,37 @@ class PinterestCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace PinterestCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace PinterestCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: PinterestUser.Encoded;
   }
 }
 
-class PinterestPin extends S.Opaque<
+/**
+ * **Example** (Ignore the slug of a Pinterest pin link)
+ *
+ * ```ts import.meta.vitest name="Ignore the slug of a Pinterest pin link"
+ * import { LocatorFromUrl, PinterestPin } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const read = S.decodeOption(LocatorFromUrl)("https://www.pinterest.com/pin/cozy-reading-nook--123456789/")
+ * O.map(read, (locator) => locator.target) // => O.some(PinterestPin.make({ id: "123456789" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PinterestPin extends S.Opaque<
   PinterestPin,
   {
     readonly brand: unique symbol;
@@ -1595,7 +1996,15 @@ class PinterestPin extends S.Opaque<
   )
 ) {}
 
-declare namespace PinterestPin {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace PinterestPin {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: PostNumber.Encoded;
     readonly kind: "post";
@@ -1705,7 +2114,22 @@ declare namespace SnapchatTab {
   export type Encoded = "" | "/stories" | "/spotlights";
 }
 
-class SnapchatCollection extends S.Opaque<
+/**
+ * **Example** (Read a Snapchat add link as a profile)
+ *
+ * ```ts import.meta.vitest name="Read a Snapchat add link as a profile"
+ * import { LocatorFromUrl, SnapchatCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const read = S.decodeOption(LocatorFromUrl)("https://www.snapchat.com/add/djkhaled")
+ * O.map(read, (locator) => locator.target) // => O.some(SnapchatCollection.make({ user: "djkhaled", tab: "profile" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class SnapchatCollection extends S.Opaque<
   SnapchatCollection,
   {
     readonly brand: unique symbol;
@@ -1718,7 +2142,15 @@ class SnapchatCollection extends S.Opaque<
   }).pipe($I.annoteSchema("SnapchatCollection", { description: "One listing of a public Snapchat profile." }))
 ) {}
 
-declare namespace SnapchatCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SnapchatCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "profile" | "stories" | "spotlight";
@@ -1726,7 +2158,24 @@ declare namespace SnapchatCollection {
   }
 }
 
-class SnapchatSpotlight extends S.Opaque<
+/**
+ * **Example** (Print a spotlight under the account that posted it)
+ *
+ * ```ts import.meta.vitest name="Print a spotlight under the account that posted it"
+ * import { Locator, LocatorFromUrl, SnapchatSpotlight } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = Locator.cases.snapchat.make({
+ *   target: SnapchatSpotlight.make({ user: "djkhaled", id: "W7_EDlXWTBiXAEEniNoMPwAA" }),
+ * })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://www.snapchat.com/@djkhaled/spotlight/W7_EDlXWTBiXAEEniNoMPwAA")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class SnapchatSpotlight extends S.Opaque<
   SnapchatSpotlight,
   {
     readonly brand: unique symbol;
@@ -1737,7 +2186,15 @@ class SnapchatSpotlight extends S.Opaque<
   )
 ) {}
 
-declare namespace SnapchatSpotlight {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SnapchatSpotlight {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: SpotlightId.Encoded;
     readonly kind: "post";
@@ -1831,7 +2288,22 @@ declare namespace ThreadsTab {
   export type Encoded = "" | "/media" | "/replies" | "/reposts";
 }
 
-class ThreadsCollection extends S.Opaque<
+/**
+ * **Example** (Print the URL of a Threads replies tab)
+ *
+ * ```ts import.meta.vitest name="Print the URL of a Threads replies tab"
+ * import { Locator, LocatorFromUrl, ThreadsCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = Locator.cases.threads.make({ target: ThreadsCollection.make({ user: "zuck", tab: "replies" }) })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://www.threads.com/@zuck/replies")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ThreadsCollection extends S.Opaque<
   ThreadsCollection,
   {
     readonly brand: unique symbol;
@@ -1844,7 +2316,15 @@ class ThreadsCollection extends S.Opaque<
   }).pipe($I.annoteSchema("ThreadsCollection", { description: "One tab of a Threads profile." }))
 ) {}
 
-declare namespace ThreadsCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ThreadsCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "posts" | "media" | "replies" | "reposts";
@@ -1852,7 +2332,22 @@ declare namespace ThreadsCollection {
   }
 }
 
-class ThreadsPost extends S.Opaque<
+/**
+ * **Example** (Lowercase the account of a legacy Threads link)
+ *
+ * ```ts import.meta.vitest name="Lowercase the account of a legacy Threads link"
+ * import { LocatorFromUrl, ThreadsPost } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const read = S.decodeOption(LocatorFromUrl)("https://www.threads.net/@Zuck/post/C8a1b2C3d4E")
+ * O.map(read, (locator) => locator.target) // => O.some(ThreadsPost.make({ user: "zuck", shortcode: "C8a1b2C3d4E" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ThreadsPost extends S.Opaque<
   ThreadsPost,
   {
     readonly brand: unique symbol;
@@ -1865,7 +2360,15 @@ class ThreadsPost extends S.Opaque<
   }).pipe($I.annoteSchema("ThreadsPost", { description: "One Threads post and the account that posted it." }))
 ) {}
 
-declare namespace ThreadsPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ThreadsPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "post";
     readonly shortcode: ThreadsShortcode.Encoded;
@@ -1938,7 +2441,22 @@ declare namespace TikTokPostForm {
   export type Encoded = "/video/" | "/photo/";
 }
 
-class TikTokCollection extends S.Opaque<
+/**
+ * **Example** (Print a TikTok profile URL)
+ *
+ * ```ts import.meta.vitest name="Print a TikTok profile URL"
+ * import { Locator, LocatorFromUrl, TikTokCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const profile = Locator.cases.tiktok.make({ target: TikTokCollection.make({ user: "khaby.lame" }) })
+ * S.encodeOption(LocatorFromUrl)(profile) // => O.some("https://www.tiktok.com/@khaby.lame")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TikTokCollection extends S.Opaque<
   TikTokCollection,
   {
     readonly brand: unique symbol;
@@ -1949,14 +2467,39 @@ class TikTokCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace TikTokCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace TikTokCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: TikTokUser.Encoded;
   }
 }
 
-class TikTokPost extends S.Opaque<
+/**
+ * **Example** (Branch on the form of a TikTok post)
+ *
+ * ```ts import.meta.vitest name="Branch on the form of a TikTok post"
+ * import { TikTokPost, TikTokTarget } from "@/core/locator"
+ *
+ * const clip = TikTokPost.make({ user: "khaby.lame", form: "video", id: "7234567890123456789" })
+ * const label = TikTokTarget.match(clip, {
+ *   collection: () => "profile",
+ *   post: ({ form }) => `${form} post`,
+ * })
+ * label // => "video post"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TikTokPost extends S.Opaque<
   TikTokPost,
   {
     readonly brand: unique symbol;
@@ -1972,7 +2515,15 @@ class TikTokPost extends S.Opaque<
   )
 ) {}
 
-declare namespace TikTokPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace TikTokPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "video" | "photo";
     readonly id: PostNumber.Encoded;
@@ -2084,7 +2635,21 @@ declare namespace VscoPostForm {
   export type Encoded = "/media/" | "/video/";
 }
 
-class VscoCollection extends S.Opaque<
+/**
+ * **Example** (Reject a VSCO name under three characters)
+ *
+ * ```ts import.meta.vitest name="Reject a VSCO name under three characters"
+ * import { VscoCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ *
+ * O.isSome(VscoCollection.makeOption({ user: "abc" })) // => true
+ * O.isSome(VscoCollection.makeOption({ user: "ab" })) // => false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class VscoCollection extends S.Opaque<
   VscoCollection,
   {
     readonly brand: unique symbol;
@@ -2095,14 +2660,38 @@ class VscoCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace VscoCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace VscoCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly user: VscoUser.Encoded;
   }
 }
 
-class VscoPost extends S.Opaque<VscoPost, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Print the URL of a VSCO image)
+ *
+ * ```ts import.meta.vitest name="Print the URL of a VSCO image"
+ * import { Locator, LocatorFromUrl, VscoPost } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const photo = VscoPost.make({ user: "example", form: "image", id: "5f2a9c1e7b3d" })
+ * const print = S.encodeOption(LocatorFromUrl)
+ * print(Locator.cases.vsco.make({ target: photo })) // => O.some("https://vsco.co/example/media/5f2a9c1e7b3d")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class VscoPost extends S.Opaque<VscoPost, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("post"),
     user: VscoUser,
@@ -2111,7 +2700,15 @@ class VscoPost extends S.Opaque<VscoPost, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("VscoPost", { description: "One VSCO image or video and the account that posted it." }))
 ) {}
 
-declare namespace VscoPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace VscoPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly form: "image" | "video";
     readonly id: VscoMediaId.Encoded;
@@ -2238,7 +2835,23 @@ declare namespace RedditTab {
   export type Encoded = "" | "/submitted";
 }
 
-class RedditCollection extends S.Opaque<
+/**
+ * **Example** (Print a Reddit user's submissions URL)
+ *
+ * ```ts import.meta.vitest name="Print a Reddit user's submissions URL"
+ * import { Locator, LocatorFromUrl, RedditCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const submitted = RedditCollection.make({ user: "spez", tab: "submitted" })
+ * const print = S.encodeOption(LocatorFromUrl)
+ * print(Locator.cases.reddit.make({ target: submitted })) // => O.some("https://www.reddit.com/user/spez/submitted")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RedditCollection extends S.Opaque<
   RedditCollection,
   {
     readonly brand: unique symbol;
@@ -2251,7 +2864,15 @@ class RedditCollection extends S.Opaque<
   }).pipe($I.annoteSchema("RedditCollection", { description: "One listing of a Reddit user's activity." }))
 ) {}
 
-declare namespace RedditCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedditCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly kind: "collection";
     readonly tab: "overview" | "submitted";
@@ -2259,7 +2880,21 @@ declare namespace RedditCollection {
   }
 }
 
-class RedditPost extends S.Opaque<
+/**
+ * **Example** (Find no owner for a Reddit post)
+ *
+ * ```ts import.meta.vitest name="Find no owner for a Reddit post"
+ * import { Locator, RedditPost, landing } from "@/core/locator"
+ * import * as O from "effect/Option"
+ *
+ * const thread = Locator.cases.reddit.make({ target: RedditPost.make({ id: "1abc2d" }) })
+ * landing(thread) // => O.none()
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RedditPost extends S.Opaque<
   RedditPost,
   {
     readonly brand: unique symbol;
@@ -2270,7 +2905,15 @@ class RedditPost extends S.Opaque<
   )
 ) {}
 
-declare namespace RedditPost {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedditPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly id: RedditPostId.Encoded;
     readonly kind: "post";
@@ -2424,7 +3067,22 @@ declare namespace DzenChannelFromPath {
   export type Encoded = `/${DzenName.Encoded}` | `/id/${DzenChannelId.Encoded}`;
 }
 
-class DzenCollection extends S.Opaque<
+/**
+ * **Example** (Read a Dzen channel by its identifier)
+ *
+ * ```ts import.meta.vitest name="Read a Dzen channel by its identifier"
+ * import { DzenCollection } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const listing = S.decodeOption(DzenCollection)({ kind: "collection", channel: "/id/5f1e8a2b3c4d5e6f7a8b9c0d" })
+ * O.map(listing, ({ channel }) => channel.by) // => O.some("id")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class DzenCollection extends S.Opaque<
   DzenCollection,
   {
     readonly brand: unique symbol;
@@ -2435,7 +3093,15 @@ class DzenCollection extends S.Opaque<
   )
 ) {}
 
-declare namespace DzenCollection {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DzenCollection {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly channel: DzenChannelFromPath.Encoded;
     readonly kind: "collection";
@@ -2483,20 +3149,58 @@ declare namespace DzenTargetFromRoute {
   export type Encoded = `${DzenChannelFromPath.Encoded}`;
 }
 
-class XLocator extends S.Opaque<XLocator, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Store an X status as a site route)
+ *
+ * ```ts import.meta.vitest name="Store an X status as a site route"
+ * import { XLocator, XPost } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const status = XLocator.make({ target: XPost.make({ handle: "jack", id: "20" }) })
+ * S.encodeOption(XLocator)(status) // => O.some({ platform: "x", target: "/jack/status/20" })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class XLocator extends S.Opaque<XLocator, { readonly brand: unique symbol }>()(
   S.Struct({ platform: S.tag("x"), target: XTargetFromRoute }).pipe(
     $I.annoteSchema("XLocator", { description: "An X target paired with its platform tag." })
   )
 ) {}
 
-declare namespace XLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace XLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "x";
     readonly target: XTargetFromRoute.Encoded;
   }
 }
 
-class YouTubeLocator extends S.Opaque<
+/**
+ * **Example** (Print a YouTube watch URL)
+ *
+ * ```ts import.meta.vitest name="Print a YouTube watch URL"
+ * import { LocatorFromUrl, YouTubeLocator, YouTubeVideo } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const video = YouTubeLocator.make({ target: YouTubeVideo.make({ id: "dQw4w9WgXcQ" }) })
+ * S.encodeOption(LocatorFromUrl)(video) // => O.some("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class YouTubeLocator extends S.Opaque<
   YouTubeLocator,
   {
     readonly brand: unique symbol;
@@ -2507,14 +3211,35 @@ class YouTubeLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace YouTubeLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace YouTubeLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "youtube";
     readonly target: YouTubeTargetFromRoute.Encoded;
   }
 }
 
-class RedGifsLocator extends S.Opaque<
+/**
+ * **Example** (Accept a RedGifs clip as a locator)
+ *
+ * ```ts import.meta.vitest name="Accept a RedGifs clip as a locator"
+ * import { Locator, RedGifsClip, RedGifsLocator } from "@/core/locator"
+ *
+ * const clip = RedGifsLocator.make({ target: RedGifsClip.make({ id: "gleamingwarmhawk" }) })
+ * Locator.guards.redgifs(clip) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RedGifsLocator extends S.Opaque<
   RedGifsLocator,
   {
     readonly brand: unique symbol;
@@ -2525,14 +3250,37 @@ class RedGifsLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace RedGifsLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedGifsLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "redgifs";
     readonly target: RedGifsTargetFromRoute.Encoded;
   }
 }
 
-class FacebookLocator extends S.Opaque<
+/**
+ * **Example** (Print the canonical URL of a Facebook photo)
+ *
+ * ```ts import.meta.vitest name="Print the canonical URL of a Facebook photo"
+ * import { FacebookLocator, FacebookPost, LocatorFromUrl } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = FacebookLocator.make({ target: FacebookPost.make({ form: "photo", id: "10150" }) })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://www.facebook.com/photo?fbid=10150")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FacebookLocator extends S.Opaque<
   FacebookLocator,
   {
     readonly brand: unique symbol;
@@ -2544,14 +3292,35 @@ class FacebookLocator extends S.Opaque<
   }).pipe($I.annoteSchema("FacebookLocator", { description: "A Facebook target paired with its platform tag." }))
 ) {}
 
-declare namespace FacebookLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FacebookLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "facebook";
     readonly target: FacebookTargetFromRoute.Encoded;
   }
 }
 
-class FanslyLocator extends S.Opaque<
+/**
+ * **Example** (Admit a Fansly post into the locator union)
+ *
+ * ```ts import.meta.vitest name="Admit a Fansly post into the locator union"
+ * import { FanslyLocator, FanslyPost, Locator } from "@/core/locator"
+ *
+ * const locator = FanslyLocator.make({ target: FanslyPost.make({ id: "512345678901234567" }) })
+ * Locator.guards.fansly(locator) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FanslyLocator extends S.Opaque<
   FanslyLocator,
   {
     readonly brand: unique symbol;
@@ -2562,14 +3331,40 @@ class FanslyLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace FanslyLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace FanslyLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "fansly";
     readonly target: FanslyTargetFromRoute.Encoded;
   }
 }
 
-class InstagramLocator extends S.Opaque<
+/**
+ * **Example** (Decode an Instagram highlight route)
+ *
+ * ```ts import.meta.vitest name="Decode an Instagram highlight route"
+ * import { InstagramLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const kind = S.decodeOption(InstagramLocator)({
+ *   platform: "instagram",
+ *   target: "/stories/highlights/17890000000000000",
+ * }).pipe(O.map((locator) => locator.target.kind))
+ * kind // => O.some("highlight")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class InstagramLocator extends S.Opaque<
   InstagramLocator,
   {
     readonly brand: unique symbol;
@@ -2581,14 +3376,37 @@ class InstagramLocator extends S.Opaque<
   }).pipe($I.annoteSchema("InstagramLocator", { description: "An Instagram target paired with its platform tag." }))
 ) {}
 
-declare namespace InstagramLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace InstagramLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "instagram";
     readonly target: InstagramTargetFromRoute.Encoded;
   }
 }
 
-class OnlyFansLocator extends S.Opaque<
+/**
+ * **Example** (Store an OnlyFans post as its route)
+ *
+ * ```ts import.meta.vitest name="Store an OnlyFans post as its route"
+ * import { OnlyFansLocator, OnlyFansPost } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = OnlyFansLocator.make({ target: OnlyFansPost.make({ user: "example", id: "42" }) })
+ * S.encodeOption(OnlyFansLocator)(locator) // => O.some({ platform: "onlyfans", target: "/42/example" })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class OnlyFansLocator extends S.Opaque<
   OnlyFansLocator,
   {
     readonly brand: unique symbol;
@@ -2600,14 +3418,39 @@ class OnlyFansLocator extends S.Opaque<
   }).pipe($I.annoteSchema("OnlyFansLocator", { description: "An OnlyFans target paired with its platform tag." }))
 ) {}
 
-declare namespace OnlyFansLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace OnlyFansLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "onlyfans";
     readonly target: OnlyFansTargetFromRoute.Encoded;
   }
 }
 
-class PinterestLocator extends S.Opaque<
+/**
+ * **Example** (Drop the slug from a Pinterest pin route)
+ *
+ * ```ts import.meta.vitest name="Drop the slug from a Pinterest pin route"
+ * import { PinterestLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const route = S.decodeOption(PinterestLocator)({ platform: "pinterest", target: "/pin/cozy-cabin--998877" }).pipe(
+ *   O.flatMap(S.encodeOption(PinterestLocator))
+ * )
+ * route // => O.some({ platform: "pinterest", target: "/pin/998877" })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PinterestLocator extends S.Opaque<
   PinterestLocator,
   {
     readonly brand: unique symbol;
@@ -2619,14 +3462,39 @@ class PinterestLocator extends S.Opaque<
   }).pipe($I.annoteSchema("PinterestLocator", { description: "A Pinterest target paired with its platform tag." }))
 ) {}
 
-declare namespace PinterestLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace PinterestLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "pinterest";
     readonly target: PinterestTargetFromRoute.Encoded;
   }
 }
 
-class SnapchatLocator extends S.Opaque<
+/**
+ * **Example** (Point at a Snapchat spotlight listing)
+ *
+ * ```ts import.meta.vitest name="Point at a Snapchat spotlight listing"
+ * import { LocatorFromUrl, SnapchatCollection, SnapchatLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = SnapchatLocator.make({
+ *   target: SnapchatCollection.make({ user: "example", tab: "spotlight" }),
+ * })
+ * S.encodeOption(LocatorFromUrl)(locator) // => O.some("https://www.snapchat.com/@example/spotlights")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class SnapchatLocator extends S.Opaque<
   SnapchatLocator,
   {
     readonly brand: unique symbol;
@@ -2638,14 +3506,39 @@ class SnapchatLocator extends S.Opaque<
   }).pipe($I.annoteSchema("SnapchatLocator", { description: "A Snapchat target paired with its platform tag." }))
 ) {}
 
-declare namespace SnapchatLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SnapchatLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "snapchat";
     readonly target: SnapchatTargetFromRoute.Encoded;
   }
 }
 
-class ThreadsLocator extends S.Opaque<
+/**
+ * **Example** (Lowercase a Threads handle from its route)
+ *
+ * ```ts import.meta.vitest name="Lowercase a Threads handle from its route"
+ * import { ThreadsLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const user = S.decodeOption(ThreadsLocator)({ platform: "threads", target: "/@Zuck/media" }).pipe(
+ *   O.map((locator) => locator.target.user)
+ * )
+ * user // => O.some("zuck")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ThreadsLocator extends S.Opaque<
   ThreadsLocator,
   {
     readonly brand: unique symbol;
@@ -2656,14 +3549,36 @@ class ThreadsLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace ThreadsLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace ThreadsLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "threads";
     readonly target: ThreadsTargetFromRoute.Encoded;
   }
 }
 
-class TikTokLocator extends S.Opaque<
+/**
+ * **Example** (Group TikTok with other short-video sites)
+ *
+ * ```ts import.meta.vitest name="Group TikTok with other short-video sites"
+ * import { Locator, TikTokLocator, TikTokTarget } from "@/core/locator"
+ *
+ * const locator = TikTokLocator.make({ target: TikTokTarget.cases.collection.make({ user: "example" }) })
+ * const shortVideo = Locator.isAnyOf(["tiktok", "instagram", "snapchat"])
+ * shortVideo(locator) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TikTokLocator extends S.Opaque<
   TikTokLocator,
   {
     readonly brand: unique symbol;
@@ -2674,14 +3589,39 @@ class TikTokLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace TikTokLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace TikTokLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "tiktok";
     readonly target: TikTokTargetFromRoute.Encoded;
   }
 }
 
-class VscoLocator extends S.Opaque<
+/**
+ * **Example** (Fold a VSCO images route into the gallery)
+ *
+ * ```ts import.meta.vitest name="Fold a VSCO images route into the gallery"
+ * import { VscoLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const route = S.decodeOption(VscoLocator)({ platform: "vsco", target: "/example/images" }).pipe(
+ *   O.flatMap(S.encodeOption(VscoLocator))
+ * )
+ * route // => O.some({ platform: "vsco", target: "/example/gallery" })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class VscoLocator extends S.Opaque<
   VscoLocator,
   {
     readonly brand: unique symbol;
@@ -2692,14 +3632,39 @@ class VscoLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace VscoLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace VscoLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "vsco";
     readonly target: VscoTargetFromRoute.Encoded;
   }
 }
 
-class RedditLocator extends S.Opaque<
+/**
+ * **Example** (Shorten a Reddit comment thread route)
+ *
+ * ```ts import.meta.vitest name="Shorten a Reddit comment thread route"
+ * import { RedditLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const route = S.decodeOption(RedditLocator)({ platform: "reddit", target: "/r/pics/comments/abc123/a_title" }).pipe(
+ *   O.flatMap(S.encodeOption(RedditLocator))
+ * )
+ * route // => O.some({ platform: "reddit", target: "/comments/abc123" })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RedditLocator extends S.Opaque<
   RedditLocator,
   {
     readonly brand: unique symbol;
@@ -2710,14 +3675,39 @@ class RedditLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace RedditLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RedditLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "reddit";
     readonly target: RedditTargetFromRoute.Encoded;
   }
 }
 
-class DzenLocator extends S.Opaque<
+/**
+ * **Example** (Name a Dzen channel by its identifier)
+ *
+ * ```ts import.meta.vitest name="Name a Dzen channel by its identifier"
+ * import { DzenLocator } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const by = S.decodeOption(DzenLocator)({ platform: "dzen", target: "/id/5a1b2c3d4e5f60718293a4b5" }).pipe(
+ *   O.map((locator) => locator.target.channel.by)
+ * )
+ * by // => O.some("id")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class DzenLocator extends S.Opaque<
   DzenLocator,
   {
     readonly brand: unique symbol;
@@ -2728,7 +3718,15 @@ class DzenLocator extends S.Opaque<
   )
 ) {}
 
-declare namespace DzenLocator {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DzenLocator {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly platform: "dzen";
     readonly target: DzenTargetFromRoute.Encoded;
