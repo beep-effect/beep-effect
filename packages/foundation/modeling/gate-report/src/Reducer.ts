@@ -1,8 +1,9 @@
 /**
- * Reduce the events of one gate run to its report, applying the honest-count
- * rules: nothing collected is errored, a failure the tool reported without a
- * failed item is errored with one item carrying the log excerpt, and a failed
- * item makes the run failed whatever the tool's own reason said.
+ * Reduce one gate run to a report with the observed counts and tool status.
+ * An empty run can pass when the tool reports success and exit zero. An
+ * unexplained empty run with unknown exit status is errored. When the tool
+ * reports failure without a failed item, the report carries the log excerpt
+ * in a fault item. A recorded failed item prevents a pass even with exit zero.
  *
  * @packageDocumentation
  * @since 0.0.0
