@@ -106,7 +106,7 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
       const pin = (role: string, surface: string) =>
         A.findFirst(seedModelsManifest.bindings, (entry) => entry.role === role && entry.surface === surface);
       const argument = O.map(pin("codex.heavy", "codex-cli"), (entry) => entry.modelId);
-      const decodedModelId = yield* decodeModelId("gpt-6.1-sol");
+      const decodedModelId = yield* decodeModelId("gpt-6.2-sol");
       assertSome(argument, decodedModelId);
       assertSome(
         O.flatMap(pin("codex.heavy", "codex-cli"), (entry) => entry.effort),
@@ -128,7 +128,7 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
       const decodedModelId5 = yield* decodeModelId("grok-4.7");
       assertSome(argument5, decodedModelId5);
       const argument6 = O.map(pin("review.panel", "codex-cli"), (entry) => entry.modelId);
-      const decodedModelId6 = yield* decodeModelId("gpt-6-astra");
+      const decodedModelId6 = yield* decodeModelId("gpt-6.2-astra");
       assertSome(argument6, decodedModelId6);
       assertSome(
         O.flatMap(pin("review.panel", "codex-cli"), (entry) => entry.effort),
@@ -141,8 +141,12 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
       const decodedModelId8 = yield* decodeModelId("gemini-3-flash-preview");
       assertSome(argument8, decodedModelId8);
       strictEqual(
-        A.some(seedModelsManifest.superseded, (entry) => entry.id === "gpt-6-astra"),
+        A.some(seedModelsManifest.superseded, (entry) => entry.id === "gpt-6.2-astra"),
         false
+      );
+      strictEqual(
+        A.some(seedModelsManifest.superseded, (entry) => entry.id === "gpt-6-astra"),
+        true
       );
     })
   );

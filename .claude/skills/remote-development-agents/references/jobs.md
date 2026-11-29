@@ -42,7 +42,7 @@ systemd-run --user --remain-after-exit --unit=dev-agent-TASK-ID --service-type=e
   --property=MemoryHigh=5G --property=MemoryMax=6G \
   --property=MemorySwapMax=0 --property=CPUQuota=200% --property=TasksMax=512 \
   --property='UnsetEnvironment=SSH_AUTH_SOCK SSH_AGENT_PID OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN OP_CONNECT_HOST' \
-  /absolute/path/to/codex exec --model gpt-6.1-sol \
+  /absolute/path/to/codex exec --model gpt-6.2-sol \
   -c 'model_reasoning_effort="medium"' \
   'The authorized, bounded task; acceptance checks; no publishing unless requested.'
 ```

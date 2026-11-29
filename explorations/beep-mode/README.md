@@ -18,8 +18,10 @@ assumptions (Graphite, `Task` model slugs, `~/.cursor/rules`, cursor-team-kit).
 
 ## Next Open Question
 
-Routing for future token-heavy Codex work is settled: `gpt-6-astra` with
-`medium` reasoning ([decision update](./DECISIONS.md)). The next step remains:
+Routing for future Codex work follows the
+[current root model policy](../../AGENTS.md#volume-pools) (`gpt-6.2-sol` with
+`medium` reasoning as of 2026-11-29; [decision note](./DECISIONS.md)). The next
+step remains:
 
 None — align frontier empty (18 decisions in `DECISIONS.md`), pending the
 operator's shared-understanding confirmation. Next stage: shape (`BRIEF.md`),

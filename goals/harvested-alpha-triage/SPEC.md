@@ -2,7 +2,7 @@
 
 ## Objective
 
-Judge the harvest ledger with three separate provider sessions (Opus 5.5 high, Grok 4.7 xhigh, GPT-6.1 Sol medium) into row-keyed verdict JSONL, merge deterministically, and seed a new exploration packet `harvested-alpha-2026-11` at stage `shape` so its MAP graduates the still-open alpha into concrete goals.
+Judge the harvest ledger with three separate provider sessions (Opus 5.5 high, Grok 4.7 xhigh, GPT-6.2 Sol medium) into row-keyed verdict JSONL, merge deterministically, and seed a new exploration packet `harvested-alpha-2026-11` at stage `shape` so its MAP graduates the still-open alpha into concrete goals.
 
 ## Non-Goals
 
@@ -33,7 +33,7 @@ Higher sources outrank lower sources when they conflict.
 ## Constraints
 
 - Verdict row schema (`S.Class`): `rowId`, `status` (`open` | `landed` | `obsolete` | `duplicate-of <id>`), `cluster`, `leverage` 1–5, `evidence` (one pointer into live source), `model`, `effort`.
-- Three separate sessions on the approved routes: Opus 5.5 `high` (Agent tool child, operator ruling), Grok 4.7 `xhigh` (proxy route), GPT-6.1 Sol `medium` (Codex); launch argv retained as effort evidence.
+- Three separate sessions on the approved routes: Opus 5.5 `high` (Agent tool child, operator ruling), Grok 4.7 `xhigh` (proxy route), GPT-6.2 Sol `medium` (Codex; the 2026-11-29 GPT-6.2 generation ruling replaces the 2026-11-06 GPT-6.1 Sol seat); launch argv retained as effort evidence.
 - Deterministic merge: unanimous rows resolve; disagreements are listed for the operator with all three verdicts; output is the cluster list with row ids.
 - `landed` requires an evidence pointer into current `main` source; `open` rows keep their ledger provenance.
 - The seeded exploration starts at stage `shape` with the merged clusters as `CAPTURE.md` and `RESEARCH.md` inputs and the operator-flagged disagreements as `openQuestions`.

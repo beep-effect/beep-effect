@@ -17,8 +17,10 @@ authority, or merge authority.
 
 ## Next Open Question
 
-Routing for future token-heavy Codex work is settled: `gpt-6-astra` with
-`medium` reasoning ([decision update](./DECISIONS.md)). The next step remains:
+Routing for future Codex work follows the
+[current root model policy](../../AGENTS.md#volume-pools) (`gpt-6.2-sol` with
+`medium` reasoning as of 2026-11-29; [decision note](./DECISIONS.md)). The next
+step remains:
 
 Measure the Heavy usage and billing state, then inspect the X and GitHub plugin
 surfaces before any routine is scheduled. At the shape stage, decide which of

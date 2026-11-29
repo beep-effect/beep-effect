@@ -129,7 +129,7 @@ Higher sources outrank lower sources when they conflict.
 - **Public or synthetic material only**: granted claims, published applications, PEDANTIC, USPTO Office
   Action datasets. Nothing from the out-of-repo corpus. Confirm PEDANTIC's license before
   use; if unavailable, the mutation corpus from public claim sets stands alone.
-- **Routing doctrine**: Opus 5.5 children; Codex `gpt-6.1-sol` medium as the fallback; the
+- **Routing doctrine**: Opus 5.5 children; Codex `gpt-6.2-sol` medium as the fallback; the
   Cursor seat is unavailable until 2026-11-11; no new paid endpoints.
 - Effect v4, schema-first, `effect/*` leaf imports, `LiteralKit` for literal domains, no
   native `Set`/`Map`, JSDoc per `.patterns/jsdoc-documentation.md`.

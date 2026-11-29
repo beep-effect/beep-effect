@@ -157,7 +157,7 @@ jq -c 'select(.protect == null)' .beep/comment-law/ledger/<dir-slug>.jsonl
 Two sessions classify independently. Neither sees the other's votes. Run them
 on two different pinned routes from `docs/runbooks/agent-pools.md`, for
 example an Opus child (`claude-opus-5-5`, medium) and a Codex lane
-(`gpt-6.1-sol`, `model_reasoning_effort="medium"`). Give each exactly:
+(`gpt-6.2-sol`, `model_reasoning_effort="medium"`). Give each exactly:
 
 - the rubric path, `.claude/skills/delete-comment/references/rubric.md`, and
   the worked examples path;

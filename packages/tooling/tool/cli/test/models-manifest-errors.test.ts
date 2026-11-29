@@ -95,8 +95,8 @@ describe("routing vocabulary", () => {
     expect(S.is(RoutingSurface)("junie-cli")).toBe(true);
     expect(A.length(seedModelsManifest.bindings)).toBe(25);
     assertFalse(S.is(RoutingRole)("jsdoc.migrate-titles"));
-    expect(A.length(seedModelsManifest.superseded)).toBe(10);
-    expect(A.some(seedModelsManifest.superseded, (model) => model.id === "gpt-6-astra")).toBe(false);
+    expect(A.length(seedModelsManifest.superseded)).toBe(12);
+    expect(A.some(seedModelsManifest.superseded, (model) => model.id === "gpt-6.2-astra")).toBe(false);
   });
 });
 

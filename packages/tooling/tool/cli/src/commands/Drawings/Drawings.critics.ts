@@ -1462,8 +1462,9 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
 
 /**
  * The five-reviewer sequence the operator ruled on 2026-10-14, in order:
- * Codex gpt-6-astra, Grok 4.7, Claude Fable 5.1, Kimi K3 (synthetic scope),
- * Claude Opus 5.5, every route at its highest effort.
+ * Codex gpt-6.2-astra, Grok 4.7, Claude Fable 5.1, Kimi K3 (synthetic scope),
+ * Claude Opus 5.5, every route at its highest effort. The Codex seat moved
+ * from gpt-6-astra to gpt-6.2-astra with operator ruling R13 (2026-11-29).
  *
  * **Example** (The default order)
  *
@@ -1478,10 +1479,10 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
  */
 export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
   CriticReviewer.make({
-    name: "codex-gpt-6-astra",
+    name: "codex-gpt-6.2-astra",
     idPrefix: "A",
     route: "codex",
-    model: "gpt-6-astra",
+    model: "gpt-6.2-astra",
     effort: O.some("xhigh"),
     scope: "matter",
   }),
