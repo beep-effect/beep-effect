@@ -4,9 +4,12 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
-| `@effect/sql-pg` | A PostgreSQL toolkit for Effect |  |
-| `@effect/sql-pglite` | A PGlite toolkit for Effect |  |
-| `@effect/sql-sqlite-bun` | A SQLite toolkit for Effect |  |
+| `@effect/platform-browser` | Platform specific implementations for the browser |  |
+| `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
+| `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
+| `@effect/sql-pg` | A PostgreSQL toolkit for Effect | `@beep/postgres` |
+| `@effect/sql-pglite` | A PGlite toolkit for Effect | `@beep/pglite` |
+| `@effect/sql-sqlite-bun` | A SQLite toolkit for Effect | `@beep/sqlite` |
 | `@effect/sql-sqlite-node` | A SQLite toolkit for Effect |  |
 | `effect/cluster/MessageRetention` | Deletes a persisted cluster entity's completed requests from message storage once they are older than a retention. |  |
 | `effect/cluster/MessageStorage` | Stores Effect Cluster messages and replies behind a pluggable backend. |  |

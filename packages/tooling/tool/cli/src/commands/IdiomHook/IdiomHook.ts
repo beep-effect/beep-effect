@@ -121,11 +121,11 @@ type KeyedHint = {
  *
  * **Example** (Parse a small module)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Parse a small module"
  * import { parseIdiomSource } from "@beep/repo-cli/commands/IdiomHook"
  *
  * const parsed = parseIdiomSource("src/a.ts", "export const a = 1\n")
- * console.log(parsed.errors.length) // 0
+ * parsed.errors.length // => 0
  * ```
  *
  * @param file - The file path; only its extension is read.
@@ -251,13 +251,13 @@ const renderFresh = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray
  *
  * **Example** (Ignore a payload that does not decode)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Ignore a payload that does not decode"
  * import { idiomHookOutput } from "@beep/repo-cli/commands/IdiomHook"
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
  *
  * const program = idiomHookOutput([], "not json", O.none())
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @param scanners - The scanners to run, in message order.
@@ -321,11 +321,11 @@ export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
  *
  * **Example** (Build the program for no scanners)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build the program for no scanners"
  * import { idiomHookMain } from "@beep/repo-cli/commands/IdiomHook"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(idiomHookMain([], "BEEP_IDIOM_STATE"))) // true
+ * Effect.isEffect(idiomHookMain([], "BEEP_IDIOM_STATE")) // => true
  * ```
  *
  * @param scanners - The scanners to run, in message order.

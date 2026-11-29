@@ -4,6 +4,10 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
+| `@effect/platform-browser` | Platform specific implementations for the browser |  |
+| `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
+| `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
+| `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/crypto/Aead` | Authenticated encryption: AES-GCM, ChaCha20-Poly1305, and XChaCha20-Poly1305. |  |
 | `effect/crypto/Cipher` | Unauthenticated encryption with no integrity: compose with `Mac`. |  |
 | `effect/crypto/CryptoError` | The `CryptoError` returned by the `effect/crypto` modules, and the reasons it carries. |  |

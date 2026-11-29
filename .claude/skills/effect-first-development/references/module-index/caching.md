@@ -6,6 +6,8 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | --- | --- | --- |
 | `effect/Cache` | Caches values loaded by an Effect lookup function. |  |
 | `effect/LayerMap` | Caches scoped services selected by key and built from layers. |  |
+| `effect/RcMap` | Shares scoped resources by key and releases them when no one is using them. |  |
+| `effect/RcRef` | Reference-counted handles for sharing one scoped resource across many scoped users. |  |
 | `effect/Request` | Typed request values for data loading with `Effect.request`. |  |
 | `effect/RequestResolver` | Resolves data requests made with `Effect.request`. |  |
 | `effect/Resource` | Stores refreshable scoped values. |  |

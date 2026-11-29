@@ -19,3 +19,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/TextDiff` | The `TextDiff` module computes edit scripts for arrays and text, applies and inverts them, groups line differences into hunks, and formats them as unified diffs. |  |
 | `effect/cluster/Snowflake` | Creates compact, sortable identifiers for cluster messages and runtime events. |  |
 | `effect/crypto/Digest` | Message digests: MD5, SHA-1, SHA-256, SHA-384, and SHA-512. |  |
+| `effect/crypto/SecureRandom` | Cryptographically secure randomness: random bytes, uniform integers, shuffles, UUIDv4, UUIDv7, and ULIDs. |  |

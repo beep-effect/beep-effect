@@ -22,7 +22,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/Predicate` | Defines runtime checks for values. |  |
 | `effect/Reducer` | Reusable strategies for reducing many values into one value. |  |
 | `effect/Result` | Models a value that has already succeeded or failed. |  |
-| `effect/Schema` | Describes data shapes and how unknown input becomes trusted values. |  |
+| `effect/Schema` | Describes data shapes and how unknown input becomes trusted values. | `@beep/schema` |
 | `effect/SchemaAST` | Represents Effect schemas as runtime trees. |  |
 | `effect/SchemaGetter` | Builds one-way conversions used by schemas. |  |
 | `effect/SchemaIssue` | Describes problems found while decoding, encoding, or checking data with schemas. |  |

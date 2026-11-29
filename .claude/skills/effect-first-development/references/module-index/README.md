@@ -13,22 +13,22 @@ A summary is the first sentence of the module's leading documentation comment in
 | time & scheduling | [time.md](time.md) | 9 |
 | resilience (retry, timeout, rate limit, circuit breaker) | [resilience.md](resilience.md) | 5 |
 | concurrency & coordination | [concurrency.md](concurrency.md) | 20 |
-| caching & request batching | [caching.md](caching.md) | 11 |
+| caching & request batching | [caching.md](caching.md) | 13 |
 | collections & graphs | [collections.md](collections.md) | 17 |
 | mutable state & transactions (Ref, Tx*) | [mutable-state.md](mutable-state.md) | 28 |
 | numbers, money & sizes | [numbers.md](numbers.md) | 6 |
 | text, formats & encoding | [text.md](text.md) | 37 |
-| comparison, hashing & identity | [comparison.md](comparison.md) | 15 |
+| comparison, hashing & identity | [comparison.md](comparison.md) | 16 |
 | streaming | [streaming.md](streaming.md) | 16 |
-| files, processes & terminal | [files-processes.md](files-processes.md) | 21 |
+| files, processes & terminal | [files-processes.md](files-processes.md) | 20 |
 | network, HTTP & RPC | [network.md](network.md) | 111 |
-| storage (sql, persistence, eventlog) | [storage.md](storage.md) | 42 |
+| storage (sql, persistence, eventlog) | [storage.md](storage.md) | 45 |
 | config & secrets | [config.md](config.md) | 10 |
-| crypto | [crypto.md](crypto.md) | 22 |
+| crypto | [crypto.md](crypto.md) | 26 |
 | observability | [observability.md](observability.md) | 25 |
 | CLI | [cli.md](cli.md) | 15 |
 | AI | [ai.md](ai.md) | 30 |
-| distributed (cluster, workflow, workers) | [distributed.md](distributed.md) | 55 |
+| distributed (cluster, workflow, workers) | [distributed.md](distributed.md) | 59 |
 | modeling (Schema, Brand, Match, Option, Result) | [modeling.md](modeling.md) | 39 |
 | wiring & runtime (Layer, Context, Scope) | [wiring.md](wiring.md) | 17 |
 | testing | [testing.md](testing.md) | 11 |

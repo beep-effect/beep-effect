@@ -302,7 +302,7 @@ const withEffectVersion = (version: SemVer, modules: ReadonlyArray<EffectInstall
  * sorted by specifier and carry no paths, so the result depends only on what
  * is installed.
  *
- * **Example** (Build the extraction program)
+ * **Example** (Build the module extraction program)
  *
  * ```ts import.meta.vitest name="Build the module extraction program"
  * import { extractEffectModules } from "@beep/repo-cli/commands/EffectIdioms"

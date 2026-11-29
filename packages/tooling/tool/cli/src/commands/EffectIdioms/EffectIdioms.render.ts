@@ -35,7 +35,7 @@ export const EFFECT_MODULE_INDEX_DIRECTORY = ".claude/skills/effect-first-develo
 /**
  * Text a row shows when the module ships no summary sentence.
  *
- * **Example** (Read the fallback)
+ * **Example** (Read the summary fallback)
  *
  * ```ts import.meta.vitest name="Read the summary fallback"
  * import { NO_SUMMARY } from "@beep/repo-cli/commands/EffectIdioms"
@@ -52,7 +52,7 @@ export const NO_SUMMARY = "(no summary shipped)";
  * Escape a value for one Markdown table cell: pipes are backslashed and
  * line breaks become spaces.
  *
- * **Example** (Escape a cell)
+ * **Example** (Escape a table cell)
  *
  * ```ts import.meta.vitest name="Escape a table cell"
  * import { tableCell } from "@beep/repo-cli/commands/EffectIdioms"
@@ -160,7 +160,7 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
  * Render the module index into one slice per need, in need order, then the
  * README, with no timestamps or paths.
  *
- * **Example** (Render an empty index)
+ * **Example** (Render an empty module index)
  *
  * ```ts import.meta.vitest name="Render an empty module index"
  * import { EffectModuleIndex, renderEffectModuleIndexFiles } from "@beep/repo-cli/commands/EffectIdioms"

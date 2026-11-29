@@ -14,7 +14,7 @@ const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook.model");
 /**
  * **Example** (Decode an Edit payload)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Decode an Edit payload"
  * import { IdiomEditHookInput } from "@beep/repo-cli/commands/IdiomHook"
  * import * as S from "effect/Schema"
  *
@@ -23,7 +23,7 @@ const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook.model");
  *   tool_name: "Edit",
  *   tool_input: { file_path: "src/a.ts", old_string: "a", new_string: "b" },
  * })
- * console.log(input._tag) // "Some"
+ * input._tag // => "Some"
  * ```
  *
  * @category models
@@ -45,7 +45,7 @@ export class IdiomEditHookInput extends S.Opaque<IdiomEditHookInput, { readonly 
 /**
  * **Example** (Decode a Write payload)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Decode a Write payload"
  * import { IdiomWriteHookInput } from "@beep/repo-cli/commands/IdiomHook"
  * import * as S from "effect/Schema"
  *
@@ -54,7 +54,7 @@ export class IdiomEditHookInput extends S.Opaque<IdiomEditHookInput, { readonly 
  *   tool_name: "Write",
  *   tool_input: { file_path: "src/a.ts", content: "x" },
  * })
- * console.log(input._tag) // "Some"
+ * input._tag // => "Some"
  * ```
  *
  * @category models
@@ -75,13 +75,13 @@ export class IdiomWriteHookInput extends S.Opaque<IdiomWriteHookInput, { readonl
 /**
  * **Example** (Refuse a payload from another tool)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse a payload from another tool"
  * import { IdiomHookInput } from "@beep/repo-cli/commands/IdiomHook"
  * import * as S from "effect/Schema"
  *
  * const decode = S.decodeUnknownOption(IdiomHookInput)
- * console.log(decode({ session_id: "s1", tool_name: "Write", tool_input: { file_path: "a.ts", content: "x" } })._tag) // "Some"
- * console.log(decode({ session_id: "s1", tool_name: "Read", tool_input: { file_path: "a.ts" } })._tag) // "None"
+ * decode({ session_id: "s1", tool_name: "Write", tool_input: { file_path: "a.ts", content: "x" } })._tag // => "Some"
+ * decode({ session_id: "s1", tool_name: "Read", tool_input: { file_path: "a.ts" } })._tag // => "None"
  * ```
  *
  * @category models
@@ -103,13 +103,13 @@ export type IdiomHookInput = typeof IdiomHookInput.Type;
 /**
  * **Example** (Build the hook output)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build the hook output"
  * import { IdiomHookOutput } from "@beep/repo-cli/commands/IdiomHook"
  *
  * const output = IdiomHookOutput.make({
  *   hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: "[schema-idiom] Advisory: ..." },
  * })
- * console.log(output.hookSpecificOutput.hookEventName) // "PostToolUse"
+ * output.hookSpecificOutput.hookEventName // => "PostToolUse"
  * ```
  *
  * @category models
@@ -131,7 +131,7 @@ export class IdiomHookOutput extends S.Opaque<IdiomHookOutput, { readonly brand:
 /**
  * **Example** (Describe a just-edited file)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe a just-edited file"
  * import { IdiomScanSource } from "@beep/repo-cli/commands/IdiomHook"
  * import * as O from "effect/Option"
  *
@@ -140,7 +140,7 @@ export class IdiomHookOutput extends S.Opaque<IdiomHookOutput, { readonly brand:
  *   text: "export const port = 1\n",
  *   written: O.some(["export const port = 1"]),
  * })
- * console.log(source.file) // "src/Fleet.ts"
+ * source.file // => "src/Fleet.ts"
  * ```
  *
  * @category models

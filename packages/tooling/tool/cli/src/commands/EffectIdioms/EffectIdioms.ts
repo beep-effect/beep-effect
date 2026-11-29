@@ -59,8 +59,8 @@ const TABLES_FILE = "packages/tooling/tool/cli/src/commands/EffectIdioms/EffectM
  *   effectVersion: version,
  *   modules: [EffectInstalledModule.make({ specifier: "effect/Schedule", packageName: "effect", version, summary: O.none() })],
  * })
- * effectModuleTableProblems(installed, EffectModuleTables.make({ needs: {}, exclusions: {}, overlay: {} }))
- * // => ["unplaced: effect/Schedule is in neither the needs nor the exclusion table"]
+ * const tables = EffectModuleTables.make({ needs: {}, exclusions: {}, overlay: {} })
+ * effectModuleTableProblems(installed, tables)[0] // => "unplaced: effect/Schedule is in neither the needs nor the exclusion table"
  * ```
  *
  * @param installed - The extracted modules.
@@ -179,7 +179,7 @@ export const classifyEffectModules: {
 /**
  * Extract the installed modules, classify them and render the index files.
  *
- * **Example** (Build the program that counts the generated files)
+ * **Example** (Build the program that counts the generated module index files)
  *
  * ```ts import.meta.vitest name="Build the program that counts the generated module index files"
  * import { generateEffectModuleIndexFiles } from "@beep/repo-cli/commands/EffectIdioms"

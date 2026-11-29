@@ -144,12 +144,12 @@ type BindingNode = BindingPattern | BindingRestElement | ParamPattern;
  *
  * **Example** (Classify paths)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Classify paths"
  * import { isSchemaIdiomHintPath } from "@beep/repo-cli/commands/SchemaIdioms"
  *
- * console.log(isSchemaIdiomHintPath("packages/demo/src/Fleet.ts")) // true
- * console.log(isSchemaIdiomHintPath("packages/demo/test/Fleet.test.ts")) // false
- * console.log(isSchemaIdiomHintPath("packages/demo/src/Fleet.gen.ts")) // false
+ * isSchemaIdiomHintPath("packages/demo/src/Fleet.ts") // => true
+ * isSchemaIdiomHintPath("packages/demo/test/Fleet.test.ts") // => false
+ * isSchemaIdiomHintPath("packages/demo/src/Fleet.gen.ts") // => false
  * ```
  *
  * @param file - Repository-relative or absolute path.
@@ -464,7 +464,7 @@ const covers =
  *
  * **Example** (Hint a byte-size field)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Hint a byte-size field"
  * import { SchemaIdiomHintInput, schemaIdiomHints } from "@beep/repo-cli/commands/SchemaIdioms"
  * import * as A from "effect/Array"
  * import * as O from "effect/Option"
@@ -476,7 +476,7 @@ const covers =
  * ].join("\n")
  *
  * const hints = schemaIdiomHints(SchemaIdiomHintInput.make({ file: "src/Runner.ts", text, written: O.none() }))
- * console.log(A.map(hints, (hint) => `${hint.line} ${hint.field} ${hint.kind}`)) // ["3 diskFreeBytes byte-size"]
+ * A.map(hints, (hint) => `${hint.line} ${hint.field} ${hint.kind}`) // => ["3 diskFreeBytes byte-size"]
  * ```
  *
  * @param input - The file path, its full text and the optional just-written fragments.
@@ -501,7 +501,7 @@ export const schemaIdiomHints = (input: SchemaIdiomHintInput): ReadonlyArray<Sch
  *
  * **Example** (Hint a parsed file)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Hint a parsed file"
  * import { parseIdiomSource } from "@beep/repo-cli/commands/IdiomHook"
  * import { SchemaIdiomHintInput, schemaIdiomHintsOfParse } from "@beep/repo-cli/commands/SchemaIdioms"
  * import * as A from "effect/Array"
@@ -510,7 +510,7 @@ export const schemaIdiomHints = (input: SchemaIdiomHintInput): ReadonlyArray<Sch
  * const text = 'import * as S from "effect/Schema"\nexport const W = S.Struct({ port: S.Int })\n'
  * const input = SchemaIdiomHintInput.make({ file: "src/W.ts", text, written: O.none() })
  * const hints = schemaIdiomHintsOfParse(input, parseIdiomSource(input.file, text))
- * console.log(A.map(hints, (hint) => hint.kind)) // ["port"]
+ * A.map(hints, (hint) => hint.kind) // => ["port"]
  * ```
  *
  * @param input - The file path, its full text and the optional just-written fragments.

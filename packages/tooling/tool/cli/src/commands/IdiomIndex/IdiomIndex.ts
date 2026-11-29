@@ -1,6 +1,6 @@
 /**
  * Compare a committed Markdown index directory with the files its generator
- * produces, rewrite it, and read one file back. The generated idiom indexes
+ * produces, and rewrite it to match them. The generated idiom indexes
  * (`beep schema-idioms index`, `beep effect-idioms index`) share these
  * programs and keep their own error types through an error mapper.
  *

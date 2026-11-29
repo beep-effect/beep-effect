@@ -198,7 +198,7 @@ export class EffectModuleExclusion extends S.Opaque<EffectModuleExclusion, { rea
 ) {}
 
 /**
- * **Example** (Hold an empty index)
+ * **Example** (Hold an empty module index)
  *
  * ```ts import.meta.vitest name="Hold an empty module index"
  * import { EffectModuleIndex } from "@beep/repo-cli/commands/EffectIdioms"
@@ -251,7 +251,7 @@ export class EffectInstalledModules extends S.Opaque<EffectInstalledModules, { r
 ) {}
 
 /**
- * **Example** (Hold empty tables)
+ * **Example** (Hold empty module tables)
  *
  * ```ts import.meta.vitest name="Hold empty module tables"
  * import { EffectModuleTables } from "@beep/repo-cli/commands/EffectIdioms"

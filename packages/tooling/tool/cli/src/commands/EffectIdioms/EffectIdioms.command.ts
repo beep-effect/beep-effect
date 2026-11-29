@@ -103,7 +103,7 @@ const effectIdiomsLookupCommand = Command.make(
 /**
  * `beep effect-idioms` command group.
  *
- * **Example** (Confirm the subcommands)
+ * **Example** (Confirm the effect-idioms subcommands)
  *
  * ```ts import.meta.vitest name="Confirm the effect-idioms subcommands"
  * import { effectIdiomsCommand } from "@beep/repo-cli/commands/EffectIdioms"

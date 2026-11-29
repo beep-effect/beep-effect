@@ -4,14 +4,14 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
-| `@effect/openapi-generator` | Generate Effect Schema types, HTTP clients, and HttpApi modules from OpenAPI specifications |  |
+| `@effect/openapi-generator` | Generate Effect Schema types, HTTP clients, and HttpApi modules from OpenAPI specifications | `@beep/codegen-kit` |
 | `@effect/platform-browser` | Platform specific implementations for the browser |  |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
 | `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/ai/AgUiServer` | Serves Agent User Interaction (AG-UI) runs over HTTP. |  |
 | `effect/ai/McpClient` | Connects to MCP servers with scoped Effect clients. |  |
-| `effect/ai/McpServer` | Builds Model Context Protocol (MCP) servers with Effect. |  |
+| `effect/ai/McpServer` | Builds Model Context Protocol (MCP) servers with Effect. | `@beep/mcp-kit` |
 | `effect/ai/WorkloadIdentity` | Authenticates an `HttpClient` by exchanging workload identity tokens for cached access tokens. |  |
 | `effect/chat/Chat` | The routed outbound chat service. |  |
 | `effect/chat/ChatAdapter` | What a chat platform adapter implements. |  |

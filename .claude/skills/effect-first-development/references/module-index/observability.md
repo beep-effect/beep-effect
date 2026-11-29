@@ -4,7 +4,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
-| `@effect/opentelemetry` | OpenTelemetry integration for Effect |  |
+| `@effect/opentelemetry` | OpenTelemetry integration for Effect | `@beep/observability` |
 | `effect/Console` | Wraps console operations in Effect. |  |
 | `effect/ErrorReporter` | Reports Effect failures to external code. |  |
 | `effect/Inspectable` | Controls how values appear in logs and debugging output. |  |

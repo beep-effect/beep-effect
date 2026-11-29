@@ -4,8 +4,8 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
-| `@effect/ai-anthropic` | An Anthropic provider integration for Effect AI SDK |  |
-| `@effect/ai-openai` | An OpenAI provider integration for Effect AI SDK |  |
+| `@effect/ai-anthropic` | An Anthropic provider integration for Effect AI SDK | `@beep/anthropic` |
+| `@effect/ai-openai` | An OpenAI provider integration for Effect AI SDK | `@beep/openai` |
 | `effect/ai/AgUi` | Converts between `effect/ai` values and the Agent User Interaction (AG-UI) protocol. |  |
 | `effect/ai/AgUiSchema` | Defines schemas for the Agent User Interaction (AG-UI) protocol. |  |
 | `effect/ai/AgUiServer` | Serves Agent User Interaction (AG-UI) runs over HTTP. |  |
@@ -21,7 +21,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/ai/McpClientError` | Errors produced by `McpClient` operations and transports. |  |
 | `effect/ai/McpProtocol` | Defines the MCP protocol implementations that an `McpServer` can support. |  |
 | `effect/ai/McpSchema` | Defines schemas for Model Context Protocol messages. |  |
-| `effect/ai/McpServer` | Builds Model Context Protocol (MCP) servers with Effect. |  |
+| `effect/ai/McpServer` | Builds Model Context Protocol (MCP) servers with Effect. | `@beep/mcp-kit` |
 | `effect/ai/McpTest` | In-memory test client for `McpServer` registrations. |  |
 | `effect/ai/Model` | Wraps an AI model layer with provider and model metadata. |  |
 | `effect/ai/OpenAiStructuredOutput` | Adapts Effect schemas for OpenAI structured output. |  |

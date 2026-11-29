@@ -31,10 +31,10 @@ import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
  *
  * **Example** (Read the variable name)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the variable name"
  * import { SCHEMA_IDIOM_STATE_ENV } from "@beep/repo-cli/commands/SchemaIdioms"
  *
- * console.log(SCHEMA_IDIOM_STATE_ENV) // "BEEP_SCHEMA_IDIOM_STATE"
+ * SCHEMA_IDIOM_STATE_ENV // => "BEEP_SCHEMA_IDIOM_STATE"
  * ```
  *
  * @category configuration
@@ -48,7 +48,7 @@ export const SCHEMA_IDIOM_STATE_ENV = "BEEP_SCHEMA_IDIOM_STATE";
  *
  * **Example** (Key a hint)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Key a hint"
  * import { SchemaIdiomHint, schemaIdiomScanner } from "@beep/repo-cli/commands/SchemaIdioms"
  * import * as O from "effect/Option"
  *
@@ -61,7 +61,7 @@ export const SCHEMA_IDIOM_STATE_ENV = "BEEP_SCHEMA_IDIOM_STATE";
  *   wire: "number",
  *   shipped: ["Port"],
  * })
- * console.log(schemaIdiomScanner.keyParts(hint)) // ["listenPort", "port"]
+ * schemaIdiomScanner.keyParts(hint) // => ["listenPort", "port"]
  * ```
  *
  * @category configuration
@@ -92,13 +92,13 @@ export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
  *
  * **Example** (Ignore a payload that does not decode)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Ignore a payload that does not decode"
  * import { schemaIdiomHookOutput } from "@beep/repo-cli/commands/SchemaIdioms"
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
  *
  * const program = schemaIdiomHookOutput("not json", O.none())
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @param stdin - The raw hook payload.
@@ -120,11 +120,11 @@ export const schemaIdiomHookOutput = Effect.fn("SchemaIdioms.schemaIdiomHookOutp
  *
  * **Example** (Run with an empty stdin)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Run with an empty stdin"
  * import { schemaIdiomHookMain } from "@beep/repo-cli/commands/SchemaIdioms"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(schemaIdiomHookMain)) // true
+ * Effect.isEffect(schemaIdiomHookMain) // => true
  * ```
  *
  * @category use-cases
