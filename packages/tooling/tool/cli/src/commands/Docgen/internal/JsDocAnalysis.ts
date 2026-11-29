@@ -16,7 +16,7 @@ import * as HashMap from "effect/HashMap";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
-import { Node, Project, SyntaxKind } from "ts-morph";
+import { ModuleDeclarationKind, Node, Project, SyntaxKind } from "ts-morph";
 import {
   byIssueAscending,
   DocgenAnalysisSummary,
@@ -28,7 +28,16 @@ import { getDeclaredJsDocs } from "./JsDocNodes.ts";
 import { loadDocgenConfigDocument } from "./Workspace.ts";
 import type { DomainError } from "@beep/repo-utils";
 import type * as FileSystem from "effect/FileSystem";
-import type { JSDoc, SourceFile } from "ts-morph";
+import type {
+  BindingElement,
+  ExportAssignment,
+  ExportDeclaration,
+  ExportSpecifier,
+  JSDoc,
+  SourceFile,
+  Statement,
+  VariableDeclaration,
+} from "ts-morph";
 import type { DocgenExportKind, DocgenIssuePriority, DocgenWorkspacePackage } from "../Docgen.schemas.ts";
 
 const DOCGEN_REQUIRED_TAGS = ["@category", "@example", "@since"] as const;
@@ -134,50 +143,35 @@ const extractLeadingCommentCategoryValues = (node: Node): ReadonlyArray<string> 
     A.flatMap((range) => extractJsDocCategoryValuesFromText(range.getText()))
   );
 
-const collectExportSpecifierTags = (sourceFile: SourceFile): HashMap.HashMap<string, ReadonlyArray<string>> => {
-  let index = HashMap.empty<string, ReadonlyArray<string>>();
+const exportSpecifierName = (specifier: ExportSpecifier): string =>
+  pipe(
+    O.fromUndefinedOr(specifier.getAliasNode()),
+    O.map((alias) => (Node.isStringLiteral(alias) ? alias.getLiteralText() : alias.getText())),
+    O.getOrElse(() => specifier.getName())
+  );
 
-  for (const declaration of sourceFile.getDescendantsOfKind(SyntaxKind.ExportDeclaration)) {
-    for (const specifier of declaration.getNamedExports()) {
-      const exportName = specifier.getAliasNode()?.getText() ?? specifier.getName();
-      const tags = pipe(
-        [...extractLeadingCommentTags(specifier), ...extractJsDocTagsFromText(specifier.getText())],
-        A.dedupe
-      );
+const collectExportSpecifierIndex =
+  (extract: (specifier: ExportSpecifier) => ReadonlyArray<string>) =>
+  (sourceFile: SourceFile): HashMap.HashMap<string, ReadonlyArray<string>> =>
+    pipe(
+      sourceFile.getDescendantsOfKind(SyntaxKind.ExportDeclaration),
+      A.flatMap((declaration) => declaration.getNamedExports()),
+      A.reduce(HashMap.empty<string, ReadonlyArray<string>>(), (index, specifier) => {
+        const values = A.dedupe(extract(specifier));
 
-      if (A.isReadonlyArrayNonEmpty(tags)) {
-        index = HashMap.set(index, exportName, tags);
-      }
-    }
-  }
+        return A.isReadonlyArrayNonEmpty(values) ? HashMap.set(index, exportSpecifierName(specifier), values) : index;
+      })
+    );
 
-  return index;
-};
+const collectExportSpecifierTags = collectExportSpecifierIndex((specifier) => [
+  ...extractLeadingCommentTags(specifier),
+  ...extractJsDocTagsFromText(specifier.getText()),
+]);
 
-const collectExportSpecifierCategoryValues = (
-  sourceFile: SourceFile
-): HashMap.HashMap<string, ReadonlyArray<string>> => {
-  let index = HashMap.empty<string, ReadonlyArray<string>>();
-
-  for (const declaration of sourceFile.getDescendantsOfKind(SyntaxKind.ExportDeclaration)) {
-    for (const specifier of declaration.getNamedExports()) {
-      const exportName = specifier.getAliasNode()?.getText() ?? specifier.getName();
-      const categoryValues = pipe(
-        [...extractLeadingCommentCategoryValues(specifier), ...extractJsDocCategoryValuesFromText(specifier.getText())],
-        A.dedupe
-      );
-
-      if (A.isReadonlyArrayNonEmpty(categoryValues)) {
-        index = HashMap.set(index, exportName, categoryValues);
-      }
-    }
-  }
-
-  return index;
-};
-
-const isStaticMemberAssignmentExportDeclaration = (node: Node): boolean =>
-  Node.isIdentifier(node) && Node.isPropertyAccessExpression(node.getParent());
+const collectExportSpecifierCategoryValues = collectExportSpecifierIndex((specifier) => [
+  ...extractLeadingCommentCategoryValues(specifier),
+  ...extractJsDocCategoryValuesFromText(specifier.getText()),
+]);
 
 const getExportKind = (node: Node): DocgenExportKind => {
   if (Node.isFunctionDeclaration(node)) return "function";
@@ -361,25 +355,166 @@ const sourceFileMatchesExclude = (
   return A.some([packageRelative, srcRelative], (candidate) => compiled.matches(candidate));
 };
 
-const getSourceFiles = (
+const getSourceFilePaths = (
   project: Project,
   absolutePackagePath: string,
   srcDir: string,
   exclude: ReadonlyArray<string>
-): ReadonlyArray<SourceFile> => {
+): ReadonlyArray<string> => {
   const baseDir = normalizeSlashes(`${absolutePackagePath}/${srcDir}`);
-  project.addSourceFilesAtPaths(`${baseDir}/**/*.ts`);
-  project.addSourceFilesAtPaths(`${baseDir}/**/*.tsx`);
 
   return pipe(
-    project.getSourceFiles(),
-    A.filter((sourceFile) => !Str.endsWith(".d.ts")(sourceFile.getFilePath())),
+    project.getFileSystem().globSync([`${baseDir}/**/*.ts`, `${baseDir}/**/*.tsx`]),
+    A.map(normalizeSlashes),
+    A.filter((filePath) => !Str.endsWith(".d.ts")(filePath)),
     A.filter(
-      (sourceFile) =>
-        !A.some(exclude, (pattern) =>
-          sourceFileMatchesExclude(absolutePackagePath, srcDir, sourceFile.getFilePath(), pattern)
-        )
+      (filePath) =>
+        !A.some(exclude, (pattern) => sourceFileMatchesExclude(absolutePackagePath, srcDir, filePath, pattern))
     )
+  );
+};
+
+type NamedDeclaration = readonly [name: string, declaration: Node];
+
+const bindingDeclarations = (declaration: VariableDeclaration | BindingElement): ReadonlyArray<NamedDeclaration> => {
+  const nameNode = declaration.getNameNode();
+
+  if (Node.isIdentifier(nameNode)) {
+    return [[nameNode.getText(), declaration]];
+  }
+
+  return pipe(
+    nameNode.getElements(),
+    A.filter((element): element is BindingElement => Node.isBindingElement(element)),
+    A.flatMap(bindingDeclarations)
+  );
+};
+
+const moduleDeclarationName = (statement: Statement): O.Option<string> => {
+  if (!Node.isModuleDeclaration(statement) || statement.getDeclarationKind() === ModuleDeclarationKind.Global) {
+    return O.none();
+  }
+
+  const nameNodes = statement.getNameNodes();
+
+  return Node.isNode(nameNodes)
+    ? O.none()
+    : pipe(
+        A.head(nameNodes),
+        O.map((nameNode) => nameNode.getText())
+      );
+};
+
+const statementLocalDeclarations = (statement: Statement): ReadonlyArray<NamedDeclaration> => {
+  if (Node.isVariableStatement(statement)) {
+    return A.flatMap(statement.getDeclarations(), bindingDeclarations);
+  }
+
+  if (Node.isModuleDeclaration(statement)) {
+    return pipe(
+      moduleDeclarationName(statement),
+      O.map((name): NamedDeclaration => [name, statement]),
+      O.toArray
+    );
+  }
+
+  if (
+    Node.isFunctionDeclaration(statement) ||
+    Node.isClassDeclaration(statement) ||
+    Node.isInterfaceDeclaration(statement) ||
+    Node.isTypeAliasDeclaration(statement) ||
+    Node.isEnumDeclaration(statement) ||
+    Node.isImportEqualsDeclaration(statement)
+  ) {
+    return pipe(
+      O.fromUndefinedOr(statement.getName()),
+      O.map((name): NamedDeclaration => [name, statement]),
+      O.toArray
+    );
+  }
+
+  return A.empty();
+};
+
+const groupDeclarationsByName = A.reduce(
+  HashMap.empty<string, ReadonlyArray<Node>>(),
+  (groups: HashMap.HashMap<string, ReadonlyArray<Node>>, [name, declaration]: NamedDeclaration) =>
+    HashMap.set(groups, name, A.append(O.getOrElse(HashMap.get(groups, name), A.empty<Node>), declaration))
+);
+
+const localDeclarationsNamed = (
+  localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>,
+  name: string
+): ReadonlyArray<Node> => O.getOrElse(HashMap.get(localDeclarations, name), A.empty<Node>);
+
+const exportAssignmentDeclarations = (
+  statement: ExportAssignment,
+  localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>
+): ReadonlyArray<NamedDeclaration> => {
+  if (statement.isExportEquals()) {
+    return A.empty();
+  }
+
+  const expression = statement.getExpression();
+
+  return Node.isIdentifier(expression)
+    ? A.map(
+        localDeclarationsNamed(localDeclarations, expression.getText()),
+        (declaration): NamedDeclaration => ["default", declaration]
+      )
+    : [["default", expression]];
+};
+
+const exportSpecifierDeclarations =
+  (localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>) =>
+  (specifier: ExportSpecifier): ReadonlyArray<NamedDeclaration> => {
+    const exportedName = exportSpecifierName(specifier);
+
+    return A.map(
+      localDeclarationsNamed(localDeclarations, specifier.getName()),
+      (declaration): NamedDeclaration => [exportedName, declaration]
+    );
+  };
+
+const exportListDeclarations = (
+  statement: ExportDeclaration,
+  localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>
+): ReadonlyArray<NamedDeclaration> =>
+  statement.hasModuleSpecifier()
+    ? A.empty()
+    : A.flatMap(statement.getNamedExports(), exportSpecifierDeclarations(localDeclarations));
+
+const keywordExportDeclarations = (statement: Statement): ReadonlyArray<NamedDeclaration> => {
+  if (!Node.isExportable(statement) || !statement.hasExportKeyword()) {
+    return A.empty();
+  }
+
+  return statement.hasDefaultKeyword() ? [["default", statement]] : statementLocalDeclarations(statement);
+};
+
+const statementExportedDeclarations = (
+  statement: Statement,
+  localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>
+): ReadonlyArray<NamedDeclaration> => {
+  if (Node.isExportAssignment(statement)) {
+    return exportAssignmentDeclarations(statement, localDeclarations);
+  }
+
+  if (Node.isExportDeclaration(statement)) {
+    return exportListDeclarations(statement, localDeclarations);
+  }
+
+  return keywordExportDeclarations(statement);
+};
+
+const collectExportedDeclarations = (sourceFile: SourceFile): HashMap.HashMap<string, ReadonlyArray<Node>> => {
+  const statements = sourceFile.getStatements();
+  const localDeclarations = pipe(statements, A.flatMap(statementLocalDeclarations), groupDeclarationsByName);
+
+  return pipe(
+    statements,
+    A.flatMap((statement) => statementExportedDeclarations(statement, localDeclarations)),
+    groupDeclarationsByName
   );
 };
 
@@ -393,13 +528,8 @@ const analyzeSourceFile = (
   const exportSpecifierTags = collectExportSpecifierTags(sourceFile);
   const exportSpecifierCategoryValues = collectExportSpecifierCategoryValues(sourceFile);
   const directExports = pipe(
-    A.fromIterable(sourceFile.getExportedDeclarations().entries()),
-    A.flatMap(([name, declarations]) => {
-      const localDeclarations = pipe(
-        declarations,
-        A.filter((declaration) => declaration.getSourceFile() === sourceFile),
-        A.filter((declaration) => !isStaticMemberAssignmentExportDeclaration(declaration))
-      );
+    A.fromIterable(collectExportedDeclarations(sourceFile)),
+    A.flatMap(([name, localDeclarations]) => {
       const declarationGroupTags = pipe(localDeclarations, A.flatMap(extractJsDocTags), A.dedupe);
       const declarationGroupCategoryValues = pipe(localDeclarations, A.flatMap(extractJsDocCategoryValues), A.dedupe);
       const specifierTags = O.getOrElse(HashMap.get(exportSpecifierTags, name), A.empty<string>);
@@ -491,8 +621,13 @@ export const analyzePackageDocumentation: (
   const exclude = config.exclude;
   const requiredTags = resolveRequiredTags(config);
   const analyses = pipe(
-    getSourceFiles(project, targetPackage.absolutePath, srcDir, exclude),
-    A.flatMap((sourceFile) => analyzeSourceFile(sourceFile, targetPackage.absolutePath, path, requiredTags)),
+    getSourceFilePaths(project, targetPackage.absolutePath, srcDir, exclude),
+    A.flatMap((filePath) => {
+      const sourceFile = project.addSourceFileAtPath(filePath);
+      const fileAnalyses = analyzeSourceFile(sourceFile, targetPackage.absolutePath, path, requiredTags);
+      project.removeSourceFile(sourceFile);
+      return fileAnalyses;
+    }),
     A.sort(byIssueAscending)
   );
   const timestamp = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
