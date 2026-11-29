@@ -27,11 +27,11 @@ import {
   readSchemaIndexSlice,
   writeSchemaIndexFiles,
 } from "./SchemaIdioms.ts";
-import type { SchemaIndexDrift, SchemaIndexFile } from "./SchemaIdioms.model.ts";
+import type { IdiomIndexDrift, IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
 
-const driftLine = (drift: SchemaIndexDrift): string => `${drift.change}: ${SCHEMA_INDEX_DIRECTORY}/${drift.file}`;
+const driftLine = (drift: IdiomIndexDrift): string => `${drift.change}: ${SCHEMA_INDEX_DIRECTORY}/${drift.file}`;
 
-const summaryLines = (files: ReadonlyArray<SchemaIndexFile>): ReadonlyArray<string> =>
+const summaryLines = (files: ReadonlyArray<IdiomIndexFile>): ReadonlyArray<string> =>
   A.map(
     A.filter(files, (file) => file.file !== "README.md"),
     (file) => `${file.file}: ${file.entries} entries`
