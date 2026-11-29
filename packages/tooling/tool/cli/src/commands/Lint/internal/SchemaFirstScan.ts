@@ -20,6 +20,7 @@ import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as Struct from "effect/Struct";
 import { Node, SyntaxKind } from "ts-morph";
 import { diffMembership, enforceRatchet } from "../../../internal/ratchet/index.ts";
@@ -385,7 +386,9 @@ const semanticChunkRootBudget = 500;
 
 type RuntimeHeap = Pick<typeof Bun, "gc" | "shrink">;
 
-const runtimeHeap: O.Option<RuntimeHeap> = O.fromUndefinedOr(globalThis.Bun);
+const exposesRuntimeHeap: P.Predicate<RuntimeHeap> = P.Struct({ gc: P.isFunction, shrink: P.isFunction });
+
+const runtimeHeap: O.Option<RuntimeHeap> = O.fromUndefinedOr(globalThis.Bun).pipe(O.filter(exposesRuntimeHeap));
 
 /**
  * Collect a finished semantic chunk's program and hand its pages back to the OS.
