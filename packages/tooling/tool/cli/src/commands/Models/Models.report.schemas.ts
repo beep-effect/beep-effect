@@ -288,7 +288,8 @@ export class ManualVerification extends S.Opaque<ManualVerification, { readonly 
  * systemd timer reads a persisted report and fires a critical notification on
  * that one field; a consumer must not have to re-derive the verdict from a
  * shape that may grow more finding kinds.
- * `candidates` names routable Codex ids without any manifest binding (R2).
+ * `candidates` names routable Codex ids that no manifest binding names and the
+ * superseded ledger does not retire (R2).
  * These are informational proposals and never make a clean report drift.
  *
  * **Gotchas**
