@@ -450,8 +450,12 @@ describe("reduceEvents — timeouts and unit faults (build-report retargeted)", 
     assert.strictEqual(report.reason, "failed");
   });
 
-  it("nothing collected with no load fault to explain it stays errored", () => {
-    const report = reduce([runStarted(), E.UnitCollected.make({ unit: FILE, items: 0 }), runFinished()]);
+  it("an empty run with no exit status or load fault stays errored", () => {
+    const report = reduce([
+      runStarted(),
+      E.UnitCollected.make({ unit: FILE, items: 0 }),
+      runFinished({ exitCode: O.none() }),
+    ]);
     assert.strictEqual(report.reason, "errored");
   });
 
@@ -540,11 +544,37 @@ describe("reduceEvents — timeouts and unit faults (build-report retargeted)", 
 });
 
 describe("honest counts (AC-L4)", () => {
-  it("a run with nothing collected is ERRORED, never PASSED", () => {
+  it("passes an empty run with an explicit zero exit and a passing reason", () => {
     const report = reduce([runStarted(), runFinished({ reason: "passed", exitCode: O.some(0) })]);
+    assert.strictEqual(report.reason, "passed");
+    assert.strictEqual(report.outcome, "all-pass");
+    assert.strictEqual(report.totals.collected, 0);
+    assert.strictEqual(report.totals.failed, 0);
+  });
+
+  it("an empty run with a nonzero exit is ERRORED even with a passing reason", () => {
+    const report = reduce([runStarted(), runFinished({ reason: "passed", exitCode: O.some(2) })]);
     assert.strictEqual(report.reason, "errored");
     assert.strictEqual(report.outcome, "some-fail");
     assert.strictEqual(report.totals.collected, 0);
+    assert.strictEqual(report.totals.errored, 1);
+  });
+
+  it("an empty run with a failing reason stays errored even with a zero exit", () => {
+    const report = reduce([runStarted(), runFinished({ reason: "failed", exitCode: O.some(0) })]);
+    assert.strictEqual(report.reason, "errored");
+    assert.strictEqual(report.outcome, "some-fail");
+  });
+
+  it("a recorded unhandled error still fails an empty run with a zero exit", () => {
+    const report = reduce([
+      runStarted(),
+      E.UnhandledError.make({ detail: ItemDetail.make({ message: "setup failed" }) }),
+      runFinished({ reason: "passed", exitCode: O.some(0) }),
+    ]);
+    assert.strictEqual(report.reason, "failed");
+    assert.strictEqual(report.outcome, "some-fail");
+    assert.strictEqual(report.totals.unhandled, 1);
   });
 
   it("a nonzero exit with no failed item is ERRORED with one item carrying the log excerpt", () => {

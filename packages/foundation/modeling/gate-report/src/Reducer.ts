@@ -297,8 +297,10 @@ const collectedOf = (state: RunState, finish: RunFinished, items: ReadonlyArray<
     O.getOrElse(() => A.filter(items, (item) => !ItemKey.guards.FaultKey(item.key)).length)
   );
 
-const unexplainedEmpty = (collected: number, items: ReadonlyArray<Item>): boolean =>
-  collected === 0 && !A.some(items, (item) => O.exists(item.failureKind, FailureKind.is.load));
+const unexplainedEmpty = (collected: number, finish: RunFinished, items: ReadonlyArray<Item>): boolean =>
+  collected === 0 &&
+  !O.exists(finish.exitCode, (code) => code === 0) &&
+  !A.some(items, (item) => O.exists(item.failureKind, FailureKind.is.load));
 
 const settledReason = (input: {
   readonly cancelled: boolean;
@@ -315,7 +317,7 @@ const settle = (state: RunState, start: RunStarted, finish: RunFinished): GateRe
   const fallback = needsFallback(state, finish, recorded);
   const items = fallback ? A.append(recorded, erroredFallback(subjectOf(state), finish)) : recorded;
   const collected = collectedOf(state, finish, items);
-  const errored = fallback || unexplainedEmpty(collected, items) || RunReason.is.errored(finish.reason);
+  const errored = fallback || unexplainedEmpty(collected, finish, items) || RunReason.is.errored(finish.reason);
   const reason = settledReason({ cancelled: isCancelled(state, finish), errored, items });
   const totals = tally({ items, collected, durationMs: finish.durationMs });
   const policy = A.isReadonlyArrayNonEmpty(state.breaches)
