@@ -3,10 +3,10 @@
   "subject": "@beep/utils",
   "review": {
     "reviewer": "Claude Opus 5.5 (kit-no-throw lane)",
-    "reason": "Re-record @beep/schema and @beep/utils, whose dependency-bound tasks gained edges to the new @beep/test-throw dev dependency, and record the new @beep/test-throw subject. Configuration review only; no qualification is granted.",
+    "reason": "Re-record @beep/schema and @beep/utils, whose dependency-bound tasks gained edges to the new @beep/test-throw dev dependency, record the new @beep/test-throw subject, and re-record the root, whose policy-fingerprint inputs name the new package and the Defect module. Configuration review only; no qualification is granted.",
     "basis": {
       "path": "docs/reports/kit-no-throw-cache-review-2026-11-29.md",
-      "sha256": "e07b0d1c612bb8141fac8ed92edb350abe240c8870d66f71f9a7616eb2b0336a"
+      "sha256": "bbabf5c74b781647edb02f2616194550ff9a77de2b009f77e42c87685f5e112c"
     }
   },
   "nodes": [

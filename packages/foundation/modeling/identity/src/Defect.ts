@@ -38,6 +38,6 @@
  * @category constructors
  * @since 0.0.0
  */
-export const defect = <E extends Error & { readonly _tag: string }>(error: E): never => {
+export const defect = (error: Error & { readonly _tag: string }): never => {
   throw error;
 };

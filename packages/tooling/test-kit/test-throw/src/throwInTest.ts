@@ -25,6 +25,7 @@
  * console.log(typeof failingRenderer) // "function"
  * ```
  *
+ * @param thrown - What the platform would throw: an `Error`, or any other value.
  * @category testing
  * @since 0.0.0
  */
