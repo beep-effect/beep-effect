@@ -13,7 +13,7 @@ import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import { makeIdiomIndexCommand } from "../IdiomIndex/IdiomIndex.command.ts";
+import { idiomIndexFlags, idiomIndexHandler } from "../IdiomIndex/IdiomIndex.command.ts";
 import { EffectNeed } from "./EffectIdioms.model.ts";
 import { EFFECT_MODULE_INDEX_DIRECTORY } from "./EffectIdioms.render.ts";
 import {
@@ -23,18 +23,24 @@ import {
   writeEffectModuleIndexFiles,
 } from "./EffectIdioms.ts";
 
-const effectIdiomsIndexCommand = makeIdiomIndexCommand({
-  command: "effect-idioms",
-  directory: EFFECT_MODULE_INDEX_DIRECTORY,
-  entryNoun: "modules",
-  committedIndex: "module index",
-  source: "installed Effect packages",
-  description:
-    "Summarise, regenerate (--write) or check (--check) the generated Effect module index under the effect-first skill",
-  generate: generateEffectModuleIndexFiles,
-  diff: diffEffectModuleIndexFiles,
-  write: writeEffectModuleIndexFiles,
-});
+const effectIdiomsIndexCommand = Command.make(
+  "index",
+  idiomIndexFlags(EFFECT_MODULE_INDEX_DIRECTORY, "module index", "installed Effect packages"),
+  idiomIndexHandler({
+    command: "effect-idioms",
+    directory: EFFECT_MODULE_INDEX_DIRECTORY,
+    entryNoun: "modules",
+    committedIndex: "module index",
+    source: "installed Effect packages",
+    generate: generateEffectModuleIndexFiles,
+    diff: diffEffectModuleIndexFiles,
+    write: writeEffectModuleIndexFiles,
+  })
+).pipe(
+  Command.withDescription(
+    "Summarise, regenerate (--write) or check (--check) the generated Effect module index under the effect-first skill"
+  )
+);
 
 const effectIdiomsLookupCommand = Command.make(
   "lookup",

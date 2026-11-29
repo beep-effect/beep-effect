@@ -30,6 +30,7 @@ export class EffectIdiomsError extends S.TaggedError<EffectIdiomsError, { readon
   "EffectIdiomsError",
   {
     message: S.String,
+    cause: S.optionalKey(S.Defect({ includeStack: true })),
   },
   $I.annoteError<EffectIdiomsError>("EffectIdiomsError", {
     description:
@@ -39,7 +40,7 @@ export class EffectIdiomsError extends S.TaggedError<EffectIdiomsError, { readon
   static readonly new = (message: string): EffectIdiomsError => EffectIdiomsError.make({ message });
 
   static readonly fromCause = (cause: unknown, message: string): EffectIdiomsError =>
-    EffectIdiomsError.new(`${message}: ${Inspectable.toStringUnknown(cause, 0)}`);
+    EffectIdiomsError.make({ message: `${message}: ${Inspectable.toStringUnknown(cause, 0)}`, cause });
 
   static readonly mapError = Err.mapCauseError<EffectIdiomsError, [message: string]>(EffectIdiomsError.fromCause);
 }

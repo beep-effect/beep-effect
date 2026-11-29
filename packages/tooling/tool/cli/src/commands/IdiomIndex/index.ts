@@ -8,7 +8,7 @@
  */
 
 /**
- * The shared `index [--write | --check]` subcommand.
+ * The flags and handler of the shared `index [--write | --check]` subcommand.
  *
  * @category cli-commands
  * @since 0.0.0

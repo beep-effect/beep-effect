@@ -22,7 +22,11 @@ left the test hash unchanged and hosted CI could reuse a result that no longer h
 `$TURBO_ROOT$/package.json` input does not re-include it: a `turbo run test --dry=json` probe
 lists `bun.lock` among the repo-cli test inputs and does not list the root `package.json`. The
 lockfile records the catalog in its `catalog` section and the installed version of every
-package, so it changes whenever the catalog or an installed Effect package changes.
+package, so it changes with the catalog once `bun install` has run. A catalog edit that has not
+been installed leaves `bun.lock` unchanged, and a cached drift test can then pass against the
+stale index. Such a head cannot be committed or merged: the Yeet clean-HEAD preflight and CI
+both run `bun install --frozen-lockfile`, which rejects a `package.json` that disagrees with
+`bun.lock`.
 
 The root subject `//` records the digest of every per-package `turbo.json`, so it is re-recorded
 for the changed file.

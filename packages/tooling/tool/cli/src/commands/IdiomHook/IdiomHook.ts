@@ -292,17 +292,17 @@ export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
     if (!A.isReadonlyArrayNonEmpty(fresh)) {
       return O.none<string>();
     }
+    const output = yield* encodeHookOutput(
+      IdiomHookOutput.make({
+        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: renderFresh(accepting, fresh) },
+      })
+    );
     yield* writeSeen(
       statePath,
       A.appendAll(
         seen,
         A.map(fresh, (entry) => entry.key)
       )
-    );
-    const output = yield* encodeHookOutput(
-      IdiomHookOutput.make({
-        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: renderFresh(accepting, fresh) },
-      })
     );
     return O.some(output);
   },

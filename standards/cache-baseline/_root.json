@@ -12,7 +12,7 @@
     "reason": "Re-record the root subject and @beep/repo-cli after its turbo.json declared the committed schema and module indexes and bun.lock as test, test:property and coverage inputs. Configuration review only; no qualification is granted.",
     "basis": {
       "path": "docs/reports/effect-idioms-index-cache-review-2026-11-29.md",
-      "sha256": "5a399cd9b423c66a8b39594497145dd70a8fd1f255f35631790d488446e8419a"
+      "sha256": "ae6e59050ef2de5abcf4bb7d56553b4679c9b083135d25cb27c9a8733c701e04"
     }
   },
   "globalConfiguration": {

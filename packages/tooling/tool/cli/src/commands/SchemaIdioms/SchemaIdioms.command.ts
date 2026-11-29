@@ -14,7 +14,7 @@ import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
-import { makeIdiomIndexCommand } from "../IdiomIndex/IdiomIndex.command.ts";
+import { idiomIndexFlags, idiomIndexHandler } from "../IdiomIndex/IdiomIndex.command.ts";
 import { isSchemaIdiomHintPath } from "./SchemaIdiomHints.ts";
 import { SchemaIdiomsLookupTopic } from "./SchemaIdioms.model.ts";
 import { SCHEMA_INDEX_DIRECTORY } from "./SchemaIdioms.render.ts";
@@ -26,18 +26,24 @@ import {
   writeSchemaIndexFiles,
 } from "./SchemaIdioms.ts";
 
-const schemaIdiomsIndexCommand = makeIdiomIndexCommand({
-  command: "schema-idioms",
-  directory: SCHEMA_INDEX_DIRECTORY,
-  entryNoun: "entries",
-  committedIndex: "index",
-  source: "installed effect",
-  description:
-    "Summarise, regenerate (--write) or check (--check) the generated effect/Schema index under the schema-first skill",
-  generate: generateSchemaIndexFiles,
-  diff: diffSchemaIndexFiles,
-  write: writeSchemaIndexFiles,
-});
+const schemaIdiomsIndexCommand = Command.make(
+  "index",
+  idiomIndexFlags(SCHEMA_INDEX_DIRECTORY, "index", "installed effect"),
+  idiomIndexHandler({
+    command: "schema-idioms",
+    directory: SCHEMA_INDEX_DIRECTORY,
+    entryNoun: "entries",
+    committedIndex: "index",
+    source: "installed effect",
+    generate: generateSchemaIndexFiles,
+    diff: diffSchemaIndexFiles,
+    write: writeSchemaIndexFiles,
+  })
+).pipe(
+  Command.withDescription(
+    "Summarise, regenerate (--write) or check (--check) the generated effect/Schema index under the schema-first skill"
+  )
+);
 
 const schemaIdiomsLookupCommand = Command.make(
   "lookup",
