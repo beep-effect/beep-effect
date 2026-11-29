@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Claude Fable 5.2 (@slop/11-25-26 lane, PR #3662)",
-    "reason": "Record the new @beep/social-mapper and @beep/playwright subjects and re-record the root policy fingerprint inputs that gained their two manifests. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (effect-idioms-index lane)",
+    "reason": "Re-record the root subject and @beep/repo-cli after its turbo.json declared the committed schema and module indexes and bun.lock as test, test:property and coverage inputs. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/social-mapper-playwright-cache-review-2026-11-28.md",
-      "sha256": "40f3039eac24329785f29b9700885f557a07928ea98e92c3e90ba0ddfc9b7cbb"
+      "path": "docs/reports/effect-idioms-index-cache-review-2026-11-29.md",
+      "sha256": "ae6e59050ef2de5abcf4bb7d56553b4679c9b083135d25cb27c9a8733c701e04"
     }
   },
   "globalConfiguration": {
@@ -232,7 +232,7 @@
     },
     {
       "path": "packages/tooling/tool/cli/turbo.json",
-      "sha256": "39e84bd5d96dd641e2542038bff3ea8832e50de097cd86df8f9e1fd4db974fcc"
+      "sha256": "c02bc3364984a2822447f9f21456a67a5b6af35b76ea6610259d152f797e86dd"
     },
     {
       "path": "packages/workspace/server/turbo.json",

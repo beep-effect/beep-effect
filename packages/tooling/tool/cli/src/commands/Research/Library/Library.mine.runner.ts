@@ -86,12 +86,11 @@ const profiles = {
     transport: "stdin",
     outputFile: true,
   }),
-  // Step 2 of the Claude fallback chain (AGENTS.md): Codex GPT-6.1 Sol medium for T2 reads.
   "codex-sol": LibraryMineProfile.make({
     id: "codex-sol",
     tiers: ["t2"],
     command: "codex",
-    model: "gpt-6.1-sol",
+    model: "gpt-6.2-sol",
     effort: "medium",
     route: "codex-cli",
     externalLane: false,
@@ -126,7 +125,7 @@ const profiles = {
     id: "proxy-sol",
     tiers: ["t2"],
     command: "claude",
-    model: "gpt-6.1-sol(medium)",
+    model: "gpt-6.2-sol(medium)",
     effort: "medium",
     route: "proxy-workflow",
     externalLane: false,

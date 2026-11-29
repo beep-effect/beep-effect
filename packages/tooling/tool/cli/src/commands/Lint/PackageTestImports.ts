@@ -234,7 +234,9 @@ const collectModuleSpecifierUses = (
   content: string
 ): ReadonlyArray<ModuleSpecifierUse> => {
   const sourceFile = project.createSourceFile(filePath, content, { overwrite: true });
-  return collectSourceModuleSpecifierUses(sourceFile);
+  const uses = collectSourceModuleSpecifierUses(sourceFile);
+  project.removeSourceFile(sourceFile);
+  return uses;
 };
 
 const collectSourceModuleSpecifierUses = (sourceFile: SourceFile): ReadonlyArray<ModuleSpecifierUse> => {

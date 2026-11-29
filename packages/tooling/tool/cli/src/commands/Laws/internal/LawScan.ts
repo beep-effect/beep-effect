@@ -184,6 +184,60 @@ const collectLawScanDiagnostics = <Diagnostic>(
   });
 
 /**
+ * Parse one file into a project, run a visitor over it, then release its AST.
+ *
+ * **Details**
+ *
+ * The file is removed from the project whether the visitor succeeds or fails, so
+ * a scan over many files holds one syntax tree at a time. Read everything the
+ * visitor needs, positions included, before it returns.
+ *
+ * **Example** (Visit one file and release it)
+ * ```ts
+ * import { withReleasedSourceFile } from "@beep/repo-cli/test/Laws"
+ * import * as Effect from "effect/Effect"
+ * import { Project } from "ts-morph"
+ * const project = new Project({ useInMemoryFileSystem: true })
+ * project.createSourceFile("/a.ts", "export const a = 1").saveSync()
+ * project.removeSourceFile(project.getSourceFileOrThrow("/a.ts"))
+ * const count = withReleasedSourceFile(project, "/a.ts", (sourceFile) =>
+ *   Effect.sync(() => sourceFile.getStatements().length)
+ * )
+ * console.log(Effect.runSync(count), project.getSourceFiles().length) // 1 0
+ * ```
+ *
+ * @param project - Project the file is added to and removed from.
+ * @param filePath - Path of the file to parse.
+ * @param use - Visitor that reads the parsed file.
+ * @returns The visitor's result.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const withReleasedSourceFile: {
+  <Result, Failure, Requirements>(
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
+  ): (project: Project) => Effect.Effect<Result, Failure, Requirements>;
+  <Result, Failure, Requirements>(
+    project: Project,
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
+  ): Effect.Effect<Result, Failure, Requirements>;
+} = dual(
+  3,
+  <Result, Failure, Requirements>(
+    project: Project,
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
+  ): Effect.Effect<Result, Failure, Requirements> =>
+    Effect.acquireUseRelease(
+      Effect.sync(() => project.addSourceFileAtPath(filePath)),
+      use,
+      (sourceFile) => Effect.sync(() => project.removeSourceFile(sourceFile))
+    )
+);
+
+/**
  * Accumulated result of a supplemental-law project scan.
  *
  * @category models
@@ -251,6 +305,7 @@ export const runLawScan = Effect.fn("LawScan.runLawScan")(function* <Diagnostic>
     referencePolicy: "workspaceOnly",
     filePaths: A.empty(),
     sourceFileGlobs: A.fromIterable(options.sourceFileGlobs),
+    loadTsconfigFiles: options.includePaths === undefined,
   });
   return yield* service.inspectProject(request, ({ scope, sourceFiles }) => inspect(scope.repoRootPath, sourceFiles));
 });

@@ -6,29 +6,24 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as Str from "effect/String";
+import { diffIdiomIndexDirectory, writeIdiomIndexDirectory } from "../IdiomIndex/IdiomIndex.ts";
 import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts";
 import { schemaIdiomHints } from "./SchemaIdiomHints.ts";
 import { SchemaIdiomsError } from "./SchemaIdioms.errors.ts";
 import { extractSchemaIndex } from "./SchemaIdioms.extract.ts";
-import { SchemaIndexDrift } from "./SchemaIdioms.model.ts";
 import {
   lookupSliceFile,
   renderSchemaIdiomHints,
   renderSchemaIndexFiles,
   SCHEMA_INDEX_DIRECTORY,
 } from "./SchemaIdioms.render.ts";
-import type { SchemaIdiomsLookupTopic, SchemaIndexFile } from "./SchemaIdioms.model.ts";
-
-const byFile: Order.Order<SchemaIndexDrift> = Order.mapInput(Order.String, (drift: SchemaIndexDrift) => drift.file);
+import type { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
+import type { SchemaIdiomsLookupTopic } from "./SchemaIdioms.model.ts";
 
 /**
  * Extract the index from the installed effect and render its files.
@@ -61,20 +56,6 @@ const indexDirectory = Effect.fn("SchemaIdioms.indexDirectory")(function* (repoR
   return path.join(repoRoot, SCHEMA_INDEX_DIRECTORY);
 });
 
-const committedMarkdown = Effect.fn("SchemaIdioms.committedMarkdown")(function* (directory: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const exists = yield* fs
-    .exists(directory)
-    .pipe(SchemaIdiomsError.mapError(`could not stat ${SCHEMA_INDEX_DIRECTORY}`));
-  if (!exists) {
-    return A.empty<string>();
-  }
-  const names = yield* fs
-    .readDirectory(directory)
-    .pipe(SchemaIdiomsError.mapError(`could not list ${SCHEMA_INDEX_DIRECTORY}`));
-  return A.filter(names, Str.endsWith(".md"));
-});
-
 /**
  * Compare the committed index directory against generated files.
  *
@@ -96,33 +77,10 @@ const committedMarkdown = Effect.fn("SchemaIdioms.committedMarkdown")(function* 
  */
 export const diffSchemaIndexFiles = Effect.fn("SchemaIdioms.diffSchemaIndexFiles")(function* (
   repoRoot: string,
-  files: ReadonlyArray<SchemaIndexFile>
+  files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const directory = yield* indexDirectory(repoRoot);
-  const committed = yield* committedMarkdown(directory);
-  const generatedNames = HashSet.fromIterable(A.map(files, (file) => file.file));
-  const generatedDrift = yield* Effect.forEach(
-    files,
-    Effect.fnUntraced(function* (file) {
-      if (!A.contains(committed, file.file)) {
-        return SchemaIndexDrift.makeOption({ file: file.file, change: "missing" });
-      }
-      const text = yield* fs
-        .readFileString(path.join(directory, file.file))
-        .pipe(SchemaIdiomsError.mapError(`could not read ${file.file}`));
-      return text === file.content
-        ? O.none<SchemaIndexDrift>()
-        : SchemaIndexDrift.makeOption({ file: file.file, change: "changed" });
-    }),
-    { concurrency: 1 }
-  );
-  const extra = A.map(
-    A.filter(committed, (name) => !HashSet.has(generatedNames, name)),
-    (name) => SchemaIndexDrift.make({ file: name, change: "extra" })
-  );
-  return A.sort(A.appendAll(A.getSomes(generatedDrift), extra), byFile);
+  return yield* diffIdiomIndexDirectory(directory, SCHEMA_INDEX_DIRECTORY, SchemaIdiomsError.mapError, files);
 });
 
 /**
@@ -147,37 +105,10 @@ export const diffSchemaIndexFiles = Effect.fn("SchemaIdioms.diffSchemaIndexFiles
  */
 export const writeSchemaIndexFiles = Effect.fn("SchemaIdioms.writeSchemaIndexFiles")(function* (
   repoRoot: string,
-  files: ReadonlyArray<SchemaIndexFile>
+  files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const directory = yield* indexDirectory(repoRoot);
-  const drift = yield* diffSchemaIndexFiles(repoRoot, files);
-  yield* fs
-    .makeDirectory(directory, { recursive: true })
-    .pipe(SchemaIdiomsError.mapError(`could not create ${SCHEMA_INDEX_DIRECTORY}`));
-  const extra = A.filter(drift, (entry) => entry.change === "extra");
-  const staleNames = HashSet.fromIterable(
-    A.map(
-      A.filter(drift, (entry) => entry.change !== "extra"),
-      (entry) => entry.file
-    )
-  );
-  yield* Effect.forEach(
-    A.filter(files, (file) => HashSet.has(staleNames, file.file)),
-    (file) =>
-      fs
-        .writeFileString(path.join(directory, file.file), file.content)
-        .pipe(SchemaIdiomsError.mapError(`could not write ${file.file}`)),
-    { concurrency: 1, discard: true }
-  );
-  yield* Effect.forEach(
-    extra,
-    (entry) =>
-      fs.remove(path.join(directory, entry.file)).pipe(SchemaIdiomsError.mapError(`could not remove ${entry.file}`)),
-    { concurrency: 1, discard: true }
-  );
-  return drift;
+  return yield* writeIdiomIndexDirectory(directory, SCHEMA_INDEX_DIRECTORY, SchemaIdiomsError.mapError, files);
 });
 
 /**

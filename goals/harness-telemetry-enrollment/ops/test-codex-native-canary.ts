@@ -322,7 +322,7 @@ it.live("retries immutable metadata after delivery loss without repeating source
       expect(actual?.extendEnv).toBe(false);
       expect(actual?.env).not.toHaveProperty("OPENAI_API_KEY");
       expect(actual?.args).toContain("--ephemeral");
-      expect(actual?.args).toContain("gpt-6.1-sol");
+      expect(actual?.args).toContain("gpt-6.2-sol");
       expect(actual?.args).not.toContain("resume");
     } finally {
       await f.close();

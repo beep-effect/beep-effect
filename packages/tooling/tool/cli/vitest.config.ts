@@ -66,6 +66,7 @@ const isolatedSuites = [
   "test/docgen.test.ts",
   "test/ecosystem-polarity.test.ts",
   "test/effect-fn.test.ts",
+  "test/effect-idioms-command.test.ts",
   "test/effect-imports.test.ts",
   "test/effect-vitest-contract.test.ts",
   "test/effect-vitest-detectors.test.ts",
