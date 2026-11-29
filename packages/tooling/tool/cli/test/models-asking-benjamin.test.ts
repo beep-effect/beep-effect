@@ -1,9 +1,14 @@
+import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { readAskingBenjaminSource } from "@beep/repo-cli/commands/Models/internal/AskingBenjamin";
 import { ModelsLocatorWrite } from "@beep/repo-cli/commands/Models/Models.manifest.schemas";
 import { modelsApplySpans, modelsWriteSpans } from "@beep/repo-cli/commands/Models/Models.spans";
-import { describe, it } from "@effect/vitest";
-import { assertTrue, deepStrictEqual } from "@effect/vitest/utils";
+import { describe, it, layer } from "@effect/vitest";
+import { assertNone, assertSome, assertTrue, deepStrictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as Str from "effect/String";
 
 const block =
@@ -55,11 +60,21 @@ describe("Asking Benjamin block projection", () => {
     })
   );
 
-  it.effect("puts the Junie copy before the mirror marker and keeps the mirror byte for byte", () =>
-    Effect.gen(function* () {
-      const projected = yield* projectAll([`Global\n\n${mirror}`, `Global\n\n${stale}\n\n${mirror}`], true);
-      deepStrictEqual(projected, [`Global\n\n${block}\n\n${mirror}`, `Global\n\n${block}\n\n${mirror}`]);
-    })
+  it.effect(
+    "puts the Junie copy before the mirror marker, one blank line each side, and keeps the mirror byte for byte",
+    () =>
+      Effect.gen(function* () {
+        const projected = yield* projectAll(
+          [`Global\n\n${mirror}`, `Global\n${mirror}`, mirror, `Global\n\n${stale}\n\n${mirror}`],
+          true
+        );
+        deepStrictEqual(projected, [
+          `Global\n\n${block}\n\n${mirror}`,
+          `Global\n\n${block}\n\n${mirror}`,
+          `${block}\n\n${mirror}`,
+          `Global\n\n${block}\n\n${mirror}`,
+        ]);
+      })
   );
 
   it.effect("refuses a second, unterminated or unopened block", () =>
@@ -69,7 +84,7 @@ describe("Asking Benjamin block projection", () => {
     })
   );
 
-  it.effect("refuses markers that are out of order, unclosed or followed by text on their line", () =>
+  it.effect("refuses an END before the BEGIN, an unclosed opening comment, or text after the END marker", () =>
     Effect.gen(function* () {
       const messages = yield* refusals([reversed, unclosedOpening, `${block} trailing\n`, renamedEnd], false);
       deepStrictEqual(messages, A.replicate("Malformed Asking Benjamin markers.", 4));
@@ -87,6 +102,40 @@ describe("Asking Benjamin block projection", () => {
         "Expected one Junie mirror marker.",
         "Asking Benjamin must precede the Junie mirror marker.",
       ]);
+    })
+  );
+});
+
+layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds" })((it) => {
+  it.effect("reads the policy source only as one exact block, and refuses padding, absence or malformed markers", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const repo = "/checkout";
+      yield* fs.makeDirectory(repo, { recursive: true });
+      const packet = path.join(repo, "goals", "agent-pool-doctrine");
+      const file = path.join(packet, "asking-benjamin.block.md");
+      const read = Effect.fnUntraced(function* (content: string) {
+        yield* fs.writeFileString(file, content);
+        return yield* Effect.flip(readAskingBenjaminSource(repo)).pipe(Effect.map((error) => error.message));
+      });
+
+      const beforePacket = yield* readAskingBenjaminSource(repo);
+      assertNone(beforePacket);
+      yield* fs.makeDirectory(packet, { recursive: true });
+      yield* fs.writeFileString(file, `${block}\n`);
+      const exact = yield* readAskingBenjaminSource(repo);
+      assertSome(exact, block);
+
+      const padded = yield* read(`Intro\n${block}\n`);
+      const absent = yield* read("No block here.\n");
+      const unterminatedNewline = yield* read(block);
+      const malformed = yield* read(`${block} trailing\n`);
+      deepStrictEqual(
+        [padded, absent, unterminatedNewline],
+        A.replicate(`Expected one complete Asking Benjamin block in ${file}.`, 3)
+      );
+      assertTrue(Str.startsWith(`Cannot load Asking Benjamin source at ${file}.`)(malformed));
     })
   );
 });
