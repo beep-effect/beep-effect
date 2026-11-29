@@ -26,7 +26,7 @@ export const fleetPoolCapsProjection = {
       pool: "heavy",
       label: "beep-fleet-heavy",
       overlap: 1,
-      primary: 2,
+      primary: 5,
     },
     {
       pool: "overflow",

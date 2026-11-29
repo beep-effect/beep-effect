@@ -1818,7 +1818,7 @@ describe("fleet missed-event check caps", () => {
       const decoded = yield* S.decodeEffect(FleetPoolCapsInput)(fleetPoolCapsProjection);
       expect(decoded.phase).toBe("primary");
       expect(productionFleetPools).toEqual([
-        FleetPoolCap.make({ pool: "heavy", label: "beep-fleet-heavy", cap: 2 }),
+        FleetPoolCap.make({ pool: "heavy", label: "beep-fleet-heavy", cap: 5 }),
         FleetPoolCap.make({ pool: "overflow", label: "beep-fleet-overflow", cap: 48 }),
       ]);
       expect(A.map(fleetPoolCaps({ ...fleetPoolCapsProjection, phase: "overlap" }), (pool) => pool.cap)).toEqual([

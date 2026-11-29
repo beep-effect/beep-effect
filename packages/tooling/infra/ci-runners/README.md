@@ -1,9 +1,9 @@
 # @beep/infra-ci-runners
 
 The `CiRunners` Alchemy stack: the self-hosted GitHub Actions runner fleet,
-built beside the Pulumi `beep-ci-runners/production` fleet under new names
-(`goals/infra-alchemy-rebuild`, phase P5, D2, D12, D19). Nothing here has been
-deployed; the first `prod` deploy waits for the CI window-5 verdict.
+built beside the former Pulumi `beep-ci-runners/production` fleet under new names
+(`goals/infra-alchemy-rebuild`, phase P5, D2, D12, D19). Production now runs in
+the `primary` phase.
 
 ## Design
 
@@ -22,9 +22,14 @@ Spot vCPU plus the reserve exceeds the quota.
 
 | Stage | Phase | Heavy cap | Overflow cap | Runner type | Allowed repositories | App credentials |
 | --- | --- | --- | --- | --- | --- | --- |
-| `prod` | `overlap` | 1 (live 2) | 2 (live 48) | Org | `beep-effect/beep-effect` | `CI_RUNNERS_GITHUB_*` from the `ci-runners-prod` environment |
+| `prod` | `primary` | 5 | 48 | Org | `beep-effect/beep-effect` | `CI_RUNNERS_GITHUB_*` from the `ci-runners-prod` environment |
+| `prod` during cutover rollback | `overlap` | 1 | 2 | Org | `beep-effect/beep-effect` | `CI_RUNNERS_GITHUB_*` from the `ci-runners-prod` environment |
 | `dev-$USER` | `overlap` | 0 | 0 | Repo | none | placeholders |
 | `dev-$USER` with `CI_RUNNERS_REHEARSAL_REPOSITORY` | refused during the overlap (deferred) | 1 | 1 | Repo | the sandbox repository | `CI_RUNNERS_GITHUB_*` through `op run` |
+
+In `primary`, five heavy runners at up to 16 vCPU and 48 overflow runners at
+8 vCPU commit at most 464 of the 512 Spot vCPU. The quota allows up to eight
+heavy runners while the overflow cap stays at 48.
 
 Every physical name derives from the stage (`beep-fleet-<stage>`), and a guard
 refuses any name that overlaps the live fleet's (`beep-ci`, `beep-ovf`,

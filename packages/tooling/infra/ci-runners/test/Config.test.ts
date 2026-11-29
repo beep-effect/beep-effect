@@ -55,7 +55,7 @@ describe("CiRunners configuration", () => {
         "r7i.2xlarge",
         "r6i.2xlarge",
       ]);
-      expect(config.heavy.maximumCount).toBe(2);
+      expect(config.heavy.maximumCount).toBe(5);
       expect(config.overflow.maximumCount).toBe(48);
       expect(config.image.amiId).toBe("ami-07af50c345b5ba065");
       expect(config.runnerType).toBe("Org");
@@ -63,8 +63,10 @@ describe("CiRunners configuration", () => {
     })
   );
 
-  it.effect("commits all 512 Spot vCPU in the overlap and 512 at the live caps", () =>
+  it.effect("commits 464 Spot vCPU at the live caps and 512 at the overlap and primary limits", () =>
     Effect.gen(function* () {
+      const live = yield* decodeCiRunnersConfig(productionConfig);
+      expect(spotVcpuCommitted(live)).toBe(464);
       const overlap = yield* decodeCiRunnersConfig({ ...productionConfig, phase: "overlap" });
       expect(spotVcpuCommitted(overlap)).toBe(512);
       const primary = yield* decodeCiRunnersConfig({
@@ -73,6 +75,16 @@ describe("CiRunners configuration", () => {
         heavy: { ...productionConfig.heavy, maximumCount: 8 },
       });
       expect(spotVcpuCommitted(primary)).toBe(512);
+    })
+  );
+
+  it.effect("refuses a ninth heavy runner while primary shard overflow is enabled", () =>
+    Effect.gen(function* () {
+      const error = yield* decodeCiRunnersConfig({
+        ...productionConfig,
+        heavy: { ...productionConfig.heavy, maximumCount: 9 },
+      }).pipe(Effect.flip);
+      expect(error.message).toContain("exceeds the Spot vCPU quota");
     })
   );
 

@@ -237,7 +237,7 @@ describe("CiRunners production stage", () => {
       expect(output.phase).toBe("primary");
       const heavy = yield* poolConfig(recorder, "heavy");
       expect(heavy.runnerType).toBe("Org");
-      expect(heavy.pool.maximumCount).toBe(2);
+      expect(heavy.pool.maximumCount).toBe(5);
       expect(heavy.pool.runnerGroup).toBe("beep-ec2-heavy");
       expect(heavy.pool.instanceTypes).toHaveLength(5);
       const overflow = yield* poolConfig(recorder, "overflow");
