@@ -14,7 +14,7 @@
 #   - Durable preparation only: toolchain + workspace dependencies + the tsgo
 #     patch. No dev servers, secrets or persistent background services.
 #   - Fail loud on the core toolchain (bun, pinned Node, dependencies, tsgo patch);
-#     best-effort on the optional tools (portless, 1Password CLI, and the
+#     best-effort on the optional tools (coverage Node, portless, 1Password CLI, and the
 #     publication hook tools typos + gitleaks, whose absence is reported as
 #     "publication tools: NOT ready" rather than hidden).
 #   - Scoped to cloud VMs: without a cloud marker the script exits 0 untouched,
@@ -225,8 +225,11 @@ die() { printf '[beep-cloud:%s] ERROR: %s\n' "${VENDOR}" "$*" >&2; exit 1; }
 
 BUN_VERSION="$(tr -d '[:space:]' < .bun-version)"
 NODE_VERSION="$(tr -d '[:space:]' < .nvmrc 2>/dev/null || echo 24.22.1)"
-COVERAGE_NODE_VERSION="$(sed -nE 's/^export const coverageNodeVersion = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts)"
-[[ "${COVERAGE_NODE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Invalid coverage Node pin."
+COVERAGE_NODE_VERSION="$(sed -nE 's/^export const coverageNodeVersion = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts 2>/dev/null || true)"
+if ! [[ "${COVERAGE_NODE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  warn "Invalid coverage Node pin; skipping coverage runtime provisioning."
+  COVERAGE_NODE_VERSION=""
+fi
 COVERAGE_NODE_PREFIX="${HOME}/.local/node${COVERAGE_NODE_VERSION}"
 COVERAGE_NODE_BIN_DIR="${COVERAGE_NODE_PREFIX}/bin"
 if [ -s "${NVM_DIR:-${HOME}/.nvm}/nvm.sh" ]; then
@@ -369,7 +372,7 @@ if [ "${need_node}" = "1" ]; then
   timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker node "${run_dir}" "${NODE_VERSION}" & pids+=("$!:node")
 fi
 need_coverage_node=0
-if [ "${COVERAGE_NODE_VERSION}" != "${NODE_VERSION}" ] && [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" != "${COVERAGE_NODE_VERSION}" ]; then
+if [ -n "${COVERAGE_NODE_VERSION}" ] && [ "${COVERAGE_NODE_VERSION}" != "${NODE_VERSION}" ] && [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" != "${COVERAGE_NODE_VERSION}" ]; then
   need_coverage_node=1
   log "fetching coverage Node ${COVERAGE_NODE_VERSION}"
   timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker coverage-node "${run_dir}" "${COVERAGE_NODE_VERSION}" & pids+=("$!:coverage-node")
@@ -389,7 +392,7 @@ if [ "${need_gitleaks}" = "1" ]; then
 fi
 
 # Optional workers never decide the exit status; their failures are warnings.
-is_optional() { case "$1" in op|typos|gitleaks) return 0 ;; *) return 1 ;; esac; }
+is_optional() { case "$1" in coverage-node|op|typos|gitleaks) return 0 ;; *) return 1 ;; esac; }
 
 op_ok=1
 typos_ok=1
@@ -444,7 +447,6 @@ if [ "${bun_failed}" = 1 ]; then
 fi
 [ -z "${denied_hosts}" ] || exit_denied
 [ "${bun_failed}" = 0 ] || exit 1
-[ "${coverage_node_ok}" = 1 ] || exit 1
 
 # ---------------------------------------------------------------------------
 # 2. Place the toolchain
@@ -504,27 +506,33 @@ if [ "${node_ok}" != "1" ] || ! command -v node >/dev/null 2>&1 || [ "$(timeout 
   die "Node ${NODE_VERSION} is required; refusing to continue with an unverified or older runtime."
 fi
 
-if [ "${need_coverage_node}" = "1" ]; then
-  case "$(cat "${run_dir}/coverage-node.mode")" in
+if [ "${need_coverage_node}" = "1" ] && [ "${coverage_node_ok}" = "1" ]; then
+  case "$(cat "${run_dir}/coverage-node.mode" 2>/dev/null || true)" in
     nvm)
       (
         export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
         set +e
         . "${NVM_DIR}/nvm.sh" && nvm install "${COVERAGE_NODE_VERSION}" --no-use
-      ) || die "nvm could not install coverage Node ${COVERAGE_NODE_VERSION}."
+      ) || warn "nvm could not install coverage Node ${COVERAGE_NODE_VERSION}."
       ;;
     tarball)
-      install -d -m 0755 "${COVERAGE_NODE_PREFIX}"
-      tar -xJf "${run_dir}/coverage-node/node.tar.xz" -C "${COVERAGE_NODE_PREFIX}" --strip-components=1
+      if ! { install -d -m 0755 "${COVERAGE_NODE_PREFIX}" &&
+        tar -xJf "${run_dir}/coverage-node/node.tar.xz" -C "${COVERAGE_NODE_PREFIX}" --strip-components=1; }; then
+        warn "Could not place coverage Node ${COVERAGE_NODE_VERSION}."
+      fi
       ;;
   esac
 fi
-if [ "${COVERAGE_NODE_VERSION}" = "${NODE_VERSION}" ]; then
-  COVERAGE_NODE_BIN_DIR="${NODE_BIN_DIR}"
-elif [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" != "${COVERAGE_NODE_VERSION}" ]; then
-  die "Coverage Node ${COVERAGE_NODE_VERSION} is required."
+if [ -n "${COVERAGE_NODE_VERSION}" ]; then
+  if [ "${COVERAGE_NODE_VERSION}" = "${NODE_VERSION}" ]; then
+    COVERAGE_NODE_BIN_DIR="$(dirname "$(command -v node)")"
+  fi
+  if [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" = "${COVERAGE_NODE_VERSION}" ]; then
+    log "coverage Node ${COVERAGE_NODE_VERSION}: prepend ${COVERAGE_NODE_BIN_DIR} to PATH for coverage"
+  else
+    warn "Coverage will refuse until Node ${COVERAGE_NODE_VERSION} is first on PATH."
+  fi
 fi
-log "coverage Node ${COVERAGE_NODE_VERSION}: prepend ${COVERAGE_NODE_BIN_DIR} to PATH for coverage"
 
 op_path=""
 if [ "${op_ok}" = "1" ] && [ -f "${run_dir}/op.verified" ]; then

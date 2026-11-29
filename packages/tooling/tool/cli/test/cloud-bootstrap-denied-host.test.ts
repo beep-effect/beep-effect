@@ -434,6 +434,22 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
     })
   );
 
+  for (const [name, scenario, cause] of [
+    ["proxy denial", { deny: "nodejs.org" }, "download host denied: nodejs.org"],
+    ["download failure", { missing: "nodejs.org" }, "download or checksum failed (exit 1)"],
+  ] as const) {
+    it.effect(`finishes core bootstrap after a coverage Node ${name}`, () =>
+      Effect.gen(function* () {
+        const fixture = yield* prepareFixture({ provisionCoverageNode: true });
+        const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned", ...scenario });
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(result.stderr).toContain(`Coverage Node ${coverageNodeVersion} provisioning failed: ${cause}.`);
+        expect(result.stderr).toContain(`Coverage will refuse until Node ${coverageNodeVersion} is first on PATH.`);
+        expect(result.stdout).toContain("ready: bun");
+      })
+    );
+  }
+
   for (const [name, scenario, hosts] of [
     ["proxy-denied Bun host", { bun: "stale", node: "pinned", deny: "github.com" }, "github.com"],
     ["unresolvable Node host", { bun: "pinned", node: "stale", unresolved: "nodejs.org" }, "nodejs.org"],
