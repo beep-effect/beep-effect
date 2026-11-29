@@ -311,7 +311,30 @@ const EntityBodyFields = S.Struct({
   ...TextAnchorFields,
 });
 
-class EntityClaimBody extends S.Opaque<EntityClaimBody, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Create an entity claim body)
+ *
+ * ```ts import.meta.vitest name="Create an entity claim body"
+ * import { EntityClaimBody } from "@/schema/Evidence"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const body = EntityClaimBody.make({
+ *   kind: "Entity",
+ *   label: "Ada",
+ *   entityType: "person",
+ *   cluster: O.none(),
+ *   startChar: S.Natural.make(0),
+ *   endChar: S.Natural.make(3),
+ *   quote: "Ada"
+ * })
+ * body.entityType // => "person"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class EntityClaimBody extends S.Opaque<EntityClaimBody, { readonly brand: unique symbol }>()(
   EntityBodyFields.mapFields(identity)
     .check(TextAnchorWidthCheck)
     .pipe(
@@ -329,7 +352,30 @@ const RelationBodyFields = S.Struct({
   ...TextAnchorFields,
 });
 
-class RelationClaimBody extends S.Opaque<RelationClaimBody, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Create a relation claim body)
+ *
+ * ```ts import.meta.vitest name="Create a relation claim body"
+ * import { RelationClaimBody } from "@/schema/Evidence"
+ * import { ClaimId } from "@/schema/Ids"
+ * import * as S from "effect/Schema"
+ *
+ * const body = RelationClaimBody.make({
+ *   kind: "Relation",
+ *   predicate: "wrote",
+ *   subject: ClaimId.make("1".repeat(64)),
+ *   object: ClaimId.make("2".repeat(64)),
+ *   startChar: S.Natural.make(4),
+ *   endChar: S.Natural.make(9),
+ *   quote: "wrote"
+ * })
+ * body.predicate // => "wrote"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RelationClaimBody extends S.Opaque<RelationClaimBody, { readonly brand: unique symbol }>()(
   RelationBodyFields.mapFields(identity)
     .check(TextAnchorWidthCheck)
     .pipe(
@@ -346,7 +392,28 @@ const StructureBodyFields = S.Struct({
   ...TextAnchorFields,
 });
 
-class StructureClaimBody extends S.Opaque<StructureClaimBody, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Create a structure claim body)
+ *
+ * ```ts import.meta.vitest name="Create a structure claim body"
+ * import { StructureClaimBody } from "@/schema/Evidence"
+ * import * as S from "effect/Schema"
+ *
+ * const body = StructureClaimBody.make({
+ *   kind: "Structure",
+ *   role: "title",
+ *   depth: S.Natural.make(0),
+ *   startChar: S.Natural.make(0),
+ *   endChar: S.Natural.make(5),
+ *   quote: "Intro"
+ * })
+ * body.role // => "title"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class StructureClaimBody extends S.Opaque<StructureClaimBody, { readonly brand: unique symbol }>()(
   StructureBodyFields.mapFields(identity)
     .check(TextAnchorWidthCheck)
     .pipe(
@@ -772,7 +839,19 @@ export class EvidenceBatch extends S.Opaque<EvidenceBatch, { readonly brand: uni
     )
 ) {}
 
-class ExtractedOutcome extends S.Opaque<ExtractedOutcome, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Inspect the extracted batch field)
+ *
+ * ```ts import.meta.vitest name="Inspect the extracted batch field"
+ * import { ExtractedOutcome } from "@/schema/Evidence"
+ *
+ * ExtractedOutcome.fields.batch !== undefined // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ExtractedOutcome extends S.Opaque<ExtractedOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
     outcome: S.tag("Extracted"),
     batch: EvidenceBatch,
@@ -783,7 +862,27 @@ class ExtractedOutcome extends S.Opaque<ExtractedOutcome, { readonly brand: uniq
   )
 ) {}
 
-class DegradedExtractOutcome extends S.Opaque<DegradedExtractOutcome, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Create a degraded extract outcome)
+ *
+ * ```ts import.meta.vitest name="Create a degraded extract outcome"
+ * import { DegradedExtractOutcome } from "@/schema/Evidence"
+ * import { DocumentId } from "@/schema/Ids"
+ *
+ * const degraded = DegradedExtractOutcome.make({
+ *   outcome: "Degraded",
+ *   document: DocumentId.make("0".repeat(64)),
+ *   lane: "pattern",
+ *   kind: "provider-unavailable",
+ *   detail: "Pattern lane skipped."
+ * })
+ * degraded.lane // => "pattern"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class DegradedExtractOutcome extends S.Opaque<DegradedExtractOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
     outcome: S.tag("Degraded"),
     document: DocumentId,

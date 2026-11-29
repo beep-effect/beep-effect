@@ -1,9 +1,14 @@
+import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
   checkLeadsWithBuild,
+  checkLeadsWithDeclarationCheck,
+  checkRunsBuildConfig,
+  DECLARATION_CHECK_COMMAND,
+  DECLARATION_CHECK_DIR,
   DECLARATION_ONLY_BUILD_COMMAND,
   DECLARATION_ONLY_BUILD_FLAG,
   implScriptDefaults,
@@ -321,6 +326,7 @@ const leadingSegment = flow(
 // The build program opens the check, alone or followed by compiler flags of its own.
 const leadsWithBuild = (member: CheckGraphMember): boolean => O.exists(member.check, checkLeadsWithBuild);
 const buildsDeclarationOnly = (member: CheckGraphMember): boolean => O.exists(member.build, isDeclarationOnlyBuild);
+const runsBuildConfig = (member: CheckGraphMember): boolean => O.exists(member.check, checkRunsBuildConfig);
 
 // The check dependsOn Turbo resolves for a package: its own list replaces the root list unless it
 // extends it with `$TURBO_EXTENDS$`.
@@ -447,7 +453,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const bundled = checkGraphMember(
         "apps/bundled/package.json",
         "vite build",
-        OWN_SOURCE_CHECK_COMMAND,
+        DECLARATION_CHECK_COMMAND,
         O.some(declared)
       );
       const inherited = checkGraphMember(
@@ -471,15 +477,21 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
     const served = `${DECLARATION_ONLY_BUILD_COMMAND} && bun run beep:check:tests`;
     const members = [
       checkGraphMember("packages/library/package.json", DECLARATION_ONLY_BUILD_COMMAND, served, O.none()),
-      checkGraphMember("apps/flipped/package.json", "vite build", OWN_SOURCE_CHECK_COMMAND, O.none()),
+      checkGraphMember("apps/flipped/package.json", "vite build", DECLARATION_CHECK_COMMAND, O.none()),
       checkGraphMember(
         "apps/extended/package.json",
         "next build",
-        OWN_SOURCE_CHECK_COMMAND,
+        DECLARATION_CHECK_COMMAND,
         O.some([TURBO_EXTENDS, "@beep/editor#check"])
       ),
-      checkGraphMember("apps/upstream-only/package.json", "vite build", OWN_SOURCE_CHECK_COMMAND, O.some([])),
-      checkGraphMember("apps/overridden/package.json", "vite build", OWN_SOURCE_CHECK_COMMAND, O.some(["^build"])),
+      checkGraphMember("apps/upstream-only/package.json", "vite build", DECLARATION_CHECK_COMMAND, O.some([])),
+      checkGraphMember("apps/overridden/package.json", "vite build", DECLARATION_CHECK_COMMAND, O.some(["^build"])),
+      checkGraphMember(
+        "apps/stories/package.json",
+        "bun run storybook:build",
+        `${DECLARATION_CHECK_COMMAND} && tsrs -p tsconfig.stories.json --noEmit`,
+        O.some(["^build"])
+      ),
       checkGraphMember("apps/rewritten/package.json", OWN_SOURCE_CHECK_COMMAND, served, O.some(["^build"])),
       checkGraphMember(
         "apps/rewritten-flagged/package.json",
@@ -542,12 +554,32 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
   );
 
   it.effect(
-    "adds nothing to the build program wherever the build serves the check, and only the overrides add to it",
+    "leads every other check with the declaration check, its own flags allowed, except reviewed overrides",
+    Effect.fnUntraced(function* () {
+      const repoRoot = yield* findRepoRoot();
+      const workspaces = yield* checkGraphMembers(repoRoot);
+      const overridden = A.map(ownSourceCheckOverrides, (row) => row.manifest);
+      const members = A.filter(
+        workspaces,
+        (member) => member.hasCheck && !buildsDeclarationOnly(member) && !A.contains(overridden, member.manifest)
+      );
+      expect(members.length).toBeGreaterThan(0);
+      expect(
+        A.flatMap(members, (member) => {
+          const first = O.getOrElse(O.map(member.check, leadingSegment), () => "");
+          return Str.startsWith(DECLARATION_CHECK_COMMAND)(first) ? [] : [`${member.manifest}: ${first}`];
+        })
+      ).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "adds nothing to the build program wherever the check runs the build config, and only the overrides add to it",
     Effect.fnUntraced(function* () {
       const repoRoot = yield* findRepoRoot();
       const fs = yield* FileSystem.FileSystem;
       const workspaces = yield* checkGraphMembers(repoRoot);
-      const members = A.filter(workspaces, (member) => member.hasCheck && buildsDeclarationOnly(member));
+      const members = A.filter(workspaces, (member) => member.hasCheck);
       const rows = yield* Effect.forEach(
         members,
         Effect.fnUntraced(function* (member) {
@@ -560,7 +592,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const wider = A.filter(rows, (row) => A.isReadonlyArrayNonEmpty(row.additions));
       expect(
         A.map(
-          A.filter(wider, (row) => leadsWithBuild(row.member)),
+          A.filter(wider, (row) => runsBuildConfig(row.member)),
           (row) => `${row.member.manifest}: ${A.join(row.additions, ", ")}`
         )
       ).toEqual([]);
@@ -578,6 +610,213 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       expect(A.map(wider, (row) => row.additions)).toEqual(A.map(wider, () => ["declares include"]));
     })
   );
+
+  it.effect(
+    "keeps the declaration check output out of every task hash and every cached output",
+    Effect.fnUntraced(function* () {
+      const repoRoot = yield* findRepoRoot();
+      const fs = yield* FileSystem.FileSystem;
+      const text = yield* fs.readFileString(`${repoRoot}/turbo.json`);
+      const taskOutputs = yield* decodeRootTaskOutputs(text);
+      const tasks = R.toEntries(taskOutputs.tasks);
+      expect(A.some(tasks, ([, config]) => A.isReadonlyArrayNonEmpty(config.outputs ?? []))).toBe(true);
+      expect(Str.startsWith(NODE_MODULES)(DECLARATION_CHECK_DIR)).toBe(true);
+      const members = yield* checkGraphMembers(repoRoot);
+      const emitting = A.map(
+        A.filter(members, (member) => O.exists(member.check, checkLeadsWithDeclarationCheck)),
+        (member) => Str.split(Str.replace("/package.json", "")(member.manifest), "/")
+      );
+      expect(emitting.length).toBeGreaterThan(0);
+      const caching = yield* Effect.forEach(
+        tasks,
+        ([task, config]) =>
+          Effect.map(capturedDeclarationEmits(config.outputs ?? []), (captures) =>
+            A.map(A.filter(declarationEmitProbes(task, emitting), captures), (file) => `${task}: ${file}`)
+          ),
+        { concurrency: 1 }
+      );
+      expect(A.flatten(caching)).toEqual([]);
+      expect(
+        A.map(
+          A.filter(tasks, ([task, config]) => reachesNodeModulesUnguarded(task, config.inputs ?? [], emitting)),
+          ([task]) => task
+        )
+      ).toEqual([]);
+      expect([
+        checkLeadsWithBuild(DECLARATION_CHECK_COMMAND),
+        isDeclarationOnlyBuild(DECLARATION_CHECK_COMMAND),
+      ]).toEqual([false, false]);
+      const app = checkGraphMember(
+        "apps/app/package.json",
+        "vite build",
+        DECLARATION_CHECK_COMMAND,
+        O.some(["^build"])
+      );
+      expect(nonDeclarationOnlyViolations(app, ["^build"])).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "reports a declaration-emit error the no-emit check misses and clears it on a warm rerun once the type is exported",
+    Effect.fnUntraced(function* () {
+      const repoRoot = yield* findRepoRoot();
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "declaration-check-" });
+      const privateClass =
+        'const brand: unique symbol = Symbol("brand");\nclass R {\n  readonly [brand] = 1;\n  readonly id = "x";\n}\nexport const make = () => new R();\n';
+      yield* writeFile(
+        root,
+        "tsconfig.json",
+        `${yield* jsonStringifyPretty({
+          extends: `${repoRoot}/tsconfig.base.json`,
+          include: ["src"],
+          compilerOptions: { noEmit: true, rootDir: "src" },
+        })}\n`
+      );
+      yield* writeFile(
+        root,
+        "tsconfig.check.json",
+        `${yield* jsonStringifyPretty({
+          extends: "./tsconfig.json",
+          compilerOptions: {
+            composite: false,
+            declaration: false,
+            declarationMap: false,
+            incremental: false,
+            noEmit: true,
+          },
+        })}\n`
+      );
+      yield* writeFile(root, "package.json", `${yield* jsonStringifyPretty({ type: "module", private: true })}\n`);
+      yield* writeFile(root, "src/a.ts", privateClass);
+      yield* writeFile(root, "src/b.ts", 'import { make } from "./a.ts";\nexport const value = make();\n');
+
+      const noEmit = yield* runTsrs(repoRoot, root, OWN_SOURCE_CHECK_COMMAND);
+      expect(noEmit.exitCode, noEmit.output).toBe(0);
+      const cold = yield* runTsrs(repoRoot, root, DECLARATION_CHECK_COMMAND);
+      expect(cold.exitCode, cold.output).not.toBe(0);
+      expect(cold.output).toContain("TS4023");
+      expect(cold.output).toContain("b.ts");
+      const buildInfoWritten = yield* fs.exists(`${root}/${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`);
+      const distWritten = yield* fs.exists(`${root}/dist`);
+      expect([buildInfoWritten, distWritten]).toEqual([true, false]);
+
+      yield* writeFile(root, "src/a.ts", Str.replace("class R", "export class R")(privateClass));
+      const warm = yield* runTsrs(repoRoot, root, DECLARATION_CHECK_COMMAND);
+      expect(warm.exitCode, warm.output).toBe(0);
+    })
+  );
+});
+
+const RootTaskOutputs = S.Struct({
+  tasks: S.Record(
+    S.String,
+    S.Struct({ inputs: S.String.pipe(S.Array, S.optionalKey), outputs: S.String.pipe(S.Array, S.optionalKey) })
+  ),
+}).pipe(
+  $I.annoteSchema("RootTaskOutputs", {
+    description:
+      "Every root Turbo task's declared inputs and outputs, decoded from the repository Turbo configuration.",
+  })
+);
+
+const DECLARATION_CHECK_EMITS = [
+  `${DECLARATION_CHECK_DIR}/src/index.d.ts`,
+  `${DECLARATION_CHECK_DIR}/test/app.test.d.ts`,
+  `${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`,
+];
+
+const NODE_MODULES = "node_modules/";
+const ROOT_TASK_PREFIX = "//#";
+const NESTED_NODE_MODULES_EXCLUSION_SUFFIX = "**/node_modules/**";
+const PACKAGE_NODE_MODULES_EXCLUSIONS = ["!node_modules/**", `!${NESTED_NODE_MODULES_EXCLUSION_SUFFIX}`];
+
+const excludesNestedNodeModules = (glob: string): boolean =>
+  Str.startsWith("!")(glob) && Str.endsWith(NESTED_NODE_MODULES_EXCLUSION_SUFFIX)(glob);
+
+const declarationEmitProbes = (task: string, emitting: ReadonlyArray<ReadonlyArray<string>>): ReadonlyArray<string> =>
+  Str.startsWith(ROOT_TASK_PREFIX)(task)
+    ? A.flatMap(emitting, (dir) => A.map(DECLARATION_CHECK_EMITS, (file) => `${A.join(dir, "/")}/${file}`))
+    : DECLARATION_CHECK_EMITS;
+
+const DOT_SEGMENT_OPTIONS = GlobPatternOptions.make({ dot: true });
+
+const capturedDeclarationEmits = Effect.fnUntraced(function* (outputs: ReadonlyArray<string>) {
+  const compile = (glob: string) => Effect.fromResult(GlobPattern.compileResult(glob, DOT_SEGMENT_OPTIONS));
+  const kept = yield* Effect.forEach(
+    A.filter(outputs, (glob) => !Str.startsWith("!")(glob)),
+    compile,
+    { concurrency: 1 }
+  );
+  const dropped = yield* Effect.forEach(A.map(A.filter(outputs, Str.startsWith("!")), Str.slice(1)), compile, {
+    concurrency: 1,
+  });
+  return (file: string): boolean =>
+    A.some(kept, (pattern) => pattern.matches(file)) && !A.some(dropped, (pattern) => pattern.matches(file));
+});
+
+const matchesAnyFileName = (glob: string): boolean => O.exists(A.last(Str.split(glob, "/")), Str.includes("*"));
+
+const reachesPackageNodeModules = (glob: string): boolean =>
+  (Str.startsWith("**")(glob) || Str.startsWith(NODE_MODULES)(glob)) && matchesAnyFileName(glob);
+
+const GLOB_WILDCARDS = ["*", "?", "["];
+
+const fixedPrefix = (glob: string): ReadonlyArray<string> =>
+  A.takeWhile(Str.split(glob, "/"), (segment) => !A.some(GLOB_WILDCARDS, (meta) => Str.includes(meta)(segment)));
+
+const segmentMatches = (pattern: string, segment: string): boolean =>
+  Str.startsWith("{")(pattern) && Str.endsWith("}")(pattern)
+    ? A.contains(Str.split(Str.slice(1, -1)(pattern), ","), segment)
+    : pattern === segment;
+
+const leadsInto =
+  (glob: string) =>
+  (dir: ReadonlyArray<string>): boolean => {
+    const prefix = fixedPrefix(glob);
+    return (
+      prefix.length <= dir.length && A.every(prefix, (pattern, index) => segmentMatches(pattern, dir[index] ?? ""))
+    );
+  };
+
+const reachesNestedNodeModules =
+  (dir: ReadonlyArray<string>) =>
+  (glob: string): boolean =>
+    !Str.startsWith("!")(glob) &&
+    A.contains(Str.split(glob, "/"), "**") &&
+    matchesAnyFileName(glob) &&
+    leadsInto(glob)(dir);
+
+const guardsNestedNodeModules =
+  (dir: ReadonlyArray<string>) =>
+  (glob: string): boolean =>
+    excludesNestedNodeModules(glob) && leadsInto(Str.slice(1)(glob))(dir);
+
+const reachesNodeModulesUnguarded = (
+  task: string,
+  inputs: ReadonlyArray<string>,
+  emitting: ReadonlyArray<ReadonlyArray<string>>
+): boolean =>
+  Str.startsWith(ROOT_TASK_PREFIX)(task)
+    ? A.some(
+        emitting,
+        (dir) => A.some(inputs, reachesNestedNodeModules(dir)) && !A.some(inputs, guardsNestedNodeModules(dir))
+      )
+    : A.some(inputs, reachesPackageNodeModules) &&
+      !A.some(PACKAGE_NODE_MODULES_EXCLUSIONS, (exclusion) => A.contains(inputs, exclusion));
+
+const decodeRootTaskOutputs = S.decodeEffect(S.fromJsonString(RootTaskOutputs));
+
+const runTsrs = Effect.fn("BuildTurboOutputsTest.runTsrs")(function* (repoRoot: string, cwd: string, command: string) {
+  const [compiler, ...args] = Str.split(command, " ");
+  return yield* StepExec.runCaptured({
+    command: `${repoRoot}/node_modules/.bin/${compiler}`,
+    args,
+    cwd,
+    source: "all",
+    timeout: "60 seconds",
+    extendEnv: true,
+  });
 });
 
 const RootCheckInputs = S.Struct({

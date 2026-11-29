@@ -55,7 +55,19 @@ class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symbol }>()
   )
 ) {}
 
-class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: unique symbol }>($I`PlanRefused`)(
+/**
+ * **Example** (Refuse a plan that deletes the project)
+ *
+ * ```ts
+ * import { PlanRefused } from "./PlanGuard.ts"
+ *
+ * new PlanRefused({ refused: [] })._tag // => "PlanRefused"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: unique symbol }>($I`PlanRefused`)(
   "PlanRefused",
   {
     refused: S.Array(PlanEntry).annotateKey({
@@ -68,7 +80,21 @@ class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: unique sy
   })
 ) {}
 
-class PlanUnreadable extends S.TaggedError<PlanUnreadable, { readonly brand: unique symbol }>($I`PlanUnreadable`)(
+/**
+ * **Example** (Fail closed on an unreadable plan)
+ *
+ * ```ts
+ * import { PlanUnreadable } from "./PlanGuard.ts"
+ *
+ * new PlanUnreadable({ reason: "no Plan: summary" }).reason // => "no Plan: summary"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class PlanUnreadable extends S.TaggedError<PlanUnreadable, { readonly brand: unique symbol }>(
+  $I`PlanUnreadable`
+)(
   "PlanUnreadable",
   {
     reason: S.String.annotateKey({
@@ -115,7 +141,19 @@ const creatableOnLiveStage: HashMap.HashMap<string, HashSet.HashSet<string>> = H
   [LiveStage.Enum.staging, HashSet.fromIterable(StagingCreatable.literals)]
 );
 
-class PlanCreateRefused extends S.TaggedError<PlanCreateRefused, { readonly brand: unique symbol }>(
+/**
+ * **Example** (Refuse a create outside the allow-list)
+ *
+ * ```ts
+ * import { PlanCreateRefused } from "./PlanGuard.ts"
+ *
+ * new PlanCreateRefused({ stage: "prod", refused: [] }).stage // => "prod"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class PlanCreateRefused extends S.TaggedError<PlanCreateRefused, { readonly brand: unique symbol }>(
   $I`PlanCreateRefused`
 )(
   "PlanCreateRefused",

@@ -22,10 +22,10 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { workspaceDirectories } from "../RepoWorkspaces.ts";
 import {
-  buildServedCheck,
   CheckerScriptName,
   CodegenGeneratorPackage,
   checkerEngineExemptions,
+  generatedCheck,
   ImplScriptDrift,
   implScriptDefaults,
   isDeclarationOnlyBuild,
@@ -179,7 +179,7 @@ const serveCheckAfterRetire = (impls: ScriptsBlock["impls"], keepsOwnSourceCheck
     ? impls
     : pipe(
         O.all([HashMap.get(impls, "beep:check"), HashMap.get(impls, "beep:build")]),
-        O.flatMap(([check, build]) => buildServedCheck(check, build)),
+        O.flatMap(([check, build]) => generatedCheck(check, build)),
         O.map((check) => HashMap.set(impls, "beep:check", check)),
         O.getOrElse(() => impls)
       );
@@ -378,7 +378,7 @@ const scaffoldDefault = (actual: ScriptsBlock, row: ImplScriptDefault, keepsOwnS
     ? row.value
     : pipe(
         HashMap.get(actual.impls, "beep:build"),
-        O.flatMap((build) => buildServedCheck(row.value, build)),
+        O.flatMap((build) => generatedCheck(row.value, build)),
         O.getOrElse(() => row.value)
       );
 
@@ -405,10 +405,13 @@ const implementationDrift = (actual: ScriptsBlock, keepsOwnSourceCheck: boolean)
  * exactly matches a retired generated value, and never the `beep:build` of a
  * manifest with a reviewed JavaScript-emit override. Without a reviewed
  * own-source check override, `write` also rewrites a `beep:check` that opens
- * with a `retiredCheckSegments` segment (today `tsrs -p tsconfig.check.json`)
- * when `beep:build` runs that segment's replacement: the opening becomes the
- * build command, and the check's flags and later segments are kept. A check
- * that opens with any other command is left alone.
+ * with `tsrs -p tsconfig.check.json` through `generatedCheck`: when
+ * `beep:build` runs the declaration-only build command the opening becomes
+ * that command (`retiredCheckSegments`), and for any other build it becomes
+ * `DECLARATION_CHECK_COMMAND` (`declarationCheckSegments`). The check's flags
+ * and later segments are kept either way, and `check` reports the old opening
+ * as retired-implementation drift until `write` runs. A check that opens with
+ * any other command is left alone.
  *
  * `check` also reports a no-emit `beep:build` (`tsrs -p tsconfig.check.json`)
  * whose `turbo.json` does not set `tasks.build.outputs` to `[]`, since Turbo

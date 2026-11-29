@@ -1,0 +1,55 @@
+{
+  "previous": {
+    "@beep/api-docs": "11c3e07b4458c3031ed1b5b316ff93efec72d626f157e4742cd0a053caf5a156",
+    "@beep/beep-effect-web": "d71af90f8834233cba788770a0692d8965769cd1b8bc6b7f409b1abd17375d4a",
+    "@beep/ciops": "916344b4e0ea37f8e343ba4ceb905126e69ad658555c5dfcc74ad0883d0f4ac0",
+    "@beep/docket-intake": "407b597cfd73043e4ecfd8034ce243f6b2b9e971c90deaa90d84f2a6d4cc2822",
+    "@beep/lane-cockpit": "8ede9bb85f70a7a8225a83d2dcf5a5680f6ca258a051ab4267ec3e8ef9f013cb",
+    "@beep/lejeune-bolt-workbench": "bba29665328a2ea6feb9d0d7b96ea246c2c5bd5d679825e51ee1aad68bb5d238",
+    "@beep/oip-web": "f5611ccd8dfc157cef56f24603b719d6b9987fb8cce8f830bff39dd493c39f53",
+    "@beep/practice-claude-mod": "25c1f2253b036c16535ba96938a02ce9253ade988542b2723267e7b72b49925a",
+    "@beep/practice-identify": "4f1088ffd0c93e88e41cb8c0522f831b0ca542d5d36756363825f9897d2a282f",
+    "@beep/practice-m365-contacts": "1d67a83793e159800a2e931c48699fd96f34f283fa48ed74f0a3477bc2b5d7c1",
+    "@beep/practice-mail-tagging": "d74a14f9cc2f8f7ebc62f6a52cf0c9e49e89290c904d88e9c90cf700828cd1b9",
+    "@beep/practice-review-hub": "f2a9ca3a416ea3d0bf6cfa23d93b2ea000e847354ef2b0c36465983a0e0a66c0",
+    "@beep/practice-setup": "d3eafba99e1557847289fa1ab4c21d736f22902b01b29bf69ece92e1c153ccda",
+    "@beep/professional-desktop": "08b6a51dfbb23f47ca9485f29a038bdda528248029b1de980918b6835c2a5ba7",
+    "@beep/semantica": "54dd515d871a32b944083286bda41372ca3a0f561957b7d4c4aceb0020f4baf8",
+    "@beep/social-mapper": "9e566b269cbe8c7c4fbd65d08a7b28121a04ceba1d38f1dec1b37927f0c8af9b",
+    "@beep/storybook": "9a7badb7af3e11d8525b844977e51ac1cdea017a82159def80eecadb818f92fc",
+    "@beep/todox": "83e7344ca7408c410cc922d67237799f90847d9fd40bcd8c67b8f08577e8fe66",
+    "@beep/trustgraph-workbench": "942db149e27e3774fa00ee1246d43b18d1272fa1aaf00cdcc3aba2f97d323a76"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
+    "basis": {
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
+    }
+  },
+  "subjects": [
+    "@beep/api-docs",
+    "@beep/beep-effect-web",
+    "@beep/ciops",
+    "@beep/docket-intake",
+    "@beep/lane-cockpit",
+    "@beep/lejeune-bolt-workbench",
+    "@beep/oip-web",
+    "@beep/practice-claude-mod",
+    "@beep/practice-identify",
+    "@beep/practice-m365-contacts",
+    "@beep/practice-mail-tagging",
+    "@beep/practice-review-hub",
+    "@beep/practice-setup",
+    "@beep/professional-desktop",
+    "@beep/semantica",
+    "@beep/social-mapper",
+    "@beep/storybook",
+    "@beep/todox",
+    "@beep/trustgraph-workbench"
+  ],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}

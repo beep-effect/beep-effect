@@ -2,18 +2,18 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/practice-mail-tagging",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
+    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
+      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
     }
   },
   "nodes": [
     {
       "computation": "@beep/practice-mail-tagging#build",
       "command": "bun run beep:build",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/box#build",
         "@beep/duckdb#build",
@@ -63,7 +63,7 @@
     {
       "computation": "@beep/practice-mail-tagging#check",
       "command": "beep-cli gate run check",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/box#build",
         "@beep/duckdb#build",
@@ -121,7 +121,7 @@
     {
       "computation": "@beep/practice-mail-tagging#coverage",
       "command": "bunx vitest run --coverage",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/box#build",
         "@beep/duckdb#build",
@@ -181,7 +181,7 @@
     {
       "computation": "@beep/practice-mail-tagging#lint",
       "command": "bun run beep:lint",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -215,7 +215,7 @@
     {
       "computation": "@beep/practice-mail-tagging#lint:deprecated-apis",
       "command": "beep-cli lint deprecated-apis --package .",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/box#transit",
         "@beep/duckdb#transit",
@@ -288,7 +288,7 @@
     {
       "computation": "@beep/practice-mail-tagging#lint:fix",
       "command": "bun run beep:lint:fix",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -318,7 +318,7 @@
     {
       "computation": "@beep/practice-mail-tagging#lint:jsdoc",
       "command": "beep-cli lint jsdoc --package .",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -374,7 +374,7 @@
     {
       "computation": "@beep/practice-mail-tagging#lint:laws",
       "command": "beep-cli lint laws --package .",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-laws"
       ],
@@ -420,7 +420,7 @@
     {
       "computation": "@beep/practice-mail-tagging#package-test-typecheck",
       "command": "beep-cli quality test-tsgo-package",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/box#transit",
         "@beep/duckdb#transit",
@@ -473,7 +473,7 @@
     {
       "computation": "@beep/practice-mail-tagging#test",
       "command": "bun run beep:test",
-      "commandDigest": "4fc1f0ed9032a89b5828dbda0f1942afbcbf30a56820e538b6bb6833347fa150",
+      "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/box#transit",
         "@beep/duckdb#transit",

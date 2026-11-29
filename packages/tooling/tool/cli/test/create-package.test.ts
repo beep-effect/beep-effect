@@ -14,6 +14,7 @@ import {
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration";
 import { syncTsconfigAtRoot, TsconfigSyncRunOptionsCheck } from "@beep/repo-cli/commands/TsconfigSync";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
+import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { FsUtilsLive, findRepoRoot, TSMorphServiceLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -272,7 +273,7 @@ const ExpectedGeneratedStoriesQualityScripts = {
 const ExpectedNextjsAppScripts = {
   dev: "portless marketing-web.beep next dev --turbopack",
   "beep:build": "next build --turbopack",
-  "beep:check": "tsrs -p tsconfig.check.json",
+  "beep:check": DECLARATION_CHECK_COMMAND,
   "beep:lint": "biome check .",
   "beep:lint:fix": "biome check . --write",
   "beep:test": "bunx --bun vitest run",
@@ -292,7 +293,7 @@ const ExpectedTauriAppScripts = {
   dev: "portless desktop-shell.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-1420}\" --strictPort'",
   "dev:tauri": "tauri dev",
   "beep:build": "vite build",
-  "beep:check": "tsrs -p tsconfig.check.json",
+  "beep:check": DECLARATION_CHECK_COMMAND,
   "beep:lint": "biome check .",
   "beep:lint:fix": "biome check . --write",
   "beep:test": "bunx --bun vitest run",
@@ -343,7 +344,7 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) =>
       ).toEqual({
         dev: "portless example.labs.beep bun src/main.ts",
         "beep:build": "tsrs -p tsconfig.check.json",
-        "beep:check": "tsrs -p tsconfig.check.json",
+        "beep:check": DECLARATION_CHECK_COMMAND,
         "beep:coverage": "bunx vitest run --coverage --exclude=test/integration/**",
         "beep:lint": "biome check .",
         "beep:lint:fix": "biome check . --write",
@@ -1039,6 +1040,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain(
               "../../vitest.aliases.generated.json"
             );
+            expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain("../../vite.shared.ts");
             const appPlugins = yield* decodeTypeScriptPluginsConfig(appTsconfigDocument);
             expect(appTsconfig.compilerOptions.paths).toMatchObject({
               "@/*": ["./src/*"],
@@ -1122,6 +1124,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain(
               "../../vitest.aliases.generated.json"
             );
+            expect((yield* decodeTsconfigIncludes(appTsconfigDocument)).include).toContain("../../vite.shared.ts");
             expect(appTsconfig.compilerOptions.paths).toMatchObject({
               "@/*": ["./src/*"],
             });
@@ -1173,7 +1176,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               const readJsonFile26 = yield* readJsonFile(path.join(packageDir, "package.json"));
               const generatedPackage = yield* decodeGeneratedPackageManifest(readJsonFile26);
 
-              expect(generatedPackage.scripts["beep:check"]).toBe("tsrs -p tsconfig.check.json");
+              expect(generatedPackage.scripts["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
               expect(generatedPackage.scripts.dev).toBe(
                 "portless vite-shell.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-5173}\" --strictPort'"
               );
@@ -1204,6 +1207,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain(
                 "../../vitest.aliases.generated.json"
               );
+              expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain("../../vite.shared.ts");
               expect(appTsconfig).toMatchObject({ compilerOptions: { rootDir: "../.." } });
 
               yield* expectIdentityRegistration({ fs, path, rootDir }, "vite-shell", "ViteShell");
@@ -1232,12 +1236,13 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const packageDir = path.join(rootDir, "apps", "api-service");
             const readJsonFile32 = yield* readJsonFile(path.join(packageDir, "package.json"));
             const generatedPackage = yield* decodeGeneratedPackageManifest(readJsonFile32);
-            expect(generatedPackage.scripts["beep:check"]).toBe("tsrs -p tsconfig.check.json");
+            expect(generatedPackage.scripts["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
 
             const appTsconfig = yield* readJsoncFile(path.join(packageDir, "tsconfig.json"));
             expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain(
               "../../vitest.aliases.generated.json"
             );
+            expect((yield* decodeTsconfigIncludes(appTsconfig)).include).toContain("../../vite.shared.ts");
 
             // The service app depends on @beep/identity, so the post-scaffold
             // sync gives tsconfig.json one reference and the check overlay must
@@ -1285,7 +1290,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(generatedPackage.scripts).toMatchObject({
               ...ExpectedGeneratedQualityScripts,
               "beep:build": "tsrs -p tsconfig.check.json",
-              "beep:check": "tsrs -p tsconfig.check.json",
+              "beep:check": DECLARATION_CHECK_COMMAND,
               "beep:test": "bunx --bun vitest run",
             });
             expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
