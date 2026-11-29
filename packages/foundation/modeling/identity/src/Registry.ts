@@ -589,7 +589,6 @@ const mintedOrRefused = (minted: string): Result.Result<string, RegistryMintErro
 const underBase = (base: string, tail: string): string =>
   IRI.make(Str.includes(":")(base) ? `${baseIri(base)}/${tail}` : `${baseIri(base)}${tail}`);
 
-// `mint` takes fixed segments (a content hash, a name), so a published IRI is a misuse of its call site.
 const joinUnder = (base: string, tail: string): string =>
   Result.match(mintedOrRefused(underBase(base, tail)), { onSuccess: identity, onFailure: defect });
 

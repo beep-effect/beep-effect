@@ -175,7 +175,6 @@ const mimeTypeDefinitions = R.empty<MimeType, MimeTypeDefinition>();
 
 for (const type of Struct.keys(mimes)) {
   const mime = mimes[type];
-  // Every table entry lists its extensions as a literal non-empty tuple; `copy` keeps that in the type.
   const extensions = A.copy(mime.extensions);
 
   mimeTypeDefinitions[type] = {

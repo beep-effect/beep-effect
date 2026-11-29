@@ -41,7 +41,6 @@ class NodeUrlUnavailableError extends S.TaggedError<NodeUrlUnavailableError, { r
 type NodeUrlModule = typeof import("node:url");
 
 let nodeUrlHandle: O.Option<NodeUrlModule> = O.none();
-// node:url once found, or none in a runtime without it.
 const loadNodeUrl = (): O.Option<NodeUrlModule> => {
   if (O.isNone(nodeUrlHandle)) {
     nodeUrlHandle = O.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:url"));
@@ -49,14 +48,12 @@ const loadNodeUrl = (): O.Option<NodeUrlModule> => {
   return nodeUrlHandle;
 };
 
-// The sync helper, like Path's, treats a runtime without node:url as a wrong import: the kit's one defect.
 const NodeUrl = (): NodeUrlModule =>
   O.match(loadNodeUrl(), {
     onNone: () => defect(NodeUrlUnavailableError.make({ module: "node:url" })),
     onSome: identity,
   });
 
-// The effects fail with their typed error instead: a runtime without node:url is a refused argument, said so.
 const withNodeUrl = <A>(
   method: string,
   description: string,

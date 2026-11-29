@@ -46,7 +46,6 @@ class NodePathUnavailableError extends S.TaggedError<NodePathUnavailableError, {
 type NodePath = typeof import("node:path");
 
 let nodePathHandle: O.Option<NodePath> = O.none();
-// node:path once found, or none in a runtime without it.
 const loadNodePath = (): O.Option<NodePath> => {
   if (O.isNone(nodePathHandle)) {
     nodePathHandle = O.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:path"));
@@ -54,8 +53,6 @@ const loadNodePath = (): O.Option<NodePath> => {
   return nodePathHandle;
 };
 
-// The helpers below are sync string functions over a Node-only module: calling one outside Node is a wrong import,
-// a misuse no type sees, so it fails through the kit's one defect (Benjamin, 2026-11-29).
 const NPath = (): NodePath =>
   O.match(loadNodePath(), {
     onNone: () => defect(NodePathUnavailableError.make({ module: "node:path" })),

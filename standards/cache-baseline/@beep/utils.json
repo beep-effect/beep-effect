@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/utils",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5 (kit-no-throw lane)",
+    "reason": "Re-record @beep/schema and @beep/utils, whose dependency-bound tasks gained edges to the new @beep/test-throw dev dependency, and record the new @beep/test-throw subject. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/kit-no-throw-cache-review-2026-11-29.md",
+      "sha256": "e07b0d1c612bb8141fac8ed92edb350abe240c8870d66f71f9a7616eb2b0336a"
     }
   },
   "nodes": [
@@ -18,6 +18,7 @@
         "@beep/fc-runs#build",
         "@beep/identity#build",
         "@beep/test-runner#build",
+        "@beep/test-throw#build",
         "@beep/types#build"
       ],
       "configuration": {
@@ -75,6 +76,7 @@
         "@beep/identity#build",
         "@beep/repo-gate-record#transit",
         "@beep/test-runner#build",
+        "@beep/test-throw#build",
         "@beep/types#build",
         "@beep/utils#build"
       ],
@@ -129,6 +131,7 @@
         "@beep/fc-runs#build",
         "@beep/identity#build",
         "@beep/test-runner#build",
+        "@beep/test-throw#build",
         "@beep/types#build"
       ],
       "configuration": {
@@ -222,6 +225,7 @@
         "@beep/fc-runs#transit",
         "@beep/identity#transit",
         "@beep/test-runner#transit",
+        "@beep/test-throw#transit",
         "@beep/types#transit",
         "@beep/utils#transit"
       ],
@@ -309,6 +313,7 @@
         "@beep/identity#transit",
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis",
         "@beep/test-runner#transit",
+        "@beep/test-throw#transit",
         "@beep/types#transit"
       ],
       "configuration": {
@@ -506,6 +511,7 @@
         "@beep/fc-runs#transit",
         "@beep/identity#transit",
         "@beep/test-runner#transit",
+        "@beep/test-throw#transit",
         "@beep/types#transit"
       ],
       "configuration": {
@@ -553,6 +559,7 @@
         "@beep/identity#transit",
         "@beep/repo-gate-vitest#transit",
         "@beep/test-runner#transit",
+        "@beep/test-throw#transit",
         "@beep/types#transit",
         "@beep/utils#transit"
       ],
@@ -610,6 +617,7 @@
         "@beep/fc-runs#transit",
         "@beep/identity#transit",
         "@beep/test-runner#transit",
+        "@beep/test-throw#transit",
         "@beep/types#transit",
         "@beep/utils#transit"
       ],

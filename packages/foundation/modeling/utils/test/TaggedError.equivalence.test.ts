@@ -28,7 +28,6 @@ const capture = (evaluate: () => unknown): unknown =>
 const captureEffectDefect = (effect: Effect.Effect<unknown>) =>
   Effect.map(Effect.exit(effect), (exit) => (Exit.isFailure(exit) ? Cause.squash(exit.cause) : exit.value));
 
-// The file system's typed failure is effect's PlatformError; the private runtime error is its cause.
 const unwrapPlatformError = (failure: unknown): unknown =>
   PlatformError.isPlatformError(failure) ? failure.cause : failure;
 

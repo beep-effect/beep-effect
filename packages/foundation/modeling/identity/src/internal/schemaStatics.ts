@@ -86,7 +86,6 @@ export const preserve: {
     const descriptor = Reflect.getOwnPropertyDescriptor(source, key);
 
     if (descriptor !== undefined && !Reflect.defineProperty(annotated, key, descriptor)) {
-      // Synchronous invariant boundary, met while the module defines its schema: never return a falsely preserved one.
       defect(
         SchemaStaticPreservationError.make({
           message: "Cannot preserve a custom static on the rebuilt schema.",

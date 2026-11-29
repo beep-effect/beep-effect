@@ -78,7 +78,6 @@ export const literalKey = (literal: LiteralValue): string => (literalKeyByType[t
  */
 export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalKey);
 
-// A total `match` over the kit's literals cannot miss for a value of their type: a miss is a value the types rule out.
 const unhandled = (literals: Literals, key: string, value: LiteralValue): never =>
   defect(LiteralKitUnhandledCaseError.make({ key: String(key), value, literals }));
 
@@ -182,7 +181,6 @@ export const literalKitBuilders = {
       HashMap.empty<string, LiteralValue>(),
       (seen, [key, literal]: readonly [string, LiteralValue]) => {
         const existing = HashMap.get(seen, key);
-        // Met while the module defines its kit: two literals that would share one helper key.
         return O.isSome(existing) && !Object.is(existing.value, literal)
           ? defect(LiteralKitKeyCollisionError.make({ key, existing: existing.value, incoming: literal }))
           : HashMap.set(seen, key, literal);

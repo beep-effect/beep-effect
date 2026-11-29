@@ -1641,7 +1641,6 @@ const toTaggedKey = <const Segment extends TString.NonEmpty>(segment: Segment): 
 const validateTemplateInterpolations = (values: ReadonlyArray<unknown>): void =>
   A.match(values, {
     onEmpty: Fn.constVoid,
-    // The tag's type takes no interpolation; a caller the type does not see is refused as the module loads.
     onNonEmpty: () => defect(IdentityInterpolationError.make({})),
   });
 

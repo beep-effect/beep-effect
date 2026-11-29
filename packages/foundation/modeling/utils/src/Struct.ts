@@ -85,26 +85,21 @@ export class EmptyStructError extends S.TaggedError<EmptyStructError, { readonly
   })
 ) {}
 
+const refuseEmptyStruct = (nonEmpty: boolean, source: object): void =>
+  nonEmpty ? undefined : defect(EmptyStructError.make({ input: source, cause: O.none() }));
+
 function assertStructHasStringKeys<T extends string>(
   input: Array<T>,
   source: object
 ): asserts input is A.NonEmptyArray<T> {
-  return Match.value(isNonEmptyStringKeys(input)).pipe(
-    Match.when(true, () => undefined),
-    // The type refuses an empty struct; an empty value at runtime is one the types rule out.
-    Match.orElse(() => defect(EmptyStructError.make({ input: source, cause: O.none() })))
-  );
+  refuseEmptyStruct(isNonEmptyStringKeys(input), source);
 }
 
 function assertStructHasStringEntries<T>(
   input: ReadonlyArray<T>,
   source: object
 ): asserts input is A.NonEmptyReadonlyArray<T> {
-  return Match.value(A.isReadonlyArrayNonEmpty(input)).pipe(
-    Match.when(true, () => undefined),
-    // The type refuses an empty struct; an empty value at runtime is one the types rule out.
-    Match.orElse(() => defect(EmptyStructError.make({ input: source, cause: O.none() })))
-  );
+  refuseEmptyStruct(A.isReadonlyArrayNonEmpty(input), source);
 }
 
 const pathFromOptions = (options: { readonly path: PathInput }): PathInput =>

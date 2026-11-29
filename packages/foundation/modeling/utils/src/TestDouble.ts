@@ -185,7 +185,6 @@ export const unstubbedFor =
   ({ service, hint = "pass an override", access = "called" }: UnstubbedTarget.Encoded) =>
   (member: string): never => {
     const used = access === "read" ? `${member} was read` : `${member}() was called`;
-    // A member called without a stub is a misuse of the double, refused through the kit's one defect.
     return defect(UnstubbedMemberError.make({ message: `${service}.makeTest: ${used} but not stubbed — ${hint}.` }));
   };
 

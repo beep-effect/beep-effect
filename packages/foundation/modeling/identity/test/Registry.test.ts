@@ -12,7 +12,7 @@ import {
 import { RegistryShard, RegistryTable } from "@beep/identity/Term";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
+import { assertNone, assertSome, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
@@ -141,13 +141,9 @@ describe("generated Registry", () => {
   });
 
   it("mints instance IRIs from percent-encoded raw keys", () => {
-    expect(mintEncoded("skos:Concept", "a b/c")).toStrictEqual(
-      Result.succeed("http://www.w3.org/2004/02/skos/core#Concept/a%20b%2Fc")
-    );
-    expect(mintEncoded("dcterms", "x y")).toStrictEqual(Result.succeed("http://purl.org/dc/terms/x%20y"));
-    expect(pipe("skos:Concept", mintEncoded("k"))).toStrictEqual(
-      Result.succeed("http://www.w3.org/2004/02/skos/core#Concept/k")
-    );
+    assertSuccess(mintEncoded("skos:Concept", "a b/c"), "http://www.w3.org/2004/02/skos/core#Concept/a%20b%2Fc");
+    assertSuccess(mintEncoded("dcterms", "x y"), "http://purl.org/dc/terms/x%20y");
+    assertSuccess(pipe("skos:Concept", mintEncoded("k")), "http://www.w3.org/2004/02/skos/core#Concept/k");
   });
 
   it("refuses to mint an IRI the registry publishes or from an empty key", () => {

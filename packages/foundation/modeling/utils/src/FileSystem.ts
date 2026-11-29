@@ -53,7 +53,6 @@ class NodeFileSystemUnavailableError extends S.TaggedError<
 type NodeFs = typeof import("node:fs");
 
 let nfsHandle: Option.Option<NodeFs> = Option.none();
-// node:fs once found, or none in a runtime without it.
 const NFS = (): Option.Option<NodeFs> => {
   if (Option.isNone(nfsHandle)) {
     nfsHandle = Option.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:fs"));
@@ -61,8 +60,6 @@ const NFS = (): Option.Option<NodeFs> => {
   return nfsHandle;
 };
 
-// Runs `use` with node:fs when the effect runs. Without node:fs it fails as before, a PlatformError whose cause is
-// the unavailable module, now as a typed failure rather than a throw caught on the way out.
 const withNfs = <A>(
   method: string,
   pathOrDescriptor: string,

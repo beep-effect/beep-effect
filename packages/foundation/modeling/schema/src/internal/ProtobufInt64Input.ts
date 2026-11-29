@@ -113,7 +113,6 @@ const decodeProtobufInt64Input = (input: ProtobufInt64Input): Effect.Effect<bigi
     return parseDecimalBigInt(input);
   }
 
-  // A Long-like value's own `toString` can fail; that failure is the generic refusal, as before.
   return Effect.try({
     try: () => input.toString(),
     catch: () => new SchemaIssue.InvalidValue({ message: "Expected a protobuf 64-bit integer value" }),

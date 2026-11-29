@@ -1,10 +1,12 @@
 /**
- * The one `throw` a test writes. A test double sometimes has to fail the way the code it stands for does: a renderer
- * that throws, a `statSync` that fails, a Proxy trap that refuses, a callback that throws a value that is no `Error`.
- * Such a double calls {@link throwInTest} with what the platform throws, so no test writes the statement itself.
+ * The one `throw` a test writes.
  *
- * A test that only needs to stop, such as a guard on its own fixture, calls the test runner's own failure
- * (`expect.unreachable`) instead; this function is for doubles.
+ * **Details**
+ *
+ * A test double sometimes has to fail the way the code it stands for does: a renderer that throws, a `statSync` that
+ * fails, a Proxy trap that refuses, a callback that throws a value that is no `Error`. Such a double calls
+ * {@link throwInTest} with what the platform throws, so no test writes the statement itself. A test that only needs
+ * to stop, such as a guard on its own fixture, calls the test runner's own failure (`expect.unreachable`) instead.
  *
  * @packageDocumentation
  * @since 0.0.0

@@ -75,11 +75,7 @@ export const matchToBoolean = flow(
 export const mapNonEmpty: {
   <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>;
   <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U>;
-} = dual(
-  2,
-  // Effect's own `map` keeps a non-empty array non-empty in its types: nothing to assert.
-  <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U> => A.map(self, f)
-);
+} = dual(2, <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => U): A.NonEmptyArray<U> => A.map(self, f));
 
 /**
  * Like `Array.flatMap` but asserts the result as `NonEmptyArray`.
@@ -116,7 +112,6 @@ export const flatMapNonEmpty: {
   <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): A.NonEmptyArray<U>;
 } = dual(
   2,
-  // Effect's own `flatMap` keeps a non-empty array non-empty in its types: nothing to assert.
   <T, U>(self: A.NonEmptyReadonlyArray<T>, f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): A.NonEmptyArray<U> =>
     A.flatMap(self, f)
 );

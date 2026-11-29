@@ -48,7 +48,6 @@ const shouldInstallDescriptor = (
   if (Object.is(descriptorValue(target, key, existing), nextValue)) {
     return false;
   }
-  // Met while the module defines its schema's statics: a protected static given a second value.
   return existing.configurable === false
     ? defect(
         StaticDescriptorRedefinitionError.make({

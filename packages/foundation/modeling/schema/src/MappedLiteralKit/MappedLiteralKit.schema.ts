@@ -171,7 +171,6 @@ const validateMappings = <M extends MappedPairs>(mappings: M): void =>
       } satisfies SeenState,
       (state, [fromLiteral, toLiteral], index): SeenState => {
         const seenFrom = HashMap.get(state.from, fromLiteral);
-        // Met while the module defines its kit: one literal mapped twice on either side.
         if (O.isSome(seenFrom)) {
           return defect(
             MappedLiteralDuplicateError.make({

@@ -393,7 +393,6 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
         const literalMembers: ReadonlyArray<S.Literal<L[number]>> = members;
 
         return A.map(literalMembers, (member) => {
-          // The type offers `toTaggedUnion` only over property-key literals; a caller the type does not see is refused.
           if (!P.isPropertyKey(member.literal)) {
             return defect(LiteralKitTaggedUnionLiteralError.make({ literal: member.literal }));
           }
@@ -411,8 +410,7 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
     };
 
   // The subset helpers construct a fresh kit over the kept literals; their
-  // precise types live on the interface and the runtime shape is the loose one. The interface's `pick` takes a
-  // non-empty tuple; a caller the type does not see is refused as its module loads.
+  // precise types live on the interface and the runtime shape is the loose one.
   const pick = (picked: Literals): LiteralKit<Literals> =>
     A.isReadonlyArrayNonEmpty(picked)
       ? LiteralKit<Literals>(picked)
