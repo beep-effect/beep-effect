@@ -741,23 +741,37 @@ const matchesAnyFileName = (glob: string): boolean => O.exists(A.last(Str.split(
 const reachesPackageNodeModules = (glob: string): boolean =>
   (Str.startsWith("**")(glob) || Str.startsWith(NODE_MODULES)(glob)) && matchesAnyFileName(glob);
 
-const GLOB_META = ["*", "?", "{", "["];
+const GLOB_WILDCARDS = ["*", "?", "["];
 
-const literalPrefix = (glob: string): ReadonlyArray<string> =>
-  A.takeWhile(Str.split(glob, "/"), (segment) => !A.some(GLOB_META, (meta) => Str.includes(meta)(segment)));
+const fixedPrefix = (glob: string): ReadonlyArray<string> =>
+  A.takeWhile(Str.split(glob, "/"), (segment) => !A.some(GLOB_WILDCARDS, (meta) => Str.includes(meta)(segment)));
+
+const segmentMatches = (pattern: string, segment: string): boolean =>
+  Str.startsWith("{")(pattern) && Str.endsWith("}")(pattern)
+    ? A.contains(Str.split(Str.slice(1, -1)(pattern), ","), segment)
+    : pattern === segment;
 
 const leadsInto =
-  (prefix: ReadonlyArray<string>) =>
-  (dir: ReadonlyArray<string>): boolean =>
-    prefix.length <= dir.length && A.every(prefix, (segment, index) => dir[index] === segment);
+  (glob: string) =>
+  (dir: ReadonlyArray<string>): boolean => {
+    const prefix = fixedPrefix(glob);
+    return (
+      prefix.length <= dir.length && A.every(prefix, (pattern, index) => segmentMatches(pattern, dir[index] ?? ""))
+    );
+  };
 
 const reachesNestedNodeModules =
-  (emitting: ReadonlyArray<ReadonlyArray<string>>) =>
+  (dir: ReadonlyArray<string>) =>
   (glob: string): boolean =>
     !Str.startsWith("!")(glob) &&
     A.contains(Str.split(glob, "/"), "**") &&
     matchesAnyFileName(glob) &&
-    A.some(emitting, leadsInto(literalPrefix(glob)));
+    leadsInto(glob)(dir);
+
+const guardsNestedNodeModules =
+  (dir: ReadonlyArray<string>) =>
+  (glob: string): boolean =>
+    excludesNestedNodeModules(glob) && leadsInto(Str.slice(1)(glob))(dir);
 
 const reachesNodeModulesUnguarded = (
   task: string,
@@ -765,7 +779,10 @@ const reachesNodeModulesUnguarded = (
   emitting: ReadonlyArray<ReadonlyArray<string>>
 ): boolean =>
   Str.startsWith(ROOT_TASK_PREFIX)(task)
-    ? A.some(inputs, reachesNestedNodeModules(emitting)) && !A.some(inputs, excludesNestedNodeModules)
+    ? A.some(
+        emitting,
+        (dir) => A.some(inputs, reachesNestedNodeModules(dir)) && !A.some(inputs, guardsNestedNodeModules(dir))
+      )
     : A.some(inputs, reachesPackageNodeModules) &&
       !A.some(PACKAGE_NODE_MODULES_EXCLUSIONS, (exclusion) => A.contains(inputs, exclusion));
 
