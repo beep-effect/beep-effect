@@ -1,3 +1,4 @@
+import * as NodeZlib from "node:zlib";
 import { renderRegistryJson } from "@beep/repo-cli/commands/Identity/Registry";
 import { syncDataToTsCommand } from "@beep/repo-cli/commands/SyncDataToTs";
 import { DEFAULT_JSON_PRETTY_MAX_LENGTH } from "@beep/repo-cli/test/Cli";
@@ -46,6 +47,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
@@ -54,9 +56,9 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { create as createTar } from "tar";
 import { temporaryWorkingDirectory } from "./support/CommandTest.ts";
 import type { SyncDataTarget, VocabularyPin } from "@beep/repo-cli/test/SyncDataToTs";
 
@@ -75,15 +77,8 @@ const csvFixtureSourceUrl = "https://example.com/test.csv" as const;
 const iso3166Part1FixtureSourceUrl = "https://private.example.test/iso3166-1.csv" as const;
 const iso3166Part2FixtureSourceUrl = "https://private.example.test/iso3166-2.csv" as const;
 
-const makeFixtureTar = Effect.fn("SyncDataToTsTest.makeFixtureTar")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-sync-data-tar-" });
-  const archivePath = path.join(root, "fixture.tar");
-  yield* fs.writeFileString(path.join(root, "fixture.txt"), "fixture");
-  yield* Effect.sync(() => createTar({ cwd: root, file: archivePath, sync: true }, ["fixture.txt"]));
-  return yield* fs.readFile(archivePath);
-});
+const makeFixtureTar = () =>
+  Stream.make(Tar.file("fixture.txt", "fixture")).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
 
 const expectReportedExit = (exit: Exit.Exit<unknown, unknown>, exitCode = 1) => {
   expect(Exit.isFailure(exit)).toBe(true);
@@ -517,6 +512,131 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })((it) => {
           }).pipe(Effect.flip);
 
           expect(error.message).toContain("Archive is missing required entries: /missing.txt.");
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
+      "refuses an archive that decodes to zero bytes, plain or compressed",
+      Effect.fnUntraced(
+        function* () {
+          for (const bytes of [
+            new Uint8Array(0),
+            NodeZlib.gzipSync(new Uint8Array(0)),
+            NodeZlib.zstdCompressSync(new Uint8Array(0)),
+          ]) {
+            for (const pathSuffixes of [["fixture.txt"], []]) {
+              const error = yield* extractArchiveTextEntries({ bytes, pathSuffixes, targetId: "fixture-target" }).pipe(
+                Effect.flip
+              );
+              expect(error.message).toBe("Failed to extract pinned Free Law Project archive.");
+            }
+          }
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
+      "extracts an archive entry from a gzip-compressed tar archive",
+      Effect.fnUntraced(
+        function* () {
+          const bytes = yield* makeFixtureTar();
+          const entries = yield* extractArchiveTextEntries({
+            bytes: NodeZlib.gzipSync(bytes),
+            pathSuffixes: ["/fixture.txt"],
+            targetId: "fixture-target",
+          });
+
+          expect(entries).toEqual({ "/fixture.txt": "fixture" });
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
+      "extracts an archive entry from a zstd-compressed tar archive",
+      Effect.fnUntraced(
+        function* () {
+          const bytes = yield* makeFixtureTar();
+          const entries = yield* extractArchiveTextEntries({
+            bytes: NodeZlib.zstdCompressSync(bytes),
+            pathSuffixes: ["fixture.txt"],
+            targetId: "fixture-target",
+          });
+
+          expect(entries).toEqual({ "fixture.txt": "fixture" });
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
+      "refuses a compressed archive that inflates past its decompression ratio bound",
+      Effect.fnUntraced(
+        function* () {
+          const bytes = yield* Stream.make(Tar.file("fixture.txt", new Uint8Array(8 * 1024 * 1024))).pipe(
+            Stream.pipeThroughChannel(Tar.encode()),
+            Stream.mkUint8Array
+          );
+          const error = yield* extractArchiveTextEntries({
+            bytes: NodeZlib.zstdCompressSync(bytes),
+            pathSuffixes: ["/fixture.txt"],
+            targetId: "fixture-target",
+            errorMessage: "Failed to extract the fixture archive.",
+          }).pipe(Effect.flip);
+
+          expect(error).toMatchObject({
+            _tag: "SyncDataToTsError",
+            message: "Failed to extract the fixture archive.",
+            targetId: "fixture-target",
+          });
+          expect(error.cause).toMatch(/^max decompression ratio exceeded: \d+\.\d{2} > 1000$/);
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
+      "reports a duplicate archive entry for one requested suffix",
+      Effect.fnUntraced(
+        function* () {
+          const bytes = yield* Stream.make(
+            Tar.file("a/fixture.txt", "first"),
+            Tar.file("b/fixture.txt", "second")
+          ).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
+          const error = yield* extractArchiveTextEntries({
+            bytes,
+            pathSuffixes: ["/fixture.txt"],
+            targetId: "fixture-target",
+          }).pipe(Effect.flip);
+
+          expect(error).toMatchObject({
+            message: "Archive contains duplicate entry for /fixture.txt.",
+            targetId: "fixture-target",
+            file: "b/fixture.txt",
+          });
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    );
+
+    it.effect(
+      "reports an unreadable archive with the default extraction message",
+      Effect.fnUntraced(
+        function* () {
+          const error = yield* extractArchiveTextEntries({
+            bytes: new Uint8Array(512).fill(0x78),
+            pathSuffixes: ["/fixture.txt"],
+            targetId: "fixture-target",
+          }).pipe(Effect.flip);
+
+          expect(error).toMatchObject({
+            message: "Failed to extract pinned Free Law Project archive.",
+            targetId: "fixture-target",
+          });
+          expect(error.file).toBeUndefined();
         },
         Effect.provideServiceEffect(Console.Console, TestConsole.make)
       )
@@ -1460,19 +1580,6 @@ it.layer(CommandTestLayer)("IANA timezone archive projection", (it) => {
   it.effect(
     "preserves aliases, deduplicates zones, and excludes pseudo-zones in both generated artifacts",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-iana-fixture-" });
-      const archive = path.join(root, "tzdata.tar");
-      yield* fs.writeFileString(path.join(root, "version"), "2026-fixture\n");
-      yield* fs.writeFileString(
-        path.join(root, "northamerica"),
-        "Zone America/New_York -5:00 - EST\nLink America/New_York US/Eastern\nZone posixrules 0 - UTC\nZone posix/UTC 0 - UTC\n"
-      );
-      yield* fs.writeFileString(
-        path.join(root, "zone1970.tab"),
-        "# country coordinates zone\nUS\t+404251-0740023\tAmerica/New_York\nFR\t+4852+00220\tEurope/Paris\ninvalid\n"
-      );
       const emptyRegions = [
         "africa",
         "antarctica",
@@ -1484,18 +1591,18 @@ it.layer(CommandTestLayer)("IANA timezone archive projection", (it) => {
         "factory",
         "southamerica",
       ];
-      yield* Effect.forEach(emptyRegions, (region) => fs.writeFileString(path.join(root, region), ""), {
-        concurrency: 1,
-      });
-      yield* Effect.sync(() =>
-        createTar({ cwd: root, file: archive, sync: true }, [
-          "version",
+      const bytes = yield* Stream.fromIterable([
+        Tar.file("version", "2026-fixture\n"),
+        Tar.file(
           "northamerica",
+          "Zone America/New_York -5:00 - EST\nLink America/New_York US/Eastern\nZone posixrules 0 - UTC\nZone posix/UTC 0 - UTC\n"
+        ),
+        Tar.file(
           "zone1970.tab",
-          ...emptyRegions,
-        ])
-      );
-      const bytes = yield* fs.readFile(archive);
+          "# country coordinates zone\nUS\t+404251-0740023\tAmerica/New_York\nFR\t+4852+00220\tEurope/Paris\ninvalid\n"
+        ),
+        ...A.map(emptyRegions, (region) => Tar.file(region, "")),
+      ]).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
       const target = O.getOrThrow(A.findFirst(syncDataTargets, (entry) => entry.id === "iana-timezones"));
       const projection = yield* target.acquire.pipe(
         Effect.provideService(

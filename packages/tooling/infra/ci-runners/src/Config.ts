@@ -347,7 +347,7 @@ export class ImageSettings extends S.Opaque<ImageSettings, { readonly brand: uni
  *
  * **Details**
  *
- * `maximumCount` is the live pool's VM cap (heavy 2, shard overflow 48);
+ * `maximumCount` is the live pool's VM cap (heavy 5, shard overflow 48);
  * `overlapMaximumCount` is the cap while the live fleet still runs. Labels
  * are new (`beep-fleet-heavy`, `beep-fleet-overflow`) so a job reaches this
  * fleet only once its workflow asks for it; the runner groups are the live
@@ -636,7 +636,7 @@ export const productionConfig: CiRunnersConfig.Encoded = {
   heavy: {
     name: "heavy",
     instanceTypes: RunnerInstanceType.literals,
-    maximumCount: 2,
+    maximumCount: 5,
     overlapMaximumCount: 1,
     label: "beep-fleet-heavy",
     runnerGroup: "beep-ec2-heavy",

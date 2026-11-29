@@ -41,6 +41,8 @@ import { enforceRatchet } from "../../../internal/ratchet/index.ts";
 import { collectChangedFiles, collectDirtyWorktreeFiles } from "../../../internal/repo-run/ChangedFiles.ts";
 import { adaptGitKitError, resolveGitCommit, resolveGitMergeBase } from "../../../internal/repo-run/GitExec.ts";
 import { QualityTaskConfigurationError, QualityTaskFailed } from "../Quality.errors.ts";
+import { CoverageDiagnostic, CoverageMetricName } from "./CoverageDiagnostic.schemas.ts";
+import { reportCoverageDiagnostics } from "./CoverageDiagnostics.service.ts";
 import {
   CoverageBaselineRowDelta,
   CoverageSelfJudgeExclusion,
@@ -127,14 +129,6 @@ const SupportedCoverageRegressionEpsilon = S.tag(coverageRegressionEpsilon).pipe
     description: "Exact percentage-point tolerance supported by the coverage regression comparator.",
   })
 );
-
-const CoverageMetricName = LiteralKit(["branches", "functions", "lines", "statements"]).pipe(
-  $I.annoteSchema("CoverageMetricName", {
-    description: "Coverage metric names tracked by the regression baseline.",
-  })
-);
-
-type CoverageMetricName = typeof CoverageMetricName.Type;
 
 const VitestCoveragePct = S.Union([Percentage, S.Literal("Unknown")]).pipe(
   $I.annoteSchema("VitestCoveragePct", {
@@ -4093,6 +4087,43 @@ const renderCoverageExemptions = (exemptions: Record<string, string>): string =>
     )}`
   );
 
+const diagnosticMetricFields = ({ packageName, packagePath, metric, filePath }: CoverageComparisonFailure) => ({
+  packageName,
+  packagePath,
+  metric,
+  filePath,
+});
+
+const comparisonDiagnostics = (
+  result: CoverageComparisonResult,
+  dispositionGaps: ReadonlyArray<string>
+): ReadonlyArray<CoverageDiagnostic> => [
+  ...A.map(result.newPackages, ({ packageName, baseline }) =>
+    CoverageDiagnostic.cases["missing-baseline"].make({ packageName, packagePath: baseline.path })
+  ),
+  ...A.map(A.appendAll(result.failures, result.raisedRowFailures), (failure) => {
+    const fields = diagnosticMetricFields(failure);
+    return CoverageComparisonFailure.match(failure, {
+      "baseline-drop": (drop): CoverageDiagnostic =>
+        CoverageDiagnostic.cases.regression.make({
+          ...fields,
+          reason: O.isSome(drop.loweredExclusion) ? "self-judge-lowering-withheld" : "baseline-drop",
+        }),
+      "new-uncovered-file": (): CoverageDiagnostic =>
+        CoverageDiagnostic.cases.regression.make({ ...fields, reason: "new-uncovered-file" }),
+      "row-raised-beyond-reach": (): CoverageDiagnostic => CoverageDiagnostic.cases["baseline-raise"].make(fields),
+    });
+  }),
+  ...A.map(result.packageRowRemovals, ({ packageName, packagePath }) =>
+    CoverageDiagnostic.cases["removed-baseline"].make({ packageName, packagePath })
+  ),
+  ...A.map(result.minimumFailures, (failure) =>
+    CoverageDiagnostic.cases["below-minimum"].make(diagnosticMetricFields(failure))
+  ),
+  ...A.map(result.missingActuals, (packageName) => CoverageDiagnostic.cases["missing-summary"].make({ packageName })),
+  ...A.map(dispositionGaps, (packageName) => CoverageDiagnostic.cases["missing-disposition"].make({ packageName })),
+];
+
 const regressionLines = (
   result: CoverageComparisonResult,
   dispositionGaps: ReadonlyArray<string>
@@ -4350,6 +4381,8 @@ export const compareCoverageRegressionBaseline = Effect.fn("CoverageRegression.c
     }
 
     yield* Console.log(renderCoverageExemptions(baseline.exemptions));
+
+    yield* reportCoverageDiagnostics(() => comparisonDiagnostics(result, dispositionGaps));
 
     yield* enforceRatchet({
       regressions: [
