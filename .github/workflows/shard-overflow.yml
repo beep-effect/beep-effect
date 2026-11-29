@@ -108,6 +108,8 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
           PLANNED_PARTITIONS: ${{ inputs.planned_partitions }}
+          LEG_ID: ${{ inputs.partition }}
+          LEG_PARTITIONS: ${{ format('["{0}"]', inputs.partition) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -126,7 +128,32 @@ jobs:
             shape_args+=(--affected)
           fi
           shape_args+=(--summarize)
-          run_lane ci lane test-unit --partition "${{ inputs.partition }}" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output ".beep/ci-coverage/${{ inputs.partition }}" "${shape_args[@]}"
+          keep_partition_reports() {
+            local destination=".beep/ci-unit-reports/$LEG_ID/$1"
+            local root report
+            for root in packages apps infra scratchpad tools; do
+              [[ -d "$root" ]] || continue
+              while IFS= read -r report; do
+                mkdir -p "$destination/$(dirname "$report")"
+                mv "$report" "$destination/$report"
+              done < <(find "$root" -path '*/node_modules' -prune -o -path '*/coverage/*' -name unit-results.json -print)
+            done
+          }
+
+          # A one-partition leg writes its coverage where the partition's own job did; a
+          # longer leg gives each partition a directory under it, each with its manifest.
+          # Timings read each partition's Vitest reports before the next partition
+          # overwrites them, and a longer leg keeps those reports per partition for the
+          # failure upload. Timings are a measurement and never decide the job.
+          status=0
+          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
+            coverage_output=".beep/ci-coverage/$LEG_ID"
+            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
+            run_lane ci lane test-unit --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=1
+            bun run beep ci unit-timings --partition "$partition" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$LEG_ID/$partition.json" || echo "::warning::unit timings failed for $partition"
+            if [[ "$partition" != "$LEG_ID" ]]; then keep_partition_reports "$partition"; fi
+          done
+          exit "$status"
 
       # A failed producer never seals coverage evidence. Preserve its raw test
       # reports separately so bounded console output cannot hide later failures.
@@ -141,7 +168,9 @@ jobs:
             infra/coverage/**/unit-results.json
             scratchpad/coverage/**/unit-results.json
             tools/**/coverage/**/unit-results.json
+            .beep/ci-unit-reports/${{ inputs.partition }}/
             !**/node_modules/**
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
 
@@ -155,23 +184,15 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      # Per-package and per-file timings from the shard's Vitest reports, on every
-      # event (goals/certainty-scorecard MEAS-06); the raw reports above upload only
-      # on failure. A measurement: it never decides the job, so it continues on error.
-      - name: Project Unit test timings
-        if: steps.lane-gate.outputs.should_run == 'true' && always()
-        continue-on-error: true
-        env:
-          PARTITION: ${{ inputs.partition }}
-        run: bun run beep ci unit-timings --partition "$PARTITION" --coverage-output ".beep/ci-coverage/$PARTITION" --out ".beep/ci-unit-timings/$PARTITION.json"
-
+      # Per-package and per-file timings, written after each partition (goals/certainty-scorecard
+      # MEAS-06). A measurement: the upload never decides the job.
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.partition }}
-          path: .beep/ci-unit-timings/${{ inputs.partition }}.json
+          path: .beep/ci-unit-timings/${{ inputs.partition }}/
           retention-days: 7
           if-no-files-found: warn
 
@@ -206,7 +227,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || inputs.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ inputs.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn

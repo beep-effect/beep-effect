@@ -296,6 +296,26 @@ describe("ci ledger fold", () => {
     strictEqual(unplanned.undeterminedLegs, 3);
   });
 
+  it("judges a push leg by the plan of every partition it runs", () => {
+    const legs = (run: CiLedgerRun) =>
+      A.map(foldCiLedgerRun(run).rows, (entry) => [O.getOrNull(entry.partition), O.getOrNull(entry.legTasks)]);
+    const jobs = [job(1, "Test Unit (repo-cli-1+repo-cli-6)", 0, 60), job(2, "Test Unit (unit-a)", 0, 60)];
+    const planned = (partitions: ReadonlyArray<string>) =>
+      CiLedgerRun.make({
+        jobs,
+        run: windowRun(12),
+        testPlan: CiLedgerTestPlan.makeOption({ lanes: [lanePlan("test-unit", partitions, O.some(9))] }),
+      });
+    deepStrictEqual(legs(planned(["repo-cli-1", "repo-cli-6", "unit-a"])), [
+      ["repo-cli-1+repo-cli-6", "selected"],
+      ["unit-a", "selected"],
+    ]);
+    deepStrictEqual(legs(planned(["repo-cli-1", "unit-a"])), [
+      ["repo-cli-1+repo-cli-6", "undetermined"],
+      ["unit-a", "selected"],
+    ]);
+  });
+
   it("reports a run with no timed job without a share, and source rows by how many runs were read", () => {
     const empty = CiLedgerRun.make({ jobs: [], run: windowRun(11) });
     const partial = CiLedgerRun.make({
