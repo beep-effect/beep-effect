@@ -44,7 +44,8 @@ export const sha256 = (value: string | Uint8Array): Uint8Array =>
  * @category utilities
  * @since 0.0.0
  */
-export const sha256Hex = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
+export const sha256Hex = (value: string | Uint8Array): string =>
+  Hex.encode(createHash("sha256").update(value).digest());
 
 /**
  * The raw digest of a file's bytes under `algorithm`, streamed rather than

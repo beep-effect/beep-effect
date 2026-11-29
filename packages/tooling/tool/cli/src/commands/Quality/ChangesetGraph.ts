@@ -16,9 +16,9 @@ import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
+import { Yaml } from "@beep/yaml/Yaml";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
-import * as Yaml from "effect/encoding/Yaml";
 import * as FileSystem from "effect/FileSystem";
 import { dual, flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
@@ -454,11 +454,11 @@ export const changesetPackageReferencesFromText = Effect.fn("ChangesetGraph.chan
       return A.empty<ChangesetGraphPackageReference>();
     }
 
-    const value = yield* Effect.try({
-      try: (): unknown => Yaml.parse(frontmatter.value),
-      catch: (cause) =>
-        ChangesetGraphError.new(cause, messageWithCause(`Invalid changeset frontmatter in ${file}`, cause), file),
-    });
+    const value = yield* Yaml.parse(frontmatter.value).pipe(
+      Effect.mapError((cause) =>
+        ChangesetGraphError.new(cause, messageWithCause(`Invalid changeset frontmatter in ${file}`, cause), file)
+      )
+    );
 
     if (P.isNullish(value)) {
       return A.empty<ChangesetGraphPackageReference>();

@@ -3,8 +3,8 @@
  *
  * **Details**
  *
- * `effect/encoding/Yaml` and `effect/encoding/Toml` ship parsers but no schema
- * codec. The `decode*TextWith` helpers parse text with those modules and decode
+ * The `decode*TextWith` helpers parse text with the `@beep/yaml` and `@beep/toml`
+ * engines, the one parser each format has in this repo, and decode
  * the parsed value into a target schema; a parse failure surfaces as the same
  * `SchemaError` a schema codec would raise. Workflow files, docker-compose
  * files, reflection frontmatter, and Codex config all cross this boundary.
@@ -13,33 +13,33 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { Toml } from "@beep/toml/Toml";
+import { Yaml } from "@beep/yaml/Yaml";
 import * as Effect from "effect/Effect";
-import * as Toml from "effect/encoding/Toml";
-import * as Yaml from "effect/encoding/Yaml";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 
 const invalidInput =
   (format: string) =>
-  (cause: unknown): S.SchemaError =>
+  (cause: { readonly message: string }): S.SchemaError =>
     new S.SchemaError(
       new SchemaIssue.InvalidValue({
-        message: `Invalid ${format} input (${String(cause)}).`,
+        message: `Invalid ${format} input (${cause.message}).`,
       })
     );
 
 const parseYamlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Effect.try({ try: () => Yaml.parse(text), catch: invalidInput("YAML") });
+  Yaml.parse(text).pipe(Effect.mapError(invalidInput("YAML")));
 
 const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Effect.fromResult(Toml.parse(text)).pipe(Effect.mapError(invalidInput("TOML")));
+  Toml.parse(text).pipe(Effect.mapError(invalidInput("TOML")));
 
 /**
  * Build a decoder from YAML text through a target decoder.
  *
  * **Details**
  *
- * Parses with `effect/encoding/Yaml`, then runs `decode` on the parsed value.
+ * Parses with `@beep/yaml`, then runs `decode` on the parsed value.
  * Malformed YAML fails with a `SchemaError` whose message starts with
  * `Invalid YAML input`. Pass a module-scoped `S.decodeUnknownEffect(Target)`.
  *
@@ -69,7 +69,7 @@ export const decodeYamlTextWith =
  *
  * **Details**
  *
- * Parses with `effect/encoding/Toml`, then runs `decode` on the parsed value.
+ * Parses with `@beep/toml`, then runs `decode` on the parsed value.
  * Malformed TOML fails with a `SchemaError` whose message starts with
  * `Invalid TOML input`. Pass a module-scoped `S.decodeUnknownEffect(Target)`.
  *

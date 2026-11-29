@@ -404,6 +404,45 @@
       ]
     },
     {
+      // owned-format-encoding (goals/effect-encoding-adoption): CSV, JSONC, TOML and
+      // YAML have one parser each, the @beep engine. Production source outside the
+      // four owning packages imports the engine, never effect/encoding; tests keep
+      // the Effect modules as oracles. Biome replaces rule options per override, so
+      // the base `uuid` ban is repeated here.
+      "includes": [
+        "apps/**/src/**",
+        "packages/**/src/**",
+        "!packages/foundation/modeling/csv/**",
+        "!packages/foundation/modeling/jsonc/**",
+        "!packages/foundation/modeling/toml/**",
+        "!packages/foundation/modeling/yaml/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "uuid": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency.",
+                  "effect/encoding/Csv": "CSV has one parser in this repo: import @beep/csv (goals/effect-encoding-adoption).",
+                  "effect/encoding/Jsonc": "JSONC has one parser in this repo: import @beep/jsonc (goals/effect-encoding-adoption).",
+                  "effect/encoding/Toml": "TOML has one parser in this repo: import @beep/toml (goals/effect-encoding-adoption).",
+                  "effect/encoding/Yaml": "YAML has one parser in this repo: import @beep/yaml (goals/effect-encoding-adoption)."
+                },
+                "patterns": [
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       // no-hand-rolled-git-gh-spawn (goals/repo-cli-gh-git-consolidation, D-23):
       // repo-cli and ai-metrics source run git and gh through @beep/git,
       // @beep/github and @beep/commands. A spawn that stays hand-rolled carries an
