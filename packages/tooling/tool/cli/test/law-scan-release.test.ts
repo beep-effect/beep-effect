@@ -1,7 +1,6 @@
 import { withReleasedSourceFile } from "@beep/repo-cli/test/Laws";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import { Project } from "ts-morph";
 
 const projectWithFile = () => {
@@ -29,9 +28,9 @@ describe("withReleasedSourceFile", () => {
     Effect.gen(function* () {
       const project = projectWithFile();
 
-      const exit = yield* Effect.exit(withReleasedSourceFile(project, "/src/a.ts", () => Effect.fail("refused")));
+      const failure = yield* Effect.flip(withReleasedSourceFile(project, "/src/a.ts", () => Effect.fail("refused")));
 
-      expect(exit).toStrictEqual(Exit.fail("refused"));
+      expect(failure).toBe("refused");
       expect(project.getSourceFiles()).toEqual([]);
     })
   );
