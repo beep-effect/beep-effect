@@ -5,19 +5,18 @@
  * @since 0.0.0
  */
 
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { CiGoalDocument, ciGoalDataConsumers } from "../../Ci/CiOperational.schemas.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
@@ -218,10 +217,10 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
 ];
 
 // decision: coverage-globs-dot-dialect
-const fixtureOwnerGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
-const COVERAGE_REPOSITORY_FIXTURE_OWNER_PATTERNS: ReadonlyArray<readonly [GlobPattern, string]> = A.map(
+const fixtureOwnerGlob = { dot: true } as const;
+const COVERAGE_REPOSITORY_FIXTURE_OWNER_PATTERNS: ReadonlyArray<readonly [Glob.Glob, string]> = A.map(
   COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES,
-  ([pattern, owner]) => [Result.getOrThrow(GlobPattern.compileResult(pattern, fixtureOwnerGlob)), owner] as const
+  ([pattern, owner]) => [Glob.make(pattern, fixtureOwnerGlob), owner] as const
 );
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES: ReadonlyArray<readonly [string, string]> = [
@@ -824,7 +823,7 @@ const isCoverageNoopInput = (filePath: string): boolean =>
 const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<string> =>
   pipe(
     A.appendAll(
-      A.filter(COVERAGE_REPOSITORY_FIXTURE_OWNER_PATTERNS, ([pattern]) => pattern.matches(filePath)),
+      A.filter(COVERAGE_REPOSITORY_FIXTURE_OWNER_PATTERNS, ([pattern]) => Glob.match(pattern, filePath)),
       A.filter(COVERAGE_REPOSITORY_FIXTURE_OWNER_PREFIXES, ([prefix]) => Str.startsWith(prefix)(filePath))
     ),
     A.map(([, packageName]) => packageName),

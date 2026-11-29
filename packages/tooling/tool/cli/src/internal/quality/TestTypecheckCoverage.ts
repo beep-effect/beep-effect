@@ -32,7 +32,8 @@ import { A, O, pipe, R, Str, thunkFalse } from "@beep/utils";
 import { compileAndExpand } from "@beep/walker/Expand";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { dual, flow } from "effect/Function";
+import { dual } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
@@ -311,15 +312,6 @@ const capturedGroups = (pattern: RegExp, text: string): ReadonlyArray<string> =>
     A.getSomes
   );
 
-// Translate one tsconfig glob segment into regex source. Regex metacharacters
-// are escaped first so only `*` and `?` keep their glob meaning, and neither
-// crosses a path separator.
-const globSegmentSource: (segment: string) => string = flow(
-  Str.replace(/[.+^${}()|[\]\\]/g, "\\$&"),
-  Str.replaceAll("*", "[^/]*"),
-  Str.replaceAll("?", "[^/]")
-);
-
 // Translate a resolved tsconfig glob into a whole-path matcher.
 //
 // Semantics verified against this repo's tsgo rather than inferred from the
@@ -336,25 +328,13 @@ const globSegmentSource: (segment: string) => string = flow(
 //   test/*/*.ts        exactly one directory down
 //   test/**            NOTHING — a trailing `**` matches no files at all
 //
-// `**` therefore matches zero or more directories (depth-1 files match
-// `test/**/*.ts`), and a trailing `**` with no file segment after it matches
-// nothing. Both fall out of emitting `(?:[^/]+/)*` for a `**` segment: it
-// consumes its own separator, so as a final segment the pattern can only match
-// a path ending in `/`, which no file does.
-const globToRegExp = (glob: string): RegExp => {
-  const segments = Str.split("/")(glob);
-  const lastIndex = A.length(segments) - 1;
-  const source = pipe(
-    segments,
-    A.map((segment, index) =>
-      segment === recursiveGlobSegment
-        ? "(?:[^/]+/)*"
-        : `${globSegmentSource(segment)}${index === lastIndex ? "" : "/"}`
-    ),
-    A.join("")
-  );
-
-  return new RegExp(`^${source}$`, "u");
+const tsconfigLiteralGlobSyntax = /[\\[\]{}]/gu;
+const tsconfigGlobMatcher = (glob: string): ((filePath: string) => boolean) => {
+  if (Str.endsWith(`/${recursiveGlobSegment}`)(glob) || glob === recursiveGlobSegment) {
+    return thunkFalse;
+  }
+  const compiled = Glob.make(Str.replace(tsconfigLiteralGlobSyntax, "\\$&")(glob), { dot: true });
+  return (filePath: string) => Glob.match(compiled, filePath);
 };
 
 // Build a matcher for one resolved `include`/`exclude` entry. A wildcard-free
@@ -366,8 +346,7 @@ const makeGlobMatcher = Effect.fn("TestTypecheckCoverage.makeGlobMatcher")(funct
   const fs = yield* FileSystem.FileSystem;
 
   if (wildcardPattern.test(entry)) {
-    const pattern = globToRegExp(entry);
-    return (filePath: string) => pattern.test(filePath);
+    return tsconfigGlobMatcher(entry);
   }
 
   const directory = yield* isDirectoryPath(fs, entry);

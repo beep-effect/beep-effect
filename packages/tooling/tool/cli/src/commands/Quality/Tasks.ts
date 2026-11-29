@@ -6,7 +6,7 @@
  */
 
 import { Git } from "@beep/git/Git";
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
+import { GlobPattern } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
@@ -55,6 +55,7 @@ import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, identity, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as Inspectable from "effect/Inspectable";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -64,7 +65,6 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
@@ -836,7 +836,7 @@ const resolveNonAffectedCoverageTaskOptions = Effect.fn("QualityTasks.resolveNon
 );
 
 // decision: coverage-globs-dot-dialect
-const coverageSelectorGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
+const coverageSelectorGlob = { dot: true } as const;
 
 const isResolvableCoverageSelector = S.is(
   S.String.check(S.isPattern(/^(?:\.\.\.\^?)?(?:\{\.\/[^{}![\]^]+\}|[^{}![\]^]+?)(?:\^?\.\.\.)?$/u))
@@ -903,10 +903,9 @@ export const resolveCoverageSelector: {
   const pattern = Str.replace(/^(?:\.\.\.\^?)|(?:\^?\.\.\.)$/gu, "")(selector);
   const directory = Str.startsWith("./")(pattern) || Str.startsWith("{./")(pattern);
   const normalized = Str.replace(/^\{?|\}$/gu, "")(pattern);
-  const compiled = GlobPattern.compileResult(Str.replace(/^\.\//u, "")(normalized), coverageSelectorGlob);
-  if (Result.isFailure(compiled)) return O.none();
+  const compiled = Glob.make(Str.replace(/^\.\//u, "")(normalized), coverageSelectorGlob);
   const seeds = A.map(
-    A.filter(owners, (owner) => compiled.success.matches(directory ? owner.packagePath : owner.packageName)),
+    A.filter(owners, (owner) => Glob.match(compiled, directory ? owner.packagePath : owner.packageName)),
     (owner) => owner.packageName
   );
   if (A.isReadonlyArrayEmpty(seeds)) return O.none();

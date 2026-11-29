@@ -1,4 +1,3 @@
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
 import { formatJsonc } from "@beep/repo-cli-kit/artifacts/index";
 import { isLabsWorkspacePath } from "@beep/repo-cli-kit/cli/Labs/index";
@@ -18,13 +17,13 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Regex from "effect/RegExp";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { Node, SyntaxKind, ts } from "ts-morph";
 import { hasGeneratedFileHeader, isGeneratedSourceFile } from "./JSDocRatchet.ts";
@@ -383,9 +382,9 @@ const markdownAnchor = (value: string): string =>
   Str.replace(/^-+|-+$/g, "")(Str.replace(/[^a-z0-9]+/g, "-")(Str.replace(/`/g, "")(Str.toLowerCase(value))));
 
 // decision: coverage-globs-dot-dialect
-const excludeGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
-const compileExcludePattern = (pattern: string): GlobPattern =>
-  Result.getOrThrow(GlobPattern.compileResult(normalizeSlashes(Str.replace(/^\.\//, "")(pattern)), excludeGlob));
+const excludeGlob = { dot: true } as const;
+const compileExcludePattern = (pattern: string): Glob.Glob =>
+  Glob.make(normalizeSlashes(Str.replace(/^\.\//, "")(pattern)), excludeGlob);
 
 const packageSourceMatchesExclude = (
   packagePath: string,
@@ -400,7 +399,7 @@ const packageSourceMatchesExclude = (
     : packageRelative;
   const matcher = compileExcludePattern(pattern);
 
-  return matcher.matches(packageRelative) || matcher.matches(srcRelative);
+  return Glob.match(matcher, packageRelative) || Glob.match(matcher, srcRelative);
 };
 
 const extractExamples = (commentText: string): ReadonlyArray<string> => {
