@@ -1,6 +1,7 @@
 import { Browser } from "@beep/playwright/Browser";
 import { PlaywrightSpawner } from "@beep/playwright/PlaywrightSpawner";
 import { assert, describe, layer } from "@effect/vitest";
+import { assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
@@ -79,7 +80,7 @@ describe.skipIf(!chromiumInstalled)("Frame", () => {
 
           assert.strictEqual(frame.name(), "test-frame");
           assert.isOk(frame.page());
-          assert.isTrue(O.isSome(frame.parentFrame()));
+          assertTrue(frame.parentFrame().pipe(O.isSome));
           assert.strictEqual(frame.childFrames().length, 0);
           assert.isFalse(frame.isDetached());
 

@@ -2,6 +2,7 @@ import { Browser } from "@beep/playwright/Browser";
 import { Dialog, Download, FileChooser, Request, Response, Worker as WorkerService } from "@beep/playwright/Common";
 import { PlaywrightSpawner } from "@beep/playwright/PlaywrightSpawner";
 import { assert, describe, layer } from "@effect/vitest";
+import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -57,7 +58,7 @@ describe.skipIf(!chromiumInstalled)("Common", () => {
         const parsed = yield* json.postDataJSON;
         const absent = yield* empty.postDataJSON;
         assert.deepStrictEqual(parsed, O.some({ hello: "world" }));
-        assert.isTrue(O.isNone(absent));
+        assertNone(absent);
 
         const failure = yield* invalid.postDataJSON.pipe(Effect.flip);
         assert.strictEqual(failure._tag, "PlaywrightError");
@@ -88,11 +89,11 @@ describe.skipIf(!chromiumInstalled)("Common", () => {
           O.map(withBody.postDataBuffer(), (buffer) => buffer.toString("utf8")),
           O.some("hello")
         );
-        assert.isTrue(O.isNone(withBody.failure()));
+        assertNone(withBody.failure());
 
-        assert.isTrue(O.isNone(aborted.postData()));
-        assert.isTrue(O.isNone(aborted.postDataBuffer()));
-        assert.isTrue(O.isSome(failed.failure()));
+        assertNone(aborted.postData());
+        assertNone(aborted.postDataBuffer());
+        assertTrue(failed.failure().pipe(O.isSome));
       }).pipe(PlaywrightSpawner.withBrowser)
     );
 

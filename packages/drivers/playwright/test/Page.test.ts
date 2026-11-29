@@ -1,6 +1,7 @@
 import { Browser } from "@beep/playwright/Browser";
 import { PlaywrightSpawner } from "@beep/playwright/PlaywrightSpawner";
 import { assert, describe, layer } from "@effect/vitest";
+import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -119,7 +120,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
 
         const response = yield* page.goto("about:blank");
 
-        assert.isTrue(O.isNone(response));
+        assertNone(response);
       }).pipe(PlaywrightSpawner.withBrowser)
     );
 
@@ -810,13 +811,13 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
         yield* page.use((p) => p.setContent('<iframe name="test-frame" id="test-frame"></iframe>'));
 
         const frameOpt = page.frame("test-frame");
-        assert(O.isSome(frameOpt), "Frame should be Some");
+        assertTrue(O.isSome(frameOpt), "Frame should be Some");
 
         const frameOptByName = page.frame({ name: "test-frame" });
-        assert(O.isSome(frameOptByName), "Frame should be Some");
+        assertTrue(O.isSome(frameOptByName), "Frame should be Some");
 
         const nonExistentFrame = page.frame("foo");
-        assert(O.isNone(nonExistentFrame), "Frame should be None");
+        assertNone(nonExistentFrame);
       }).pipe(PlaywrightSpawner.withBrowser)
     );
 
@@ -863,7 +864,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
         const popup = O.getOrThrow(popupOpt);
 
         const openerOpt = yield* popup.opener;
-        assert(O.isSome(openerOpt), "Opener should be Some");
+        assertTrue(O.isSome(openerOpt), "Opener should be Some");
 
         const opener = O.getOrThrow(openerOpt);
         const url = opener.url();
@@ -990,7 +991,7 @@ describe.skipIf(!chromiumInstalled)("Page", () => {
 
           yield* storage.removeItem("first");
           const removed = yield* storage.getItem("first");
-          assert.isTrue(O.isNone(removed));
+          assertNone(removed);
 
           yield* storage.clear;
           const afterClear = yield* storage.items;

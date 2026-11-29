@@ -23,7 +23,6 @@ import { makeTracing } from "@beep/playwright/Tracing";
 import { makeWebStorage } from "@beep/playwright/WebStorage";
 import { assert, describe, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import { chromium, chromiumInstalled, launchOptions } from "./support/Chromium.ts";
 import type { BrowserShape, LaunchOptions, NewContextOptions, NewPageOptions } from "@beep/playwright/Browser";
 import type { BrowserContextShape } from "@beep/playwright/BrowserContext";
@@ -46,92 +45,82 @@ describe.skipIf(!chromiumInstalled)("Playwright", () => {
   layer(Playwright.layer, { timeout: "60 seconds" })((it) => {
     it.effect("should launch a browser", () =>
       Effect.gen(function* () {
-        const program = Effect.gen(function* () {
-          const playwright: PlaywrightShape = yield* Playwright;
-          const options: LaunchOptions = launchOptions;
-          const browser: BrowserShape = yield* playwright.launchScoped(chromium, options);
+        const playwright: PlaywrightShape = yield* Playwright;
+        const options: LaunchOptions = launchOptions;
+        const browser: BrowserShape = yield* playwright.launchScoped(chromium, options);
 
-          const contextOptions: NewContextOptions = {};
-          const context: BrowserContextShape = yield* browser.newContext(contextOptions);
+        const contextOptions: NewContextOptions = {};
+        const context: BrowserContextShape = yield* browser.newContext(contextOptions);
 
-          const pageOptions: NewPageOptions = {};
-          const page: PageShape = yield* browser.newPage(pageOptions);
-          const clock: ClockShape = page.clock;
-          const credentials: CredentialsShape = context.credentials;
-          const frame: FrameShape = page.mainFrame();
-          const keyboard: KeyboardShape = page.keyboard;
-          const locator: LocatorShape = page.locator("body");
-          const frameLocator: FrameLocatorShape = locator.frameLocator("iframe");
-          const mouse: MouseShape = page.mouse;
-          const screencast: ScreencastShape = page.screencast;
-          const touchscreen: TouchscreenShape = page.touchscreen;
-          const tracing: TracingShape = context.tracing;
-          const storage: WebStorageShape = page.localStorage;
+        const pageOptions: NewPageOptions = {};
+        const page: PageShape = yield* browser.newPage(pageOptions);
+        const clock: ClockShape = page.clock;
+        const credentials: CredentialsShape = context.credentials;
+        const frame: FrameShape = page.mainFrame();
+        const keyboard: KeyboardShape = page.keyboard;
+        const locator: LocatorShape = page.locator("body");
+        const frameLocator: FrameLocatorShape = locator.frameLocator("iframe");
+        const mouse: MouseShape = page.mouse;
+        const screencast: ScreencastShape = page.screencast;
+        const touchscreen: TouchscreenShape = page.touchscreen;
+        const tracing: TracingShape = context.tracing;
+        const storage: WebStorageShape = page.localStorage;
 
-          yield* page.setContent("testing");
+        yield* page.setContent("testing");
 
-          for (const service of [
-            clock,
-            credentials,
-            frame,
-            frameLocator,
-            keyboard,
-            locator,
-            mouse,
-            screencast,
-            storage,
-            touchscreen,
-            tracing,
-          ]) {
-            assert.isDefined(service);
-          }
+        for (const service of [
+          clock,
+          credentials,
+          frame,
+          frameLocator,
+          keyboard,
+          locator,
+          mouse,
+          screencast,
+          storage,
+          touchscreen,
+          tracing,
+        ]) {
+          assert.isDefined(service);
+        }
 
-          for (const constructor of [
-            makeBrowser,
-            makeBrowserContext,
-            makeClock,
-            makeCredentials,
-            makeDialog,
-            makeDownload,
-            makeFileChooser,
-            makeFrame,
-            makeFrameLocator,
-            makeKeyboard,
-            makeLocator,
-            makeMouse,
-            makeRequest,
-            makeResponse,
-            makePage,
-            makeScreencast,
-            makeTouchscreen,
-            makeTracing,
-            makeWorker,
-            makeWebStorage,
-          ]) {
-            assert.strictEqual(typeof constructor, "function");
-          }
-        }).pipe(Effect.scoped);
-        const result = yield* Effect.exit(program);
-
-        assert.isTrue(Exit.isSuccess(result), "Expected success");
+        for (const constructor of [
+          makeBrowser,
+          makeBrowserContext,
+          makeClock,
+          makeCredentials,
+          makeDialog,
+          makeDownload,
+          makeFileChooser,
+          makeFrame,
+          makeFrameLocator,
+          makeKeyboard,
+          makeLocator,
+          makeMouse,
+          makeRequest,
+          makeResponse,
+          makePage,
+          makeScreencast,
+          makeTouchscreen,
+          makeTracing,
+          makeWorker,
+          makeWebStorage,
+        ]) {
+          assert.strictEqual(typeof constructor, "function");
+        }
       })
     );
 
     it.effect("should launch and run some commands", () =>
       Effect.gen(function* () {
-        const program = Effect.gen(function* () {
-          const playwright = yield* Playwright;
-          const browser = yield* playwright.launchScoped(chromium, launchOptions);
+        const playwright = yield* Playwright;
+        const browser = yield* playwright.launchScoped(chromium, launchOptions);
 
-          const page = yield* browser.newPage({ baseURL: "about:blank" });
+        const page = yield* browser.newPage({ baseURL: "about:blank" });
 
-          const addition = yield* page.evaluate(() => 1 + 1);
+        const addition = yield* page.evaluate(() => 1 + 1);
 
-          assert.strictEqual(addition, 2, "Expected addition to be 2");
-        });
-        const result = yield* Effect.exit(program);
-
-        assert.isTrue(Exit.isSuccess(result), "Expected success");
+        assert.strictEqual(addition, 2, "Expected addition to be 2");
       })
     );
 

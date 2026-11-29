@@ -3,7 +3,6 @@ import { PlaywrightSpawner } from "@beep/playwright/PlaywrightSpawner";
 import { assert, describe, layer } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as F from "effect/Function";
 import * as Str from "effect/String";
 import { chromium, chromiumInstalled, launchOptions } from "./support/Chromium.ts";
@@ -37,15 +36,10 @@ describe.skipIf(!chromiumInstalled)("PlaywrightSpawner", () => {
   layer(PlaywrightSpawner.layer(chromium, launchOptions), { timeout: "60 seconds" })((it) => {
     it.effect("should launch a browser", () =>
       Effect.gen(function* () {
-        const program = Effect.gen(function* () {
-          const spawner: PlaywrightSpawnerShape = yield* PlaywrightSpawner;
-          const browser = yield* spawner.browser;
+        const spawner: PlaywrightSpawnerShape = yield* PlaywrightSpawner;
+        const browser = yield* spawner.browser;
 
-          yield* browser.newPage({ baseURL: "about:blank" });
-        });
-        const result = yield* Effect.exit(program);
-
-        assert.isTrue(Exit.isSuccess(result), "Expected success");
+        yield* browser.newPage({ baseURL: "about:blank" });
       })
     );
 
