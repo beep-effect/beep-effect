@@ -6,9 +6,12 @@
  *
  * {@link ciMainReplayWorkload} turns the corpus into run attempts: every
  * pull-request producer attempt as captured, and one push run per main
- * commit, arriving at its run's creation and carrying its own jobs when that
- * run completed or the jobs of the nearest completed main run when it was
- * cancelled before running. Each job keeps its recorded pool and duration and
+ * commit, arriving at its run's creation. A main run that reached a verdict on
+ * its first attempt is a template; a commit replays its own run's jobs when
+ * that run is a template, and otherwise (cancelled before running, re-run, or
+ * no run) the nearest template of its docs class, or of any class. A commit
+ * with no template is left out, and {@link buildCiMainReplayReport} refuses
+ * such a window. Each job keeps its recorded pool and duration and
  * is released by the latest job of the same attempt that completed before it
  * was created, plus the recorded lag. {@link simulateCiMainReplay} drives the
  * attempts through first-come slots per pool; a heavy job holds its slot for
