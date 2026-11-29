@@ -1897,8 +1897,6 @@ const coverageBaselineGitAdapter: GitCommandErrorAdapter<QualityTaskConfiguratio
   onTruncated: O.none(),
 };
 
-// `git show <rev>:<baseline>` through the kit; an absent document is the adapter's exit-128 error, as git's own
-// `does not exist` exit was (the document is ~1.5 MB, inside the kit's 16 MiB bound).
 const showCoverageBaselineAt = Effect.fn("CoverageRegression.showCoverageBaselineAt")(function* (
   repoRoot: string,
   rev: string

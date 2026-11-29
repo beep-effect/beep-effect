@@ -382,6 +382,7 @@ const resolveJSDocInventoryOptions = Effect.fn("JSDocDocumentationInventory.reso
 const markdownAnchor = (value: string): string =>
   Str.replace(/^-+|-+$/g, "")(Str.replace(/[^a-z0-9]+/g, "-")(Str.replace(/`/g, "")(Str.toLowerCase(value))));
 
+// decision: coverage-globs-dot-dialect
 const excludeGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
 const compileExcludePattern = (pattern: string): GlobPattern =>
   Result.getOrThrow(GlobPattern.compileResult(normalizeSlashes(Str.replace(/^\.\//, "")(pattern)), excludeGlob));
@@ -1696,10 +1697,7 @@ const renderMarkdown = (inventory: Inventory): string => {
  * lab apps under `apps/labs`.
  *
  * A `docgen.json` exclude pattern that does not compile fails the build as a
- * wiring defect. Patterns compile with dot matching, so `*` matches a
- * dot-leading segment, and a leading `!` or `#` is a literal character.
- * `?`, `[..]`, `{a,b}`, `+(..)`, `\` and an in-segment `**` (`src/**.ts`) are
- * glob syntax.
+ * wiring defect.
  *
  * A re-export declaration is a graph edge, not a documented symbol, so it is
  * exempt from the required tags and the summary. A function-overload group
@@ -1799,8 +1797,7 @@ export const buildJSDocDocumentationInventory = Effect.fn("JSDocDocumentationInv
  * `--inventory` reads the same scan as the primary outputs. Each file is
  * published by rename, so a concurrent reader sees the previous complete file
  * or the new one, never a truncated write, and a failed write leaves the
- * target untouched. The staging file is dot-prefixed, so one a killed run
- * leaves behind falls outside Turbo's outputs glob and is never cached.
+ * target untouched.
  *
  * @category generators
  * @since 0.0.0
@@ -1838,6 +1835,13 @@ export const writeJSDocDocumentationInventory = Effect.fn("JSDocDocumentationInv
   });
 });
 
+// Publish by rename: the text goes to a uniquely named sibling, then a rename
+// within the one directory replaces the target, so a concurrent reader (the
+// ratchet, or another gate that reads the `.beep/ci/` copy) sees the previous
+// complete file or the new one, never a truncated write. A failed write
+// removes its staging file and leaves the target untouched. The staging name
+// is dot-prefixed so a file a killed run leaves behind falls outside Turbo's
+// `.beep/ci/jsdoc-documentation.inventory.*` outputs glob and is never cached.
 const writeJSDocInventoryOutput = Effect.fn("JSDocDocumentationInventory.writeOutput")(function* (
   outputPath: string | undefined,
   content: string

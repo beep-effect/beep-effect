@@ -218,18 +218,10 @@ const CHANGED_PATH_DIFF_FILTER = A.join(["A", "C", "M", "R", "T", "U", "X", "B"]
 const LOCAL_BIOME_BIN = "./node_modules/.bin/biome";
 const BIOME_FIX_CHANGED_ARGS = ["check", "--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"] as const;
 const LINT_FIX_AGGREGATE_ARGS = ["--full", "--repo"] as const;
-// Hosted runners died ("runner lost communication") under turbo's default concurrency
-// (~10) stacking multi-GB tsgo processes on the smallest hosted machines; see
-// goals/quality-speedup/research/instantiation-census.md §5. The heavy lanes now
-// run on 32GB beep-fleet-heavy fleet workers, so the cap is back to the 8vCPU
-// tuning; the 16GB-survival value was 2.
+// decision: ci-turbo-concurrency-four
 const CI_TURBO_CONCURRENCY_ARG = "--concurrency=4";
 const ROOT_COVERAGE_TURBO_CONCURRENCY_ARG = "--concurrency=3";
-// Ten weighted shards keep the work inside one fleet job while shortening the
-// mixed package tail that controlled the rejected nine-shard live run. The
-// serial-import-heavy repo-cli long pole retains two Vitest workers; repo-utils
-// and the eight mixed shards use one each, bounding aggregate test-process
-// fan-out at 11 on the 8-vCPU runner.
+// decision: coverage-ten-weighted-shards
 const COVERAGE_FULL_SHARD_COUNT = 10;
 const SERIAL_TURBO_CONCURRENCY_ARG = "--concurrency=1";
 const COVERAGE_FULL_TWO_WORKER_PACKAGE_NAMES = ["@beep/repo-cli"] as const;
@@ -237,12 +229,7 @@ const COVERAGE_FULL_VITEST_FILE_PARALLELISM_ARG = "--fileParallelism=true";
 const COVERAGE_FULL_VITEST_LONG_POLE_MAX_WORKERS_ARG = "--maxWorkers=2";
 const COVERAGE_FULL_VITEST_MIXED_MAX_WORKERS_ARG = "--maxWorkers=1";
 const COVERAGE_FULL_VITEST_WORKER_CAP = 11;
-// Planner weight (sequential seconds) above which a selected scope runs through
-// the weighted shard executor instead of one Turbo invocation. The 45 hosted
-// scoped jobs in the 2026-08-24 sweep all finished under 300 s wall-clock on
-// the single-invocation path; dependents widen selections well past that
-// (`@beep/md` alone pulls 17 owners including `@beep/professional-desktop`),
-// where the full run's prebuild + capped-worker shards are the proven shape.
+// decision: coverage-selected-single-run-300s
 const COVERAGE_SELECTED_SINGLE_RUN_MAX_WEIGHT_SECONDS = 300;
 const COVERAGE_WRITE_BASELINE_ARG = "--write-baseline";
 const COVERAGE_REPLACE_ALL_ARG = "--replace-all";
@@ -848,10 +835,7 @@ const resolveNonAffectedCoverageTaskOptions = Effect.fn("QualityTasks.resolveNon
   }
 );
 
-// The dot dialect keeps the previous matcher's behaviour, which let `*` match a dot-leading segment;
-// negation and comment prefixes stay the literal characters they were to it. `?`, `[..]`, `{a,b}`,
-// `+(..)`, `\` and an in-segment `**` (`src/**.ts`) are minimatch magic here where the old compiler
-// read them literally; no live pattern uses them (R2b oracle, `dialectMagic` section).
+// decision: coverage-globs-dot-dialect
 const coverageSelectorGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
 
 const isResolvableCoverageSelector = S.is(
@@ -1635,6 +1619,10 @@ export const withoutUnusableRemoteCacheForTesting = withoutUnusableRemoteCache;
  */
 export const turboSecretSessionStepForTesting = turboSecretSessionStep;
 
+// Who reports the checkout `.env` health warning for a Turbo step that loads the local environment.
+// `step` probes and warns before the step, as every route except the bare lint sweep does. `route`
+// leaves both to the caller: `runRootLintTask` forks one shared probe as its sweep starts and warns
+// once when the sweep ends, so the probe's `op` calls never hold the first stage (perf plan P1).
 const TurboEnvironmentHealthReport = LiteralKit(["step", "route"]);
 type TurboEnvironmentHealthReport = typeof TurboEnvironmentHealthReport.Type;
 
@@ -2596,6 +2584,8 @@ const reportOnlyScannerInputsTracked = Effect.fn("QualityTasks.reportOnlyScanner
     )
 );
 
+// Every unknown axis fails closed. Git owns NUL parsing, including Unicode and
+// newline filenames. noRenames retains the source-side deletion of a move.
 const cleanReportOnlyDiff = Effect.fn("QualityTasks.cleanReportOnlyDiff")(function* (repoRoot: string) {
   if (!reportOnlySelectionEnabled()) return false;
   const available = yield* Effect.serviceOption(Git);
@@ -3137,15 +3127,10 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  *
  * **Details**
  *
- * Each wave runs its lanes through a pool of slots, so one slow lane holds one
- * slot rather than the whole wave. Fail-fast works per lane: after a precise red,
- * lanes not yet started are skipped and running lanes finish; imprecise reds
- * continue, and the collect-all policy schedules every lane. Results, the
- * journal and proof-ledger writes follow declaration order whatever the
- * completion order; an interrupted wave still journals every lane that finished
- * ahead of the first running one. After each wave the tree is identified again:
- * a wave that changed a non-ignored file persists no proofs, and a later lane is
- * never reused against a tree an earlier wave moved.
+ * Fail-fast works per lane: after a precise red, lanes not yet started are
+ * skipped and running lanes finish; imprecise reds continue, and the collect-all
+ * policy schedules every lane. The report lists results in declaration order
+ * whatever the completion order.
  *
  * Report-only selection only schedules possible skips: each lane still proves
  * its scanners' current inputs unchanged before its subprocess is omitted, and
@@ -3740,8 +3725,7 @@ export const readLintPolicySweeps = Effect.fn("QualityTasks.readLintPolicySweeps
     );
 });
 
-// D10 partitions the existing policy checks. D2 and uncertified binary walkers
-// are unfiltered even locally; their non-file state cannot drive affected selection.
+// decision: policy-cheap-tasks-partition
 const policyCheapTasks = [
   "lint:package-scripts",
   "lint:deprecated-imports",
@@ -3788,13 +3772,12 @@ const policyTrackedDiscoveryTasks = [
   "lint:effect-imports-markdown",
 ];
 const policyGitDeltaTasks = ["knowledge:semantic-delta", "knowledge:refs-check", "lint:comment-law"];
+// decision: lint-shadcn-owned-by-repo-sanity
 const policyStateTasks = [
   ...policyGitDeltaTasks,
   "goals:doctor",
   "lint:oxlint",
   "lint:identity-registry",
-  // `lint:shadcn` is owned by hosted Repo Sanity (the `repo-sanity` CiLane
-  // body), its one hosted owner (hosted-setup-tax PERIH-02).
   "lint:typos",
   "jsdoc:inventory:check",
   "jsdoc:ratchet:check",
@@ -3809,8 +3792,7 @@ const fullScopeStateTasks = (hosted: boolean, leaveJSDocToRatchet: boolean): Rea
       !(leaveJSDocToRatchet && A.contains(policyCachedStateTasks, task))
   );
 const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contains(policyCachedStateTasks, task));
-// Retain one slot of the existing width for state checks, independently of
-// changed-file selection. Tracked discovery remains unfiltered until qualified.
+// decision: policy-unscoped-state-width-one
 const POLICY_UNSCOPED_STATE_WIDTH = 1;
 // Root documentation lint always runs oxlint; Turbo owns package/incremental caches. Its worker
 // count comes from the concurrency plan, as the deprecated-API sweep's does, so the root process
@@ -3899,6 +3881,12 @@ export const rootDocsCacheKey = Effect.fn("QualityTasks.rootDocsCacheKey")(
   Effect.orElseSucceed(() => UNKEYED_ROOT_DOCS_CACHE)
 );
 
+// The Stage-2 knowledge doctor runs wherever the semantic delta runs (hosted full scope, and every
+// changed-scope plan with its base). `doctor ci` stays report-only (exit 0 on findings) until the
+// merge-base tracks the sealed baseline the CI mint opens; a branch touching the baseline or
+// promotions gets the gate and its seal guard even before then. Under the gate only promoted kinds
+// and governance findings block (K24). A local full-scope plan leaves it to the hosted plan.
+//
 // It runs abreast of the medium graph rather than in a stage of its own. It reads only committed Git
 // state (its own `git archive` extractions of HEAD and the merge-base, `ls-tree`, `log`, the ref
 // census) and never the working tree or a Turbo output, and the medium and state graphs write
@@ -4083,6 +4071,11 @@ const changedScopePolicyStages = (
   testTsgoPolicyStage(repoRoot),
 ];
 
+// The overlay, test-typecheck, effect-vitest and JSDoc ratchet checks are root Turbo
+// tasks (cached, fingerprint-closed) inside the medium and state phases; the JSDoc ratchet
+// depends on the inventory task, so Turbo's `--continue=dependencies-successful` skips the
+// compare whenever the inventory phase is red instead of a label-keyed rule here. The
+// documentation input digest stays a plan input for consumers; the argv does not carry it.
 const rootRepoLintPolicyStages = (
   repoRoot: string,
   base: string | undefined,
@@ -4239,19 +4232,15 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * while git-delta, clock and uncertified checks stay unfiltered in a graph
  * running abreast of it. A hosted plan whose ruleset snapshot requires
  * `JSDoc Ratchet` leaves the JSDoc inventory and ratchet to that lane; a local
- * plan, a pure plan and a hosted plan without the snapshot keep both. An
- * unreadable or malformed snapshot fails the lane. The JSDoc ratchet compare is
- * skipped whenever the inventory phase is red.
+ * plan, a pure plan and a hosted plan without the snapshot keep both.
  *
  * With a Turbo target probe, the changed-scope documentation and deprecated-API
  * lint each run as one root oxlint process over the selected directories, and an
  * empty selection plans no step; a pure plan keeps the per-package tasks. The
- * knowledge doctor runs wherever the semantic delta runs. It stays report-only
- * until the merge base tracks the sealed baseline, except on a branch touching
- * the baseline or promotions, and under the gate only promoted kinds and
- * governance findings block. The full sweep's tail runs the root documentation
- * lint, the deprecated-API sweep and the test-file typecheck abreast, while the
- * Turbo rollback sweep takes the whole width in a stage of its own.
+ * knowledge doctor runs wherever the semantic delta runs. The full sweep's tail
+ * runs the root documentation lint, the deprecated-API sweep and the test-file
+ * typecheck abreast, while the Turbo rollback sweep takes the whole width in a
+ * stage of its own.
  *
  * **Example** (Inspect the changed-scope stages)
  *
@@ -4399,7 +4388,8 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
  * before it starts and renders outputs in plan order once it finishes, so steps
  * running abreast never interleave. When the Turbo target probe fails, the
  * per-package `lint:jsdoc` and `lint:deprecated-apis` tasks run instead; they
- * are slower but select the same packages.
+ * are slower but select the same packages. On a hosted run, an unreadable or
+ * malformed ruleset snapshot fails the lane.
  *
  * **Example** (Use runRootLintPolicyTask)
  *
@@ -4486,6 +4476,8 @@ const rootLintStages = (
   ...rootLintPolicyStages(repoRoot, args, fix, docsConfig, plan),
 ];
 
+// An interrupted sweep has no reader for the environment-health warning, and joining the probe from
+// an uninterruptible finalizer would hold Ctrl-C until its `op` calls return.
 const isInterruptOnlyExit = <A, E>(exit: Exit.Exit<A, E>): boolean =>
   Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause);
 
@@ -4514,6 +4506,14 @@ const runRootLintTask = Effect.fn("QualityTasks.runRootLintTask")(function* (
     return;
   }
 
+  // The `.env` health probe only prints a warning, yet inline it held the first Turbo step for a
+  // whole-file `op run` plus one isolated probe per reference (perf plan P1). The sweep owns it
+  // instead, and only when a step loads the local environment, the same condition under which a
+  // step would probe. One cached probe is forked as the sweep starts. Every stage resolves its
+  // sessions with `route`, so no step starts a second sweep while it is in flight (the EnvConfig
+  // memo is written only when a probe finishes). The warning prints once from `onExit`, because
+  // `runPolicyStages` fails a red sweep and a join placed after it would be skipped exactly when
+  // the operator reads the log.
   if (!A.some(A.flatten(stages), loadsLocalEnvironment)) {
     yield* runPolicyStages(stages, true);
     return;
@@ -4709,6 +4709,10 @@ const coverageSelectedShardedSteps = (
     requestsSerialTurbo(options.args)
   );
 
+// Baseline writes and ratchet checks must use the same worker topology. Repo-cli
+// deliberately changes file parallelism in the weighted executor; falling back
+// to Turbo's local scheduling therefore produces a different per-file V8
+// coverage snapshot that the writer's own baseline cannot satisfy.
 const usesShardedCoverageExecutor = (_hosted: boolean, _writeBaseline: boolean): boolean => true;
 
 const isWideSelectedCoverage = (options: CoverageTaskOptions): boolean =>
@@ -4966,7 +4970,8 @@ const compareRootCoverage = (
  * **Details**
  *
  * The comparison pins the base the options planned from (`comparisonBase`, set by a bare
- * local run to its merge base); options without one fall back to `TURBO_SCM_BASE`.
+ * local run to its merge base); options without one fall back to `TURBO_SCM_BASE`, so a
+ * dirty baseline row in the working tree never becomes its own floor.
  *
  * **Example** (Build a comparison effect)
  *
@@ -5422,18 +5427,20 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
  * baseline shape. The bare `lint` adds the policy stages only to a repo-wide
  * run; a fix, or an `--affected`, `--filter` or `--since` run, is the aggregate
  * lane alone. The aggregate lint continues past the first red package unless
- * the caller passes its own `--continue`. A repo-wide lint probes the checkout
- * `.env` health once as the sweep starts and prints its warning once when the
- * sweep ends, red or green; an interrupted sweep prints none.
+ * the caller passes its own `--continue`. When a step of a repo-wide lint loads
+ * the local environment, the sweep probes the checkout `.env` health once as it
+ * starts and prints its warning once when it ends, red or green; an interrupted
+ * sweep prints none.
  *
  * Root `check` and unit `test` are gates: Turbo output goes to the root log and
  * one console is printed from the records of the packages that ran, with the run
  * summary naming them and the cache hits. The root `check` settles flake
  * quarantine on its captured output, and repo-wide steps such as the tsgo smoke
  * still stream. A package-scoped audit runs the package's build, check, test and
- * lint scripts in that order. Package `check` and `test` print their console
- * from the gate record, and audience flags select that console without reaching
- * the tool.
+ * lint scripts in that order. Package `test` prints its console from the gate
+ * record, and so does package `check` when its `check` script is the generated
+ * gate command (an infra package keeps its own `tsrs -b` check); audience flags
+ * select that gate console without reaching the tool.
  *
  * **Example** (Run a quality task)
  *
@@ -5654,12 +5661,9 @@ export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamin
  *
  * A wrapper lane runs Turbo in a child that shares `.turbo/runs` with every
  * concurrent lane, so the child declares its digests to a ledger the parent
- * names through `TURBO_LANE_LEDGER_ENV`. Each wrapper step owns a fresh ledger
- * directory, removed once read. A declaration is written after every direct
- * Turbo step, passed or failed, so a failed lane is recorded against the key it
- * would have reused. A group closes once with its attempt count, so the parent
- * refuses a ledger missing any declaration. Root gate steps declare as the
- * streaming runner's steps do.
+ * names through `TURBO_LANE_LEDGER_ENV`. A declaration is written after every
+ * direct Turbo step, passed or failed, so a failed lane is recorded against the
+ * key it would have reused.
  *
  * **Example** (Declare without a ledger)
  *

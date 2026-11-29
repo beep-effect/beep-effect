@@ -1510,7 +1510,6 @@ const dirtyWorktree = Effect.fn("FallowQuality.dirtyWorktree")(function* (
   repoRoot: string
 ): Effect.fn.Return<boolean, never, Git> {
   const git = yield* Git;
-  // Any failed read is a clean tree, as the capture's failure was.
   return yield* git.status(repoRoot).pipe(Effect.map(A.isReadonlyArrayNonEmpty), Effect.orElseSucceed(constFalse));
 });
 

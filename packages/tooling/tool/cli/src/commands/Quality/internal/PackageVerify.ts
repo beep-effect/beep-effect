@@ -783,15 +783,10 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
  *
  * **Details**
  *
- * Full verification first builds the package's upstream Turbo build closure,
- * without rebuilding the package itself, and then runs the package's existing
- * `beep:lint` when available. A genuine closure-build or audit failure records
- * the P0 package-audit inbox shard.
+ * Full verification first runs the package's existing `beep:lint` when available.
  * A failed preflight skips audit and docgen; a passing or unavailable preflight
  * retains the complete audit, including its final lint, followed by docgen.
- * Quick mode keeps its concurrent lint and check plan. A passing preflight is
- * early feedback, not proof, so it is not recorded; lint and check poison
- * left by an earlier quick run is cleared only after the full audit passes.
+ * Quick mode keeps its concurrent lint and check plan.
  *
  * **Example** (Run quick package verify)
  *
@@ -834,6 +829,12 @@ export const runPackageVerify = Effect.fn("PackageVerify.runPackageVerify")(func
 
 /**
  * Project package verification results into the checkout's local-shard inbox.
+ *
+ * **Details**
+ *
+ * A failed step records its P0 package inbox shard. A passing full-mode
+ * preflight is early feedback, not proof, so it is not recorded; lint and check
+ * poison left by an earlier quick run is cleared only after the full audit passes.
  *
  * **Example** (Build a package poison update)
  *

@@ -4368,7 +4368,6 @@ const schedulerSliceCommand = Command.make(
     const written = yield* installAgentRunsSlice(home).pipe(
       QualityScriptCommandError.mapError("Failed to write the agent-runs.slice units.")
     );
-    // Installing never reloads the user manager; the operator applies it deliberately.
     yield* printLines([...A.map(written, (target) => `wrote ${target}`), "Apply with: systemctl --user daemon-reload"]);
   })
 ).pipe(

@@ -14,10 +14,6 @@ import * as P from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 
-// The cause-first constructors below take an optional trailing context, so arity alone cannot tell
-// `new(cause, message)` from the curried `new(message, context)`: `dual(3, ...)` read every two-argument
-// call as curried and returned a function in place of the error. A call is cause-first when it has all
-// three arguments, or two whose first is not the message string.
 const isCauseFirst = (args: IArguments): boolean => args.length >= 3 || (args.length === 2 && !P.isString(args[0]));
 
 const $I = $RepoCliId.create("commands/Quality/Quality.errors");
@@ -59,6 +55,11 @@ export class ChangesetGraphError extends S.TaggedError<ChangesetGraphError, { re
 ) {
   /**
    * Construct a changeset graph error from a cause and context.
+   *
+   * **Gotchas**
+   *
+   * A two-argument call whose first argument is a string is read as
+   * `(message, context)` and returns a curried constructor, not the error.
    *
    * @category constructors
    */
@@ -108,6 +109,11 @@ export class CatalogUsageError extends S.TaggedError<CatalogUsageError, { readon
 ) {
   /**
    * Construct a catalog usage error from a cause and context.
+   *
+   * **Gotchas**
+   *
+   * A two-argument call whose first argument is a string is read as
+   * `(message, context)` and returns a curried constructor, not the error.
    *
    * @category constructors
    */
@@ -160,6 +166,11 @@ export class ChangesetStatusError extends S.TaggedError<ChangesetStatusError, { 
   /**
    * Construct a changeset status error from a cause and context.
    *
+   * **Gotchas**
+   *
+   * A two-argument call whose first argument is a string is read as
+   * `(message, context)` and returns a curried constructor, not the error.
+   *
    * @category constructors
    */
   static readonly new: {
@@ -206,6 +217,11 @@ export class QualityScriptCommandError extends S.TaggedError<
 
   /**
    * Construct a quality script command error from a cause and options.
+   *
+   * **Gotchas**
+   *
+   * A two-argument call whose first argument is a string is read as
+   * `(message, opts)` and returns a curried constructor, not the error.
    *
    * @category constructors
    */
