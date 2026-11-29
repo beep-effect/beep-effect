@@ -31,7 +31,12 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { Node } from "ts-morph";
-import { isEcosystemMemberSourcePath, isExcludedLawScanPath, LawScanProject } from "./internal/LawScan.ts";
+import {
+  isEcosystemMemberSourcePath,
+  isExcludedLawScanPath,
+  LawScanProject,
+  withReleasedSourceFile,
+} from "./internal/LawScan.ts";
 import { NoNativeRuntimeRulesExecutionError } from "./Laws.errors.ts";
 import type {
   BinaryExpression,
@@ -283,7 +288,7 @@ type NativeRuntimeViolation = Readonly<{
   data?: undefined | ViolationData;
 }>;
 
-type ScannedSourceFile = readonly [string, SourceFile];
+type ScannedSourceFile = readonly [relativeFilePath: string, filePath: string];
 
 const byScannedSourceFilePathAscending: Order.Order<ScannedSourceFile> = Order.mapInput(
   Order.String,
@@ -644,22 +649,26 @@ export const runNoNativeRuntimeRules = Effect.fn("runNoNativeRuntimeRules")(func
     ? shared.value.project
     : createRepoTsMorphProject({
         tsConfigFilePath: path.join(cwd, "tsconfig.json"),
-        sourceFileGlobs,
+        sourceFileGlobs: A.empty(),
       });
 
-  let sourceFiles = A.empty<ScannedSourceFile>();
+  // decision: native-runtime-and-terse-effect-scan-one-file-at-a-time
+  const candidateFilePaths = O.isSome(shared)
+    ? A.map(project.getSourceFiles(), (sourceFile) => sourceFile.getFilePath())
+    : A.dedupe(project.getFileSystem().globSync(sourceFileGlobs));
 
-  for (const sourceFile of project.getSourceFiles()) {
-    const relativeFilePath = toPosixPath(path.relative(cwd, sourceFile.getFilePath()));
+  const sourceFiles = pipe(
+    candidateFilePaths,
+    A.map((filePath): ScannedSourceFile => [toPosixPath(path.relative(cwd, filePath)), filePath]),
+    A.filter(([relativeFilePath]) => !isExcludedFile(relativeFilePath)),
+    A.sort(byScannedSourceFilePathAscending)
+  );
 
-    if (isExcludedFile(relativeFilePath)) {
-      continue;
-    }
-
-    sourceFiles = A.append(sourceFiles, [relativeFilePath, sourceFile]);
-  }
-
-  sourceFiles = A.sort(sourceFiles, byScannedSourceFilePathAscending);
+  const withSourceFile = <Result, Failure>(
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure>
+  ): Effect.Effect<Result, Failure> =>
+    O.isSome(shared) ? use(project.getSourceFileOrThrow(filePath)) : withReleasedSourceFile(project, filePath, use);
 
   let warningCount = 0;
   let errorCount = 0;
@@ -724,24 +733,24 @@ export const runNoNativeRuntimeRules = Effect.fn("runNoNativeRuntimeRules")(func
     );
   };
 
-  for (const [relativeFilePath, sourceFile] of sourceFiles) {
+  for (const [relativeFilePath, filePath] of sourceFiles) {
     const inHotspotScope = isNoNativeRuntimeExtraCheckHotspot(relativeFilePath);
     const baseSeverity = isNoNativeRuntimeErrorFile(relativeFilePath) ? "error" : "warn";
     const diagnosticsBeforeFile = A.length(diagnostics);
 
-    const scanSourceFile = Effect.try({
-      try: () => {
-        for (const violation of collectNativeRuntimeViolations(sourceFile, inHotspotScope)) {
-          appendViolation(sourceFile, relativeFilePath, baseSeverity, violation);
-        }
-      },
-      catch: (cause) =>
-        NoNativeRuntimeRulesExecutionError.new(
-          `Failed to evaluate ${relativeFilePath}: ${Inspectable.toStringUnknown(cause, 0)}`
-        ),
-    });
-
-    yield* scanSourceFile;
+    yield* withSourceFile(filePath, (sourceFile) =>
+      Effect.try({
+        try: () => {
+          for (const violation of collectNativeRuntimeViolations(sourceFile, inHotspotScope)) {
+            appendViolation(sourceFile, relativeFilePath, baseSeverity, violation);
+          }
+        },
+        catch: (cause) =>
+          NoNativeRuntimeRulesExecutionError.new(
+            `Failed to evaluate ${relativeFilePath}: ${Inspectable.toStringUnknown(cause, 0)}`
+          ),
+      })
+    );
 
     if (A.length(diagnostics) > diagnosticsBeforeFile) {
       affectedFiles = A.append(affectedFiles, relativeFilePath);
