@@ -248,6 +248,17 @@ describe("check.yml push legs", () => {
       "name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}"
     );
   });
+
+  it("projects each partition's timings and sets its raw reports aside before the next partition runs", () => {
+    const steps = yamlAt(checkWorkflow, ["jobs", "test-unit-shard", "steps"]);
+    expect(A.isArray(steps)).toBe(true);
+    const stepNames = A.isArray(steps) ? A.map(steps, (step) => yamlAt(step, ["name"])) : [];
+    expect(stepNames).not.toContain("Project Unit test timings");
+    expect(checkWorkflowText).toMatch(
+      /run_lane ci lane test-unit --partition "\$partition".*\n\s+bun run beep ci unit-timings --partition "\$partition".*\n\s+if .*keep_partition_reports "\$partition"; fi\n\s+done/
+    );
+    expect(checkWorkflowText).toContain("            .beep/ci-unit-reports/${{ matrix.leg.id }}/\n");
+  });
 });
 
 describe("testUnitJobPartition", () => {
