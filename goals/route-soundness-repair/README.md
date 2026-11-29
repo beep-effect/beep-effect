@@ -48,6 +48,9 @@ The slice's hosted coverage parity check is pending.
 
 ## Latest Evidence
 
+- [ROUT-07 slice 1 differential](./research/rout-07-classifier-differential.md) replays 8,321 pull-request heads.
+  The report gives the scope of the Test Plan partition projection and the evidence still needed for a narrowing change.
+
 - The root task fixture refuses coverage and baseline writes on an off-pin Node and preserves the existing
   coverage summary and baseline. CI producer fixtures cover refusal before writing artifacts, and the workflow
   drift test reads all three `check.yml` coverage pins and the overflow producer pin.
@@ -70,7 +73,7 @@ The slice's hosted coverage parity check is pending.
   plan from the merge base without judging against it, so COVE-02 now applies to every bare run.
 - Order: ROUT-03 first; TEST-10 re-records the cache-qualification baseline and
   reseals the policy fingerprint in its own PR; PERIH-10 waits for
-  heavy-pool-diet's PERIH-11 pin bumps; ROUT-07 waits for certainty-scorecard's ROUT-05 and must report before
+  heavy-pool-diet's PERIH-11 pin bumps; ROUT-05 landed in certainty-scorecard, and the ROUT-07 differential must report before
   PERIH-04, YEET-02 or ROUT-01's residual land (#3030 landed its empty-leg skips first), or TURB-03 if a goal adopts
   it (D24). Every repair lands with a mutation fixture or replay.
 - ROUT-02's host is the small docs-policy job D8 rules; the operator kept it on 2026-11-09 and the Repo Sanity
