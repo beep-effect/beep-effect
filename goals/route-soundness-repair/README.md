@@ -42,8 +42,15 @@ code route`) landed in #3064; slice 2 (COVE-02, bare coverage judges against its
 slice 1, final-check receipts versioned by gate set) landed in #3177 and completes the first wave; P0 re-checked lever status at
 `origin/main` 5e09d90a6da. Slice 4 (ROUT-03 slice 2) landed: per-package Turbo test inputs for every goal-data consumer and the ROUT-09 use-cases fixture row; slice 12 (PERIH-10) classifies pull requests against the base commit's CI patterns, and the four repo-wide test scans run as a Repo Sanity step.
 
+Slice 8 (COVE-03) checks the exact Node version before local coverage and baseline writes. Cloud bootstrap
+installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.
+The slice's hosted coverage parity check is pending.
+
 ## Latest Evidence
 
+- The root task fixture refuses coverage and baseline writes on an off-pin Node and preserves the existing
+  coverage summary and baseline. CI producer fixtures cover refusal before writing artifacts, and the workflow
+  drift test reads all three `check.yml` coverage pins and the overflow producer pin.
 - `packages/tooling/tool/cli/test/yeet-final-check.test.ts`, `yeet-final-check-refresh.test.ts` and
   `yeet-ready-gate.test.ts`: a v1 receipt is refused on the head, through the ancestor refresh, across an unchanged
   rewrite and in `requireFinalCheck`; a v2 receipt under another gate set names the added and removed gates.

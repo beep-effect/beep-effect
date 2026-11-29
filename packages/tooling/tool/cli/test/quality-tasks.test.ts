@@ -860,6 +860,47 @@ const artifactPlanConfiguration = ConfigProvider.fromUnknown({
 });
 
 it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
+  it.effect("refuses off-pin root coverage and baseline writes without altering stored rows", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* coverageArtifactPlanRepository();
+      const bin = path.join(root, "bin");
+      const report = path.join(root, "packages/covered/coverage/coverage-summary.json");
+      const baseline = path.join(root, "standards/coverage.regression-baseline.jsonc");
+      yield* fs.makeDirectory(bin);
+      yield* fs.makeDirectory(path.dirname(report));
+      yield* fs.makeDirectory(path.dirname(baseline));
+      yield* fs.writeFileString(report, "previous coverage");
+      yield* fs.writeFileString(baseline, "previous baseline");
+      yield* fs.writeFileString(path.join(bin, "node"), "#!/bin/sh\nprintf '24.22.1\\n'\n", { mode: 0o755 });
+      yield* fs.writeFileString(
+        path.join(bin, "bunx"),
+        "#!/bin/sh\necho 'unexpected coverage execution' >&2\nexit 97\n",
+        {
+          mode: 0o755,
+        }
+      );
+      yield* Effect.acquireRelease(
+        Effect.sync(() => vi.spyOn(process, "cwd").mockReturnValue(root)),
+        (mock) => Effect.sync(() => void mock.mockRestore())
+      );
+      for (const args of [[], ["--write-baseline"]]) {
+        const failure = yield* withEnvVarsEffect(
+          { PATH: `${bin}:${Bun.env.PATH ?? ""}` },
+          runQualityTask(getInvocation(["coverage", "--filter=@beep/covered", ...args])).pipe(Effect.flip)
+        );
+        expect(failure._tag).toBe("QualityTaskConfigurationError");
+        expect(failure.message).toContain("Coverage requires Node");
+        expect(failure.message).toContain("Detected: 24.22.1.");
+        const previousReport = yield* fs.readFileString(report);
+        const previousBaseline = yield* fs.readFileString(baseline);
+        expect(previousReport).toBe("previous coverage");
+        expect(previousBaseline).toBe("previous baseline");
+      }
+    })
+  );
+
   describe("counterless coverage geometry and additive file identities", () => {
     it.effect("restores only existing parsed external re-exports without changing package counters", () =>
       Effect.gen(function* () {

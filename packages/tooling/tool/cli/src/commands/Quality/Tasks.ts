@@ -69,7 +69,7 @@ import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
 import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "../Laws/EffectImports.ts";
-import { coverageEnvironment } from "./internal/CoverageEnvironment.ts";
+import { coverageEnvironment, coverageNodeVersion } from "./internal/CoverageEnvironment.ts";
 import { defaultJSDocTotalsBaselinePath } from "./internal/JSDocRatchet.ts";
 import { readJsonc } from "./internal/QualityArtifactSupport.ts";
 import type { LsTreeEntry } from "@beep/git/Git";
@@ -5004,6 +5004,7 @@ const runRootCoverageTask = Effect.fn("QualityTasks.runRootCoverageTask")(functi
   repoRoot: string,
   args: ReadonlyArray<string>
 ) {
+  yield* requireCoverageNode(repoRoot);
   const options = yield* resolveRootCoverageTaskOptions(repoRoot, args);
   if (!options.writeBaseline && configStringEqualsSync("VITEST_COVERAGE_REPORT_ONLY", "1")) {
     return yield* QualityTaskConfigurationError.new(
@@ -5032,6 +5033,24 @@ const runRootCoverageTask = Effect.fn("QualityTasks.runRootCoverageTask")(functi
   }
 
   yield* compareRootCoverage(repoRoot, options);
+});
+
+const requireCoverageNode = Effect.fn("QualityTasks.requireCoverageNode")(function* (cwd: string) {
+  const instruction = `Coverage requires Node ${coverageNodeVersion}. Put that version first on PATH and rerun.`;
+  const version = yield* runCaptured({
+    command: "node",
+    args: ["--print", "process.versions.node"],
+    cwd,
+    env: coverageEnvironment(),
+    extendEnv: true,
+    source: "stdout",
+    trim: true,
+  }).pipe(QualityTaskConfigurationError.mapError(instruction));
+  if (version.exitCode !== 0 || version.truncated || version.output !== coverageNodeVersion) {
+    return yield* QualityTaskConfigurationError.new(
+      `${instruction} Detected: ${version.exitCode === 0 && !version.truncated && Str.isNonEmpty(version.output) ? version.output : "unavailable"}.`
+    );
+  }
 });
 
 const readPackageJson = Effect.fn("QualityTasks.readPackageJson")(function* (packageDir: string) {
@@ -5091,6 +5110,7 @@ const runPackageTask: (
       return;
     }
 
+    yield* Effect.when(requireCoverageNode(packageDir), Effect.succeed(QualityTaskName.is.coverage(invocation.task)));
     yield* O.getOrElse(packageGate(packageDir, invocation, scripts), () =>
       runStep(
         QualityTaskStep.make({

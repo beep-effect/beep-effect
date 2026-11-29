@@ -91,11 +91,11 @@ fetch_worker() {
     # nvm first when the image ships it (Cursor); otherwise the official tarball
     # from nodejs.org, which the Claude Trusted allowlist admits.
     if [ -s "${NVM_DIR:-${HOME}/.nvm}/nvm.sh" ]; then
-      printf 'nvm' > "${run_dir}/node.mode"
+      printf 'nvm' > "${run_dir}/${kind}.mode"
       return 0
     fi
     local version work
-    work="${run_dir}/node"
+    work="${run_dir}/${kind}"
     mkdir -p "${work}"
     fetch_required nodejs.org "${work}/index.tab" "https://nodejs.org/dist/index.tab" || return 1
     awk -v requested="v${NODE_VERSION}" '$1 == requested { print $1; exit }' "${work}/index.tab" > "${work}/version"
@@ -108,7 +108,7 @@ fetch_worker() {
     pushd "${work}" >/dev/null
     grep " node-${version}-linux-x64.tar.xz\$" SHASUMS256.txt | sed 's# .*# node.tar.xz#' | sha256sum --check --strict - >/dev/null
     popd >/dev/null
-    printf 'tarball' > "${run_dir}/node.mode"
+    printf 'tarball' > "${run_dir}/${kind}.mode"
   }
 
   # 1Password CLI: always download + GPG-verify the pinned release; never trust an
@@ -180,7 +180,7 @@ fetch_worker() {
 
   case "${kind}" in
     bun) fetch_bun ;;
-    node) fetch_node ;;
+    node|coverage-node) fetch_node ;;
     op) fetch_op ;;
     typos) fetch_typos ;;
     gitleaks) fetch_gitleaks ;;
@@ -225,6 +225,13 @@ die() { printf '[beep-cloud:%s] ERROR: %s\n' "${VENDOR}" "$*" >&2; exit 1; }
 
 BUN_VERSION="$(tr -d '[:space:]' < .bun-version)"
 NODE_VERSION="$(tr -d '[:space:]' < .nvmrc 2>/dev/null || echo 24.22.1)"
+COVERAGE_NODE_VERSION="$(sed -nE 's/^export const coverageNodeVersion = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts)"
+[[ "${COVERAGE_NODE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Invalid coverage Node pin."
+COVERAGE_NODE_PREFIX="${HOME}/.local/node${COVERAGE_NODE_VERSION}"
+COVERAGE_NODE_BIN_DIR="${COVERAGE_NODE_PREFIX}/bin"
+if [ -s "${NVM_DIR:-${HOME}/.nvm}/nvm.sh" ]; then
+  COVERAGE_NODE_BIN_DIR="${NVM_DIR:-${HOME}/.nvm}/versions/node/v${COVERAGE_NODE_VERSION}/bin"
+fi
 export BUN_INSTALL="${BUN_INSTALL:-${HOME}/.bun}"
 NODE_PREFIX="${HOME}/.local/node${NODE_VERSION}"
 # Directory holding the Node this script provisioned. The tarball path fills
@@ -361,6 +368,12 @@ if [ "${need_node}" = "1" ]; then
   log "fetching node ${NODE_VERSION}"
   timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker node "${run_dir}" "${NODE_VERSION}" & pids+=("$!:node")
 fi
+need_coverage_node=0
+if [ "${COVERAGE_NODE_VERSION}" != "${NODE_VERSION}" ] && [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" != "${COVERAGE_NODE_VERSION}" ]; then
+  need_coverage_node=1
+  log "fetching coverage Node ${COVERAGE_NODE_VERSION}"
+  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker coverage-node "${run_dir}" "${COVERAGE_NODE_VERSION}" & pids+=("$!:coverage-node")
+fi
 if [ "${BEEP_CLOUD_SKIP_OP:-0}" != "1" ]; then
   log "fetching 1Password CLI ${OP_PINNED_VERSION}"
   timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker op "${run_dir}" "${OP_PINNED_VERSION}" & pids+=("$!:op")
@@ -382,6 +395,7 @@ op_ok=1
 typos_ok=1
 gitleaks_ok=1
 node_ok=1
+coverage_node_ok=1
 denied_hosts=""
 # Stable configuration-error exit, before any toolchain or dependency change.
 exit_denied() {
@@ -417,6 +431,7 @@ for entry in "${pids[@]:-}"; do
     case "${name}" in
       bun) bun_failed=1 ;;
       node) node_ok=0; warn "Node ${NODE_VERSION} provisioning failed." ;;
+      coverage-node) coverage_node_ok=0; warn "Coverage Node ${COVERAGE_NODE_VERSION} provisioning failed: ${optional_cause}." ;;
       op) op_ok=0; warn "1Password CLI download or signature verification failed; skipping op (op-backed secret runs unavailable)." ;;
       typos) typos_ok=0; warn "typos ${TYPOS_PINNED_VERSION} ${optional_cause}; not installed." ;;
       gitleaks) gitleaks_ok=0; warn "gitleaks ${GITLEAKS_PINNED_VERSION} ${optional_cause}; not installed." ;;
@@ -429,6 +444,7 @@ if [ "${bun_failed}" = 1 ]; then
 fi
 [ -z "${denied_hosts}" ] || exit_denied
 [ "${bun_failed}" = 0 ] || exit 1
+[ "${coverage_node_ok}" = 1 ] || exit 1
 
 # ---------------------------------------------------------------------------
 # 2. Place the toolchain
@@ -487,6 +503,28 @@ fi
 if [ "${node_ok}" != "1" ] || ! command -v node >/dev/null 2>&1 || [ "$(timeout --kill-after=1s 5s node --version 2>/dev/null | sed 's/^v//')" != "${NODE_VERSION}" ]; then
   die "Node ${NODE_VERSION} is required; refusing to continue with an unverified or older runtime."
 fi
+
+if [ "${need_coverage_node}" = "1" ]; then
+  case "$(cat "${run_dir}/coverage-node.mode")" in
+    nvm)
+      (
+        export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
+        set +e
+        . "${NVM_DIR}/nvm.sh" && nvm install "${COVERAGE_NODE_VERSION}" --no-use
+      ) || die "nvm could not install coverage Node ${COVERAGE_NODE_VERSION}."
+      ;;
+    tarball)
+      install -d -m 0755 "${COVERAGE_NODE_PREFIX}"
+      tar -xJf "${run_dir}/coverage-node/node.tar.xz" -C "${COVERAGE_NODE_PREFIX}" --strip-components=1
+      ;;
+  esac
+fi
+if [ "${COVERAGE_NODE_VERSION}" = "${NODE_VERSION}" ]; then
+  COVERAGE_NODE_BIN_DIR="${NODE_BIN_DIR}"
+elif [ "$(tool_version "${COVERAGE_NODE_BIN_DIR}/node" --version)" != "${COVERAGE_NODE_VERSION}" ]; then
+  die "Coverage Node ${COVERAGE_NODE_VERSION} is required."
+fi
+log "coverage Node ${COVERAGE_NODE_VERSION}: prepend ${COVERAGE_NODE_BIN_DIR} to PATH for coverage"
 
 op_path=""
 if [ "${op_ok}" = "1" ] && [ -f "${run_dir}/op.verified" ]; then

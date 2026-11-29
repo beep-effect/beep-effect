@@ -1,3 +1,4 @@
+import { coverageNodeVersion } from "@beep/repo-cli/test/Quality";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
@@ -97,15 +98,20 @@ case "$url" in
     exit 0
     ;;
 esac
-version=$(cat .nvmrc)
 case "$url" in
-  *index.tab) printf 'v%s\\t2026-01-01\\n' "$version" > "$output" ;;
+  *index.tab)
+    for directory in "$FIXTURE"/node-src/node-v*-linux-x64; do
+      version=\${directory##*/node-}; printf '%s\\t2026-01-01\\n' "\${version%-linux-x64}"
+    done > "$output"
+    ;;
   *.tar.xz)
+    version=\${url%/node-v*-linux-x64.tar.xz}; version=\${version##*/v}
     tar -cJf "$output" -C "$FIXTURE/node-src" "node-v$version-linux-x64"
-    cp "$output" "$FIXTURE/node.tar.xz"
+    cp "$output" "$FIXTURE/node-$version.tar.xz"
     ;;
   *SHASUMS256.txt)
-    if [ -n "$FIXTURE_BAD_SUM" ]; then sum=$(printf '0%.0s' $(seq 64)); else sum=$(sha256sum "$FIXTURE/node.tar.xz" | cut -d' ' -f1); fi
+    version=\${url%/SHASUMS256.txt}; version=\${version##*/v}
+    if [ -n "$FIXTURE_BAD_SUM" ]; then sum=$(printf '0%.0s' $(seq 64)); else sum=$(sha256sum "$FIXTURE/node-$version.tar.xz" | cut -d' ' -f1); fi
     printf '%s  node-v%s-linux-x64.tar.xz\\n' "$sum" "$version" > "$output"
     ;;
   *) exit 22 ;;
@@ -284,7 +290,7 @@ done
 `;
 
 const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(function* (
-  options: { readonly fixturePins?: boolean } = {}
+  options: { readonly fixturePins?: boolean; readonly provisionCoverageNode?: boolean } = {}
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -306,6 +312,18 @@ const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(
   yield* fs.writeFileString(pruneSource, "\n");
   const readFileString1 = yield* fs.readFileString(path.join(root, ".nvmrc"));
   const nodeVersion = Str.trim(readFileString1);
+  const coveragePinFile = "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts";
+  const coveragePinTarget = path.join(root, coveragePinFile);
+  yield* fs.makeDirectory(path.dirname(coveragePinTarget), { recursive: true });
+  if (options.provisionCoverageNode === true) {
+    yield* fs.copyFile(path.join(repoRoot, coveragePinFile), coveragePinTarget);
+    const coverageBin = path.join(root, "node-src", `node-v${coverageNodeVersion}-linux-x64`, "bin");
+    yield* fs.makeDirectory(coverageBin, { recursive: true });
+    yield* fs.writeFileString(path.join(coverageBin, "node"), `#!/bin/sh\nprintf 'v${coverageNodeVersion}\\n'\n`);
+    yield* fs.chmod(path.join(coverageBin, "node"), 0o755);
+  } else {
+    yield* fs.writeFileString(coveragePinTarget, `export const coverageNodeVersion = "${nodeVersion}";\n`);
+  }
   const nodeBin = path.join(root, "node-src", `node-v${nodeVersion}-linux-x64`, "bin");
   yield* fs.makeDirectory(nodeBin, { recursive: true });
   for (const name of ["node", "npm", "npx"]) {
@@ -398,6 +416,24 @@ const remedy = (hosts: string) =>
   `ERROR: required download host denied: ${hosts}; remedy: add ${hosts} to the environment's allowed domains (docs/runbooks/cloud-environments.md).`;
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap required-host denial", (it) => {
+  it.effect("provisions coverage Node beside the default Node", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixture = yield* prepareFixture({ provisionCoverageNode: true });
+      const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned" });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.stdout).toContain(`coverage Node ${coverageNodeVersion}: prepend`);
+      const coverageNodeInstalled = yield* fs.exists(
+        path.join(fixture.home, ".local", `node${coverageNodeVersion}`, "bin/node")
+      );
+      expect(coverageNodeInstalled).toBe(true);
+      const defaultPin = yield* fs.readFileString(path.join(fixture.root, ".nvmrc"));
+      const defaultVersion = Str.trim(defaultPin);
+      expect(result.stdout).toContain(`node v${defaultVersion}`);
+    })
+  );
+
   for (const [name, scenario, hosts] of [
     ["proxy-denied Bun host", { bun: "stale", node: "pinned", deny: "github.com" }, "github.com"],
     ["unresolvable Node host", { bun: "pinned", node: "stale", unresolved: "nodejs.org" }, "nodejs.org"],
