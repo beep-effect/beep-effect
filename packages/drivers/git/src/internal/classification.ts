@@ -108,7 +108,11 @@ const UNKNOWN_REF_PATTERNS = [
   "invalid object name",
   "couldn't find remote ref",
 ];
-const ABSENT_AT_REF_PATTERNS = ["does not exist in", "exists on disk, but not in"];
+const ABSENT_AT_REF_PATTERNS = [
+  "does not exist in",
+  "exists on disk, but not in",
+  "does not exist (neither on disk nor in the index)",
+];
 const PUSH_REJECTED_PATTERNS = ["non-fast-forward", "fetch first", "stale info"];
 const MERGE_CONFLICT_PATTERNS = ["CONFLICT (", "Automatic merge failed", "could not apply"];
 const DIRTY_WORKTREE_PATTERN = "would be overwritten by";
