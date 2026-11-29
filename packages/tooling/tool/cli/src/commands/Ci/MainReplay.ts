@@ -1142,7 +1142,7 @@ const METRICS_HEADER = [
  *
  * @param report - The report `buildCiMainReplayReport` produced.
  * @returns Markdown with no per-run rows.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderCiMainReplayMarkdown = (report: CiMainReplayReport): string => {
