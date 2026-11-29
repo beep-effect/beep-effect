@@ -25,7 +25,10 @@ import type { Reporter } from "vitest/node";
 import type { GateVitestRun } from "./internal/GateVitestRun.ts";
 import type { VitestConsoleLog, VitestError, VitestModule } from "./internal/VitestShapes.ts";
 
-type VitestInstance = { readonly config: { readonly root: string }; readonly logger: unknown };
+type VitestInstance = {
+  readonly config: { readonly root: string; readonly watch?: boolean };
+  readonly logger: unknown;
+};
 
 const PREFIX = "[@beep/repo-gate-vitest]";
 
@@ -37,13 +40,14 @@ const switchedOff = (error: unknown): undefined => {
   return undefined;
 };
 
-type Started = { readonly run: GateVitestRun; readonly logger: unknown };
+type Started = { readonly run: GateVitestRun; readonly logger: unknown; readonly watching: boolean };
 
 const startRun =
   (vitest: VitestInstance, argv: ReadonlyArray<string>) =>
   (module: typeof import("./internal/GateVitestRun.ts")): Started => ({
     logger: vitest.logger,
     run: module.makeGateVitestRun({ root: vitest.config.root, argv }),
+    watching: vitest.config.watch ?? false,
   });
 
 /**
@@ -156,8 +160,17 @@ export default class GateVitestReporter implements Reporter {
     unhandledErrors: ReadonlyArray<VitestError>,
     reason: string
   ): Promise<void> {
+    const exitCode = Number(process.exitCode ?? 0);
     return this.#started
-      .then((started) => started?.run.finish({ modules, unhandledErrors, reason, logger: started.logger }))
+      .then((started) =>
+        started?.run.finish({
+          modules,
+          unhandledErrors,
+          reason,
+          exitCode: started.watching ? undefined : exitCode,
+          logger: started.logger,
+        })
+      )
       .catch(switchedOff);
   }
 }

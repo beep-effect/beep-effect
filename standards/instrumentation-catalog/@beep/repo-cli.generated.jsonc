@@ -3124,6 +3124,7 @@
     {"name":"QualityScheduler.admissionJournalHistory","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.admissionProtocolStatus","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.admissionStatus","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"QualityScheduler.admit","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.appendAbnormalAttemptEnd","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.journalAbnormalAttemptEnd","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.reapAdmissionState","owner":"@beep/repo-cli","family":"tooling","conforms":true},

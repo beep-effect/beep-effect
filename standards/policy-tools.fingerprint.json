@@ -428,6 +428,8 @@
     "packages/tooling/tool/cli/src/internal/github/GithubLedgerRoot.ts",
     "packages/tooling/tool/cli/src/internal/github/GithubLedgerSwitch.ts",
     "packages/tooling/tool/cli/src/internal/github/GithubRateLimitSampler.ts",
+    "packages/tooling/tool/cli/src/internal/repo-run/AdmissionBackpressure.schemas.ts",
+    "packages/tooling/tool/cli/src/internal/repo-run/AdmissionBackpressure.service.ts",
     "packages/tooling/tool/cli/src/internal/repo-run/AdmissionJournal.ts",
     "packages/tooling/tool/cli/src/internal/repo-run/AttemptTerminationJournal.ts",
     "packages/tooling/tool/cli/src/internal/repo-run/ComputeProfile.schemas.ts",

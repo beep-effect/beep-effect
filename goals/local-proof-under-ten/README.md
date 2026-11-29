@@ -48,6 +48,10 @@ The planned start is November 29, with the first retained sampled release establ
 start. A November 29 start is readable December 13. The report prints the precise timestamps.
 Slices 13 and 15 depend on the two-week result. See the [slice 10 checkpoint](./decisions/2026-11-29-slice-10-memory-shadow.md).
 
+Slice 16 (SCHE-05) gives the scheduler a typed advisory for a local admission wait. At 600 seconds it
+can suggest recording a final-check skip and letting hosted CI prove the gate. The queue keeps waiting
+until it grants admission or the caller cancels.
+
 ## Latest Evidence
 
 - 2026-11-29: Slice 17 (TEST-04) records which workspace unit and coverage tasks require Node, Bun, or both.
