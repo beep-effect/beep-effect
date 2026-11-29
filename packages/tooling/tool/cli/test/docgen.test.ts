@@ -3070,7 +3070,7 @@ export * from "./Value.ts";
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
-  it.effect("collects aliased, default, destructured and merged exports from each file's own statements", () =>
+  it.effect("collects each file's own aliased, default, destructured, merged and import-equals exports", () =>
     Effect.gen(function* () {
       yield* temporaryRepository;
       const fs = yield* FileSystem.FileSystem;
@@ -3124,6 +3124,25 @@ export * from "./Other.ts";
         path.join(packageDir, "src", "Other.ts"),
         "/**\n * @packageDocumentation\n * @since 0.0.0\n */\n\nexport const other = 1;\n"
       );
+      yield* fs.writeFileString(
+        path.join(packageDir, "src", "Aliases.ts"),
+        `/**
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+export namespace N {
+  export class C {}
+}
+export import C = N.C;
+import D = N.C;
+export { D };
+import E = require("./Other.ts");
+export { E };
+const x = 1;
+export { x as "public-x" };
+`
+      );
       yield* fs.writeFileString(path.join(packageDir, "src", "internal", "Hidden.ts"), "export const secret = 1;\n");
 
       const packages = yield* discoverDocgenWorkspacePackages(tmpDir);
@@ -3134,6 +3153,10 @@ export * from "./Other.ts";
       const analysis = yield* analyzePackageDocumentation(target!);
       expect(A.map(analysis.exports, (entry) => `${entry.filePath}:${entry.line}:${entry.name}:${entry.kind}`)).toEqual(
         [
+          "src/Aliases.ts:10:D:const",
+          "src/Aliases.ts:12:E:const",
+          "src/Aliases.ts:14:public-x:const",
+          "src/Aliases.ts:9:C:const",
           "src/index.ts:12:Box:class",
           "src/index.ts:13:Box:namespace",
           "src/index.ts:17:Outer:namespace",
@@ -3141,6 +3164,7 @@ export * from "./Other.ts";
           "src/index.ts:6:left:const",
           "src/index.ts:8:default:const",
           "src/index.ts:8:exposed:const",
+          "src/Aliases.ts:6:N:namespace",
           "src/Other.ts:6:other:const",
         ]
       );

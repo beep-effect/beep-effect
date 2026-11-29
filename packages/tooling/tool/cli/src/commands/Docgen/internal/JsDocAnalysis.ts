@@ -143,47 +143,35 @@ const extractLeadingCommentCategoryValues = (node: Node): ReadonlyArray<string> 
     A.flatMap((range) => extractJsDocCategoryValuesFromText(range.getText()))
   );
 
-const collectExportSpecifierTags = (sourceFile: SourceFile): HashMap.HashMap<string, ReadonlyArray<string>> => {
-  let index = HashMap.empty<string, ReadonlyArray<string>>();
+const exportSpecifierName = (specifier: ExportSpecifier): string =>
+  pipe(
+    O.fromUndefinedOr(specifier.getAliasNode()),
+    O.map((alias) => (Node.isStringLiteral(alias) ? alias.getLiteralText() : alias.getText())),
+    O.getOrElse(() => specifier.getName())
+  );
 
-  for (const declaration of sourceFile.getDescendantsOfKind(SyntaxKind.ExportDeclaration)) {
-    for (const specifier of declaration.getNamedExports()) {
-      const exportName = specifier.getAliasNode()?.getText() ?? specifier.getName();
-      const tags = pipe(
-        [...extractLeadingCommentTags(specifier), ...extractJsDocTagsFromText(specifier.getText())],
-        A.dedupe
-      );
+const collectExportSpecifierIndex =
+  (extract: (specifier: ExportSpecifier) => ReadonlyArray<string>) =>
+  (sourceFile: SourceFile): HashMap.HashMap<string, ReadonlyArray<string>> =>
+    pipe(
+      sourceFile.getDescendantsOfKind(SyntaxKind.ExportDeclaration),
+      A.flatMap((declaration) => declaration.getNamedExports()),
+      A.reduce(HashMap.empty<string, ReadonlyArray<string>>(), (index, specifier) => {
+        const values = A.dedupe(extract(specifier));
 
-      if (A.isReadonlyArrayNonEmpty(tags)) {
-        index = HashMap.set(index, exportName, tags);
-      }
-    }
-  }
+        return A.isReadonlyArrayNonEmpty(values) ? HashMap.set(index, exportSpecifierName(specifier), values) : index;
+      })
+    );
 
-  return index;
-};
+const collectExportSpecifierTags = collectExportSpecifierIndex((specifier) => [
+  ...extractLeadingCommentTags(specifier),
+  ...extractJsDocTagsFromText(specifier.getText()),
+]);
 
-const collectExportSpecifierCategoryValues = (
-  sourceFile: SourceFile
-): HashMap.HashMap<string, ReadonlyArray<string>> => {
-  let index = HashMap.empty<string, ReadonlyArray<string>>();
-
-  for (const declaration of sourceFile.getDescendantsOfKind(SyntaxKind.ExportDeclaration)) {
-    for (const specifier of declaration.getNamedExports()) {
-      const exportName = specifier.getAliasNode()?.getText() ?? specifier.getName();
-      const categoryValues = pipe(
-        [...extractLeadingCommentCategoryValues(specifier), ...extractJsDocCategoryValuesFromText(specifier.getText())],
-        A.dedupe
-      );
-
-      if (A.isReadonlyArrayNonEmpty(categoryValues)) {
-        index = HashMap.set(index, exportName, categoryValues);
-      }
-    }
-  }
-
-  return index;
-};
+const collectExportSpecifierCategoryValues = collectExportSpecifierIndex((specifier) => [
+  ...extractLeadingCommentCategoryValues(specifier),
+  ...extractJsDocCategoryValuesFromText(specifier.getText()),
+]);
 
 const getExportKind = (node: Node): DocgenExportKind => {
   if (Node.isFunctionDeclaration(node)) return "function";
@@ -435,7 +423,8 @@ const statementLocalDeclarations = (statement: Statement): ReadonlyArray<NamedDe
     Node.isClassDeclaration(statement) ||
     Node.isInterfaceDeclaration(statement) ||
     Node.isTypeAliasDeclaration(statement) ||
-    Node.isEnumDeclaration(statement)
+    Node.isEnumDeclaration(statement) ||
+    Node.isImportEqualsDeclaration(statement)
   ) {
     return pipe(
       O.fromUndefinedOr(statement.getName()),
@@ -479,7 +468,7 @@ const exportAssignmentDeclarations = (
 const exportSpecifierDeclarations =
   (localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>) =>
   (specifier: ExportSpecifier): ReadonlyArray<NamedDeclaration> => {
-    const exportedName = specifier.getAliasNode()?.getText() ?? specifier.getName();
+    const exportedName = exportSpecifierName(specifier);
 
     return A.map(
       localDeclarationsNamed(localDeclarations, specifier.getName()),

@@ -17,7 +17,8 @@ The analysis only ever used declarations in the file being analyzed, so the chec
 
 - `export { x }`, `export default x` and keyword exports resolve to the file's own top-level declarations of that name. Value, type and namespace declarations merge into one group, as they do in a symbol.
 - `export * from`, `export * as ns from` and `export { x } from` always resolve into another module, so the old same-file filter dropped them. A file that re-exports from itself is the only exception, and no configured package has one.
-- A local name bound by an import points at another file and contributes nothing. That was also true before.
+- A local name bound by an ES import points at another file and contributes nothing. That was also true before. An `import X = …` declaration is itself a declaration in the file, as ts-morph returned it, so it joins the local index whether it is exported with `export import` or listed in `export { X }`.
+- A string-literal alias such as `export { x as "public-x" }` is keyed by its literal text, `public-x`, which is the symbol name. The export-specifier tag and category indexes use the same key.
 - `export =` contributes nothing. No configured package uses it.
 - The static-member filter is gone: the syntactic collector never sees `fn.member = …` assignments.
 
