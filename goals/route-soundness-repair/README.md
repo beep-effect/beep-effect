@@ -42,8 +42,18 @@ code route`) landed in #3064; slice 2 (COVE-02, bare coverage judges against its
 slice 1, final-check receipts versioned by gate set) landed in #3177 and completes the first wave; P0 re-checked lever status at
 `origin/main` 5e09d90a6da. Slice 4 (ROUT-03 slice 2) landed: per-package Turbo test inputs for every goal-data consumer and the ROUT-09 use-cases fixture row; slice 12 (PERIH-10) classifies pull requests against the base commit's CI patterns, and the four repo-wide test scans run as a Repo Sanity step.
 
+Slice 8 (COVE-03) checks the exact Node version before local coverage and baseline writes. Cloud bootstrap
+installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.
+The slice's hosted coverage parity check is pending.
+
 ## Latest Evidence
 
+- [ROUT-07 slice 1 differential](./research/rout-07-classifier-differential.md) replays 8,321 pull-request heads.
+  The report gives the scope of the Test Plan partition projection and the evidence still needed for a narrowing change.
+
+- The root task fixture refuses coverage and baseline writes on an off-pin Node and preserves the existing
+  coverage summary and baseline. CI producer fixtures cover refusal before writing artifacts, and the workflow
+  drift test reads all three `check.yml` coverage pins and the overflow producer pin.
 - `packages/tooling/tool/cli/test/yeet-final-check.test.ts`, `yeet-final-check-refresh.test.ts` and
   `yeet-ready-gate.test.ts`: a v1 receipt is refused on the head, through the ancestor refresh, across an unchanged
   rewrite and in `requireFinalCheck`; a v2 receipt under another gate set names the added and removed gates.
@@ -63,7 +73,7 @@ slice 1, final-check receipts versioned by gate set) landed in #3177 and complet
   plan from the merge base without judging against it, so COVE-02 now applies to every bare run.
 - Order: ROUT-03 first; TEST-10 re-records the cache-qualification baseline and
   reseals the policy fingerprint in its own PR; PERIH-10 waits for
-  heavy-pool-diet's PERIH-11 pin bumps; ROUT-07 waits for certainty-scorecard's ROUT-05 and must report before
+  heavy-pool-diet's PERIH-11 pin bumps; ROUT-05 landed in certainty-scorecard, and the ROUT-07 differential must report before
   PERIH-04, YEET-02 or ROUT-01's residual land (#3030 landed its empty-leg skips first), or TURB-03 if a goal adopts
   it (D24). Every repair lands with a mutation fixture or replay.
 - ROUT-02's host is the small docs-policy job D8 rules; the operator kept it on 2026-11-09 and the Repo Sanity

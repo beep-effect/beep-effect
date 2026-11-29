@@ -59,3 +59,29 @@ export class CgroupMemoryBudget extends S.Opaque<CgroupMemoryBudget, { readonly 
     })
   )
 ) {}
+
+/**
+ * The `anon` and `file` byte counts of one cgroup's `memory.stat` at one instant.
+ *
+ * **Example** (Record one controller sample)
+ *
+ * ```ts
+ * import { CgroupMemoryReading } from "./MemoryStats.schemas.ts"
+ * const reading = CgroupMemoryReading.make({ anonBytes: 4096, fileBytes: 8192 })
+ * console.log(reading.anonBytes) // 4096
+ * ```
+ *
+ * @internal
+ * @category models
+ * @since 0.0.0
+ */
+export class CgroupMemoryReading extends S.Opaque<CgroupMemoryReading, { readonly brand: unique symbol }>()(
+  S.Struct({
+    anonBytes: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    fileBytes: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+  }).pipe(
+    $I.annoteSchema("CgroupMemoryReading", {
+      description: "Anonymous and file-backed bytes one cgroup's memory.stat reports at one sample.",
+    })
+  )
+) {}

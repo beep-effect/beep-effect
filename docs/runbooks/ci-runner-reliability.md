@@ -3,11 +3,10 @@
 Account budgets, audit receipts and image refresh/retention policy are owned by
 [AWS cost operations](./aws-cost-operations.md).
 
-**September 15, 2026:** the current policy keeps AWS heavy CI available with a
-two-worker cap and a $200/month account budget alert. Scale-up reserved concurrency
-is 1, and the launch/retry queue mappings remain enabled. The earlier emergency
-pause blocked PR job pickup and has been superseded. Follow the current policy
-in AWS cost operations; the 14-worker deployment evidence below is historical.
+**September 15, 2026:** the cost-containment policy kept AWS heavy CI available
+with a two-worker cap and a $200/month account budget alert. Scale-up reserved
+concurrency was 1, and the launch/retry queue mappings stayed enabled after an
+earlier emergency pause blocked PR job pickup.
 
 **Fleet (2026-11):** heavy CI runs on the Alchemy `CiRunners` fleet
 (`packages/tooling/infra/ci-runners`, stage `prod`), whose labels are
@@ -19,7 +18,9 @@ in P6 (cutover decision
 `goals/infra-alchemy-rebuild/decisions/2026-11-14-ci-runners-cutover-from-pulumi.md`).
 Pool instance types, caps and the Spot budget live in `src/Config.ts`; the
 pools are listed in [Shard overflow pool](#shard-overflow-pool). The dated
-deployment evidence sections at the end record the Pulumi fleet.
+deployment evidence sections at the end record the Pulumi fleet. On 2026-11-29
+the operator raised the production heavy cap from 2 to 5.
+[Capacity ruling](../../goals/main-verdict-every-commit/decisions/2026-11-29-raise-heavy-fleet-cap.md).
 
 Keep 64 GiB instance choices and ephemeral one-job-per-VM teardown. A budget
 alert does not enforce a monthly worker-hour limit. Diagnose interrupted jobs
@@ -52,9 +53,9 @@ passed. Otherwise it skips, and `yeet merge-gate`, `yeet gh` and
 one stays `required-red`, a green one is `required-shadowed`. Optional checks
 keep their newest run in any suite, so their reds still count. Fork admission
 still needs the admission label event itself. Throughput is
-still heavy duration times queue depth. Pool sizing — `runners_maximum_count`,
-Spot versus On-Demand, the two-worker cap above — remains the operator's lever
-and is unchanged by admission (time-to-certainty ruling 57).
+still heavy duration times queue depth. The operator controls the VM cap and
+purchase model. Admission controls which runs enter the queue
+(time-to-certainty ruling 57).
 
 ## Documentation and planning changes
 
@@ -333,6 +334,7 @@ Since cutover step 4 the workflows target the `CiRunners` fleet
 
 | | Heavy pool | Overflow pool |
 | --- | --- | --- |
+| Primary VM cap | 5 | 48 |
 | Runner label (`runs-on`) | `beep-fleet-heavy` | `beep-fleet-overflow` |
 | Runner group (unchanged) | `beep-ec2-heavy` | `beep-shard-overflow` |
 | `ghr:environment` | `beep-fleet-prod-heavy` | `beep-fleet-prod-overflow` |

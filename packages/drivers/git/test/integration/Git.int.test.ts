@@ -173,6 +173,24 @@ it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds
       })
     );
 
+    it.effect("show of the index resolves Option.none for a path removed from it or never added", () =>
+      Effect.gen(function* () {
+        const git = yield* Git;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const tracked = yield* git.show(fixture.dir, "", "a.txt");
+        const removed = yield* git.show(fixture.dir, "", "deleted.txt");
+        assertSome(tracked, "two\n");
+        assertNone(removed);
+        const onDisk = path.join(fixture.dir, "untracked.txt");
+        yield* Effect.acquireUseRelease(
+          fs.writeFileString(onDisk, "present on disk but not in the index\n"),
+          () => git.show(fixture.dir, "", "untracked.txt").pipe(Effect.map(assertNone)),
+          () => fs.remove(onDisk).pipe(Effect.orDie)
+        );
+      })
+    );
+
     it.effect("show recognizes missing paths after Git configuration warnings", () =>
       Effect.gen(function* () {
         const git = yield* Git;

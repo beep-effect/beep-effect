@@ -732,6 +732,99 @@ export const admissionPressureFields = {
 };
 
 /**
+ * The anon and file envelope of one admitted unit, sampled while its lease was held (SCHE-07 shadow).
+ *
+ * **Details**
+ *
+ * While a lease is held, the owner samples its run scope's `memory.stat`
+ * every `intervalMillis` and keeps the largest `anon` and `file` byte counts
+ * seen; `samples` counts the readings that succeeded. `kind` and
+ * `chargedTokens` are the lease's work kind and the weight it was charged,
+ * so the shadow can compare the measured envelope with the charge without
+ * joining the admitted row. A run outside a run scope, or one whose every
+ * reading failed, carries no sample. Nothing reads the sample at admission:
+ * it is a measurement, and a sampler failure only drops readings.
+ *
+ * **Example** (Record a sampled full proof)
+ *
+ * ```ts
+ * import { AdmissionMemorySample } from "@beep/repo-cli/test/RepoRun"
+ *
+ * const sample = AdmissionMemorySample.make({
+ *   kind: "full-proof",
+ *   chargedTokens: 3,
+ *   admittedAtMillis: 0,
+ *   samples: 12,
+ *   intervalMillis: 5000,
+ *   anonPeakBytes: 6 * 1024 ** 3,
+ *   filePeakBytes: 2 * 1024 ** 3
+ * })
+ * console.log(sample.samples) // 12
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AdmissionMemorySample extends S.Opaque<AdmissionMemorySample, { readonly brand: unique symbol }>()(
+  S.Struct({
+    kind: RecordedAdmissionWorkKind,
+    chargedTokens: S.Finite,
+    admittedAtMillis: S.Finite,
+    samples: S.Int.check(S.isGreaterThanOrEqualTo(1)),
+    intervalMillis: S.Int.check(S.isGreaterThan(0)),
+    anonPeakBytes: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    filePeakBytes: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+  }).pipe(
+    $I.annoteSchema("AdmissionMemorySample", {
+      description:
+        "Peak anon and file bytes of one admitted unit's run scope, sampled while its lease was held, with its charge.",
+    })
+  )
+) {}
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export declare namespace AdmissionMemorySample {
+  /**
+   * Encoded form of {@link AdmissionMemorySample}.
+   *
+   * @since 0.0.0
+   */
+  export type Encoded = typeof AdmissionMemorySample.Encoded;
+}
+
+/**
+ * Memory-sample field carried by the released journal row (SCHE-07 shadow).
+ *
+ * **Details**
+ *
+ * `memorySample` is an optional key read as an `Option`, written under the
+ * admission protocol's `pressure` gate like the pressure stamp. A row
+ * without the key, or with a sample this revision cannot decode, reads
+ * `None` and the row still decodes; older readers ignore the key.
+ *
+ * **Example** (Reuse the sample field group)
+ *
+ * ```ts
+ * import { admissionMemorySampleFields } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(Object.keys(admissionMemorySampleFields)) // ["memorySample"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const admissionMemorySampleFields = {
+  memorySample: AdmissionMemorySample.pipe(
+    S.OptionFromOptionalKey,
+    S.catchDecoding(unrecognizedAsNone),
+    S.withConstructorDefault(Effect.succeedNone)
+  ),
+};
+
+/**
  * One active admission lease: heavy work currently charged against capacity.
  *
  * `pid` plus `procStart` (procfs on Linux, otherwise a prefixed platform

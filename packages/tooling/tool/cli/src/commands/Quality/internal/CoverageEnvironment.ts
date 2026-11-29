@@ -15,6 +15,21 @@ import * as Str from "effect/String";
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageEnvironment");
 
 /**
+ * Exact Node version used for V8 coverage.
+ *
+ * **Example** (Build the runtime label)
+ * ```ts
+ * import { coverageNodeVersion } from "@beep/repo-cli/test/Quality"
+ * console.log(`Node ${coverageNodeVersion}`)
+ * ```
+ *
+ * @internal
+ * @category constants
+ * @since 0.0.0
+ */
+export const coverageNodeVersion = "22.23.4";
+
+/**
  * **Details**
  *
  * Each entry is spread over the inherited environment at spawn time. A string

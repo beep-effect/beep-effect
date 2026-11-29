@@ -9,7 +9,7 @@ Status: `in-progress`
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Land the cancel ban (slice 1) and settle the facts the later slices need: which scorecard fields report main verdicts, first-wave pickup, heavy wait and cancel attribution; whether the re-run API accepts a cancelled push run. | Slice 1 merged; each fact recorded as a decision file or a `history/` note with its evidence. |
-| P1 Implement | complete | Slices 2 to 4 in the order below, each behind its admission gate. | Each slice merged, or refused by its gate and the refusal recorded. |
+| P1 Implement | in-progress | Slice 4 re-dispatch implementation follows the replay admission at the approved cap of 5. | Each slice merged, or refused by its gate and the refusal recorded. |
 | P2 Verify | pending | Read the 7-day (and 14-day) windows from the scorecard. | Acceptance numbers recorded under `history/`, the residual against the 95% bar named as `merge-queue-activation`'s. |
 | P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
 | P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
@@ -63,8 +63,8 @@ Before marking the packet closed:
   Read the pre-change week's main verdict rate before slice 1 merges if the scorecard already reports it;
   otherwise record the start date so the scorecard can read it later.
 - **Order constraints:** cancel ban, then replay and layout, then re-dispatch (D7 as amended by D28); the
-  replay counts the job-adding and job-removing levers that have landed (D19); heavy pool at cap 2 throughout
-  (D11).
+  replay counts the job-adding and job-removing levers that have landed (D19) and uses the approved heavy cap
+  of 5 for slice 4 admission (D11, amended by `raise-heavy-fleet-cap`).
 - **Shared files:** `.github/workflows/check.yml` (every CI goal), `.github/workflows/rerun-runner-loss.yml` and
   `RunnerLossRerun.ts` (yeet-monitor-app-identity 3a), the Test Plan job and `vitest.shards.json`
   (ci-lane-economics), `AGENTS.md` (local-proof-under-ten's PERIL-09) and `.claude/skills/orchestrate/SKILL.md`
@@ -120,6 +120,12 @@ Slice 4 (HOST-01 c) was refused by its admission gate before any workflow was bu
 Lane t3/main-verdict-redispatch
 
 Reverse: Set P1 back to in-progress and delete this checkpoint if the operator raises the heavy cap and slice 4 is re-admitted.
+
+### P1 reopened for slice 4 at the approved heavy cap, 2026-11-29
+
+The operator approved a heavy cap of 5, and the CI goals driver applied it live. The cap-five replay passes the paired pickup and heavy-wait bounds at the fit, its four neighbours and the approved policy cap. P1 returns to in-progress for slice 4 implementation. P2 still needs the 7- and 14-day hosted scorecard windows. See decision `raise-heavy-fleet-cap` for the ruling and replay.
+
+Reverse: If the cap returns to 2 and slice 4 is refused again, restore P1 to complete and record the renewed refusal.
 
 ### P1 started; slice 2 replay published, 2026-11-29
 
