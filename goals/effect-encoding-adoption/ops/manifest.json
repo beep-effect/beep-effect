@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "initiative-manifest/v2",
+  "initiative": {
+    "id": "effect-encoding-adoption",
+    "packetId": "goal-packet/v1:02f7eb1f8d1635591c403619b6803333bb840a08f78fa235515204f93e5011fc",
+    "title": "Effect encoding adoption",
+    "status": "active",
+    "created": "2026-11-29",
+    "updated": "2026-11-29",
+    "packetAnchorDocument": "SPEC.md"
+  },
+  "packetPath": "goals/effect-encoding-adoption",
+  "lifecycle": "active",
+  "mission": "Replace hand-written and third-party format code in production source with effect/encoding modules or the owning @beep format package",
+  "executionCapable": true,
+  "reflectionRequired": true,
+  "completionGate": {
+    "operator": "yeet",
+    "requiresPullRequest": true,
+    "requiresMergeable": true,
+    "statement": "Not achieved until this goal's final PR, driven to mergeable via /yeet (bun run beep yeet: repair -> publish -> final-check -> ready -> monitor), merges and goals completion refresh verifies it from hosted facts.",
+    "grandfathered": false
+  },
+  "currentSourceOfTruth": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "goals/effect-encoding-adoption/README.md",
+    "goals/effect-encoding-adoption/SPEC.md",
+    "goals/effect-encoding-adoption/PLAN.md",
+    "goals/effect-encoding-adoption/GOAL.md",
+    "goals/effect-encoding-adoption/research/SOURCES.md"
+  ],
+  "researchReports": [
+    "research/2026-11-29-format-census.md",
+    "research/2026-11-29-owned-engines-vs-effect.md",
+    "research/SOURCES.md"
+  ],
+  "agentLaunchers": [
+    {
+      "kind": "codex-goal",
+      "path": "GOAL.md",
+      "targetChars": 3500,
+      "maxChars": 4000,
+      "command": "/goal follow the instructions in goals/effect-encoding-adoption/GOAL.md, or stop when the only work left is a step the packet names as Benjamin's"
+    }
+  ],
+  "provides": [],
+  "requires": [],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Research",
+      "status": "pending"
+    },
+    {
+      "id": "P1",
+      "name": "Implement",
+      "status": "pending"
+    },
+    {
+      "id": "P2",
+      "name": "Verify",
+      "status": "pending"
+    },
+    {
+      "id": "P3",
+      "name": "Yeet: PR to mergeable",
+      "status": "pending"
+    },
+    {
+      "id": "P4",
+      "name": "Close",
+      "status": "pending"
+    }
+  ],
+  "verificationCommands": [
+    "test \"$(wc -m < goals/effect-encoding-adoption/GOAL.md)\" -le 4000",
+    "jq . goals/effect-encoding-adoption/ops/manifest.json",
+    "rg -n \"effect-encoding-adoption|GOAL.md|agentLaunchers|packetAnchorDocument\" goals/effect-encoding-adoption",
+    "git diff --check -- goals/effect-encoding-adoption",
+    "bun run beep lint reflection-artifacts"
+  ],
+  "stopConditions": [
+    "Required source files are missing or materially contradictory.",
+    "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
+    "The same blocker repeats after reasonable investigation."
+  ]
+}
