@@ -411,6 +411,7 @@ const collectLocalRootComposerUses = (
   };
   const bindings = collectIdentityImportBindings(sourceFile, scope, report);
   checkLeafCreates(collectRootCreates(sourceFile, bindings, scope, report), scope, report);
+  project.removeSourceFile(sourceFile);
 
   return violations;
 };
