@@ -122,7 +122,6 @@ const routeMarkedBy = (literal: string) => (route: PolicyRootFileRoute) =>
 
 const HELP_TEXT = "description";
 
-// A `description: …` property or a `….withDescription(…)` call holds help text, not a path.
 const isHelpText = (node: ts.Node): boolean =>
   (ts.isPropertyAssignment(node) &&
     (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
@@ -176,7 +175,6 @@ export const moduleRootFileReads: {
 } = dual(
   2,
   (file: string, text: string): ReadonlyArray<string> =>
-    // Most modules name no marker at all; skip their parse.
     A.some(MARKERS, (marker) => Str.includes(marker)(text))
       ? A.sort(
           A.dedupe(

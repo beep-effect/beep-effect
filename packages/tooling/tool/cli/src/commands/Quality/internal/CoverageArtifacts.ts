@@ -128,8 +128,6 @@ const digest = sha256Hex;
 const jsonDigest = (value: unknown) =>
   encodeJson(value).pipe(Effect.flatMap(digest), mapError("cannot hash identity."));
 
-// `Git.revParse` with the commit peel (`rev-parse --verify --end-of-options <ref>^{commit}`); every kit
-// failure, git's or the spawn's, is the one configuration error the capture produced (SPEC D-10).
 const gitRef = Effect.fn("CoverageArtifacts.gitRef")(function* (repoRoot: string, ref: string) {
   const git = yield* Git;
   return yield* git
@@ -929,6 +927,13 @@ const loadSliceCoverage = Effect.fn("CoverageArtifacts.loadSlice")(function* (
 /**
  * Validate complete partition artifacts and merge counters without running tests.
  *
+ * **Details**
+ *
+ * A planned matrix never allocates the shard job of a partition that expects
+ * no package, so only partitions with expected packages must have uploaded.
+ * An unexpected partition is rejected, and any manifest present is validated,
+ * an empty partition's included.
+ *
  * **Example** (Inspect the collector effect)
  * ```ts
  * import { collectCoverageProducerArtifacts } from "@beep/repo-cli/test/Quality"
@@ -937,6 +942,7 @@ const loadSliceCoverage = Effect.fn("CoverageArtifacts.loadSlice")(function* (
  * @category filesystem
  * @since 0.0.0
  */
+// decision: coverage-producer-validation-width-four
 export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.collect")(function* (
   repoRoot: string,
   options: CoverageProducerCompareOptions
@@ -961,10 +967,6 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
     concurrency: 1,
   });
   const selected = yield* newestProducerPartitions(A.zip(manifests, files));
-  // A planned matrix never allocates the shard job of a partition that expects
-  // no package, so only partitions with expected packages must have uploaded.
-  // `loadManifest` already rejects unexpected partitions and validates any
-  // manifest that is present, empty partitions included.
   const uploaded = A.map(selected, ([manifest]) => manifest.partitionId);
   const missing = sorted(
     A.map(
@@ -1039,10 +1041,6 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
         ),
       });
     }),
-    // Each package owns its maps and source/runtime discovery process (one short runtime boot plus a
-    // ts-morph pass). Four independent validations use the hosted 4-vCPU runner's cores: run
-    // 42554761567 verified 197 packages in 164 s at two at a time, the Coverage Regression job's
-    // largest cost. The producer census stays non-authoritative; only the width changed.
     { concurrency: 4 }
   );
 });

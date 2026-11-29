@@ -109,16 +109,18 @@ class AiProviderCliPaths extends S.Opaque<AiProviderCliPaths, { readonly brand: 
   S.Struct({
     claudePath: S.NonEmptyString.pipe(
       S.withConstructorDefault(Effect.succeed("claude")),
+      S.annotateKey({
+        description: "Executable command or path for Claude CLI auth probes.",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed("claude"))
-    ).annotateKey({
-      description: "Executable command or path for Claude CLI auth probes.",
-    }),
+    ),
     codexPath: S.NonEmptyString.pipe(
       S.withConstructorDefault(Effect.succeed("codex")),
+      S.annotateKey({
+        description: "Executable command or path for Codex CLI auth probes.",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed("codex"))
-    ).annotateKey({
-      description: "Executable command or path for Codex CLI auth probes.",
-    }),
+    ),
   }).pipe(
     $I.annoteSchema("AiProviderCliPaths", {
       description: "Configuration for the AI provider CLI executable paths",
@@ -190,12 +192,12 @@ const runNative = (
 
 const decodeClaudeAuthStatus = S.decodeUnknownEffect(S.fromJsonString(AiProviderCliClaudeAuthStatusPayload));
 
+const genericClaudeSubscriptionLabel = "Claude Subscription";
+
 const claudeSubscriptionLabelFor = (subscriptionType: string): string =>
   Result.getOrElse(
     decodeUnknownAiProviderCliClaudeSubscriptionLabelResult(subscriptionType),
-    () =>
-      // Unknown tiers keep a stable generic label instead of failing the probe.
-      "Claude Subscription"
+    () => genericClaudeSubscriptionLabel
   );
 
 const exitCodeOnlySnapshot = (
@@ -218,7 +220,6 @@ const claudeSnapshot = (result: AiProviderCliProcessResult): Effect.Effect<AiPro
         tokenSource: O.filter(payload.authMethod, isAiProviderCliTokenSource),
       })
     ),
-    // Malformed stdout degrades to the exit-code-only probe; raw output never leaks.
     Effect.catchTag("SchemaError", () => Effect.succeed(exitCodeOnlySnapshot("claude", result)))
   );
 

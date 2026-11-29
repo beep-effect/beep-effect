@@ -61,6 +61,12 @@ const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1
  * local values an 8-vCPU machine ran before concurrency was profile-derived.
  * `workstation` (32 cores and 64 GiB or more) widens every local knob.
  *
+ * The `ci` Turbo cap of 4 is tuned for the 8-vCPU shapes of the heavy-fleet
+ * workers that run the heavy lanes; the hosted 16 GB Lint and Test Unit lanes
+ * keep their own cap in `Ci/CiLane.ts`. `workstation` keeps the oxlint sweep at
+ * 8 threads: the deprecated-API sweep keeps only 4-5 cores busy, so more
+ * threads add CPU time and peak memory without shortening the sweep.
+ *
  * **Example** (Workstation scheduling settings)
  *
  * ```ts
@@ -79,13 +85,6 @@ export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile):
     ci: () =>
       QualityProfileConfig.make({
         profile,
-        // Hosted runners died ("runner lost communication") under turbo's default
-        // concurrency (~10) stacking multi-GB tsgo processes on the smallest hosted
-        // machines (instantiation census §5, archived with goals/quality-speedup in
-        // beep-effect/beep-effect-goals-archive). The heavy lanes now run on
-        // beep-fleet-heavy fleet workers (64 GiB, 8 or 16 vCPU; see
-        // packages/tooling/infra/ci-runners/src/Config.ts), so the cap is tuned for the 8-vCPU shapes;
-        // the hosted 16GB Lint and Test Unit lanes keep their own cap in Ci/CiLane.ts.
         turboConcurrency: 4,
         policyLintConcurrency: 4,
         cheapGateConcurrency: 4,
@@ -116,9 +115,6 @@ export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile):
         policyLintConcurrency: 8,
         cheapGateConcurrency: 8,
         prePushLaneConcurrency: 4,
-        // The deprecated-API sweep keeps only 4-5 cores busy at 8 or 16 threads:
-        // on a workstation host 8 threads took 30.0 s and 111.6 CPU-s, 16 took 30.5 s and
-        // 158.8 CPU-s with about 1.3 GB more peak RSS. Do not raise it.
         oxlintThreads: 8,
         docgenParallel: 6,
         fullProofSlots: 1,
@@ -221,11 +217,7 @@ export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY";
  */
 export const QUALITY_CHEAP_GATE_CONCURRENCY_ENV = "BEEP_QUALITY_CHEAP_GATE_CONCURRENCY";
 
-// Policy lint retains the hosted Check lane's accepted overrides and adds its own
-// four-worker budget; this is the domain hosted runs keep decoding.
 const HostedPolicyLintConcurrency = S.Literals([...QualityCheckConcurrency.literals, "4"]);
-// Hosted cheap gates never run, but the `ci` plan keeps the pre-profile domain so a
-// hosted-shaped environment resolves exactly as before.
 const HostedCheapGateConcurrency = S.Literals(["1", "2", "3", "4"]);
 const decodeHostedPolicyLintConcurrency = S.decodeUnknownOption(HostedPolicyLintConcurrency);
 const decodeHostedCheapGateConcurrency = S.decodeUnknownOption(HostedCheapGateConcurrency);
@@ -303,7 +295,9 @@ export const scaleQualityWidthByAdmission: {
  * **Details**
  *
  * A `ci` detection yields the hosted widths verbatim: the policy lint override
- * keeps its hosted domain (2, 3 or 4) and admission load is ignored. A local
+ * keeps its hosted domain (2, 3 or 4), the cheap-gate override keeps its
+ * pre-profile domain (1 to 4) although hosted runs never run cheap gates, and
+ * admission load is ignored. A local
  * detection takes the profile widths, honours `BEEP_QUALITY_CHECK_CONCURRENCY`
  * for the policy lint phases and `BEEP_QUALITY_CHEAP_GATE_CONCURRENCY` for the
  * cheap-gate lanes over the one-to-sixteen local domain (a malformed value
@@ -387,9 +381,6 @@ const resolveQualityConcurrencyPlanInternal = (
         "an integer from 1 to 16",
         O.some(1)
       );
-  // Admission tokens measure memory contention between heavy proofs; a saturated
-  // host degrades a wide profile to the `current` widths every local run used
-  // before concurrency was profile-derived, never below them.
   const floor = qualityProfileConfigForTesting(QualityHardwareProfile.Enum.current);
   const scale = (width: number, floorWidth: number): number =>
     hosted
@@ -496,6 +487,13 @@ export const qualityAdmissionLoadOf: {
 /**
  * Resolve the admission-aware plan from the live host.
  *
+ * **Details**
+ *
+ * Admission is read only off CI, and only where the entry point provides
+ * `MemoryStats` and the `QualityScheduler` service (every `beep` command group
+ * that declares `memory-stats`, and the root quality-task route). Elsewhere
+ * the plan stays unscaled.
+ *
  * **Example** (Build the resolver effect)
  *
  * ```ts
@@ -520,10 +518,6 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
     | Digest.Digest
   > {
     const detection = detectQualityProfile();
-    // Admission is read only off CI and only where the entry point provided
-    // MemoryStats and the QualityScheduler service (every `beep` command group
-    // that declares `memory-stats`, and the root quality-task route); elsewhere
-    // the plan stays unscaled.
     const stats = yield* Effect.serviceOption(MemoryStats);
     const scheduler = yield* Effect.serviceOption(QualityScheduler);
     const admission = QualityHardwareProfile.is.ci(detection.profile)

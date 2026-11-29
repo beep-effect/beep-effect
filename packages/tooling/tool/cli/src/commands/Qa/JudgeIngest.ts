@@ -283,7 +283,9 @@ export const inventoryEvidenceSubject = (
  * **Details**
  *
  * Gates that did not run are certified `untested`; the certificate never
- * states `passed` for them. Legacy outputs are not touched.
+ * states `passed` for them. Legacy outputs are not touched. The certificate is
+ * written through a temporary file and a rename, so a failed write never
+ * truncates a certificate already on disk.
  *
  * **Example** (Write a certificate and read back its bound subject)
  *
@@ -351,8 +353,6 @@ export const writeQaJudgeCertificate = Effect.fn("QaJudgeIngest.writeQaJudgeCert
   settlement: QaJudgeSettlement
 ): Effect.fn.Return<QaJudgeCertificate, QaCommandError, FileSystem.FileSystem | Path.Path | Digest.Digest> {
   const encoded = yield* encodeQaJudgeCertificate(settlement);
-  // Temporary file plus rename: a failed write never truncates a certificate
-  // already on disk.
   yield* writeFileWithinRootAtomically({
     bytes: encoded.bytes,
     candidate: GATE_CERTIFICATE_FILE,
@@ -373,19 +373,6 @@ const encodeQaJudgeCertificate = Effect.fn("QaJudgeIngest.encodeQaJudgeCertifica
   return { bytes, certificate: QaJudgeCertificate.make({ receipt, subject }) };
 });
 
-/**
- * Write a set of round artifacts, restoring the previous set if any write fails.
- *
- * **Details**
- *
- * Each file is written with `writeFileWithinRootAtomically` (temporary file
- * plus rename). The prior bytes of every target are read first; when a write
- * fails, every target is put back to its prior bytes, or removed if it did
- * not exist, so a failed run never leaves a new inventory beside an old or
- * missing certificate. Commit and rollback run uninterruptibly, so a
- * cancelled run also ends with a complete old or new set. This is not crash
- * atomicity across files (a process kill can still stop between renames).
- */
 const commitRoundArtifacts = Effect.fn("QaJudgeIngest.commitRoundArtifacts")(function* (
   root: string,
   artifacts: ReadonlyArray<readonly [name: string, bytes: Uint8Array]>
@@ -404,9 +391,6 @@ const commitRoundArtifacts = Effect.fn("QaJudgeIngest.commitRoundArtifacts")(fun
         ),
     { concurrency: 1 }
   ).pipe(QaCommandError.mapError(`qa judge-ingest could not read the previous artifacts in ${root}.`));
-  // Only targets that were actually committed are rolled back. Every one of
-  // them is restored even if an earlier restore fails; each failure is kept
-  // with the file it belongs to.
   const committed = yield* Ref.make(0);
   const restore = (count: number) =>
     Effect.forEach(
@@ -424,9 +408,6 @@ const commitRoundArtifacts = Effect.fn("QaJudgeIngest.commitRoundArtifacts")(fun
         ),
       { concurrency: 1 }
     ).pipe(Effect.map((results) => A.getSomes(results)));
-  // The commit and its rollback form one uninterruptible critical section: an
-  // interruption that arrives mid-commit takes effect only once the set is
-  // either fully written or fully restored, never between files.
   yield* Effect.forEach(
     artifacts,
     ([name, bytes]) => write(name, bytes).pipe(Effect.andThen(Ref.update(committed, (count) => count + 1))),
@@ -559,8 +540,6 @@ export const applyQaJudgeCertificatePlan = Effect.fn("QaJudgeIngest.applyQaJudge
   plan: GateCertificateApplyPlan,
   bytes: Uint8Array
 ): Effect.fn.Return<GateCertificateApplyVerdict, QaCommandError, Digest.Digest> {
-  // Hash first: bytes that differ from the plan's subject are stale whatever
-  // they contain, so they are refused before any decode is attempted.
   const subject = yield* subjectOfBytes(GATE_CERTIFICATE_FILE, bytes);
   if (!evidenceSubjectEquivalence(plan.certificate, subject)) {
     return GateCertificateApplyVerdict.cases.refused.make({ reason: "stale-digest", unknownIds: [] });
@@ -606,6 +585,15 @@ export const parseJudgeOutput = Effect.fn("QaJudgeIngest.parseJudgeOutput")(func
 /**
  * Ingest a judge transcript into a round's `inventory.json` and `inventory.md`.
  *
+ * **Details**
+ *
+ * `inventory.json`, `inventory.md` and `gate-certificate.json` are prepared in
+ * memory and committed as one set. When any write fails, every committed target
+ * is restored to its prior bytes, or removed if it did not exist, and each
+ * restore failure is reported with its file. The commit and its rollback are
+ * uninterruptible, so a cancelled run also ends with a complete old or new set.
+ * This is not crash atomicity: a killed process can stop between renames.
+ *
  * **Example** (Ingest judge transcript effect)
  *
  * ```ts
@@ -622,8 +610,6 @@ export const parseJudgeOutput = Effect.fn("QaJudgeIngest.parseJudgeOutput")(func
 export const runQaJudgeIngest = Effect.fn("QaJudgeIngest.run")(function* (
   cwd: string,
   options: QaJudgeIngestOptions
-  // Every `beep qa` subcommand opens with the same service acquisition and
-  // round-layout read; only the error wording each command owns differs.
   // fallow-ignore-next-line code-duplication -- every `beep qa` subcommand repeats this service-acquisition and round-layout prologue with its own error wording. Owner: @beep/repo-cli. Exit: extract a shared Qa round-layout prologue once a third caller needs different wording rules.
 ): Effect.fn.Return<QaInventory, QaCommandError, FileSystem.FileSystem | Path.Path | SessionStore | Digest.Digest> {
   const fs = yield* FileSystem.FileSystem;
@@ -677,8 +663,6 @@ export const runQaJudgeIngest = Effect.fn("QaJudgeIngest.run")(function* (
       round: O.some(round),
     })
   );
-  // inventory.json, inventory.md and gate-certificate.json are prepared in
-  // memory first and committed as one set, restored together on failure.
   yield* commitRoundArtifacts(layout.root, [
     [INVENTORY_JSON_FILE, bytes],
     [INVENTORY_MARKDOWN_FILE, utf8Encoder.encode(renderInventoryMarkdown(inventory))],

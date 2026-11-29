@@ -114,8 +114,6 @@ const validateRustAssignmentEvidence = Effect.fn("Lint.validateRustAssignmentEvi
   yield* validateLintProgramAssignment(root, files).pipe(Effect.scoped);
 });
 
-// The partitioned full sweep proves its cover before the ownership proof: every partition selects
-// files, no file is selected twice, and the partitions' union is exactly the single-run inventory.
 const validateRustPartitionEvidence = Effect.fn("Lint.validateRustPartitionEvidence")(function* (
   root: string,
   options: ReadonlyArray<string>,
@@ -167,7 +165,6 @@ const validateRustPartitionEvidence = Effect.fn("Lint.validateRustPartitionEvide
   yield* validateLintProgramAssignment(root, full).pipe(Effect.scoped);
 });
 
-// One oxlint invocation of the sweep: a log label and its path arguments.
 interface DeprecatedApiInvocation {
   readonly label: string;
   readonly paths: ReadonlyArray<string>;
@@ -179,8 +176,6 @@ const runDeprecatedApiInvocations = Effect.fn("Lint.deprecatedApiWorker")(functi
   partitions: O.Option<A.NonEmptyReadonlyArray<DeprecatedApiPartition>>
 ) {
   const path = yield* Path.Path;
-  // Type-aware oxlint takes its worker count from the concurrency plan: four on
-  // the hosted profile, the profile's thread budget locally.
   const plan = yield* qualityConcurrencyPlan;
   const options = [
     "--config",
@@ -190,15 +185,11 @@ const runDeprecatedApiInvocations = Effect.fn("Lint.deprecatedApiWorker")(functi
   ];
   const argsOf = (paths: ReadonlyArray<string>) => [
     ...options,
-    // A labs package may match nothing, as its own per-package run always allowed; a changed-scope
-    // union keeps that allowance when it names one.
     ...(A.some(paths, isLabsWorkspaceDir) ? ["--no-error-on-unmatched-pattern"] : []),
     ...paths,
   ];
   const useGo = yield* Config.Boolean("BEEP_LINT_TSGOLINT").pipe(Config.withDefault(false));
   const backend = useGo ? "tsgolint" : "tsrs";
-  // Partitions run one after another so the peak is the largest partition, and every partition
-  // runs even after a red one so the full set of findings is reported.
   const sweep = Effect.forEach(
     invocations,
     Effect.fnUntraced(function* (invocation) {
@@ -223,10 +214,6 @@ const runDeprecatedApiInvocations = Effect.fn("Lint.deprecatedApiWorker")(functi
     }),
     { concurrency: 1 }
   );
-  // The Rust ownership proof runs beside the sweep instead of ahead of it. The proof's failure
-  // fails fast and interrupts the sweep; the spawner's scoped release reaps its process group.
-  // A finished sweep's exit codes are read only once the proof has passed, so a proof failure
-  // still outranks a lint failure.
   const proof = useGo
     ? Effect.void
     : O.match(partitions, {
@@ -261,7 +248,6 @@ const runDeprecatedApiLint = Effect.fn("Lint.deprecatedApiScope")(function* (
   }
 });
 
-// The full sweep: one oxlint process per partition instead of one over every root.
 const runDeprecatedApiFullSweep = Effect.fn("Lint.deprecatedApiFullSweep")(function* (root: string) {
   yield* runDeprecatedApiInvocations(
     root,
@@ -273,7 +259,6 @@ const runDeprecatedApiFullSweep = Effect.fn("Lint.deprecatedApiFullSweep")(funct
   );
 });
 
-// The changed-scope policy plan's union: every Turbo-selected package directory in one process.
 const runDeprecatedApiLintTargets = Effect.fn("Lint.deprecatedApiTargets")(function* (
   targets: A.NonEmptyReadonlyArray<string>,
   scoped: boolean
@@ -314,6 +299,19 @@ const runLintDeprecatedApis = Effect.fn("Lint.deprecatedApis")(function* (option
 /**
  * Lint command for deprecated vendor API usage.
  *
+ * **Details**
+ *
+ * The full sweep runs one oxlint process per partition, one after another, so
+ * the memory peak is the largest partition's. Every partition runs even after a
+ * red one, so the run reports every finding. Before the ownership proof, the
+ * partitioned sweep proves its cover: every partition selects files, no file is
+ * selected twice, and the union is exactly the single-run inventory. With the
+ * default tsrs backend (`BEEP_LINT_TSGOLINT` unset), the Rust ownership proof
+ * runs beside the sweep and interrupts it when it fails, and a proof failure
+ * outranks a lint failure. `--target` lints every named package
+ * directory in one oxlint process; a labs package among them may match no
+ * files.
+ *
  * **Example** (Show the deprecated-apis invocation)
  *
  * ```ts
@@ -329,8 +327,6 @@ export const lintDeprecatedApisCommand = Command.make(
     package: lintPackageFlag,
     full: lintFullFlag,
     base: lintBaseFlag,
-    // The changed-scope policy plan passes every package directory Turbo selected, so one
-    // type-aware oxlint process checks them instead of one repo-cli boot per package.
     target: Flag.String("target").pipe(
       Flag.atLeast(0),
       Flag.withDescription("Lint these package directories in one oxlint process; repeat for each directory")

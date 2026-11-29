@@ -581,9 +581,6 @@ const enclosingCallCount =
 
 const byEnclosingCallCount = Order.mapInput(Order.Number, ({ depth }: { readonly depth: number }) => depth);
 
-// The declaration's own annotation is its least-nested identity call: the outer `.pipe($I.annoteSchema(...))`
-// or a class's trailing `$I.annote(...)`. Check arguments (`S.isPattern(re, $I.annote(...))`) and field
-// schemas sit deeper, so they never name the declaration. Ties keep source order.
 const metadataFromAnnotationCalls = (node: Node): SchemaCatalogMetadata =>
   pipe(
     callExpressionsIn(node),
@@ -645,10 +642,7 @@ const makeCatalogEntry = (
   });
 };
 
-// Syntactic equivalent of ts-morph's `isExported()` for a class: the export
-// keyword, a local `export { Name }` / `export { Name as Alias }`, or
-// `export default Name`. The checker-backed original loads every imported
-// module into the program, which dominates a scoped run's memory.
+// decision: schema-catalog-syntactic-export-check
 const isClassExported = (declaration: ClassDeclaration): boolean => {
   if (declaration.hasExportKeyword()) {
     return true;
@@ -678,8 +672,6 @@ const catalogEntryFromClassDeclaration = (
   file: string,
   owner: string
 ): O.Option<SchemaCatalogEntry> => {
-  // The catalog is the exported crispened surface; private helper schemas
-  // (module-local bases, internal codecs) stay out of it.
   if (!isClassExported(declaration)) {
     return O.none();
   }
@@ -711,6 +703,7 @@ const catalogEntryFromVariableDeclaration = (
     )
   );
 
+// decision: schema-catalog-syntactic-export-check
 const collectCatalogEntriesFromSourceFile = (
   sourceFile: SourceFile,
   file: string,
@@ -726,8 +719,6 @@ const collectCatalogEntriesFromSourceFile = (
   }
 
   for (const variableStatement of sourceFile.getVariableStatements()) {
-    // ts-morph's `isExported()` on a statement reduces to the export keyword
-    // (a statement has no symbol) but still builds the type checker first.
     if (!variableStatement.hasExportKeyword()) {
       continue;
     }
@@ -758,8 +749,6 @@ const schemaCatalogSourcePaths = Effect.fn("SchemaCatalog.sourcePaths")(function
   );
 });
 
-// Parse exactly `sourcePaths` in one fresh ts-morph project and collect their
-// entries; shared by the full scan and the scoped per-file splice.
 const collectCatalogEntriesFromPaths = (
   path: Path.Path,
   repoRoot: string,
@@ -795,6 +784,12 @@ const dedupeAndSortCatalogEntries = (entries: ReadonlyArray<SchemaCatalogEntry>)
  * schema-first globs match. A scoped run passes the owning packages' filter
  * (`shardScopeIncludes`), so the document holds exactly the entries the full
  * scan attributes to them. Omitted, every matched file is read.
+ *
+ * Only exported declarations enter the catalog; module-local bases and internal
+ * codecs stay out. An entry's metadata comes from the declaration's least-nested
+ * identity annotation call, the outer `.pipe($I.annoteSchema(...))` or a class's
+ * trailing `$I.annote(...)`; an annotation inside a check argument or a field
+ * schema never names the declaration, and ties keep source order.
  *
  * **Example** (Wrap document generator Effect)
  *
@@ -1012,8 +1007,6 @@ type ShardDrift = { readonly path: string; readonly line: string };
 
 const drift = (path: string, status: string): ShardDrift => ({ path, line: `[schema-catalog] ${status} ${path}` });
 
-// Syncs every generated shard, then retires every listed file, in that order;
-// returns the drift each step reported.
 const syncShardsAndRetire = Effect.fn("SchemaCatalog.syncShardsAndRetire")(function* (
   write: boolean,
   repoRoot: string,
@@ -1045,7 +1038,6 @@ const reportDrift = Effect.fn("SchemaCatalog.reportDrift")(function* (
   );
 });
 
-// Shared tail of the full and scoped runs: stage what a write changed, then summarize.
 const finishSchemaCatalogRun = Effect.fn("SchemaCatalog.finishRun")(function* (
   options: SchemaCatalogOptions,
   repoRoot: string,
@@ -1067,8 +1059,6 @@ const finishSchemaCatalogRun = Effect.fn("SchemaCatalog.finishRun")(function* (
   return summary;
 });
 
-// Entries of one owner's committed shard; a missing, unparsable or
-// undecodable shard holds none, so the splice rebuilds it from the staged files.
 const readShardEntries = Effect.fn("SchemaCatalog.readShardEntries")(function* (repoRoot: string, owner: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -1107,19 +1097,6 @@ const expandScopeRoot = Effect.fn("SchemaCatalog.expandScopeRoot")(function* (
   return files;
 });
 
-/**
- * Splice the entries of `paths` into the shards of the packages that own them.
- *
- * **Details**
- *
- * Only the given paths are parsed: each in-scope owner's committed entries
- * for those files are dropped (a deleted file, or the old side of a
- * `--no-renames` move, so loses its entries) and replaced by the entries the
- * files that still exist yield now. Entries never cross files, so the result
- * is the shard text a full scan would write. Orphan retirement outside the
- * scope and the retired single-file catalog are left to the full run; an
- * in-scope owner that lost its last schema has its shard removed.
- */
 const runScopedSchemaCatalog = Effect.fn("SchemaCatalog.runScoped")(function* (
   options: SchemaCatalogOptions,
   repoRoot: string
@@ -1187,6 +1164,14 @@ const runScopedSchemaCatalog = Effect.fn("SchemaCatalog.runScoped")(function* (
  * are generated and compared (a directory path stands for the scanned source
  * files under it); with `stage`, a write run adds the shards it
  * changed to the git index.
+ *
+ * A run with `paths` parses only those files. Each in-scope owner's committed
+ * entries for them are replaced by the entries the files that still exist yield
+ * now, so a deleted file loses its entries and the shard text equals what a full
+ * scan writes. A missing, unparsable or undecodable committed shard counts as
+ * empty and is rebuilt from the scoped files. Orphan retirement outside the
+ * scope and the retired single-file catalog are left to the full run; an
+ * in-scope owner that lost its last schema has its shard removed.
  *
  * **Example** (Wrap catalog runner Effect)
  *

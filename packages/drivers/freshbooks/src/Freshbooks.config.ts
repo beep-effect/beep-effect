@@ -27,10 +27,6 @@ import * as SchemaTransformation from "effect/SchemaTransformation";
 const $I = $FreshbooksId.create("Freshbooks.config");
 const normalizeFreshbooksBaseUrl = Str.replace(/\/+$/, "");
 const isFreshbooksUrl = (value: unknown): value is string => P.isString(value) && URLStr.is(value);
-// FreshBooks requires an exact-match HTTPS redirect URI with no query string
-// (CAPTURE addenda / AGENTS §OAuth mechanics). Enforce https + no-query +
-// no-fragment at decode so an invalid callback is rejected on config resolution
-// rather than only when FreshBooks refuses the authorization exchange.
 const isHttpsNoQueryRedirect = (value: unknown): value is string => {
   if (!P.isString(value)) {
     return false;
@@ -47,7 +43,8 @@ const FreshbooksRedirectUri = S.NonEmptyString.check(
   })
 ).pipe(
   $I.annoteSchema("FreshbooksRedirectUri", {
-    description: "Exact-match HTTPS redirect URI (no query or fragment) registered for the OAuth application.",
+    description:
+      "Exact-match HTTPS redirect URI (no query or fragment) registered for the OAuth application, checked when config is decoded rather than when FreshBooks refuses the authorization exchange.",
   })
 );
 
@@ -285,24 +282,25 @@ export class FreshbooksConfigInput extends S.Opaque<FreshbooksConfigInput, { rea
     }),
     apiUrl: FreshbooksBaseUrl.pipe(
       S.withConstructorDefault(Effect.succeed(FRESHBOOKS_API_URL)),
+      S.annotateKey({
+        description: "Base URL for FreshBooks REST API requests.",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed(FRESHBOOKS_API_URL))
-    ).annotateKey({
-      description: "Base URL for FreshBooks REST API requests.",
-    }),
+    ),
     authUrl: FreshbooksBaseUrl.pipe(
       S.withConstructorDefault(Effect.succeed(FRESHBOOKS_AUTH_URL)),
+      S.annotateKey({
+        description: "Base URL for FreshBooks OAuth authorization.",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed(FRESHBOOKS_AUTH_URL))
-    ).annotateKey({
-      description: "Base URL for FreshBooks OAuth authorization.",
-    }),
-    headers: S.Record(S.String, S.String)
-      .pipe(
-        S.withConstructorDefault(Effect.succeed(freshbooksConfigInputHeadersDefault)),
-        S.withDecodingDefaultTypeKey(Effect.succeed(freshbooksConfigInputHeadersDefault))
-      )
-      .annotateKey({
+    ),
+    headers: S.Record(S.String, S.String).pipe(
+      S.withConstructorDefault(Effect.succeed(freshbooksConfigInputHeadersDefault)),
+      S.annotateKey({
         description: "Additional HTTP headers merged into FreshBooks API requests.",
       }),
+      S.withDecodingDefaultTypeKey(Effect.succeed(freshbooksConfigInputHeadersDefault))
+    ),
   }).pipe(
     $I.annoteSchema("FreshbooksConfigInput", {
       description: "Runtime configuration accepted by the FreshBooks API driver layer.",

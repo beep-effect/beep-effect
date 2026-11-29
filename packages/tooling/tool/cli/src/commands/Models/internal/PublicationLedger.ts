@@ -33,7 +33,6 @@ const $I = $RepoCliId.create("commands/Models/internal/PublicationLedger");
 const encodeOwner = S.encodeEffect(S.fromJsonString(ModelsPublicationOwner));
 const decodeOwner = S.decodeEffect(S.fromJsonString(ModelsPublicationOwner));
 const textEncoder = new TextEncoder();
-// A stamp that does not decode is never read as a dead owner while it is this recent.
 const unreadableLockGraceMillis = 10 * 60 * 1000;
 
 /**
@@ -60,18 +59,14 @@ class PublicationLockUnavailable extends S.TaggedError<PublicationLockUnavailabl
   })
 ) {}
 
-// Parse a procfs `stat` record into its pid, state and start time. The record
-// is `pid (comm) state ...`, where `comm` may hold spaces or parentheses, so
-// fields are counted after the last `)`. Field 3 is the process state and
-// field 22 the start time in clock ticks since boot.
 const parsePublicationProcessStat = (
   text: string
 ): O.Option<{ readonly pid: number; readonly state: string; readonly startTicks: string }> => {
-  const close = O.getOrElse(Str.lastIndexOf(")")(text), constant(-1));
+  const commEndsAtLastParen = O.getOrElse(Str.lastIndexOf(")")(text), constant(-1));
   const pid = Number.parseInt(text, 10);
-  const fields = Str.split(Str.trim(Str.slice(close + 1)(text)), " ");
-  return O.all({ state: A.get(fields, 0), startTicks: A.get(fields, 19) }).pipe(
-    O.filter(() => close > 0 && Number.isSafeInteger(pid)),
+  const fieldsAfterComm = Str.split(Str.trim(Str.slice(commEndsAtLastParen + 1)(text)), " ");
+  return O.all({ state: A.get(fieldsAfterComm, 0), startTicks: A.get(fieldsAfterComm, 19) }).pipe(
+    O.filter(() => commEndsAtLastParen > 0 && Number.isSafeInteger(pid)),
     O.map((entry) => ({ ...entry, pid }))
   );
 };

@@ -1427,7 +1427,7 @@
       "line": 274,
       "endLine": 274,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:7719a7e9b60871e6cba0d5c4d424198d4e3971be5471c2bb16263b38b8ba99dc",
+      "occurrence": "v2:bdf06bacc3876869bccd7e90b5a8430640c02fe72be2b34af63591d3a7497f57",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(Pacer.makePacerLayer(cfg, transport).full)",
       "replacement": {
@@ -1441,13 +1441,13 @@
       "reason": "The inner session scope must close before the assertions verify exactly one logout with the rotated token; a suite-owned scope would outlive them. Owner: @beep/pacer. Exit: retire when EV002 recognises a provision whose scope close the later assertions observe (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/drivers/pacer/test/Pacer.test.ts:307:provideScopedLayer@13#1",
+      "id": "EV002:packages/drivers/pacer/test/Pacer.test.ts:308:provideScopedLayer@13#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/pacer",
       "file": "packages/drivers/pacer/test/Pacer.test.ts",
-      "line": 307,
-      "endLine": 307,
+      "line": 308,
+      "endLine": 308,
       "symbol": "provideScopedLayer",
       "occurrence": "v2:f487dba71c168deb435667c47499da58fe09a70b859e410b06420a080a1a1479",
       "class": "unresolved-layer-provide",
@@ -1463,13 +1463,13 @@
       "reason": "The inner session scope must close before the assertions verify exactly one logout with the rotated token; a suite-owned scope would outlive them. Owner: @beep/pacer. Exit: retire when EV002 recognises a provision whose scope close the later assertions observe (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/drivers/pacer/test/Pacer.test.ts:324:provideScopedLayer@13#1",
+      "id": "EV002:packages/drivers/pacer/test/Pacer.test.ts:325:provideScopedLayer@13#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/pacer",
       "file": "packages/drivers/pacer/test/Pacer.test.ts",
-      "line": 324,
-      "endLine": 324,
+      "line": 325,
+      "endLine": 325,
       "symbol": "provideScopedLayer",
       "occurrence": "v2:993c2dfb21bc5a5e1bbb331e57b37d4e635c2f2583bfe098f499063f76bec0ca",
       "class": "unresolved-layer-provide",
@@ -1551,15 +1551,15 @@
       "reason": "The client is built and provided within an inner scope so close completes before the same dataDir is reopened or ordered results are read; suite sharing would remove the close/reopen durability witness. Owner: @beep/pglite. Exit: retire when EV002 recognises a Context built by Layer.build inside an explicit shorter scope (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/execution-authority/config/test/Config.test.ts:91:provideScopedLayer@70#1",
+      "id": "EV002:packages/execution-authority/config/test/Config.test.ts:88:provideScopedLayer@70#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/execution-authority-config",
       "file": "packages/execution-authority/config/test/Config.test.ts",
-      "line": 91,
-      "endLine": 91,
+      "line": 88,
+      "endLine": 88,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:1add42e36f574f0bd38af5acd40c03cc8bf1c8083f67c459ff79238dc16a5efe",
+      "occurrence": "v2:bb4deb8fa00b92462cd88be2345d264a4bbc2239223fc04ebce69035519e0cbc",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(configLayer(configuration))",
       "replacement": {
@@ -1903,15 +1903,15 @@
       "reason": "A typed hook, config, extension or provision failure must be captured inside the test's Effect.exit; suite-layer acquisition would fail before the driver, phase and cause could be inspected. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision inside Effect.exit whose acquisition failure the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:245:provideScopedLayer@14#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:237:provideScopedLayer@14#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 245,
-      "endLine": 245,
+      "line": 237,
+      "endLine": 237,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:534ed1b3d322eaae6d9d0fe1eb6b023c752f29f4251ca7b5f533362e82a1e026",
+      "occurrence": "v2:ebd2e72f78fe79c37f71901003f71a6e5122f4a59d4ff5c9c8f563632c4639ee",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(makeSqlTestLayer({ config: undefined, driver: PgliteInProcessTestDriver }))",
       "replacement": {
@@ -1925,15 +1925,15 @@
       "reason": "Scoped SQL provision is the subject: per-call freshness, hooks, driver selection or a post-close reconnect must complete inside the test body with the real driver. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision whose per-call freshness or post-close reconnect the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:293:provideScopedLayer@14#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:282:provideScopedLayer@14#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 293,
-      "endLine": 293,
+      "line": 282,
+      "endLine": 282,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:7a2c9a5282ce2d94009d926e263424f43424f4b4deda90d1992bdedc642e9a35",
+      "occurrence": "v2:1f4ca1b15cd827dc3f0857d5828f6fbe29a5c06a5814bdd372a953cc0fabc1ac",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(makeSharedLayer())",
       "replacement": {
@@ -1947,15 +1947,15 @@
       "reason": "Scoped SQL provision is the subject: per-call freshness, hooks, driver selection or a post-close reconnect must complete inside the test body with the real driver. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision whose per-call freshness or post-close reconnect the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:321:provideScopedLayer@14#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:310:provideScopedLayer@14#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 321,
-      "endLine": 321,
+      "line": 310,
+      "endLine": 310,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:2e920fb8d8911ebac502ff77ccd580a47a182b1354a8c5cfba71453f29dcb8f1",
+      "occurrence": "v2:d5ad0269952a236da32f123fb0221dbe1c7434411843e7d33551f26c1654a67b",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(makeSharedLayer())",
       "replacement": {
@@ -1969,15 +1969,15 @@
       "reason": "Scoped SQL provision is the subject: per-call freshness, hooks, driver selection or a post-close reconnect must complete inside the test body with the real driver. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision whose per-call freshness or post-close reconnect the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:333:provideScopedLayer@14#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:322:provideScopedLayer@14#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 333,
-      "endLine": 333,
+      "line": 322,
+      "endLine": 322,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:7e83298cd169918ca315a1d95995e8c10ca9bfe75336c95999e212da232dfef2",
+      "occurrence": "v2:361693badd9155d2ff870caf4557feeab0314957ce60915ad5ac8f8cbc95fd09",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(makeSharedLayer())",
       "replacement": {
@@ -1991,15 +1991,15 @@
       "reason": "Scoped SQL provision is the subject: per-call freshness, hooks, driver selection or a post-close reconnect must complete inside the test body with the real driver. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision whose per-call freshness or post-close reconnect the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:363:provideScopedLayer@8#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:352:provideScopedLayer@8#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 363,
-      "endLine": 381,
+      "line": 352,
+      "endLine": 370,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:951c3b02620da4ecd0ecf7f3020b854edae87946e396f5121417b04ae588bb49",
+      "occurrence": "v2:46d3e67fd3c7b4e70354acb87b19a3feb137e2f9b0f01210931332fe52e2f970",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer( makeSharedLayer({ migrate: Effect.gen(function* () { const sql = (yield* SqlClient.SqlClient).withoutTransforms(); yield* sql` CREATE TABLE seeded_values ( value TEXT NOT NULL ) `;",
       "replacement": {
@@ -2013,15 +2013,15 @@
       "reason": "Scoped SQL provision is the subject: per-call freshness, hooks, driver selection or a post-close reconnect must complete inside the test body with the real driver. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision whose per-call freshness or post-close reconnect the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:397:provideScopedLayer@10#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:386:provideScopedLayer@10#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 397,
-      "endLine": 401,
+      "line": 386,
+      "endLine": 390,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:550bde038895159134da4ed2444e600e53f84b83e821a31a9a63e44edb11b0c7",
+      "occurrence": "v2:d3ef92ecf4d9d83cf458c0f92148ba4bb39f2934c51b736c0a348c75d4842074",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer( makeSharedLayer({ migrate: Effect.fail(\"boom\"), }) )",
       "replacement": {
@@ -2035,15 +2035,15 @@
       "reason": "A typed hook, config, extension or provision failure must be captured inside the test's Effect.exit; suite-layer acquisition would fail before the driver, phase and cause could be inspected. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision inside Effect.exit whose acquisition failure the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:436:provideScopedLayer@8#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:425:provideScopedLayer@8#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 436,
-      "endLine": 436,
+      "line": 425,
+      "endLine": 425,
       "symbol": "provideScopedLayer",
-      "occurrence": "v2:567dc96480d1c0ec1dac299908d0720bf77bda516a2963e35b9e575a0a67415e",
+      "occurrence": "v2:034a89be80a2a376947822e2917bbff1c7a2b3a8ad386b3c838765b1cd675aa4",
       "class": "unresolved-layer-provide",
       "evidence": "provideScopedLayer(makeExternalNoIsolationLayer(connectionUri))",
       "replacement": {
@@ -2057,13 +2057,13 @@
       "reason": "Scoped SQL provision is the subject: per-call freshness, hooks, driver selection or a post-close reconnect must complete inside the test body with the real driver. Owner: @beep/test-utils. Exit: retire when EV002 recognises a provision whose per-call freshness or post-close reconnect the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:476:provideScopedLayer@16#1",
+      "id": "EV002:packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts:465:provideScopedLayer@16#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/test-utils",
       "file": "packages/tooling/test-kit/test-utils/test/integration/SqlTest.pglite.test.ts",
-      "line": 476,
-      "endLine": 476,
+      "line": 465,
+      "endLine": 465,
       "symbol": "provideScopedLayer",
       "occurrence": "v2:ea4ca70caf237a2c5e80738b585dd735fc20d4d6920d47bd47ec9f74c1eb9817",
       "class": "unresolved-layer-provide",
@@ -5092,13 +5092,13 @@
       "reason": "The failure-probe scope releases the renderer before the test inspects its failure Exit and asserts exactly one vendor kill. Owner: @beep/cosmos. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
-      "id": "EV004:packages/drivers/ffmpeg/test/integration/FFmpeg.capture.integration.test.ts:43:scoped@2#1",
+      "id": "EV004:packages/drivers/ffmpeg/test/integration/FFmpeg.capture.integration.test.ts:41:scoped@2#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/ffmpeg",
       "file": "packages/drivers/ffmpeg/test/integration/FFmpeg.capture.integration.test.ts",
-      "line": 43,
-      "endLine": 55,
+      "line": 41,
+      "endLine": 53,
       "symbol": "scoped",
       "occurrence": "v2:cefed5bbb3a4562ed66c134c465fc877b8d2f471c56e606116bea46a2d075b93",
       "class": "shared-helper-scope-lifetime-review",
@@ -5144,7 +5144,7 @@
       "line": 53,
       "endLine": 53,
       "symbol": "scoped",
-      "occurrence": "v2:ea3b4d95e6b6ce636a7fa1db7eb2f39f972d87085e7dda05017ac91773e1ca12",
+      "occurrence": "v2:da0102b86636b4b0c2bfb9b1666d6c702dc3ee3f06282f6f3139dd77c0014c8e",
       "class": "helper-scope-lifetime-review",
       "evidence": "Effect.scoped",
       "replacement": {
@@ -5155,7 +5155,7 @@
       "confidence": 0.55,
       "mechanization": "judgment",
       "status": "exception",
-      "reason": "Owner: @beep/observability. runWithLayer scopes the layer so closing it flushes the OTLP exporters before the caller asserts on the captured requests; the helper comment says so. Without the shorter scope the exports arrive only at test teardown, after the assertions. Exit: retire when EV004 recognises a helper scope whose close the caller's later assertions observe (#1855 wave 4 register)."
+      "reason": "Owner: @beep/observability. runThenFlushExporters scopes the layer so closing it flushes the OTLP exporters before the caller asserts on the captured requests. Without the shorter scope the exports arrive only at test teardown, after the assertions. Exit: retire when EV004 recognises a helper scope whose close the caller's later assertions observe (#1855 wave 4 register)."
     },
     {
       "id": "EV004:packages/law-practice/server/test/CitationNativeSocket.test.ts:101:scoped@26#1",
@@ -5334,13 +5334,13 @@
       "reason": "The inner scope closes the registry and mounts before acquireUseRelease restores the Worker global; forced defect and interruption controls prove termination before restoration. Owner: @beep/ontology-client. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
-      "id": "EV004:packages/ontology/client/test/worker-command-encode-failure.test.ts:78:scoped@10#1",
+      "id": "EV004:packages/ontology/client/test/worker-command-encode-failure.test.ts:74:scoped@10#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/worker-command-encode-failure.test.ts",
-      "line": 78,
-      "endLine": 96,
+      "line": 74,
+      "endLine": 92,
       "symbol": "scoped",
       "occurrence": "v2:74aa3d670c953f63a1a679c3667482aa884b6ceae1028550e73c5e36af76cee9",
       "class": "shorter-scope-lifetime-review",
@@ -5356,13 +5356,13 @@
       "reason": "The inner scope closes the registry and mounts before acquireUseRelease restores the Worker global; forced defect and interruption controls prove termination before restoration. Owner: @beep/ontology-client. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
-      "id": "EV004:packages/tooling/library/codegen-kit/test/CodegenKit.test.ts:93:scoped@4#1",
+      "id": "EV004:packages/tooling/library/codegen-kit/test/CodegenKit.test.ts:91:scoped@4#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/codegen-kit",
       "file": "packages/tooling/library/codegen-kit/test/CodegenKit.test.ts",
-      "line": 93,
-      "endLine": 93,
+      "line": 91,
+      "endLine": 91,
       "symbol": "scoped",
       "occurrence": "v2:91929c91a8890a77bca1ec61503b2e817190feb0619c5ce239e1b78c0ca61aba",
       "class": "inner-helper-scope-lifetime-review",
@@ -5378,13 +5378,13 @@
       "reason": "checkWithoutWrites builds the read-only FileSystem layer once per check so each check starts with an empty staged temp-file set; that scope is deliberately the check's, shorter than the test, and the drift assertions run on its result. Owner: @beep/codegen-kit. Exit: retire when EV004 recognises a per-call Layer.build scope inside a helper."
     },
     {
-      "id": "EV004:packages/tooling/library/qa-capture/test/integration/ClockCorrelator.integration.test.ts:31:scoped@2#1",
+      "id": "EV004:packages/tooling/library/qa-capture/test/integration/ClockCorrelator.integration.test.ts:29:scoped@2#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/qa-capture",
       "file": "packages/tooling/library/qa-capture/test/integration/ClockCorrelator.integration.test.ts",
-      "line": 31,
-      "endLine": 42,
+      "line": 29,
+      "endLine": 40,
       "symbol": "scoped",
       "occurrence": "v2:bfc7dad8160f16645d96bf073e0623f418330969ff7ef4cd28a05ab2a03ac5f5",
       "class": "shared-helper-scope-lifetime-review",
@@ -5400,13 +5400,13 @@
       "reason": "The inner scopes close the collector before the on-disk drain and successor-ownership assertions, or bound the native child handle through stderr drain and exit. Owner: @beep/qa-capture. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
-      "id": "EV004:packages/tooling/policy-pack/repo-configs/test/EffectTsgoEffectFnPolicy.test.ts:120:scoped@16#1",
+      "id": "EV004:packages/tooling/policy-pack/repo-configs/test/EffectTsgoEffectFnPolicy.test.ts:117:scoped@16#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/repo-configs",
       "file": "packages/tooling/policy-pack/repo-configs/test/EffectTsgoEffectFnPolicy.test.ts",
-      "line": 120,
-      "endLine": 141,
+      "line": 117,
+      "endLine": 138,
       "symbol": "scoped",
       "occurrence": "v2:b4338fce0dee923e6c84171c77b22d6b132772243f9b041aedc98dd4c0e6461a",
       "class": "inner-helper-scope-lifetime-review",
@@ -6295,17 +6295,17 @@
       "reason": "The subject is the native Chromium DOM/WebGL renderer: requestAnimationFrame, real canvas hit testing, GPU disposal and remount; TestClock cannot drive those browser callbacks. Owner: @beep/graph-3d. Exit: retire when EV009 recognises it.live tests in browser-mode suites whose subject is a native renderer (#1855 wave 8 register)."
     },
     {
-      "id": "EV009:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:62:it.live@2#1",
+      "id": "EV009:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:60:it.live@2#1",
       "lens": "resource",
       "ruleId": "EV009",
       "package": "@beep/observability",
       "file": "packages/foundation/capability/observability/test/LocalLgtmServer.test.ts",
-      "line": 62,
-      "endLine": 75,
+      "line": 60,
+      "endLine": 73,
       "symbol": "it.live",
-      "occurrence": "v2:d5cde1998e0b3b828593c6038f0ed3941b0f28826a31a668f63be835bb20b07a",
+      "occurrence": "v2:ff1dce2d5b485e0170f5d7443a03d414822c6c5b2de98dff404f5c597cc8e791",
       "class": "unjustified-live-test",
-      "evidence": "it.live( \"exports spans over OTLP when devtools is also enabled\", Effect.fnUntraced(function* () { const http = makeCapturingHttpClient(); const span = yield* runWithLayer( Effect.currentSpan.pipe(Eff",
+      "evidence": "it.live( \"exports spans over OTLP when devtools is also enabled, on the live clock the devtools connect timeout needs\", Effect.fnUntraced(function* () { const http = makeCapturingHttpClient(); const s",
       "replacement": {
         "primitive": "it.effect",
         "sketch": "it.effect: Use for runtime-boundary-in-test candidates (EV001, candidate class runtime-boundary-in-test) and unjustified-live-test judgments (EV009, candidate class unjustified-live-test)."
@@ -6314,7 +6314,7 @@
       "confidence": 0.55,
       "mechanization": "judgment",
       "status": "exception",
-      "reason": "The DevTools client dials a real websocket and waits out its one-second connect timeout before the OTLP export can be asserted; the TestClock never advances that timeout, as the test comment states. Owner: @beep/observability. Exit: retire when the DevTools client takes its connect timeout from the caller's Clock (#1855 wave 8 register)."
+      "reason": "The DevTools client dials a real websocket and waits out its one-second connect timeout before the OTLP export can be asserted; the TestClock never advances that timeout. Owner: @beep/observability. Exit: retire when the DevTools client takes its connect timeout from the caller's Clock (#1855 wave 8 register)."
     },
     {
       "id": "EV009:packages/foundation/ui-system/editor/test/capability-runtime.test.tsx:120:it.live@2#1",
@@ -6383,15 +6383,15 @@
       "reason": "Real registry runtime scheduling and native worker, watchdog or action acknowledgements need live time; the bounded retry waits and assertions are unchanged, and only the two cases that share the Worker global are serialized. Owner: @beep/ontology-client. Exit: retire when the session atoms run their worker watchdog and retries on the test's TestClock (#1855 wave 8 register)."
     },
     {
-      "id": "EV009:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:157:it.live@2#1",
+      "id": "EV009:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:162:it.live@2#1",
       "lens": "resource",
       "ruleId": "EV009",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/browser/graph-renderer-toggle.test.ts",
-      "line": 157,
-      "endLine": 212,
+      "line": 162,
+      "endLine": 209,
       "symbol": "it.live",
-      "occurrence": "v2:891bc5e2dbc019671a1d86580b2f0a5de0af3736c0045430ff8902b558246187",
+      "occurrence": "v2:186000edbc510f16e7052e8e6656d5bd7d080bb2c4f292f255d33bc0b1a5d17d",
       "class": "unjustified-live-test",
       "evidence": "it.live(\"publishes only measurable containers and clears them when the callback ref releases\", () => Effect.gen(function* () { const container = yield* Effect.acquireRelease( Effect.sync(() => documen",
       "replacement": {
@@ -6405,15 +6405,15 @@
       "reason": "Real Chromium ResizeObserver, DOM, native frame scheduling and Cosmos/3D rendering are the subjects, and TestClock cannot drive those callbacks; the body timeout stays and two fixed sleeps became renderer acknowledgements. Owner: @beep/ontology-client. Exit: retire when EV009 recognises it.live tests in browser-mode suites whose subject is a native renderer (#1855 wave 8 register)."
     },
     {
-      "id": "EV009:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:214:it.live@2#1",
+      "id": "EV009:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:211:it.live@2#1",
       "lens": "resource",
       "ruleId": "EV009",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/browser/graph-renderer-toggle.test.ts",
-      "line": 214,
-      "endLine": 322,
+      "line": 211,
+      "endLine": 305,
       "symbol": "it.live",
-      "occurrence": "v2:bbe85cf2bb27d52824f92cfa4f2fc2c099ad648249c99c9fce6993478db40ba0",
+      "occurrence": "v2:bc5ed6cdc034096a5c26c6bc921125f4492a190b7b9e28379c097e0b12dd161b",
       "class": "unjustified-live-test",
       "evidence": "it.live(\"mounts cosmos by default, swaps to 3D and back, and keeps selection flowing\", () => Effect.gen(function* () { const container = yield* Effect.acquireRelease( Effect.sync(() => document.create",
       "replacement": {
@@ -6470,17 +6470,17 @@
       "status": "open"
     },
     {
-      "id": "EV009:packages/ontology/client/test/workbench-state-lifetime.test.ts:35:it.live@2#1",
+      "id": "EV009:packages/ontology/client/test/workbench-state-lifetime.test.ts:32:it.live@2#1",
       "lens": "resource",
       "ruleId": "EV009",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/workbench-state-lifetime.test.ts",
-      "line": 35,
-      "endLine": 84,
+      "line": 32,
+      "endLine": 72,
       "symbol": "it.live",
-      "occurrence": "v2:0ebe6e0eb6308c800f036da12d7aac97279ad956f5aad1020d33a5c8b4b8ab92",
+      "occurrence": "v2:be17848ad906bf9621cda1b1fad6bbc0e14d6bc391c9e9007bd93bf449241d4b",
       "class": "unjustified-live-test",
-      "evidence": "it.live( \"keeps the open document when the workbench is unmounted for longer than the idle TTL\", Effect.fnUntraced(function* () { // Every subscriber of these atoms lives inside OntologyWorkbench, and",
+      "evidence": "it.live( \"keeps the open document when the workbench is unmounted for longer than the idle TTL\", Effect.fnUntraced(function* () { const registry = yield* Effect.acquireRelease( Effect.sync(() => AtomR",
       "replacement": {
         "primitive": "it.effect",
         "sketch": "it.effect: Use for runtime-boundary-in-test candidates (EV001, candidate class runtime-boundary-in-test) and unjustified-live-test judgments (EV009, candidate class unjustified-live-test)."
@@ -6492,13 +6492,13 @@
       "reason": "Native registry idle eviction is the subject: the same 40 ms TTL registry and 200 ms wait reset a removable atom while the open document, path, source and signature survive; a frozen-eviction control fails the witness. Owner: @beep/ontology-client. Exit: retire when AtomRegistry idle eviction runs on the test's TestClock (#1855 wave 8 register)."
     },
     {
-      "id": "EV009:packages/ontology/client/test/worker-command-encode-failure.test.ts:61:it.live@2#1",
+      "id": "EV009:packages/ontology/client/test/worker-command-encode-failure.test.ts:57:it.live@2#1",
       "lens": "resource",
       "ruleId": "EV009",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/worker-command-encode-failure.test.ts",
-      "line": 61,
-      "endLine": 100,
+      "line": 57,
+      "endLine": 96,
       "symbol": "it.live",
       "occurrence": "v2:d5a269aa048f615819030eb5b0f0942272874ea80234cbad079c08fef9e254d9",
       "class": "unjustified-live-test",
@@ -8119,13 +8119,13 @@
       "reason": "Native storage is the persistent PGlite close/reopen subject, in a directory owned by the outer TempDirServices layer; this makes no crash or fsync claim. Owner: @beep/epistemic-server. Exit: retire when the reopen case runs on an in-memory PGlite instance."
     },
     {
-      "id": "EV010:packages/epistemic/server/test/integration/EdgeAuthority.restart.pglite.test.ts:29:@effect/platform-node/NodeFileSystem@0#1",
+      "id": "EV010:packages/epistemic/server/test/integration/EdgeAuthority.restart.pglite.test.ts:23:@effect/platform-node/NodeFileSystem@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/epistemic-server",
       "file": "packages/epistemic/server/test/integration/EdgeAuthority.restart.pglite.test.ts",
-      "line": 29,
-      "endLine": 29,
+      "line": 23,
+      "endLine": 23,
       "symbol": "@effect/platform-node/NodeFileSystem",
       "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
       "class": "platform-filesystem-candidate",
@@ -10473,13 +10473,13 @@
       "reason": "One test of 28 runs src/internal/cli/Stdout.ts in a bun child to observe real stdout. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when that case moves to its own block and the import no longer serves the in-process cases."
     },
     {
-      "id": "EV010:packages/tooling/library/repo-gate-record/test/PackageLocation.test.ts:4:@effect/platform-node/NodeServices@0#1",
+      "id": "EV010:packages/tooling/library/repo-gate-record/test/PackageLocation.test.ts:2:@effect/platform-node/NodeServices@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-gate-record",
       "file": "packages/tooling/library/repo-gate-record/test/PackageLocation.test.ts",
-      "line": 4,
-      "endLine": 4,
+      "line": 2,
+      "endLine": 2,
       "symbol": "@effect/platform-node/NodeServices",
       "occurrence": "v2:fb7d6bba929488197f859519d08aea3efcf9ac097f647f2bbff02362d70850d7",
       "class": "platform-resource-provenance-review",
@@ -14271,13 +14271,13 @@
       "reason": "The partial module mock keeps the real codec through importOriginal and makes only decodePandocJsonStrict fail, which is the only way to reach the strict-projection failure; inspectPandocConformance keeps its lossless wire, exact failure message and empty issues. Owner: @beep/pandoc-ast. Exit: retire when inspectPandocConformance takes its strict decoder as an injected service or parameter (#1855 wave 8 register)."
     },
     {
-      "id": "EV012:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:42:vi.mock@0#1",
+      "id": "EV012:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:41:vi.mock@0#1",
       "lens": "resource",
       "ruleId": "EV012",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/browser/graph-renderer-toggle.test.ts",
-      "line": 42,
-      "endLine": 58,
+      "line": 41,
+      "endLine": 57,
       "symbol": "vi.mock",
       "occurrence": "v2:00422aa5921ed80f20ae8a9c2f3d2784464293048acff19cf65d0574e3bc4fe9",
       "class": "unproven-module-mock-review",
@@ -14293,13 +14293,13 @@
       "reason": "Call-through observers invoke the real renderer factory and every real method, keeping WebGL, DOM and native scheduling; they expose handle statistics, update acknowledgement and failure-safe destruction, and no renderer is faked. Owner: @beep/ontology-client. Exit: retire when the renderer factory is a Context.Service the test can wrap with an observing layer (#1855 wave 8 register)."
     },
     {
-      "id": "EV012:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:60:vi.mock@0#1",
+      "id": "EV012:packages/ontology/client/test/browser/graph-renderer-toggle.test.ts:59:vi.mock@0#1",
       "lens": "resource",
       "ruleId": "EV012",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/browser/graph-renderer-toggle.test.ts",
-      "line": 60,
-      "endLine": 73,
+      "line": 59,
+      "endLine": 72,
       "symbol": "vi.mock",
       "occurrence": "v2:9dd70382022fc4be1cbe5b4d5bb3c060a2dcd468f7e8346d9ba81c860b74d250",
       "class": "unproven-module-mock-review",
@@ -14315,13 +14315,13 @@
       "reason": "Call-through observers invoke the real renderer factory and every real method, keeping WebGL, DOM and native scheduling; they expose handle statistics, update acknowledgement and failure-safe destruction, and no renderer is faked. Owner: @beep/ontology-client. Exit: retire when the renderer factory is a Context.Service the test can wrap with an observing layer (#1855 wave 8 register)."
     },
     {
-      "id": "EV012:packages/ontology/client/test/worker-command-encode-failure.test.ts:18:vi.mock@0#1",
+      "id": "EV012:packages/ontology/client/test/worker-command-encode-failure.test.ts:14:vi.mock@0#1",
       "lens": "resource",
       "ruleId": "EV012",
       "package": "@beep/ontology-client",
       "file": "packages/ontology/client/test/worker-command-encode-failure.test.ts",
-      "line": 18,
-      "endLine": 36,
+      "line": 14,
+      "endLine": 32,
       "symbol": "vi.mock",
       "occurrence": "v2:a64b18044c0fedc0a149cdef8ea6a21211c66aee00e747427d22c9350a28d05e",
       "class": "unproven-module-mock-review",

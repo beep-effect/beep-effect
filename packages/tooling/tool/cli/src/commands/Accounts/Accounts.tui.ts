@@ -41,12 +41,11 @@ const LEAVE_SCREEN = "\u001b[?7h\u001b[?25h\u001b[?1049l";
 const HOME = "\u001b[H";
 const CLEAR_LINE = "\u001b[K";
 const CLEAR_BELOW = "\u001b[J";
-// Width used when the board is printed to something that is not a terminal.
-const PLAIN_WIDTH = 100;
+const PIPED_WIDTH = 100;
 const MIN_INTERVAL = Duration.seconds(15);
+const PIPED_STDOUT_COLUMNS = 0;
 
 interface WatchState {
-  // Why the last poll failed, until a poll succeeds again.
   readonly lastError: O.Option<string>;
   readonly nextPollAt: DateTime.Utc;
   readonly polling: boolean;
@@ -152,7 +151,7 @@ const printOnce = Effect.gen(function* () {
   yield* Console.log(
     renderAccountsBoard(
       report,
-      AccountsBoardLayout.make({ width: PLAIN_WIDTH, color: false, status: `updated ${clock(report.generatedAt)}` })
+      AccountsBoardLayout.make({ width: PIPED_WIDTH, color: false, status: `updated ${clock(report.generatedAt)}` })
     )
   );
 });
@@ -177,8 +176,7 @@ const printOnce = Effect.gen(function* () {
  */
 export const watchAccounts = Effect.fn("Accounts.watch")(function* (interval: Duration.Duration) {
   const terminal = yield* Terminal.Terminal;
-  // A terminal reports zero columns when standard output is piped or redirected.
-  if ((yield* terminal.columns) === 0) return yield* printOnce;
+  if ((yield* terminal.columns) === PIPED_STDOUT_COLUMNS) return yield* printOnce;
 
   const every = Duration.max(interval, MIN_INTERVAL);
   const seed = yield* readAccountHeadroomSnapshot;
@@ -228,7 +226,6 @@ export const watchAccounts = Effect.fn("Accounts.watch")(function* (interval: Du
     yield* draw;
   });
 
-  // Every second: redraw, and start a poll when one is due and none is running.
   const tick = Effect.gen(function* () {
     const current = yield* Ref.get(state);
     const now = yield* DateTime.now;

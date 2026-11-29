@@ -202,6 +202,16 @@ export const DatasetResult = <Data extends S.Top>(data: Data) =>
     })
   );
 
+const remoteLoadTimeoutFields = {
+  timeout: PositiveInteger.pipe(
+    S.withConstructorDefault(Effect.succeed(DEFAULT_TIMEOUT_MS)),
+    S.annotateKey({
+      description: "Remote URL load timeout in milliseconds.",
+    }),
+    S.withDecodingDefaultTypeKey(Effect.succeed(DEFAULT_TIMEOUT_MS))
+  ),
+};
+
 /**
  * **Example** (Configuring a text load)
  *
@@ -219,16 +229,12 @@ export class DatasetLoadTextOptions extends S.Opaque<DatasetLoadTextOptions, { r
   S.Struct({
     encoding: TextEncoding.pipe(
       S.withConstructorDefault(Effect.succeed("utf-8" as const)),
+      S.annotateKey({
+        description: 'Text decoding label applied to local file bytes (default: "utf-8").',
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed("utf-8" as const))
-    ).annotateKey({
-      description: 'Text decoding label applied to local file bytes (default: "utf-8").',
-    }),
-    timeout: PositiveInteger.pipe(
-      S.withConstructorDefault(Effect.succeed(DEFAULT_TIMEOUT_MS)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(DEFAULT_TIMEOUT_MS))
-    ).annotateKey({
-      description: "Remote URL load timeout in milliseconds.",
-    }),
+    ),
+    ...remoteLoadTimeoutFields,
   }).pipe(
     $I.annoteSchema("DatasetLoadTextOptions", {
       description: "Options for loading a dataset as raw text.",
@@ -254,12 +260,7 @@ export class DatasetLoadLinesOptions extends S.Opaque<DatasetLoadLinesOptions, {
     skipEmpty: SchemaUtils.BoolKeyDefaultFalse.annotateKey({
       description: "Drop empty lines after optional trimming.",
     }),
-    timeout: PositiveInteger.pipe(
-      S.withConstructorDefault(Effect.succeed(DEFAULT_TIMEOUT_MS)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(DEFAULT_TIMEOUT_MS))
-    ).annotateKey({
-      description: "Remote URL load timeout in milliseconds.",
-    }),
+    ...remoteLoadTimeoutFields,
     trim: SchemaUtils.BoolKeyDefaultFalse.annotateKey({
       description: "Trim surrounding whitespace from loaded lines.",
     }),
@@ -288,12 +289,7 @@ export class DatasetLoadJsonlOptions extends S.Opaque<DatasetLoadJsonlOptions, {
     skipInvalid: SchemaUtils.BoolKeyDefaultFalse.annotateKey({
       description: "Drop malformed JSONL records instead of failing the load.",
     }),
-    timeout: PositiveInteger.pipe(
-      S.withConstructorDefault(Effect.succeed(DEFAULT_TIMEOUT_MS)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(DEFAULT_TIMEOUT_MS))
-    ).annotateKey({
-      description: "Remote URL load timeout in milliseconds.",
-    }),
+    ...remoteLoadTimeoutFields,
   }).pipe(
     $I.annoteSchema("DatasetLoadJsonlOptions", {
       description: "Options for loading a dataset as JSONL records.",
@@ -316,12 +312,7 @@ export class DatasetLoadJsonlOptions extends S.Opaque<DatasetLoadJsonlOptions, {
  */
 export class DatasetLoadJsonOptions extends S.Opaque<DatasetLoadJsonOptions, { readonly brand: unique symbol }>()(
   S.Struct({
-    timeout: PositiveInteger.pipe(
-      S.withConstructorDefault(Effect.succeed(DEFAULT_TIMEOUT_MS)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(DEFAULT_TIMEOUT_MS))
-    ).annotateKey({
-      description: "Remote URL load timeout in milliseconds.",
-    }),
+    ...remoteLoadTimeoutFields,
   }).pipe(
     $I.annoteSchema("DatasetLoadJsonOptions", {
       description: "Options for loading a dataset as a single JSON document.",
@@ -418,10 +409,9 @@ const byteLength = (value: string): number => new TextEncoder().encode(value).le
 export const isUrl = (location: string): boolean =>
   Str.startsWith("http://")(location) || Str.startsWith("https://")(location);
 
-// SSRF guard: the remote `location` is attacker-controllable through the MCP tool
-// parameters, so loopback, link-local, private, and cloud-metadata hosts are
-// refused before any request is issued.
-const assertAllowedRemote = (location: string): Effect.Effect<void, DatasetLoadError> =>
+const lineBreakLikeSplitLines = /\r?\n/;
+
+const refuseInternalRemoteHost = (location: string): Effect.Effect<void, DatasetLoadError> =>
   Effect.try({
     catch: () => DatasetLoadError.make({ location, message: `Invalid URL: ${location}` }),
     try: () => new URL(location).hostname,
@@ -442,7 +432,7 @@ const fetchText = (
   location: string,
   timeoutMs: number
 ): Effect.Effect<string, DatasetLoadError, HttpClient.HttpClient> =>
-  assertAllowedRemote(location).pipe(
+  refuseInternalRemoteHost(location).pipe(
     Effect.andThen(
       HttpClient.get(location).pipe(
         Effect.flatMap(HttpClientResponse.filterStatusOk),
@@ -546,10 +536,8 @@ export const loadLines = Effect.fn("DatasetLoader.loadLines")(function* (
   const loadedAt = yield* Clock.currentTimeMillis;
   if (isUrl(location)) {
     const text = yield* fetchText(location, loadOptions.timeout);
-    // Split on CRLF or LF so remote datasets decode identically to local files
-    // (where `Stream.splitLines` already strips the trailing `\r`).
     const data = pipe(
-      Str.split(/\r?\n/)(text),
+      Str.split(lineBreakLikeSplitLines)(text),
       A.map((line) => (loadOptions.trim ? Str.trim(line) : line)),
       A.filter((line) => !loadOptions.skipEmpty || Str.isNonEmpty(line))
     );
@@ -565,16 +553,14 @@ export const loadLines = Effect.fn("DatasetLoader.loadLines")(function* (
     });
   }
   const data = yield* readLines(location, { skipEmpty: loadOptions.skipEmpty, trim: loadOptions.trim });
-  // Read the raw text once more so file sources report `sizeBytes` like URL
-  // sources do, keeping the provenance record consistent across channels.
-  const rawText = yield* readTextFile(location, "utf-8");
+  const rawTextForSizeBytes = yield* readTextFile(location, "utf-8");
   return LinesDatasetResult.make({
     data,
     meta: DatasetMeta.make({
       format: "lines",
       loadedAt,
       location,
-      sizeBytes: O.some(byteLength(rawText)),
+      sizeBytes: O.some(byteLength(rawTextForSizeBytes)),
       sourceType: "file",
     }),
   });

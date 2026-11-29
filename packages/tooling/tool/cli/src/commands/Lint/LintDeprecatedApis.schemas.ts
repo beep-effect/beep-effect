@@ -104,14 +104,13 @@ export class DeprecatedApiPartition extends S.Opaque<DeprecatedApiPartition, { r
   )
 ) {}
 
-// Sized from measured per-family peaks at four threads (2026-11-09): foundation 7.4 GiB,
-// drivers 7.2, tooling 6.3, apps 5.4, every other family and infra 1.9-3.0 each. The three
-// partitions peaked at 11.5, 10.9 and 8.5 GiB against 27.2 GiB for one process.
+// decision: deprecated-api-sweep-memory-partitions
 const claimedFamilies = {
   foundationTooling: ["packages/foundation", "packages/tooling"],
   driversApps: ["packages/drivers"],
 } as const;
 
+// decision: deprecated-api-sweep-memory-partitions
 /**
  * The full sweep's partitions, run one after another.
  *

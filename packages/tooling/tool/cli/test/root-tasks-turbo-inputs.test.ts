@@ -533,35 +533,35 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const consumers = [
           Tuple.make(
             "packages/foundation/capability/walker/src/Expand.ts",
-            "f1088f173cf33325f8422273cb0d745e2db6e7908ea3c661dbd9a3228e441284"
+            "3de8dde8d74a708017a4cba24b8e6e5d6b9ab89085b6d89bbbf8d38e69760505"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts",
-            "b3265be8948dea385f882a8be061c97016b495bab49b6d949e8d234e3a2309eb"
+            "d14cf2a4839dc0863dc9ae177148933c313b2bc080c08ce62195ddc438211194"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
-            "ba71424c438ad763704deab9814761d4b97429d69bf6f439e0bb7c5f8abbf279"
+            "fc1c157bed3655432c9849f27bc23598612b97180782258c3dd983f2631757a9"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocRatchet.ts",
-            "1431ba10e3b3d306d95b078a7a47421b6549232a2bd26b1baab9d646aab43471"
+            "4d45471b963d0c0b174a9b005a753eda0868cbb16ed6cba8c50443dd051af433"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "e73c2de7cb083bd07718184b03a8cc78de2db2e0dc38ad4200f82b4b38019ee7"
+            "e354cc24fcacceb021de8c368e2e01fef79a0820d23ab3cb1756a6493b02fdc0"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
-            "f18f549174c1c8a57db6438aedf0aef5e90d287ae1a7a45668e0740c8ac6bd9a"
+            "72a3e84db0011a14d4c3cdbd0dd08f7958d70a63af85073e418a84df7e51772e"
           ),
           Tuple.make(
             "packages/foundation/capability/walker/src/Descend.ts",
-            "3c41d6a2b121e1b810f7b1126a54ac1ad0db207fff2bb5af34a64c2677156b88"
+            "8e4ceedca990ebfa7e7fdc9fa20f9476d98742be57f23dcf09bdec81fe74f500"
           ),
           Tuple.make(
             "packages/tooling/library/repo-utils/src/FsUtils.ts",
-            "58c11bd61d5397e2ab5de74ce5445098f5a5dbcbdd3bc55989559da40c4ee674"
+            "c4397f62d646d7673f757a0ef484ecccc3e93915c5b42cfe7c8e33aeb3fbeba9"
           ),
           Tuple.make(
             "packages/tooling/library/repo-workspaces/src/WorkspacePatterns.ts",

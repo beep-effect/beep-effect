@@ -152,11 +152,6 @@ const canonicalTrackedPaths: (paths: ReadonlyArray<string>) => ReadonlyArray<str
   A.sort(Order.String)
 );
 
-/**
- * The root's workspace patterns through `@beep/repo-workspaces` (4-A2): a
- * non-empty `pnpm-workspace.yaml` `packages:` list first, else the root
- * `package.json` `workspaces` field in either shape.
- */
 const readWorkspacePatterns = Effect.fn("ChangesetGraph.readWorkspacePatterns")(function* (
   repoRoot: string
 ): Effect.fn.Return<ReadonlyArray<string>, ChangesetGraphError, FileSystem.FileSystem | Path.Path> {
@@ -165,16 +160,11 @@ const readWorkspacePatterns = Effect.fn("ChangesetGraph.readWorkspacePatterns")(
   );
 });
 
-// `git ls-files` prints repo-relative paths without a `./` prefix, so a `./packages/*` entry
-// (which git pathspecs used to accept) drops its leading dot segments before compiling.
 const stripLeadingDotSegments = Str.replace(/^(?:\.\/)+/, "");
 
 const packageJsonGlob = (pattern: string): string =>
   `${pipe(pattern, normalizePath, stripLeadingDotSegments, stripTrailingSlashes)}/package.json`;
 
-// `<pattern>/package.json` for one workspace entry; a `!pattern` keeps its bang,
-// so the set reads it as an exclusion. Git pathspecs expand neither braces nor
-// a leading `!`, so the tracked manifests are matched here, not by git.
 const packageJsonGlobForWorkspacePattern = (pattern: string): string =>
   Str.startsWith("!")(pattern) ? `!${packageJsonGlob(Str.slice(1)(pattern))}` : packageJsonGlob(pattern);
 
@@ -210,7 +200,6 @@ export const changesetsParseClosingFenceLine = (lines: Iterable<string>): O.Opti
   return O.none();
 };
 
-// `git ls-files -- <pathspec>` through the kit, keeping the capture's two failure wordings.
 const collectTrackedPaths = Effect.fn("ChangesetGraph.collectTrackedPaths")(function* (
   repoRoot: string,
   pathspec: ReadonlyArray<string>
@@ -311,6 +300,11 @@ const readRetiredChangesetPackageNames = Effect.fn("ChangesetGraph.readRetiredCh
  * root workspace globs.
  *
  * **Details**
+ *
+ * The root workspace patterns come from a non-empty `pnpm-workspace.yaml`
+ * `packages:` list, else the root `package.json` `workspaces` field in either
+ * shape. A `./packages/*` entry drops its leading `./`, because `git ls-files`
+ * prints paths without it.
  *
  * The catalog is the tracked `package.json` files (`git ls-files`) that the
  * root workspace patterns select, matched as `<pattern>/package.json` by a

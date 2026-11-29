@@ -67,8 +67,6 @@ const readOptionalFile = Effect.fnUntraced(function* (absolutePath: string) {
     : O.none<string>();
 });
 
-// ── I/O seam ────────────────────────────────────────────────────────────────
-
 /**
  * Everything a catalog assembly touches outside the manifest.
  *
@@ -226,8 +224,6 @@ const makeCatalogSources = Effect.fnUntraced(function* () {
     baseUrl: string,
     tokenPath: string
   ) {
-    // The token is read straight into a request header and is never logged,
-    // echoed, or carried into an error message.
     const token = yield* withFs(readOptionalFile(tokenPath)).pipe(Effect.map(O.map(Str.trim)));
     if (O.isNone(token) || Str.isEmpty(token.value)) {
       return O.none<ProxyModelsResponse>();
@@ -281,8 +277,6 @@ export const ModelsCatalogSourcesLive: Layer.Layer<
   never,
   SecureRandom.SecureRandom | HttpClient.HttpClient | FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner
 > = Layer.effect(ModelsCatalogSources, makeCatalogSources());
-
-// ── Catalog ─────────────────────────────────────────────────────────────────
 
 /**
  * **Example** (Assemble from local overlays alone)
@@ -411,8 +405,6 @@ export const ModelsCatalogLive: Layer.Layer<ModelsCatalog, never, Digest.Digest>
   ModelsCatalog,
   makeCatalog()
 );
-
-// ── Ledger ──────────────────────────────────────────────────────────────────
 
 /**
  * Dated catalog snapshots under `$HOME/.local/state/beep/models/`.

@@ -133,10 +133,6 @@ export class WorkspacePackageInfo extends S.Opaque<WorkspacePackageInfo, { reado
   )
 ) {}
 
-// The fields Quality artifact generators read from a workspace manifest. The
-// four dependency buckets let coverage scope planning follow workspace-internal
-// edges to dependents; a malformed `workspaces` fails the read instead of
-// silently discovering fewer packages.
 const MANIFEST_FIELDS: ReadonlyArray<ManifestField> = [
   "name",
   "scripts",
@@ -158,28 +154,10 @@ const decodeJsoncRecord = Jsonc.bind(JsonRecord).decode;
  */
 export const defaultRepoRoot = NodeURL.fileURLToPath(new URL("../../../../../../../..", import.meta.url));
 
-/**
- * Source file extensions scanned by Quality artifact generators.
- *
- * @category configuration
- * @since 0.0.0
- */
 const sourceExtensions = [".ts", ".tsx"];
 
-/**
- * Source filename suffixes ignored by Quality artifact generators.
- *
- * @category configuration
- * @since 0.0.0
- */
 const ignoredSourceSuffixes = [".d.ts"];
 
-/**
- * Read a UTF-8 text file through the Effect filesystem service.
- *
- * @category filesystem
- * @since 0.0.0
- */
 const readText = Effect.fn("QualityArtifactSupport.readText")(function* (
   filePath: string
 ): Effect.fn.Return<string, QualityArtifactGeneratorError, FileSystem.FileSystem> {
@@ -231,31 +209,6 @@ export const repoRelative: {
   normalizeSlashes(path.relative(repoRoot, absolutePath) || ".")
 );
 
-/**
- * Resolve a scanned filesystem entry to its canonical path inside an allowed
- * root, failing closed when the entry escapes the root.
- *
- * The shared {@link resolvePathWithinRoot} guard canonicalizes the entry
- * (following symlinks via `realPath`) and rejects any target whose real path
- * leaves `root` through a symlink, an absolute path, or a `..` traversal. A
- * rejection is mapped to `Option.none` so escaping entries are silently skipped
- * by the source scanner rather than crashing the generators or being parsed as
- * in-repo source. Workspace discovery keeps the same protection through the
- * kit's `containWithinRoot` (see {@link discoverWorkspacePackages}).
- *
- * The caller's `path` service is supplied directly to the guard so this helper
- * keeps its requirement channel to `FileSystem` only and never widens callers
- * (the Quality scanners hold `FileSystem` but expose only that service). The
- * traversal protection from CSF-018 is preserved unchanged.
- *
- * @param root - Allowed root the entry must remain inside.
- * @param entryPath - Candidate entry path produced by directory enumeration.
- * @param path - Effect platform path service supplied to the safety guard.
- * @returns Effect yielding the canonical in-root path, or `Option.none` when
- * the entry escapes the root or cannot be canonicalized.
- * @category paths
- * @since 0.0.0
- */
 const resolveEntryWithinRoot = Effect.fn("QualityArtifactSupport.resolveEntryWithinRoot")(function* (
   root: string,
   entryPath: string,
@@ -309,13 +262,6 @@ export const readWorkspacePackageText = Effect.fn("QualityArtifactSupport.readWo
   return yield* workspacePackageInfoOf(packageJson, filePath, absolutePath, relativePath);
 });
 
-/**
- * The discovery record for one decoded workspace manifest, failing when it
- * declares no `name`.
- *
- * @category parsing
- * @since 0.0.0
- */
 const workspacePackageInfoOf = Effect.fnUntraced(function* (
   packageJson: LenientManifest,
   filePath: string,
@@ -332,12 +278,6 @@ const workspacePackageInfoOf = Effect.fnUntraced(function* (
   return WorkspacePackageInfo.make({ name: packageJson.name, path: relativePath, absolutePath, packageJson });
 });
 
-/**
- * Read one workspace package manifest into its discovery record.
- *
- * @category filesystem
- * @since 0.0.0
- */
 const readWorkspacePackage = Effect.fn("QualityArtifactSupport.readWorkspacePackage")(function* (
   absolutePath: string,
   relativePath: string,
@@ -348,15 +288,6 @@ const readWorkspacePackage = Effect.fn("QualityArtifactSupport.readWorkspacePack
   return yield* readWorkspacePackageText(readText1, filePath, absolutePath, relativePath);
 });
 
-/**
- * The generator message for a kit discovery failure, naming the file the way
- * the retired expander did.
- *
- * @param error - The kit failure to describe.
- * @returns The generator error message.
- * @category workspaces
- * @since 0.0.0
- */
 const discoveryFailureMessage = (error: WorkspaceDiscoveryError): string =>
   Match.value(error.kind).pipe(
     Match.when("read", () => `Failed to read ${error.path}.`),
@@ -364,25 +295,6 @@ const discoveryFailureMessage = (error: WorkspaceDiscoveryError): string =>
     Match.orElse(() => `Failed to decode package manifest ${error.path}.`)
   );
 
-/**
- * The members `WorkspaceDiscovery` finds beneath `repoRoot`, root excluded,
- * enumeration order kept.
- *
- * **Details**
- *
- * The root is pinned as both the start and the ceiling of the root ascent, so
- * an enclosing workspace is never adopted, and the kit runs with
- * `containWithinRoot`, so a member directory, wildcard base or `**` descent
- * whose real path leaves the root is skipped before its manifest is read or
- * its tree walked (the CSF-018 traversal protection). A kit failure maps onto
- * the generator error: a manifest that cannot be read fails as its read, a
- * malformed `pnpm-workspace.yaml` as a workspace config decode, any other
- * manifest failure as its decode, and a pattern that cannot be enumerated (a
- * wildcard whose base directory is absent included) as its expansion.
- *
- * @category workspaces
- * @since 0.0.0
- */
 const discoverMembers = Effect.fn("QualityArtifactSupport.discoverMembers")(function* (
   repoRoot: string,
   path: Path.Path
@@ -413,20 +325,6 @@ const discoverMembers = Effect.fn("QualityArtifactSupport.discoverMembers")(func
   return A.filter(packages, (workspacePackage) => workspacePackage.relativePath !== ".");
 });
 
-/**
- * One discovered member as a Quality discovery record, or `Option.none` when
- * its real path leaves the canonical root.
- *
- * **Details**
- *
- * The containment check is a guard behind the kit's own `containWithinRoot`.
- * The member is recorded at its repo-relative path as the kit enumerated it,
- * lexically under `repoRoot`, and its as-read manifest is decoded by the same
- * strict reader as the root, without reading the file again.
- *
- * @category workspaces
- * @since 0.0.0
- */
 const containedMember = Effect.fn("QualityArtifactSupport.containedMember")(function* (
   member: WorkspacePackage,
   canonicalRoot: string,
@@ -472,7 +370,16 @@ const containedMember = Effect.fn("QualityArtifactSupport.containedMember")(func
  * reader then decodes the member's as-read manifest. Members are recorded at
  * their repo-relative paths under `repoRoot` as given, so a root behind a
  * symlinked ancestor keeps plain relative paths. A later member with an
- * earlier member's name replaces it.
+ * earlier member's name replaces it. Each member's four dependency buckets are
+ * read so coverage scope planning can follow workspace-internal edges to
+ * dependents.
+ *
+ * `repoRoot` is both the start and the ceiling of the root ascent, so an
+ * enclosing workspace is never adopted. A discovery failure maps onto the
+ * generator error: an unreadable manifest fails as its read, a malformed
+ * `pnpm-workspace.yaml` as a workspace config decode, any other manifest
+ * failure as its decode, and a pattern that cannot be enumerated (including a
+ * wildcard whose base directory is absent) as its expansion.
  *
  * @category workspaces
  * @since 0.0.0
@@ -623,6 +530,17 @@ export const listGitVisiblePaths = Effect.fn("QualityArtifactSupport.listGitVisi
 /**
  * Recursively list TypeScript source files below a directory.
  *
+ * **Details**
+ *
+ * The walk is path-safe. The root is resolved to its canonical real path, and
+ * a root that cannot be canonicalized yields no files instead of an
+ * unverifiable scan. Each entry is re-resolved within the root, and a
+ * directory whose real path was already entered (a symlink such as
+ * `src/loop -> src`) is not entered again. A broken symlink, or an entry
+ * removed after the listing, is skipped. An entry whose real path leaves the
+ * root through a symlink, an absolute path or a `..` traversal is skipped too,
+ * never parsed as repository source and never a failure.
+ *
  * @category filesystem
  * @since 0.0.0
  */
@@ -636,24 +554,13 @@ export const listSourceFiles = Effect.fn("QualityArtifactSupport.listSourceFiles
     return A.empty<string>();
   }
 
-  // Resolve the scan root to its canonical real path so the cycle tracker and
-  // the recursion compare like-for-like against the canonical entries returned
-  // by `resolveEntryWithinRoot`. A root that cannot be canonicalized yields no
-  // source files rather than scanning an unverifiable tree.
   const canonicalRoot = yield* resolveEntryWithinRoot(directory, directory, path);
   if (O.isNone(canonicalRoot)) {
     return A.empty<string>();
   }
 
-  // Track canonical directories already entered so a symlink whose real path
-  // points back at an ancestor (for example `src/loop -> src`) does not drive
-  // the recursion into an unbounded cycle. Entries are canonical realpaths
-  // produced by `resolveEntryWithinRoot`, so equal real directories collapse.
   const visited = MutableHashSet.make(canonicalRoot.value);
 
-  // Path-safe recursive directory walk: every branch (canonical re-resolution,
-  // symlink-cycle guard, excluded dirs, extension/suffix filtering) is a
-  // security-relevant gate; flattening the traversal would risk dropping a check.
   // fallow-ignore-next-line complexity -- path-safe walk keeps canonicalization, cycle, exclusion and suffix gates together (cognitive 20). Owner: @beep/repo-cli. Exit: split when a shared path-safe walker exists in repo-utils.
   const visit = Effect.fn("QualityArtifactSupport.listSourceFiles.visit")(function* (
     current: string
@@ -670,9 +577,6 @@ export const listSourceFiles = Effect.fn("QualityArtifactSupport.listSourceFiles
         continue;
       }
       const absolutePath = safeEntry.value;
-      // The containment guard also accepts not-yet-created write targets by
-      // canonicalizing their existing ancestors. Broken symlinks (or entries
-      // removed after enumeration) can therefore pass it but have no stat.
       const maybeStat = yield* fs.stat(absolutePath).pipe(
         Effect.asSome,
         Effect.catchIf(
@@ -805,6 +709,14 @@ export const valuesForTag: {
 /**
  * Resolve the ts-morph node that owns a declaration's documentation.
  *
+ * **Details**
+ *
+ * For `export default <expression>` (the ESLint-rule module shape, such as
+ * `export default defineRule({...})`) the exported expression is never
+ * JSDocable, so the enclosing export assignment is returned. A real
+ * default-exported declaration such as `export default class Foo {}` is
+ * returned as is.
+ *
  * @param node - Declaration or export node to inspect.
  * @returns Node whose leading JSDoc should be used for documentation analysis.
  * @category jsdoc
@@ -817,13 +729,6 @@ export const getDocNode = (node: Node): Node => {
   if (Node.isExportSpecifier(node)) {
     return node.getParent();
   }
-  // `export default <expression>` (the ESLint-rule module shape, ruling R20)
-  // resolves the exported declaration to the expression node itself (for
-  // example the CallExpression in `export default defineRule({...})`), which
-  // is never JSDocable — the doc block lives on the enclosing ExportAssignment
-  // statement instead. A real default-exported declaration (`export default
-  // class Foo {}`) is already JSDocable and its parent is the SourceFile, so
-  // this branch only redirects the expression-export shape.
   const parent = node.getParent();
   if (parent !== undefined && Node.isExportAssignment(parent)) {
     return parent;
@@ -833,6 +738,13 @@ export const getDocNode = (node: Node): Node => {
 
 /**
  * Read the nearest JSDoc text for a ts-morph declaration node.
+ *
+ * **Details**
+ *
+ * A name exported through a destructured binding, such as
+ * `const { Class } = VariantSchema.make(...)`, is a binding element, which
+ * ts-morph's `getJsDocs()` never covers. For one, the last JSDoc-style block
+ * in its leading comment ranges is read instead.
  *
  * @param node - Declaration or export node to inspect.
  * @returns Raw JSDoc text, or an empty string when no JSDoc is available.
@@ -845,11 +757,6 @@ export const getJsDocText = (node: Node): string => {
     const docs = docNode.getJsDocs();
     return docs.at(-1)?.getText() ?? "";
   }
-  // Binding elements — names exported via a destructured `const { /** doc */
-  // Class, ... } = VariantSchema.make(...)` — are absent from ts-morph's
-  // `canHaveJSDoc` switch, so `getJsDocs()` never sees the leading `/** */`
-  // block sitting directly above each element. Read the leading comment range
-  // instead and return the last JSDoc-style block (ruling R24).
   if (Node.isBindingElement(docNode)) {
     const lastJsDoc = A.findLast(docNode.getLeadingCommentRanges(), (range) => Str.startsWith("/**")(range.getText()));
     return O.match(lastJsDoc, { onNone: thunkEmptyStr, onSome: (range) => range.getText() });
@@ -903,8 +810,6 @@ const collectFilesImpl = Effect.fn("QualityScriptCommands.collectFiles")(functio
     return A.empty<string>();
   }
 
-  // Symlinks are never followed; a directory contributes its subtree unless skipped, a file
-  // contributes itself when included, and anything else contributes nothing.
   const visitEntry = Effect.fn("QualityScriptCommands.collectFiles.visitEntry")(function* (
     currentPath: string,
     entry: string
@@ -916,9 +821,6 @@ const collectFilesImpl = Effect.fn("QualityScriptCommands.collectFiles")(functio
       return A.empty<string>();
     }
 
-    // An entry removed between the directory listing and this stat (a scoped
-    // temporary directory another test is tearing down) contributes nothing;
-    // every other stat failure still fails the walk.
     const stat = yield* fs.stat(childPath).pipe(
       Effect.asSome,
       Effect.catchIf(
@@ -953,6 +855,12 @@ const collectFilesImpl = Effect.fn("QualityScriptCommands.collectFiles")(functio
 
 /**
  * Walk regular files without following symlinks, using caller-owned inclusion rules.
+ *
+ * **Details**
+ *
+ * An entry removed between the directory listing and its stat (a scoped
+ * temporary directory being torn down, for example) contributes nothing;
+ * every other stat failure fails the walk.
  *
  * **Example** (Build a bounded file walk)
  * ```ts

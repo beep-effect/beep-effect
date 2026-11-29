@@ -67,8 +67,6 @@ const $I = $RepoCliId.create("commands/Lint/PackageTestTypecheck");
 const defaultBaselinePath = "standards/test-typecheck.blindspot-baseline.jsonc";
 const regenerationCommand = "bun run beep lint package-test-typecheck --write-baseline";
 const checkCommand = "bun run beep lint package-test-typecheck";
-// Mirrors the repo-wide `beep quality test-tsgo` lane's search roots; the
-// pruned directories every workspace lint shares live in expandWorkspaceFiles.
 const packageSearchRoots = ["apps", "packages"] as const;
 const testDirectoryName = "test";
 const testSourcePattern = /\.(?:cts|mts|ts|tsx)$/u;
@@ -213,16 +211,12 @@ export class TestTypecheckBlindSpotBaseline extends S.Opaque<
   )
 ) {}
 
-// A package's name and check-script graph; an unreadable or unnamed manifest
-// is no package for this lint.
 const parsePackageManifest = manifestParser(["name", "scripts"]);
 const sameBlindSpotPackage = Order.mapInput(Order.String, (finding: TestTypecheckBlindSpot) => finding.package);
 const blindSpotOrder = sameBlindSpotPackage;
 const samePackage = (left: TestTypecheckBlindSpot, right: TestTypecheckBlindSpot): boolean =>
   left.package === right.package;
 
-// Every directory under one search root that carries a package manifest,
-// absolute and sorted.
 const collectPackageDirectories = Effect.fn("PackageTestTypecheck.collectPackageDirectories")(function* (
   searchRoot: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
@@ -232,9 +226,6 @@ const collectPackageDirectories = Effect.fn("PackageTestTypecheck.collectPackage
   return A.map(manifests, path.dirname);
 });
 
-// Every TypeScript source under a package's test tree, absolute and sorted.
-// This is the exact file set coverage is judged against, so the walk's pruned
-// directories and the `test/fixtures/` exclusion define the lint's scope.
 const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(function* (
   testDir: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
@@ -293,10 +284,6 @@ const readPackageManifest = Effect.fn("PackageTestTypecheck.readPackageManifest"
   );
 });
 
-// Test sources the package's own `check` entry point never typechecks. Empty
-// means `turbo run check --filter=<pkg>` really does gate this package's tests.
-// The predicate lives in TestTypecheckCoverage so `beep quality test-tsgo` can
-// skip exactly the packages this lint would not report.
 const uncoveredByCheckScript = (
   packageDir: string,
   scripts: Readonly<Record<string, string>>,
@@ -306,12 +293,6 @@ const uncoveredByCheckScript = (
     Effect.map((coverage) => coverage.uncoveredSources)
   );
 
-// Whether the package owns any test-covering project at all, wired or not. This
-// separates the two blind-spot kinds: a package with no such project is missing
-// one, a package with one has it unwired from `check`.
-// Whether the package owns projects that together select every test source,
-// wired into `check` or not. This separates the two blind-spot kinds: a package
-// with no such project is missing one, a package with one has it unwired.
 const packageOwnsTestProject = Effect.fn("PackageTestTypecheck.packageOwnsTestProject")(function* (
   packageDir: string,
   testDir: string,
@@ -376,6 +357,18 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
 
 /**
  * Scan the repository for packages whose `check` script skips their test sources.
+ *
+ * **Details**
+ *
+ * The scan searches `apps` and `packages`, the roots of the repo-wide
+ * `beep quality test-tsgo` lane. A package whose manifest is unreadable or
+ * has no name is skipped. Its scope is every TypeScript source under the
+ * package's `test/` tree, minus the shared pruned directories and `test/fixtures/`.
+ * A package is reported when its own `check` script leaves one of those
+ * sources untypechecked; the predicate is shared with `beep quality test-tsgo`,
+ * which skips exactly the packages this scan does not report. A package whose
+ * projects together select every test source, wired into `check` or not, is
+ * `unwired-test-tsconfig`; any other is `missing-test-tsconfig`.
  *
  * **Example** (Usage)
  *

@@ -166,8 +166,6 @@ const bindScope = (scope: MorphNode, bind: BindSyntaxName, add: AddSyntaxBinding
   }
 };
 
-// One immutable analysis pass owns these AST caches. A fresh import context
-// rebuilds them, including after a SourceFile edit or on another scan.
 /**
  * Index every identifier of a source file by its text, in document order.
  *
@@ -326,8 +324,6 @@ const collectSyntaxRoles = (sourceFile: SourceFile) => {
   const pending = A.reverse(sourceFile.forEachChildAsArray());
   while (pending.length > 0) {
     const node = pending.pop();
-    // TypeScript forEachChild returns immediately for tokens; none can own a
-    // collected role. Avoid allocating their empty child arrays and wrappers.
     if (node === undefined || node.getKind() <= SyntaxKind.LastToken) continue;
     collectRole(node);
     for (const child of A.reverse(node.forEachChildAsArray())) pending.push(child);
@@ -882,7 +878,6 @@ export const effectVitestTestCallbacks: {
   return A.flatMap(call.getArguments(), callbacks);
 });
 
-// AST vertices and worklists are analysis state, not persisted finding models.
 type FunctionReachability = {
   readonly node: O.Option<EffectVitestFunctionNode>;
   readonly callees: Array<FunctionReachability>;
@@ -1096,8 +1091,6 @@ const helperReachability = (
 
 const TEST_CLOCK_MODULES = ["effect/testing", "effect/testing/TestClock"];
 
-// A block layer that composes `TestClock.layer()`, directly or through same-file bindings, installs a
-// TestClock as the Clock again, so waits in the block still run on a TestClock.
 const composesTestClock = (expression: MorphNode, imports: EffectVitestImports): boolean => {
   const seen = A.empty<MorphNode>();
   const visit = (node: MorphNode): boolean =>
@@ -1115,9 +1108,6 @@ const composesTestClock = (expression: MorphNode, imports: EffectVitestImports):
   return visit(expression);
 };
 
-// `it.layer(layer, { excludeTestServices: true })` builds its block without TestEnv, so every test in it,
-// nested blocks included, runs on the live Clock exactly as `it.live` does (@effect/vitest `makeLayer`).
-// Only a literal `true` counts; a computed flag, or a layer that composes TestClock, keeps the TestClock reading.
 const excludesTestServices = (call: CallExpression, imports: EffectVitestImports): boolean => {
   const builder = call.getExpression();
   if (!Node.isCallExpression(builder)) return false;
@@ -1138,7 +1128,9 @@ const excludesTestServices = (call: CallExpression, imports: EffectVitestImports
  *
  * An `it.effect` registered in an `it.layer(layer, { excludeTestServices: true })` block, or in a block
  * nested inside one, is indexed as `live`: the block is built without TestEnv, so its tests run on the
- * live Clock.
+ * live Clock, exactly as `it.live` does. Only a literal `true` counts; a computed flag keeps the
+ * TestClock reading. A block whose own layer composes `TestClock.layer()`, directly or through
+ * same-file bindings, installs a TestClock again for itself and every block nested inside it.
  *
  * **Example** (Build a syntax-only harness index)
  *
@@ -1166,7 +1158,6 @@ export const createEffectVitestHarnessIndex: {
     if (A.contains(members, "live")) return "live";
     return "plain";
   };
-  // Layer callbacks built without TestEnv: their tests run on the live Clock.
   const liveLayers = MutableHashSet.empty<number>();
   const registerCallback = (start: number, mode: EffectVitestHarnessMode, live: boolean): boolean => {
     if (O.isSome(MutableHashMap.get(modes, start))) return false;
@@ -1174,8 +1165,6 @@ export const createEffectVitestHarnessIndex: {
     if (live) MutableHashSet.add(liveLayers, start);
     return true;
   };
-  // A nested block inherits the live Clock from an `excludeTestServices` owner unless its own layer
-  // composes `TestClock.layer()`, which installs a TestClock again for that block and everything inside it.
   const reinstallsTestClock = (call: CallExpression): boolean => {
     const builder = call.getExpression();
     const layer = Node.isCallExpression(builder) ? builder.getArguments()[0] : undefined;

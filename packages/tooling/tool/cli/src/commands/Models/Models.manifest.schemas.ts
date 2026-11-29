@@ -37,8 +37,6 @@ import type { EffortLevel as EffortLevelValue } from "@beep/ai-sync/ModelCatalog
 
 const $I = $RepoCliId.create("commands/Models/Models.manifest.schemas");
 
-// ── Roles and surfaces ──────────────────────────────────────────────────────
-
 const RoutingRoleKit = LiteralKit([
   "orchestrator",
   "codex.heavy",
@@ -212,8 +210,6 @@ export const RoutingSurfaceOptions = RoutingSurfaceKit.literals;
  */
 export const RoutingSurfaceIs = RoutingSurfaceKit.is;
 
-// ── Effort domain per surface ───────────────────────────────────────────────
-
 const effortSet = (...levels: ReadonlyArray<EffortLevelValue>): HashSet.HashSet<EffortLevelValue> =>
   HashSet.fromIterable(levels);
 
@@ -309,8 +305,6 @@ export const isEffortAllowedOnSurface: {
   O.exists(HashMap.get(SurfaceEffortDomain, surface), (levels) => HashSet.has(levels, effort))
 );
 
-// ── Bindings ────────────────────────────────────────────────────────────────
-
 /**
  * **Details**
  *
@@ -358,8 +352,6 @@ export class ModelBinding extends S.Opaque<ModelBinding, { readonly brand: uniqu
     })
   )
 ) {}
-
-// ── Projection targets ──────────────────────────────────────────────────────
 
 const TargetRootKit = LiteralKit(["repo", "home"]);
 
@@ -652,6 +644,13 @@ export type LocatorRender = typeof LocatorRender.Type;
  * before generated-block adoption. Distinct matches remain visible together
  * so a mixed file cannot pass by presenting a current first value (R9).
  *
+ * A `md-generated-block` id is spelled into `<!-- beep-models:begin <id> -->`,
+ * so it is a managed-section key: a malformed id fails at decode, not as a
+ * missing block. A `json-key` locator's `fallbacks` are pointers read in order when
+ * `pointer` resolves to nothing, so a locator can follow a client's own
+ * precedence (Claude Code reads the per-model effort entry, else the top-level
+ * one).
+ *
  * **Example** (Guard a generated-block locator)
  *
  * ```ts
@@ -684,8 +683,6 @@ export const Locator = LiteralKit([
 ])
   .toTaggedUnion("_tag")({
     "md-generated-block": {
-      // The id is spelled into `<!-- beep-models:begin <id> -->`, so it is a
-      // managed-section key: a malformed id fails at decode, not as a missing block.
       blockId: SectionKey,
       filter: BindingFilter,
       includeSuperseded: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(false))),
@@ -710,9 +707,6 @@ export const Locator = LiteralKit([
       binding: LocatorBinding,
       render: LocatorRender,
       pointer: S.Array(S.String),
-      // Pointers read in order when `pointer` resolves to nothing, so a locator
-      // can follow a client's own precedence (Claude Code reads the per-model
-      // effort entry, else the top-level one).
       fallbacks: S.String.pipe(S.Array, S.Array, S.withDecodingDefaultKey(Effect.succeed([]))),
     },
     "env-key": {
@@ -978,32 +972,15 @@ export class SupersededModel extends S.Opaque<SupersededModel, { readonly brand:
   )
 ) {}
 
-// ── Retired roles ───────────────────────────────────────────────────────────
-
-// Roles removed from the vocabulary. A manifest written before a retirement
-// still names them, so its bindings and targets for them decode and are
-// dropped instead of failing the whole manifest (graft.deep: graft retired
-// 2026-10-28; jsdoc.migrate-titles: `quality jsdoc-migrate` retired
-// 2026-10-31).
 const RetiredRoutingRole = LiteralKit(["graft.deep", "jsdoc.migrate-titles"]);
-// Targets whose projected file was deleted while their role stays active. A
-// manifest written before the deletion still lists them; they are dropped on
-// decode (repo.examples.docgen-worker: `docgen quality-worker-eval` retired
-// 2026-10-31).
 const RetiredTargetId = LiteralKit(["repo.examples.docgen-worker"]);
 const RetiredBinding = S.Struct({ role: RetiredRoutingRole, surface: S.String, modelId: S.String });
-// Encoded shapes the pruner inspects before a target is decoded. A target can
-// mix retired and active roles, so retirement is pruned per locator and per
-// filter role rather than per target.
 const RetiredBindingLocator = S.Struct({ binding: S.Struct({ role: RetiredRoutingRole }) });
 const RoleFilterLocator = S.Struct({ filter: S.Struct({ roles: S.Array(S.String) }) });
 const TargetEntry = S.Struct({ id: S.String, locators: S.Array(S.Unknown) });
 
 const isActiveRole = (role: string): boolean => !S.is(RetiredRoutingRole)(role);
 
-// Drops a locator bound to a retired role, and strips retired roles from a
-// filter. A filter left with no roles is dropped rather than kept, because an
-// empty role list renders every binding.
 const pruneRetiredLocator = (locator: unknown): O.Option<unknown> => {
   if (S.is(RetiredBindingLocator)(locator)) {
     return O.none();
@@ -1017,7 +994,6 @@ const pruneRetiredLocator = (locator: unknown): O.Option<unknown> => {
     : O.some({ ...locator, filter: { ...locator.filter, roles } });
 };
 
-// Drops a retired target id, and a target whose locators all pruned away.
 const pruneRetiredTarget = (entry: unknown): O.Option<unknown> => {
   if (!S.is(TargetEntry)(entry)) {
     return O.some(entry);
@@ -1062,6 +1038,13 @@ const ActiveTargets = S.Array(S.Unknown).pipe(
  * operator edits; every repo file and dotfile is a projection of it. The
  * version literal is a hard gate rather than a hint: a manifest written for a
  * later shape must fail loud instead of being half-understood.
+ *
+ * Decoding drops what a retirement left behind instead of failing the whole
+ * manifest. A binding of a role removed from the vocabulary is dropped. In a
+ * target, a locator bound to a retired role is dropped and retired roles are
+ * stripped from a filter; a filter left with no roles is dropped too, because
+ * an empty role list renders every binding. A retired target id, and a target
+ * whose locators all pruned away, are dropped.
  *
  * **Example** (Build an empty manifest)
  *

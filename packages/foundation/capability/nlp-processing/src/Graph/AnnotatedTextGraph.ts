@@ -32,10 +32,6 @@ import { DependencyNode, EntityNode, LemmaNode, POSNode, RelationNode, TextEdge,
 
 const $I = $NlpProcessingId.create("Graph/AnnotatedTextGraph");
 
-// =============================================================================
-// Annotated Node Types
-// =============================================================================
-
 /**
  * **Example** (Create TextNode as AnnotatedNode)
  *
@@ -221,10 +217,6 @@ export const isDependencyNode: (node: AnnotatedNode) => node is DependencyNode =
  */
 export const isRelationNode: (node: AnnotatedNode) => node is RelationNode = S.is(RelationNode);
 
-// =============================================================================
-// Annotated Graph Types
-// =============================================================================
-
 /**
  * A directed text graph whose nodes may be structural or annotation nodes.
  *
@@ -274,10 +266,6 @@ const makeTextNode = (fields: {
     })
   );
 
-// =============================================================================
-// Constructors
-// =============================================================================
-
 /**
  * Create an empty annotated graph.
  *
@@ -305,31 +293,35 @@ class AnnotationOptions extends S.Opaque<AnnotationOptions, { readonly brand: un
     includeDependencies: S.Boolean.pipe(
       S.optionalKey,
       S.withConstructorDefault(Effect.succeed(false)),
+      S.annotateKey({
+        description: "Add syntactic-dependency annotations (default `false`; expensive).",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed(false))
-    ).annotateKey({
-      description: "Add syntactic-dependency annotations (default `false`; expensive).",
-    }),
+    ),
     includeEntities: S.Boolean.pipe(
       S.optionalKey,
       S.withConstructorDefault(Effect.succeed(true)),
+      S.annotateKey({
+        description: "Add named-entity annotations (default `true`).",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed(true))
-    ).annotateKey({
-      description: "Add named-entity annotations (default `true`).",
-    }),
+    ),
     includeLemmas: S.Boolean.pipe(
       S.optionalKey,
       S.withConstructorDefault(Effect.succeed(true)),
+      S.annotateKey({
+        description: "Add lemma annotations (default `true`).",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed(true))
-    ).annotateKey({
-      description: "Add lemma annotations (default `true`).",
-    }),
+    ),
     includePOS: S.Boolean.pipe(
       S.optionalKey,
       S.withConstructorDefault(Effect.succeed(true)),
+      S.annotateKey({
+        description: "Add part-of-speech annotations (default `true`).",
+      }),
       S.withDecodingDefaultTypeKey(Effect.succeed(true))
-    ).annotateKey({
-      description: "Add part-of-speech annotations (default `true`).",
-    }),
+    ),
   }).pipe(
     $I.annoteSchema("AnnotationOptions", {
       description: "Options controlling which annotation strata `fromDocumentAnnotated` adds.",
@@ -445,10 +437,6 @@ export const fromDocumentAnnotated = Effect.fn("AnnotatedTextGraph.fromDocument"
     return graph;
   }).pipe(Obs.observeNlpWorkflow("AnnotatedTextGraph.fromDocument", attributes));
 });
-
-// =============================================================================
-// Annotation passes
-// =============================================================================
 
 const sentenceIndices = (graph: AnnotatedTextGraph): ReadonlyArray<Graph.NodeIndex> =>
   Graph.findNodes(graph, (node) => isTextNode(node) && node.type === "sentence");
@@ -640,10 +628,6 @@ export const addDependencyAnnotations = (
     relation: "head-of",
   });
 
-// =============================================================================
-// Query Functions
-// =============================================================================
-
 const entriesWhere: {
   <K extends AnnotatedNode>(
     graph: AnnotatedTextGraph,
@@ -834,10 +818,6 @@ export const countNodesByType = (graph: AnnotatedTextGraph): Record<string, numb
       return { ...counts, relation: counts.relation + 1 };
     }
   );
-
-// =============================================================================
-// Utility Functions
-// =============================================================================
 
 /**
  * Collect all structural and annotation nodes in backing graph order.

@@ -266,24 +266,24 @@ export class PgliteTestcontainersTestDriverConfig extends S.Opaque<
   S.Struct({
     database: S.String.pipe(
       S.withConstructorDefault(Effect.succeed("postgres")),
-      S.withDecodingDefaultKey(Effect.succeed("postgres")),
       $I.annoteKey("PgliteTestcontainersTestDriverConfig.database", {
         description: "Database name configured inside the PGLite Testcontainers server.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed("postgres"))
     ),
     internalPort: PgliteTcpPort.pipe(
       S.withConstructorDefault(Effect.succeed(5432)),
-      S.withDecodingDefaultKey(Effect.succeed(5432)),
       $I.annoteKey("PgliteTestcontainersTestDriverConfig.internalPort", {
         description: "Internal PostgreSQL TCP port exposed inside the PGLite container.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed(5432))
     ),
     maxConnections: PglitePositiveInteger.pipe(
       S.withConstructorDefault(Effect.succeed(1)),
-      S.withDecodingDefaultKey(Effect.succeed(1)),
       $I.annoteKey("PgliteTestcontainersTestDriverConfig.maxConnections", {
         description: "Maximum PostgreSQL client connections for the PGLite test driver.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed(1))
     ),
     password: S.String.pipe(
       S.withConstructorDefault(Effect.succeed("pglite-test-generated-password")),
@@ -294,17 +294,17 @@ export class PgliteTestcontainersTestDriverConfig extends S.Opaque<
     ),
     startupTimeoutMs: PglitePositiveInteger.pipe(
       S.withConstructorDefault(Effect.succeed(60_000)),
-      S.withDecodingDefaultKey(Effect.succeed(60_000)),
       $I.annoteKey("PgliteTestcontainersTestDriverConfig.startupTimeoutMs", {
         description: "Startup timeout in milliseconds for the PGLite Testcontainers server.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed(60_000))
     ),
     username: S.String.pipe(
       S.withConstructorDefault(Effect.succeed("postgres")),
-      S.withDecodingDefaultKey(Effect.succeed("postgres")),
       $I.annoteKey("PgliteTestcontainersTestDriverConfig.username", {
         description: "PostgreSQL username configured for the PGLite test driver.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed("postgres"))
     ),
   }).pipe(
     $I.annoteSchema("PgliteTestcontainersTestDriverConfig", {
@@ -353,10 +353,10 @@ export class PgExternalTestDriverConfig extends S.Opaque<
   S.Struct({
     connectTimeoutMs: PglitePositiveInteger.pipe(
       S.withConstructorDefault(Effect.succeed(5_000)),
-      S.withDecodingDefaultKey(Effect.succeed(5_000)),
       $I.annoteKey("PgExternalTestDriverConfig.connectTimeoutMs", {
         description: "Connection timeout in milliseconds for the external PostgreSQL test driver.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed(5_000))
     ),
     connectionUri: PgExternalConnectionUri.pipe(
       $I.annoteKey("PgExternalTestDriverConfig.connectionUri", {
@@ -365,30 +365,30 @@ export class PgExternalTestDriverConfig extends S.Opaque<
     ),
     isolation: PgExternalIsolationMode.pipe(
       S.withConstructorDefault(Effect.succeed("schema" as const)),
-      S.withDecodingDefaultKey(Effect.succeed("schema" as const)),
       $I.annoteKey("PgExternalTestDriverConfig.isolation", {
         description: "Isolation strategy applied around external PostgreSQL integration tests.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed("schema" as const))
     ),
     maxConnections: PglitePositiveInteger.pipe(
       S.withConstructorDefault(Effect.succeed(1)),
-      S.withDecodingDefaultKey(Effect.succeed(1)),
       $I.annoteKey("PgExternalTestDriverConfig.maxConnections", {
         description: "Maximum PostgreSQL client connections for the external SQL test driver.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed(1))
     ),
     schemaPrefix: PgExternalSchemaPrefix.pipe(
       S.withConstructorDefault(Effect.succeed("beep_test")),
-      S.withDecodingDefaultKey(Effect.succeed("beep_test")),
       $I.annoteKey("PgExternalTestDriverConfig.schemaPrefix", {
         description: "Prefix used when generating temporary external PostgreSQL schemas.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed("beep_test"))
     ),
     ssl: S.tag(false).pipe(
-      S.withDecodingDefaultKey(Effect.succeed(false as const)),
       $I.annoteKey("PgExternalTestDriverConfig.ssl", {
         description: "SSL toggle for the external PostgreSQL test driver; currently fixed to false.",
-      })
+      }),
+      S.withDecodingDefaultKey(Effect.succeed(false as const))
     ),
   }).pipe(
     $I.annoteSchema("PgExternalTestDriverConfig", {
@@ -1220,9 +1220,6 @@ const buildPgExternalLayer: (
           connectTimeout: Duration.millis(config.connectTimeoutMs),
           ssl: config.ssl,
           acquireForStream: false,
-          // The harness swaps search_path and re-runs identical DDL/queries over
-          // one session; the default named-statement cache then collides with
-          // "prepared statement already exists" across harness phases.
           prepare: false,
         }).pipe(
           Effect.retry(PgConnectRetryPolicy),
@@ -1531,6 +1528,12 @@ export const PgliteInProcessTestDriver: SqlTestDriver<
 /**
  * External PostgreSQL-compatible integration-test driver backed by a caller-managed server.
  *
+ * **Gotchas**
+ *
+ * The client never prepares named statements. The harness swaps `search_path` and re-runs
+ * identical DDL and queries over one session, where the default named-statement cache fails
+ * with "prepared statement already exists" across harness phases.
+ *
  * **Example** (Read external driver name)
  *
  * ```ts
@@ -1615,7 +1618,14 @@ const makeConfiguredSqlTestLayer = <Config, Services, SqlService extends Service
  *
  * `makePgliteLayer` accepts an optional `hooks` argument (migrate / seed) and
  * returns a fresh scoped {@link makePgliteSqlTestLayer} layer using whichever
- * driver the environment selects.
+ * driver the environment selects. It is generic per call, so `makePgliteLayer({ migrate })`
+ * infers the hook error types (for example `SqlError`) instead of fixing them to `never` at
+ * gate creation. Its `inProcess` options (for example bundled PGlite extensions) apply only to
+ * the in-process driver; the external and testcontainers lanes own their server-side extensions.
+ *
+ * `shouldRunPgliteIntegration` is always `true`: the in-process `@beep/pglite` driver is the
+ * docker-free default, so the pglite integration suites always run. `BEEP_TEST_DATABASE_URL`
+ * (external) and `BEEP_TEST_DATABASE_DRIVER=pglite-testcontainers` are opt-in alternatives.
  *
  * **Example** (Default integration gate setup)
  *
@@ -1638,27 +1648,15 @@ const makeConfiguredSqlTestLayer = <Config, Services, SqlService extends Service
  * @since 0.0.0
  */
 export const makePgliteIntegrationGate = (env?: typeof PgliteIntegrationGateEnv.Encoded) => {
-  // Real usage reads the selection from the environment via Config (Node-safe,
-  // law-clean; CI exports these before the process starts, so the boot snapshot
-  // is exactly right). Tests pass `env` explicitly to exercise each branch
-  // without mutating the process environment.
   const resolved = env ?? {
     databaseDriver: Config.String("BEEP_TEST_DATABASE_DRIVER").pipe(Config.option, Effect.runSync, O.getOrUndefined),
     databaseUrl: Config.String("BEEP_TEST_DATABASE_URL").pipe(Config.option, Effect.runSync, O.getOrUndefined),
   };
   const sharedConnectionUri = pipe(resolved.databaseUrl, O.fromNullishOr, O.filter(Str.isNonEmpty));
   const shouldUseTestcontainers = resolved.databaseDriver === "pglite-testcontainers";
-  // The in-process @beep/pglite driver is the docker-free default, so the pglite
-  // integration suites always run. `BEEP_TEST_DATABASE_URL` (external) and
-  // `BEEP_TEST_DATABASE_DRIVER=pglite-testcontainers` remain opt-in fallbacks.
   const shouldRunPgliteIntegration: boolean = true;
   const pgliteIntegrationTimeoutMillis = 300_000;
 
-  // Generic per call so `makePgliteLayer({ migrate })` infers the hook error
-  // types (e.g. SqlError) instead of fixing them to `never` at gate creation.
-  // `inProcess` (e.g. bundled PGlite extensions) only applies to the in-process
-  // driver; the external and testcontainers lanes own their server-side
-  // extension surface.
   const makePgliteLayer = <MigrateError = never, SeedError = never>(
     hooks?: SqlTestHooks<MigrateError, SeedError>,
     inProcess?: PgliteInProcessTestDriverConfigInput

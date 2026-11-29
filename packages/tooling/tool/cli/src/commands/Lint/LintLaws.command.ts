@@ -20,8 +20,6 @@ import { TrackedShellAllowlistOptions } from "../Laws/TrackedShellAllowlist.mode
 import { formatTrackedShellFinding, runTrackedShellAllowlist } from "../Laws/TrackedShellAllowlist.ts";
 import { resolveLintPackage } from "./internal/LintPackage.ts";
 
-// The repository-wide laws `lint laws` runs when no package is named. Every law reports
-// before the command fails, so one run lists the findings of all of them.
 const repositoryLaws = Effect.gen(function* () {
   const shell = yield* runTrackedShellAllowlist(
     TrackedShellAllowlistOptions.make({ cwd: process.cwd(), strictCheck: true })
@@ -59,7 +57,8 @@ const repositoryLaws = Effect.gen(function* () {
  * `--package <dir>` scans one workspace's TypeScript sources. Without it the
  * command runs the repository-wide `tracked-shell-allowlist` and
  * `no-tracked-python` laws over the git
- * index in check mode.
+ * index in check mode. Every law reports before the command fails, so one run
+ * lists the findings of all of them.
  *
  * **Example** (Inspect the subcommand name)
  *

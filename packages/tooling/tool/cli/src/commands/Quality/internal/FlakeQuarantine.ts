@@ -244,9 +244,7 @@ const TURBO_TASK_ID_PATTERN = /^(@[^\s#,]+)#([^\s,]+)$/u;
 const stripAnsi: (text: string) => string = Str.replace(ANSI_ESCAPE_PATTERN, "");
 
 type ScannedLine = {
-  /** Turbo `package:task` key when the line carried a task prefix. */
   readonly taskKey: O.Option<string>;
-  /** The line text with any Turbo task prefix removed, trimmed. */
   readonly body: string;
 };
 

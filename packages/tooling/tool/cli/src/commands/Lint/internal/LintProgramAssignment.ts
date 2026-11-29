@@ -34,7 +34,8 @@ const ParsedLintConfig = S.Struct({
  * Rejects lint subjects that cannot be assigned to a configured TypeScript project.
  *
  * **Details**
- * Follows tsrs-lint's ancestor/solution-reference search, but delegates all config
+ * Follows tsrs-lint's ancestor/solution-reference search, which stops at a composite
+ * project that has source files, but delegates all config
  * parsing, extends, include and exclude semantics to the same installed compiler.
  * Configs are parsed once per invocation; no type checking or program creation occurs.
  *
@@ -111,7 +112,6 @@ export const validateLintProgramAssignment = Effect.fn("Lint.validateProgramAssi
         visited = HashSet.add(visited, config);
         const parsed = yield* Cache.get(configs, config);
         if (HashSet.has(parsed.members, api.getCanonicalFileName(file))) return true;
-        // A composite project with source files prunes solution traversal in tsrs.
         if (parsed.options.composite && A.isReadonlyArrayNonEmpty(parsed.fileNames)) continue;
         queue = A.appendAll(
           queue,

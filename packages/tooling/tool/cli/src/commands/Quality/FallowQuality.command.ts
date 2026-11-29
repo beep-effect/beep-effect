@@ -100,13 +100,6 @@ const failureEnvelopeKeys = [...commonEnvelopeKeys, "stderrExcerpt"];
 const defaultOutDir = ".beep/fallow";
 const defaultBaseRef = "origin/main";
 const fallbackSourceRef = "standards/fallow.pilot.inventory.jsonc";
-// Hard upper bound on how many synthetic findings any single count field may
-// expand into. Raw Fallow counts are accepted as `S.Finite` with no upper
-// bound, and each count is materialized into one finding object via `A.unfold`.
-// Without this cap an attacker-influenced report (or Fallow output) with a huge
-// count could force unbounded array allocation and exhaust memory/CPU in the
-// invoking CLI or CI runner. The cap fails closed by truncating to a documented
-// maximum while still surfacing that the lane has saturated findings.
 const maxFindingsPerCount = 10_000;
 
 const decodeJsonText = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
@@ -585,10 +578,6 @@ const attributionKindSetDiagnostics = (
     : [`${label} mismatch. Missing: ${A.join(missing, ", ") || "none"}. Extra: ${A.join(extra, ", ") || "none"}.`];
 };
 
-// Promoted blocking lanes (goals/fallow-quality-enforcement feature matrix):
-// dead-code blocks on any finding against its zero baseline; audit blocks only
-// on introduced findings under the new-only gate; health blocks on findings
-// that remain after comparison with its committed regression baseline.
 const promotedBlockingFinding = (feature: FallowFeature, attribution: typeof FindingAttributionKind.Type): boolean =>
   FallowFeatureFamily.match(feature, {
     audit: () => sameAttributionKind(attribution, "introduced"),
@@ -627,12 +616,6 @@ const auditFindingsForCount = (
       : O.none()
   );
 
-// A duplication clone group is "source-involving" when at least one of its
-// instances lives under a package/app `src/` tree. Introduced duplication that
-// is confined to test or config files is idiomatic, intentionally-repetitive
-// boilerplate that fallow cannot selectively ignore; it is reported advisory
-// (inherited-adjacent) rather than blocking, while real source-code duplication
-// still blocks. See goals/desktop-chat-surface/history/2026-06-14-fallow-audit-investigation.md.
 const AuditDuplicationCloneGroups = S.Struct({
   clone_groups: S.Array(
     S.Struct({
@@ -646,9 +629,6 @@ const decodeAuditDuplicationOption = S.decodeUnknownOption(AuditDuplicationClone
 const cloneGroupTouchesSource = (group: { readonly instances: ReadonlyArray<{ readonly file: string }> }): boolean =>
   A.some(group.instances, (instance) => Str.includes("/src/")(normalizePath(instance.file)));
 
-// Count introduced duplication clone groups confined to test/config files (no
-// source involvement). Fail closed: when the clone groups cannot be parsed,
-// report none as test-only so real source-code regressions still block.
 const introducedTestOnlyDuplicationCount = (document: unknown): number =>
   pipe(
     unknownRecordProperty(document, "duplication"),
@@ -846,8 +826,6 @@ const normalizeAuditFindings = (document: unknown, codemodInherited = 0): Readon
       O.getOrElse(() => 0)
     );
 
-  // Split introduced duplication: source-involving groups block; test/config-only
-  // groups are advisory (folded into the inherited-adjacent duplication bucket).
   const duplicationIntroduced = countOf("duplication_introduced");
   const duplicationTestOnly = Math.min(duplicationIntroduced, introducedTestOnlyDuplicationCount(document));
   const duplicationRenameOnly = Math.min(duplicationIntroduced - duplicationTestOnly, codemodInherited);
@@ -1135,10 +1113,6 @@ export const fallowReportPathsForTesting = (
 ): Effect.Effect<ReportPathResolution, never, Path.Path> =>
   resolveReportPath(options.repoRoot, options.out, options.feature);
 
-// The dead-code gate already blocks on any finding against a zero baseline; the
-// committed regression baseline (written by root `fallow:dead-code:baseline:write`)
-// is read here so the artifact a writer maintains is also the artifact the gate
-// judges, instead of an output nothing consumes (quality-lane audit E4).
 const FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH = "standards/fallow.dead-code.regression-baseline.jsonc";
 
 const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): ReadonlyArray<string> => {
@@ -1174,11 +1148,6 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "--regression-baseline",
       FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH,
     ],
-    // The gate reads the complexity findings and the summary, whose
-    // `average_maintainability` comes from the file-scores section. Without a
-    // section flag Fallow also builds hotspots and change coupling from 6-12
-    // months of git history: about 110 s single-threaded here, and Fallow 3.34
-    // repeats that walk after every commit that changes a file (quality audit M17).
     health: () => [
       "run",
       "fallow",
@@ -1244,6 +1213,14 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
 /**
  * Build the Bun argv a Fallow feature lane runs.
  *
+ * **Details**
+ *
+ * Dead-code reads the committed regression baseline that root
+ * `fallow:dead-code:baseline:write` writes, so the gate judges the artifact
+ * that writer maintains. Health requests only the complexity and file-score
+ * sections it reads: without a section flag Fallow also builds hotspots and
+ * change coupling from months of git history.
+ *
  * **Example** (Inspect the sections the health lane requests)
  *
  * ```ts
@@ -1271,6 +1248,12 @@ export const fallowFeatureArgsForTesting: {
 
 /**
  * Build the fallback Fallow audit argv used when base-snapshot worktrees are unavailable.
+ *
+ * **Details**
+ *
+ * Managed agent sandboxes can expose `.git` read-only, so Fallow cannot create
+ * its base worktree snapshot. The fallback passes the diff file with
+ * `--gate all`, which keeps the audit diff-scoped without that snapshot.
  *
  * **Example** (Build diff-fallback audit arguments)
  *
@@ -1527,12 +1510,9 @@ const dirtyWorktree = Effect.fn("FallowQuality.dirtyWorktree")(function* (
   repoRoot: string
 ): Effect.fn.Return<boolean, never, Git> {
   const git = yield* Git;
-  // Any failed read is a clean tree, as the capture's failure was.
   return yield* git.status(repoRoot).pipe(Effect.map(A.isReadonlyArrayNonEmpty), Effect.orElseSucceed(constFalse));
 });
 
-// A kit read as the capture saw it: its value, or a failed `ProcessResult` with git's exit code and stderr (an
-// overflow of the bound is exit 1). A git that never ran stays the capture's spawn failure.
 const kitOutcome =
   (invocation: GitInvocation) =>
   <A, R>(
@@ -1556,7 +1536,6 @@ const kitOutcome =
     );
   };
 
-// A kit text read as the capture's `ProcessResult`: its text at exit 0, or the failed result.
 const kitProcessResult =
   (invocation: GitInvocation) =>
   <R>(read: Effect.Effect<string, GitKitError, R>): Effect.Effect<ProcessResult, QualityScriptCommandError, R> =>
@@ -1582,8 +1561,6 @@ const resolveBaseRef = Effect.fn("FallowQuality.resolveBaseRef")(function* (
   );
 });
 
-// A blank `--base` is an absent one: the lane scripts pass `--base "$BEEP_PROOF_BASE"`, which expands to an
-// empty argument whenever the variable did not reach the process (a cold restart, a direct `bun run`).
 const blankToNone = (value: string | undefined): O.Option<string> =>
   pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty));
 
@@ -1598,7 +1575,9 @@ type FallowBaseEnv = Readonly<Record<string, string | undefined>>;
  * pinned proof base (`BEEP_YEET_PROOF_BASE`), the hosted pull request's base
  * branch (`GITHUB_BASE_REF`, read as `origin/<branch>`), and `origin/main`.
  * The pick is only a name: the caller still verifies it resolves and fails the
- * lane before Fallow runs when it does not.
+ * lane before Fallow runs when it does not. A blank `--base` is common: the
+ * lane scripts pass `--base "$BEEP_PROOF_BASE"`, which is empty whenever the
+ * variable did not reach the process (a cold restart, a direct `bun run`).
  *
  * **Example** (Recover from an empty base argument)
  *
@@ -1627,14 +1606,11 @@ export const resolveFallowBaseRefForTesting: {
   )
 );
 
-// Names where a fallback base came from, so a base that still fails to resolve says what was missing.
 const baseFallbackNote = (requested: string, resolved: string): string =>
   Str.isNonEmpty(Str.trim(requested))
     ? ""
     : ` (--base was empty, so BEEP_PROOF_BASE did not reach the lane; fell back to ${resolved})`;
 
-// The audit diff was an unbounded capture; on the kit it gets its own instance with a 256 MiB fail-closed bound
-// (an overflow reads as a failed diff, so the fallback keeps the original result) and the patient deadline.
 const FALLOW_DIFF_GIT_OPTIONS = GitOptions.make({
   maxOutputBytes: 256 * 1024 * 1024,
   timeout: PATIENT_GIT_OPTIONS.timeout,
@@ -1642,6 +1618,13 @@ const FALLOW_DIFF_GIT_OPTIONS = GitOptions.make({
 
 /**
  * Collect the tracked and untracked working-tree diff consumed by the audit fallback.
+ *
+ * **Details**
+ *
+ * Each git read is bounded at 256 MiB and fails closed: a diff over the bound
+ * comes back as a failed result with exit code 1, like any non-zero git exit,
+ * so the caller keeps the original audit result. A git that never ran fails
+ * the effect instead.
  *
  * **Example** (Collect an audit diff input for testing)
  *
@@ -1723,8 +1706,6 @@ const collectAuditDiffFallbackOutput = Effect.fn("FallowQuality.collectAuditDiff
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  // Managed agent sandboxes can expose `.git` as read-only; `--gate all`
-  // keeps the audit diff-scoped while skipping Fallow's base worktree snapshot.
   return yield* Effect.acquireUseRelease(
     fs
       .makeTempDirectory({ prefix: "beep-fallow-audit-diff-" })
@@ -1760,8 +1741,6 @@ const hasPromotedBlockingFindings = (envelope: FallowReportEnvelope): boolean =>
     })
   );
 
-// A non-ok envelope records a tool failure, not a verdict, so it fails advisory runs
-// too: the Fallow Turbo tasks cache, and Turbo caches every task that exits 0.
 const shouldFailInvocation = (envelope: FallowReportEnvelope, options: FallowCommandOptions): boolean => {
   if (!sameEnvelopeStatus(envelope.status, "ok")) {
     return true;
@@ -1772,7 +1751,6 @@ const shouldFailInvocation = (envelope: FallowReportEnvelope, options: FallowCom
   return options.advisory ? false : envelope.exitStatus !== 0;
 };
 
-// The codemod write reports a clone group may inherit its duplication from.
 const CODEMOD_WRITE_REPORTS = ["goals/*/research/codemod-write.jsonc"];
 
 const collectCodemodInheritance = Effect.fn("FallowQuality.collectCodemodInheritance")(function* (
@@ -1874,8 +1852,6 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
   );
 });
 
-// Only this project's snapshot goes: `audit-cache remove --root` never touches
-// a snapshot another live lane owns, so a shared cache root stays intact.
 const discardOwnBaseCache = Effect.fn("FallowQuality.discardOwnBaseCache")(function* (
   repoRoot: string,
   fallowEnv: ProcessEnv
@@ -1931,8 +1907,6 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
     return;
   }
 
-  // Fallow keys its reusable base snapshot by TMPDIR; steer it at the
-  // disk-backed beep cache root so idle snapshots never sit in tmpfs/zram.
   const cacheSettings = yield* resolveFallowAuditCacheSettings().pipe(
     Effect.flatMap(ensureFallowAuditCacheRoot),
     QualityScriptCommandError.mapError("Failed to prepare the Fallow audit cache root.")
@@ -1971,8 +1945,6 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
 
 const FAILED_INVOCATION_NAMED_FINDINGS = 3;
 
-// An `ok` envelope fails only through promoted blocking findings, so the message names them instead
-// of reporting "failed with status ok"; any other status is the failure itself.
 const failedInvocationMessage = (feature: FallowFeature, envelope: FallowReportEnvelope): string =>
   pipe(
     decodeFallowReportOkOption(envelope),
@@ -3011,6 +2983,24 @@ const fallowFixPreviewCommand = makeFallowFeatureCommand("fix-preview");
 
 /**
  * Fallow command group under the canonical repo quality surface.
+ *
+ * **Details**
+ *
+ * The promoted blocking lanes block as follows: dead-code on any finding
+ * against its zero baseline, audit only on introduced findings, and health on
+ * findings left after comparison with its committed regression baseline.
+ * Introduced duplication blocks only when a clone group has an instance under
+ * a package or app `src/` tree; groups confined to test or config files are
+ * advisory. When the clone groups cannot be parsed, none count as test-only,
+ * so source duplication still blocks. A non-ok report envelope is a tool
+ * failure, not a verdict, so it fails advisory runs too, which keeps Turbo
+ * from caching it. Each Fallow count expands into at most 10,000 findings: a
+ * larger count is truncated to that cap, which still fails a blocking lane,
+ * so a huge count cannot exhaust memory.
+ *
+ * The audit keeps its reusable base snapshot under the disk-backed beep cache
+ * root (Fallow keys it by `TMPDIR`), and a run removes only its own snapshot,
+ * so a cache root shared with other live lanes stays intact.
  *
  * **Example** (Wire the fallow quality command)
  *

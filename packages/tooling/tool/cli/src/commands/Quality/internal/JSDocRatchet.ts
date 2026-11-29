@@ -601,8 +601,6 @@ export const zeroLegacyCorpusFiles = Effect.fn("JSDocRatchet.zeroLegacyCorpusFil
   repoRoot: string,
   includeGenerated: boolean
 ): Effect.fn.Return<ReadonlyArray<string>, QualityScriptCommandError, Git> {
-  // Untracked-but-not-ignored files count too: Turbo hashes them for
-  // `//#jsdoc:ratchet:check`, so `git add` alone must not change the verdict.
   const lines = yield* listGitVisiblePaths(repoRoot, ["packages", "apps"], jsdocGitErrorAdapter);
   const predicate = includeGenerated ? isPackageSourceFileIncludingGenerated : isPackageSourceFile;
   return A.filter(lines, predicate);

@@ -28,9 +28,6 @@ const pathContainsSegment = (file: string, segments: ReadonlyArray<string>) =>
   A.some(segments, (segment) => Str.includes(segment)(file));
 const ignoredTestDirectoryNames = ["node_modules", "dist", "coverage", "tmp"] as const;
 const ignoredTestPathSegments = ["/test/fixtures/"] as const;
-// No `tooling` root: tooling workspaces live under `packages/tooling/*`, which
-// the `packages` root already walks. A top-level `tooling/` directory has never
-// existed in this repo, so the entry only cost a wasted existence probe.
 const testSearchRoots = ["apps", "packages"] as const;
 class TestTsgoPackageManifest extends S.Opaque<TestTsgoPackageManifest, { readonly brand: unique symbol }>()(
   S.Struct({

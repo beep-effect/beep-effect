@@ -45,9 +45,6 @@ const GOALS_DIR = "goals";
 const TEMPLATE_SLUG = "_template";
 const REFLECTIONS_SUBDIR = ["history", "reflections"] as const;
 const REFLECTION_FILE_PATTERN = /^\d{4}-\d{2}-\d{2}-.+\.md$/;
-// Derived from the canonical status domain (goals-doctor D7): only
-// `completed-retained` gates reflections; `superseded` packets are exempt and
-// get a doctor advisory when they carry no supersession pointer.
 const COMPLETED_STATUS_TOKENS: ReadonlyArray<string> = [GoalStatus.Enum["completed-retained"]];
 
 const ReflectionConfidence = LiteralKit(["high", "medium", "low"]).pipe(
@@ -215,7 +212,6 @@ export const decodeReflectionFrontmatterText = (raw: string): Effect.Effect<O.Op
       ),
   });
 
-// A non-YAML block fails the codec's format check, so `---json` and `+++` blocks are invalid too.
 const frontmatterIsValid = (raw: string): Effect.Effect<boolean> =>
   Effect.map(decodeReflectionFrontmatterText(raw), O.isSome);
 
@@ -227,6 +223,8 @@ const frontmatterIsValid = (raw: string): Effect.Effect<boolean> =>
  *
  * Shared with `beep goals doctor`; both this lint and the doctor validate
  * reflections in every packet, completed or not.
+ * A non-YAML block such as `---json` or `+++` fails the codec's format check, so it
+ * is invalid too.
  *
  * **Example** (Check empty frontmatter validity)
  *
@@ -263,13 +261,9 @@ export const reflectionFrontmatterIsValid = frontmatterIsValid;
  */
 export const reflectionFileNameIsArtifact = (file: string): boolean => REFLECTION_FILE_PATTERN.test(file);
 
-// Only a committed closeout record keeps a packet inside the reflection gate. The final PR that
-// writes it also carries the reflection, so `reflectionRequired: false` cannot opt it out. A
-// legacy `proposedCloseout` key neither enters the gate nor supplies a status.
 const declaresCloseout = (record: Readonly<Record<string, unknown>>): boolean =>
   O.isSome(S.decodeUnknownOption(GoalCloseoutRecord)(record.closeout));
 
-// The gate reads the committed `initiative.status` and nothing else.
 const readManifestStatus = (manifest: unknown): { readonly status: string; readonly reflectionRequired: boolean } => {
   const record = (manifest ?? {}) as Record<string, unknown>;
   const initiative = (record.initiative ?? {}) as Record<string, unknown>;
@@ -431,6 +425,17 @@ const reportReflectionFindings = Effect.fnUntraced(function* (
 /**
  * Validates reflection frontmatter in every packet and closeout presence in
  * completed ones.
+ *
+ * **Details**
+ *
+ * The gate's status is the committed `initiative.status`, and only
+ * `completed-retained` gates a reflection; a `superseded` packet is exempt, and
+ * the doctor advises when it carries no supersession pointer. A committed
+ * `closeout` record keeps the packet in the gate even with
+ * `reflectionRequired: false`, because the final PR that writes the record also
+ * carries the reflection. Without one, `reflectionRequired: false` turns a
+ * missing reflection into an advisory. A legacy `proposedCloseout` key neither
+ * enters the gate nor supplies a status.
  *
  * **Example** (Log lint runner name)
  *

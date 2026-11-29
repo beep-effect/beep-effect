@@ -305,7 +305,6 @@ const cursorSeats = BindingFilter.make({ roles: [], surfaces: ["cursor-seat"] })
 const onlyRoles = (roles: ReadonlyArray<RoutingRole>): BindingFilter => BindingFilter.make({ roles, surfaces: [] });
 
 const seedTargets: ReadonlyArray<ModelSyncTarget> = [
-  // ── Repo doctrine and skills (R9) ─────────────────────────────────────────
   target("repo.agents-md", "repo", "AGENTS.md", false, [block("volume-pools", allBindings, true), doctrineEffort]),
   target("repo.docs.agent-pools", "repo", "docs/runbooks/agent-pools.md", false, [
     block("cursor-seats", cursorSeats, true),
@@ -321,7 +320,6 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
     [block("qa-judge", onlyRoles(["qa.judge"]), false)]
   ),
 
-  // ── Home doctrine (R7 + home sweep) ───────────────────────────────────────
   target("home.claude.doctrine", "home", "$HOME/.claude/CLAUDE.md", true, [
     block("routing-doctrine", allBindings, true),
   ]),
@@ -337,7 +335,6 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
     block("deprecated-routable", onlyRoles(["deprecated.routable"]), true),
   ]),
 
-  // ── Home configuration (R7 + home sweep) ──────────────────────────────────
   codexConfig("home.codex.config", "home", "$HOME/.codex/config.toml"),
   codexConfig("home.jetbrains.air.codex.config", "home", "$HOME/.config/JetBrains/Air/.codex/config.toml"),
   target("home.grok.config", "home", "$HOME/.grok/config.toml", true, [
@@ -368,10 +365,6 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
       _tag: "json-key",
       binding: at("orchestrator", "claude-code", "effort"),
       render: verbatim,
-      // `{model}` resolves to this binding's model id at check time, so the
-      // per-model key follows the binding instead of copying its literal id.
-      // Claude Code applies that entry when present, else the top-level
-      // `effortLevel`; the check reads the same effective value.
       pointer: ["modelSettings", BOUND_MODEL_SEGMENT, "effortLevel"],
       fallbacks: [["effortLevel"]],
     },

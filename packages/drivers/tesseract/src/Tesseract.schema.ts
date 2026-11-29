@@ -46,12 +46,14 @@ export class TesseractConfig extends S.Opaque<TesseractConfig, { readonly brand:
   S.Struct({
     pageTimeoutMillis: PosInt.pipe(
       S.withConstructorDefault(Effect.succeed(defaultPageTimeoutMillis)),
+      S.annotateKey({ description: "Timeout in milliseconds for one Tesseract call on one page." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(defaultPageTimeoutMillis))
-    ).annotateKey({ description: "Timeout in milliseconds for one Tesseract call on one page." }),
+    ),
     tesseractPath: S.NonEmptyString.pipe(
       S.withConstructorDefault(Effect.succeed("tesseract")),
+      S.annotateKey({ description: "Executable path or command name of tesseract." }),
       S.withDecodingDefaultTypeKey(Effect.succeed("tesseract"))
-    ).annotateKey({ description: "Executable path or command name of tesseract." }),
+    ),
   }).pipe(
     $I.annoteSchema("TesseractConfig", {
       description: "Executable path and per-page timeout for the Tesseract command-line engine.",
@@ -317,8 +319,6 @@ export const parseTesseractTsv = (tsv: string): TesseractPageReading => {
     A.map((line) => Str.split(line, "\t")),
     A.filter((fields) => A.length(fields) >= 12 && A.headNonEmpty(fields) === wordLevel),
     A.map((fields) => {
-      // The page number leads every key: a multi-frame image yields one TSV
-      // with the same block, paragraph and line numbers on every frame.
       const [page, block, paragraph, line] = A.take(A.drop(fields, 1), 4);
       return {
         confidence: O.getOrElse(O.flatMap(A.get(fields, 10), Num.parse), () => 0),

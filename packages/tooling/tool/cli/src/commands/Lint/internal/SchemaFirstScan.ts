@@ -116,7 +116,6 @@ const collectArbitraryCoverageEntries = Effect.fn("SchemaFirstScan.collectArbitr
     if (sourceFile === undefined) continue;
     const relativePath = toPosixPath(path.relative(process.cwd(), filePath));
     appendArbitraryEntries(entries, sourceFile, relativePath, ownerResolver(filePath));
-    // Include references from excluded test roots without retaining their ASTs.
     A.forEach(SchemaFirstSchemaClass.scanSourceFile(sourceFile.compilerNode).referencedNames, (name) =>
       MutableHashSet.add(referencedClassNames, name)
     );
@@ -247,8 +246,6 @@ type PlainDataSchemaClassCandidate = {
   readonly owner: string;
 };
 
-// Records every class name the file references (tests included, so `instanceof` assertions keep a class) and, for
-// scanned files, the brand findings plus the plain-data candidates that are resolved once the whole project is read.
 const appendSchemaClassEntries = (
   entries: Array<SchemaFirstInventoryEntry>,
   plainDataCandidates: Array<PlainDataSchemaClassCandidate>,
@@ -446,8 +443,6 @@ const scanSchemaFirstInventory = Effect.fn(function* () {
   };
 });
 
-// The parity backlog only shrinks on `--write`: occurrences the committed backlog does not
-// already track stay out unless `--admit-parity-backlog` explicitly admits them.
 const parityBacklogToWrite = (
   options: SchemaFirstLintOptions,
   parityEntries: ReadonlyArray<SchemaFirstInventoryEntry>,
@@ -486,7 +481,6 @@ const uniqueByIdentity = (
     O.map(A.headNonEmpty)
   );
 
-// A committed entry keeps its status, owner and reason; only the line follows the live finding.
 const withLiveLine = (committed: SchemaFirstInventoryEntry, live: SchemaFirstInventoryEntry) =>
   Equal.equals(committed.line, live.line)
     ? committed
@@ -698,6 +692,13 @@ const schemaFirstLintHasFailures = (
 
 /**
  * Run schema-first inventory verification against the committed baseline.
+ *
+ * **Details**
+ *
+ * Class references are collected from test files too, so a class that an
+ * `instanceof` assertion uses is never a plain-data candidate. With `--write`
+ * the parity backlog only shrinks: an occurrence the committed backlog does not
+ * already track stays out unless `--admit-parity-backlog` admits it.
  *
  * **Example** (Log schema-first lint name)
  *

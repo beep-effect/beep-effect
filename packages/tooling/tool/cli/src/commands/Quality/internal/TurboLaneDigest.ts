@@ -33,8 +33,6 @@ export const TurboSummaryCacheStatus = LiteralKit(["HIT", "MISS"]).pipe(
   $I.annoteSchema("TurboSummaryCacheStatus", { description: "Turbo run-summary cache status for one task." })
 );
 
-// Turbo writes the task's resolved definition into every summary row; only its `cache` flag is
-// read. A row without one is read as uncacheable (time-to-certainty ruling 69's lock).
 const TurboSummaryTaskDefinition = S.Struct({ cache: S.Boolean.pipe(S.optionalKey) }).pipe(
   $I.annoteSchema("TurboSummaryTaskDefinition", {
     description: "The slice of a task's resolved Turbo definition a lane digest reads: whether Turbo caches it.",
@@ -198,7 +196,6 @@ const bareTaskName = (taskId: string): string =>
     O.getOrElse(() => taskId)
   );
 
-// Turbo spells a root task `//#lint:policy`; `//` is the graph's root node, not a workspace.
 const ROOT_TASK_PACKAGE = "//";
 
 const taskIdPackage = (taskId: string): O.Option<string> =>
@@ -357,7 +354,8 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  *
  * An empty task list selects every task in the summary. A selected task folds in whatever its
  * exit code (ruling 72): a failed task's hash is part of the digest, so a red run and a green run
- * of the same inputs share one key.
+ * of the same inputs share one key. A row whose resolved task definition has no `cache` flag is
+ * read as uncacheable.
  *
  * @param summary - A decoded Turbo run summary.
  * @param taskNames - Bare task names (`lint:allowlist`, never `//#lint:allowlist`) to fold.
@@ -387,7 +385,6 @@ export const turboLaneDigestFromSummary: {
 
 const summaryStartOrder = Order.mapInput(Order.Number, (summary: TurboRunSummary) => summary.execution.startTime);
 
-// Rows arrive oldest first: a later row for the same task id overwrites the earlier hash.
 const newestRowsByTask = (rows: ReadonlyArray<TurboLaneTaskHash>): ReadonlyArray<TurboLaneTaskHash> =>
   A.reduce(rows, HashMap.empty<string, TurboLaneTaskHash>(), (acc, row) => HashMap.set(acc, row.taskId, row)).pipe(
     HashMap.values,

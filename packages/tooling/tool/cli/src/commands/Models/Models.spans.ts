@@ -57,7 +57,6 @@ const error = (message: string) => ModelsLocatorError.make({ message });
 
 const strictJson = JsoncParseOptions.make({ disallowComments: true, allowTrailingComma: false });
 
-// Duplicate keys are ambiguous ownership, including in unowned subtrees.
 const duplicateJsonKeys = (node: JsoncNode): boolean => {
   const children = O.getOrElse(O.fromUndefinedOr(node.children), () => []);
   const names = A.map(children, (child) =>
@@ -70,6 +69,11 @@ const duplicateJsonKeys = (node: JsoncNode): boolean => {
 
 /**
  * Parse strict JSON once, retaining node offsets and rejecting duplicate keys.
+ *
+ * **Details**
+ *
+ * A duplicate key anywhere, unowned subtrees included, is ambiguous ownership
+ * and fails the parse.
  *
  * **Example** (Validate native JSON)
  *
@@ -291,8 +295,6 @@ export const modelsEligibility = Effect.fn("Models.eligibility")(function* (
   }).pipe(Effect.catch(Effect.succeed));
 });
 
-// Decode only a single literal shell word. Concatenated quote components,
-// expansions and unbalanced quoting need a shell AST owner and fail closed.
 const shellWordValue = Effect.fnUntraced(function* (token: string) {
   if (/^'[^']*'$/.test(token)) return Str.slice(1, -1)(token);
   const doubleQuoted = /^"(?:\\.|[^"\\])*"$/.test(token);
@@ -304,8 +306,6 @@ const shellWordValue = Effect.fnUntraced(function* (token: string) {
   return Str.replace(/\\(.)/g, "$1")(token);
 });
 
-// Tokenize every word, including words outside the locator. If any part of a
-// relevant line is outside this literal grammar, its value cannot prove sync.
 const shellTokens = /[ \t]+|#[^\n]*$|&&|\|\||[;&|()]|(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'|\\[^\n]|[^'"\\\s;&|()<>])+/gy;
 const unsupportedShell = "Unsupported shell form";
 
@@ -331,8 +331,6 @@ const shellTokenValue = Effect.fnUntraced(function* (token: string, variable: st
     ? Str.slice(Str.length(variable) + 1)(token)
     : Str.replace(/^[A-Za-z_][A-Za-z_0-9]*=/, "")(token);
   const literal = /^'[^']*'$|^"(?:\\.|[^"\\])*"$/.test(word);
-  // Admit an explicit literal alphabet, rather than enumerating expansion
-  // operators. Every other unquoted form is unsupported by construction.
   const bare = /^(?:\\.|[A-Za-z0-9_./:@+,=-])+$/.test(word) && !/^=/.test(word);
   const escapedBoundary = /\\[ \t;&|()<>]/.test(word);
   const code = shellControl.test(word) || /^[{}]$/.test(word);
@@ -361,8 +359,6 @@ const ownedShellValue = (
   }
   if (new RegExp(`^${Regex.escape(variable)}=`).test(Str.replace(/\\(.)/g, "$1")(token)))
     return O.some(unsupportedShell);
-  // A quoted/escaped option name is outside the canonical locator grammar.
-  // Recognize its decoded identity and report it instead of dropping it.
   return O.exists(value, (word) => word === variable || Str.startsWith(`${variable}=`)(word))
     ? O.some(unsupportedShell)
     : O.none<string>();
@@ -402,6 +398,10 @@ const recognizedShellOffsets = (
  * The scanner accounts for every word on a physical line. A here-document or
  * unclosed quote makes the remaining document unsupported; no later line is
  * trusted after a containing form this grammar cannot resolve.
+ * Only a single literal shell word decodes: concatenated quote components,
+ * expansions and unbalanced quoting fail closed, and an unquoted word must use
+ * an explicit literal alphabet. A quoted or escaped spelling of the owned name
+ * is reported as unsupported instead of being dropped.
  *
  * **Example** (Decode an escaped assignment)
  *
@@ -535,8 +535,6 @@ const span = (content: string, start: number, end: number, after: string) =>
     after,
   });
 
-// Resolve regex captures with indices, never by searching for the captured value:
-// a native file can contain the same token in several unowned places.
 const captures = (content: string, pattern: RegExp, after: string): ReadonlyArray<ModelsWriteSpan> =>
   pipe(
     Str.matchAll(pattern)(content),
@@ -647,6 +645,8 @@ const jsonSpans = Effect.fnUntraced(function* (
 /**
  * Resolve the complete owned range set, rejecting missing or ambiguous addresses.
  * JSON fallbacks are read compatibility only: writes own the primary pointer.
+ * Regex captures are resolved by their match indices, never by searching for
+ * the captured value, which a native file can hold in several unowned places.
  *
  * **Example** (Prepare a quoted model)
  *
@@ -674,7 +674,6 @@ export const modelsWriteSpans = Effect.fn("Models.writeSpans")(function* (
     const parsed = yield* modelsParseToml(content).pipe(ModelsLocatorError.mapError("Invalid TOML removal target."));
     if (!R.has(parsed, ownedKey)) return [];
     if (P.isObjectOrArray(parsed[ownedKey])) return yield* error(unsupportedRemovalShape);
-    // Match the source spelling, then use the TOML parser to establish key identity.
     const assignments = captures(
       Str.slice(0, end)(content),
       /(^[ \t]*(?:[\w-]+|"(?:\\.|[^"\\])*"|'[^']*')[ \t]*=[^\r\n]*(?:\r?\n|$))/dgm,

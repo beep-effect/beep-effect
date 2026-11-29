@@ -119,14 +119,6 @@ type SiteDecision =
 const replaceNode = (node: Node, text: string): SchemaParityCodemodEdit =>
   SchemaParityCodemodEdit.make({ start: node.getStart(), end: node.getEnd(), text });
 
-/**
- * `S.optional` (value) and `S.optional<X>` / `typeof S.optional` (type) both
- * name the member through a qualifier; a bare identifier is a named import's
- * local binding and is reported at its import specifier instead.
- *
- * @param identifier - The candidate member-name identifier.
- * @returns Whether the identifier is the qualified member name.
- */
 const isQualifiedMemberName = (identifier: Identifier): boolean => {
   const parent = identifier.getParent();
   return (
@@ -156,13 +148,6 @@ const undefinedFreeUnion = (typeNode: Node): O.Option<string> => {
       );
 };
 
-/**
- * The field key and owning declaration name of a rewritten value site:
- * `{ key: S.optional(X) }` inside `class Owner` / `const Owner = ...`.
- *
- * @param site - The rewritten member identifier.
- * @returns The field key and owner name, when both exist.
- */
 const fieldOwner = (site: Node): O.Option<{ readonly key: string; readonly owner: string }> =>
   pipe(
     O.fromNullishOr(site.getFirstAncestorByKind(SyntaxKind.PropertyAssignment)),

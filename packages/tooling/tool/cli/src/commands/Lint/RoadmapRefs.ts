@@ -109,14 +109,6 @@ const phaseSnapshotIn = (text: string): O.Option<readonly [number, number]> => {
   );
 };
 
-/**
- * The phase snapshot paired to one link: on the same line after the closing paren, or opening the
- * next prose line when the link closes its own line — the live roadmap wraps long entries that way.
- *
- * @param afterLink - The rest of the link's line, from just past the closing paren.
- * @param nextLine - The document line after the link's, when one exists.
- * @returns The parsed `(done/total)` counts, or none when no snapshot trails the link.
- */
 const phaseSnapshotNear = (
   afterLink: string,
   nextLine: O.Option<KnowledgeDocumentLine>
@@ -132,8 +124,6 @@ const definitionReference = (lineText: string): O.Option<RoadmapReference> => {
     : O.none();
 };
 
-// A prose line whose final link label never closes: its `](destination)` sits on a following
-// soft-wrapped line, so per-line matching alone cannot see the link.
 const UNCLOSED_LINK_LABEL_PATTERN = /\[[^\]]*$/;
 
 type RoadmapLineUnit = {
@@ -157,8 +147,6 @@ const wrappedUnitFrom = (
   return { text, lastLineNumber };
 };
 
-// Continuation lines are consumed into their opening line's unit so a complete link sitting on a
-// continuation is matched exactly once.
 const roadmapLineUnits = (lines: ReadonlyArray<KnowledgeDocumentLine>): ReadonlyArray<RoadmapLineUnit> => {
   let units = A.empty<RoadmapLineUnit>();
   let consumedThrough = 0;
@@ -287,7 +275,6 @@ const phaseSnapshotFinding = Effect.fn("RoadmapRefs.phaseSnapshotFinding")(funct
   );
 });
 
-// One roadmap reference, resolved against the checkout.
 interface ResolvedReference {
   readonly missing: boolean;
   readonly reference: RoadmapReference;
@@ -303,7 +290,6 @@ const missingTargetFinding = (row: ResolvedReference): RoadmapPolicyFinding =>
     "Restore the referenced packet path or update the roadmap link to an existing target."
   );
 
-// Prints a header and its findings on stderr, or nothing when there are none.
 const logFindingSection = Effect.fn("RoadmapRefs.logFindingSection")(function* (
   header: string,
   findings: ReadonlyArray<RoadmapPolicyFinding>
@@ -313,7 +299,6 @@ const logFindingSection = Effect.fn("RoadmapRefs.logFindingSection")(function* (
   yield* Effect.forEach(findings, logPolicyFinding, { concurrency: 1, discard: true });
 });
 
-// The missing targets the checkout pruned, counted and named; nothing when there are none.
 const logSkippedTargets = Effect.fn("RoadmapRefs.logSkippedTargets")(function* (skipped: ReadonlyArray<string>) {
   if (A.isReadonlyArrayEmpty(skipped)) return;
   yield* Console.log(`[roadmap] skipped_pruned=${A.length(skipped)}`);
@@ -324,8 +309,6 @@ const logSkippedTargets = Effect.fn("RoadmapRefs.logSkippedTargets")(function* (
   );
 });
 
-// goals/prunable-product-leaves, seam 1b: a missing target in a packet the checkout pruned or owns
-// is skipped and counted, not blocking. The inventory is read only when a target is missing.
 const prunedMissingTargets = Effect.fn("RoadmapRefs.prunedMissingTargets")(function* (
   repoRoot: string,
   missing: ReadonlyArray<ResolvedReference>
@@ -348,6 +331,10 @@ const prunedMissingTargets = Effect.fn("RoadmapRefs.prunedMissingTargets")(funct
  * The roadmap is read from `repoRootOverride` when it is `Some` and from the checkout found by `findRepoRoot()` otherwise.
  * A missing target inside a packet the checkout pruned or owns (`@beep/repo-cli-kit/CheckoutSubject`) is skipped and
  * counted instead of blocking.
+ *
+ * A link's phase snapshot sits on the same line after the closing paren, or opens
+ * the next prose line when the link closes its own line. A link whose label wraps
+ * onto following prose lines is joined into one unit, so it is matched exactly once.
  *
  * **Example** (Verify Effect lint runner)
  *

@@ -104,8 +104,6 @@ const modelsFlags = {
   offline: offlineFlag,
 };
 
-// Every subcommand takes the same flag set, so the three runners share one
-// named shape rather than three copies of the same literal.
 interface ModelsCommandFlags {
   readonly adopt: boolean;
   readonly home: O.Option<string>;
@@ -164,8 +162,6 @@ const renderFinding = (entry: DriftFinding): string =>
   ) +
   ` expected=${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(entry.expected), identity)}`;
 
-// An offline run leaves `diff` empty on purpose, so the counts would read as
-// "catalog stable" to an operator. Say which of the two it is.
 const renderCatalogDiff = (report: ModelsCheckReport): string =>
   Match.value(report.diffScope).pipe(
     Match.when("suppressed-offline", () => "catalog diff: suppressed (offline run)"),

@@ -49,6 +49,28 @@ const $I = $RepoCliId.create("commands/Qa/Qa.session");
 export const PORTLESS_PORT = 1355;
 
 /**
+ * File name of the remuxed clip `qa extract` writes into a round's video
+ * directory.
+ *
+ * **Details**
+ *
+ * A Lane A live-muxed webm reports no container duration; the remux gives it
+ * one, and `qa judge-pack` reads this clip's duration in that case.
+ *
+ * **Example** (Logging the clip name)
+ *
+ * ```ts
+ * import { NORMALIZED_VIDEO_NAME } from "@beep/repo-cli/commands/Qa/Qa.session"
+ *
+ * console.log(NORMALIZED_VIDEO_NAME) // "normalized.mp4"
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const NORMALIZED_VIDEO_NAME = "normalized.mp4";
+
+/**
  * Resolve the `.beep/qa` root for a checkout.
  *
  * **Example** (Resolving QA root path)
@@ -339,9 +361,6 @@ export const resolveCaptureTarget = Effect.fn("QaSession.resolveCaptureTarget")(
   return CaptureTarget.make({ allowedOrigins: originsOf(url), url: raw });
 });
 
-// Both round resolvers accept an explicit `--round` the same way and differ
-// only in what they do when the flag is absent, so the decode branch is shared
-// and the discovery branch is the parameter.
 const roundOrDiscovered = (
   round: O.Option<number>,
   onNone: () => Effect.Effect<RoundNumber, QaCommandError, SessionStore>
@@ -369,9 +388,6 @@ const roundOrDiscovered = (
  * @category use-cases
  * @since 0.0.0
  */
-// Two distinct public round resolvers with the same signature. The shared
-// decode branch is already factored into roundOrDiscovered; what remains is
-// entry-point boilerplate that only merging the two public APIs could remove.
 // fallow-ignore-next-line code-duplication -- two public round resolvers share a signature; the decode branch is already extracted to roundOrDiscovered. Owner: @beep/repo-cli. Exit: merge the two public resolvers when their callers can share one API.
 export const resolveRound = Effect.fn("QaSession.resolveRound")(function* (
   qaRoot: string,
@@ -542,7 +558,8 @@ export class CommitProvenance extends S.Opaque<CommitProvenance, { readonly bran
 ) {}
 
 /**
- * Read HEAD sha and dirty state, degrading to `unknown` outside a checkout.
+ * Read HEAD sha and dirty state, degrading to an `unknown` sha and a clean tree
+ * outside a checkout or when git is unavailable.
  *
  * **Example** (Reading HEAD commit state)
  *
@@ -559,7 +576,6 @@ export const readCommitProvenance = Effect.fn("QaSession.readCommitProvenance")(
   cwd: string
 ): Effect.fn.Return<CommitProvenance, never, Git> {
   const git = yield* Git;
-  // Outside a checkout (or with git unavailable) both reads degrade: an unknown sha and a clean tree.
   const [sha, status] = yield* Effect.all([Effect.option(git.revParse(cwd, "HEAD")), Effect.option(git.status(cwd))], {
     concurrency: 2,
   });

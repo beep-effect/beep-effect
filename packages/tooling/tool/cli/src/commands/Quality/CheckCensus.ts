@@ -83,7 +83,6 @@ import type { CheckProbeReadError, MissingReferenceOutput } from "./CheckProbe.t
 
 const $I = $RepoCliId.create("commands/Quality/CheckCensus");
 
-// Default JSON report path, relative to the repository root.
 const DEFAULT_CHECK_CENSUS_OUTPUT_PATH = ".beep/quality/check-census.json";
 
 // Bound on concurrent package measurements; each one spawns two full tsgo
@@ -431,7 +430,6 @@ const measureProgram = Effect.fn("CheckCensus.measureProgram")(function* (
   };
 });
 
-// The census reports probe read failures as its own command error, message unchanged.
 const fromProbeReadError = (error: CheckProbeReadError): QualityScriptCommandError =>
   QualityScriptCommandError.new(error, error.message);
 
@@ -501,12 +499,6 @@ export const assertCheckCensusTreeBuilt = Effect.fn("CheckCensus.assertTreeBuilt
   }
 });
 
-// The committed check overlay may narrow or widen the program (effect-drizzle
-// includes `scripts` its tsconfig.json does not), so the synthesized overlay
-// copies that selection, as written, and isolates the reference strategy it
-// measures.
-// `TsconfigDocument` is `TsconfigJson.Type` from `@beep/tsconfig`, named through
-// the loader so repo-cli does not take a direct dependency on that package.
 type TsconfigDocument = Effect.Success<ReturnType<typeof TsconfigLoader.load>>;
 
 const readCheckOverlaySelection = Effect.fn("CheckCensus.readCheckOverlaySelection")(function* (
@@ -522,16 +514,9 @@ const readCheckOverlaySelection = Effect.fn("CheckCensus.readCheckOverlaySelecti
     QualityScriptCommandError.mapError(`Failed to read include/exclude from ${overlayPath}.`)
   );
 
-  // Exact optional keys: an absent selection key stays absent in the copy.
   return Struct.pick(overlay, ["include", "exclude"]);
 });
 
-// The reference-keeping overlay is the committed check overlay with two
-// differences: it keeps `references` (so upstream packages resolve through
-// their declaration output, as `tsc -p tsconfig.json` does) and it leaves the
-// module settings to the base config. Everything else mirrors
-// `tsconfig.check.json`: no emit, no composite/incremental state, and a
-// repository-root `rootDir` so upstream files are legal program members.
 const withReferenceKeepingOverlay = Effect.fnUntraced(function* <A, E, R>(
   repoRoot: string,
   packageDir: string,
@@ -615,7 +600,12 @@ const censusPackage = Effect.fn("CheckCensus.censusPackage")(function* (
  * (extends `./tsconfig.json`,
  * keeps its `references`, disables composite/incremental/declaration output,
  * `noEmit`, `rootDir` at the repository root), runs the same two commands
- * against it, and removes it. The census is evidence, not a gate:
+ * against it, and removes it. The overlay copies the check overlay's
+ * `include` and `exclude` as written, since a check overlay may narrow or
+ * widen the program. Keeping `references` resolves upstream packages through
+ * their declaration output, as `tsc -p tsconfig.json` does, and the
+ * repository-root `rootDir` makes upstream files legal program members.
+ * Module settings come from the base config. The census is evidence, not a gate:
  * diagnostics are counted, never raised.
  *
  * **Example** (Census one package)
@@ -797,7 +787,6 @@ const writeCheckCensusReport = Effect.fn("CheckCensus.writeReport")(function* (
   yield* Console.log(`wrote ${path.relative(repoRoot, outputPath)}`);
 });
 
-// `--gate-only` skips the overlay census; the report then carries no rows.
 const runCensusSection = Effect.fn("CheckCensus.censusSection")(function* (
   repoRoot: string,
   filter: O.Option<string>,
@@ -852,8 +841,6 @@ const writeCheckCensusBaselineCli = Effect.fn("CheckCensus.writeBaselineCli")(fu
   yield* Console.log(`wrote ${path.relative(repoRoot, baselinePath)}`);
 });
 
-// On a runner (`GITHUB_STEP_SUMMARY` set) the gate's Markdown joins the job
-// summary; off a runner the printed gate lines are the whole report.
 const appendCheckCensusStepSummary = Effect.fn("CheckCensus.appendStepSummary")(function* (markdown: string) {
   const target = yield* Config.option(Config.String("GITHUB_STEP_SUMMARY")).pipe(
     QualityScriptCommandError.mapError("Failed to read GITHUB_STEP_SUMMARY.")
@@ -867,9 +854,6 @@ const appendCheckCensusStepSummary = Effect.fn("CheckCensus.appendStepSummary")(
     .pipe(QualityScriptCommandError.mapError("Failed to append the check-census gate to $GITHUB_STEP_SUMMARY."));
 });
 
-// The baseline's compiler next to the installed one, as `--stamp-only` and
-// `--defer-stale-stamp` both compare them; `baselineLabel` is the `--baseline`
-// text the lines name.
 const compilerStampOf = Effect.fn("CheckCensus.compilerStamp")(function* (
   baseline: CheckCensusBaseline,
   baselineLabel: string
@@ -880,10 +864,6 @@ const compilerStampOf = Effect.fn("CheckCensus.compilerStamp")(function* (
   return CheckCensusCompilerStamp.make({ baselinePath: baselineLabel, baselineCompiler: baseline.compiler, compiler });
 });
 
-// `--defer-stale-stamp`: a baseline measured with another compiler cannot be
-// compared, and Repo Sanity's `--stamp-only` step already fails the pull
-// request for it, so the gate names the stale baseline and passes without
-// sampling. Answers whether it deferred.
 const deferStaleBaseline = Effect.fn("CheckCensus.deferStaleBaseline")(function* (
   baseline: CheckCensusBaseline,
   input: CheckCensusCliInput
@@ -926,8 +906,6 @@ const gateCheckCensusCli = Effect.fn("CheckCensus.gateCli")(function* (
   }
 });
 
-// `--stamp-only` reads the baseline through the gate's read path and runs one
-// `tsc --version`; it samples no program, so it needs no built tree.
 const stampCheckCensusCli = Effect.fn("CheckCensus.stampCli")(function* (
   baselinePath: string,
   input: CheckCensusCliInput
@@ -956,15 +934,11 @@ type CheckCensusCliInput = {
   readonly equivalenceOutputJson: O.Option<string>;
 };
 
-// `--build-equivalence` runs alone and its own flags shape nothing else, so a
-// mixed invocation fails instead of silently dropping half of its flags.
 const mixesBuildEquivalenceFlags = (input: CheckCensusCliInput): boolean =>
   input.buildEquivalence
     ? input.writeBaseline || input.gateOnly
     : input.seed || O.isSome(input.initialState) || O.isSome(input.equivalenceOutputJson);
 
-// `--stamp-only` runs alone for the same reason; `--filter` and `--output-json`
-// are ignored there, as `--write-baseline` ignores them.
 const mixesStampOnlyFlags = (input: CheckCensusCliInput): boolean =>
   input.stampOnly &&
   (input.writeBaseline ||
@@ -974,8 +948,6 @@ const mixesStampOnlyFlags = (input: CheckCensusCliInput): boolean =>
     O.isSome(input.initialState) ||
     O.isSome(input.equivalenceOutputJson));
 
-// `--defer-stale-stamp` and `--row-packages` shape the gate, so a mode that
-// runs no gate rejects them instead of dropping them.
 const mixesGateFlags = (input: CheckCensusCliInput): boolean =>
   (input.deferStaleStamp || O.isSome(input.rowPackages)) &&
   (input.writeBaseline || input.stampOnly || input.buildEquivalence);

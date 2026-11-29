@@ -41,6 +41,7 @@ graduation merges. Lever gates are in `SPEC.md` (Levers).
 | 15 | feat(quality): ledger fold with absent-source rows | MEAS-05 slice 2 | M | At least 95% of job-minutes mapped on three reference runs; no umbrella double count; the empty-leg runner-minutes row computed per run, with a fixture for a run that allocated an empty partition | 14, 1 |
 | 16 | feat(yeet): join PSI samples | MEAS-08 | S | None (pure join, no hot-path stamps) | 15 |
 | 18 | feat(ci): report the sibling-goal rows and re-read main over a 7-day horizon | SPEC "Numbers the scorecard reports" (driver ruling 2026-11-27) | M | Heavy slot-minutes, heavy-queue p95, heavy-wait p95, Lint Policy wall p95, Property Laws p95, PR first-wave pickup p95, main cancel actor, replay inputs and the 7-day main horizon in `beep ci certainty` and its summary, aggregates only; `ci-certainty.test.ts` on Node and Bun with both Certainty files at 100% coverage; any row the job token cannot read recorded as a decision (`rows-not-built-in-full`); CLI only, no workflow change | 1, 4 |
+| 19 | feat(ci): report empty-leg runner-minutes and local publish and verify in the certainty report | SPEC "Numbers the scorecard reports" (driver ruling 2026-11-27, decision `criterion-2-rows-built-into-certainty`) | M | Empty-leg runner-minutes per run from the `ci ledger` (lane, partition) fold joined to `Test Plan`, reusing its computation; local publish p95 and verify p50 and p95 on the fleet census with censoring counts, a hosted report showing n=0 with every run censored and the reason; the stale "Not covered" retention reason fixed; 100% coverage on new files; Node and Bun | 15, 18 |
 | 17 | docs(goals): certainty-scorecard closeout | evidence | S | 7-night evidence note, fleet census note, reflection, `closeout` | all |
 
 Waves under the three-PR limit: {1, 2, 3}, then {4, 5, 6} as each of the first wave merges, then {7, 10, 11},
@@ -281,5 +282,43 @@ Slice 18 (driver ruling 2026-11-27) adds to `beep ci certainty`, in its JSON rep
 Lane feat/certainty-scorecard-rows
 
 Reverse: Delete this checkpoint so the previous checkpoint is the latest PLAN status note, and revert the slice-18 PR.
+
+### Slice 19: empty-leg runner-minutes and local publish and verify in the certainty report, 2026-11-27
+
+Slice 19 (decision `criterion-2-rows-built-into-certainty`) adds the last two rows of SPEC "Numbers the scorecard reports" to `beep ci certainty`, in its JSON report and its aggregates-only summary.
+
+- `emptyLegs` (ROUT-01): empty-leg runner-minutes per code-head check.yml run. Each run goes through the cost ledger's own fold (`foldCiLedgerRun`), so the (lane, partition) join to `Test Plan` is the ledger's, not a copy of it. The capture reads each window run's Test Plan and catch-all partition logs through `readCiLedgerRunLogs`, which `beep ci ledger` now reads through too, and stores them on the run as `ledgerLogs`. The log reads come after every job read and are charged to `--max-requests` before they are sent. A run whose reads the bound refuses keeps no logs, so its legs are undetermined. A log read can never make a head api-partial. The row reports runs, undetermined runs and empty legs beside the distribution. Undetermined runs are left out of the distribution, not counted as zero.
+- `localProof` (`local-proof-under-ten`): local publish and verify on the fleet census, with attempts, measured and censored counts and p50 and p95 minutes. The row is always present. With `--fleet` the capture folds this workstation's journals through `collectYeetEconomicsReport`, the fold behind `yeet economics --fleet`, into the corpus's `fleetLocalProof`. Without it, as on the hosted nightly, the row is `not-read`: n=0, every run censored, and the reason that the hosted runner cannot read workstation journals and the source of record is `beep yeet economics --fleet`.
+- "Not covered" no longer lists local publish and verify. The fleet-host item now says `--fleet` reads this workstation's checkouts and T3 lanes, never the remote hosts.
+
+Corpora captured earlier still decode. Their runs carry no `ledgerLogs`, so their legs read undetermined. The admission gate is `ci-certainty.test.ts` with `ci-cost-ledger.test.ts` and the economics suites, passing on Node and Bun. `Certainty.ts`, `Certainty.schemas.ts`, `CostLedger.ts` and `CostLedger.schemas.ts` are at 100% file-scoped coverage. This is a CLI change only and the nightly workflow is unchanged. Each night now reads about two more logs per code-head check.yml run. Criterion 2 stays unticked until the first nightly after this merge shows every row.
+
+Lane feat/certainty-scorecard-slice-19
+
+Reverse: Delete this checkpoint so the slice-18 checkpoint is the latest PLAN status note, and revert the slice-19 PR.
+
+### Criterion 2 met: the 2026-11-27 nightly shows every scorecard row, 2026-11-29
+
+The scheduled certainty-nightly run 46150526144 ran as attempt 1. It was created 2026-11-28T13:37Z, concluded success and certified. It made 372 GitHub requests over 3 job minutes. It ran on main 269e33d989, which contains #3647's merge 3d120cf8af. Its artifact `certainty-report-2026-11-27-attempt-1` scores the window 2026-11-27T00:00Z to 2026-11-28T00:00Z. It is the first report scored by slice 19's code and the first that shows all 14 rows of SPEC "Numbers the scorecard reports":
+
+- Push to every required green, code heads (SLO): n=63, 4 misses, 18 superseded, p50 28.1 min, p95 not attained.
+- Green-only p95: 50.0 min. Push to Yeet-mergeable is reported beside it.
+- Coverage verdict p95: 21.6 min.
+- Runner-minutes per head attempt, split GitHub-hosted and managed: green code head attempts p50 211.7, p95 340.1.
+- Heavy slot-minutes p50 19.4, and heavy-queue p95 35.8 min.
+- Lint Policy wall p95 10.6 min, and Property Laws p95 6.9 min.
+- Main verdict rate 52.7% (29 of 55), and 52.6% over the 7-day horizon. Cancel actors: 28 concurrency queue, 0 explicit.
+- PR first-wave pickup p95 0.6 min, heavy-wait p95 29.8 min, and the replay inputs.
+- Superseded-head runner-minute share: 23.3%.
+- Admission-to-Heavy p50: 12.9 min.
+- Owner-scoped Test Unit selection share: 31.3%.
+- Empty-leg runner-minutes: 81 code-head check.yml runs, 2 undetermined, 56 empty legs, p50 2.5 min, p95 4.7 min.
+- Local publish and verify: `not-read`, n=0, every run censored, with the reason, as decision `criterion-2-rows-built-into-certainty` rules for a hosted report.
+
+The night's row is in `history/certainty-nightly.md` and its aggregates-only summary in `history/certainty-nightly/2026-11-27.md`. This night ticks acceptance criterion 2.
+
+Lane goals/certainty-scorecard-completed
+
+Reverse: Delete this checkpoint and untick acceptance criterion 2.
 
 <!-- beep:decisions:end -->

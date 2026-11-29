@@ -66,9 +66,6 @@ export const generatedBlockEnd = (blockId: string): string => CommentStyle.html.
 
 const decodeBlockMarkers = S.decodeUnknownOption(SectionMarkers);
 
-// One dialect per block: the markers predate `@beep/managed-section`, and each
-// block id has its own literal spelling. `None` when the id is outside the
-// section-key grammar, so it names no block.
 const blockDialect = (blockId: string): O.Option<LiteralMarkerDialect> =>
   O.map(decodeBlockMarkers({ key: blockId, begin: blockBeginText(blockId), end: blockEndText(blockId) }), (markers) =>
     LiteralMarkerDialect.make({
@@ -240,7 +237,8 @@ export const renderGeneratedBlockBody: {
  * The file is read as a `@beep/managed-section` document, so a block whose
  * markers are duplicated, orphaned, overlapping or unterminated, or do not
  * own their lines, is `None` too: a stale second copy surfaces as drift
- * instead of hiding behind the first.
+ * instead of hiding behind the first. A block id outside the section-key
+ * grammar names no block, so it reads as `None`.
  *
  * **Example** (Extract a block body)
  *

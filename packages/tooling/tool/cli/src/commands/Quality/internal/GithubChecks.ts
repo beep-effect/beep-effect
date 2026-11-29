@@ -33,24 +33,6 @@ import type {
   QualityConcurrencyPlan,
 } from "../Quality.schemas.ts";
 
-/**
- * Build a `bun run` quality lane step.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { bunRunLane } from "@beep/repo-cli/test/Quality"
- *
- * console.log(bunRunLane("/repo", "quality:check", ["check"]).args)
- * ```
- *
- * @param repoRoot - Repository root used as the subprocess working directory.
- * @param label - Human-readable lane label.
- * @param args - Arguments passed after `bun run`.
- * @returns Planned quality task step.
- * @category utilities
- * @since 0.0.0
- */
 const bunRunLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
   QualityTaskStep.make({
     label,
@@ -59,24 +41,6 @@ const bunRunLane = (repoRoot: string, label: string, args: ReadonlyArray<string>
     cwd: repoRoot,
   });
 
-/**
- * Build a `bunx` quality lane step.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { bunxLane } from "@beep/repo-cli/test/Quality"
- *
- * console.log(bunxLane("/repo", "repo-sanity:syncpack", ["syncpack", "lint"]).command)
- * ```
- *
- * @param repoRoot - Repository root used as the subprocess working directory.
- * @param label - Human-readable lane label.
- * @param args - Arguments passed to `bunx`.
- * @returns Planned quality task step.
- * @category utilities
- * @since 0.0.0
- */
 const bunxLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
   QualityTaskStep.make({
     label,
@@ -104,112 +68,24 @@ const rootTaskLane = (repoRoot: string, label: string, task: string, base?: stri
     }),
   });
 
-/**
- * Build a `bun run beep quality ...` lane step.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { repoCliLane } from "@beep/repo-cli/test/Quality"
- *
- * console.log(repoCliLane("/repo", "quality:jsdoc-ratchet", ["jsdoc-ratchet"]).args)
- * ```
- *
- * @param repoRoot - Repository root used as the subprocess working directory.
- * @param label - Human-readable lane label.
- * @param args - Arguments passed after `beep quality`.
- * @returns Planned quality task step.
- * @category utilities
- * @since 0.0.0
- */
 const repoCliLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
   bunRunLane(repoRoot, label, ["beep", "quality", ...args]);
 
-// PR shape for locally replayed hosted lanes: affected against the `origin/main`
-// the collector already refreshed, matching what check.yml passes its matrix
-// jobs. Env posture stays local on purpose — B1 makes the command identical, not
-// the environment (`CI=true`, blank PR secrets, and cache flags belong to the
-// later `--ci-parity` tier). `onMainBranch` only shapes the repo-sanity lane,
-// which this collector plans separately.
 const PRE_PUSH_CI_LANE_PLAN = CiLocalStepPlan.make({
   affected: true,
   base: "origin/main",
   onMainBranch: false,
 });
 
-/**
- * Build a pre-push lane step that dispatches the hosted lane body verbatim.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { githubCheckQualityLanes } from "@beep/repo-cli/test/Quality"
- *
- * console.log(githubCheckQualityLanes("/repo")[1]?.step.args)
- * ```
- *
- * @param repoRoot - Repository root used as the subprocess working directory.
- * @param label - Lane label used for failure attribution.
- * @param laneId - Hosted CI lane replayed by this pre-push lane.
- * @returns The `beep ci lane` dispatch step for the lane.
- * @category utilities
- * @since 0.0.0
- */
 const ciLaneStep = (repoRoot: string, label: string, laneId: CiLaneId): QualityTaskStep =>
   ciLaneDispatchStep(repoRoot, label, laneId, PRE_PUSH_CI_LANE_PLAN);
 
-/**
- * Opt a Turbo-backed lane into no-location TS2589 flake quarantine.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { githubCheckLanePlan } from "@beep/repo-cli/test/Quality"
- *
- * const lane = githubCheckLanePlan.bunRunLane("/repo", "quality:build", ["build"])
- * console.log(githubCheckLanePlan.ts2589QuarantineLane(lane).flakeQuarantine)
- * ```
- *
- * @param step - Planned lane step running a full Turbo build or check sweep.
- * @returns The same step carrying the `ts2589-no-location` quarantine policy.
- * @category utilities
- * @since 0.0.0
- */
 const ts2589QuarantineLane = (step: QualityTaskStep): QualityTaskStep =>
   QualityTaskStep.make({
     ...step,
     flakeQuarantine: "ts2589-no-location",
   });
 
-/**
- * Attach metadata to a GitHub check lane step.
- *
- * **Details**
- *
- * The lane id is the name of the command the lane runs and doubles as the
- * step label, so the `[beep-cli] <label>` log prefix, the lane-proof ledger
- * key, the remediation hint needle, and the wave-order seed key are one
- * string (TTC ruling 28). The tier is metadata: the same id may be scheduled
- * by both local proof tiers.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { githubCheckLane, bunRunLane } from "@beep/repo-cli/test/Quality"
- *
- * console.log(githubCheckLane("quality:check", "pre-push", "repo-quality", "heavy", bunRunLane("/repo", "quality:check", ["check"])).id)
- * ```
- *
- * @param id - Stable lane id; equals the step label.
- * @param tier - Local proof tier that schedules the lane.
- * @param stage - Stage bucket used for reporting.
- * @param wave - Static cost-ordered execution wave.
- * @param step - Planned subprocess step.
- * @param blockedBy - Upstream lane ids that must pass first.
- * @returns GitHub check lane specification.
- * @category utilities
- * @since 0.0.0
- */
 const githubCheckLane = (
   id: string,
   tier: GithubCheckLaneTier,
@@ -227,25 +103,6 @@ const githubCheckLane = (
     step,
   });
 
-/**
- * Re-home a lane spec under another local proof tier without changing its id.
- *
- * **Example** (Schedule a promoted Fallow lane in the cheap tier)
- *
- * ```ts
- * import { githubCheckFallowLanes, githubCheckLanePlan } from "@beep/repo-cli/test/Quality"
- * import * as A from "effect/Array"
- *
- * const lanes = A.map(githubCheckFallowLanes("/repo"), githubCheckLanePlan.githubCheckLaneInTier("cheap-gates"))
- * console.log(lanes[0]?.tier) // "cheap-gates"
- * ```
- *
- * @param lane - Lane spec declared for one tier.
- * @param tier - Tier that will schedule the lane.
- * @returns The same lane spec carrying the new tier.
- * @category utilities
- * @since 0.0.0
- */
 const githubCheckLaneInTier: {
   (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec;
   (tier: GithubCheckLaneTier): (lane: GithubCheckLaneSpec) => GithubCheckLaneSpec;
@@ -255,25 +112,6 @@ const githubCheckLaneInTier: {
     GithubCheckLaneSpec.make({ ...lane, tier })
 );
 
-/**
- * Group lane specs into their static cost-ordered execution waves.
- *
- * **Example** (Inspect GitHub checks)
- *
- * ```ts
- * import { githubCheckLaneWaves } from "@beep/repo-cli/test/Quality"
- *
- * console.log(githubCheckLaneWaves([]))
- * ```
- *
- * @param lanes - GitHub check lane specs.
- * @returns Non-empty waves in fail-fast execution order.
- * @category utilities
- * @since 0.0.0
- */
-// Canonical local order: preflight -> heavy (build, lint, check) -> test -> documentation.
-// Evidence: goals/quality-speedup/research/quality-time-inventory.md §2 records the cheap
-// policy gates as higher-yield and JSDoc/Docgen as the slowest low-failure tail.
 const githubCheckLaneWaves = (lanes: ReadonlyArray<GithubCheckLaneSpec>): ReadonlyArray<GithubCheckLaneWaveSpec> =>
   pipe(
     GithubCheckLaneWave.literals,
@@ -286,11 +124,6 @@ const githubCheckLaneWaves = (lanes: ReadonlyArray<GithubCheckLaneSpec>): Readon
     A.getSomes
   );
 
-// Evidence order interleaves the static waves (the seed sorts by seeded cost,
-// lane class and p50 before anything else), so the ordered runner keeps that
-// sequence and only lets neighbours that share a static wave run together:
-// consecutive lanes of one wave fold into one wave spec, a wave change starts
-// the next. Width one reproduces the serial runner exactly.
 const githubCheckOrderedLaneWaves = (
   lanes: ReadonlyArray<GithubCheckLaneSpec>
 ): ReadonlyArray<GithubCheckLaneWaveSpec> => {
@@ -309,38 +142,29 @@ const githubCheckOrderedLaneWaves = (
   return waves;
 };
 
-/**
- * Mark a lane as owning mutable state no other lane may touch while it runs.
- *
- * **Details**
- *
- * The wave runner gives an exclusive lane a chunk of its own, whatever the
- * tier's width. The Turbo graph lanes (`build`, `lint`, `lint-policy`,
- * `check`) share `dist/` outputs and the local Turbo cache; `coverage` writes
- * the shard artifacts under its pinned worker topology; `test-integration`
- * owns the SQL resource; `codegen` rewrites tracked files in place.
- *
- * **Example** (Mark a lane exclusive)
- *
- * ```ts
- * import { githubCheckLanePlan } from "@beep/repo-cli/test/Quality"
- *
- * const lane = githubCheckLanePlan.githubCheckLane(
- *   "quality:check", "pre-push", "repo-quality", "heavy", githubCheckLanePlan.bunRunLane("/repo", "quality:check", ["check"])
- * )
- * console.log(githubCheckLanePlan.exclusiveGithubCheckLane(lane).isolation) // "exclusive"
- * ```
- *
- * @param lane - Lane spec declared as shared.
- * @returns The same lane spec marked exclusive.
- * @category utilities
- * @since 0.0.0
- */
 const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpec =>
   GithubCheckLaneSpec.make({ ...lane, isolation: GithubCheckLaneIsolation.Enum.exclusive });
 
 /**
  * Command-internal GitHub check lane constructors.
+ *
+ * **Details**
+ *
+ * `githubCheckLaneWaves` gives the canonical local order: preflight, then heavy
+ * (build, lint, check), then test, then documentation. The cheap policy gates
+ * fail most often, and JSDoc and docgen are the slowest, rarely failing tail.
+ * `githubCheckOrderedLaneWaves` keeps the evidence order, which interleaves
+ * the static waves, and folds only consecutive lanes of one static wave into
+ * one wave spec; a width of one reproduces the serial runner exactly.
+ *
+ * A lane id names the command the lane runs and doubles as its step label, so
+ * the `[beep-cli] <label>` log prefix, the lane-proof ledger key, the
+ * remediation hint needle and the wave-order seed key are one string. The tier
+ * is metadata: both local proof tiers may schedule the same id. An exclusive
+ * lane runs in a chunk of its own whatever the tier's width: the Turbo graph
+ * lanes (`build`, `lint`, `lint-policy`, `check`) share `dist/` outputs and the
+ * local Turbo cache, `coverage` writes its shard artifacts, `test-integration`
+ * owns the SQL resource and `codegen` rewrites tracked files.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -376,6 +200,28 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.
  *
+ * **Details**
+ *
+ * Exclusive lanes run alone. The four Turbo graph lanes share `dist/` outputs
+ * and the local Turbo cache (`check` and `lint` both depend on `^build`).
+ * Coverage runs its own ten-shard executor under the pinned worker topology
+ * its ratchet baseline was measured with. Codegen rewrites tracked files in
+ * place before comparing them, and the integration lane owns the shared SQL
+ * container.
+ *
+ * The check lane runs `ci lane check`, the Turbo `check` graph only; the
+ * Effect rules run inside its patched tsrs typecheck, and test-file
+ * typecheck belongs to `quality:lint-policy`. `lint:shadcn` has no lane here:
+ * its one hosted owner is the Repo Sanity CiLane body, which
+ * `yeet final-check` replays. Docgen runs bounded (`origin/main...HEAD` plus
+ * dirty files) and escalates to the full proof when global docgen inputs
+ * changed; the hosted Docgen lane keeps the full-repo proof. Doctest runs the
+ * full fleet with no `--affected --base` narrowing, as `heavy.yml` does, and
+ * unchanged packages replay from the Turbo cache, so the doctest inputs
+ * exclude every nested `node_modules`. Storybook turns the affected shape into
+ * its change-profile gate, so a branch without Storybook inputs pays one git
+ * diff instead of the build and browser run.
+ *
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
@@ -390,8 +236,6 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * @since 0.0.0
  */
 export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
-  // The four Turbo graph lanes share `dist/` outputs and the local Turbo cache
-  // (`check` and `lint` both depend on `^build`), so they never overlap.
   exclusiveGithubCheckLane(
     githubCheckLane(
       "quality:build",
@@ -413,9 +257,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       ciLaneStep(repoRoot, "quality:lint-policy", "lint-policy")
     )
   ),
-  // The lane body is `ci lane check` (the Turbo `check` graph only; the Effect
-  // rules run inside its patched tsrs typecheck). Test-file typecheck is owned
-  // by `quality:lint-policy` (`quality test-tsgo`), not by this lane.
   exclusiveGithubCheckLane(
     githubCheckLane(
       "quality:check",
@@ -425,9 +266,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       ts2589QuarantineLane(ciLaneStep(repoRoot, "quality:check", "check"))
     )
   ),
-  // `lint:shadcn` has one hosted owner, the Repo Sanity CiLane body, which
-  // `yeet final-check` replays through `ci lane repo-sanity`; it needs no
-  // pre-push lane of its own (perf audit R6, 2026-11-02; hosted-setup-tax PERIH-02).
   githubCheckLane(
     "quality:jsdoc-ratchet",
     "pre-push",
@@ -435,9 +273,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
     "documentation",
     bunRunLane(repoRoot, "quality:jsdoc-ratchet", ["beep", "ci", "lane", "jsdoc-ratchet"])
   ),
-  // Local proof uses bounded docgen (origin/main...HEAD + dirty files) and self-escalates
-  // to the full proof when global docgen inputs changed; the hosted Docgen lane keeps the
-  // full-repo proof (goals/quality-speedup grill decision, 2026-08-04).
   githubCheckLane(
     "quality:docgen",
     "pre-push",
@@ -445,13 +280,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
     "documentation",
     ciLaneStep(repoRoot, "quality:docgen", "docgen")
   ),
-  // Hosted `Heavy / Doctest` is required; before this lane the local proof
-  // reached it only through `beep ci local` during publish, so a branch could
-  // be verify-green and red on a required context (quality-lane audit
-  // 2026-09-09, C1 / D8). Like heavy.yml, the lane runs the full doctest fleet
-  // with no `--affected --base` narrowing; unchanged packages replay from the
-  // Turbo cache, so the doctest inputs exclude every nested `node_modules`
-  // (Vitest result caches under `test/fixtures/*/node_modules/.vite`).
   githubCheckLane(
     "quality:doctest",
     "pre-push",
@@ -459,8 +287,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
     "test",
     ciLaneStep(repoRoot, "quality:doctest", "doctest")
   ),
-  // Coverage runs its own ten-shard executor under the pinned worker topology
-  // the ratchet baseline was measured with; nothing else runs beside it.
   exclusiveGithubCheckLane(
     githubCheckLane(
       "quality:coverage",
@@ -470,7 +296,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       ciLaneStep(repoRoot, "quality:coverage", "coverage")
     )
   ),
-  // Codegen rewrites tracked files in place before comparing them.
   exclusiveGithubCheckLane(
     githubCheckLane(
       "quality:codegen",
@@ -501,7 +326,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
     "test",
     ciLaneStep(repoRoot, "quality:test-unit", "test-unit")
   ),
-  // The integration lane owns the shared SQL container resource.
   exclusiveGithubCheckLane(
     githubCheckLane(
       "quality:test-integration",
@@ -511,10 +335,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       ciLaneStep(repoRoot, "quality:test-integration", "test-integration")
     )
   ),
-  // Quality-lane audit D13: additive, non-required hosted context. The
-  // pre-push plan passes the affected shape, which the lane turns into its
-  // change-profile gate, so a branch without Storybook inputs pays one git
-  // diff instead of the 584 s build + browser run.
   githubCheckLane(
     "quality:storybook",
     "pre-push",
@@ -558,6 +378,17 @@ export const githubCheckChangesetStatusLane = (repoRoot: string): GithubCheckLan
 
 /**
  * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
+ *
+ * **Details**
+ *
+ * `repo-sanity:config-typecheck` checks the root `tsconfig.configs.json`:
+ * every `vitest.*.ts` plus the root config files (syncpack, commitlint), which
+ * no package project reaches. `repo-sanity:goals-ops-typecheck` checks
+ * `goals/tsconfig.ops.json`, every `goals/*` ops script, as a compiler gate
+ * only: the project clears the Effect plugin because those scripts are frozen
+ * evidence, not product code. `quality:cache-policy` is not here: the
+ * cheap-gates tier owns it, and `yeet publish` and every full verify already
+ * run that tier.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -609,8 +440,6 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
     "preflight",
     bunxLane(repoRoot, "repo-sanity:sherif", ["sherif@1.10.0", "-r", "non-existent-packages"])
   ),
-  // Root tsconfig.configs.json: every vitest.*.ts plus the root config files
-  // (syncpack, commitlint), which no package project reaches (D16 blind spot).
   githubCheckLane(
     "repo-sanity:config-typecheck",
     "pre-push",
@@ -618,9 +447,6 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
     "preflight",
     bunRunLane(repoRoot, "repo-sanity:config-typecheck", ["check:configs"])
   ),
-  // goals/tsconfig.ops.json: every goals/*/ops script (packet oracles, differentials and codemods),
-  // which no package project or tsconfig.configs.json reaches. Compiler gate only: the project
-  // clears the Effect plugin because the scripts are frozen evidence, not product code.
   githubCheckLane(
     "repo-sanity:goals-ops-typecheck",
     "pre-push",
@@ -642,9 +468,6 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
     "preflight",
     repoCliLane(repoRoot, "repo-sanity:bun-audit", ["bun-audit"])
   ),
-  // `quality:cache-policy` is owned by the cheap-gates tier (which `yeet publish`
-  // and every full verify already run); the pre-push copy made a full verify pay
-  // the ~9 s dry plan twice (perf audit G9, 2026-11-02).
 ];
 
 /**
@@ -726,12 +549,16 @@ export const githubCheckTierConcurrency: {
 
 const fallowGithubCheckLaneId = (featureFamily: FallowQualityFeatureFamily): string => `fallow:${featureFamily}`;
 
-// Promoted blocking Fallow lanes (goals/fallow-quality-enforcement feature
-// matrix rows with promotionStatus blocking). Dead-code holds the zero
-// regression baseline, health holds the committed complexity baseline, and
-// audit gates introduced complexity and duplication findings.
 /**
  * Build promoted Fallow lanes included in pre-push checks.
+ *
+ * **Details**
+ *
+ * These are the lanes whose Fallow feature is promoted to blocking. Dead-code
+ * holds the zero regression baseline, health the committed complexity
+ * baseline, and audit gates introduced complexity and duplication findings.
+ * Audit and dead-code share the base-commit snapshot under the Fallow cache
+ * root behind its own lock, so they run abreast, as in the cheap tier.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -747,9 +574,6 @@ const fallowGithubCheckLaneId = (featureFamily: FallowQualityFeatureFamily): str
  * @since 0.0.0
  */
 export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
-  // Audit and dead-code share the base-commit snapshot under the Fallow cache
-  // root behind its own lock (docs/runbooks/fallow-audit-cache.md); the cheap
-  // tier has run them abreast since promotion, so they stay shared here too.
   githubCheckLane(
     "fallow:audit",
     "pre-push",
@@ -781,7 +605,16 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
  * The declaration order is the changeset-status lanes the caller passes (empty
  * on `main`), then repo-sanity, quality, promoted Fallow and the external
  * diagnostic lanes. The plan and the gate-order fixtures share this one
- * spelling; execution order comes from the gate-order seed.
+ * spelling; execution order comes from the gate-order seed. The
+ * changeset-status lanes depend on the current branch, so they are appended at
+ * runtime and are absent from the static GitHub check mode list; hosted Repo
+ * Sanity runs the same check, and the two must stay in parity.
+ *
+ * A locally replayed hosted lane runs the pull-request shape: affected against
+ * the `origin/main` the collector already refreshed, as `check.yml` passes its
+ * matrix jobs. The environment stays local on purpose, so the command is
+ * identical but `CI=true`, blank pull-request secrets and cache flags belong to
+ * the later `--ci-parity` tier.
  *
  * **Example** (Count the non-main pre-push lanes)
  *
@@ -822,6 +655,11 @@ export const githubCheckPrePushLanes: {
  * that step's id, so one command has one name across tiers (TTC ruling 28).
  * The committed-inventory comparison remains a distinct CLI aggregate; the
  * hosted JSDoc dispatcher generates a fresh Turbo inventory before comparison.
+ * `quality:jsdoc-ratchet:regenerated` is the tier's only JSDoc ratchet: it runs
+ * the cached root task chain (`//#jsdoc:inventory:check`, then
+ * `//#jsdoc:ratchet:check`), and the pre-push `quality:jsdoc-ratchet` lane
+ * restores the same inventory output by content hash, so a full verify scans
+ * once.
  *
  * **Example** (Inspect cheap gates)
  *
@@ -1012,13 +850,6 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
     "cheap-gates",
     "repo-quality",
     "preflight",
-    // The cached root task chain (`//#jsdoc:inventory:check` -> `//#jsdoc:ratchet:check`)
-    // replaces an in-process `jsdoc-ratchet --regenerate` scan that never hit a cache
-    // (p50 344 s). The pre-push `quality:jsdoc-ratchet` lane restores the same inventory
-    // output by content hash, so a full verify scans once (perf audit M7, 2026-11-02).
-    // It is the tier's only JSDoc ratchet. The former `quality:jsdoc-ratchet:committed`
-    // lane scored the committed standards/ inventory; once #3346 retired that copy it read
-    // this lane's ignored .beep/ci/ output while this lane rewrote it, abreast in one wave.
     rootTaskLane(repoRoot, "quality:jsdoc-ratchet:regenerated", "jsdoc:ratchet:check")
   ),
   ...A.map(githubCheckFallowLanes(repoRoot), githubCheckLaneInTier("cheap-gates")),

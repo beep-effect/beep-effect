@@ -36,7 +36,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import { QaCommandError } from "./Qa.errors.ts";
-import { discoverRecordedVideo, QaEventLog, qaRootPath, readEventLog } from "./Qa.session.ts";
+import { discoverRecordedVideo, NORMALIZED_VIDEO_NAME, QaEventLog, qaRootPath, readEventLog } from "./Qa.session.ts";
 import type { ActionEvent, RoundLayout, SessionManifest } from "@beep/qa-capture";
 import type { QaJudgePackOptions } from "./Qa.schemas.ts";
 
@@ -842,15 +842,6 @@ const collectCandidates = Effect.fn("QaJudgePack.collectCandidates")(function* (
   return A.getSomes([...screenshots, ...frames, ...sheets]);
 });
 
-// Must stay in lockstep with the normalized clip name `qa extract` writes
-// (Extract.ts); extract remuxes Lane A's duration-less live-muxed webm into
-// this clip precisely so a container duration exists.
-const NORMALIZED_VIDEO_NAME = "normalized.mp4";
-
-// A recording no longer than the end-seek guard cannot carry temporal
-// evidence: the guarded mapping interval [0, duration - guard] is empty, so
-// every event would render at t=0.000. A concrete-but-degenerate duration
-// therefore fails packing exactly like a missing one.
 const guardedDuration = (source: string, durationSeconds: number): Effect.Effect<number, QaCommandError> =>
   durationSeconds > END_SEEK_GUARD_SECONDS
     ? Effect.succeed(durationSeconds)
@@ -860,8 +851,6 @@ const guardedDuration = (source: string, durationSeconds: number): Effect.Effect
         })
       );
 
-// Lane A's live-muxed webm reports no container duration; `qa extract`
-// writes the normalized clip exactly for this case.
 const normalizedClipDuration = Effect.fn("QaJudgePack.normalizedClipDuration")(function* (
   layout: RoundLayout,
   source: string,
@@ -886,10 +875,6 @@ const normalizedClipDuration = Effect.fn("QaJudgePack.normalizedClipDuration")(f
   });
 });
 
-// A judge bundle without a real video duration is corrupted temporal evidence:
-// `epochToVideoSeconds` clamps every event into [0, duration], so a degraded
-// zero would map the whole interaction onto t=0.000. Missing videos, probe
-// failures, and duration-less containers therefore fail packing instead.
 const requireVideoDuration = Effect.fn("QaJudgePack.requireVideoDuration")(function* (
   layout: RoundLayout,
   videoPath: O.Option<string>
@@ -920,6 +905,14 @@ const requireClockSync = (manifest: SessionManifest): Effect.Effect<ClockSync, Q
 
 /**
  * Build a round's `judge/` bundle.
+ *
+ * **Details**
+ *
+ * Packing fails, rather than degrading, when the video is missing, cannot be
+ * probed, reports no duration, or is no longer than the end-seek guard: event
+ * times clamp into the video span, so a zero duration would put every event at
+ * t=0.000. A Lane A webm has no container duration, so its normalized clip from
+ * `qa extract` supplies one.
  *
  * **Example** (Usage)
  * ```ts
