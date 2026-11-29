@@ -32,7 +32,7 @@ import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Order from "effect/Order";
 import { CiCertaintyDistribution } from "./Certainty.schemas.ts";
-import { buildCiCertaintyReport, ciCertaintyDistribution } from "./Certainty.ts";
+import { buildCiCertaintyReport, ciCertaintyDistribution, ciCertaintyEpochMillis } from "./Certainty.ts";
 import { CiRunnerClass, ciRunnerClassForLabels } from "./LaneTimings.ts";
 import {
   CiMainReplayCalibration,
@@ -90,12 +90,7 @@ export const CI_MAIN_REPLAY_NOT_COVERED: ReadonlyArray<string> = [
   "the `queue: max` concurrency alternative",
 ];
 
-const epochMillis = (iso: string | null): O.Option<number> =>
-  pipe(
-    O.fromNullishOr(iso),
-    O.flatMap((value) => DateTime.make(value)),
-    O.map(DateTime.toEpochMillis)
-  );
+const epochMillis = ciCertaintyEpochMillis;
 
 const roundTo = (digits: number) => (value: number) => {
   const scale = 10 ** digits;
@@ -579,7 +574,7 @@ const runStateOf = (run: CiMainReplayRun): RunState => {
  * @param workload - Run attempts to replay.
  * @param capacity - Slots per pool and the heavy VM boot.
  * @returns One outcome per run, in workload order.
- * @category simulation
+ * @category use-cases
  * @since 0.0.0
  */
 export const simulateCiMainReplay: {
@@ -928,7 +923,7 @@ const replayAt = (workload: CiMainReplayWorkload, capacity: CiMainReplayCapacity
  * @param measured - The scorecard's numbers for the same corpus.
  * @param request - The calibration grid and fixed capacities.
  * @returns The fitted capacity, its numbers and its error.
- * @category simulation
+ * @category use-cases
  * @since 0.0.0
  */
 export const calibrateCiMainReplay: {

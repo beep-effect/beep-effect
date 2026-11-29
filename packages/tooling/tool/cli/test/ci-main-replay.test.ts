@@ -38,6 +38,7 @@ import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node-shared/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
 import { assertFalse, assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as Command from "effect/cli/Command";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -55,87 +56,116 @@ const DAY = "2026-11-22";
 const at = (time: string): string => `${DAY}T${time}Z`;
 const millis = (time: string): number => DateTime.toEpochMillis(DateTime.makeUnsafe(at(time)));
 
-const workflowJob = (
-  id: number,
-  fields: {
-    readonly completed?: string | null;
-    readonly conclusion?: string | null;
-    readonly created: string;
-    readonly labels?: ReadonlyArray<string>;
-    readonly name?: string;
-    readonly runAttempt?: number;
-    readonly runId?: number;
-    readonly runner?: string | null;
-    readonly started?: string | null;
-  }
-): CiWorkflowJob =>
-  CiWorkflowJob.make({
-    completed_at: fields.completed === undefined ? null : fields.completed === null ? null : at(fields.completed),
-    conclusion: fields.conclusion === undefined ? "success" : fields.conclusion,
-    created_at: Str.includes("T")(fields.created) ? fields.created : at(fields.created),
+interface WorkflowJobFields {
+  readonly completed: string | null;
+  readonly conclusion: string | null;
+  readonly created: string;
+  readonly labels: ReadonlyArray<string>;
+  readonly name: string;
+  readonly runAttempt: number;
+  readonly runId: number;
+  readonly runner: string | null;
+  readonly started: string | null;
+}
+
+const stamp = (time: string | null): string | null => (P.isNull(time) ? null : at(time));
+
+const workflowJob = (id: number, fields: Partial<WorkflowJobFields> & Pick<WorkflowJobFields, "created">) => {
+  const job: WorkflowJobFields = {
+    completed: null,
+    conclusion: "success",
+    labels: ["ubuntu-24.04"],
+    name: `job-${id}`,
+    runAttempt: 1,
+    runId: 1,
+    runner: `runner-${id}`,
+    started: null,
+    ...fields,
+  };
+  return CiWorkflowJob.make({
+    completed_at: stamp(job.completed),
+    conclusion: job.conclusion,
+    created_at: at(job.created),
     id,
-    labels: fields.labels ?? ["ubuntu-24.04"],
-    name: fields.name ?? `job-${id}`,
-    run_attempt: fields.runAttempt ?? 1,
-    run_id: fields.runId ?? 1,
-    runner_name: fields.runner === undefined ? `runner-${id}` : fields.runner,
-    started_at: fields.started === undefined || fields.started === null ? null : at(fields.started),
+    labels: job.labels,
+    name: job.name,
+    run_attempt: job.runAttempt,
+    run_id: job.runId,
+    runner_name: job.runner,
+    started_at: stamp(job.started),
     status: "completed",
   });
+};
 
 const sha = (seed: string): string => pipe(seed, Str.repeat(40), Str.slice(0, 40));
 
-const replayJob = (
-  fields: Partial<{
-    readonly durationMinutes: number;
-    readonly lagMinutes: number;
-    readonly name: string;
-    readonly pool: CiMainReplayJob["pool"];
-    readonly predecessor: number;
-  }>
-): CiMainReplayJob =>
-  CiMainReplayJob.make({
-    durationMillis: (fields.durationMinutes ?? 10) * MINUTE,
-    lagMillis: (fields.lagMinutes ?? 0) * MINUTE,
-    name: fields.name ?? "job",
-    pool: fields.pool ?? "hosted",
-    predecessor: O.fromUndefinedOr(fields.predecessor),
-  });
+interface ReplayJobFields {
+  readonly durationMinutes: number;
+  readonly lagMinutes: number;
+  readonly name: string;
+  readonly pool: CiMainReplayJob["pool"];
+  readonly predecessor: O.Option<number>;
+}
 
-const replayRun = (
-  fields: Partial<{
-    readonly arrivalMinutes: number;
-    readonly docsOnly: boolean;
-    readonly inWindow: boolean;
-    readonly jobs: ReadonlyArray<CiMainReplayJob>;
-    readonly kind: CiMainReplayRun["kind"];
-    readonly measured: boolean;
-    readonly producer: string;
-    readonly sha: string;
-  }>
-): CiMainReplayRun =>
-  CiMainReplayRun.make({
-    arrivalMillis: (fields.arrivalMinutes ?? 0) * MINUTE,
-    codeHead: !(fields.docsOnly ?? false),
-    docsOnly: fields.docsOnly ?? false,
-    headSha: fields.sha ?? sha("a"),
-    inWindow: fields.inWindow ?? true,
-    jobs: fields.jobs ?? [replayJob({})],
-    kind: fields.kind ?? "pull-request",
-    measured: fields.measured ?? true,
-    producer: fields.producer ?? "check.yml",
+const replayJob = (fields: Partial<ReplayJobFields>): CiMainReplayJob => {
+  const job: ReplayJobFields = {
+    durationMinutes: 10,
+    lagMinutes: 0,
+    name: "job",
+    pool: "hosted",
+    predecessor: O.none(),
+    ...fields,
+  };
+  return CiMainReplayJob.make({
+    durationMillis: job.durationMinutes * MINUTE,
+    lagMillis: job.lagMinutes * MINUTE,
+    name: job.name,
+    pool: job.pool,
+    predecessor: job.predecessor,
   });
+};
+
+interface ReplayRunFields {
+  readonly arrivalMinutes: number;
+  readonly docsOnly: boolean;
+  readonly inWindow: boolean;
+  readonly jobs: ReadonlyArray<CiMainReplayJob>;
+  readonly kind: CiMainReplayRun["kind"];
+  readonly measured: boolean;
+  readonly producer: string;
+  readonly sha: string;
+}
+
+const replayRun = (fields: Partial<ReplayRunFields>): CiMainReplayRun => {
+  const run: ReplayRunFields = {
+    arrivalMinutes: 0,
+    docsOnly: false,
+    inWindow: true,
+    jobs: [replayJob({})],
+    kind: "pull-request",
+    measured: true,
+    producer: "check.yml",
+    sha: sha("a"),
+    ...fields,
+  };
+  return CiMainReplayRun.make({
+    arrivalMillis: run.arrivalMinutes * MINUTE,
+    codeHead: !run.docsOnly,
+    docsOnly: run.docsOnly,
+    headSha: run.sha,
+    inWindow: run.inWindow,
+    jobs: run.jobs,
+    kind: run.kind,
+    measured: run.measured,
+    producer: run.producer,
+  });
+};
 
 const workloadOf = (runs: ReadonlyArray<CiMainReplayRun>): CiMainReplayWorkload =>
   CiMainReplayWorkload.make({ days: 1, mainTemplates: 0, runs, sinceMillis: 0, untilMillis: 86_400_000 });
 
 const capacityOf = (fields: Partial<CiMainReplayCapacity>): CiMainReplayCapacity =>
-  CiMainReplayCapacity.make({
-    heavyBootMinutes: fields.heavyBootMinutes ?? 0,
-    heavySlots: fields.heavySlots ?? 2,
-    hostedSlots: fields.hostedSlots ?? 60,
-    overflowSlots: fields.overflowSlots ?? 48,
-  });
+  CiMainReplayCapacity.make({ heavyBootMinutes: 0, heavySlots: 2, hostedSlots: 60, overflowSlots: 48, ...fields });
 
 const startMinutes = (start: O.Option<number> | undefined): O.Option<number> =>
   O.map(O.flatten(O.fromUndefinedOr(start)), (value) => value / MINUTE);
@@ -255,6 +285,22 @@ const decodeBaseline = S.decodeUnknownEffect(CiCertaintyCorpus);
 const encodeCorpusJson = S.encodeEffect(S.fromJsonString(CiCertaintyCorpus));
 const decodeReportJson = S.decodeUnknownEffect(S.fromJsonString(CiMainReplayReport));
 
+const capacityJson = S.fromJsonString(CiMainReplayCapacity);
+
+describe("CiMainReplayCapacity", () => {
+  it.effect.prop(
+    "encodes any capacity to JSON that decodes back to the same JSON",
+    { capacity: Arbitrary.schema(CiMainReplayCapacity) },
+    ({ capacity }) =>
+      Effect.gen(function* () {
+        const encoded = yield* S.encodeEffect(capacityJson)(capacity);
+        const decoded = yield* S.decodeEffect(capacityJson)(encoded);
+        const reencoded = yield* S.encodeEffect(capacityJson)(decoded);
+        strictEqual(reencoded, encoded);
+      })
+  );
+});
+
 describe("ciMainReplayJobs", () => {
   it("chains a job to the latest job that completed before it was created", () => {
     const jobs = ciMainReplayJobs(
@@ -267,12 +313,19 @@ describe("ciMainReplayJobs", () => {
       millis("00:00:00"),
       millis("01:00:00")
     );
-    assertNone(jobs[0]?.predecessor ?? O.none());
-    assertSome(jobs[2]?.predecessor ?? O.none(), 0);
-    strictEqual(jobs[2]?.lagMillis, 30_000);
-    strictEqual(jobs[2]?.durationMillis, 200_000);
-    assertNone(jobs[3]?.predecessor ?? O.none());
-    strictEqual(jobs[3]?.lagMillis, 10_000);
+    deepStrictEqual(
+      A.map(jobs, (job) => job.predecessor),
+      [O.none(), O.none(), O.some(0), O.none()]
+    );
+    deepStrictEqual(
+      A.map(jobs, (job) => [job.lagMillis, job.durationMillis]),
+      [
+        [0, 55_000],
+        [0, 25_000],
+        [30_000, 200_000],
+        [10_000, 1_180_000],
+      ]
+    );
   });
 
   it("classifies pools and zeroes jobs that never held a runner", () => {
@@ -355,7 +408,7 @@ describe("simulateCiMainReplay", () => {
           arrivalMinutes: 0,
           jobs: [
             replayJob({ name: "gate", pool: "none" }),
-            replayJob({ durationMinutes: 4, lagMinutes: 1, pool: "heavy", predecessor: 0 }),
+            replayJob({ durationMinutes: 4, lagMinutes: 1, pool: "heavy", predecessor: O.some(0) }),
           ],
         }),
       ]),
@@ -376,7 +429,13 @@ describe("ciMainReplayMetrics", () => {
         arrivalMinutes: 0,
         jobs: [
           replayJob({ durationMinutes: 1, name: "Heavy Admission" }),
-          replayJob({ durationMinutes: 6, lagMinutes: 0, name: "Heavy / Check", pool: "heavy", predecessor: 0 }),
+          replayJob({
+            durationMinutes: 6,
+            lagMinutes: 0,
+            name: "Heavy / Check",
+            pool: "heavy",
+            predecessor: O.some(0),
+          }),
         ],
       }),
       replayRun({ arrivalMinutes: 0, jobs: [replayJob({ durationMinutes: 2 })], producer: "heavy-admit.yml" }),
@@ -552,7 +611,7 @@ describe("calibrateCiMainReplay", () => {
     replayRun({
       jobs: [
         replayJob({ durationMinutes: 1, name: "Heavy Admission" }),
-        replayJob({ durationMinutes: 6, name: "Heavy / Check", pool: "heavy", predecessor: 0 }),
+        replayJob({ durationMinutes: 6, name: "Heavy / Check", pool: "heavy", predecessor: O.some(0) }),
       ],
     }),
     replayRun({ arrivalMinutes: 30, kind: "main", measured: false }),

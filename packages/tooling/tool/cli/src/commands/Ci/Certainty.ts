@@ -222,12 +222,33 @@ const TEST_UNIT_FULL_LAYOUT_JOBS = A.length(
   A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit")
 );
 
-const epochMillis = (iso: string | null): O.Option<number> =>
+/**
+ * Parse a GitHub API timestamp to epoch milliseconds; `null` and unparsable
+ * text are `None`.
+ *
+ * **Example** (Parse a job timestamp)
+ *
+ * ```ts
+ * import { ciCertaintyEpochMillis } from "@beep/repo-cli/commands/Ci"
+ * import * as O from "effect/Option"
+ *
+ * console.log(O.isSome(ciCertaintyEpochMillis("2026-11-22T00:00:00Z"))) // true
+ * console.log(O.isNone(ciCertaintyEpochMillis(null))) // true
+ * ```
+ *
+ * @param iso - The API timestamp, or `null` when the API has none.
+ * @returns The epoch milliseconds when the text parses.
+ * @category parsing
+ * @since 0.0.0
+ */
+export const ciCertaintyEpochMillis = (iso: string | null): O.Option<number> =>
   pipe(
     O.fromNullishOr(iso),
     O.flatMap((value) => DateTime.make(value)),
     O.map(DateTime.toEpochMillis)
   );
+
+const epochMillis = ciCertaintyEpochMillis;
 
 const minutesBetween = (fromMillis: number, toMillis: number): number =>
   Math.round((Math.max(0, toMillis - fromMillis) / 60_000) * 100) / 100;
