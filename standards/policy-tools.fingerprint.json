@@ -1906,6 +1906,7 @@
         "packages/tooling/tool/cli/src/commands/Models/Models.paths.ts",
         "packages/tooling/tool/cli/src/commands/Models/Models.render.ts",
         "packages/tooling/tool/cli/src/commands/Models/Models.spans.ts",
+        "packages/tooling/tool/cli/src/commands/Models/internal/AskingBenjamin.ts",
         "packages/tooling/tool/cli/src/commands/Models/internal/PublicationLedger.ts",
         "packages/tooling/tool/cli/src/commands/Quality/CheckCensusGate.ts",
         "packages/tooling/tool/cli/src/commands/Quality/CheckProbe.ts",
