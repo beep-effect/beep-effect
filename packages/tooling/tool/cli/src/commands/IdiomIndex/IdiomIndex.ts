@@ -1,6 +1,7 @@
 /**
  * Compare a committed Markdown index directory with the files its generator
- * produces, and rewrite it to match them. The generated idiom indexes
+ * produces, rewrite it to match them, and read the installed effect manifest
+ * both generators start from. The generated idiom indexes
  * (`beep schema-idioms index`, `beep effect-idioms index`) share these
  * programs and keep their own error types through an error mapper.
  *
@@ -15,6 +16,7 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { IdiomIndexDrift } from "./IdiomIndex.model.ts";
 import type { ErrorMapper } from "@beep/utils/Errors";
@@ -154,4 +156,47 @@ export const writeIdiomIndexDirectory = Effect.fn("IdiomIndex.writeIdiomIndexDir
     { concurrency: 1, discard: true }
   );
   return drift;
+});
+
+/**
+ * Read the `package.json` of an installed package and decode the fields a
+ * generator needs.
+ *
+ * **Details**
+ *
+ * A missing file, unreadable JSON and a schema mismatch all fail through
+ * `mapError` with the same message, so each caller names what it was reading.
+ *
+ * **Example** (Read the installed effect version)
+ *
+ * ```ts import.meta.vitest name="Read the installed effect version"
+ * import { readPackageManifest } from "@beep/repo-cli/commands/IdiomIndex"
+ * import { SchemaIdiomsError } from "@beep/repo-cli/commands/SchemaIdioms"
+ * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
+ *
+ * const manifest = S.Struct({ version: S.String })
+ * const program = readPackageManifest("/repo/node_modules/effect", manifest, SchemaIdiomsError.mapError, "could not read the effect version")
+ * Effect.isEffect(program) // => true
+ * ```
+ *
+ * @param packageRoot - Absolute path of the installed package directory.
+ * @param schema - The manifest fields to decode.
+ * @param mapError - Maps a read or decode failure and its message to the caller's error.
+ * @param message - The failure message.
+ * @returns The decoded manifest fields.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const readPackageManifest = Effect.fn("IdiomIndex.readPackageManifest")(function* <A, E>(
+  packageRoot: string,
+  schema: S.Decoder<A>,
+  mapError: ErrorMapper<E, [message: string]>,
+  message: string
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs
+    .readFileString(path.join(packageRoot, "package.json"))
+    .pipe(Effect.flatMap(S.decodeUnknownEffect(S.fromJsonString(schema))), mapError(message));
 });

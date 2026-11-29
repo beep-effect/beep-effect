@@ -26,6 +26,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts";
 import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts";
 import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
 import { EffectInstalledModule, EffectInstalledModules } from "./EffectIdioms.model.ts";
@@ -58,12 +59,6 @@ const RootCatalogManifest = S.Struct({
     description: "The root package.json dependency catalog, whose @effect/* names the module index lists.",
   })
 );
-
-const decodeEffectRootManifest = S.decodeUnknownEffect(S.fromJsonString(EffectRootManifest));
-
-const decodeEffectPackageManifest = S.decodeUnknownEffect(S.fromJsonString(EffectPackageManifest));
-
-const decodeRootCatalogManifest = S.decodeUnknownEffect(S.fromJsonString(RootCatalogManifest));
 
 const EFFECT_PACKAGE = "effect";
 
@@ -230,9 +225,12 @@ const readSummary = Effect.fn("EffectIdioms.readSummary")(function* (file: strin
 const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(function* (effectRoot: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const manifest = yield* fs
-    .readFileString(path.join(effectRoot, "package.json"))
-    .pipe(Effect.flatMap(decodeEffectRootManifest), EffectIdiomsError.mapError("could not read the effect manifest"));
+  const manifest = yield* readPackageManifest(
+    effectRoot,
+    EffectRootManifest,
+    EffectIdiomsError.mapError,
+    "could not read the effect manifest"
+  );
   const shipped = yield* fs
     .readDirectory(path.join(effectRoot, "dist"), { recursive: true })
     .pipe(EffectIdiomsError.mapError("could not list effect/dist"));
@@ -253,11 +251,12 @@ const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(function* (e
 });
 
 const catalogPackages = Effect.fn("EffectIdioms.catalogPackages")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifest = yield* fs
-    .readFileString(path.join(repoRoot, "package.json"))
-    .pipe(Effect.flatMap(decodeRootCatalogManifest), EffectIdiomsError.mapError("could not read the root catalog"));
+  const manifest = yield* readPackageManifest(
+    repoRoot,
+    RootCatalogManifest,
+    EffectIdiomsError.mapError,
+    "could not read the root catalog"
+  );
   return A.sort(A.filter(R.keys(manifest.catalog), Str.startsWith(EFFECT_SCOPE)), Order.String);
 });
 
@@ -265,17 +264,18 @@ const readPackageEntry = Effect.fn("EffectIdioms.readPackageEntry")(function* (r
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const packageRoot = path.join(repoRoot, "node_modules", name);
-  const manifestPath = path.join(packageRoot, "package.json");
-  const installed = yield* fs.exists(manifestPath).pipe(EffectIdiomsError.mapError(`could not stat ${name}`));
+  const installed = yield* fs
+    .exists(path.join(packageRoot, "package.json"))
+    .pipe(EffectIdiomsError.mapError(`could not stat ${name}`));
   if (!installed) {
     return O.none<EffectInstalledModule>();
   }
-  const manifest = yield* fs
-    .readFileString(manifestPath)
-    .pipe(
-      Effect.flatMap(decodeEffectPackageManifest),
-      EffectIdiomsError.mapError(`could not read ${name}/package.json`)
-    );
+  const manifest = yield* readPackageManifest(
+    packageRoot,
+    EffectPackageManifest,
+    EffectIdiomsError.mapError,
+    `could not read ${name}/package.json`
+  );
   const summary = yield* readSummary(path.join(packageRoot, "src", "index.ts"));
   const module = yield* EffectInstalledModule.makeEffect({
     specifier: name,

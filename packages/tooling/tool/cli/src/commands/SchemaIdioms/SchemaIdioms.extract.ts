@@ -21,6 +21,7 @@ import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { Node, Project, ts } from "ts-morph";
+import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts";
 import { SchemaIdiomsError } from "./SchemaIdioms.errors.ts";
 import {
   SchemaGetterEntry,
@@ -40,8 +41,6 @@ const EffectPackageManifest = S.Struct({ version: S.SemVerFromString }).pipe(
     description: "The installed effect package.json fields the schema index records.",
   })
 );
-
-const decodeEffectPackageManifest = S.decodeUnknownEffect(S.fromJsonString(EffectPackageManifest));
 
 const PROBE_FILE_NAME = "__beep_schema_idioms_probe__.ts";
 
@@ -281,11 +280,12 @@ const entryOf = (probe: SourceFile, name: string, doc: SchemaDoc): SchemaIndexEn
 };
 
 const readEffectVersion = Effect.fn("SchemaIdioms.readEffectVersion")(function* (effectRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifest = yield* fs
-    .readFileString(path.join(effectRoot, "package.json"))
-    .pipe(Effect.flatMap(decodeEffectPackageManifest), SchemaIdiomsError.mapError("could not read the effect version"));
+  const manifest = yield* readPackageManifest(
+    effectRoot,
+    EffectPackageManifest,
+    SchemaIdiomsError.mapError,
+    "could not read the effect version"
+  );
   return manifest.version;
 });
 
