@@ -222,12 +222,33 @@ const TEST_UNIT_FULL_LAYOUT_JOBS = A.length(
   A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit")
 );
 
-const epochMillis = (iso: string | null): O.Option<number> =>
+/**
+ * Parse a GitHub API timestamp to epoch milliseconds; `null` and unparsable
+ * text are `None`.
+ *
+ * **Example** (Parse a job timestamp)
+ *
+ * ```ts
+ * import { ciCertaintyEpochMillis } from "@beep/repo-cli/commands/Ci"
+ * import * as O from "effect/Option"
+ *
+ * console.log(O.isSome(ciCertaintyEpochMillis("2026-11-22T00:00:00Z"))) // true
+ * console.log(O.isNone(ciCertaintyEpochMillis(null))) // true
+ * ```
+ *
+ * @param iso - The API timestamp, or `null` when the API has none.
+ * @returns The epoch milliseconds when the text parses.
+ * @category parsing
+ * @since 0.0.0
+ */
+export const ciCertaintyEpochMillis = (iso: string | null): O.Option<number> =>
   pipe(
     O.fromNullishOr(iso),
     O.flatMap((value) => DateTime.make(value)),
     O.map(DateTime.toEpochMillis)
   );
+
+const epochMillis = ciCertaintyEpochMillis;
 
 const minutesBetween = (fromMillis: number, toMillis: number): number =>
   Math.round((Math.max(0, toMillis - fromMillis) / 60_000) * 100) / 100;
@@ -829,6 +850,25 @@ const distributionOf = (values: ReadonlyArray<number>): CiCertaintyDistribution 
     p50: O.map(nearestRank(values, 0.5), roundMinutes),
     p95: O.map(nearestRank(values, 0.95), roundMinutes),
   });
+
+/**
+ * Nearest-rank summary of non-negative values, as every distribution row of
+ * the certainty report computes it.
+ *
+ * **Example** (Summarise three pickups)
+ *
+ * ```ts
+ * import { ciCertaintyDistribution } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(ciCertaintyDistribution([1, 2, 3]).n) // 3
+ * ```
+ *
+ * @param values - Non-negative per-run or per-job quantities.
+ * @returns Their count, mean, p50, p95 and maximum, rounded to hundredths.
+ * @category mapping
+ * @since 0.0.0
+ */
+export const ciCertaintyDistribution: (values: ReadonlyArray<number>) => CiCertaintyDistribution = distributionOf;
 
 const startToEnd = (job: CiWorkflowJob): O.Option<number> =>
   O.flatMap(epochMillis(job.started_at), (start) => O.map(completedMillis(job), (end) => minutesBetween(start, end)));

@@ -39,14 +39,20 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — complete 2026-11-13: slice 1 (the main cancel ban, HOST-01 a, #3111) landed 2026-11-10 and its command
-guard (#3140) 2026-11-12; the scorecard field census, the re-run API facts and the pre-ban verdict read are recorded.
-P1 is held under SPEC "Stop Conditions": `beep ci certainty` (#3118) reports the main verdict rate but not PR
-first-wave pickup p95, heavy-wait p95, jobs per run or the main cancel actor, and no certainty-scorecard slice
-builds them.
+P1 Implement — in progress 2026-11-29. P0 completed 2026-11-13. The scorecard now reports first-wave pickup,
+heavy wait, main cancels and replay inputs (decision `replay-stop-condition-lifted`), so slice 2 is released:
+`beep ci main-replay` replays a cached certainty corpus against the hosted 60-job ceiling and the heavy pool,
+calibrates the current layout and states its error before any projection. Slices 3 (throughput layout) and 4
+(re-dispatch) come next as replay scenarios.
 
 ## Latest Evidence
 
+- 2026-11-29: merge-timestamp replay of 2026-11-21..27,
+  [`history/2026-11-29-merge-timestamp-replay.md`](./history/2026-11-29-merge-timestamp-replay.md). The current
+  layout fits at an effective heavy capacity of 5 with a 7-minute boot. Calibration error: first-wave pickup p95
+  +1.53 min, heavy wait p50 −1 min and p95 −4.5 min, main verdict rate −8.3 pts. At the policy cap of 2 the
+  week's heavy demand does not fit: heavy wait p95 reaches 1575 min and the verdict rate drops to 6.8%. The
+  measured week ran at a 52.6% main verdict rate (101 of 192).
 - 2026-11-13: P0 facts. Decision `scorecard-field-census`: `CiCertaintyMainStat` and `CiCertaintyMainRow` carry
   the main verdict rate; pickup p95, heavy-wait p95, jobs per run, the cancel actor and the heavy identity per
   verdict are missing (`CI_CERTAINTY_NOT_COVERED`). Decision `rerun-api-cancelled-push-runs`: the re-run
@@ -66,9 +72,11 @@ builds them.
 
 ## Notes
 
-- Slice 1 landed 2026-11-10: no agent cancels a `refs/heads/main` run, queued or running. Slice 2 (the replay)
-  waits on the scorecard fields it lacks: PR first-wave pickup p95, heavy-wait p95, per-run job counts and the
-  main cancel actor (decision `scorecard-field-census`).
+- Slice 1 landed 2026-11-10: no agent cancels a `refs/heads/main` run, queued or running. As of 2026-11-13 the
+  scorecard lacked PR first-wave pickup p95, heavy-wait p95, per-run job counts and the main cancel actor
+  (decision `scorecard-field-census`); it reports them now, and slice 2 (the replay) is released (decision
+  `replay-stop-condition-lifted`). Slices 3 and 4 are admitted by paired replay deltas (decision
+  `replay-gate-reads-paired-delta`).
 - Of HOST-01 only slice 1 (the cancel ban) has landed: the top-level `concurrency` block of
   `.github/workflows/check.yml` still groups main pushes per ref, and the `test-plan` job's `Publish partition
   plan` step still allocates every partition on a push.
