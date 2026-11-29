@@ -13,7 +13,8 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
 import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts";
-import { RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts";
+import { LintPolicyPathTrigger, RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts";
+import type { Predicate } from "effect/Predicate";
 import type { CiOperationalPatterns } from "./CiOperational.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.service");
@@ -22,6 +23,7 @@ interface RoutePlanRegistryShape {
   readonly changeProfile: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => CiChangeProfile;
   readonly isCoverageNoopInput: (path: string) => boolean;
   readonly isGlobalCoverageInput: (path: string) => boolean;
+  readonly lintPolicyPathTrigger: (isSealed: Predicate<string>, path: string) => O.Option<LintPolicyPathTrigger>;
   readonly rules: RoutePlanRules;
 }
 
@@ -52,7 +54,7 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
   const lanes = patterns.lanes;
   return CiChangeProfile.make({
     goalsOnly: changed && A.every(paths, goals),
-    docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path) => goals(path) || docs(path)),
+    docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path: string) => goals(path) || docs(path)),
     desktopRustRelevant: changed && A.some(paths, desktop),
     lanes: CiLaneRelevance.make({
       codegen: relevant(lanes?.codegen),
@@ -79,6 +81,11 @@ const compilePathRule = (rule: RoutePathRule): ((path: string) => boolean) =>
       ({ prefix, suffix }) =>
       (path: string) =>
         Str.startsWith(prefix)(path) && Str.endsWith(suffix)(path),
+    Pattern: ({ expression }) => searchFor(expression),
+    BasenamePattern: ({ expression }) => {
+      const matches = searchFor(expression);
+      return (path: string) => matches(A.lastNonEmpty(Str.split(path, "/")));
+    },
   });
 
 const compilePathRules = (rules: ReadonlyArray<RoutePathRule>): ((path: string) => boolean) => {
@@ -87,6 +94,8 @@ const compilePathRules = (rules: ReadonlyArray<RoutePathRule>): ((path: string) 
 };
 
 const coverageBaselinePath = "standards/coverage.regression-baseline.jsonc";
+const lintPolicyFingerprintPath = "standards/policy-tools.fingerprint.json";
+const rootWorkspaceInputs = [".bun-version", "bun.lock"] as const;
 
 const rules = RoutePlanRules.make({
   version: "route-plan-rules/v1",
@@ -97,8 +106,7 @@ const rules = RoutePlanRules.make({
       {
         _tag: "Exact",
         paths: [
-          ".bun-version",
-          "bun.lock",
+          ...rootWorkspaceInputs,
           "package.json",
           coverageBaselinePath,
           "packages/tooling/library/repo-cli-kit/src/cli/EnvConfig.ts",
@@ -133,7 +141,61 @@ const rules = RoutePlanRules.make({
       { _tag: "PrefixAndSuffix", prefix: "standards/", suffix: ".md" },
     ],
   },
+  lintPolicy: {
+    fingerprintPath: lintPolicyFingerprintPath,
+    orderedTriggers: [
+      {
+        trigger: "tsconfig",
+        paths: [{ _tag: "BasenamePattern", expression: /^(?:ts|js)config(?:\..+)?\.json$/u.source }],
+      },
+      {
+        trigger: "dependency-manifest",
+        paths: [
+          { _tag: "Exact", paths: [...rootWorkspaceInputs, ".nvmrc", "bunfig.toml"] },
+          { _tag: "BasenamePattern", expression: /^package\.json$/u.source },
+          { _tag: "Prefix", prefixes: ["patches/"] },
+        ],
+      },
+      {
+        trigger: "turbo-config",
+        paths: [{ _tag: "BasenamePattern", expression: /^turbo\.json$/u.source }],
+      },
+      {
+        trigger: "lint-configuration",
+        paths: [
+          {
+            _tag: "Exact",
+            paths: ["_typos.toml", "tsdoc.json", "standards/lint-policy.sweeps.jsonc", lintPolicyFingerprintPath],
+          },
+          { _tag: "Pattern", expression: /^(?:\.oxlintrc[^/]*\.jsonc?|biome[^/]*\.jsonc?)$/u.source },
+        ],
+      },
+    ],
+    implementation: [
+      {
+        _tag: "Prefix",
+        prefixes: ["packages/tooling/policy-pack/", "packages/tooling/tool/cli/src/commands/Lint/"],
+      },
+    ],
+  },
 });
+
+const lintPolicyPathRules = A.map(rules.lintPolicy.orderedTriggers, ({ trigger, paths }) => ({
+  trigger,
+  matches: compilePathRules(paths),
+}));
+const isPolicyImplementation = compilePathRules(rules.lintPolicy.implementation);
+
+const lintPolicyPathTrigger = (isSealed: Predicate<string>, path: string): O.Option<LintPolicyPathTrigger> =>
+  A.findFirst(lintPolicyPathRules, ({ matches }) => matches(path)).pipe(
+    O.map(({ trigger }) => trigger),
+    O.orElse(() =>
+      O.liftPredicate(
+        LintPolicyPathTrigger.Enum["policy-implementation"],
+        () => isSealed(path) || isPolicyImplementation(path)
+      )
+    )
+  );
 
 /**
  * Shared registry for the synchronous planner adapters.
@@ -146,6 +208,7 @@ export const routePlanRegistry: RoutePlanRegistryShape = {
   rules,
   isGlobalCoverageInput: compilePathRules(rules.coverage.global),
   isCoverageNoopInput: compilePathRules(rules.coverage.noop),
+  lintPolicyPathTrigger,
   changeProfile,
 };
 
