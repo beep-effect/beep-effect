@@ -71,6 +71,7 @@ import {
   reconcileAttemptJournalsForCheckout,
   renderAgentRunsSliceListing,
 } from "../../internal/repo-run/index.ts";
+import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
 import { cachePolicyCommand } from "../Cache/CachePolicy.command.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Worktree/Janitor.command.ts";
 import { WaveOrder } from "../Yeet/internal/WaveOrder.ts";
@@ -387,28 +388,6 @@ const makeEffectTsgoReadmeEntityDecoder = () =>
     numericAllowed: false,
     limit: { maxTotalExpansions: Number.POSITIVE_INFINITY, maxExpandedLength: 100_000, applyLimitsTo: "all" },
   });
-const isEffectTsgoReadmeXmlElement = (child: Xml.Element | string): child is Xml.Element => !P.isString(child);
-
-const effectTsgoReadmeXmlValue = (element: Xml.Element, decode: (raw: string) => string): unknown => {
-  const text = pipe(element.children, A.filter(P.isString), A.map(Str.trim), A.filter(Str.isNonEmpty), A.map(decode));
-  const joinedText = A.join(text, "");
-  const children = pipe(
-    element.children,
-    A.filter(isEffectTsgoReadmeXmlElement),
-    A.groupBy((child) => child.name),
-    R.map((group): unknown =>
-      A.length(group) === 1
-        ? effectTsgoReadmeXmlValue(A.headNonEmpty(group), decode)
-        : A.map(group, (child) => effectTsgoReadmeXmlValue(child, decode))
-    )
-  );
-  const attributes = R.mapEntries(element.attributes, (value, name) => [`@_${name}`, decode(Str.trim(value))] as const);
-  const textField = Str.isNonEmpty(joinedText) ? { "#text": joinedText } : {};
-  if (!R.isEmptyRecord(attributes)) return { ...children, ...textField, ...attributes };
-  if (!R.isEmptyRecord(children)) return { ...children, ...textField };
-  return joinedText;
-};
-
 const parseEffectTsgoReadmeXml = Effect.fnUntraced(function* (xml: string) {
   const roots = yield* Stream.make(Str.replaceAll("&", "&amp;")(xml)).pipe(
     Stream.pipeThroughChannel(Xml.decodeString(effectTsgoReadmeXmlDecodeOptions)),
@@ -417,8 +396,7 @@ const parseEffectTsgoReadmeXml = Effect.fnUntraced(function* (xml: string) {
   );
   const decoder = makeEffectTsgoReadmeEntityDecoder();
   return yield* Effect.try({
-    try: () =>
-      R.fromEntries(A.map(roots, (root) => [root.name, effectTsgoReadmeXmlValue(root, (raw) => decoder.decode(raw))])),
+    try: () => R.fromEntries(A.map(roots, (root) => [root.name, xmlParserValue(root, (raw) => decoder.decode(raw))])),
     catch: QualityScriptCommandError.new("Failed to decode effect-tsgo README entity references."),
   });
 });

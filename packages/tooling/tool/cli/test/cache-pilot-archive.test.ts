@@ -83,7 +83,7 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("bounded signed pilot arch
     Effect.gen(function* () {
       const intact = yield* makeTar();
       const resealed = yield* inspect(resealHeaderChecksum(intact.slice())).pipe(Effect.result);
-      expect(Result.isSuccess(resealed)).toBe(true);
+      resealed.pipe(Result.isSuccess, assertTrue);
       const bytes = yield* makeTar();
       bytes[124] = 0x81;
       const failure = yield* inspect(resealHeaderChecksum(bytes)).pipe(Effect.flip);

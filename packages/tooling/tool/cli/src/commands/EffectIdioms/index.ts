@@ -38,7 +38,7 @@ export * from "./EffectIdioms.errors.ts";
  */
 export * from "./EffectIdioms.extract.ts";
 /**
- * The effect idiom hook scanner.
+ * Registers the missed-module hints with the shared PostToolUse idiom hook.
  *
  * @category configuration
  * @since 0.0.0

@@ -1536,21 +1536,18 @@ const extractArchive = Effect.fn("Knowledge.extractArchive")(function* (
         );
       MutableHashSet.add(verifiedDirectories, directory);
     });
-  const prepareEntry = Effect.fnUntraced(function* <E>(entry: Tar.Entry<E>) {
+  const resolveTarget = (entryPath: string): Effect.Effect<string, string> => {
+    const target = path.resolve(root, entryPath);
+    return O.match(unsafeArchivePathReason(entryPath), {
+      onSome: (reason) => refuse(entryPath, reason),
+      onNone: () =>
+        target === root || Str.startsWith(`${root}/`)(target)
+          ? Effect.succeed(target)
+          : refuse(entryPath, "path escaped extraction target"),
+    });
+  };
+  const prepareFile = Effect.fnUntraced(function* <E>(entry: Tar.Entry<E>, target: string) {
     const { header } = entry;
-    if (!isReadableArchiveEntry(header) || !admitsPath(header.path)) return O.none<BufferedArchiveFile>();
-    const unsafe = unsafeArchivePathReason(header.path);
-    if (O.isSome(unsafe)) return yield* refuse(header.path, unsafe.value);
-    const target = path.resolve(root, header.path);
-    if (target !== root && !Str.startsWith(`${root}/`)(target)) {
-      return yield* refuse(header.path, "path escaped extraction target");
-    }
-    const directory = isArchiveDirectory(header);
-    if (directory) {
-      yield* ensureDirectory(target, O.some((header.mode & PERMISSION_BITS) | 0o700));
-      return O.none<BufferedArchiveFile>();
-    }
-    if (target === root) return O.none<BufferedArchiveFile>();
     if (MutableHashSet.has(claimedFiles, target)) return yield* refuse(header.path, "duplicate archive entry");
     MutableHashSet.add(claimedFiles, target);
     yield* ensureDirectory(path.dirname(target), O.none());
@@ -1565,6 +1562,17 @@ const extractArchive = Effect.fn("Knowledge.extractArchive")(function* (
     }
     const body = yield* Stream.mkUint8Array(entry.body);
     return O.some<BufferedArchiveFile>({ target, mode, body });
+  });
+  const prepareEntry = Effect.fnUntraced(function* <E>(entry: Tar.Entry<E>) {
+    const { header } = entry;
+    if (!isReadableArchiveEntry(header) || !admitsPath(header.path)) return O.none<BufferedArchiveFile>();
+    const target = yield* resolveTarget(header.path);
+    if (isArchiveDirectory(header)) {
+      yield* ensureDirectory(target, O.some((header.mode & PERMISSION_BITS) | 0o700));
+      return O.none<BufferedArchiveFile>();
+    }
+    if (target === root) return O.none<BufferedArchiveFile>();
+    return yield* prepareFile(entry, target);
   });
   yield* fs.stream(archivePath, { chunkSize: ARCHIVE_READ_CHUNK }).pipe(
     Stream.pipeThroughChannel(Tar.decode()),

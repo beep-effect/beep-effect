@@ -26,6 +26,7 @@ import * as Regex from "effect/RegExp";
 import * as Stream from "effect/Stream";
 import * as Tuple from "effect/Tuple";
 import { SyntaxValidator } from "fast-xml-validator";
+import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
 import { ModelsLocatorError } from "./Models.errors.ts";
 import { extractGeneratedBlock } from "./Models.render.ts";
 import {
@@ -369,28 +370,6 @@ const internalEntities = (content: string): O.Option<Record<string, string>> =>
     },
   });
 
-const isXmlElement = (child: Xml.Element | string): child is Xml.Element => !P.isString(child);
-
-const xmlValue = (element: Xml.Element, decode: (raw: string) => string): unknown => {
-  const text = A.join(
-    pipe(element.children, A.filter(P.isString), A.map(Str.trim), A.filter(Str.isNonEmpty), A.map(decode)),
-    ""
-  );
-  const children = pipe(
-    element.children,
-    A.filter(isXmlElement),
-    A.groupBy((child) => child.name),
-    R.map((group): unknown =>
-      A.length(group) === 1 ? xmlValue(A.headNonEmpty(group), decode) : A.map(group, (child) => xmlValue(child, decode))
-    )
-  );
-  const attributes = R.mapEntries(element.attributes, (value, name) => [`@_${name}`, decode(Str.trim(value))] as const);
-  const textField = Str.isNonEmpty(text) ? { "#text": text } : {};
-  if (!R.isEmptyRecord(attributes)) return { ...children, ...textField, ...attributes };
-  if (!R.isEmptyRecord(children)) return { ...children, ...textField };
-  return text;
-};
-
 const validXml = (file: ModelsTargetFile) =>
   Effect.try({
     try: () => SyntaxValidator.validate(file.content),
@@ -421,7 +400,7 @@ const parseXml = Effect.fnUntraced(function* (file: ModelsTargetFile) {
   const decoder = makeXmlEntityDecoder();
   decoder.addInputEntities(entities.value);
   return yield* Effect.try({
-    try: () => R.fromEntries(A.map(roots, (root) => [root.name, xmlValue(root, (raw) => decoder.decode(raw))])),
+    try: () => R.fromEntries(A.map(roots, (root) => [root.name, xmlParserValue(root, (raw) => decoder.decode(raw))])),
     catch: (cause) =>
       ModelsLocatorError.make({ message: "Unsupported XML entity reference.", path: file.absolutePath, cause }),
   });

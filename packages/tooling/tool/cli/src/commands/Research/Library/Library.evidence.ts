@@ -25,6 +25,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { SyntaxValidator } from "fast-xml-validator";
 import { HTML as HTML_CONTEXT, isUnsafe, XML as XML_CONTEXT } from "is-unsafe";
+import { xmlLiteralValue } from "../../../internal/xml/XmlValue.ts";
 import { decodeLibraryJson, encodeLibraryJson, runLibraryCommand } from "./Library.adapter.ts";
 import { LibraryError } from "./Library.errors.ts";
 import { readLibraryProviderEvents } from "./Library.events.ts";
@@ -374,23 +375,7 @@ const makeCaptionEntityDecoder = () =>
     onInputEntity: (_name, value) =>
       isUnsafe(value, [HTML_CONTEXT, XML_CONTEXT]) ? ENTITY_ACTION.BLOCK : ENTITY_ACTION.ALLOW,
   });
-const isCaptionXmlElement = (child: Xml.Element | string): child is Xml.Element => !P.isString(child);
 const isCaptionXmlDeclaration = (event: Xml.Event): event is Xml.Declaration => event._tag === "Declaration";
-const captionXmlValue = (element: Xml.Element, decode: (raw: string) => string): unknown => {
-  const text = A.join(A.map(A.filter(A.filter(element.children, P.isString), Str.isNonEmpty), decode), "");
-  const children = R.map(
-    A.groupBy(A.filter(element.children, isCaptionXmlElement), (child) => child.name),
-    (group): unknown =>
-      A.length(group) === 1
-        ? captionXmlValue(A.headNonEmpty(group), decode)
-        : A.map(group, (child) => captionXmlValue(child, decode))
-  );
-  const attributes = R.map(element.attributes, decode);
-  const textField = Str.isNonEmpty(text) ? { "#text": text } : {};
-  if (!R.isEmptyRecord(attributes)) return { ...children, ...textField, ...attributes };
-  if (!R.isEmptyRecord(children)) return { ...children, ...textField };
-  return text;
-};
 const malformedCaptionXml = (cause: unknown) =>
   LibraryError.make({
     message: "Malformed retained caption XML.",
@@ -427,7 +412,7 @@ const parseCaptionXml = Effect.fn("Library.parseCaptionXml")(function* (text: st
   return yield* Effect.try({
     try: () => {
       decoder.setXmlVersion(xmlVersion);
-      return R.fromEntries(A.map(roots, (root) => [root.name, captionXmlValue(root, (raw) => decoder.decode(raw))]));
+      return R.fromEntries(A.map(roots, (root) => [root.name, xmlLiteralValue(root, (raw) => decoder.decode(raw))]));
     },
     catch: malformedCaptionXml,
   });
