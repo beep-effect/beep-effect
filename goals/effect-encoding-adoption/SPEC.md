@@ -64,7 +64,7 @@ Higher sources outrank lower sources when they conflict.
 | --- | --- | --- |
 | Packet launcher size | `test "$(wc -m < goals/effect-encoding-adoption/GOAL.md)" -le 4000` | Passes |
 | Manifest JSON | `jq . goals/effect-encoding-adoption/ops/manifest.json` | Passes |
-| Owned-format imports | `rg -l "effect/encoding/(Csv|Jsonc|Toml|Yaml)" apps packages -g "**/src/**" -g "!packages/foundation/modeling/{csv,jsonc,toml,yaml}/**"` | No output |
+| Owned-format imports | `rg -l "from \"effect/encoding/(Csv|Jsonc|Toml|Yaml)\"" apps packages -g "**/src/**" -g "!packages/foundation/modeling/{csv,jsonc,toml,yaml}/**"` | No output |
 | Removed libraries | `rg -l "from \"(fast-xml-parser|fast-xml-validator|saxes|fflate|tar)\"" apps packages -g "**/src/**"` | No output, or only files named in a decision |
 | Touched packages | `bun run beep quality package-verify <@beep/package>` per touched package | Passes |
 | Whitespace | `git diff --check -- goals/effect-encoding-adoption` | Passes |
@@ -138,7 +138,7 @@ Reverse: Split the NDJSON sites into a follow-on packet and drop them from this 
 
 ### CSV, JSONC, TOML and YAML have one parser each, the @beep engine, 2026-11-29
 
-Operator ruling 2026-11-29 (round 2). Effect ships only a plain parser for these formats and it disagrees with ours (Jsonc rejects trailing commas, Yaml rejects most tags, Csv is strict-only), so a file must parse the same way everywhere. The production files calling Effect Yaml or Jsonc directly move to the engine, which also removes the Effect.try(Yaml.parse) defect waiting on the next Effect bump. Effect modules stay as test oracles. No engine code is deleted. Evidence: research/2026-11-29-owned-engines-vs-effect.md. Rejected: Effect for plain reads and the engine for the rest; rebuilding the engines on Effect parsers.
+Operator ruling 2026-11-29 (round 2). Effect ships only a plain parser for these formats and it disagrees with ours (Jsonc rejects trailing commas, Yaml rejects most tags, Csv is strict-only), so a file must parse the same way everywhere. The production files calling Effect Yaml or Toml directly move to the engine, which also removes the Effect.try(Yaml.parse) defect waiting on the next Effect bump. Effect modules stay as test oracles. No engine code is deleted. Evidence: research/2026-11-29-owned-engines-vs-effect.md. Rejected: Effect for plain reads and the engine for the rest; rebuilding the engines on Effect parsers.
 
 Lane feat/effect-encoding-adoption
 

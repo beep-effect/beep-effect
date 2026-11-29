@@ -88,9 +88,16 @@ a `TextEncoder` replaces them.
 | `tooling/library/repo-workspaces/src/internal/configDependencyFetch.ts:428`, `packedInstallPlan.ts:277` | pnpm-workspace YAML templates | `@beep/yaml` stringify | gap site |
 | `tool/cli/src/commands/Skills/Skills.command.ts:809-823` | emits `[skills]` block, regex-edits `enabled = …` rows | `@beep/toml` edit | gap site |
 
-Direct `effect/encoding` Yaml/Jsonc callers to move to the engine:
-`tooling/library/repo-cli-kit/src/schema/TextCodec.ts:32,35`, `ai-sync/src/validation.ts:28`,
-`tool/cli/.../FallowQuality.command.ts:503`, `tool/cli/.../ChangesetGraph.ts:458`.
+Direct `effect/encoding` callers to move to the engine (no production file imports Effect Jsonc
+or Csv):
+
+- Yaml: `tooling/library/repo-cli-kit/src/schema/TextCodec.ts:18`,
+  `tool/cli/src/commands/Quality/FallowQuality.command.ts:24`,
+  `tool/cli/src/commands/Quality/ChangesetGraph.ts:21`.
+- Toml: `tooling/library/repo-cli-kit/src/schema/TextCodec.ts:17`,
+  `tooling/library/ai-sync/src/validation.ts:13`. `@beep/toml` returns datetime value classes and
+  `bigint` where Effect returns `Date`, strings and a failure, so each Toml caller is checked for
+  values that cross that difference.
 
 JSONC/JSON5/INI: no hand-written production sites.
 

@@ -31,13 +31,13 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — not started.
+P1 Implement — in progress. P0 Research is complete.
 
 ## Latest Evidence
 
-Not started.
+2026-11-29: census and engine comparison in `research/`; ten operator rulings in `decisions/`.
+Lanes A, B and C started the same day.
 
 ## Notes
 
-<Record high-signal constraints or resume notes that do not belong in the
-normative spec.>
+Lanes branch from `main` and open one PR each; at most three PRs are open at once.
