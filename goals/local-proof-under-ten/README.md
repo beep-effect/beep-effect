@@ -43,6 +43,11 @@ the Cache work kind, #3317) and 9 (TURB-05: the force reason, the narrowed-force
 and override-only commits, #3331) are merged. Slice 7 (PERIL-09, the review-window anchor kept across a push that
 only merges the base, with the AGENTS.md mergeable amendment) is open as #3329.
 
+Slice 10 (SCHE-07) records sampled anon and file peaks in the retained admission journal.
+The planned start is November 29, with the first retained sampled release establishing the actual
+start. A November 29 start is readable December 13. The report prints the precise timestamps.
+Slices 13 and 15 depend on the two-week result. See the [slice 10 checkpoint](./decisions/2026-11-29-slice-10-memory-shadow.md).
+
 ## Latest Evidence
 
 - 2026-11-10: P0 baseline checkpoint against `origin/main` `b757bd0400f`: fleet economics (pre-push p95 39.8 min,

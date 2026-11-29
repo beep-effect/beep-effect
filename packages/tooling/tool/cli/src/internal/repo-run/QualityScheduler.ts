@@ -42,10 +42,12 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Tuple from "effect/Tuple";
 import {
   AdmissionEvictionEmission,
   AdmissionJournalAdmitted,
@@ -92,6 +94,7 @@ import {
   AdmissionEtaEstimator,
   AdmissionFairnessMode,
   AdmissionLeaseReapClaim,
+  AdmissionMemorySample,
   AdmissionOwner,
   AdmissionPressureStamp,
   AdmissionPromotionPhase,
@@ -133,6 +136,7 @@ import type {
   AdmissionJournalLeaseEvicted,
   AdmissionJournalTicketEvicted,
 } from "./AdmissionJournal.ts";
+import type { CgroupMemoryReading } from "./MemoryStats.schemas.ts";
 import type { MemoryStatsShape } from "./MemoryStats.service.ts";
 import type { AdmissionWaitReason, RecordedAdmissionWorkKind } from "./QualityScheduler.schemas.ts";
 
@@ -311,6 +315,7 @@ export {
   MemoryStats,
   MemoryStatsLive,
   memoryStatsLayerFor,
+  parseCgroupMemoryStat,
   readAdmissionHostPressure,
 } from "./MemoryStats.service.ts";
 export type { MemoryStatsShape } from "./MemoryStats.service.ts";
@@ -1959,14 +1964,14 @@ const readReleasedPressureStamp = Effect.fnUntraced(function* (
 const stampReleasedPressure = Effect.fnUntraced(function* (
   directories: AdmissionDirectories,
   config: AdmissionConfig,
-  nonce: string
+  nonce: string,
+  pressure: AdmissionPressureEmission
 ): Effect.fn.Return<
   O.Option<AdmissionPressureStamp>,
   never,
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | MemoryStats | Digest.Digest
 > {
-  const protocol = yield* readAdmissionProtocol(directories.root);
-  return yield* AdmissionPressureEmission.match(protocol.pressure, {
+  return yield* AdmissionPressureEmission.match(pressure, {
     off: () => Effect.succeedNone,
     on: () => Effect.option(readReleasedPressureStamp(directories, config, nonce)),
   });
@@ -3361,6 +3366,67 @@ const readLeaseRunScopeTelemetry = (
     onSome: (scope) => readRunScopeTelemetry(scope.unitName),
   });
 
+const mergeMemoryReading = (
+  lease: YeetAdmissionLease,
+  intervalMillis: number,
+  current: O.Option<AdmissionMemorySample>,
+  reading: CgroupMemoryReading
+): AdmissionMemorySample =>
+  O.match(current, {
+    onNone: () =>
+      AdmissionMemorySample.make({
+        kind: lease.kind,
+        chargedTokens: lease.weightTokens,
+        admittedAtMillis: lease.admittedAtMillis,
+        samples: 1,
+        intervalMillis,
+        anonPeakBytes: reading.anonBytes,
+        filePeakBytes: reading.fileBytes,
+      }),
+    onSome: (sample) =>
+      AdmissionMemorySample.make({
+        ...sample,
+        samples: sample.samples + 1,
+        anonPeakBytes: Math.max(sample.anonPeakBytes, reading.anonBytes),
+        filePeakBytes: Math.max(sample.filePeakBytes, reading.fileBytes),
+      }),
+  });
+
+const memorySampleLoop = Effect.fnUntraced(function* (
+  read: Effect.Effect<O.Option<CgroupMemoryReading>>,
+  lease: YeetAdmissionLease,
+  intervalMillis: number,
+  peaks: Ref.Ref<O.Option<AdmissionMemorySample>>
+): Effect.fn.Return<never> {
+  while (true) {
+    const reading = yield* read;
+    yield* O.match(reading, {
+      onNone: () => Effect.void,
+      onSome: (value) =>
+        Ref.update(peaks, (current) => O.some(mergeMemoryReading(lease, intervalMillis, current, value))),
+    });
+    yield* Effect.sleep(Duration.millis(intervalMillis));
+  }
+});
+
+const sampleLeaseMemory = Effect.fnUntraced(function* (
+  directories: AdmissionDirectories,
+  lease: YeetAdmissionLease,
+  peaks: Ref.Ref<O.Option<AdmissionMemorySample>>
+): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path | MemoryStats> {
+  const { runScopeMemory } = yield* MemoryStats;
+  if (runScopeMemory === undefined) return;
+  yield* matchActiveRunScope(lease, {
+    onNone: () => Effect.void,
+    onSome: Effect.fnUntraced(function* ({ unitName }) {
+      const protocol = yield* readAdmissionProtocol(directories.root);
+      if (AdmissionPressureEmission.is.on(protocol.pressure)) {
+        return yield* memorySampleLoop(runScopeMemory(unitName), lease, 5000, peaks);
+      }
+    }),
+  });
+});
+
 const runAdmitted = Effect.fnUntraced(function* <Success, UseError, UseRequirements, OriginLease, GateRequirements>(
   directories: AdmissionDirectories,
   admitted: AdmittedState<OriginLease>,
@@ -3382,17 +3448,29 @@ const runAdmitted = Effect.fnUntraced(function* <Success, UseError, UseRequireme
   | GateRequirements
   | Digest.Digest
 > {
+  const peaks = yield* Ref.make(O.none<AdmissionMemorySample>());
   return yield* Effect.acquireUseRelease(
-    Effect.forkChild(heartbeatLoop(admitted.leasePath, admitted.lease, config)),
+    Effect.gen(function* () {
+      const heartbeat = yield* Effect.forkChild(heartbeatLoop(admitted.leasePath, admitted.lease, config));
+      const sampler = yield* sampleLeaseMemory(directories, admitted.lease, peaks).pipe(
+        Effect.ignoreCause,
+        Effect.forkChild
+      );
+      return Tuple.make(heartbeat, sampler);
+    }),
     () => restore(use),
-    Effect.fnUntraced(function* (heartbeat) {
+    Effect.fnUntraced(function* ([heartbeat, sampler]) {
+      yield* Fiber.interrupt(sampler);
+      const sampled = yield* Ref.get(peaks);
       yield* Fiber.interrupt(heartbeat);
       yield* processPromotionTransition(directories, admitted.promotionPath, admitted.lease.nonce).pipe(
         Effect.catch(warnAdmissionJournalError)
       );
       const releasedAtMillis = yield* Clock.currentTimeMillis;
       const telemetry = yield* readLeaseRunScopeTelemetry(admitted.lease);
-      const stamp = yield* stampReleasedPressure(directories, config, admitted.lease.nonce);
+      const { pressure } = yield* readAdmissionProtocol(directories.root);
+      const stamp = yield* stampReleasedPressure(directories, config, admitted.lease.nonce, pressure);
+      const memorySample = O.filter(sampled, () => AdmissionPressureEmission.is.on(pressure));
       yield* appendAdmissionJournalEvent(
         directories.root,
         AdmissionJournalReleasedV3.make({
@@ -3408,6 +3486,7 @@ const runAdmitted = Effect.fnUntraced(function* <Success, UseError, UseRequireme
           weightSource: admitted.lease.weightSource,
           owner: admitted.lease.owner,
           pressure: stamp,
+          memorySample,
           ...OptionUtils.getSomesStruct({
             memoryPeakBytes: O.fromUndefinedOr(telemetry.memoryPeakBytes),
           }),
