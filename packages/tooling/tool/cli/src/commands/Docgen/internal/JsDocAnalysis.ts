@@ -28,7 +28,16 @@ import { getDeclaredJsDocs } from "./JsDocNodes.ts";
 import { loadDocgenConfigDocument } from "./Workspace.ts";
 import type { DomainError } from "@beep/repo-utils";
 import type * as FileSystem from "effect/FileSystem";
-import type { BindingElement, JSDoc, SourceFile, Statement, VariableDeclaration } from "ts-morph";
+import type {
+  BindingElement,
+  ExportAssignment,
+  ExportDeclaration,
+  ExportSpecifier,
+  JSDoc,
+  SourceFile,
+  Statement,
+  VariableDeclaration,
+} from "ts-morph";
 import type { DocgenExportKind, DocgenIssuePriority, DocgenWorkspacePackage } from "../Docgen.schemas.ts";
 
 const DOCGEN_REQUIRED_TAGS = ["@category", "@example", "@since"] as const;
@@ -449,41 +458,64 @@ const localDeclarationsNamed = (
   name: string
 ): ReadonlyArray<Node> => O.getOrElse(HashMap.get(localDeclarations, name), A.empty<Node>);
 
-const statementExportedDeclarations = (
-  statement: Statement,
+const exportAssignmentDeclarations = (
+  statement: ExportAssignment,
   localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>
 ): ReadonlyArray<NamedDeclaration> => {
-  if (Node.isExportAssignment(statement)) {
-    if (statement.isExportEquals()) {
-      return A.empty();
-    }
-
-    const expression = statement.getExpression();
-
-    return Node.isIdentifier(expression)
-      ? A.map(
-          localDeclarationsNamed(localDeclarations, expression.getText()),
-          (declaration): NamedDeclaration => ["default", declaration]
-        )
-      : [["default", expression]];
+  if (statement.isExportEquals()) {
+    return A.empty();
   }
 
-  if (Node.isExportDeclaration(statement)) {
-    return statement.hasModuleSpecifier()
-      ? A.empty()
-      : A.flatMap(statement.getNamedExports(), (specifier) =>
-          A.map(
-            localDeclarationsNamed(localDeclarations, specifier.getName()),
-            (declaration): NamedDeclaration => [specifier.getAliasNode()?.getText() ?? specifier.getName(), declaration]
-          )
-        );
-  }
+  const expression = statement.getExpression();
 
+  return Node.isIdentifier(expression)
+    ? A.map(
+        localDeclarationsNamed(localDeclarations, expression.getText()),
+        (declaration): NamedDeclaration => ["default", declaration]
+      )
+    : [["default", expression]];
+};
+
+const exportSpecifierDeclarations =
+  (localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>) =>
+  (specifier: ExportSpecifier): ReadonlyArray<NamedDeclaration> => {
+    const exportedName = specifier.getAliasNode()?.getText() ?? specifier.getName();
+
+    return A.map(
+      localDeclarationsNamed(localDeclarations, specifier.getName()),
+      (declaration): NamedDeclaration => [exportedName, declaration]
+    );
+  };
+
+const exportListDeclarations = (
+  statement: ExportDeclaration,
+  localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>
+): ReadonlyArray<NamedDeclaration> =>
+  statement.hasModuleSpecifier()
+    ? A.empty()
+    : A.flatMap(statement.getNamedExports(), exportSpecifierDeclarations(localDeclarations));
+
+const keywordExportDeclarations = (statement: Statement): ReadonlyArray<NamedDeclaration> => {
   if (!Node.isExportable(statement) || !statement.hasExportKeyword()) {
     return A.empty();
   }
 
   return statement.hasDefaultKeyword() ? [["default", statement]] : statementLocalDeclarations(statement);
+};
+
+const statementExportedDeclarations = (
+  statement: Statement,
+  localDeclarations: HashMap.HashMap<string, ReadonlyArray<Node>>
+): ReadonlyArray<NamedDeclaration> => {
+  if (Node.isExportAssignment(statement)) {
+    return exportAssignmentDeclarations(statement, localDeclarations);
+  }
+
+  if (Node.isExportDeclaration(statement)) {
+    return exportListDeclarations(statement, localDeclarations);
+  }
+
+  return keywordExportDeclarations(statement);
 };
 
 const collectExportedDeclarations = (sourceFile: SourceFile): HashMap.HashMap<string, ReadonlyArray<Node>> => {
