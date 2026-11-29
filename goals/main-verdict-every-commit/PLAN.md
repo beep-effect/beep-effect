@@ -9,7 +9,7 @@ Status: `in-progress`
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Land the cancel ban (slice 1) and settle the facts the later slices need: which scorecard fields report main verdicts, first-wave pickup, heavy wait and cancel attribution; whether the re-run API accepts a cancelled push run. | Slice 1 merged; each fact recorded as a decision file or a `history/` note with its evidence. |
-| P1 Implement | in-progress | Slices 2 to 4 in the order below, each behind its admission gate. | Each slice merged, or refused by its gate and the refusal recorded. |
+| P1 Implement | complete | Slices 2 to 4 in the order below, each behind its admission gate. | Each slice merged, or refused by its gate and the refusal recorded. |
 | P2 Verify | pending | Read the 7-day (and 14-day) windows from the scorecard. | Acceptance numbers recorded under `history/`, the residual against the 95% bar named as `merge-queue-activation`'s. |
 | P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
 | P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
@@ -112,6 +112,14 @@ P0 Research is complete: slice 1 merged (#3111, guard #3140), and each P0 fact i
 Lane claude/amazing-swirles-67011b
 
 Reverse: Set P0 back to in-progress and delete this checkpoint if a P0 fact is found unrecorded.
+
+### P1 complete: slices 1 to 3 merged, slice 4 refused by its gate, 2026-11-29
+
+Slice 4 (HOST-01 c) was refused by its admission gate before any workflow was built (decision `slice-4-redispatch-refused-at-cap-two`, history note `2026-11-29-redispatch-admission`). The `redispatch` scenario passes the 1-minute pickup and heavy-wait bounds at the fit and its four neighbours, but at the cap-2 pair it offers the heavy pool more work. Only the replay scenario, its offered-heavy-demand and re-dispatch readings, and the evidence land. With slice 1 (#3111, guard #3140), slice 2 (#3667) and slice 3 (#3669) merged and slice 4 refused with its refusal recorded, every P1 slice is settled and P1 Implement is complete. Slice 3b was not triggered: the heavy-lane batching question was reported to the driver. The open residual is the operator money question on heavy capacity above cap 2. Next: P2 Verify (the 7- and 14-day scorecard windows), which this lane does not start.
+
+Lane t3/main-verdict-redispatch
+
+Reverse: Set P1 back to in-progress and delete this checkpoint if the operator raises the heavy cap and slice 4 is re-admitted.
 
 ### P1 started; slice 2 replay published, 2026-11-29
 
