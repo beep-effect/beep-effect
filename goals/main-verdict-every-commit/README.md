@@ -72,9 +72,11 @@ calibrates the current layout and states its error before any projection. Slices
 
 ## Notes
 
-- Slice 1 landed 2026-11-10: no agent cancels a `refs/heads/main` run, queued or running. Slice 2 (the replay)
-  waits on the scorecard fields it lacks: PR first-wave pickup p95, heavy-wait p95, per-run job counts and the
-  main cancel actor (decision `scorecard-field-census`).
+- Slice 1 landed 2026-11-10: no agent cancels a `refs/heads/main` run, queued or running. As of 2026-11-13 the
+  scorecard lacked PR first-wave pickup p95, heavy-wait p95, per-run job counts and the main cancel actor
+  (decision `scorecard-field-census`); it reports them now, and slice 2 (the replay) is released (decision
+  `replay-stop-condition-lifted`). Slices 3 and 4 are admitted by paired replay deltas (decision
+  `replay-gate-reads-paired-delta`).
 - Of HOST-01 only slice 1 (the cancel ban) has landed: the top-level `concurrency` block of
   `.github/workflows/check.yml` still groups main pushes per ref, and the `test-plan` job's `Publish partition
   plan` step still allocates every partition on a push.

@@ -26,7 +26,7 @@ The capture certified (`certified: true`), so `--preview` changed nothing. A ful
 | --- | --- |
 | Window | 2026-11-21T00:00Z to 2026-11-28T00:00Z (7 days) |
 | Pull-request attempts | 666 |
-| Main commits | 201 (192 non-docs), 104 completed main runs reused as job templates |
+| Main commits | 201 (192 non-docs), 103 completed attempt-one main runs reused as job templates |
 | Jobs | 46,749 |
 | Peak distinct concurrent runners | hosted 60, heavy 12 |
 
@@ -42,8 +42,13 @@ heavy capacity instead of assuming one.
   the VM boot before it starts.
 - The main concurrency group runs one main run and keeps one waiting. A newer push replaces the waiting run, and
   the replaced commit gets no verdict.
-- A commit whose first push run completed replays its own attempt-one jobs. A commit whose run was cancelled
-  before it started, or that has no run, replays the nearest completed main run of the same docs class.
+- Templates are main runs that reached a verdict on their first attempt. A re-run's first attempt is
+  incomplete, so a re-run is never a template.
+- A commit whose own first push run is a template replays its jobs. Otherwise the commit replays the nearest
+  template of its docs class, falling back to any class. This covers a run that was cancelled before it
+  started, a run that was re-run, and a commit with no run.
+- A window that has main commits but no template is refused, rather than counting empty runs as verdicts.
+- Simulated and measured hours both count jobs whose start falls inside the window.
 - Jobs that ended `cancelled` without a runner never held one and occupy no pool (decision
   `replay-stop-condition-lifted`).
 
@@ -56,7 +61,7 @@ Best fit: an effective heavy capacity of 5 with a 7-minute boot, loss 0.331.
 | Run | PR first-wave pickup p95 | Heavy wait p50 | Heavy wait p95 | Main verdict rate | Heavy slot-h/day | Heavy held h/day (with boot) | Hosted job-h/day |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | measured (scorecard) | 1 min | 12.08 min | 50.05 min | 52.6% (101 of 192) | 24.4 | 24.4 | 275.9 |
-| simulated | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) | 23.4 | 56.9 | 265.6 |
+| simulated | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) | 23.3 | 56.8 | 264.9 |
 
 Calibration error (simulated minus measured):
 
@@ -64,7 +69,7 @@ Calibration error (simulated minus measured):
 - heavy wait p50: −1 min
 - heavy wait p95: −4.5 min
 - main verdict rate: −8.3 pts
-- heavy slot-hours per day: −1.0
+- heavy slot-hours per day: −1.1
 
 How to read it:
 
@@ -81,9 +86,9 @@ How to read it:
 
 | Run | PR first-wave pickup p95 | Heavy wait p50 | Heavy wait p95 | Main verdict rate | Heavy slot-h/day | Heavy held h/day (with boot) | Hosted job-h/day |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| current-layout @ calibrated (hosted 60, heavy 5, boot 7) | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) | 23.4 | 56.9 | 265.6 |
-| current-layout @ policy (hosted 60, heavy 2, boot 7) | 2.12 min | 718.4 min | 1575.13 min | 6.8% (13 of 192) | 18.2 | 45.4 | 212.7 |
-| current-layout @ hosted-observed-peak (hosted 60, heavy 5, boot 7) | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) | 23.4 | 56.9 | 265.6 |
+| current-layout @ calibrated (hosted 60, heavy 5, boot 7) | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) | 23.3 | 56.8 | 264.9 |
+| current-layout @ policy (hosted 60, heavy 2, boot 7) | 2.12 min | 718.4 min | 1575.13 min | 6.8% (13 of 192) | 16.2 | 40.4 | 212 |
+| current-layout @ hosted-observed-peak (hosted 60, heavy 5, boot 7) | 2.53 min | 11.08 min | 45.55 min | 44.3% (85 of 192) | 23.3 | 56.8 | 264.9 |
 
 What the projections say:
 
@@ -110,8 +115,12 @@ Decision `replay-gate-reads-paired-delta` sets the rule.
   - at one instant, completions run before releases, and releases before arrivals;
   - pools are visited in the order hosted, heavy, overflow.
   Re-running the fitted point reproduces the report byte for byte.
-- A slice passes only if its delta is at most 1 minute at the fitted point **and** at each of the four grid
-  neighbours.
+- A slice passes only if its delta is at most 1 minute in three places:
+  - at the fitted point;
+  - at each of the four grid neighbours;
+  - at the policy cap, where the delta is the slice at heavy 2 minus `current-layout @ policy`. This is the
+    SPEC D11 condition that a slice fits at cap 2 without regressing PR heavy-wait p95 by more than 1 minute.
+- The calibrated row checks the model. The cap-2 pair is the admission condition D11 adds.
 
 Sensitivity of the current layout across the fit's neighbours (same corpus, one-candidate grids):
 
@@ -136,8 +145,8 @@ What the table shows:
 - Any per-commit verdict scheme that adds one main or merge-group run per merge adds about 66 hosted jobs and
   one heavy Check per merge (`replayInputs`: hosted jobs per main run p50 66). On this week's numbers, the heavy
   pool is the binding constraint, not the hosted ceiling.
-- Compare slice 3 and 4 scenarios against the calibrated row, never against the policy row, as paired deltas
-  under "Reading a slice gate".
+- Compare slice 3 and 4 scenarios as paired deltas under "Reading a slice gate". Read the calibrated row and
+  its neighbours for the model, and the cap-2 pair for admission.
 
 ## Not covered
 

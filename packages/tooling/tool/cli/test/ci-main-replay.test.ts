@@ -176,6 +176,7 @@ const windowRun = (
     readonly conclusion?: string;
     readonly created: string;
     readonly event: "pull_request" | "push";
+    readonly runAttempt?: number;
     readonly sha: string;
   }
 ): CiWorkflowWindowRun =>
@@ -185,7 +186,7 @@ const windowRun = (
     event: fields.event,
     head_sha: fields.sha,
     id,
-    run_attempt: 1,
+    run_attempt: fields.runAttempt ?? 1,
   });
 
 const syntheticCorpus = (): CiCertaintyCorpus => {
@@ -453,8 +454,21 @@ describe("ciMainReplayMetrics", () => {
     assertSome(metrics.mainVerdictRate, 1);
     strictEqual(metrics.heavySlotHoursPerDay, 0.1);
     strictEqual(metrics.heavyHeldHoursPerDay, 0.1);
-    strictEqual(metrics.hostedJobHoursPerDay, 0.4);
+    strictEqual(metrics.hostedJobHoursPerDay, 0.6);
     assertNone(ciMainReplayMetrics(workloadOf([]), capacity, []).mainVerdictRate);
+  });
+
+  it("counts simulated hours only for jobs that start inside the window", () => {
+    const workload = workloadOf([
+      replayRun({ arrivalMinutes: -30 }),
+      replayRun({ arrivalMinutes: 1440 }),
+      replayRun({ arrivalMinutes: 60, jobs: [replayJob({ durationMinutes: 30 })] }),
+    ]);
+    const capacity = capacityOf({});
+    strictEqual(
+      ciMainReplayMetrics(workload, capacity, simulateCiMainReplay(workload, capacity)).hostedJobHoursPerDay,
+      0.5
+    );
   });
 
   it("leaves the current layout's workload unchanged", () => {
@@ -491,13 +505,7 @@ describe("ciMainReplayWorkload", () => {
         );
         strictEqual(mains[2]?.arrivalMillis, millis("02:06:00"));
         const empty = ciMainReplayWorkload(CiCertaintyCorpus.make({ ...corpus, mainRunJobs: [] }), report);
-        deepStrictEqual(
-          A.map(
-            A.filter(empty.runs, (run) => Str.equivalence(run.kind, "main")),
-            (run) => A.length(run.jobs)
-          ),
-          [0, 0, 0]
-        );
+        strictEqual(A.length(A.filter(empty.runs, (run) => Str.equivalence(run.kind, "main"))), 0);
       })
     );
   });
@@ -508,6 +516,13 @@ const edgeCorpus = (): CiCertaintyCorpus => {
   const mainFirst = windowRun(400, { conclusion: "success", created: "03:00:00", event: "push", sha: sha("g") });
   const mainRepush = windowRun(403, { conclusion: "success", created: "03:20:00", event: "push", sha: sha("g") });
   const mainStranger = windowRun(401, { conclusion: "success", created: "03:30:00", event: "push", sha: sha("h") });
+  const mainRerun = windowRun(405, {
+    conclusion: "success",
+    created: "03:39:00",
+    event: "push",
+    runAttempt: 2,
+    sha: sha("j"),
+  });
   return CiCertaintyCorpus.make({
     capturedAt: DateTime.makeUnsafe("2026-11-23T00:30:00Z"),
     mainCommits: [
@@ -524,7 +539,7 @@ const edgeCorpus = (): CiCertaintyCorpus => {
         sha: sha("i"),
       }),
     ],
-    mainPushRuns: [mainFirst, mainRepush, mainStranger],
+    mainPushRuns: [mainFirst, mainRepush, mainStranger, mainRerun],
     mainRunJobs: [
       CiCertaintyRun.make({
         jobs: [workflowJob(40, { completed: "03:05:00", created: "03:00:00", runId: 400, started: "03:00:05" })],
@@ -537,6 +552,11 @@ const edgeCorpus = (): CiCertaintyCorpus => {
           workflowJob(42, { completed: "03:36:00", created: "03:30:00", runId: 401, started: "03:30:05" }),
         ],
         run: mainStranger,
+        workflow: "check.yml",
+      }),
+      CiCertaintyRun.make({
+        jobs: [workflowJob(45, { completed: "03:41:00", created: "03:39:00", runId: 405, started: "03:39:05" })],
+        run: mainRerun,
         workflow: "check.yml",
       }),
     ],
@@ -636,9 +656,60 @@ describe("calibrateCiMainReplay", () => {
 
 describe("buildCiMainReplayReport", () => {
   it.layer(NodeCrypto.layer)((it) => {
-    it.effect("calibrates and projects the committed baseline corpus", () =>
+    it.effect("refuses a window whose main commits have no template to replay", () =>
+      Effect.gen(function* () {
+        const corpus = CiCertaintyCorpus.make({ ...syntheticCorpus(), mainRunJobs: [] });
+        const error = yield* Effect.flip(buildCiMainReplayReport(corpus, request({})));
+        expect(error).toBeInstanceOf(CiCommandError);
+      })
+    );
+
+    it.effect("refuses the committed baseline corpus, which captured no main run jobs", () =>
       Effect.gen(function* () {
         const corpus = yield* decodeBaseline(baselineCorpus as unknown).pipe(Effect.orDie);
+        const error = yield* Effect.flip(buildCiMainReplayReport(corpus, request({})));
+        expect(error).toBeInstanceOf(CiCommandError);
+      })
+    );
+
+    it.effect("counts a runnerless job once and orders runner events that share an instant", () =>
+      Effect.gen(function* () {
+        const base = syntheticCorpus();
+        const extraRun = windowRun(110, {
+          conclusion: "success",
+          created: "06:00:00",
+          event: "pull_request",
+          sha: sha("q"),
+        });
+        const corpus = CiCertaintyCorpus.make({
+          ...base,
+          pullRequestRuns: [
+            ...base.pullRequestRuns,
+            CiCertaintyRun.make({
+              jobs: [
+                workflowJob(60, {
+                  completed: "06:05:00",
+                  created: "06:00:00",
+                  runId: 110,
+                  runner: null,
+                  started: "06:01:00",
+                }),
+                workflowJob(61, { completed: "06:01:00", created: "06:00:00", runId: 110, started: "06:00:10" }),
+                workflowJob(62, { completed: "06:04:00", created: "06:00:00", runId: 110, started: "06:01:00" }),
+              ],
+              run: extraRun,
+              workflow: "check.yml",
+            }),
+          ],
+        });
+        const report = yield* buildCiMainReplayReport(corpus, request({}));
+        strictEqual(report.observed.hostedPeakRunners, 2);
+      })
+    );
+
+    it.effect("calibrates and projects a corpus with a main template", () =>
+      Effect.gen(function* () {
+        const corpus = syntheticCorpus();
         const report = yield* buildCiMainReplayReport(corpus, request({ boot: [0, 6], slots: [2, 6] }));
         strictEqual(report.calibration.candidates, 4);
         deepStrictEqual(

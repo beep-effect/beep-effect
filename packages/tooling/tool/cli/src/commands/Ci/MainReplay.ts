@@ -33,6 +33,7 @@ import * as MutableHashMap from "effect/MutableHashMap";
 import * as Order from "effect/Order";
 import { CiCertaintyDistribution } from "./Certainty.schemas.ts";
 import { buildCiCertaintyReport, ciCertaintyDistribution, ciCertaintyEpochMillis } from "./Certainty.ts";
+import { CiCommandError } from "./Ci.errors.ts";
 import { CiRunnerClass, ciRunnerClassForLabels } from "./LaneTimings.ts";
 import {
   CiMainReplayCalibration,
@@ -52,7 +53,6 @@ import {
 } from "./MainReplay.schemas.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type { CiCertaintyCorpus, CiCertaintyReport, CiCertaintyRun } from "./Certainty.schemas.ts";
-import type { CiCommandError } from "./Ci.errors.ts";
 import type { CiWorkflowJob, CiWorkflowWindowRun } from "./LaneTimings.ts";
 import type { CiMainReplayRequest } from "./MainReplay.schemas.ts";
 
@@ -300,7 +300,9 @@ const mainTemplatesOf = (corpus: CiCertaintyCorpus): ReadonlyArray<MainTemplate>
   const docsBySha = HashMap.fromIterable(A.map(corpus.mainCommits, (commit) => [commit.sha, commit.docsOnly] as const));
   return pipe(
     corpus.mainRunJobs,
-    A.filter((read) => isVerdictRun(read.run) && A.some(attemptOne(read.jobs), isExecuted)),
+    A.filter(
+      (read) => read.run.run_attempt === 1 && isVerdictRun(read.run) && A.some(attemptOne(read.jobs), isExecuted)
+    ),
     A.map((read): MainTemplate => {
       const createdMillis = DateTime.toEpochMillis(read.run.created_at);
       return {
@@ -348,9 +350,12 @@ const firstPushRun = (runs: ReadonlyArray<CiWorkflowWindowRun>): O.Option<CiWork
  *
  * Pull-request attempts enter the measured pickup and heavy-wait populations
  * when they are first attempts of a head the scorecard judged; main runs
- * never do. A main commit whose first push run completed replays its own
- * attempt-one jobs; one whose run was cancelled before running, or that has
- * no run, replays the nearest completed main run of its docs class.
+ * never do. A main commit whose first push run reached a verdict on its first
+ * attempt replays that attempt's jobs. A commit whose run was cancelled
+ * before running, was re-run, or is missing replays the nearest such
+ * template of its docs class, or of any class when its own class has none.
+ * With no template at all the commit is left out, and
+ * `buildCiMainReplayReport` refuses the corpus rather than count it.
  *
  * **Example** (An empty corpus)
  *
@@ -398,7 +403,7 @@ export const ciMainReplayWorkload: {
       const committedMillis = DateTime.toEpochMillis(commit.committedAt);
       return committedMillis >= sinceMillis && committedMillis < untilMillis;
     }),
-    A.map((commit) => {
+    A.flatMap((commit) => {
       const run = firstPushRun(commit.runs);
       const arrivalMillis = O.match(run, {
         onNone: () => DateTime.toEpochMillis(commit.committedAt),
@@ -406,17 +411,21 @@ export const ciMainReplayWorkload: {
       });
       const own = O.flatMap(run, (present) => HashMap.get(templateById, present.id));
       const template = O.orElse(own, () => nearestTemplate(templates, arrivalMillis, commit.docsOnly));
-      return CiMainReplayRun.make({
-        arrivalMillis,
-        codeHead: !commit.docsOnly,
-        docsOnly: commit.docsOnly,
-        headSha: commit.sha,
-        inWindow: true,
-        jobs: O.match(template, { onNone: A.empty, onSome: (present) => present.jobs }),
-        kind: "main",
-        measured: false,
-        producer: PRODUCER_CHECK,
-      });
+      return A.fromOption(
+        O.map(template, (present) =>
+          CiMainReplayRun.make({
+            arrivalMillis,
+            codeHead: !commit.docsOnly,
+            docsOnly: commit.docsOnly,
+            headSha: commit.sha,
+            inWindow: true,
+            jobs: present.jobs,
+            kind: "main",
+            measured: false,
+            producer: PRODUCER_CHECK,
+          })
+        )
+      );
     })
   );
   return CiMainReplayWorkload.make({
@@ -745,15 +754,15 @@ const hoursPerDay = (
   extraMillisPerJob: number
 ): number =>
   roundTo(1)(
-    A.reduce(
-      A.filter(outcomes, (outcome) => outcome.run.inWindow),
-      0,
-      (total, outcome) =>
-        A.reduce(
-          A.filter(startedJobs(outcome), ([job]) => keep(job)),
-          total,
-          (sum, [job]) => sum + job.durationMillis + extraMillisPerJob
-        )
+    A.reduce(outcomes, 0, (total, outcome) =>
+      A.reduce(
+        A.filter(
+          startedJobs(outcome),
+          ([job, start]) => keep(job) && start >= workload.sinceMillis && start < workload.untilMillis
+        ),
+        total,
+        (sum, [job]) => sum + job.durationMillis + extraMillisPerJob
+      )
     ) /
       HOUR_MILLIS /
       workload.days
@@ -1061,6 +1070,16 @@ export const buildCiMainReplayReport = Effect.fn("Ci.buildCiMainReplayReport")(f
 ): Effect.fn.Return<CiMainReplayReport, CiCommandError, Digest.Digest> {
   const scorecard = yield* buildCiCertaintyReport(corpus);
   const workload = ciMainReplayWorkload(corpus, scorecard);
+  const mainCommitsInWindow = A.some(corpus.mainCommits, (commit) => {
+    const committedMillis = DateTime.toEpochMillis(commit.committedAt);
+    return committedMillis >= workload.sinceMillis && committedMillis < workload.untilMillis;
+  });
+  if (workload.mainTemplates === 0 && mainCommitsInWindow) {
+    return yield* CiCommandError.make({
+      message:
+        "The window has main commits but no completed attempt-one main run to replay them with; capture a window that has one.",
+    });
+  }
   const calibration = calibrateCiMainReplay(workload, measuredMetrics(corpus, scorecard, workload.days), request);
   const observed = CiMainReplayObserved.make({
     heavyPeakRunners: peakDistinctRunners(corpus, "heavy"),
