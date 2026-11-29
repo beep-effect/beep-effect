@@ -1,7 +1,7 @@
 ---
 title: A package whose build is not declaration-only leads its check with the declaration check of its tsconfig.json
 date: 2026-11-29
-reversal: Drop declarationCheckSegments and the declaration branch of generatedCheck in src/package-scripts/PackageScripts.schemas.ts, then run `bun run beep lint package-scripts --write`, which restores `tsrs -p tsconfig.check.json` as the opening of every app check. The exported classes and include fixes can stay.
+reversal: 'First give declarationCheckSegments the reverse row, `RetiredCheckSegment.make({ segment: DECLARATION_CHECK_COMMAND, replacement: OWN_SOURCE_CHECK_COMMAND })` in place of its current row in src/package-scripts/PackageScripts.schemas.ts, and run `bun run beep lint package-scripts --write`: the declaration branch of generatedCheck then rewrites only the leading declaration check of every app `beep:check` back to `tsrs -p tsconfig.check.json`, keeping its later segments. Then drop that branch, declarationCheckSegments and DECLARATION_CHECK_COMMAND, and confirm the writer reports 0 drifting. The exported classes and include fixes can stay.'
 governs:
   - src/package-scripts/PackageScripts.schemas.ts#DECLARATION_CHECK_COMMAND
   - src/package-scripts/PackageScripts.schemas.ts#DECLARATION_CHECK_DIR

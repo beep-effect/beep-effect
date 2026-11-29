@@ -4,6 +4,7 @@ import { Jsonc } from "@beep/jsonc/Jsonc";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
   checkLeadsWithBuild,
+  checkLeadsWithDeclarationCheck,
   checkRunsBuildConfig,
   DECLARATION_CHECK_COMMAND,
   DECLARATION_CHECK_DIR,
@@ -616,14 +617,33 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const fs = yield* FileSystem.FileSystem;
       const text = yield* fs.readFileString(`${repoRoot}/turbo.json`);
       const taskOutputs = yield* decodeRootTaskOutputs(text);
-      const outputs = A.flatMap(R.values(taskOutputs.tasks), (task) => task.outputs ?? []);
-      expect(outputs.length).toBeGreaterThan(0);
-      const cached = yield* Effect.fromResult(GlobSet.compileResult(outputs));
-      expect(A.filter(DECLARATION_CHECK_EMITS, (file) => cached.matches(file))).toEqual([]);
-      expect(Str.startsWith(NODE_MODULES)(DECLARATION_CHECK_DIR)).toBe(true);
-      expect(R.keys(R.filter(taskOutputs.tasks, (config) => reachesNodeModulesUnguarded(config.inputs ?? [])))).toEqual(
-        []
+      const tasks = R.toEntries(taskOutputs.tasks);
+      expect(A.some(tasks, ([, config]) => A.isReadonlyArrayNonEmpty(config.outputs ?? []))).toBe(true);
+      const caching = yield* Effect.forEach(
+        tasks,
+        ([task, config]) =>
+          Effect.map(Effect.fromResult(GlobSet.compileResult(config.outputs ?? [])), (cached) =>
+            A.map(
+              A.filter(DECLARATION_CHECK_EMITS, (file) => cached.matches(file)),
+              (file) => `${task}: ${file}`
+            )
+          ),
+        { concurrency: 1 }
       );
+      expect(A.flatten(caching)).toEqual([]);
+      expect(Str.startsWith(NODE_MODULES)(DECLARATION_CHECK_DIR)).toBe(true);
+      const members = yield* checkGraphMembers(repoRoot);
+      const emitting = A.map(
+        A.filter(members, (member) => O.exists(member.check, checkLeadsWithDeclarationCheck)),
+        (member) => Str.split(Str.replace("/package.json", "")(member.manifest), "/")
+      );
+      expect(emitting.length).toBeGreaterThan(0);
+      expect(
+        A.map(
+          A.filter(tasks, ([task, config]) => reachesNodeModulesUnguarded(task, config.inputs ?? [], emitting)),
+          ([task]) => task
+        )
+      ).toEqual([]);
       expect([
         checkLeadsWithBuild(DECLARATION_CHECK_COMMAND),
         isDeclarationOnlyBuild(DECLARATION_CHECK_COMMAND),
@@ -709,15 +729,45 @@ const DECLARATION_CHECK_EMITS = [
 ];
 
 const NODE_MODULES = "node_modules/";
-const NODE_MODULES_EXCLUSIONS = ["!node_modules/**", "!**/node_modules/**"];
+const ROOT_TASK_PREFIX = "//#";
+const NESTED_NODE_MODULES_EXCLUSION_SUFFIX = "**/node_modules/**";
+const PACKAGE_NODE_MODULES_EXCLUSIONS = ["!node_modules/**", `!${NESTED_NODE_MODULES_EXCLUSION_SUFFIX}`];
 
-const matchesAnyFileUnderNodeModules = (glob: string): boolean =>
-  (Str.startsWith("**")(glob) || Str.startsWith(NODE_MODULES)(glob)) &&
-  O.exists(A.last(Str.split(glob, "/")), Str.includes("*"));
+const excludesNestedNodeModules = (glob: string): boolean =>
+  Str.startsWith("!")(glob) && Str.endsWith(NESTED_NODE_MODULES_EXCLUSION_SUFFIX)(glob);
 
-const reachesNodeModulesUnguarded = (inputs: ReadonlyArray<string>): boolean =>
-  A.some(inputs, matchesAnyFileUnderNodeModules) &&
-  !A.some(NODE_MODULES_EXCLUSIONS, (exclusion) => A.contains(inputs, exclusion));
+const matchesAnyFileName = (glob: string): boolean => O.exists(A.last(Str.split(glob, "/")), Str.includes("*"));
+
+const reachesPackageNodeModules = (glob: string): boolean =>
+  (Str.startsWith("**")(glob) || Str.startsWith(NODE_MODULES)(glob)) && matchesAnyFileName(glob);
+
+const GLOB_META = ["*", "?", "{", "["];
+
+const literalPrefix = (glob: string): ReadonlyArray<string> =>
+  A.takeWhile(Str.split(glob, "/"), (segment) => !A.some(GLOB_META, (meta) => Str.includes(meta)(segment)));
+
+const leadsInto =
+  (prefix: ReadonlyArray<string>) =>
+  (dir: ReadonlyArray<string>): boolean =>
+    prefix.length <= dir.length && A.every(prefix, (segment, index) => dir[index] === segment);
+
+const reachesNestedNodeModules =
+  (emitting: ReadonlyArray<ReadonlyArray<string>>) =>
+  (glob: string): boolean =>
+    !Str.startsWith("!")(glob) &&
+    A.contains(Str.split(glob, "/"), "**") &&
+    matchesAnyFileName(glob) &&
+    A.some(emitting, leadsInto(literalPrefix(glob)));
+
+const reachesNodeModulesUnguarded = (
+  task: string,
+  inputs: ReadonlyArray<string>,
+  emitting: ReadonlyArray<ReadonlyArray<string>>
+): boolean =>
+  Str.startsWith(ROOT_TASK_PREFIX)(task)
+    ? A.some(inputs, reachesNestedNodeModules(emitting)) && !A.some(inputs, excludesNestedNodeModules)
+    : A.some(inputs, reachesPackageNodeModules) &&
+      !A.some(PACKAGE_NODE_MODULES_EXCLUSIONS, (exclusion) => A.contains(inputs, exclusion));
 
 const decodeRootTaskOutputs = S.decodeEffect(S.fromJsonString(RootTaskOutputs));
 
