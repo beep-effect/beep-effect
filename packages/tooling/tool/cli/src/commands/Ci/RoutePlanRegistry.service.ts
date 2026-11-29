@@ -15,7 +15,7 @@ import * as Str from "effect/String";
 import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts";
 import { LintPolicyPathTrigger, RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts";
 import type { Predicate } from "effect/Predicate";
-import type { CiOperationalPatterns } from "./CiOperational.schemas.ts";
+import type { CiOperationalPatterns, CiRelevanceLane } from "./CiOperational.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.service");
 
@@ -29,6 +29,18 @@ interface RoutePlanRegistryShape {
 
 /**
  * The rule data and projections used by verification command handlers.
+ *
+ * **Example** (Use the configured profile rules)
+ *
+ * ```ts
+ * import { RoutePlanRegistry, RoutePlanRegistryLive } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service"
+ * import * as Effect from "effect/Effect"
+ *
+ * const profile = RoutePlanRegistry.useSync(({ changeProfile, rules }) =>
+ *   changeProfile(rules.changeProfile, ["docs/guide.md"])
+ * ).pipe(Effect.provide(RoutePlanRegistryLive))
+ * console.log(Effect.runSync(profile).docsOnly) // true
+ * ```
  *
  * @internal
  * @category services
@@ -49,20 +61,22 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
   const codeRoot = searchFor(patterns.codeRoots);
   const desktop = searchFor(patterns.desktop);
   const changed = A.isReadonlyArrayNonEmpty(paths);
-  const relevant = (pattern: string | undefined): boolean =>
-    O.match(O.fromUndefinedOr(pattern), { onNone: () => true, onSome: (row) => A.some(paths, searchFor(row)) });
-  const lanes = patterns.lanes;
+  const relevant = (lane: CiRelevanceLane): boolean =>
+    O.match(O.fromUndefinedOr(patterns.lanes?.[lane]), {
+      onNone: () => true,
+      onSome: (pattern) => A.some(paths, searchFor(pattern)),
+    });
   return CiChangeProfile.make({
     goalsOnly: changed && A.every(paths, goals),
     docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path: string) => goals(path) || docs(path)),
     desktopRustRelevant: changed && A.some(paths, desktop),
     lanes: CiLaneRelevance.make({
-      codegen: relevant(lanes?.codegen),
-      ecosystem: relevant(lanes?.ecosystem),
-      nix: relevant(lanes?.nix),
-      desktop_ipc: relevant(lanes?.desktop_ipc),
-      sast: relevant(lanes?.sast),
-      security: relevant(lanes?.security),
+      codegen: relevant("codegen"),
+      ecosystem: relevant("ecosystem"),
+      nix: relevant("nix"),
+      desktop_ipc: relevant("desktop_ipc"),
+      sast: relevant("sast"),
+      security: relevant("security"),
     }),
   });
 };
@@ -200,6 +214,14 @@ const lintPolicyPathTrigger = (isSealed: Predicate<string>, path: string): O.Opt
 /**
  * Shared registry for the synchronous planner adapters.
  *
+ * **Example** (Classify a root coverage input)
+ *
+ * ```ts
+ * import { routePlanRegistry } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service"
+ *
+ * console.log(routePlanRegistry.isGlobalCoverageInput("bun.lock")) // true
+ * ```
+ *
  * @internal
  * @category services
  * @since 0.0.0
@@ -214,6 +236,16 @@ export const routePlanRegistry: RoutePlanRegistryShape = {
 
 /**
  * Provide the same registry to Effect command handlers.
+ *
+ * **Example** (Provide the registry to a coverage query)
+ *
+ * ```ts
+ * import { RoutePlanRegistry, RoutePlanRegistryLive } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service"
+ * import * as Effect from "effect/Effect"
+ *
+ * const query = RoutePlanRegistry.useSync(({ isCoverageNoopInput }) => isCoverageNoopInput("README.md"))
+ * console.log(Effect.runSync(query.pipe(Effect.provide(RoutePlanRegistryLive)))) // true
+ * ```
  *
  * @internal
  * @category layers

@@ -13,6 +13,15 @@ import { CiOperationalPatterns } from "./CiOperational.schemas.ts";
 const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.schemas");
 
 /**
+ * **Example** (Match a docs directory)
+ *
+ * ```ts
+ * import { RoutePathRule } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.schemas"
+ *
+ * const rule = RoutePathRule.cases.Prefix.make({ prefixes: ["docs/"] })
+ * console.log(rule.prefixes) // ["docs/"]
+ * ```
+ *
  * @internal
  * @category models
  * @since 0.0.0
@@ -37,6 +46,14 @@ export const RoutePathRule = S.TaggedUnion({
 export type RoutePathRule = typeof RoutePathRule.Type;
 
 /**
+ * **Example** (Name a dependency change)
+ *
+ * ```ts
+ * import { LintPolicyPathTrigger } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.schemas"
+ *
+ * console.log(LintPolicyPathTrigger.Enum["dependency-manifest"]) // "dependency-manifest"
+ * ```
+ *
  * @internal
  * @category models
  * @since 0.0.0
@@ -61,6 +78,17 @@ export const LintPolicyPathTrigger = LiteralKit([
 export type LintPolicyPathTrigger = typeof LintPolicyPathTrigger.Type;
 
 /**
+ * **Example** (Inspect the registry version)
+ *
+ * ```ts
+ * import { RoutePlanRules } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.schemas"
+ * import { routePlanRegistry } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service"
+ * import * as S from "effect/Schema"
+ *
+ * const rules = routePlanRegistry.rules
+ * console.log(S.is(RoutePlanRules)(rules), rules.version) // true "route-plan-rules/v1"
+ * ```
+ *
  * @internal
  * @category models
  * @since 0.0.0
