@@ -4,13 +4,13 @@
     "id": "certainty-scorecard",
     "packetId": "goal-packet/v1:886cba4664eb501ccd0489d0e253b4b240da9d29f2a9dd58aecb7cc5c30d9563",
     "title": "Certainty Scorecard",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-09",
-    "updated": "2026-11-27",
+    "updated": "2026-11-29",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/certainty-scorecard",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Report the ten-minute target nightly per PR head SHA (p95 push to every required context green on code heads, red, held and api-partial heads counted as misses) beside runner-minutes per run, time to Yeet-mergeable and the main verdict rate, and make local publish and verify economics attributable across retired lanes, T3 lanes and fleet hosts, so every sibling goal reads its acceptance numbers from one instrument.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -28,6 +28,10 @@
       {
         "number": 3617,
         "role": "supporting"
+      },
+      {
+        "number": 3659,
+        "role": "final"
       }
     ]
   },
@@ -65,7 +69,7 @@
     {
       "id": "P1",
       "name": "Implement",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P2",
@@ -75,12 +79,12 @@
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -95,11 +99,16 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "P1 Implement: slice 19 built and in review (driver ruling 2026-11-27, decision criterion-2-rows-built-into-certainty; checkpoint slice-19-empty-legs-and-local-proof). The 2026-11-26 nightly (run 46015289067, after #3609) certified but shows two rows of SPEC \"Numbers the scorecard reports\" only outside `beep ci certainty`: empty-leg runner-minutes per run (computed by `ci ledger`) and local publish and verify on the fleet census (`yeet economics --fleet`). Slice 19 builds both into the report as `emptyLegs` (through the ledger fold) and `localProof` (n=0, every run censored, with the reason, when the hosted runner cannot read journals; read with `--fleet` on a workstation), and drops the stale \"Not covered\" retention reason. Criterion 2 stays unticked until the first nightly after it merges shows every row. Merged: slices 1-16 with their b slices, and 18 (#3609); #3305; P2 seven certified nights (#3605). #3617 records the criteria evidence for 1 and 3-9, the replayInputs ruling and the 2026-11-26 night. The closeout PR follows the first nightly that shows every row. route-soundness-repair runs alongside; main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from this goal.",
+  "statusNote": "Complete (all phases): every acceptance criterion is ticked. The 2026-11-27 nightly (run 46150526144 on 269e33d989, after #3647, slice 19) certified and shows all 14 rows of SPEC \"Numbers the scorecard reports\", the empty-leg row (81 runs, p95 4.7 min) and the local publish and verify row (`not-read`, n=0, censored with its reason) included (checkpoint criterion-2-night-2026-11-27). Merged: slices 1-16 with their b slices, 18 (#3609) and 19 (#3647); #3305; P2 seven certified nights (#3605); criteria evidence for 1 and 3-9 (#3617). This closeout PR ticks criterion 2 and carries the reflection. main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from the certainty nightly.",
   "opsScripts": [
     {
       "path": "ops/admission-stamp-overhead.ts",
       "purpose": "SCHE-09 slice 2 overhead micro-measurement: admit 100 full-proof requests one after another over a 600-row journal and report promotion and release p50 and p95 with the pressure gate off or on; runs on origin/main's code too, gate off."
     }
-  ]
+  ],
+  "retentionReason": "Documents a live instrument: the certainty nightly and `beep ci certainty`, whose rows main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from, with the night records under history/ and the row definitions and censoring rulings in decisions/.",
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3659
+  }
 }

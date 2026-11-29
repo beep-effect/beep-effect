@@ -50,6 +50,7 @@ streak can be audited.
 | 2026-11-19 | 44745976023 | 1 | schedule | no | success | yes | 96 | 3 | 47 / 5 / 19 | 24.6 min / not-attained | 64.0% (16 of 25) |
 | 2026-11-20 | 44906777806 | 1 | schedule | no | success | yes | 85 | 4 | 34 / 1 / 10 | 19.6 min / 85.7 min | 78.9% (15 of 19) |
 | 2026-11-26 | 46015289067 | 1 | schedule | no | success | yes | 181 | 3 | 61 / 8 / 20 | 37.2 min / not-attained | 53.7% (22 of 41) |
+| 2026-11-27 | 46150526144 | 1 | schedule | no | success | yes | 372 | 3 | 63 / 4 / 18 | 28.1 min / not-attained | 52.7% (29 of 55) |
 
 2026-11-12 is the workflow's first run (dispatched by hand after #3266 merged) and is recorded for its cost and
 shape. It does not count toward P2's seven: the first countable day is 2026-11-14.
@@ -62,3 +63,9 @@ reported number, not its gate.
 2026-11-26 is recorded as acceptance evidence for the closeout, not for the streak. It was scored on main 75c299bf25,
 after #3609, so it is the first report with the sibling-goal rows and the 7-day main horizon (156 non-docs commits,
 55.8%). The nights 2026-11-21 to 2026-11-25 are not recorded here, because P2's seven were already met (the 2026-11-21 night, run 45024501609, concluded `failure`).
+
+2026-11-27 is the criterion-2 night. It was scored on main 269e33d989, after #3647 (slice 19), so it is the first
+report with every row of "Numbers the scorecard reports". The two new rows: empty-leg runner-minutes over 81
+code-head check.yml runs (2 undetermined, 56 empty legs, p50 2.5 min, p95 4.7 min), and local publish and verify
+`not-read` with n=0 and its censoring reason, as decision `criterion-2-rows-built-into-certainty` rules for a
+hosted report. Its 372 requests include the new Test Plan and catch-all log reads.
