@@ -36,6 +36,7 @@
     "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts"
   ],
   "researchReports": [
+    "research/OPPORTUNITIES.md",
     "research/SOURCES.md",
     "research/rout-07-classifier-differential.md",
     "research/yeet-08-slice-1-cache-request.json",
@@ -91,5 +92,5 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "P1 remains in progress. ROUT-03 slices 1 and 2, COVE-02, YEET-08 slice 1 and PERIH-10 landed. COVE-03 landed with hosted coverage runtime parity pending. COVE-04 implementation and synthetic parity fixtures are in review, with hosted verification pending. P2 is in progress: ROUT-07 slice 1 has a corpus differential and a report, with hosted verification pending. Later narrowing needs the consumer replay described in the report. YEET-08 slices 2-3 still depend on local-proof-under-ten's SCHE-02."
+  "statusNote": "P1 remains in progress. ROUT-03 slices 1 and 2, COVE-02, YEET-08 slice 1 and PERIH-10 landed. COVE-03 landed with hosted coverage runtime parity pending. COVE-04 is in review, with synthetic parity and hosted coverage verified before the base merge. ROUT-07 slice 1 merged in #3678. Slice 14 migrates change-profile, coverage and lint-policy path rules to the versioned RoutePlan registry, pending hosted proof and an operator hand merge followed by a CI binary pin PR. Later narrowing needs the consumer replay described in the differential report. YEET-08 slices 2-3 still depend on local-proof-under-ten's SCHE-02."
 }

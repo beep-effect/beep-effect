@@ -221,6 +221,12 @@ Lane t3/coverage-failure-row-classification
 
 Reverse: Revert the diagnostic schema, service, call sites and fixtures together.
 
+### ROUT-07 slice 2 migrates all three RoutePlan adapters, 2026-11-29
+
+The change-profile, coverage and lint-policy adapters migrated in separate commits. The 8,321-head differential passed after each migration, preserving the verdict split and witness membership of all 65 admitted groups. The verification route classifier and lane footprints still supply the independent replay verdicts. The CI binary closure contains CiOperational.service.ts and both RoutePlanRegistry modules, so the operator hand-merges this PR and follows it with the CI binary pin PR.
+
+Reverse: Revert the three adapter commits together to restore the prior path rules, then replay the recorded corpus.
+
 ### ROUT-07 slice 1 replays the corpus path sets, 2026-11-29
 
 P2 verification is in progress for slice 10. The ROUT-05 capture through 2026-11-17 supplies 8,321 pull-request heads. The report in research/rout-07-classifier-differential.md records the comparison boundaries and the evidence required before a sibling narrows routing.
