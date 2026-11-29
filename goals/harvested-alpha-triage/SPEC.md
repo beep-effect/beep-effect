@@ -2,7 +2,7 @@
 
 ## Objective
 
-Judge the harvest ledger with three separate provider sessions (Opus 5.5 high, Grok 4.7 xhigh, GPT-6.1 Sol medium) into row-keyed verdict JSONL, merge deterministically, and seed a new exploration packet `harvested-alpha-2026-11` at stage `shape` so its MAP graduates the still-open alpha into concrete goals.
+Judge the harvest ledger with three separate provider sessions (Opus 5.5 high, Grok 4.7 xhigh, GPT-6.2 Sol medium) into row-keyed verdict JSONL, merge deterministically, and seed a new exploration packet `harvested-alpha-2026-11` at stage `shape` so its MAP graduates the still-open alpha into concrete goals.
 
 ## Non-Goals
 
@@ -33,7 +33,7 @@ Higher sources outrank lower sources when they conflict.
 ## Constraints
 
 - Verdict row schema (`S.Class`): `rowId`, `status` (`open` | `landed` | `obsolete` | `duplicate-of <id>`), `cluster`, `leverage` 1–5, `evidence` (one pointer into live source), `model`, `effort`.
-- Three separate sessions on the approved routes: Opus 5.5 `high` (Agent tool child, operator ruling), Grok 4.7 `xhigh` (proxy route), GPT-6.1 Sol `medium` (Codex); launch argv retained as effort evidence.
+- Three separate sessions on the approved routes: Opus 5.5 `high` (Agent tool child, operator ruling), Grok 4.7 `xhigh` (proxy route), GPT-6.2 Sol `medium` (Codex; the 2026-11-29 GPT-6.2 generation ruling replaces the 2026-11-06 GPT-6.1 Sol seat); launch argv retained as effort evidence.
 - Deterministic merge: unanimous rows resolve; disagreements are listed for the operator with all three verdicts; output is the cluster list with row ids.
 - `landed` requires an evidence pointer into current `main` source; `open` rows keep their ledger provenance.
 - The seeded exploration starts at stage `shape` with the merged clusters as `CAPTURE.md` and `RESEARCH.md` inputs and the operator-flagged disagreements as `openQuestions`.
@@ -98,6 +98,14 @@ No lane is working on it. Resume with `bun run beep goals set-status harvested-a
 Lane chore/finish-board-pause-b2
 
 Reverse: goals set-status harvested-alpha-triage active when it is picked up
+
+### Codex verdict seat moves to GPT-6.2 Sol medium, 2026-11-29
+
+The Codex verdict session moves from GPT-6.1 Sol `medium` (2026-11-06 panel-pins ruling) to GPT-6.2 Sol `medium`, following operator ruling R13 (goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-generation.md), which supersedes `gpt-6.1-sol` and binds `codex.heavy` to `gpt-6.2-sol` medium. The Opus 5.5 `high` and Grok 4.7 `xhigh` seats, effort levels, reviewer separation and the argv-as-effort-evidence rule are unchanged. No verdict session had run, so no recorded verdict changes model.
+
+Lane chore/gpt-6-2-routing · PR #3673
+
+Reverse: Point the Codex verdict seat back at gpt-6.1-sol medium in GOAL.md, README.md, SPEC.md and ops/manifest.json and delete this decision file
 
 <!-- beep:decisions:end -->
 

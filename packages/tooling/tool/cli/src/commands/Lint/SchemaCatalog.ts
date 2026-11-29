@@ -482,15 +482,12 @@ const schemaKindFromCalls = (calls: ReadonlyArray<CallExpression>, node: Node): 
     O.map((rule) => rule.kind)
   );
 
-const initializerFromIdentifier = (identifier: Identifier): O.Option<Expression> => {
-  const declarations = identifier.getSymbol()?.getDeclarations() ?? A.empty<Node>();
-  for (const declaration of declarations) {
-    if (Node.isVariableDeclaration(declaration)) {
-      return O.fromNullishOr(declaration.getInitializer());
-    }
-  }
-  return O.none();
-};
+// decision: schema-catalog-scans-one-file-at-a-time
+const initializerFromIdentifier = (identifier: Identifier): O.Option<Expression> =>
+  pipe(
+    O.fromNullishOr(identifier.getSourceFile().getVariableDeclaration(identifier.getText())),
+    O.flatMap((declaration) => O.fromNullishOr(declaration.getInitializer()))
+  );
 
 const pipeReceiverExpression = (expression: Expression): O.Option<Expression> => {
   if (!Node.isCallExpression(expression)) {
@@ -749,6 +746,7 @@ const schemaCatalogSourcePaths = Effect.fn("SchemaCatalog.sourcePaths")(function
   );
 });
 
+// decision: schema-catalog-scans-one-file-at-a-time
 const collectCatalogEntriesFromPaths = (
   path: Path.Path,
   repoRoot: string,
@@ -759,15 +757,16 @@ const collectCatalogEntriesFromPaths = (
     skipAddingFilesFromTsConfig: true,
     tsConfigFilePath: path.join(repoRoot, "tsconfig.json"),
   });
-  const sourceFiles = A.map(sourcePaths, (sourcePath) => project.addSourceFileAtPath(sourcePath));
   const entries = A.empty<SchemaCatalogEntry>();
-  for (const sourceFile of sourceFiles) {
-    const filePath = toPosixPath(path.relative(repoRoot, sourceFile.getFilePath()));
+  for (const sourcePath of sourcePaths) {
+    const filePath = toPosixPath(path.relative(repoRoot, sourcePath));
     if (isExcludedFile(filePath)) {
       continue;
     }
+    const sourceFile = project.addSourceFileAtPath(sourcePath);
     const owner = ownerResolver(sourceFile.getFilePath());
     A.appendAllInPlace(entries, collectCatalogEntriesFromSourceFile(sourceFile, filePath, owner));
+    project.removeSourceFile(sourceFile);
   }
   return entries;
 };

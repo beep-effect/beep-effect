@@ -29,7 +29,7 @@
 import { A, O, Str } from "@beep/utils";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { dual, identity, pipe } from "effect/Function";
+import { dual, flow, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
@@ -73,6 +73,23 @@ const PRODUCER_CHECK = "check.yml";
 const VERDICT_CONCLUSIONS = HashSet.make("success", "failure");
 
 /**
+ * How many times the `redispatch` scenario re-runs one main commit that has
+ * no verdict.
+ *
+ * **Example** (Print the ceiling)
+ *
+ * ```ts
+ * import { CI_MAIN_REPLAY_REDISPATCH_ATTEMPTS } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(CI_MAIN_REPLAY_REDISPATCH_ATTEMPTS) // 2
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const CI_MAIN_REPLAY_REDISPATCH_ATTEMPTS = 2;
+
+/**
  * What the replay does not model.
  *
  * **Example** (Count the not-covered rows)
@@ -93,7 +110,7 @@ export const CI_MAIN_REPLAY_NOT_COVERED: ReadonlyArray<string> = [
   "VM boot as an observed quantity (the jobs API starts a job's clock at pickup; boot is a fitted constant)",
   "dispatch order other than first come, first served within a pool",
   "duration changes under contention (every job replays its recorded wall time)",
-  "main push re-run attempts after the first (the first push run of each commit is replayed)",
+  "main push re-run attempts after the first as they happened (the first push run of each commit is replayed; the redispatch scenario models re-runs it would make, not the week's own)",
   "the `queue: max` concurrency alternative",
 ];
 
@@ -467,6 +484,12 @@ export const ciMainReplayScenario = (
   CiMainReplayScenarioId.match(scenario, {
     "current-layout": () => identity<CiMainReplayWorkload>,
     "throughput-layout": () => ciMainReplayPushLegs(CI_PUSH_LEGS, CI_PUSH_LEG_SHARED_SETUP_SECONDS * 1000),
+    redispatch: () =>
+      flow(
+        ciMainReplayPushLegs(CI_PUSH_LEGS, CI_PUSH_LEG_SHARED_SETUP_SECONDS * 1000),
+        (workload: CiMainReplayWorkload) =>
+          CiMainReplayWorkload.make({ ...workload, mainRedispatchAttempts: CI_MAIN_REPLAY_REDISPATCH_ATTEMPTS })
+      ),
   });
 
 interface LegMerge {
@@ -609,7 +632,9 @@ interface JobState {
 
 interface RunState {
   admitted: boolean;
+  arrived: boolean;
   readonly jobs: Array<JobState>;
+  redispatches: number;
   remaining: number;
   readonly run: CiMainReplayRun;
   readonly starts: Array<O.Option<number>>;
@@ -647,6 +672,8 @@ const ACTIVE_POOLS: ReadonlyArray<ActivePool> = ["hosted", "heavy", "overflow"];
 const runStateOf = (run: CiMainReplayRun): RunState => {
   const state: RunState = {
     admitted: false,
+    arrived: false,
+    redispatches: 0,
     jobs: [],
     remaining: A.length(run.jobs),
     run,
@@ -732,16 +759,45 @@ export const simulateCiMainReplay: {
     states,
     Order.mapInput(Order.Number, (state: RunState) => state.run.arrivalMillis)
   );
+  const mainStates = A.filter(
+    arrivals,
+    (state) => Str.equivalence(state.run.kind, "main") && !state.run.docsOnly && state.run.inWindow
+  );
   const releases: Array<Release> = [];
   let nextArrival = 0;
   let mainRunning: O.Option<RunState> = O.none();
   let mainWaiting: O.Option<RunState> = O.none();
+
+  const redispatchCandidate = (): O.Option<RunState> =>
+    pipe(
+      mainStates,
+      A.filter((state) => state.arrived && !state.admitted && state.redispatches < workload.mainRedispatchAttempts),
+      A.last
+    );
+
+  const redispatch = (at: number): void => {
+    if (at < workload.untilMillis && O.isNone(mainWaiting)) {
+      O.match(redispatchCandidate(), {
+        onNone: () => undefined,
+        onSome: (state) => {
+          state.redispatches += 1;
+          if (O.isNone(mainRunning)) {
+            mainRunning = O.some(state);
+            admit(state, at);
+          } else {
+            mainWaiting = O.some(state);
+          }
+        },
+      });
+    }
+  };
 
   const finishRun = (state: RunState, at: number): void => {
     if (O.exists(mainRunning, (current) => current === state)) {
       mainRunning = mainWaiting;
       mainWaiting = O.none();
       O.match(mainRunning, { onNone: () => undefined, onSome: (next) => admit(next, at) });
+      redispatch(at);
     }
   };
 
@@ -792,6 +848,7 @@ export const simulateCiMainReplay: {
     });
 
   const arrive = (state: RunState): void => {
+    state.arrived = true;
     if (!Str.equivalence(state.run.kind, "main")) {
       admit(state, state.run.arrivalMillis);
     } else if (O.isNone(mainRunning)) {
@@ -838,7 +895,12 @@ export const simulateCiMainReplay: {
   }
 
   return A.map(states, (state) =>
-    CiMainReplayRunOutcome.make({ admitted: state.admitted, run: state.run, starts: state.starts })
+    CiMainReplayRunOutcome.make({
+      admitted: state.admitted,
+      redispatches: state.redispatches,
+      run: state.run,
+      starts: state.starts,
+    })
   );
 });
 
@@ -971,6 +1033,60 @@ export const ciMainReplayMetrics: {
       mainVerdicts: verdicts,
     });
   }
+);
+
+/**
+ * Heavy job-hours per day that a simulation's admitted in-window runs offer
+ * the heavy pool.
+ *
+ * **Details**
+ *
+ * Every heavy job of a run the simulation admitted and whose arrival falls
+ * inside the window counts with its recorded duration, whether it started
+ * inside the window, after it, or not at all. This is the offered demand that
+ * decision `cap-two-pair-reads-heavy-demand` reads at the diverging cap-2
+ * pair, where started-job hours cannot see a job still queued at window end.
+ * It is unrounded so that a paired comparison sees any added heavy work.
+ *
+ * **Example** (An empty simulation offers nothing)
+ *
+ * ```ts
+ * import { ciMainReplayOfferedHeavyHoursPerDay, CiMainReplayWorkload } from "@beep/repo-cli/commands/Ci"
+ *
+ * const workload = CiMainReplayWorkload.make({ days: 1, mainTemplates: 0, runs: [], sinceMillis: 0, untilMillis: 86_400_000 })
+ * console.log(ciMainReplayOfferedHeavyHoursPerDay(workload, [])) // 0
+ * ```
+ *
+ * @param workload - The replayed workload.
+ * @param outcomes - The simulation's per-run outcomes.
+ * @returns Offered heavy job-hours per day.
+ * @category mapping
+ * @since 0.0.0
+ */
+export const ciMainReplayOfferedHeavyHoursPerDay: {
+  (outcomes: ReadonlyArray<CiMainReplayRunOutcome>): (workload: CiMainReplayWorkload) => number;
+  (workload: CiMainReplayWorkload, outcomes: ReadonlyArray<CiMainReplayRunOutcome>): number;
+} = dual(
+  2,
+  (workload: CiMainReplayWorkload, outcomes: ReadonlyArray<CiMainReplayRunOutcome>): number =>
+    A.reduce(
+      A.filter(
+        outcomes,
+        (outcome) =>
+          outcome.admitted &&
+          outcome.run.arrivalMillis >= workload.sinceMillis &&
+          outcome.run.arrivalMillis < workload.untilMillis
+      ),
+      0,
+      (total, outcome) =>
+        A.reduce(
+          A.filter(outcome.run.jobs, (job) => Str.equivalence(job.pool, "heavy")),
+          total,
+          (sum, job) => sum + job.durationMillis
+        )
+    ) /
+    HOUR_MILLIS /
+    workload.days
 );
 
 const distinctCorpusJobs = (corpus: CiCertaintyCorpus): ReadonlyArray<CiWorkflowJob> =>
@@ -1224,10 +1340,13 @@ export const buildCiMainReplayReport = Effect.fn("Ci.buildCiMainReplayReport")(f
     const rewritten = ciMainReplayScenario(scenario)(workload);
     return A.map(CiMainReplayCapacityLabel.literals, (capacityLabel) => {
       const capacity = capacityFor(capacityLabel, calibration, request, observed);
+      const outcomes = simulateCiMainReplay(rewritten, capacity);
       return CiMainReplayProjection.make({
         capacity,
         capacityLabel,
-        metrics: replayAt(rewritten, capacity),
+        heavyOfferedHoursPerDay: ciMainReplayOfferedHeavyHoursPerDay(rewritten, outcomes),
+        mainRedispatches: A.reduce(outcomes, 0, (total, outcome) => total + outcome.redispatches),
+        metrics: ciMainReplayMetrics(rewritten, capacity, outcomes),
         scenario,
       });
     });
@@ -1318,6 +1437,16 @@ export const renderCiMainReplayMarkdown = (report: CiMainReplayReport): string =
           `${projection.scenario} @ ${projection.capacityLabel} (${capacityLine(projection.capacity)})`,
           projection.metrics
         )
+      ),
+      "",
+      "Offered heavy demand counts every heavy job of an admitted in-window run, started or still queued at window end.",
+      "",
+      "| Run | Main re-dispatches | Offered heavy job-h/day |",
+      "| --- | --- | --- |",
+      ...A.map(
+        report.projections,
+        (projection) =>
+          `| ${projection.scenario} @ ${projection.capacityLabel} | ${projection.mainRedispatches} | ${roundHundredths(projection.heavyOfferedHoursPerDay)} |`
       ),
       "",
       "## Not covered",

@@ -8,7 +8,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { toPosixPath } from "@beep/repo-utils/schemas/TypeScriptSourceExclusions";
 import { ArrayKeyDefaultEmpty, BoolKeyDefaultFalse } from "@beep/schema/SchemaUtils/withKeyDefaults";
-import { A, thunkEmptyStr } from "@beep/utils";
+import { A, Str, thunkEmptyStr } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -19,7 +19,12 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { Node, Project, SyntaxKind } from "ts-morph";
-import { isEcosystemMemberSourcePath, isExcludedLawScanPath, LawScanProject } from "./internal/LawScan.ts";
+import {
+  isEcosystemMemberSourcePath,
+  isExcludedLawScanPath,
+  LawScanProject,
+  withReleasedSourceFile,
+} from "./internal/LawScan.ts";
 import { TerseEffectRulesPersistenceError } from "./Laws.errors.ts";
 import type { ArrowFunction, CallExpression, FunctionDeclaration, ObjectLiteralExpression, SourceFile } from "ts-morph";
 
@@ -632,6 +637,22 @@ const scanTerseEffectSourceFile = (sourceFile: SourceFile, sourceFilePath: strin
   return { sourceFilePath, findings: [...arrowFindings, ...callFindings, ...spreadFindings, ...dualFindings] };
 };
 
+// decision: native-runtime-and-terse-effect-scan-one-file-at-a-time
+const projectOrderedSourcePaths = (
+  project: Project,
+  globbedFilePaths: ReadonlyArray<string>,
+  isScanned: (filePath: string) => boolean,
+  directoryOf: (filePath: string) => string
+): ReadonlyArray<string> => {
+  for (const filePath of globbedFilePaths) project.addDirectoryAtPathIfExists(directoryOf(filePath));
+  const placeholders = A.map(A.filter(globbedFilePaths, isScanned), (filePath) =>
+    project.createSourceFile(filePath, Str.empty, { overwrite: true })
+  );
+  const orderedFilePaths = A.map(project.getSourceFiles(), (sourceFile) => sourceFile.getFilePath());
+  for (const placeholder of placeholders) project.removeSourceFile(placeholder);
+  return orderedFilePaths;
+};
+
 const countFindingKind = (findings: ReadonlyArray<DetectedTerseFinding>, kind: TerseFindingKind): number =>
   A.filter(findings, (finding) => finding.kind === kind).length;
 
@@ -665,19 +686,64 @@ export const runTerseEffectRules = Effect.fn(function* (options: TerseEffectRule
     return isEcosystemMemberSourcePath(relative) || isExcludedLawScanPath(options.excludePaths, filePath);
   };
 
-  const project = O.isSome(shared)
-    ? shared.value.project
-    : new Project({
+  const scanSourceFile = (sourceFile: SourceFile): TerseFileScan =>
+    scanTerseEffectSourceFile(
+      sourceFile,
+      toPosixPath(path.relative(repoRoot, sourceFile.getFilePath())),
+      options.write
+    );
+
+  const persist = (save: () => Promise<void>) =>
+    Effect.tryPromise({
+      try: save,
+      catch: (cause) =>
+        TerseEffectRulesPersistenceError.new(
+          `Failed to persist terse Effect style updates: ${Inspectable.toStringUnknown(cause, 0)}`
+        ),
+    });
+
+  const scans = yield* O.match(shared, {
+    onSome: ({ project }) => {
+      const sharedScans = A.map(
+        A.filter(project.getSourceFiles(), (sourceFile) => !isExcludedFile(sourceFile.getFilePath())),
+        scanSourceFile
+      );
+      return options.write
+        ? Effect.as(
+            persist(() => project.save()),
+            sharedScans
+          )
+        : Effect.succeed(sharedScans);
+    },
+    // decision: native-runtime-and-terse-effect-scan-one-file-at-a-time
+    onNone: () => {
+      const project = new Project({
         tsConfigFilePath: path.join(process.cwd(), "tsconfig.json"),
         skipAddingFilesFromTsConfig: true,
+        compilerOptions: { noResolve: true },
       });
-
-  if (O.isNone(shared)) project.addSourceFilesAtPaths(A.fromIterable(options.includePaths ?? SOURCE_FILE_GLOBS));
-
-  const sourceFiles = A.filter(project.getSourceFiles(), (sourceFile) => !isExcludedFile(sourceFile.getFilePath()));
-  const scans = A.map(sourceFiles, (sourceFile) =>
-    scanTerseEffectSourceFile(sourceFile, toPosixPath(path.relative(repoRoot, sourceFile.getFilePath())), options.write)
-  );
+      const filePaths = projectOrderedSourcePaths(
+        project,
+        A.fromIterable(project.getFileSystem().globSync(options.includePaths ?? SOURCE_FILE_GLOBS)),
+        (filePath) => !isExcludedFile(filePath),
+        path.dirname
+      );
+      return Effect.forEach(
+        filePaths,
+        (filePath) =>
+          withReleasedSourceFile(project, filePath, (sourceFile) => {
+            const scan = scanSourceFile(sourceFile);
+            return options.write && !sourceFile.isSaved()
+              ? Effect.as(
+                  persist(() => sourceFile.save()),
+                  scan
+                )
+              : Effect.succeed(scan);
+          }),
+        { concurrency: 1 }
+      );
+    },
+  });
   const touchedScans = A.filter(scans, (scan) => scan.findings.length > 0);
   const findings = A.flatMap(scans, (scan) => scan.findings);
   const rewritableScans = A.filter(scans, (scan) => A.some(scan.findings, (finding) => finding.rewritable));
@@ -704,16 +770,6 @@ export const runTerseEffectRules = Effect.fn(function* (options: TerseEffectRule
     A.filter((finding) => finding.rewritable),
     A.map((finding) => finding.text)
   );
-
-  if (options.write) {
-    yield* Effect.tryPromise({
-      try: () => project.save(),
-      catch: (cause) =>
-        TerseEffectRulesPersistenceError.new(
-          `Failed to persist terse Effect style updates: ${Inspectable.toStringUnknown(cause, 0)}`
-        ),
-    });
-  }
 
   const strictFailure = options.strictCheck && findings.length > 0;
 

@@ -8,23 +8,24 @@ signatures. Goal B (`beep agent-pool pick`) automates the picker; until then, ch
 
 ## Pool order
 
-The approved model defaults and delegation policy (operator, 2026-10-01, amended 2026-10-14) replaced the
-three-step pool order of 2026-09-24 (Opus only → authorized Cursor → hold). Two chains now
+The approved model defaults and delegation policy (operator, 2026-10-01, amended 2026-10-14,
+2026-10-18 and 2026-11-29) replaced the three-step pool order of 2026-09-24 (Opus only →
+authorized Cursor → hold). Two chains now
 exist, keyed by the orchestrator that started the work, and each step runs at medium effort
 where the route supports it:
 
 | Originator | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
-| Codex | `gpt-6.1-sol` medium through the Codex CLI, plugin, or `claudex` proxy | `cursor-agent --model claude-opus-5-5-medium` | grok-build (`grok -m grok-4.7 --effort medium`) | — |
-| Claude Code | `claude-opus-5-5` medium child (Agent tool, Workflow child, `claude -p`) | Codex `gpt-6.1-sol` medium through the Codex lane recipe (R11, 2026-10-18) | `cursor-agent --model claude-opus-5-5-medium` | grok-build (`grok -m grok-4.7 --effort medium`) |
+| Codex | `gpt-6.2-sol` medium through the Codex CLI, plugin, or `claudex` proxy | `cursor-agent --model claude-opus-5-5-medium` | grok-build (`grok -m grok-4.7 --effort medium`) | — |
+| Claude Code | `claude-opus-5-5` medium child (Agent tool, Workflow child, `claude -p`) | Codex `gpt-6.2-sol` medium through the Codex lane recipe (R11, 2026-10-18; GPT-6.2 since R13) | `cursor-agent --model claude-opus-5-5-medium` | grok-build (`grok -m grok-4.7 --effort medium`) |
 
-Defaults: Codex `gpt-6.1-sol` medium (`$HOME/.codex/config.toml`); the Claude Code orchestrator
-runs `claude-fable-5-1` medium (`$HOME/.claude/settings.json`) and every Claude child runs
-`claude-opus-5-5` medium. Within these routes same-provider substitution (`gpt-6-sol`,
-`claude-opus-5`, the `fable`/`opus` aliases) is a drift, not a fallback. Named roles are not
-substitutions: the `review.panel` members (`gpt-6-astra`, `claude-fable-5-1`, `grok-4.7`, all
-xhigh) and the Junie volume pool below. The lightweight route (`gpt-6-luna` default children)
-keeps its lightweight tasks.
+Defaults: Codex `gpt-6.2-sol` medium (`$HOME/.codex/config.toml`, since 2026-11-27; R13); the
+Claude Code orchestrator runs `claude-fable-5-1` medium (`$HOME/.claude/settings.json`) and every
+Claude child runs `claude-opus-5-5` medium. Within these routes same-provider substitution
+(`gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-astra`, `claude-opus-5`, the `fable`/`opus` aliases) is a
+drift, not a fallback. Named roles are not substitutions: the `review.panel` members
+(`gpt-6.2-astra`, `claude-fable-5-1`, `grok-4.7`, all xhigh) and the Junie volume pool below. The
+lightweight route (`gpt-6-luna` default children) keeps its lightweight tasks.
 
 **Junie volume pool (2026-10-14).** JetBrains AI Pro credits are a separate, chronically
 unspent pool. While `bun run beep accounts` shows JetBrains credits left in the cycle, route
@@ -38,7 +39,7 @@ JSDoc title-migration specialist uses Grok 4.7. Historical probes below retain
 their dates and results; current recipes use the live declared pins.
 
 Step down a chain only on a confirmed quota, availability, or unsupported-model failure. Direct
-Claude never appears in the Codex chain; Codex (`gpt-6.1-sol` medium) is the first step down the
+Claude never appears in the Codex chain; Codex (`gpt-6.2-sol` medium) is the first step down the
 Claude chain since 2026-10-18 (`goals/agent-pool-doctrine/history/2026-10-18-codex-claude-fallback.md`),
 before Cursor and grok-build. Cursor and
 grok-build workers never delegate onward: they return a result or blocker to the originating
@@ -87,7 +88,7 @@ running lane the signal is still the request itself. A delegation that fails wit
 account's rate limit") marks the Opus pool below floor for the session: finish what is already
 running, then step the Claude chain down (2026-10-01 policy, amended 2026-10-18 by R11): read
 the Codex probe below first and, while Codex is admissible (`ordinaryUsageAllowed` is `true` and
-`usedPercent` < 95), launch the next bounded lane through the Codex lane recipe (`gpt-6.1-sol`
+`usedPercent` < 95), launch the next bounded lane through the Codex lane recipe (`gpt-6.2-sol`
 medium, argv captured); when the gate is `false`/`null` or the pool is below floor, on
 `cursor-agent --model claude-opus-5-5-medium`; and when Cursor is below floor too, on grok-build
 `grok -m grok-4.7 --effort medium`. Hold and notify only when all three fallbacks are exhausted.
@@ -217,7 +218,7 @@ Manifest projection of the Cursor seats (tool-owned block):
 | cursor.review | cursor-seat | `claude-opus-5-5-high` | — |
 | cursor.mechanical | cursor-seat | `composer-2.5` | — |
 
-superseded: gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
+superseded: gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end cursor-seats -->
 
 **Never list (D16, D18):** any `-fast` id (`composer-2.5-fast` is 6× input), `auto`, `kimi-k3-*`,
@@ -643,9 +644,10 @@ timeout 1800 junie --model=claude-opus-5-5 --effort=medium --output-format json 
 the primary entry reports `model: claude-opus-5-5` with a `cost`; Junie also bills small helper
 models there (title, routing), so sum `cost` for the lane. A trivial lane cost about $0.15,
 mostly a one-time 26k-token cache write. The JetBrains route also accepts `claude-fable-5-1`,
-`gpt-6.1-sol`, `gpt-6-astra` and `grok-4.7` (bundled catalogue); keep `claude-opus-5-5`
-unless a task names another. Junie lanes leave the tree dirty; the orchestrator stages by name
-and commits. Junie never delegates onward and follows the Cursor data boundary (D11).
+`gpt-6.2-sol`, `gpt-6.2-astra` and `grok-4.7` (bundled catalogue, `junie list-models`
+2026-11-29); keep `claude-opus-5-5` unless a task names another. Junie lanes leave the tree
+dirty; the orchestrator stages by name and commits. Junie never delegates onward and follows the
+Cursor data boundary (D11).
 
 ## Codex lane recipe
 
@@ -654,7 +656,7 @@ Codex probe shows `ordinaryUsageAllowed: true` and `usedPercent` < 95), or a tas
 names Codex for launches the volume lane:
 
 ```sh
-codex exec --model gpt-6.1-sol -c 'model_reasoning_effort="medium"' \
+codex exec --model gpt-6.2-sol -c 'model_reasoning_effort="medium"' \
   "<bounded task prompt>" </dev/null
 ```
 
@@ -662,10 +664,12 @@ Run it from the lane's worktree root. Working-directory, sandbox, `--add-dir`, a
 flags follow the operator's Codex rules; this runbook does not restate them.
 
 Pin model and reasoning effort per `AGENTS.md` "Volume pools". The Codex plugin/companion
-(`--model gpt-6.1-sol --effort medium`) and proxy Workflow children (`gpt-6.1-sol(medium)`) use
-the same pins. Verified 2026-10-01: the session rollout records `model=gpt-6.1-sol`,
-`reasoning_effort=medium`; `$HOME/.codex/models_cache.json` had not yet listed the id, so the
-interactive picker may lag while `-m gpt-6.1-sol` works.
+(`--model gpt-6.2-sol --effort medium`) and proxy Workflow children (`gpt-6.2-sol(medium)`) use
+the same pins. Verified 2026-10-01 for the then-default `gpt-6.1-sol`: the session rollout
+recorded `model=gpt-6.1-sol`, `reasoning_effort=medium` while `$HOME/.codex/models_cache.json` had
+not yet listed the id, so the interactive picker may lag a new id while `-m <id>` works. The
+GPT-6.2 ids (`gpt-6.2-sol`, `gpt-6.2-astra`) were re-verified on 2026-11-29 through `codex exec`
+and the proxy ([R13](../../goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-generation.md)).
 
 ## Failure signatures and remedies
 
@@ -678,7 +682,7 @@ interactive picker may lag while `-m gpt-6.1-sol` works.
 | Stuck subagent holds `-p` | Single-turn `-p` waits for delegated subagents; kill or avoid Explore subagents. |
 | Cursor Models spill zeros Other | Floor-check dashboard; stop Cursor-bucket lanes before 100%. |
 | `Total usage limit reached` | Mark Cursor below floor; step to grok-build (`grok -m grok-4.7 --effort medium`), then hold and notify when that is exhausted too. |
-| `rate_limit_error` on a `claude-opus-5-5` delegation | Opus pool below floor: finish running children, then step the Claude chain to Codex `gpt-6.1-sol` medium (Codex probe `ordinaryUsageAllowed: true`, `usedPercent` < 95), then `cursor-agent --model claude-opus-5-5-medium`, then grok-build; hold and notify only after all three. |
+| `rate_limit_error` on a `claude-opus-5-5` delegation | Opus pool below floor: finish running children, then step the Claude chain to Codex `gpt-6.2-sol` medium (Codex probe `ordinaryUsageAllowed: true`, `usedPercent` < 95), then `cursor-agent --model claude-opus-5-5-medium`, then grok-build; hold and notify only after all three. |
 | Sudo / YubiKey prompt hang | `Shell(sudo)` and `Shell(pkexec)` in deny list (D21). |
 | Workspace trust hang | `--trust` on every headless lane. |
 | Missing `result/success` + exit 0 | Treat as failure; inspect stderr. |

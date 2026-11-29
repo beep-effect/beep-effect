@@ -29,6 +29,21 @@ it.layer(NodeCrypto.layer)((it) => {
       expect(safe.pinBasis).toBe("launch-enforced");
     })
   );
+  it.effect("pins the v2 source to gpt-6.2-sol and refuses the retired v1 shape", () =>
+    Effect.gen(function* () {
+      const safe = yield* decodeCodexCanaryOutput(valid, salt);
+      expect(safe.version).toBe("codex-canary-source/v2");
+      expect(safe.requestedModel).toBe("gpt-6.2-sol");
+      const codec = S.fromJsonString(CodexCanarySource);
+      const json = yield* S.encodeEffect(codec)(safe);
+      const retired = Str.replace(
+        '"gpt-6.2-sol"',
+        '"gpt-6.1-sol"'
+      )(Str.replace("codex-canary-source/v2", "codex-canary-source/v1")(json));
+      expect((yield* S.decodeEffect(codec)(retired).pipe(Effect.result))._tag).toBe("Failure");
+      expect((yield* S.decodeEffect(codec)(json).pipe(Effect.result))._tag).toBe("Success");
+    })
+  );
   it.effect("permits only ordered transient reasoning lifecycle and discards its text", () =>
     Effect.gen(function* () {
       const events =

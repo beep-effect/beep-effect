@@ -186,7 +186,7 @@ it.layer(Layer.mergeAll(WorkingDirectory, TestConsole.layer), { timeout: "30 sec
             "--mode",
             "standard",
             "--model",
-            "gpt-6.1-sol",
+            "gpt-6.2-sol",
             "--effort",
             "medium",
             "--output-dir",

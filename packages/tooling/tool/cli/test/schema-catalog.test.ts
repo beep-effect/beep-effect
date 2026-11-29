@@ -187,6 +187,48 @@ layer(testLayer, { timeout: "30 seconds" })("schema catalog command", (it) => {
     );
 
     it.effect(
+      "classifies identifier aliases and pipe receivers through same-file declarations only",
+      Effect.fn("SchemaCatalogTest.sameFileAliases")(function* () {
+        yield* withTempWorkingDirectory(
+          Effect.gen(function* () {
+            yield* writeSchemaCatalogFixture();
+            yield* writeProjectFile(
+              "packages/example/src/Aliases.ts",
+              A.join(
+                [
+                  'import { LiteralKit } from "@beep/schema";',
+                  'import { FixtureStatus } from "./Example.ts";',
+                  "",
+                  'const BaseStatus = LiteralKit(["x", "y"]);',
+                  "const NestedAlias = BaseStatus;",
+                  "",
+                  "export const DerivedStatus = BaseStatus.pipe();",
+                  "export const AliasStatus = BaseStatus;",
+                  "export const TwiceAliasedStatus = NestedAlias.pipe();",
+                  "export const ImportedAlias = FixtureStatus;",
+                  "export const ImportedDerived = FixtureStatus.pipe();",
+                  "",
+                ],
+                "\n"
+              )
+            );
+            const document = yield* generateSchemaCatalogDocument();
+            const kindsInAliases = A.map(
+              A.filter(document.entries, (entry) => entry.file === "packages/example/src/Aliases.ts"),
+              (entry) => `${entry.symbol}:${entry.kind}`
+            );
+
+            expect(kindsInAliases).toStrictEqual([
+              "AliasStatus:literal-kit",
+              "DerivedStatus:literal-kit",
+              "TwiceAliasedStatus:literal-kit",
+            ]);
+          })
+        );
+      })
+    );
+
+    it.effect(
       "fails check mode when the tracked catalog is stale",
       Effect.fn("SchemaCatalogTest.staleCheck")(function* () {
         yield* withTempWorkingDirectory(

@@ -90,8 +90,10 @@ roughly 10 req/s, so the resolver backs off on 429.
 
 ## Next Open Question
 
-Routing for future token-heavy Codex work is settled: `gpt-6-astra` with
-`medium` reasoning ([decision update](./DECISIONS.md)). The next step remains:
+Routing for future Codex work follows the
+[current root model policy](../../AGENTS.md#volume-pools) (`gpt-6.2-sol` with
+`medium` reasoning as of 2026-11-29; [decision note](./DECISIONS.md)). The next
+step remains:
 
 Parked revival trigger: a new paper corpus wave lands in the machine-local
 academia-2026-07 research corpus (or a successor library). The wave-2 routing
