@@ -3543,6 +3543,7 @@
     {"name":"SchemaCatalog.syncShard","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SchemaCatalog.syncShardsAndRetire","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SchemaFirstScan.collectArbitraryCoverageEntries","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"SchemaFirstScan.scanSemanticChunk","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SchemaFirstScan.sourceContext","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SchemaIdioms.committedMarkdown","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SchemaIdioms.diffSchemaIndexFiles","owner":"@beep/repo-cli","family":"tooling","conforms":true},
