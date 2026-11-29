@@ -8,7 +8,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
-import { dual, pipe } from "effect/Function";
+import { constant, dual, pipe } from "effect/Function";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -233,7 +233,7 @@ export const ciPushLegs: {
     const tableIndex = (partition: CiLanePartition): number =>
       O.getOrElse(
         A.findFirstIndex(partitions, (candidate) => candidate.id === partition.id),
-        () => A.length(partitions)
+        constant(A.length(partitions))
       );
     return A.flatMap(CiPushLegLane.literals, (lane) =>
       pipe(
