@@ -9,10 +9,10 @@
   ],
   "review": {
     "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
-    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs.",
+    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs. The policy-fingerprint inputs grow by the @beep/toml and @beep/yaml sources the policy tools now reach.",
     "basis": {
       "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
-      "sha256": "bc35f781a3fa4ecb83087d14448c513c79791eace59c0296bd36712d4a239ea2"
+      "sha256": "8b59ba1fd7dc9b50defd5eee3d546c7a420762e486d5a1ed2721c979d0e5c7dc"
     }
   },
   "globalConfiguration": {
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "b7aea06b6ac4451cbc4905c01a642974fe9821345261cc157c20b0d90c71e0e9"
+      "sha256": "e7b06ef0d9c40d46da150a44a47d5b5048757f791c75c759b2658fe75fb92f2d"
     }
   ],
   "nodes": [
@@ -2300,6 +2300,7 @@
           "packages/foundation/modeling/text/package.json",
           "packages/foundation/modeling/text/src/**",
           "packages/foundation/modeling/toml/package.json",
+          "packages/foundation/modeling/toml/src/**",
           "packages/foundation/modeling/tsconfig/package.json",
           "packages/foundation/modeling/tsconfig/src/**",
           "packages/foundation/modeling/utils/package.json",

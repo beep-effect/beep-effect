@@ -1,15 +1,15 @@
 {
   "previous": {
-    "@beep/ai-sync": "0c6754a457b329d7d00b24e59401bc296489cf85779dee369e5d81d5ad6d7e8e",
-    "@beep/repo-cli-kit": "79554c787a493cfa7075f85d04217efc4041c77308cd5028a92349ded8954913",
-    "//": "7b06a53a21e657163db0aa695516a439dd1361e3e7b1ac45f9384e8db76d532c"
+    "//": "a11ec8d8964d965082fda49087edb69d0bf2bdcb3b0c24f710d3a58e0b9db94d",
+    "@beep/ai-sync": "c24402d1e9ade80a6db38a55b76f83a082cde4516141de9d047dd0d019bfd9ca",
+    "@beep/repo-cli-kit": "bd5b9de9e60630157b14f2a8b7c1ef86a3a555ca06a19c1c354f1fd2aa1c35bb"
   },
   "review": {
     "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
-    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs.",
+    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs. The policy-fingerprint inputs grow by the @beep/toml and @beep/yaml sources the policy tools now reach.",
     "basis": {
       "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
-      "sha256": "bc35f781a3fa4ecb83087d14448c513c79791eace59c0296bd36712d4a239ea2"
+      "sha256": "8b59ba1fd7dc9b50defd5eee3d546c7a420762e486d5a1ed2721c979d0e5c7dc"
     }
   },
   "subjects": ["//", "@beep/ai-sync", "@beep/repo-cli-kit"],
