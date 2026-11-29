@@ -32,6 +32,8 @@ import {
   YouTubeMapper,
 } from "@/core/mapper";
 
+const storeItems = S.encodeEffect(S.Array(MappedItem));
+
 const video = PostLocator.make(
   Locator.cases.youtube.make({ target: YouTubeTarget.cases.post.make({ id: "dQw4w9WgXcQ" }) })
 );
@@ -68,7 +70,7 @@ it.layer(
     Effect.gen(function* () {
       const locator = yield* locate("https://youtube.com/@veritasium/videos");
       const found = yield* items(locator).pipe(Stream.runCollect);
-      const stored = yield* S.encodeEffect(S.Array(MappedItem))(found);
+      const stored = yield* storeItems(found);
       expect(A.map(stored, ({ source }) => source)).toEqual(["https://www.youtube.com/watch?v=dQw4w9WgXcQ"]);
     })
   );

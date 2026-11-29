@@ -166,6 +166,17 @@ describe("Post", () => {
     );
   });
 
+  it("keeps a running time to the whole millisecond and refuses a negative one", () => {
+    const video = (duration: number) => S.decodeOption(Media.cases.video)({ kind: "video", duration });
+    assertSome(
+      O.flatMap(O.flatMap(video(12_345.6), S.encodeOption(Media.cases.video)), ({ duration }) =>
+        O.fromNullishOr(duration)
+      ),
+      12_346
+    );
+    assertNone(video(-1));
+  });
+
   it("admits a locked item that only says it exists", () => {
     Media.cases.image.makeOption({ access: Access.cases.locked.make({}) }).pipe(O.isSome, assertTrue);
   });
@@ -357,19 +368,13 @@ describe("the links of a profile", () => {
 });
 
 describe("every value the content schemas admit", () => {
-  const wholeValueFilters = { arbitrary: { maxDiscards: 1_000_000 } };
+  const samePost = S.toEquivalence(Post);
   const sameProfile = S.toEquivalence(Profile);
 
-  it.prop(
-    "reads a stored post back into one that stores the same way",
-    [Arbitrary.schema(Post)],
-    ([post]) => {
-      const stored = S.encodeOption(Post)(post);
-      stored.pipe(O.isSome, assertTrue);
-      deepStrictEqual(O.flatMap(O.flatMap(stored, readPost), S.encodeOption(Post)), stored);
-    },
-    wholeValueFilters
-  );
+  it.prop("stores a post in a form that reads back as the same post", [Arbitrary.schema(Post)], ([post]) => {
+    const reread = O.flatMap(S.encodeOption(Post)(post), readPost);
+    assertTrue(O.isSome(reread) && samePost(reread.value, post));
+  });
 
   it.prop(
     "stores a profile in a form that reads back as the same profile",
@@ -377,16 +382,10 @@ describe("every value the content schemas admit", () => {
     ([profile]) => {
       const reread = O.flatMap(S.encodeOption(Profile)(profile), readProfile);
       assertTrue(O.isSome(reread) && sameProfile(reread.value, profile));
-    },
-    wholeValueFilters
+    }
   );
 
-  it.prop(
-    "offers nothing to fetch from a locked gallery item",
-    [Arbitrary.schema(Media)],
-    ([media]) => {
-      assertTrue(!Access.guards.locked(media.access) || A.isReadonlyArrayEmpty(fetchable(media)));
-    },
-    wholeValueFilters
-  );
+  it.prop("offers nothing to fetch from a locked gallery item", [Arbitrary.schema(Media)], ([media]) => {
+    assertTrue(!Access.guards.locked(media.access) || A.isReadonlyArrayEmpty(fetchable(media)));
+  });
 });

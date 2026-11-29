@@ -51,10 +51,12 @@ const WirePost = S.Struct({
 
 const WireList = S.Struct({ list: S.Array(WirePost), hasMore: maybe(S.Boolean) });
 
+const WirePosts = S.Array(WirePost);
+
 const feed = (body: unknown) =>
   Effect.firstSuccessOf([
     S.decodeUnknownEffect(WireList)(body),
-    Effect.map(S.decodeUnknownEffect(S.Array(WirePost))(body), (list) => ({ list, hasMore: O.none<boolean>() })),
+    Effect.map(S.decodeUnknownEffect(WirePosts)(body), (list) => ({ list, hasMore: O.none<boolean>() })),
     Effect.map(S.decodeUnknownEffect(WirePost)(body), (post) => ({ list: A.of(post), hasMore: O.some(false) })),
   ]);
 

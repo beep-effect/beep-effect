@@ -8,9 +8,11 @@
 import { $SocialMapperId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as A from "effect/Array";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equivalence from "effect/Equivalence";
 import { pipe } from "effect/Function";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
@@ -26,6 +28,7 @@ import {
   Platform,
   PostLocatorFromUrl,
 } from "./locator.ts";
+import type * as SchemaAST from "effect/SchemaAST";
 import type { CollectionLocator } from "./locator.ts";
 
 const $I = $SocialMapperId.create("core/content");
@@ -202,19 +205,35 @@ const Offset = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("Offset", { description: "UTF-16 code unit offset into a text." })
 );
 
-class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
-  S.Struct({ start: Offset, end: Offset })
-    .check(
-      S.makeFilter(
-        ({ start, end }) => start < end,
-        $I.annote("SpanNonEmpty", {
-          title: "Non-empty span",
-          description: "A span covers at least one code unit.",
-          message: "Expected the end of a span after its start.",
-        })
-      )
+const Width = S.Int.check(S.isGreaterThan(0)).pipe(
+  $I.annoteSchema("Width", { description: "How many UTF-16 code units a span covers." })
+);
+
+class Span extends S.Class<Span, { readonly brand: unique symbol }>($I`Span`)(
+  S.Struct({ start: Offset, end: Offset }).check(
+    S.makeFilter(
+      ({ start, end }) => start < end,
+      $I.annote("SpanNonEmpty", {
+        title: "Non-empty span",
+        description: "A span covers at least one code unit.",
+        message: "Expected the end of a span after its start.",
+      })
     )
-    .pipe($I.annoteSchema("Span", { description: "Half-open range of a text that an entity occupies." }))
+  ),
+  $I.annote("Span", {
+    description: "Half-open range of a text that an entity occupies.",
+    toCodecArbitrary: (): SchemaAST.Link =>
+      S.link<Span>()(
+        S.Struct({
+          start: Offset.check(S.isLessThanOrEqualTo(10_000)),
+          width: Width.check(S.isLessThanOrEqualTo(10_000)),
+        }),
+        T.transform({
+          decode: ({ start, width }) => Span.make({ start, end: start + width }),
+          encode: ({ start, end }) => ({ start, width: end - start }),
+        })
+      ),
+  })
 ) {}
 
 declare namespace Span {
@@ -299,6 +318,20 @@ declare namespace TextEntity {
   export type Encoded = Mention.Encoded | Hashtag.Encoded | Link.Encoded;
 }
 
+const placedWithin =
+  (length: number) =>
+  (entity: TextEntity): TextEntity => ({
+    ...entity,
+    span: pipe(
+      entity.span,
+      O.filter(() => length > 0),
+      O.map(({ start, end }) => {
+        const from = start % length;
+        return Span.make({ start: from, end: from + 1 + ((end - start - 1) % (length - from)) });
+      })
+    ),
+  });
+
 /**
  * **Details**
  *
@@ -325,34 +358,39 @@ declare namespace TextEntity {
  * @category models
  * @since 0.0.0
  */
-export class RichText extends S.Opaque<
-  RichText,
-  {
-    readonly brand: unique symbol;
-  }
->()(
+export class RichText extends S.Class<RichText, { readonly brand: unique symbol }>($I`RichText`)(
   S.Struct({
     text: S.String,
     entities: listed(TextEntity, "Mentions, hashtags and links found in the text."),
-  })
-    .check(
-      S.makeFilter(
-        ({ text, entities }) =>
-          A.every(entities, (entity) =>
-            pipe(
-              entity.span,
-              O.map(({ end }) => end <= Str.length(text)),
-              O.getOrElse(() => true)
-            )
-          ),
-        $I.annote("SpansWithinText", {
-          title: "Spans within the text",
-          description: "No entity span reaches past the end of the text.",
-          message: "Expected every span to end inside the text.",
-        })
-      )
+  }).check(
+    S.makeFilter(
+      ({ text, entities }) =>
+        A.every(entities, (entity) =>
+          pipe(
+            entity.span,
+            O.map(({ end }) => end <= Str.length(text)),
+            O.getOrElse(() => true)
+          )
+        ),
+      $I.annote("SpansWithinText", {
+        title: "Spans within the text",
+        description: "No entity span reaches past the end of the text.",
+        message: "Expected every span to end inside the text.",
+      })
     )
-    .pipe($I.annoteSchema("RichText", { description: "A caption, description or biography and what it refers to." }))
+  ),
+  $I.annote("RichText", {
+    description: "A caption, description or biography and what it refers to.",
+    toCodecArbitrary: (): SchemaAST.Link =>
+      S.link<RichText>()(
+        S.Struct({ text: S.String, entities: S.Array(TextEntity) }),
+        T.transform({
+          decode: ({ text, entities }) =>
+            RichText.make({ text, entities: A.map(entities, placedWithin(Str.length(text))) }),
+          encode: ({ text, entities }) => ({ text, entities }),
+        })
+      ),
+  })
 ) {
   /**
    * Accounts a text mentions, in the order the site listed them.
@@ -1015,11 +1053,39 @@ declare namespace Image {
   }
 }
 
+const WholeMillis = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
+  $I.annoteSchema("WholeMillis", { description: "A whole, non-negative count of milliseconds." })
+);
+
+const isWholeMillis = S.is(WholeMillis);
+
+const RunningTime = S.declare(
+  (input: unknown): input is Duration.Duration =>
+    Duration.isDuration(input) && input.pipe(Duration.toMillis, isWholeMillis),
+  {
+    toCodecArbitrary: (): SchemaAST.Link =>
+      S.link<Duration.Duration>()(WholeMillis, T.transform({ decode: Duration.millis, encode: Duration.toMillis })),
+  }
+).pipe($I.annoteSchema("RunningTime", { description: "How long a video plays, kept to the millisecond." }));
+
+const RunningTimeFromMillis = S.Finite.check(S.isGreaterThanOrEqualTo(0)).pipe(
+  S.decodeTo(
+    RunningTime,
+    T.transform({
+      decode: (millis) => Duration.millis(Num.round(millis, 0)),
+      encode: Duration.toMillis,
+    })
+  ),
+  $I.annoteSchema("RunningTimeFromMillis", {
+    description: "A running time a site reports in milliseconds, rounded to the nearest whole millisecond.",
+  })
+);
+
 class Video extends S.Opaque<Video, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("video"),
     ...itemFields,
-    duration: absent(S.DurationFromMillis, "Running time."),
+    duration: absent(RunningTimeFromMillis, "Running time."),
     poster: absent(Picture, "Still shown before playback."),
   }).pipe($I.annoteSchema("Video", { description: "A video in a post." }))
 ) {}
