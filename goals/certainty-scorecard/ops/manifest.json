@@ -65,7 +65,7 @@
     {
       "id": "P1",
       "name": "Implement",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P2",
@@ -75,12 +75,12 @@
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "in-progress"
     }
   ],
   "verificationCommands": [
@@ -95,7 +95,7 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "P1 Implement: slice 19 built and in review (driver ruling 2026-11-27, decision criterion-2-rows-built-into-certainty; checkpoint slice-19-empty-legs-and-local-proof). The 2026-11-26 nightly (run 46015289067, after #3609) certified but shows two rows of SPEC \"Numbers the scorecard reports\" only outside `beep ci certainty`: empty-leg runner-minutes per run (computed by `ci ledger`) and local publish and verify on the fleet census (`yeet economics --fleet`). Slice 19 builds both into the report as `emptyLegs` (through the ledger fold) and `localProof` (n=0, every run censored, with the reason, when the hosted runner cannot read journals; read with `--fleet` on a workstation), and drops the stale \"Not covered\" retention reason. Criterion 2 stays unticked until the first nightly after it merges shows every row. Merged: slices 1-16 with their b slices, and 18 (#3609); #3305; P2 seven certified nights (#3605). #3617 records the criteria evidence for 1 and 3-9, the replayInputs ruling and the 2026-11-26 night. The closeout PR follows the first nightly that shows every row. route-soundness-repair runs alongside; main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from this goal.",
+  "statusNote": "P4 Close: every acceptance criterion is ticked. The 2026-11-27 nightly (run 46150526144 on 269e33d989, after #3647, slice 19) certified and shows all 14 rows of SPEC \"Numbers the scorecard reports\", the empty-leg row (81 runs, p95 4.7 min) and the local publish and verify row (`not-read`, n=0, censored with its reason) included (checkpoint criterion-2-night-2026-11-27). Merged: slices 1-16 with their b slices, 18 (#3609) and 19 (#3647); #3305; P2 seven certified nights (#3605); criteria evidence for 1 and 3-9 (#3617). This closeout PR ticks criterion 2 and carries the reflection. main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from the certainty nightly.",
   "opsScripts": [
     {
       "path": "ops/admission-stamp-overhead.ts",

@@ -37,8 +37,8 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P1 Implement — slice 19 is built and in review (checkpoint `slice-19-empty-legs-and-local-proof`). These slices
-have merged:
+P4 Close — every acceptance criterion is ticked; this closeout PR carries criterion 2 and the reflection. These
+slices have merged:
 
 | Slice | Lever | PR | What it added |
 | --- | --- | --- | --- |
@@ -55,6 +55,7 @@ have merged:
 | 14, 15 | MEAS-05 | #3274, #3347 | one lane-job map; the cost ledger fold |
 | 16 | MEAS-08 | #3351 | PSI samples and admission stamps joined onto attempts |
 | 18 | sibling rows | #3609 | heavy slot-minutes, heavy-queue and heavy-wait p95, Lint Policy wall, Property Laws, first-wave pickup, main cancel actor, replay inputs, the 7-day main horizon |
+| 19 | ROUT-01 row, local-proof row | #3647 | empty-leg runner-minutes through the ledger fold; local publish and verify, censored with its reason on a hosted report |
 
 #3305 moved the per-attempt job reads to 30-job pages. P2 is met: seven certified nights, UTC days 2026-11-14 to
 2026-11-20 (#3605, [`history/certainty-nightly.md`](./history/certainty-nightly.md)). Acceptance criteria 1 and 3 to 9 are ticked
@@ -63,8 +64,8 @@ against [`history/closeout-evidence-2026-11-27.md`](./history/closeout-evidence-
 scorecard reports" exist only outside it: empty-leg runner-minutes (`ci ledger`) and local publish and verify
 (`yeet economics --fleet`). Slice 19 builds both into `beep ci certainty` (decision
 `criterion-2-rows-built-into-certainty`): `emptyLegs` through the ledger's own fold, and `localProof`, which a
-hosted report shows as n=0 with every run censored and the reason. The closeout PR follows the first nightly
-after slice 19 merges that shows every row. Wall-time, cache and dist baselines taken
+hosted report shows as n=0 with every run censored and the reason. Slice 19 merged as #3647, and the 2026-11-27
+nightly (run 46150526144) shows all 14 rows, which ticks criterion 2 (checkpoint `criterion-2-night-2026-11-27`). Wall-time, cache and dist baselines taken
 before d8326d55935 (#3208) are not comparable with later readings (checkpoint
 `baselines-before-d8326d5593-not-comparable`), nor are check-lane baselines taken before 3e822c71c5 (#3242).
 

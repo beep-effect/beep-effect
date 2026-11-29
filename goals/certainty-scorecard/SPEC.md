@@ -228,8 +228,12 @@ applies. "Reader" is the goal or gated candidate whose acceptance or gate is jud
       api-partial certification), each with its runner-minute and request cost, recorded under `history/`
       with run ids and aggregates only. Met: UTC days 2026-11-14 to 2026-11-20 in
       `history/certainty-nightly.md`, with their summaries in `history/certainty-nightly/`.
-- [ ] Each report shows push to Yeet-mergeable beside push to every required green, the code and docs classes
+- [x] Each report shows push to Yeet-mergeable beside push to every required green, the code and docs classes
       apart, superseded-head share, the main verdict rate, and every row in "Numbers the scorecard reports".
+      Met: the 2026-11-27 nightly, run 46150526144 on 269e33d989 (after #3647, slice 19), certified and shows
+      all 14 rows, the empty-leg row (81 runs, p95 4.7 min) and the local publish and verify row (`not-read`,
+      n=0, censored with its reason, decision `criterion-2-rows-built-into-certainty`) included (checkpoint
+      `criterion-2-night-2026-11-27`, `history/certainty-nightly/2026-11-27.md`).
 - [x] Each report carries a "Not covered" section naming at least: Vercel deployment statuses; per-task
       hosted Turbo durations; the hosted concurrent-job ceiling (no admin read); agent seats as admission
       demand; fleet hosts or T3 lanes not yet read; local figures censored before retention; Test Integration
