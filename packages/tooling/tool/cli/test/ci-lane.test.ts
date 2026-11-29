@@ -1169,13 +1169,14 @@ describe("CI lane partitions", () => {
       // table order, and each partition is handed the plan to prove it.
       // Test Unit's hosted shards allocate the hosted half of the plan (the overflow step may route the
       // rest to the self-hosted pool); every shard still proves the whole plan.
-      for (const { job, laneId, all, output, matrixOutput, aggregate } of [
+      for (const { job, laneId, all, output, matrixOutput, legsOutput, aggregate } of [
         {
           job: "test-unit-shard",
           laneId: "test-unit",
           all: "ALL_TEST_UNIT_PARTITIONS",
           output: "test_unit",
           matrixOutput: "test_unit_hosted",
+          legsOutput: "test_unit_legs",
           aggregate: "test-unit",
         },
         {
@@ -1184,6 +1185,7 @@ describe("CI lane partitions", () => {
           all: "ALL_TEST_INTEGRATION_PARTITIONS",
           output: "test_integration",
           matrixOutput: "test_integration",
+          legsOutput: "test_integration_legs",
           aggregate: "test-integration",
         },
       ] as const) {
@@ -1191,8 +1193,11 @@ describe("CI lane partitions", () => {
         assertTrue(isWorkflowScript(fullPlan));
         // The list is JSON, which the workflow YAML reader parses as a flow sequence.
         expect(parseWorkflowYaml(fullPlan)).toEqual(lanePartitionIds(laneId));
-        expect(yamlAt(workflow, ["jobs", job, "strategy", "matrix", "partition"])).toBe(
-          `\${{ fromJSON(needs.test-plan.outputs.${matrixOutput}) }}`
+        expect(yamlAt(workflow, ["jobs", job, "strategy", "matrix", "leg"])).toBe(
+          `\${{ fromJSON(needs.test-plan.outputs.${legsOutput}) }}`
+        );
+        expect(yamlAt(workflow, ["jobs", "test-plan", "outputs", legsOutput])).toBe(
+          `\${{ steps.legs.outputs.${legsOutput} }}`
         );
         expect(yamlAt(workflow, ["jobs", job, "needs"])).toEqual(["change-profile", "test-plan"]);
         expect(yamlAt(workflow, ["jobs", job, "if"])).toBe(
@@ -1200,7 +1205,7 @@ describe("CI lane partitions", () => {
         );
         expect(yamlAt(workflow, ["jobs", "test-plan", "outputs", output])).toBe(`\${{ steps.plan.outputs.${output} }}`);
         expect(workflowText).toContain(
-          `ci lane ${laneId} --partition "\${{ matrix.partition }}" --planned-partitions "$PLANNED_PARTITIONS"`
+          `ci lane ${laneId} --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS"`
         );
         expect(yamlAt(workflow, ["jobs", aggregate, "steps", 0, "env", "PLANNED_PARTITIONS"])).toBe(
           `\${{ needs.test-plan.outputs.${output} }}`

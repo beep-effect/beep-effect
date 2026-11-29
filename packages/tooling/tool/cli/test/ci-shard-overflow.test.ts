@@ -24,7 +24,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -506,7 +506,10 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     Effect.gen(function* () {
       const { document: overflow, text: overflowText } = readWorkflow("shard-overflow.yml");
       const { document: check } = readWorkflow("check.yml");
-      const asHosted = Str.replaceAll("inputs.partition", "matrix.partition");
+      const asHosted = flow(
+        Str.replaceAll("format('[\\\"{0}\\\"]', inputs.partition)", "toJSON(matrix.leg.partitions)"),
+        Str.replaceAll("inputs.partition", "matrix.leg.id")
+      );
       const hostedJob = ["jobs", "test-unit-shard"];
       const overflowSteps = yield* encodeJson(yamlAt(overflow, [...hostedJob, "steps"]));
       const hostedSteps = yield* encodeJson(yamlAt(check, [...hostedJob, "steps"]));

@@ -108,6 +108,8 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
           PLANNED_PARTITIONS: ${{ inputs.planned_partitions }}
+          LEG_ID: ${{ inputs.partition }}
+          LEG_PARTITIONS: ${{ format('["{0}"]', inputs.partition) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -126,7 +128,15 @@ jobs:
             shape_args+=(--affected)
           fi
           shape_args+=(--summarize)
-          run_lane ci lane test-unit --partition "${{ inputs.partition }}" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output ".beep/ci-coverage/${{ inputs.partition }}" "${shape_args[@]}"
+          # A one-partition leg writes its coverage where the partition's own job did; a
+          # longer leg gives each partition a directory under it, each with its manifest.
+          status=0
+          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
+            coverage_output=".beep/ci-coverage/$LEG_ID"
+            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
+            run_lane ci lane test-unit --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=1
+          done
+          exit "$status"
 
       # A failed producer never seals coverage evidence. Preserve its raw test
       # reports separately so bounded console output cannot hide later failures.
@@ -162,8 +172,15 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         env:
-          PARTITION: ${{ inputs.partition }}
-        run: bun run beep ci unit-timings --partition "$PARTITION" --coverage-output ".beep/ci-coverage/$PARTITION" --out ".beep/ci-unit-timings/$PARTITION.json"
+          LEG_ID: ${{ inputs.partition }}
+          LEG_PARTITIONS: ${{ format('["{0}"]', inputs.partition) }}
+        run: |
+          set -euo pipefail
+          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
+            coverage_output=".beep/ci-coverage/$LEG_ID"
+            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
+            bun run beep ci unit-timings --partition "$partition" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$LEG_ID/$partition.json"
+          done
 
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
@@ -171,7 +188,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.partition }}
-          path: .beep/ci-unit-timings/${{ inputs.partition }}.json
+          path: .beep/ci-unit-timings/${{ inputs.partition }}/
           retention-days: 7
           if-no-files-found: warn
 

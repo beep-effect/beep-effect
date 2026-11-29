@@ -33,10 +33,13 @@ import { dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
+import * as Num from "effect/Number";
 import * as Order from "effect/Order";
 import { CiCertaintyDistribution } from "./Certainty.schemas.ts";
 import { buildCiCertaintyReport, ciCertaintyDistribution, ciCertaintyEpochMillis } from "./Certainty.ts";
 import { CiCommandError } from "./Ci.errors.ts";
+import { ciLaneShardJobName } from "./CiLaneJobs.ts";
+import { CI_PUSH_LEG_SHARED_SETUP_SECONDS, CI_PUSH_LEGS } from "./CiPushLegs.ts";
 import { CiRunnerClass, ciRunnerClassForLabels } from "./LaneTimings.ts";
 import {
   CiMainReplayCalibration,
@@ -56,6 +59,7 @@ import {
 } from "./MainReplay.schemas.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type { CiCertaintyCorpus, CiCertaintyReport, CiCertaintyRun } from "./Certainty.schemas.ts";
+import type { CiPushLeg } from "./CiPushLegs.ts";
 import type { CiWorkflowJob, CiWorkflowWindowRun } from "./LaneTimings.ts";
 import type { CiMainReplayRequest } from "./MainReplay.schemas.ts";
 
@@ -460,7 +464,131 @@ export const ciMainReplayWorkload: {
 export const ciMainReplayScenario = (
   scenario: CiMainReplayScenarioId
 ): ((workload: CiMainReplayWorkload) => CiMainReplayWorkload) =>
-  CiMainReplayScenarioId.match(scenario, { "current-layout": () => identity<CiMainReplayWorkload> });
+  CiMainReplayScenarioId.match(scenario, {
+    "current-layout": () => identity<CiMainReplayWorkload>,
+    "throughput-layout": () => ciMainReplayPushLegs(CI_PUSH_LEGS, CI_PUSH_LEG_SHARED_SETUP_SECONDS * 1000),
+  });
+
+interface LegMerge {
+  readonly absorbed: HashMap.HashMap<number, number>;
+  readonly leaders: HashMap.HashMap<number, CiMainReplayJob>;
+}
+
+const legMergeOf = (
+  jobs: ReadonlyArray<CiMainReplayJob>,
+  leg: CiPushLeg,
+  sharedSetupMillis: number
+): O.Option<LegMerge> => {
+  const names = HashSet.fromIterable(A.map(leg.partitions, (partition) => ciLaneShardJobName(partition, leg.lane)));
+  const members = pipe(
+    A.map(jobs, (job, index) => [job, index] as const),
+    A.filter(([job]) => HashSet.has(names, job.name) && isPooled(job))
+  );
+  return pipe(
+    A.head(members),
+    O.filter(() => A.length(members) > 1),
+    O.map(([leader, leaderIndex]): LegMerge => {
+      const rest = A.drop(members, 1);
+      const durations = A.map(members, ([job]) => job.durationMillis);
+      const merged = CiMainReplayJob.make({
+        ...leader,
+        durationMillis: Math.max(
+          Num.sumAll(durations) - A.length(rest) * sharedSetupMillis,
+          A.reduce(durations, 0, Math.max)
+        ),
+        lagMillis: A.reduce(members, leader.lagMillis, (least, [job]) => Math.min(least, job.lagMillis)),
+      });
+      return {
+        absorbed: HashMap.fromIterable(A.map(rest, ([, index]) => [index, leaderIndex] as const)),
+        leaders: HashMap.make([leaderIndex, merged]),
+      };
+    })
+  );
+};
+
+/**
+ * Run the given push legs in every main run of a workload.
+ *
+ * **Details**
+ *
+ * In each main run, the executed shard jobs of one leg become one hosted job
+ * at the position of its first member: its duration is the members' summed
+ * wall time less `sharedSetupMillis` for every member after the first, and
+ * never less than the longest member. The other members keep their slot in the
+ * job list as pool `none` with no duration, and every job that was released by
+ * one of them is released by the leg instead. Pull-request runs are unchanged.
+ *
+ * **Example** (Merge two shards of a main run)
+ *
+ * ```ts
+ * import { CiMainReplayJob, CiMainReplayRun, CiMainReplayWorkload, CiPushLeg, ciMainReplayPushLegs } from "@beep/repo-cli/commands/Ci"
+ * import * as O from "effect/Option"
+ *
+ * const shard = (name: string) =>
+ *   CiMainReplayJob.make({ durationMillis: 300_000, lagMillis: 0, name, pool: "hosted", predecessor: O.none() })
+ * const run = CiMainReplayRun.make({
+ *   arrivalMillis: 0,
+ *   codeHead: true,
+ *   docsOnly: false,
+ *   headSha: "5e09d90a6da0000000000000000000000000000",
+ *   inWindow: true,
+ *   jobs: [shard("Test Unit (repo-cli-1)"), shard("Test Unit (repo-cli-6)")],
+ *   kind: "main",
+ *   measured: false,
+ *   producer: "check.yml",
+ * })
+ * const leg = CiPushLeg.make({ id: "repo-cli-1+repo-cli-6", lane: "test-unit", partitions: ["repo-cli-1", "repo-cli-6"], projectedSeconds: 944 })
+ * const workload = CiMainReplayWorkload.make({ days: 1, mainTemplates: 1, runs: [run], sinceMillis: 0, untilMillis: 86_400_000 })
+ * const rewritten = ciMainReplayPushLegs([leg], 86_000)(workload)
+ * console.log(rewritten.runs[0]?.jobs[0]?.durationMillis) // 514000
+ * ```
+ *
+ * @param legs - The push legs to apply.
+ * @param sharedSetupMillis - Setup each absorbed member no longer spends.
+ * @returns The workload rewrite.
+ * @category mapping
+ * @since 0.0.0
+ */
+export const ciMainReplayPushLegs: {
+  (legs: ReadonlyArray<CiPushLeg>, sharedSetupMillis: number): (workload: CiMainReplayWorkload) => CiMainReplayWorkload;
+  (workload: CiMainReplayWorkload, legs: ReadonlyArray<CiPushLeg>, sharedSetupMillis: number): CiMainReplayWorkload;
+} = dual(
+  3,
+  (workload: CiMainReplayWorkload, legs: ReadonlyArray<CiPushLeg>, sharedSetupMillis: number): CiMainReplayWorkload =>
+    CiMainReplayWorkload.make({
+      ...workload,
+      runs: A.map(workload.runs, (run) => {
+        if (!Str.equivalence(run.kind, "main")) {
+          return run;
+        }
+        const merges = A.getSomes(A.map(legs, (leg) => legMergeOf(run.jobs, leg, sharedSetupMillis)));
+        const absorbed = A.reduce(merges, HashMap.empty<number, number>(), (all, merge) =>
+          HashMap.union(all, merge.absorbed)
+        );
+        const leaders = A.reduce(merges, HashMap.empty<number, CiMainReplayJob>(), (all, merge) =>
+          HashMap.union(all, merge.leaders)
+        );
+        return CiMainReplayRun.make({
+          ...run,
+          jobs: A.map(run.jobs, (job, index) => {
+            const released = CiMainReplayJob.make({
+              ...job,
+              predecessor: O.map(job.predecessor, (predecessor) =>
+                O.getOrElse(HashMap.get(absorbed, predecessor), () => predecessor)
+              ),
+            });
+            return O.match(HashMap.get(leaders, index), {
+              onSome: identity,
+              onNone: () =>
+                HashMap.has(absorbed, index)
+                  ? CiMainReplayJob.make({ ...job, durationMillis: 0, pool: "none" })
+                  : released,
+            });
+          }),
+        });
+      }),
+    })
+);
 
 type ActivePool = Exclude<CiMainReplayPool, "none">;
 

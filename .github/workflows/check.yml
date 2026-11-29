@@ -907,11 +907,17 @@ jobs:
       # Every partition of each lane, in table order (CiLanePartitions.ts).
       ALL_TEST_UNIT_PARTITIONS: '["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6", "repo-cli-7", "repo-cli-8", "repo-cli-9", "law-practice-1", "law-practice-2", "law-practice-3", "law-practice-4", "law-practice-5", "law-practice-6", "law-practice-7", "law-practice-8", "unit-a", "unit-b", "unit-c", "unit-d", "unit-e", "unit-f", "unit-g"]'
       ALL_TEST_INTEGRATION_PARTITIONS: '["lps-int-1", "lps-int-2", "lps-int-3", "lps-int-4", "lps-int-5", "lps-int-6", "lps-int-7", "lps-int-8", "lps-int-9", "lps-int-10", "lps-int-11", "lps-int-12", "lps-int-13", "lps-int-14", "lps-int-15", "lps-int-16", "lps-int-17", "lps-int-18", "lps-int-19", "int-rest"]'
+      # The push throughput layout (CiPushLegs.ts, goals/main-verdict-every-commit
+      # slice 3): every partition above, grouped into the legs a push runs.
+      PUSH_TEST_UNIT_LEGS: '[["repo-cli-1", "repo-cli-6"], ["repo-cli-2", "repo-cli-7"], ["repo-cli-3", "repo-cli-8"], ["repo-cli-4", "repo-cli-9"], ["repo-cli-5"], ["law-practice-1", "law-practice-5"], ["law-practice-2", "law-practice-6"], ["law-practice-3", "law-practice-7"], ["law-practice-4", "law-practice-8"], ["unit-a"], ["unit-b"], ["unit-c"], ["unit-d"], ["unit-e"], ["unit-f"], ["unit-g"]]'
+      PUSH_TEST_INTEGRATION_LEGS: '[["lps-int-1"], ["lps-int-2", "lps-int-13"], ["lps-int-3", "lps-int-10"], ["lps-int-4", "lps-int-14"], ["lps-int-5", "lps-int-8"], ["lps-int-6", "lps-int-7"], ["lps-int-9", "lps-int-17"], ["lps-int-11", "lps-int-18"], ["lps-int-12", "lps-int-19"], ["lps-int-15", "lps-int-16"], ["int-rest"]]'
     outputs:
       test_unit: ${{ steps.plan.outputs.test_unit }}
       test_integration: ${{ steps.plan.outputs.test_integration }}
       test_unit_hosted: ${{ steps.split.outputs.test_unit_hosted }}
       test_unit_overflow: ${{ steps.split.outputs.test_unit_overflow }}
+      test_unit_legs: ${{ steps.legs.outputs.test_unit_legs }}
+      test_integration_legs: ${{ steps.legs.outputs.test_integration_legs }}
     steps:
       - name: Checkout repository
         if: github.event_name == 'pull_request' || vars.BEEP_SHARD_OVERFLOW == 'on'
@@ -1026,6 +1032,40 @@ jobs:
           echo "test_unit_hosted=$(jq --compact-output . <<<"$hosted")" >> "$GITHUB_OUTPUT"
           echo "test_unit_overflow=$(jq --compact-output . <<<"$overflow")" >> "$GITHUB_OUTPUT"
 
+      # The hosted shard jobs, as legs. A push runs the throughput layout: each
+      # leg is one job that runs its partitions in turn, so fewer jobs carry the
+      # same full profile. A push whose Test Unit overflow routed anything, and
+      # every pull request, runs each hosted partition as its own leg, which is
+      # the partition's own job. The legs hold the hosted partitions exactly
+      # once, or the plan fails.
+      - name: Group hosted partitions into legs
+        id: legs
+        shell: bash
+        env:
+          HOSTED_TEST_UNIT: ${{ steps.split.outputs.test_unit_hosted }}
+          OVERFLOW_TEST_UNIT: ${{ steps.split.outputs.test_unit_overflow }}
+          PLANNED_TEST_INTEGRATION: ${{ steps.plan.outputs.test_integration }}
+        run: |
+          set -euo pipefail
+          publish_legs() {
+            local name="$1" hosted="$2" grouped="$3" legs
+            legs="$(jq --compact-output 'map({id: join("+"), partitions: .})' <<<"$grouped")"
+            jq --exit-status --null-input --argjson hosted "$hosted" --argjson legs "$legs" \
+              '([$legs[].partitions[]] | sort) == ($hosted | sort) and ([$legs[].partitions[]] | unique | length) == ($hosted | length) and all($legs[]; (.partitions | length) > 0)' > /dev/null
+            echo "${name}=${legs}" >> "$GITHUB_OUTPUT"
+            echo "${name}: $(jq --raw-output 'length' <<<"$legs") legs: $(jq --raw-output 'map(.id) | join(" ")' <<<"$legs")"
+          }
+          unit="$(jq --compact-output 'map([.])' <<<"$HOSTED_TEST_UNIT")"
+          integration="$(jq --compact-output 'map([.])' <<<"$PLANNED_TEST_INTEGRATION")"
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if [[ "$(jq --raw-output 'length' <<<"$OVERFLOW_TEST_UNIT")" == "0" ]]; then
+              unit="$PUSH_TEST_UNIT_LEGS"
+            fi
+            integration="$PUSH_TEST_INTEGRATION_LEGS"
+          fi
+          publish_legs test_unit_legs "$HOSTED_TEST_UNIT" "$unit"
+          publish_legs test_integration_legs "$PLANNED_TEST_INTEGRATION" "$integration"
+
       # The gate-report projection (grouped log, annotations, step summary) and the
       # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
       # decision report-carrier), uploaded red or green. A measurement: it never decides
@@ -1053,7 +1093,7 @@ jobs:
   # route runs here; PLANNED_PARTITIONS stays the whole plan, so each shard's
   # unplanned-partition check still sees every partition of the run.
   test-unit-shard:
-    name: Test Unit (${{ matrix.partition }})
+    name: Test Unit (${{ matrix.leg.id }})
     needs: [change-profile, test-plan]
     if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_unit_hosted != '[]'
     runs-on: ubuntu-24.04
@@ -1064,7 +1104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partition: ${{ fromJSON(needs.test-plan.outputs.test_unit_hosted) }}
+        leg: ${{ fromJSON(needs.test-plan.outputs.test_unit_legs) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1090,7 +1130,7 @@ jobs:
         uses: ./.github/actions/setup-monorepo-ci
         with:
           node-version: "22.23.4"
-          native-pdf-tools: ${{ startsWith(matrix.partition, 'repo-cli') }}
+          native-pdf-tools: ${{ startsWith(matrix.leg.id, 'repo-cli') }}
           free-disk: "true"
           free-disk-min-gib: "64"
           turbo-remote-cache: "true"
@@ -1123,6 +1163,8 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
           PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_unit }}
+          LEG_ID: ${{ matrix.leg.id }}
+          LEG_PARTITIONS: ${{ toJSON(matrix.leg.partitions) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -1141,7 +1183,15 @@ jobs:
             shape_args+=(--affected)
           fi
           shape_args+=(--summarize)
-          run_lane ci lane test-unit --partition "${{ matrix.partition }}" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output ".beep/ci-coverage/${{ matrix.partition }}" "${shape_args[@]}"
+          # A one-partition leg writes its coverage where the partition's own job did; a
+          # longer leg gives each partition a directory under it, each with its manifest.
+          status=0
+          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
+            coverage_output=".beep/ci-coverage/$LEG_ID"
+            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
+            run_lane ci lane test-unit --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=1
+          done
+          exit "$status"
 
       # A failed producer never seals coverage evidence. Preserve its raw test
       # reports separately so bounded console output cannot hide later failures.
@@ -1149,7 +1199,7 @@ jobs:
         if: failure() && steps.unit-tests.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-failures-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
+          name: unit-failures-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}
           path: |
             packages/**/coverage/**/unit-results.json
             apps/**/coverage/**/unit-results.json
@@ -1164,8 +1214,8 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
-          path: .beep/ci-coverage/${{ matrix.partition }}/
+          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}
+          path: .beep/ci-coverage/${{ matrix.leg.id }}/
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
@@ -1177,16 +1227,23 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         env:
-          PARTITION: ${{ matrix.partition }}
-        run: bun run beep ci unit-timings --partition "$PARTITION" --coverage-output ".beep/ci-coverage/$PARTITION" --out ".beep/ci-unit-timings/$PARTITION.json"
+          LEG_ID: ${{ matrix.leg.id }}
+          LEG_PARTITIONS: ${{ toJSON(matrix.leg.partitions) }}
+        run: |
+          set -euo pipefail
+          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
+            coverage_output=".beep/ci-coverage/$LEG_ID"
+            if [[ "$partition" != "$LEG_ID" ]]; then coverage_output="$coverage_output/$partition"; fi
+            bun run beep ci unit-timings --partition "$partition" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$LEG_ID/$partition.json"
+          done
 
       - name: Upload Unit test timings
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
-          path: .beep/ci-unit-timings/${{ matrix.partition }}.json
+          name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.leg.id }}
+          path: .beep/ci-unit-timings/${{ matrix.leg.id }}/
           retention-days: 7
           if-no-files-found: warn
 
@@ -1203,15 +1260,15 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/gate-reports
         with:
-          job-name: Test Unit (${{ matrix.partition }})
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          job-name: Test Unit (${{ matrix.leg.id }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
 
       - name: Upload gate reports and task outcomes
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
           path: ${{ runner.temp }}/gate-reports/
           include-hidden-files: true
           retention-days: 30
@@ -1221,14 +1278,14 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.leg.id || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
 
       - name: Skip lane
         if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping Test Unit (${{ matrix.partition }}) for this change set."
+        run: echo "Skipping Test Unit (${{ matrix.leg.id }}) for this change set."
 
       - name: Stop R2 cache adapter
         if: always()
@@ -1321,7 +1378,7 @@ jobs:
   # timeout leaves room for a mis-sized shard to report its own failure instead
   # of a cancellation.
   test-integration-shard:
-    name: Test Integration (${{ matrix.partition }})
+    name: Test Integration (${{ matrix.leg.id }})
     needs: [change-profile, test-plan]
     if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_integration != '[]'
     runs-on: ubuntu-24.04
@@ -1332,7 +1389,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partition: ${{ fromJSON(needs.test-plan.outputs.test_integration) }}
+        leg: ${{ fromJSON(needs.test-plan.outputs.test_integration_legs) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1357,7 +1414,7 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         uses: ./.github/actions/setup-monorepo-ci
         with:
-          native-pdf-tools: ${{ matrix.partition == 'int-rest' }}
+          native-pdf-tools: ${{ matrix.leg.id == 'int-rest' }}
           free-disk: "true"
           free-disk-min-gib: "64"
           turbo-remote-cache: "true"
@@ -1378,7 +1435,7 @@ jobs:
       # Only the catch-all partition runs a `^build` graph; the sharded
       # partitions run `--only` and fetch no dependency artifacts.
       - name: Restore main Turbo build cache
-        if: steps.lane-gate.outputs.should_run == 'true' && github.event_name == 'pull_request' && matrix.partition == 'int-rest'
+        if: steps.lane-gate.outputs.should_run == 'true' && github.event_name == 'pull_request' && matrix.leg.id == 'int-rest'
         continue-on-error: true
         uses: ./.github/actions/turbo-build-cache
         with:
@@ -1388,6 +1445,7 @@ jobs:
         if: steps.lane-gate.outputs.should_run == 'true'
         env:
           PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_integration }}
+          LEG_PARTITIONS: ${{ toJSON(matrix.leg.partitions) }}
         run: |
           set -euo pipefail
           run_lane() {
@@ -1406,7 +1464,11 @@ jobs:
             shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
           fi
           shape_args+=(--summarize)
-          run_lane ci lane test-integration --partition "${{ matrix.partition }}" --planned-partitions "$PLANNED_PARTITIONS" "${shape_args[@]}"
+          status=0
+          for partition in $(jq --raw-output '.[]' <<<"$LEG_PARTITIONS"); do
+            run_lane ci lane test-integration --partition "$partition" --planned-partitions "$PLANNED_PARTITIONS" "${shape_args[@]}" || status=1
+          done
+          exit "$status"
 
       - name: Append Turbo summary
         if: steps.lane-gate.outputs.should_run == 'true' && always()
@@ -1421,15 +1483,15 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/gate-reports
         with:
-          job-name: Test Integration (${{ matrix.partition }})
-          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          job-name: Test Integration (${{ matrix.leg.id }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
 
       - name: Upload gate reports and task outcomes
         if: steps.lane-gate.outputs.should_run == 'true' && always()
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.leg.id }}
           path: ${{ runner.temp }}/gate-reports/
           include-hidden-files: true
           retention-days: 30
@@ -1439,14 +1501,14 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.leg.id || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
 
       - name: Skip lane
         if: steps.lane-gate.outputs.should_run != 'true'
-        run: echo "Skipping Test Integration (${{ matrix.partition }}) for this change set."
+        run: echo "Skipping Test Integration (${{ matrix.leg.id }}) for this change set."
 
       - name: Stop R2 cache adapter
         if: always()
