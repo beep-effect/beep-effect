@@ -105,8 +105,6 @@ const buildPrebuiltDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.build")(functi
   yield* fs
     .makeDirectory(bundleDir, { recursive: true })
     .pipe(QualityTaskConfigurationError.mapError(`Cannot create ${DOCS_PLUGIN_BUNDLE_DIR}.`));
-  // Concurrent runs each stage into their own directory and rename into place; identical sources
-  // build identical bundles, and a rename never exposes a half-written file to a reader.
   const staging = yield* fs
     .makeTempDirectoryScoped({ directory: bundleDir, prefix: ".build-" })
     .pipe(QualityTaskConfigurationError.mapError("Cannot stage the documentation plugin bundle."));
@@ -142,6 +140,12 @@ const buildPrebuiltDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.build")(functi
 
 /**
  * Build the documentation plugin bundle and its derived config; fall back to the source config.
+ *
+ * **Details**
+ *
+ * Concurrent runs are safe: each stages its build in its own directory and
+ * renames it into place, so identical sources give identical bundles and a
+ * reader never sees a half-written file.
  *
  * **Example** (Prepare the documentation config)
  *

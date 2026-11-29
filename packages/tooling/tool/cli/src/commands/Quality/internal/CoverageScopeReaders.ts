@@ -83,8 +83,6 @@ export const coverageReaderBasename = (repositoryPath: string): string =>
 const scriptKindFor = (filePath: string): ts.ScriptKind =>
   Str.endsWith(".tsx")(filePath) || Str.endsWith(".jsx")(filePath) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
 
-// A `+` chain folds to one string only when every operand is a string token,
-// so `"policy-tools" + ".fingerprint.json"` reads as the joined name.
 const foldedStringValue = (node: ts.Node): O.Option<string> => {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     return O.some(node.text);

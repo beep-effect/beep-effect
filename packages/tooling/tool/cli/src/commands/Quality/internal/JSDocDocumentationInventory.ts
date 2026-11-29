@@ -382,13 +382,7 @@ const resolveJSDocInventoryOptions = Effect.fn("JSDocDocumentationInventory.reso
 const markdownAnchor = (value: string): string =>
   Str.replace(/^-+|-+$/g, "")(Str.replace(/[^a-z0-9]+/g, "-")(Str.replace(/`/g, "")(Str.toLowerCase(value))));
 
-// docgen.json exclude patterns are developer configuration: a guard trip is a
-// wiring defect. The dot dialect keeps the previous matcher's behaviour, which
-// let `*` match a dot-leading segment; negation and comment prefixes stay the
-// literal characters they were to it.
-// `?`, `[..]`, `{a,b}`, `+(..)`, `\` and an in-segment `**` (`src/**.ts`) are
-// minimatch magic here where the old compiler read them literally; no live
-// pattern uses them (R2b oracle, `dialectMagic` section).
+// decision: coverage-globs-dot-dialect
 const excludeGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
 const compileExcludePattern = (pattern: string): GlobPattern =>
   Result.getOrThrow(GlobPattern.compileResult(normalizeSlashes(Str.replace(/^\.\//, "")(pattern)), excludeGlob));
@@ -732,10 +726,6 @@ const indexAfterImportStatement = (lines: ReadonlyArray<string>, start: number):
   return cursor + 1;
 };
 
-// Strips complete import statements — including multi-line named-import
-// blocks (`import {\n  type X as Y,\n} from "mod"`) — rather than only lines
-// that start with `import `, so continuation lines like `type X as Y,` never
-// reach the no-type-assertions scan below (ruling R3-J3).
 const stripImportStatements = (example: string): string => {
   const lines = Str.split(/\r?\n/)(example);
   const kept: Array<string> = [];
@@ -760,11 +750,6 @@ const stripImportStatements = (example: string): string => {
 
 const stringLiteralPattern = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
 
-// Removes single- and double-quoted string literal bodies before the
-// declare/any/as-assertion scans below run — otherwise ordinary prose quoted
-// inside an example (a fixture string containing the word "declare", a
-// description string reading "... as Effect ...") false-positives as unsafe
-// example content (rulings R20, R21).
 const stripStringLiterals = (example: string): string => Str.replace(stringLiteralPattern, "")(example);
 
 const unsafeExampleViolations = (commentText: string): ReadonlyArray<DocumentationIssue> => {
@@ -1010,10 +995,6 @@ const analyzeExportDeclaration = (
     barrelReferences(declaration),
     leadCheckExempt(repoPath, sourceFile, barrelDocText)
   );
-  // Re-export declarations are graph edges, not symbol-quality subjects
-  // (.patterns/jsdoc-documentation.md:91-96; rulings R2, R5): exempt them from
-  // requiredExportTags and missingSummary entirely instead of demanding fake
-  // examples on a barrel.
   const missingTags: ReadonlyArray<string> = [];
   const missingSummary = false;
   const findingCount =
@@ -1179,13 +1160,6 @@ const analyzeDirectExport = (
     forbiddenRootImports,
   });
 
-// R19: a function-overload group (one or more overload signatures plus the
-// implementation, all sharing one exported name) scores as ONE unit — the
-// group is anchored on whichever signature carries a doc block
-// (conventionally the first; the implementation signature falls back when
-// none does). .patterns/jsdoc-documentation.md is silent on overloads, and
-// scoring every continuation signature and the implementation line
-// independently meant no overload-bearing package could ever reach clean.
 const anchorDeclarationForOverloadGroup = (declarations: A.NonEmptyReadonlyArray<Node>): Node => {
   const documented = A.filter(declarations, (declaration) => Str.isNonEmpty(getJsDocText(declaration)));
   return A.isReadonlyArrayNonEmpty(documented) ? A.headNonEmpty(documented) : A.headNonEmpty(declarations);
@@ -1203,9 +1177,6 @@ const analyzeFunctionOverloadGroup = (
   analyzeAnchoredExport({
     name,
     anchor: anchorDeclarationForOverloadGroup(declarations),
-    // Malformed/forbidden-tag checks apply to any doc block found on any
-    // signature in the group, not only the anchor's — a stray malformed
-    // comment on a non-anchor overload signature must still surface.
     docTexts: A.filter(A.map(declarations, getJsDocText), Str.isNonEmpty),
     missingTags: (docText, presentTags) =>
       missingRequiredTags(
@@ -1242,10 +1213,6 @@ const collectReExportDescriptors = (
   return descriptors;
 };
 
-// R19: one exported name can own more than one declaration only as a
-// function-overload group (signatures + implementation) — everything else
-// (a single declaration, or non-function duplicates) keeps the original
-// per-declaration scoring.
 const collectDirectExportDescriptorsForName = (
   name: string,
   ownDeclarations: A.NonEmptyReadonlyArray<Node>,
@@ -1444,8 +1411,6 @@ const analyzePackage = Effect.fn("JSDocDocumentationInventory.analyzePackage")(f
   const sourceFiles = A.filter(listSourceFiles1, (sourceFilePath) =>
     sourceFileIsInPackageInventory(sourceFilePath, packageInfo, srcDir, exclude, repoRoot, path, candidatePaths)
   );
-  // Only declarations in the added files are scored, so imports into other packages stay unloaded
-  // (production `noResolve: true`; the parity fixtures also build with resolution on).
   const project = createInMemoryTsMorphProject({ compilerOptions: { noResolve: programOptions.noResolve } });
   // Populate the project before asking for semantic exports: adding another
   // source file invalidates the compiler program used by getExportedDeclarations.
@@ -1722,6 +1687,28 @@ const renderMarkdown = (inventory: Inventory): string => {
 /**
  * Build the deterministic JSDoc documentation inventory for a repository.
  *
+ * **Details**
+ *
+ * The corpus is every tracked or untracked-but-not-ignored path, the file set
+ * the lane-proof tree (`git add -A`) seals, so staging an unchanged file cannot
+ * reuse a cached inventory that never counted it. Turbo hashes a superset of
+ * it. Ecosystem members are left out, since their own package docgen lane
+ * gates them to the published-package grammar, and so are the ceremony-exempt
+ * lab apps under `apps/labs`.
+ *
+ * A `docgen.json` exclude pattern that does not compile fails the build as a
+ * wiring defect.
+ *
+ * A re-export declaration is a graph edge, not a documented symbol, so it is
+ * exempt from the required tags and the summary. A function-overload group
+ * (the signatures and implementation sharing one exported name) scores as one
+ * unit, anchored on the signature that carries a doc block (the first, or the
+ * implementation when none does); malformed and forbidden-tag checks still
+ * read the doc block of every signature. Any other name with several
+ * declarations scores each one. The unsafe-example scans for `declare`, `any`
+ * and `as` assertions ignore complete import statements, multi-line named
+ * imports included, and the bodies of quoted string literals.
+ *
  * @category generators
  * @since 0.0.0
  */
@@ -1749,25 +1736,12 @@ export const buildJSDocDocumentationInventory = Effect.fn("JSDocDocumentationInv
   const hasGitMetadata = yield* fs
     .exists(path.join(repoRoot, ".git"))
     .pipe(QualityArtifactGeneratorError.mapError("Failed to inspect repository Git metadata.", { filePath: repoRoot }));
-  // Tracked plus untracked-but-not-ignored paths: the file set the lane-proof tree
-  // (`git add -A`) seals. Tracked-only would let `git add` of an unchanged file
-  // reuse a cached inventory that never counted it. Turbo hashes every match of
-  // the `//#jsdoc:inventory:check` inputs, gitignored or not, so its hashed set is
-  // a superset of this one; the task negates known gitignored residue trees
-  // (`vitest-instrumentation/.runtime-*`) to keep the two close.
   const candidatePaths = hasGitMetadata
     ? yield* Effect.asSome(
         Effect.map(listGitVisiblePaths(repoRoot, A.empty(), gitCommandErrorAdapter), MutableHashSet.fromIterable)
       )
     : O.none<MutableHashSet.MutableHashSet<string>>();
   const rootPolicy = yield* analyzeRootPolicy(repoRoot, path);
-  // Ecosystem members are documented to the published-package grammar and
-  // gated by their own package docgen lane; the repo carrier grammar this
-  // inventory enforces does not govern them (standards/architecture/
-  // 14-ecosystem-packages.md, Style-Law Scoping). Lab apps under apps/labs
-  // are likewise excluded: labs are ceremony-exempt scratch surfaces
-  // (goals/lab-apps-lifecycle D2) and never enter the carrier-grammar
-  // inventory.
   const inventoriedNames = A.filter(topoNames, (packageName) =>
     O.match(MutableHashMap.get(packageByName, packageName), {
       onNone: () => true,
@@ -1815,6 +1789,16 @@ export const buildJSDocDocumentationInventory = Effect.fn("JSDocDocumentationInv
 /**
  * Write JSDoc inventory JSONC and Markdown artifacts.
  *
+ * **Details**
+ *
+ * Every output creates its own parent directory: the defaults sit under the
+ * ignored `.beep/ci/`, which a fresh clone lacks. The optional mirrors are
+ * byte-identical copies of the one scan, so a ratchet lane handed
+ * `--inventory` reads the same scan as the primary outputs. Each file is
+ * published by rename, so a concurrent reader sees the previous complete file
+ * or the new one, never a truncated write, and a failed write leaves the
+ * target untouched.
+ *
  * @category generators
  * @since 0.0.0
  */
@@ -1839,14 +1823,8 @@ export const writeJSDocDocumentationInventory = Effect.fn("JSDocDocumentationInv
     QualityArtifactGeneratorError.mapError("Failed to format generated JSONC artifact.", {})
   );
   const markdownContent = renderMarkdown(inventory);
-  // Every output creates its own parent: the defaults sit under the ignored
-  // `.beep/ci/`, which a fresh clone lacks, and the Markdown path may name a
-  // different directory from the JSONC one.
   yield* writeJSDocInventoryOutput(outputJsonPath, jsonContent);
   yield* writeJSDocInventoryOutput(outputMarkdownPath, markdownContent);
-  // One scan, two output sets (quality-lane audit A3 / D14): optional mirrors
-  // are byte-identical copies, so a ratchet lane handed `--inventory` reads
-  // the same scan as the primary outputs.
   yield* writeJSDocInventoryOutput(options.ciOutputJsonPath, jsonContent);
   yield* writeJSDocInventoryOutput(options.ciOutputMarkdownPath, markdownContent);
 

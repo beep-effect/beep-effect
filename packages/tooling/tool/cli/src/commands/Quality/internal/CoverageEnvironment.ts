@@ -61,11 +61,6 @@ const coverageNodeOptions = (): string =>
     O.getOrElse(() => COVERAGE_NODE_OPTIONS_ARG)
   );
 
-// Coverage compares instrumentation metrics across runs, so its default seed
-// is reproducible: vitest.setup.ts makes it the seed of every property. Callers
-// can override it for additional exploration. Breadth is the nightly
-// property-law sweep's, which runs every property file with a new seed each
-// night (CiPropertySweep.ts) and opens or updates a tracking issue when red.
 const coverageFastCheckSeed = (): string =>
   pipe(
     O.fromUndefinedOr(Bun.env.BEEP_FC_SEED),
@@ -74,14 +69,6 @@ const coverageFastCheckSeed = (): string =>
     O.getOrElse(() => DEFAULT_COVERAGE_FAST_CHECK_SEED)
   );
 
-// Coverage is a hosted ratchet. Pin its CI identity, remove desktop terminal
-// metadata, and reduce the Turbo remote-cache quad to the pull-request posture
-// so local baseline generation, PR jobs, and main pushes all exercise the same
-// branches: a workstation's 1Password-backed TURBO_TOKEN and a main push's
-// literal token each reach arms of @beep/repo-cli-kit/cli/EnvConfig that a PR job's
-// blank quad never does (ship-velocity B9). Step env wins over
-// turboEnvOverrides at spawn time, and the prebuild step never receives this
-// record, so main pushes keep their remote-cache reads for the build graph.
 /**
  * Preserve the deterministic environment of the standalone coverage ratchet.
  *
@@ -95,6 +82,17 @@ const coverageFastCheckSeed = (): string =>
  *
  * The return type is the {@link CoverageEnvironment} override record. An undefined
  * entry explicitly clears an inherited variable; the returned environment object is always present.
+ *
+ * Coverage compares instrumentation metrics across runs, so the default
+ * `BEEP_FC_SEED` is fixed and `vitest.setup.ts` makes it the seed of every
+ * property. A caller may set `BEEP_FC_SEED` to explore further; breadth comes
+ * from the nightly property-law sweep, which runs every property file with a
+ * new seed. The record pins the CI identity, clears desktop terminal metadata,
+ * and reduces the Turbo remote-cache variables to the pull-request posture, so
+ * local baseline generation, pull-request jobs and main pushes exercise the
+ * same `EnvConfig` branches. Step environment wins over these overrides at
+ * spawn time, and the prebuild step never receives this record, so main
+ * pushes keep their remote-cache reads for the build graph.
  *
  * @returns Deterministic hosted environment overrides with the standalone coverage ratchet enabled.
  * @internal

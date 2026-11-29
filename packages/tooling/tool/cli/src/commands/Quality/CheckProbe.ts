@@ -140,7 +140,6 @@ export class MissingReferenceOutput extends S.Opaque<MissingReferenceOutput, { r
   )
 ) {}
 
-// Only the name is read from the manifest; a nameless package falls back to its directory.
 class PackageManifestName extends S.Opaque<PackageManifestName, { readonly brand: unique symbol }>()(
   S.Struct({ name: S.optionalKey(S.String) }).pipe(
     $I.annoteSchema("PackageManifestName", {
@@ -179,12 +178,9 @@ export const readTsconfigReferences = Effect.fn("CheckProbe.readTsconfigReferenc
     Effect.mapError(readFailure(`Failed to read references from ${tsconfigPath}.`))
   );
 
-  // Only each reference's `path` is kept; the census overlay strips every
-  // other key (`prepend`, `circular`) the same way.
   return A.map(tsconfig.references ?? A.empty(), (reference) => ({ path: reference.path }));
 });
 
-// A reference names a tsconfig file or a directory holding tsconfig.json.
 const referencedTsconfigPath = Effect.fn("CheckProbe.referencedTsconfigPath")(function* (
   packageDir: string,
   reference: string
@@ -197,9 +193,6 @@ const referencedTsconfigPath = Effect.fn("CheckProbe.referencedTsconfigPath")(fu
   return O.isSome(stat) && stat.value.type === "Directory" ? path.join(resolved, "tsconfig.json") : resolved;
 });
 
-// The declaration index a reference-keeping program resolves the referenced
-// project through: `<outDir>/index.d.ts`, with `outDir` resolved through the
-// project's full `extends` chain (absolute, `${configDir}` substituted).
 const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIndex")(function* (
   tsconfigPath: string
 ): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
@@ -248,6 +241,12 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
 /**
  * List the referenced projects of one package whose declaration index is
  * missing, without spawning a compiler.
+ *
+ * **Details**
+ *
+ * A project's declaration index is `<outDir>/index.d.ts`, with `outDir`
+ * resolved through the project's full `extends` chain (absolute, with
+ * `${configDir}` substituted).
  *
  * **Example** (Probe one package)
  *
@@ -371,7 +370,8 @@ export const unbuiltReferenceLine =
  * succeeds. Otherwise it writes one line to stderr naming the missing count,
  * the first missing output (relative to the package) and the build-closure
  * command, then fails with {@link UnbuiltReferenceOutputs}, which the runtime
- * treats as already reported.
+ * treats as already reported. A package whose manifest has no `name` is named
+ * by its directory.
  *
  * **Example** (Guard a package check)
  *

@@ -216,9 +216,6 @@ const checkProjects = Effect.fn("EffectDiagnostics.checkProjects")(function* (
   return projects;
 });
 
-// Derive each owner's check programs from its canonical check scripts, including the
-// repository manifest and recursively expanded build-mode references. Missing declared
-// projects fail instead of silently dropping rule coverage.
 const collectDiagnosticsInventory = Effect.fn("EffectDiagnostics.inventory")(function* (
   repoRoot: string,
   resolveProject: ResolveProject
@@ -261,6 +258,13 @@ const collectDiagnosticsInventory = Effect.fn("EffectDiagnostics.inventory")(fun
 
 /**
  * Resolve compiler-script projects plus the shared fallback test-tsgo programs.
+ *
+ * **Details**
+ *
+ * Each owner's check programs come from its canonical check scripts, the
+ * repository manifest included, with build-mode references expanded
+ * recursively. A declared project that does not exist fails the run instead
+ * of silently dropping rule coverage.
  *
  * **Example** (Inspect complete rule-gate discovery)
  * ```ts

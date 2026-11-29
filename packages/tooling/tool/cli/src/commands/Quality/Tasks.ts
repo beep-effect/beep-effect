@@ -218,51 +218,22 @@ const CHANGED_PATH_DIFF_FILTER = A.join(["A", "C", "M", "R", "T", "U", "X", "B"]
 const LOCAL_BIOME_BIN = "./node_modules/.bin/biome";
 const BIOME_FIX_CHANGED_ARGS = ["check", "--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"] as const;
 const LINT_FIX_AGGREGATE_ARGS = ["--full", "--repo"] as const;
-// The root build/check/test/lint graphs take their width from the resolved
-// concurrency plan (`Quality.plan.ts`): the `ci` profile is the heavy-fleet cap,
-// local profiles widen with the detected hardware. Coverage keeps its own fixed
-// caps below because its worker topology is the ratchet's baseline shape.
-// Hosted runners died ("runner lost communication") under turbo's default concurrency
-// (~10) stacking multi-GB tsgo processes on the smallest hosted machines; see
-// goals/quality-speedup/research/instantiation-census.md §5. The heavy lanes now
-// run on 32GB beep-fleet-heavy fleet workers, so the cap is back to the 8vCPU
-// tuning; the 16GB-survival value was 2.
+// decision: ci-turbo-concurrency-four
 const CI_TURBO_CONCURRENCY_ARG = "--concurrency=4";
 const ROOT_COVERAGE_TURBO_CONCURRENCY_ARG = "--concurrency=3";
-// Ten weighted shards keep the work inside one fleet job while shortening the
-// mixed package tail that controlled the rejected nine-shard live run. The
-// serial-import-heavy repo-cli long pole retains two Vitest workers; repo-utils
-// and the eight mixed shards use one each, bounding aggregate test-process
-// fan-out at 11 on the 8-vCPU runner.
+// decision: coverage-ten-weighted-shards
 const COVERAGE_FULL_SHARD_COUNT = 10;
-// A caller that pins `--concurrency=1` (a forced `yeet final-check` on a worker compute profile)
-// asks for one task at a time end to end: the prebuild and the shard group follow it too, not only
-// the Turbo graph of each shard (goals/compute-profile-gate-routing, 2026-11-13 repeat run).
 const SERIAL_TURBO_CONCURRENCY_ARG = "--concurrency=1";
 const COVERAGE_FULL_TWO_WORKER_PACKAGE_NAMES = ["@beep/repo-cli"] as const;
-// repo-cli deliberately disables file parallelism for ordinary package runs,
-// but serial imports consumed 728.76 seconds in the rejected live coverage
-// candidate. Every coverage producer — the full shards, scoped baseline writes,
-// and the narrow ratchet invocation — derives its Vitest topology from
-// `coverageVitestTopologyArgs`, so a row a writer records is measured under the
-// same worker shape the lane that judges it uses.
 const COVERAGE_FULL_VITEST_FILE_PARALLELISM_ARG = "--fileParallelism=true";
 const COVERAGE_FULL_VITEST_LONG_POLE_MAX_WORKERS_ARG = "--maxWorkers=2";
 const COVERAGE_FULL_VITEST_MIXED_MAX_WORKERS_ARG = "--maxWorkers=1";
 const COVERAGE_FULL_VITEST_WORKER_CAP = 11;
-// Planner weight (sequential seconds) above which a selected scope runs through
-// the weighted shard executor instead of one Turbo invocation. The 45 hosted
-// scoped jobs in the 2026-08-24 sweep all finished under 300 s wall-clock on
-// the single-invocation path; dependents widen selections well past that
-// (`@beep/md` alone pulls 17 owners including `@beep/professional-desktop`),
-// where the full run's prebuild + capped-worker shards are the proven shape.
+// decision: coverage-selected-single-run-300s
 const COVERAGE_SELECTED_SINGLE_RUN_MAX_WEIGHT_SECONDS = 300;
 const COVERAGE_WRITE_BASELINE_ARG = "--write-baseline";
 const COVERAGE_REPLACE_ALL_ARG = "--replace-all";
 const COVERAGE_ADD_MISSING_FILES_ONLY_ARG = "--add-missing-files-only";
-// A bare local `bun run coverage` plans against the merge base like
-// `yeet final-check`; `--full` opts back into the sharded whole-workspace
-// proof. The flag is coverage-owned and never reaches turbo.
 const COVERAGE_FULL_ARG = "--full";
 // A single lost child-exit signal must fail with the command name while the
 // workflow still has time to report and clean up. The longest healthy policy
@@ -324,8 +295,6 @@ type CoverageTaskOptions = {
   readonly addMissingFilesOnly?: boolean;
   readonly topologyPackageNames?: ReadonlyArray<string>;
   readonly args: ReadonlyArray<string>;
-  // The base a bare local run planned from; the comparator judges against the
-  // same base, so a dirty baseline row cannot become its own floor (COVE-02).
   readonly comparisonBase?: string;
   readonly expectedPackageNames: ReadonlyArray<string>;
   readonly replaceAll: boolean;
@@ -550,13 +519,10 @@ const workspaceCandidateDirsForPattern = Effect.fn("QualityTasks.workspaceCandid
   }
 
   const compiled = yield* GlobPattern.compile(pattern).pipe(Effect.mapError(invalidWorkspacePattern));
-  // Only a pattern naming exactly one path is a literal member; a brace list
-  // without wildcards (`packages/{api,web}`) has no magic but names several.
   if (O.isSome(compiled.literalPath)) {
     return [path.join(repoRoot, compiled.literalPath.value)];
   }
 
-  // `dir/*` over a literal `dir` keeps its one-level read and its failure text.
   if (Str.endsWith("/*")(pattern) && compiled.enumerationPrefix === Str.slice(0, -1)(pattern)) {
     const base = path.join(repoRoot, Str.slice(0, -2)(pattern));
     const entries = yield* fs
@@ -570,8 +536,6 @@ const workspaceCandidateDirsForPattern = Effect.fn("QualityTasks.workspaceCandid
     return A.map(entries, (entry) => path.join(base, entry));
   }
 
-  // Any other pattern (`packages/**`, `apps/*/web`, braces) walks through the
-  // workspace enumerator `WorkspaceDiscovery` uses, bounded and pruned.
   const globs = yield* GlobSet.compile([pattern]).pipe(Effect.mapError(invalidWorkspacePattern));
   const directories = yield* enumerate(repoRoot, globs).pipe(Effect.mapError(unenumerableWorkspacePattern));
   return A.map(directories, (directory) => directory.path);
@@ -589,8 +553,6 @@ const workspaceTaskOwners = Effect.fn("QualityTasks.workspaceTaskOwners")(functi
   const patterns = yield* WorkspacePatterns.read(repoRoot).pipe(
     QualityTaskConfigurationError.mapError(`Failed to read workspace patterns under ${repoRoot}`)
   );
-  // A `!pattern` entry excludes, as pnpm and the package managers read it: it
-  // contributes no candidates and removes every candidate it matches.
   const { excludes } = yield* GlobSet.compile(patterns).pipe(Effect.mapError(invalidWorkspacePattern));
   const isExcludedDir = (packageDir: string): boolean => {
     const relativeDir = path.relative(repoRoot, packageDir);
@@ -650,9 +612,6 @@ const workspaceTaskFilters = Effect.fn("QualityTasks.workspaceTaskFilters")(func
 
 const SPLIT_INTEGRATION_SCRIPTS = ["test:integration:parallel", "test:integration:serial"];
 
-// Packages that predate the parallel/serial integration split still ship a plain
-// `test:integration`; without this bucket they would be silently dropped from the
-// root integration lane instead of running alongside the bounded-parallel packages.
 const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTaskArgs")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>
@@ -682,6 +641,12 @@ const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTas
 
 /**
  * Resolve the plain integration lane without broadening explicit caller scope.
+ *
+ * **Details**
+ *
+ * A package that still ships a plain `test:integration`, without the parallel and
+ * serial split, runs in the root integration lane beside the bounded-parallel
+ * packages instead of being dropped from it.
  *
  * **Example** (Prepare affected integration arguments)
  *
@@ -728,6 +693,15 @@ const workspaceTaskArgs = Effect.fn("QualityTasks.workspaceTaskArgs")(function* 
 /**
  * Resolve Turbo filters for workspace packages that define a script.
  * Exposed for focused unit tests of root quality orchestration.
+ *
+ * **Details**
+ *
+ * Workspace patterns resolve as the package managers read them. A pattern that
+ * names exactly one path is a literal member; a brace list without wildcards
+ * names several. `dir/*` over a literal `dir` reads one level and keeps that
+ * read's failure text. Any other pattern walks the bounded, pruned enumerator
+ * workspace discovery uses. A `!pattern` entry contributes no candidates and
+ * removes every candidate it matches.
  *
  * **Example** (Run a quality task)
  *
@@ -861,10 +835,7 @@ const resolveNonAffectedCoverageTaskOptions = Effect.fn("QualityTasks.resolveNon
   }
 );
 
-// The dot dialect keeps the previous matcher's behaviour, which let `*` match a dot-leading segment;
-// negation and comment prefixes stay the literal characters they were to it. `?`, `[..]`, `{a,b}`,
-// `+(..)`, `\` and an in-segment `**` (`src/**.ts`) are minimatch magic here where the old compiler
-// read them literally; no live pattern uses them (R2b oracle, `dialectMagic` section).
+// decision: coverage-globs-dot-dialect
 const coverageSelectorGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
 
 const isResolvableCoverageSelector = S.is(
@@ -903,6 +874,12 @@ const coverageGraphClosure = (
 /**
  * Resolve a Turbo package or directory selector against the workspace graph.
  *
+ * **Details**
+ *
+ * A selector the glob compiler rejects is unsupported, like one that matches no
+ * owner. Unsupported and unmatched selectors keep the conservative long-pole
+ * Vitest topology.
+ *
  * **Example** (Resolve an exact package)
  *
  * ```ts
@@ -926,7 +903,6 @@ export const resolveCoverageSelector: {
   const pattern = Str.replace(/^(?:\.\.\.\^?)|(?:\^?\.\.\.)$/gu, "")(selector);
   const directory = Str.startsWith("./")(pattern) || Str.startsWith("{./")(pattern);
   const normalized = Str.replace(/^\{?|\}$/gu, "")(pattern);
-  // A selector the glob compiler rejects is unsupported, like an unmatched one.
   const compiled = GlobPattern.compileResult(Str.replace(/^\.\//u, "")(normalized), coverageSelectorGlob);
   if (Result.isFailure(compiled)) return O.none();
   const seeds = A.map(
@@ -940,7 +916,6 @@ export const resolveCoverageSelector: {
   return O.some(A.sort(Str.contains("^")(selector) ? A.difference(selected, seeds) : selected, Order.String));
 });
 
-// Unsupported or unmatched selectors retain the conservative long-pole topology.
 const coverageSelectorPackageNames = (
   owners: ReadonlyArray<CoverageScopeOwner>,
   selectors: ReadonlyArray<string>
@@ -1061,6 +1036,9 @@ const validateCoverageFileIdentityTaskOptions = Effect.fn("QualityTasks.validate
  * `yeet final-check` noop probe all call this one function, so a `noop` here
  * is the subprocess's `noop`.
  *
+ * The row-delta line reports the baseline diff only; the planner's scope line is
+ * the authority on what runs, since a row can still force `full` or `noop`.
+ *
  * **Example** (Build the affected-scope effect)
  *
  * ```ts
@@ -1082,10 +1060,6 @@ export const resolveAffectedCoverageScope = Effect.fn("QualityTasks.resolveAffec
   const changedFiles = yield* collectChangedFiles(repoRoot, base, "HEAD").pipe(
     QualityTaskConfigurationError.mapError(`Failed to collect affected coverage files from ${base}...HEAD.`)
   );
-  // A row-only baseline edit is validated by measuring the packages whose rows
-  // changed; anything else in the document keeps the baseline a global input.
-  // This line reports the diff only — the planner's own scope line below is
-  // the authority on what runs, since a row can still force `full` or `noop`.
   const baselineRowPackages = A.contains(changedFiles, coverageRegressionBaselinePath)
     ? yield* coverageBaselineRowDeltaFromBase(repoRoot, base)
     : O.none<CoverageBaselineRowDelta>();
@@ -1113,9 +1087,6 @@ const resolveCoverageTaskOptions = Effect.fn("QualityTasks.resolveCoverageTaskOp
 ): Effect.fn.Return<CoverageTaskOptions, QualityTaskConfigurationError, QualityTaskEnvironment> {
   const parsed = parseCoverageTaskOptions(args);
   yield* validateCoverageFileIdentityTaskOptions(parsed, args);
-  // A scoped `--replace-all` is the deliberate re-measure path: it adopts every
-  // package this run measured, and the hosted pull-request run judges every row
-  // it raises.
   if (parsed.replaceAll && !parsed.writeBaseline) {
     return yield* QualityTaskConfigurationError.new(
       `${COVERAGE_REPLACE_ALL_ARG} requires ${COVERAGE_WRITE_BASELINE_ARG}; it only controls coverage baseline replacement.`
@@ -1200,6 +1171,8 @@ const isCoverageExplicitScopeArg = (arg: string): boolean =>
  * the proof of record either way; the local default only changes what a bare
  * invocation measures, and it says so on its first `[beep-cli]` line.
  *
+ * `--full` is coverage-owned and never reaches Turbo.
+ *
  * **Example** (A bare local run is affected, CI is full)
  *
  * ```ts
@@ -1228,8 +1201,6 @@ export const resolveCoverageScopeMode: {
       : "affected";
 });
 
-// The affected default pins the same base the explicit path does when the
-// caller configured one; otherwise the origin/main merge base of HEAD.
 const resolveDefaultCoverageBase = Effect.fn("QualityTasks.resolveDefaultCoverageBase")(function* (repoRoot: string) {
   const configured = yield* configStringOption("TURBO_SCM_BASE");
   if (O.isSome(configured)) return configured;
@@ -1243,8 +1214,6 @@ const resolveDefaultAffectedCoverageTaskOptions = Effect.fn("QualityTasks.resolv
   ): Effect.fn.Return<CoverageTaskOptions, QualityTaskConfigurationError, QualityTaskEnvironment> {
     const base = yield* resolveDefaultCoverageBase(repoRoot);
     return yield* O.match(base, {
-      // No base to plan from still leaves a base to judge against: the committed
-      // baseline at HEAD, so an uncommitted lowered row is never its own floor.
       onNone: () =>
         Console.log(
           `[beep-cli] coverage: full fallback (TURBO_SCM_BASE is unset and no origin/main merge base resolves for HEAD; pass ${COVERAGE_FULL_ARG} to request the full proof explicitly); judging against the baseline committed at HEAD`
@@ -1263,8 +1232,6 @@ const resolveDefaultAffectedCoverageTaskOptions = Effect.fn("QualityTasks.resolv
   }
 );
 
-// `--full` beside a scope-pinning flag would print a full-proof line over a
-// scoped run; refusing it keeps the first `[beep-cli]` line truthful.
 const resolveRootCoverageTaskOptions = Effect.fn("QualityTasks.resolveRootCoverageTaskOptions")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>
@@ -1298,6 +1265,12 @@ const resolveRootCoverageTaskOptions = Effect.fn("QualityTasks.resolveRootCovera
  * Unlike {@link validateCoverageTaskArgsForTesting}, this applies the local
  * scope default: a bare run outside CI plans against the merge base and
  * `--full` opts back into the sharded full proof.
+ *
+ * The default base is `TURBO_SCM_BASE` when the caller configured one, otherwise
+ * the `origin/main` merge base of HEAD. With no base to plan from, the ratchet
+ * still judges against the committed baseline at HEAD, so an uncommitted lowered
+ * row is never its own floor. `--full` beside a scope-pinning flag is refused, so
+ * the first `[beep-cli]` line never claims a full proof over a scoped run.
  *
  * **Example** (Build a root resolution effect)
  *
@@ -1380,6 +1353,12 @@ export const resolveCiCoverageArtifactPlan = Effect.fn("QualityTasks.resolveCiCo
 /**
  * Validate root coverage arguments through the runtime option resolver.
  *
+ * **Details**
+ *
+ * `--replace-all` requires `--write-baseline`. A scoped replace-all is the
+ * deliberate re-measure path: it adopts every package the run measured, and the
+ * hosted pull-request run judges every row it raises.
+ *
  * **Example** (Build a validation effect)
  *
  * ```ts
@@ -1412,22 +1391,12 @@ const shouldRunRepoWideSteps = (args: ReadonlyArray<string>): boolean => !A.some
 const shouldRunLintRepoWideSteps = (args: ReadonlyArray<string>): boolean =>
   !A.some(args, isExplicitTurboAffectedOrScopeArg);
 
-// A workstation configured for remote reads is honored; everything else falls
-// back to local-only. The decision itself lives in `@beep/repo-cli-kit/cli/TurboCache`
-// so the whole matrix stays unit-testable without mutating the environment.
 const turboCachePlan = (args: ReadonlyArray<string>) =>
   resolveTurboCachePlan(readTurboCacheEnvironmentSync(), { args, ci: isCiSync() });
 
 const localTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
   turboCachePlanArgs(turboCachePlan(args));
 
-// Steps carrying their own environment stay outside the remote-cache secret
-// session. They are `cache: false` lanes in turbo.json, so they lose no remote
-// hits by staying unwrapped; the run-time degradation below keeps a
-// reference-backed remote posture from reaching them anyway.
-// The session verdict is a parameter for the same reason it is on
-// `withoutUnusableRemoteCache`: taken from the ambient environment here, the
-// opt-in arm is unreachable on any checkout whose credentials are literal.
 const turboStepLocalEnv: {
   (needsSecretSession: boolean): (env: Record<string, string | undefined> | undefined) => O.Option<boolean>;
   (env: Record<string, string | undefined> | undefined, needsSecretSession: boolean): O.Option<boolean>;
@@ -1440,6 +1409,13 @@ const turboStepLocalEnv: {
 /**
  * Decide whether a Turbo step opts into a remote-cache secret session. Exposed
  * for focused unit tests.
+ *
+ * **Details**
+ *
+ * A step that carries its own environment stays outside the remote-cache secret
+ * session; such steps are `cache: false` lanes, so they lose no remote hits. The
+ * session verdict is a parameter: read from the ambient environment, the opt-in
+ * arm would be unreachable on a checkout whose credentials are literal.
  *
  * **Example** (Opt a credential-free step in)
  *
@@ -1476,22 +1452,11 @@ const splitAtTurboPassthrough = (
     })
   );
 
-// Coverage children receive the pull-request posture in their environment,
-// but a generated `--cache=local:rw,remote:r` argument outranks TURBO_CACHE and
-// would have turbo read a remote cache whose credentials that posture just
-// scrubbed. Downgrade the generated plan to local-only for coverage runs; a
-// caller-owned cache argument stays caller-owned (standards/turbo-remote-cache.md).
 const turboCacheArgsFor = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): ReadonlyArray<string> =>
   includesTurboCoverageTask(tasks, args)
     ? localOnlyTurboCacheArgs(localTurboCacheArgs(args))
     : localTurboCacheArgs(args);
 
-// The task path's audience, decided by `@beep/runtime-env` over the live
-// environment and read once per built step, so its argv and environment agree.
-// Turbo hides undeclared variables from tasks and replays a cache hit with the
-// log of whichever audience ran first; an agent run therefore exports `AGENT=1`,
-// the one variable Bun's quiet mode reads under every agent (it does not read
-// `AI_AGENT` or `CODEX_*`), and asks Turbo to replay errors only.
 const taskAudience = (): AudienceKind => Audience.detect(RuntimeEnv.fromRecord(Bun.env));
 
 const isTurboOutputLogsArg = (arg: string): boolean => arg === "--output-logs" || Str.startsWith("--output-logs=")(arg);
@@ -1499,7 +1464,6 @@ const isTurboOutputLogsArg = (arg: string): boolean => arg === "--output-logs" |
 const audienceStepEnv = (audience: AudienceKind): Readonly<Record<string, string>> =>
   AudienceKind.is.agent(audience) ? { AGENT: "1" } : {};
 
-// A caller-owned `--output-logs` stays caller-owned, as a caller's `--cache` does.
 const audienceTurboArgs = (audience: AudienceKind, optionArgs: ReadonlyArray<string>): ReadonlyArray<string> =>
   AudienceKind.is.agent(audience) && !A.some(optionArgs, isTurboOutputLogsArg) ? ["--output-logs=errors-only"] : [];
 
@@ -1509,8 +1473,6 @@ const turboRunArgs = (
   audience: AudienceKind
 ): ReadonlyArray<string> => {
   const [optionArgs, passthroughArgs] = splitAtTurboPassthrough(args);
-  // Golden regeneration writes fixtures, so even a second identical invocation
-  // must execute instead of replaying a successful cached regeneration.
   const executionArgs = configStringEqualsSync("REGEN_GOLDENS", "1")
     ? ["--force", ...A.filter(optionArgs, (arg) => arg !== "--force" && !Str.startsWith(arg, "--force="))]
     : optionArgs;
@@ -1579,12 +1541,6 @@ const carriedStepProps = (step: QualityTaskStep) => ({
   ...optionalProp("captureTimeoutMillis", O.fromUndefinedOr(step.captureTimeoutMillis)),
 });
 
-// A spawn that is not wrapped in `op run` sees the credentials exactly as this
-// process does — unresolved `op://` references — so it must not carry a remote
-// cache posture. Rewriting is a no-op for arguments that carry none, which is
-// every step outside a checkout configured for reference-backed remote reads.
-// The session verdict is a parameter so both arms are reachable from a test
-// without mutating the ambient environment.
 const withoutUnusableRemoteCache: {
   (needsSecretSession: boolean): (step: QualityTaskStep) => QualityTaskStep;
   (step: QualityTaskStep, needsSecretSession: boolean): QualityTaskStep;
@@ -1605,6 +1561,13 @@ const withoutUnusableRemoteCache: {
 /**
  * Strip an unusable remote cache posture from a step that will not run under
  * `op run`. Exposed for focused unit tests.
+ *
+ * **Details**
+ *
+ * A spawn outside `op run` sees the credentials as this process does, as
+ * unresolved `op://` references, so it must not carry a remote cache posture. The
+ * rewrite is a no-op for arguments that carry none. The session verdict is a
+ * parameter so both arms are testable without mutating the environment.
  *
  * **Example** (Degrade an unwrapped step)
  *
@@ -1633,6 +1596,9 @@ export const withoutUnusableRemoteCacheForTesting = withoutUnusableRemoteCache;
  * The wrapper does not load the project environment file. Its explicit child
  * environment retains only the Turbo credential references and ordinary
  * ambient values; spawn sites pair it with `extendEnv: false`.
+ *
+ * A missing, expired or denied 1Password session degrades the step to a
+ * local-only cache instead of failing it.
  *
  * **Example** (Wrap a Turbo check step)
  *
@@ -1682,8 +1648,6 @@ const withTurboSecretSession = Effect.fn("QualityTasks.withTurboSecretSession")(
     yield* Effect.flatMap(turboEnvironmentHealthWarnings(step.cwd, Bun.env), warnTurboEnvironmentHealth);
   }
 
-  // A missing, expired, or denied 1Password session degrades the lane to
-  // local-only instead of failing it.
   const canUseSecretSession = yield* canUseTurboCacheSecretSession(step.cwd, Bun.env);
   if (!canUseSecretSession) {
     return withoutUnusableRemoteCache(step, needsTurboSecretSession());
@@ -1768,16 +1732,11 @@ type QuarantineWave = {
   readonly detectedAt: string;
 };
 
-// Quarantine-eligible lanes capture while teeing so a failure's output can be
-// matched against the no-location TS2589 signature; everything else keeps the
-// inherited-stdio path unchanged.
 const runStepCapturedForQuarantine = (
   step: QualityTaskStep
 ): Effect.Effect<QuarantineStepAttempt, QualityTaskConfigurationError, QualityTaskEnvironment> =>
   runStepCaptured(step, flakeQuarantineOutputBound, true);
 
-// Buffered steps run beside one another, so their output is captured without teeing and replayed whole
-// once the step ends: the log stays readable per package instead of interleaving two vitest runs.
 const runStepBuffered = Effect.fn("QualityTasks.runStepBuffered")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<O.Option<QualityTaskFailed>, QualityTaskConfigurationError, QualityTaskEnvironment> {
@@ -1826,11 +1785,6 @@ const runStepCaptured = Effect.fn("QualityTasks.runStepCaptured")(function* (
   };
 });
 
-// A package `check` is the check gate: Turbo shows its console, and the
-// compiler's own lines go to the package's raw log. The no-location TS2589
-// signature is read from the compiler's lines, so every failed `check` task's
-// log joins the lane output, each line prefixed as Turbo prefixes task output.
-// The detector then sees the same diagnostics it read before the gate.
 const CHECK_GATE_LOG = ".beep/gates/check/report.log";
 
 const checkGateLogText = (owner: WorkspaceTaskOwner) =>
@@ -1852,7 +1806,6 @@ const checkGateLogText = (owner: WorkspaceTaskOwner) =>
 const withCheckGateLogs = Effect.fn("QualityTasks.withCheckGateLogs")(function* (repoRoot: string, output: string) {
   const failedChecks = A.filter(failedTurboTasks(output), (task) => task.task === "check");
   if (A.isReadonlyArrayEmpty(failedChecks)) return output;
-  // Without a readable workspace the output is scanned as it is.
   const owners = yield* workspaceTaskOwners(repoRoot).pipe(Effect.orElseSucceed(A.empty<WorkspaceTaskOwner>));
   const logs = yield* Effect.forEach(
     A.filter(owners, (owner) => A.some(failedChecks, (task) => task.packageName === owner.packageName)),
@@ -1865,6 +1818,14 @@ const withCheckGateLogs = Effect.fn("QualityTasks.withCheckGateLogs")(function* 
 /**
  * Join the raw logs of a lane's failed `check` tasks to its output, as the
  * flake detector reads it. Exposed for focused unit tests.
+ *
+ * **Details**
+ *
+ * A package `check` gate shows its console through Turbo and writes the
+ * compiler's lines to the package's raw log. The no-location TS2589 signature is
+ * read from those lines, so each failed `check` task's log joins the lane output,
+ * every line prefixed as Turbo prefixes task output. Without a readable workspace
+ * the output is scanned as it is.
  *
  * **Example** (Leave a green lane alone)
  *
@@ -2011,12 +1972,6 @@ const runFlakeQuarantineWaves = Effect.fn("QualityTasks.runFlakeQuarantineWaves"
   }
 });
 
-// Every newly flake-attributed package reruns standalone once, then the whole
-// lane resumes from cache so tasks Turbo skipped after the flake still execute.
-// A resumed lane can expose another near-ceiling package, so arbitration
-// continues while each failure has the strict signature and the cumulative
-// task cap is intact. Any repeated task or non-matching failure stays hard.
-// Returns every incident only after a complete lane rerun succeeds.
 const attemptFlakeQuarantine = Effect.fn("QualityTasks.attemptFlakeQuarantine")(function* (
   step: QualityTaskStep,
   attempt: QuarantineStepAttempt
@@ -2043,8 +1998,6 @@ const removeStaleFlakeQuarantineArtifact = Effect.fn("QualityTasks.removeStaleFl
   yield* fs.remove(path.join(cwd, FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH)).pipe(Effect.ignore);
 });
 
-// A failed artifact write must not turn an already re-proven lane red; it is
-// reported loudly and the run continues with console evidence only.
 const writeFlakeQuarantineArtifact = Effect.fn("QualityTasks.writeFlakeQuarantineArtifact")(function* (
   cwd: string,
   incidents: ReadonlyArray<FlakeQuarantineIncident>
@@ -2106,11 +2059,6 @@ type StreamingOutcomeObserver = (
 
 const ignoreStreamingOutcome: StreamingOutcomeObserver = () => Effect.void;
 
-// A `bunx turbo run <tasks…> --summarize` step names its tasks bare (F-A); those names select
-// the rows of the attempt's own summary that fold into the lane digest. A wrapper-backed lane
-// (`bun run beep ci lane <id>`) runs Turbo inside its child, which shares `.turbo/runs` with
-// every concurrent lane, so the child declares its own digests to a ledger the parent names
-// through `TURBO_LANE_LEDGER_ENV` instead of the parent folding every fresh summary.
 const argAt = (step: QualityTaskStep, index: number, expected: string): boolean =>
   O.contains(A.get(step.args, index), expected);
 
@@ -2134,8 +2082,6 @@ const turboLaneLedgerPath = (): O.Option<string> => O.fromUndefinedOr(Bun.env[TU
 const turboLaneLedgerDirectory = (path: Path.Path, cwd: string): string =>
   path.join(cwd, ".beep", "quality", "lane-ledgers");
 
-// Each wrapper step owns a freshly created directory under the lane-ledgers root, so concurrent
-// collectors in one checkout never share a ledger; the directory is removed once the ledger is read.
 const withTurboLaneLedger = Effect.fn("QualityTasks.withTurboLaneLedger")(function* (step: QualityTaskStep) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -2154,20 +2100,6 @@ const removeTurboLaneLedger = Effect.fn("QualityTasks.removeTurboLaneLedger")(fu
   yield* fs.remove(path.dirname(ledgerPath), { recursive: true }).pipe(Effect.ignore);
 });
 
-/**
- * Declare one direct Turbo step's digest to the lane ledger the parent named (the child side of the handoff).
- *
- * **Details**
- *
- * Runs after each direct Turbo step, passed or failed (ruling 72: a red step's
- * digest is an observation, so the parent can record a failed lane against the
- * key it would have reused). The group's close record carries the attempt count
- * so the parent can refuse a ledger missing any declaration.
- *
- * @param ledger - Ledger path the parent named, if any.
- * @param outcome - The finished direct step and when it started.
- * @returns `None` when no declaration was attempted, otherwise whether it landed.
- */
 const recordTurboLaneLedgerRow = Effect.fn("QualityTasks.recordTurboLaneLedgerRow")(function* (
   ledger: O.Option<string>,
   outcome: Pick<StreamingStepOutcome, "startedAt" | "step">
@@ -2195,10 +2127,6 @@ const closeTurboLaneLedgerIfNamed = (ledger: O.Option<string>, attempted: number
     onSome: (ledgerPath) => closeTurboLaneLedger(ledgerPath, attempted).pipe(Effect.ignore),
   });
 
-// The child side of the ledger handoff for one group of steps: each finished direct Turbo step
-// declares its digest as it finishes, and the group closes once with the number of declarations
-// it attempted. The streaming runner and a captured root gate step share it, so a gate step that
-// prints its own console still declares what it ran.
 const openTurboLaneLedgerGroup = Effect.fn("QualityTasks.openTurboLaneLedgerGroup")(function* () {
   const ledger = turboLaneLedgerPath();
   const attempts = yield* Ref.make(0);
@@ -2313,11 +2241,6 @@ export type QualityTaskLaneInput = readonly [
   redSchedulingDecision?: GateRedSchedulingDecision,
 ];
 
-/**
- * What a lane's Turbo inputs resolved to: the digest it can be reused by, the
- * workspace packages that digest folds (ruling 68), and whether Turbo caches
- * every task it folds (ruling 69's lock).
- */
 type LaneInputResolution = {
   readonly inputDigest: O.Option<string>;
   readonly inputPackages: ReadonlyArray<string>;
@@ -2414,19 +2337,6 @@ const ignoreQualityTaskLaneRun: QualityTaskLaneRunObserver = () => Effect.void;
 
 const digestValue = (digest: TurboLaneDigest): string => digest.digest;
 
-// A lane that resolved no Turbo digest also has no package scope: an undeclared
-// lane, a missing lane ledger and a ledger missing a declaration all land here
-// (ruling 68). A declared-digest lane carries an empty scope by construction,
-// and not for want of a ledger: `laneStepsWithLedgers` attaches one to every
-// wrapper step whatever the caller declared, and `resolveLaneInputDigest`
-// removes it under `Effect.ensuring`. The scope is discarded because
-// `resolveLaneInputDigestSource` returns at its `O.isSome(declared)`
-// short-circuit, before the ledger is ever read. A failed lane is not
-// short-circuited (ruling 72): it resolves its digest and package scope through
-// the same wrapper-ledger or direct-Turbo path as a pass, so its key is the one
-// a pass of the same inputs records, the ledger can see a hit-versus-failed
-// disagreement, and the changed-package tripwire sees a failed lane's scope.
-// Such a lane is not cacheable either: no Turbo definition vouches for its digest.
 const unscopedLaneInputs = (inputDigest: O.Option<string>): LaneInputResolution => ({
   inputDigest,
   inputPackages: A.empty<string>(),
@@ -2447,21 +2357,6 @@ const readLaneInputs = <Failure, Requirements>(
     Effect.orElseSucceed(() => unscopedLaneInputs(O.none()))
   );
 
-/**
- * Resolve a lane's input digest and package scope from its declared digest, wrapper ledger, or direct Turbo run.
- *
- * **Details**
- *
- * A declared digest wins and carries no package scope. Otherwise a wrapper
- * lane reads the ledger its child declared to, and a direct step reads its own
- * Turbo run summary. A failed step takes the same path as a passed one
- * (ruling 72), so its key is the one a pass of the same inputs records.
- *
- * @param outcome - The finished lane step.
- * @param declared - Digest the caller declared, if any.
- * @param ledger - Wrapper lane ledger path, if the step carries one.
- * @returns The lane's input digest, package scope (ruling 68) and cacheability (ruling 69).
- */
 const resolveLaneInputDigestSource = Effect.fn("QualityTasks.resolveLaneInputDigestSource")(function* (
   outcome: StreamingStepOutcome,
   declared: O.Option<string>,
@@ -2482,8 +2377,6 @@ const resolveLaneInputDigestSource = Effect.fn("QualityTasks.resolveLaneInputDig
   });
 });
 
-// The parent side of the handoff: a wrapper lane's digest is whatever its child declared to
-// the ledger this parent named on the step; the ledger is removed once read, pass or fail.
 const resolveLaneInputDigest = Effect.fn("QualityTasks.resolveLaneInputDigest")(function* (
   outcome: StreamingStepOutcome,
   declared: O.Option<string>
@@ -2551,8 +2444,6 @@ const collectQualityTaskLaneRuns = Effect.fn("QualityTasks.collectQualityTaskLan
 
 type GithubCheckWaveLane = GithubCheckLaneWaveSpec["lanes"][number];
 
-// Reuse hosted path policy, then independently prove the selected scanners'
-// actual inputs unchanged. Documentation folders can contain scanner sources.
 const reportOnlySelectionEnabled = () =>
   pipe(
     configStringOptionSync("BEEP_QUALITY_REPORT_ONLY_SKIP"),
@@ -2755,8 +2646,6 @@ const cleanReportOnlyDiff = Effect.fn("QualityTasks.cleanReportOnlyDiff")(functi
   }).pipe(Effect.orElseSucceed(thunkFalse));
 });
 
-// Admission only schedules possible skips; each lane still proves its complete
-// current input identity before omitting its subprocess.
 const reportOnlyWavesCandidate = (lanes: ReadonlyArray<GithubCheckWaveLane>): boolean => {
   if (!reportOnlySelectionEnabled()) return false;
   const repoRoot = O.map(A.head(lanes), (lane) => lane.step.cwd);
@@ -2776,9 +2665,6 @@ const shouldSkipReportLane = Effect.fnUntraced(function* (lane: GithubCheckWaveL
   );
 });
 
-// What one lane contributed to its wave. The journal append and the proof
-// persist are left to the wave runner so lanes that ran concurrently are
-// still recorded in wave order and never write the proof ledger at once.
 type GithubCheckLaneOutcome = {
   readonly lane: GithubCheckWaveLane;
   readonly laneRun: O.Option<QualityTaskLaneRun>;
@@ -2854,7 +2740,6 @@ const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function
   } satisfies GithubCheckLaneOutcome;
 });
 
-// A lane that ran green, with the duration its proof records.
 const githubCheckLaneProofSuccess = (
   outcome: GithubCheckLaneOutcome
 ): O.Option<readonly [lane: GithubCheckWaveLane, durationMs: number]> =>
@@ -2871,17 +2756,6 @@ const githubCheckLaneProofSuccess = (
         ),
       ]);
 
-/**
- * Re-identify the tree after a wave, then persist the wave's green lanes.
- *
- * **Details**
- *
- * One virtual-tree hash per wave replaces the two each lane used to pay. The
- * refreshed session is the moved-tree fence for this wave's proofs (a wave
- * that changed a non-ignored file persists none) and the reuse basis for the
- * next wave, so a later lane is never reused against a tree an earlier wave
- * already moved.
- */
 const advanceGithubCheckLaneProofs = Effect.fn("QualityTasks.advanceGithubCheckLaneProofs")(function* (
   session: O.Option<LaneProofSession>,
   lanes: ReadonlyArray<GithubCheckWaveLane>,
@@ -2905,8 +2779,6 @@ const advanceGithubCheckLaneProofs = Effect.fn("QualityTasks.advanceGithubCheckL
   return refreshed;
 });
 
-// Journal one finished lane: a skipped lane gets its early-stop row, a run or
-// reused lane its own row.
 const journalGithubCheckLaneOutcome = Effect.fnUntraced(function* (
   lane: GithubCheckWaveLane | undefined,
   outcome: O.Option<GithubCheckLaneOutcome>
@@ -2969,19 +2841,6 @@ export const githubCheckWaveSegments = (
     }
   );
 
-/**
- * Run one wave's lanes through a pool of `concurrency` slots, journaling in wave order.
- *
- * **Details**
- *
- * A lane starts as soon as a slot frees, so one slow lane holds one slot
- * rather than the whole wave. Fail-fast works at lane granularity: once a
- * precise red lands, lanes not yet started are skipped and lanes already
- * running finish. Results are folded in declaration order whatever the
- * completion order, which keeps the first red, the journal artifact, and the
- * proof-ledger writes identical to the serial runner when `concurrency` is 1
- * and deterministic above it.
- */
 const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function* (
   label: string,
   wave: GithubCheckLaneWaveSpec,
@@ -2992,9 +2851,6 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
 ) {
   const failFast = GithubCheckFailurePolicy.is["fail-fast"](failurePolicy);
   const stopRequested = yield* Ref.make(false);
-  // Lanes finish in any order, but the journal only takes the finished
-  // declaration-order prefix: it stays wave-ordered, and an interrupted wave
-  // still leaves every lane that finished ahead of the first running one.
   const journalPermit = yield* Semaphore.make(1);
   const finished = MutableHashMap.empty<number, O.Option<GithubCheckLaneOutcome>>();
   let journaledCount = 0;
@@ -3045,8 +2901,6 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
         })
       )
     );
-  // Segments run in sequence (an exclusive lane runs alone); the lanes of one
-  // shared segment share the pool.
   const forEach3 = yield* Effect.forEach(
     githubCheckWaveSegments(wave.lanes),
     (segment) => Effect.forEach(segment, runPooledLane, { concurrency: Math.max(1, concurrency) }),
@@ -3097,31 +2951,6 @@ const runStreamingStepGroup = Effect.fn("QualityTasks.runStreamingStepGroup")(fu
   yield* failQualityTaskFailures(label, failures);
 });
 
-/**
- * Execute static GitHub-check waves and stop scheduling after a precise red.
- * Imprecise reds continue so operators still receive independently actionable
- * evidence; collect-all schedules every lane regardless of precision.
- *
- * **Example** (Inspect an empty fail-fast run)
- *
- * ```ts
- * import { collectGithubCheckLaneWavesForTesting } from "@beep/repo-cli/test/Quality"
- * import * as Effect from "effect/Effect";
- * const report = collectGithubCheckLaneWavesForTesting("pre-push", [], "fail-fast").pipe(
- *   Effect.map(({ report: value }) => value)
- * )
- * console.log(Effect.isEffect(report)) // true
- * ```
- *
- * @param label - Group label rendered in CLI output.
- * @param waves - Static lane waves in execution order.
- * @param failurePolicy - Whether a precise red stops subsequent scheduling.
- * @param laneProofMode - Lane-proof ledger mode override for tests.
- * @param concurrency - Lanes run at once inside one wave; 1 keeps the serial pre-push runner.
- * @returns The schema-backed run report and all failures observed in executed waves.
- * @category execution
- * @since 0.0.0
- */
 const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLaneWaves")(function* (
   label: string,
   waves: ReadonlyArray<GithubCheckLaneWaveSpec>,
@@ -3133,8 +2962,6 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
   let laneRuns = A.empty<GithubCheckLaneRun>();
   let qualityTaskLaneRuns = A.empty<QualityTaskLaneRun>();
   let stopped = false;
-  // One virtual-tree hash identifies every reusable lane up front; each wave
-  // then refreshes it once (see advanceGithubCheckLaneProofs).
   const allLanes = A.flatMap(waves, (wave) => wave.lanes);
   const reportOnly = reportOnlyWavesCandidate(allLanes);
   let session = yield* prepareLaneProofSession(allLanes, laneProofMode).pipe(
@@ -3162,8 +2989,6 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
       stoppedAfterRed,
       successes,
     } = yield* runGithubCheckWave(`${label}:${wave.wave}`, wave, failurePolicy, concurrency, session, reportOnly);
-    // The refresh is skipped only when nothing would read it: no proof to
-    // persist and no later wave to identify.
     if (A.isReadonlyArrayNonEmpty(successes) || (!stoppedAfterRed && waveIndex < A.length(waves) - 1)) {
       session = yield* advanceGithubCheckLaneProofs(session, allLanes, successes);
     }
@@ -3219,8 +3044,6 @@ const githubCheckRunReportJson = JsonStringCodec(GithubCheckRunReport);
 const qualityTaskLaneRunReportJson = JsonStringCodec(QualityTaskLaneRunReport);
 const laneReportTextEncoder = new TextEncoder();
 
-// The durable side channel a parent Yeet step named, if any. When it is set the
-// files under it are the record, and stdout carries no copy of either envelope.
 const laneRunArtifactPath = (): O.Option<string> => O.fromUndefinedOr(Bun.env[QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV]);
 const laneRunParentId = (): O.Option<string> => O.fromUndefinedOr(Bun.env[QUALITY_TASK_LANE_RUN_PARENT_ID_ENV]);
 
@@ -3259,8 +3082,6 @@ const appendQualityTaskLaneRun = Effect.fn("QualityTasks.appendLaneRun")(functio
   });
 });
 
-// With the side channel set, every lane is already journalled under it as it
-// finishes, so the summary envelope is printed only to a bare terminal run.
 const emitQualityTaskLaneRunReport = Effect.fn("QualityTasks.emitLaneRunReport")(function* (
   report: QualityTaskLaneRunReport
 ) {
@@ -3276,8 +3097,6 @@ const emitQualityTaskLaneRunReport = Effect.fn("QualityTasks.emitLaneRunReport")
 const githubCheckRunReportPathFor = (path: Path.Path, laneReportPath: string): string =>
   path.join(path.dirname(laneReportPath), GITHUB_CHECK_RUN_REPORT_FILE_NAME);
 
-// The GitHub-check report goes to its own durable file beside the lane report
-// when the side channel is set, and to stdout otherwise.
 const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunReport")(function* (
   report: GithubCheckRunReport
 ) {
@@ -3305,6 +3124,19 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
 /**
  * Run local GitHub-check waves, emit their schema-backed report, and fail with
  * the aggregate failures from every wave that was scheduled.
+ *
+ * **Details**
+ *
+ * Fail-fast works per lane: after a precise red, lanes not yet started are
+ * skipped and running lanes finish; imprecise reds continue, and the collect-all
+ * policy schedules every lane. The report lists results in declaration order
+ * whatever the completion order.
+ *
+ * Report-only selection only schedules possible skips: each lane still proves
+ * its scanners' current inputs unchanged before its subprocess is omitted, and
+ * every unknown axis fails closed. When the Yeet lane-report side channel is set,
+ * the GitHub-check report is written to its own file beside the lane report
+ * instead of stdout.
  *
  * **Example** (Run an empty battery)
  *
@@ -3343,6 +3175,13 @@ export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGit
 /**
  * Execute named streaming lanes, emit their execution report, and retain every
  * failure before returning.
+ *
+ * **Details**
+ *
+ * When a parent Yeet step names the lane-report side channel
+ * (`BEEP_YEET_INNER_LANE_REPORT_PATH`), each lane is journalled under it as it
+ * finishes and those files are the record; the summary envelope prints to stdout
+ * only for a bare terminal run.
  *
  * **Example** (Run an empty named battery)
  *
@@ -3476,8 +3315,6 @@ const turboStep = (
   args: ReadonlyArray<string>,
   audience: AudienceKind = taskAudience()
 ) => {
-  // The secret-session choice keys on the step's own environment, never on the
-  // audience variable, so an agent run wraps exactly the steps a human run does.
   const ownEnv = turboCoverageEnv(tasks, args);
   const env = AudienceKind.is.agent(audience) ? { ...ownEnv, ...audienceStepEnv(audience) } : ownEnv;
   return QualityTaskStep.make({
@@ -3502,6 +3339,14 @@ const turboStep = (
  * passes it here. Under `agent`, the step's environment carries `AGENT=1` and
  * its argv carries `--output-logs=errors-only` unless the caller already passed
  * an `--output-logs` option; `human` and `ci` leave both untouched.
+ *
+ * `AGENT=1` is the one variable Bun's quiet mode reads under every agent; it
+ * does not read `AI_AGENT` or `CODEX_*`. Turbo hides undeclared variables and
+ * replays a cache hit with the log of whichever audience ran first, so errors-only
+ * replay is requested explicitly. The secret-session choice keys on the step's
+ * own environment, never on the audience variable, so an agent run wraps exactly
+ * the steps a human run does. With `REGEN_GOLDENS=1` the step forces execution,
+ * because a cached golden regeneration would write no fixtures.
  *
  * **Example** (Build a quiet agent check step)
  *
@@ -3534,8 +3379,6 @@ export const turboStepForTesting: {
 } = dual(5, turboStep);
 
 const coverageStep = (cwd: string, options: CoverageTaskOptions) => {
-  // A narrow ratchet run resolves its owners through the planner, but a direct
-  // invocation only carries them as turbo filters.
   const topologyPackageNames =
     options.topologyPackageNames ??
     (A.isReadonlyArrayNonEmpty(options.expectedPackageNames)
@@ -3816,22 +3659,12 @@ const rootCheckSteps = (
     ...turboStep(repoRoot, "check", ["check"], boundedRootTurboArgs(args, plan)),
     flakeQuarantine: "ts2589-no-location",
   }),
-  // `tsgo-rules` keeps its single owner in lint-policy (`lint:tsgo-rules`);
-  // standalone rule diagnostics have their own parallel heavy lane. Test-file
-  // typecheck (`quality test-tsgo`) also has one owner, the lint-policy plan:
-  // its Turbo task is uncached, so a second copy here made `audit packages`
-  // and a check-then-lint session walk the test files twice (perf audit G8,
-  // 2026-11-02). Check owns only the smoke canary; run
-  // `bun run beep quality test-tsgo` directly for a check-only session.
   ...optionalQualityTaskStep({
     enabled: shouldRunRepoWideSteps(args),
     step: () => repoCliStep(repoRoot, "quality:tsgo-smoke", ["quality", "tsgo-smoke"]),
   }),
 ];
 
-// Policy lint takes its width from the concurrency plan: Check's accepted overrides
-// (`BEEP_QUALITY_CHECK_CONCURRENCY`) over the profile's policy lint budget. Two graphs that
-// run abreast split that budget through `width`.
 const policyLintTurboStep = (
   repoRoot: string,
   label: string,
@@ -3840,8 +3673,6 @@ const policyLintTurboStep = (
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan(),
   width: number = plan.policyLint
 ): QualityTaskStep => {
-  // Scope is the caller's decision: a base means a scoped local run, no base means full scope
-  // (the policy task folds CI into full scope before building the plan).
   const affected = !P.isUndefined(base);
   const step = turboStep(repoRoot, label, tasks, [
     `--concurrency=${width}`,
@@ -3894,8 +3725,7 @@ export const readLintPolicySweeps = Effect.fn("QualityTasks.readLintPolicySweeps
     );
 });
 
-// D10 partitions the existing policy checks. D2 and uncertified binary walkers
-// are unfiltered even locally; their non-file state cannot drive affected selection.
+// decision: policy-cheap-tasks-partition
 const policyCheapTasks = [
   "lint:package-scripts",
   "lint:deprecated-imports",
@@ -3941,35 +3771,19 @@ const policyTrackedDiscoveryTasks = [
   "lint:jsdoc-module-tags",
   "lint:effect-imports-markdown",
 ];
-// The git-delta checks compare the merge-base archive with HEAD. They are uncached by
-// contract and cost about two minutes on a clean tree, so a local full-scope `bun run lint`
-// (no review base, no PR) leaves them to the hosted plan and to the changed-scope
-// `lint:policy` run, which carries an explicit base.
 const policyGitDeltaTasks = ["knowledge:semantic-delta", "knowledge:refs-check", "lint:comment-law"];
+// decision: lint-shadcn-owned-by-repo-sanity
 const policyStateTasks = [
   ...policyGitDeltaTasks,
   "goals:doctor",
   "lint:oxlint",
   "lint:identity-registry",
-  // `lint:shadcn` is owned by hosted Repo Sanity (the `repo-sanity` CiLane
-  // body), its one hosted owner (hosted-setup-tax PERIH-02).
   "lint:typos",
   "jsdoc:inventory:check",
   "jsdoc:ratchet:check",
   ...policyTrackedDiscoveryTasks,
 ];
-// Changed scope splits the state phase by cache contract. The cached tasks' inputs are certified
-// (standards/cache-baseline/), so Turbo's task-input selection skips them exactly
-// when a cache hit would replay them; they join the affected medium graph. The D2 git-delta and
-// clock checks and the uncertified binary walkers stay unfiltered (standards/turbo-remote-cache.md)
-// in a graph that runs abreast of the medium one, so its long poles overlap as they do in the
-// single full-scope graph.
 const policyCachedStateTasks = ["jsdoc:inventory:check", "jsdoc:ratchet:check"];
-// A hosted plan whose ruleset requires `JSDoc Ratchet` leaves the JSDoc inventory and ratchet to
-// that lane (heavy-pool-diet LINT-05): `beep ci lane jsdoc-ratchet` runs both on every head the
-// Lint Policy lane runs on (each skips a documentation-only diff), so the policy copy only
-// duplicated the cached Turbo pair. A local plan, and a hosted plan without that required
-// context, keep both.
 const fullScopeStateTasks = (hosted: boolean, leaveJSDocToRatchet: boolean): ReadonlyArray<string> =>
   A.filter(
     policyStateTasks,
@@ -3978,8 +3792,7 @@ const fullScopeStateTasks = (hosted: boolean, leaveJSDocToRatchet: boolean): Rea
       !(leaveJSDocToRatchet && A.contains(policyCachedStateTasks, task))
   );
 const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contains(policyCachedStateTasks, task));
-// Retain one slot of the existing width for state checks, independently of
-// changed-file selection. Tracked discovery remains unfiltered until qualified.
+// decision: policy-unscoped-state-width-one
 const POLICY_UNSCOPED_STATE_WIDTH = 1;
 // Root documentation lint always runs oxlint; Turbo owns package/incremental caches. Its worker
 // count comes from the concurrency plan, as the deprecated-API sweep's does, so the root process
@@ -3993,8 +3806,6 @@ const rootDocsArgs = (docsConfig: string, plan: QualityConcurrencyPlan): Readonl
   "--max-warnings=0",
   `--threads=${plan.oxlintThreads}`,
 ];
-// Changed scope: one oxlint process over the package directories Turbo's `lint:jsdoc` selection
-// picked (perf audit M16), instead of one repo-cli boot plus plugin load per package.
 const affectedDocsArgs = (docsConfig: string, targets: ReadonlyArray<string>): ReadonlyArray<string> => [
   "oxlint",
   "--config",
@@ -4009,7 +3820,6 @@ const rootDocsCacheKeySources = [
   "packages/tooling/policy-pack/lint-rules/package.json",
   "packages/tooling/policy-pack/lint-rules/src",
 ];
-// The key a pure plan carries when no repository is read (tests and static plan inspection).
 const UNKEYED_ROOT_DOCS_CACHE = "unkeyed";
 
 const listRootDocsCacheKeyFiles = Effect.fnUntraced(function* (repoRoot: string, source: string) {
@@ -4025,7 +3835,6 @@ const listRootDocsCacheKeyFiles = Effect.fnUntraced(function* (repoRoot: string,
     entries,
     (entry) => Str.endsWith(".ts")(entry) || Str.endsWith(".mjs")(entry) || Str.endsWith(".json")(entry)
   );
-  // A recursive listing may name directories; only files are read into the digest.
   const files = yield* Effect.filter(candidates, (entry) =>
     fs.stat(path.join(absolute, entry)).pipe(Effect.map((entryInfo) => entryInfo.type === "File"))
   );
@@ -4094,10 +3903,6 @@ const knowledgeDoctorPolicySteps = (repoRoot: string, base: string | undefined, 
     onSome: (ref) => [repoCliStep(repoRoot, "knowledge:doctor", ["knowledge", "doctor", "ci", "--base", ref])],
   });
 
-// Inputs the runtime resolves before planning; a pure plan reads the source docs config and has no
-// Turbo target probe, so its changed-scope medium graph keeps the per-package `lint:jsdoc` tasks.
-// `requiredContexts` is the ruleset snapshot (`standards/branch-protection-contexts.json`); a pure
-// plan without it, like a checkout without the snapshot, keeps the JSDoc pair.
 type LintPolicyPlanOptions = {
   readonly docsConfig?: string | undefined;
   readonly targets?: LintPolicyAffectedTargets | undefined;
@@ -4112,8 +3917,6 @@ const leavesJSDocToRatchet = (hosted: boolean, options: LintPolicyPlanOptions): 
 const BranchProtectionContexts = S.Struct({ requiredStatusChecks: S.Array(S.NonEmptyString) });
 const decodeBranchProtectionContexts = S.decodeUnknownEffect(S.fromJsonString(BranchProtectionContexts));
 
-// Only a hosted plan consults the snapshot. A missing snapshot keeps the pair (the duplicate
-// costs time, never coverage); an unreadable or malformed one fails the lane.
 const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(function* (
   repoRoot: string,
   hosted: boolean
@@ -4130,7 +3933,6 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
   return decoded.requiredStatusChecks;
 });
 
-// A stage's steps run abreast; stages run in order.
 type LintPolicyStage = A.NonEmptyReadonlyArray<QualityTaskStep>;
 
 const withPolicyCaptureTimeout = (step: QualityTaskStep): QualityTaskStep =>
@@ -4146,12 +3948,6 @@ const testTsgoStep = (repoRoot: string): QualityTaskStep =>
 
 const testTsgoPolicyStage = (repoRoot: string): LintPolicyStage => policyStage(testTsgoStep(repoRoot));
 
-// The full sweep's tail. The root documentation lint, the deprecated-API sweep and the test-file
-// typecheck share no inputs or outputs, so they run abreast in one stage (perf plan P6); the stage
-// still renders their outputs in this order. Ruling 31 retains the hosted root docs program
-// independently of the deprecated-API sweep switch; it has no Turbo summary of its own. The Turbo
-// rollback sweep takes the whole policy width (`policyLintTurboStep`), so it keeps a stage of its
-// own instead of running abreast of another Turbo graph.
 const fullScopeTailStages = (
   repoRoot: string,
   sweeps: LintPolicySweeps,
@@ -4192,9 +3988,6 @@ const fullScopePolicyStages = (
   ...fullScopeTailStages(repoRoot, sweeps, docsConfig, plan),
 ];
 
-// With a Turbo target probe, the documentation and (oxlint-swept) deprecated-API package tasks
-// each run as one root process over the directories Turbo selected; an empty selection plans no
-// step. Without one, the per-package Turbo tasks stay in their graphs.
 const changedScopeDocsStages = (
   repoRoot: string,
   docsConfig: string,
@@ -4322,14 +4115,9 @@ const rootRepoLintPolicySteps = (
 ): ReadonlyArray<QualityTaskStep> =>
   A.flatten(rootRepoLintPolicyStages(repoRoot, base, sweeps, hosted, docsCacheKey, plan, options));
 
-// Run each stage in order, its steps abreast. Full-scope and hosted runs collect every failure
-// (a hosted pull request runs changed-scope and must still report every phase); only a local
-// changed-scope run stops after a red cheap phase.
 const stopsAfterCheapRed = (step: QualityTaskStep, collectAll: boolean, result: QualityTaskStepOutput): boolean =>
   !collectAll && step.label === "lint:policy:cheap" && result.exitCode !== 0;
 
-// Every command line is announced before the stage starts; outputs render in plan order once the
-// whole stage finishes, so abreast steps never interleave their blocks.
 const runPolicyStage = Effect.fn("QualityTasks.runPolicyStage")(function* (
   stage: LintPolicyStage,
   environmentHealth: TurboEnvironmentHealthReport
@@ -4422,8 +4210,6 @@ export const rootLintPolicyStepsForTesting: {
     rootRepoLintPolicySteps(repoRoot, files, base, sweeps, hosted, docsCacheKey, localQualityConcurrencyPlan(), options)
 );
 
-// A stage-level plan request: the scope base, the hosted posture, the sweep selection and the
-// runtime-resolved inputs.
 type LintPolicyStagesRequest = LintPolicyPlanOptions & {
   readonly base?: string | undefined;
   readonly hosted?: boolean | undefined;
@@ -4432,6 +4218,29 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
 
 /**
  * Build the repo-wide root lint policy plan as ordered stages of abreast steps.
+ *
+ * **Details**
+ *
+ * A base means a scoped local run and no base means full scope. Policy lint
+ * takes its width from the concurrency plan (`BEEP_QUALITY_CHECK_CONCURRENCY`
+ * over the profile's policy budget), and graphs running abreast split it.
+ * Stages run in order and the steps of one stage run abreast.
+ *
+ * A local full-scope plan leaves the uncached git-delta checks and the knowledge
+ * doctor to the hosted plan and to a changed-scope run with a base. Changed scope
+ * splits the state phase: certified cached tasks join the affected medium graph,
+ * while git-delta, clock and uncertified checks stay unfiltered in a graph
+ * running abreast of it. A hosted plan whose ruleset snapshot requires
+ * `JSDoc Ratchet` leaves the JSDoc inventory and ratchet to that lane; a local
+ * plan, a pure plan and a hosted plan without the snapshot keep both.
+ *
+ * With a Turbo target probe, the changed-scope documentation and deprecated-API
+ * lint each run as one root oxlint process over the selected directories, and an
+ * empty selection plans no step; a pure plan keeps the per-package tasks. The
+ * knowledge doctor runs wherever the semantic delta runs. The full sweep's tail
+ * runs the root documentation lint, the deprecated-API sweep and the test-file
+ * typecheck abreast, while the Turbo rollback sweep takes the whole width in a
+ * stage of its own.
  *
  * **Example** (Inspect the changed-scope stages)
  *
@@ -4483,9 +4292,6 @@ const lintPolicyTargetProbeArgs = (): ReadonlyArray<string> => [
   "--cache=local:r",
 ];
 
-// Ask Turbo which `lint:jsdoc` / `lint:deprecated-apis` package tasks its changed-scope plan selects
-// (the same `affectedUsingTaskInputs` selection the per-package tasks used). Any failure keeps the
-// per-package Turbo tasks, which are slower but select the same packages.
 const probeLintPolicyAffectedTargets = Effect.fn("QualityTasks.probeLintPolicyAffectedTargets")(function* (
   repoRoot: string,
   base: string
@@ -4546,22 +4352,6 @@ const lintPolicyScopeLine = (scope: LintPolicyScope): string =>
       }),
   });
 
-/**
- * Run the repo-wide root lint policy checks without the aggregate Turbo lint lane.
- *
- * **Example** (Run a quality task)
- *
- * ```ts
- * import { runRootLintPolicyTask } from "@beep/repo-cli/commands/Quality"
- * import * as Effect from "effect/Effect"
- *
- * const program = runRootLintPolicyTask(false)
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category use-cases
- * @since 0.0.0
- */
 const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyTask")(function* (
   full: boolean,
   base: string
@@ -4590,6 +4380,16 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
 
 /**
  * Run the root lint policy battery (changed-scope by default, full on demand).
+ *
+ * **Details**
+ *
+ * Full-scope and hosted runs collect every failure; only a local changed-scope
+ * run stops after a red cheap phase. Each stage announces every command line
+ * before it starts and renders outputs in plan order once it finishes, so steps
+ * running abreast never interleave. When the Turbo target probe fails, the
+ * per-package `lint:jsdoc` and `lint:deprecated-apis` tasks run instead; they
+ * are slower but select the same packages. On a hosted run, an unreadable or
+ * malformed ruleset snapshot fails the lane.
  *
  * **Example** (Use runRootLintPolicyTask)
  *
@@ -4638,8 +4438,6 @@ export const runRootDeprecatedApisTask = Effect.fn("QualityTasks.runRootDeprecat
   yield* runStep(deprecatedApisTurboStep(repoRoot, base, qualityConcurrencyPlan8));
 });
 
-// The bare lint route adds the policy stages only to a repo-wide check: a fix, or an
-// `--affected`/`--filter`/`--since` invocation, is the aggregate lane alone.
 const runsRootLintPolicy = (args: ReadonlyArray<string>, fix: boolean): boolean =>
   !fix && shouldRunLintRepoWideSteps(args);
 
@@ -4656,10 +4454,6 @@ const rootLintPolicyStages = (
       })
     : A.empty<LintPolicyStage>();
 
-// Turbo stops scheduling the aggregate lint graph after the first red package unless it is told
-// to continue, so one Biome red hid every later package's findings (perf plan P4g). A caller's own
-// `--continue` wins, because Turbo rejects a repeated flag: Yeet repair already forwards one
-// through `bun run lint`. The bounded root args every other graph shares stay without it.
 const AGGREGATE_LINT_CONTINUE_ARG = "--continue=dependencies-successful";
 
 const isTurboContinueArg = (arg: string): boolean => arg === "--continue" || Str.startsWith("--continue=")(arg);
@@ -4667,10 +4461,6 @@ const isTurboContinueArg = (arg: string): boolean => arg === "--continue" || Str
 const withAggregateLintContinue = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.some(args, isTurboContinueArg) ? args : A.prepend(args, AGGREGATE_LINT_CONTINUE_ARG);
 
-// The one root lint plan: the aggregate Turbo lint (or lint:fix) stage followed by the policy
-// stages when the invocation is repo-wide. `runRootLintTask` runs exactly these stages, so the
-// plan the tests inspect (`rootStepsFor` flattens it in run order) is the plan the CLI runs; the
-// runtime only swaps in the prebuilt documentation config where a pure plan names the source one.
 const rootLintStages = (
   repoRoot: string,
   args: ReadonlyArray<string>,
@@ -4709,8 +4499,6 @@ const runRootLintTask = Effect.fn("QualityTasks.runRootLintTask")(function* (
   }
 
   const plan = yield* qualityConcurrencyPlan;
-  // The documentation plugin bundle is built only for a plan whose policy stages lint with it,
-  // the same prebuilt config `beep lint policy` passes (perf plan P34).
   const docsConfig = runsRootLintPolicy(args, fix) ? yield* prepareDocsOxlintConfig(repoRoot) : DOCS_OXLINT_CONFIG;
   const stages = rootLintStages(repoRoot, args, fix, docsConfig, plan);
   if (A.length(stages) === 1) {
@@ -4738,16 +4526,8 @@ const runRootLintTask = Effect.fn("QualityTasks.runRootLintTask")(function* (
   );
 }, Effect.scoped);
 
-// `bun run audit` is the four cached quality graphs in order (build, check, test,
-// lint), not a fifth per-package `audit` script: the old `turbo run audit` task was
-// uncached, chained through `^audit`, and repeated build+check+test+lint inside every
-// package (43 minutes on a 188-package tree for work the cached graphs already do).
-// CI keeps the fresh-run posture by forcing every graph; a local run reuses caches.
 const rootAuditPackagesArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> => ciFreshTurboArgs(args);
 
-// The static part of the composed audit plan. `test` has no static plan (its runner
-// resolves lanes and the SQL resource at run time), so `runRootTask` runs the test
-// lane between the check and lint steps listed here.
 const rootAuditPackagesStaticSteps = (
   repoRoot: string,
   args: ReadonlyArray<string>,
@@ -4813,11 +4593,6 @@ const rootStepsFor = (
         A.flatten(rootLintStages(repoRoot, invocationArgs(current), invocationFix(current), undefined, plan))
       ),
       Match.when("audit", () => rootAuditSteps(repoRoot, invocationArgs(current), plan)),
-      // `test` and `coverage` have no static plan: `runRootTask` hands them to
-      // runners that resolve lane selection, the SQL container resource, and
-      // the coverage scope at run time. The shadow builders that used to sit
-      // here described a plan the CLI never ran (quality-lane audit
-      // 2026-09-09, E1).
       Match.whenOr("test", "coverage", A.empty<QualityTaskStep>),
       Match.exhaustive
     )(current.task)
@@ -4832,6 +4607,13 @@ const rootStepsFor = (
  * `coverage` return no steps because their runners plan at run time. The
  * package `audit` plan lists its build, check and lint steps; its test lane is
  * run-time planned like `test`.
+ *
+ * `check` owns only the tsgo smoke canary: `lint:tsgo-rules` and the test-file
+ * typecheck belong to the lint-policy plan, so run
+ * `bun run beep quality test-tsgo` directly for a check-only session. The root
+ * `audit` is the four cached graphs in order (build, check, test, lint), not a
+ * per-package `audit` script; CI forces every graph fresh and a local run reuses
+ * caches.
  *
  * **Example** (Run a quality task)
  *
@@ -4906,9 +4688,6 @@ const coverageFullSteps = (
     packageNames,
     coverageFullPassthroughArgs(args),
     A.some(args, isCoverageWriteBaselineArg),
-    // Build only the coverage owners (turbo adds their `^build` closure). An
-    // unfiltered prebuild also built @beep/storybook, which owns no coverage
-    // task and sits in no owner's build closure (quality audit A2, 2026-11-02).
     packageFilterArgs(packageNames),
     requestsSerialTurbo(args)
   );
@@ -4926,8 +4705,6 @@ const coverageSelectedShardedSteps = (
     options.expectedPackageNames,
     coverageFullPassthroughArgs(options.args),
     options.writeBaseline,
-    // Build only the selected owners (turbo adds their `^build` dependencies);
-    // the shards then run `--only` against that prebuilt graph.
     packageFilterArgs(options.expectedPackageNames),
     requestsSerialTurbo(options.args)
   );
@@ -5025,6 +4802,12 @@ export const coverageSelectedStepsForTesting: {
  * (`CI=true`, scrubbed remote-cache credentials, Node options, fast-check
  * seed) is decided here for every coverage child, so it is testable alone.
  *
+ * A generated `--cache=local:rw,remote:r` argument would outrank `TURBO_CACHE`
+ * and read a remote cache whose credentials the posture scrubbed, so coverage
+ * downgrades it to local-only; a caller-owned cache argument stays as passed.
+ * Without planner-supplied owners, the Vitest topology is read from the Turbo
+ * filters.
+ *
  * **Example** (Inspect the ratchet step)
  *
  * ```ts
@@ -5058,6 +4841,11 @@ export const coverageStepForTesting: {
 
 /**
  * Build the prebuild and weighted shard steps for a full hosted coverage run.
+ *
+ * **Details**
+ *
+ * The prebuild builds only the coverage owners and their `^build` closure, never
+ * the whole workspace.
  *
  * **Example** (Preserve caller cache controls)
  *
@@ -5163,8 +4951,6 @@ const runSelectedCoverage = Effect.fn("QualityTasks.runSelectedCoverage")(functi
   yield* runStep(A.headNonEmpty(steps));
 });
 
-// The ratchet judges against the base the run planned from: a bare local run
-// carries its merge base here, so a dirty baseline row cannot become its own floor.
 const compareRootCoverage = (
   repoRoot: string,
   options: CoverageTaskOptions,
@@ -5184,7 +4970,8 @@ const compareRootCoverage = (
  * **Details**
  *
  * The comparison pins the base the options planned from (`comparisonBase`, set by a bare
- * local run to its merge base); options without one fall back to `TURBO_SCM_BASE`.
+ * local run to its merge base); options without one fall back to `TURBO_SCM_BASE`, so a
+ * dirty baseline row in the working tree never becomes its own floor.
  *
  * **Example** (Build a comparison effect)
  *
@@ -5252,16 +5039,8 @@ const readPackageJson = Effect.fn("QualityTasks.readPackageJson")(function* (pac
   return yield* readPackageJsonFile(path.join(packageDir, "package.json"));
 });
 
-// A package-scoped `beep audit` runs the package's own quality scripts in graph order;
-// there is no separate `beep:audit` script (see `rootAuditSteps`).
 const packageAuditTasks: ReadonlyArray<QualityTaskName> = ["build", "check", "test", "lint"];
 
-// `test` and `check` are gates on the package task path: they print the console
-// from the record, not the tool's stream. `check` runs the gate in process
-// exactly when the package's generated `check` script is the gate (the infra
-// kind keeps its own `tsrs -b` check); `test` runs the package's `test` script
-// and renders the record the Vitest adapter wrote. Audience flags select the
-// console and never reach the tool.
 const packageGate = (
   packageDir: string,
   invocation: QualityTaskInvocation,
@@ -5325,12 +5104,8 @@ const runPackageTask: (
   }
 );
 
-// A gate at the root: Turbo's output goes to the root log, not the terminal, and
-// one console is printed from the records of the packages that ran. The run
-// summary (`--summarize`) names them and says which the cache served.
 const TURBO_SUMMARIZE_ARG = "--summarize";
 
-// Turbo rejects a repeated flag, and a caller (the CI lane) may already ask for the summary.
 const withTurboSummary = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.some(args, (arg) => arg === TURBO_SUMMARIZE_ARG || Str.startsWith(`${TURBO_SUMMARIZE_ARG}=`)(arg))
     ? args
@@ -5338,6 +5113,11 @@ const withTurboSummary = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
 
 /**
  * Test hook for the run-summary flag a root gate step needs.
+ *
+ * **Details**
+ *
+ * Turbo rejects a repeated flag, so a caller's own `--summarize` is kept and
+ * never added twice.
  *
  * **Example** (Keep a caller's own flag)
  *
@@ -5355,10 +5135,6 @@ const withTurboSummary = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
  */
 export const withTurboSummaryForTesting = withTurboSummary;
 
-// The flake quarantine of a captured gate step: the attempt it judges is the
-// same bounded output the streaming runner captured, so detection, the
-// standalone and lane reruns, and the artifact behave as they did there. A
-// quarantined lane counts as green.
 const quarantineAttemptOf = (step: QualityTaskStep, captured: CapturedRun): QuarantineStepAttempt => {
   const bounded = boundedChunkReducer(flakeQuarantineOutputBound)(
     emptyBoundedOutput,
@@ -5389,6 +5165,17 @@ const settleQuarantine = Effect.fn("QualityTasks.settleQuarantine")(function* (
 /**
  * Settle a captured gate step's flake quarantine. Exposed for focused unit
  * tests.
+ *
+ * **Details**
+ *
+ * The attempt it judges is the bounded output the step captured. Every newly
+ * flake-attributed package reruns standalone once, then the whole lane resumes
+ * from cache so tasks Turbo skipped after the flake still run. Arbitration
+ * continues while each failure has the strict signature and the cumulative task
+ * cap holds; a repeated task or a non-matching failure stays hard. Incidents are
+ * returned only after a complete lane rerun succeeds, and a quarantined lane
+ * counts as green. A failed artifact write never turns a re-proven lane red; it
+ * is reported and the run keeps console evidence only.
  *
  * **Example** (Settle a step without a policy)
  *
@@ -5434,8 +5221,6 @@ const runRootGateStep = Effect.fn("QualityTasks.runRootGateStep")(function* (
   );
 });
 
-// The root gate steps declare their digests to the lane ledger as the streaming runner's steps do,
-// so a wrapper lane that runs the root `check` or unit `test` still names what it ran.
 const runRootGateSteps = Effect.fn("QualityTasks.runRootGateSteps")(function* (
   repoRoot: string,
   gate: ContractGate,
@@ -5451,8 +5236,6 @@ const runRootGateSteps = Effect.fn("QualityTasks.runRootGateSteps")(function* (
   return A.head(A.getSomes(exits));
 });
 
-// The gate step printed its own console, so its failure adds no summary; a
-// failed step that streamed (an integration lane, the tsgo smoke) reports as before.
 const failRootGateLanes = (
   label: string,
   gateExit: O.Option<GateToolExit>,
@@ -5462,9 +5245,6 @@ const failRootGateLanes = (
     ? failQualityTaskFailures(label, streamedFailures)
     : O.match(gateExit, { onNone: constant(Effect.void), onSome: Effect.fail });
 
-// `check` at the root is a gate: its Turbo step runs captured, the flake
-// quarantine settles on that output, the package records fold into one
-// console, and any repo-wide step (the tsgo smoke) streams as before.
 const runRootCheckTask = Effect.fn("QualityTasks.runRootCheckTask")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>
@@ -5528,7 +5308,6 @@ const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
   yield* failRootGateLanes("test", unitExit, integrationFailures);
 });
 
-// The root tasks with a runner of their own instead of a static step plan.
 const dedicatedRootRunner = (repoRoot: string, invocation: QualityTaskInvocation) =>
   Match.type<QualityTaskName>().pipe(
     Match.when("test", () => O.some(runRootTestTask(repoRoot, invocationArgs(invocation)))),
@@ -5620,26 +5399,6 @@ export const parseQualityTaskInvocation = (argv: ReadonlyArray<string>): O.Optio
   });
 };
 
-/**
- * Run a parsed quality task in either repo-root or package-local mode.
- *
- * **Example** (Run a quality task)
- *
- * ```ts
- * import { QualityTaskInvocation, runQualityTask } from "@beep/repo-cli/commands/Quality/Tasks"
- * const program = runQualityTask(
- *   QualityTaskInvocation.make({
- *     task: "check",
- *     args: [],
- *     fix: false
- *   })
- * )
- * ```
- *
- * @param invocation - Parsed quality task invocation.
- * @category use-cases
- * @since 0.0.0
- */
 const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function* (invocation: QualityTaskInvocation) {
   const path = yield* Path.Path;
   const cwd = path.resolve(process.cwd());
@@ -5662,6 +5421,26 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
  * the unscaled local plan wherever the service is not provided (tests). A
  * package-local task runs one package script and reads no plan, so it resolves
  * none and prints no admission note.
+ *
+ * Root build, check, test and lint graphs take their width from that plan;
+ * coverage keeps fixed caps because its worker topology is the ratchet's
+ * baseline shape. The bare `lint` adds the policy stages only to a repo-wide
+ * run; a fix, or an `--affected`, `--filter` or `--since` run, is the aggregate
+ * lane alone. The aggregate lint continues past the first red package unless
+ * the caller passes its own `--continue`. When a step of a repo-wide lint loads
+ * the local environment, the sweep probes the checkout `.env` health once as it
+ * starts and prints its warning once when it ends, red or green; an interrupted
+ * sweep prints none.
+ *
+ * Root `check` and unit `test` are gates: Turbo output goes to the root log and
+ * one console is printed from the records of the packages that ran, with the run
+ * summary naming them and the cache hits. The root `check` settles flake
+ * quarantine on its captured output, and repo-wide steps such as the tsgo smoke
+ * still stream. A package-scoped audit runs the package's build, check, test and
+ * lint scripts in that order. Package `test` prints its console from the gate
+ * record, and so does package `check` when its `check` script is the generated
+ * gate command (an infra package keeps its own `tsrs -b` check); audience flags
+ * select that gate console without reaching the tool.
  *
  * **Example** (Run a quality task)
  *
@@ -5878,6 +5657,14 @@ export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamin
  * Declare one direct Turbo step's digest to a wrapper lane ledger, passed or failed, exposed for
  * tests.
  *
+ * **Details**
+ *
+ * A wrapper lane runs Turbo in a child that shares `.turbo/runs` with every
+ * concurrent lane, so the child declares its digests to a ledger the parent
+ * names through `TURBO_LANE_LEDGER_ENV`. A declaration is written after every
+ * direct Turbo step, passed or failed, so a failed lane is recorded against the
+ * key it would have reused.
+ *
  * **Example** (Declare without a ledger)
  *
  * ```ts
@@ -5912,6 +5699,10 @@ export const recordTurboLaneLedgerRowForTesting = recordTurboLaneLedgerRow;
  * the lanes whose input source is `undeclared`. A failed step resolves through
  * the same path as a passed one (ruling 72), so it carries the digest and scope
  * of the work it ran.
+ *
+ * The resolution also says whether Turbo caches every task it folds. A lane with
+ * no Turbo digest is never cacheable, and a wrapper lane's ledger is removed once
+ * read, pass or fail.
  *
  * **Example** (A declared digest wins and carries no package scope)
  *

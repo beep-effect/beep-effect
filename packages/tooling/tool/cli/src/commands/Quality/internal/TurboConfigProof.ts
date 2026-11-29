@@ -27,8 +27,6 @@ const UnknownJson = S.fromJsonString(S.Unknown);
 
 const $I = $RepoCliId.create("commands/Quality/internal/TurboConfigProof");
 
-// Package roles first: `test:property` and `package-test-typecheck` ride `^transit` like `test`, so
-// a dependency edit's cascade (quality audit M10) is measurable task by task.
 const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "build",
   "check",
@@ -106,6 +104,12 @@ const defaultProofTasks: ReadonlyArray<TurboConfigProofTaskName> = ["lint", "che
 
 /**
  * Turbo task names supported by the scoped-config proof harness.
+ *
+ * **Details**
+ *
+ * Package roles come first. `test:property` and `package-test-typecheck` ride
+ * `^transit` like `test`, so a dependency edit's cascade is measurable task by
+ * task.
  *
  * **Example** (Prove Turbo configuration)
  *
@@ -306,7 +310,6 @@ type CommandOutput = {
 };
 
 const UnknownStringRecord = S.Record(S.String, S.Unknown);
-/** Required query envelope; an absent task array is not an empty selection. */
 class TurboQuerySelection extends S.Opaque<TurboQuerySelection, { readonly brand: unique symbol }>()(
   S.Struct({
     data: S.Struct({ affectedTasks: S.Struct({ items: S.Array(UnknownStringRecord) }) }),
@@ -316,7 +319,6 @@ class TurboQuerySelection extends S.Opaque<TurboQuerySelection, { readonly brand
     })
   )
 ) {}
-/** Required dry-run envelope, retaining the optional package inventory. */
 class TurboDrySelection extends S.Opaque<TurboDrySelection, { readonly brand: unique symbol }>()(
   S.Struct({
     tasks: S.Array(UnknownStringRecord),

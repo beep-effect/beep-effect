@@ -154,10 +154,8 @@ import type {
 } from "./Quality.schemas.ts";
 import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Tasks.ts";
 
-// Strict JSON for the generated Vitest aliases: no comments, no trailing commas.
 const strictJsonWithoutComments = JsoncParseOptions.make({ disallowComments: true, allowTrailingComma: false });
 
-// One `parse error <code> at offset <n>` line per recovered parse error.
 const parseErrorLines = (error: JsoncParseError): string =>
   A.join(
     A.map(error.errors, (detail) => `parse error ${detail.code} at offset ${detail.offset}`),
@@ -940,9 +938,6 @@ const runEvidenceOrderedGithubCheckLaneGroup = Effect.fn(
   QualityScriptEnvironment | WaveOrder | Digest.Digest
 > {
   const waveOrder = yield* WaveOrder;
-  // Pre-push lanes run `prePushLanes` wide inside each run of consecutive
-  // same-wave lanes; exclusive lanes (Turbo graphs, coverage, integration,
-  // codegen) still run alone.
   const qualityConcurrencyPlan1 = yield* qualityConcurrencyPlan;
   const width = githubCheckTierConcurrency("pre-push", qualityConcurrencyPlan1);
   yield* runQualityTaskGithubCheckLaneWaves(
@@ -1166,9 +1161,6 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  // A Yeet run fetches its base once and pins the SHA for every tier. Fetching
-  // again here would move `origin/main` between tiers (and break lane-proof
-  // reuse), so a battery whose pin still matches leaves the ref alone.
   const pinned = pinnedLaneProofBaseSha();
   if (yield* parentPinStillMatchesOriginMain(repoRoot, pinned)) {
     return;
@@ -1193,6 +1185,10 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
  * environment entries, never argv, and retries three attempts, 5 s then 15 s
  * apart. Local runs keep the plain unshallow-and-fetch refresh.
  *
+ * A parent Yeet run fetches its base once and pins the SHA for every tier; while
+ * that pin still matches, the ref is left alone so `origin/main` cannot move
+ * between tiers and lane-proof reuse stays valid.
+ *
  * **Example** (Reference the refresh for a test)
  *
  * ```ts
@@ -1206,10 +1202,6 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
  */
 export const ensureOriginMainForTesting = ensureOriginMain;
 
-// The changeset-status lane is appended at runtime by the quality and pre-push
-// composers (it depends on the current branch and is skipped on main pushes),
-// so it is intentionally absent from the static GITHUB_CHECK_MODE_VALUES lane
-// list. Hosted CI's Repo Sanity lane runs the same check; keep them in parity.
 const githubCheckChangesetStatusLanes = Effect.fn("QualityScriptCommands.githubCheckChangesetStatusLanes")(function* (
   repoRoot: string
 ): Effect.fn.Return<
@@ -1231,9 +1223,6 @@ const githubCheckChangesetStatusLanes = Effect.fn("QualityScriptCommands.githubC
   return [githubCheckChangesetStatusLane(repoRoot)];
 });
 
-// `[[IgnoredVulns]]` table header delimiting one OSV ignore entry in
-// osv-scanner.toml. Splitting the config on this header yields one chunk per
-// ignore block (plus a leading comment/preamble chunk).
 /**
  * Run Bun's high-severity package audit with OSV ignores mirrored from config.
  *
@@ -1556,8 +1545,6 @@ const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(funct
   ]);
 });
 
-// Paired `ruleid:`/`ok:` cases for every rule in .semgrep/first-party.yml.
-// The absolute path of a repository-relative file, when it still exists on disk.
 const existingRepoPath = (fs: FileSystem.FileSystem, path: Path.Path, repoRoot: string, filePath: string) => {
   const absolutePath = path.join(repoRoot, filePath);
   return fs.exists(absolutePath).pipe(
@@ -1584,10 +1571,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
 > {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  // Rule tests run on every invocation, before the changed-file filter: they
-  // prove the first-party rules still match their `ruleid:` cases and skip
-  // their `ok:` cases under the current (unpinned) Semgrep image. Explicit
-  // targets bypass .semgrepignore, which keeps the fixture out of the scan.
   yield* Console.log("[github-checks] sast: semgrep rule tests");
   yield* runFixedStep(repoRoot, "sast:semgrep-rule-tests", "docker", [
     "run",
@@ -1607,7 +1590,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
     `/src/${firstPartySemgrepFixturePath}`,
   ]);
 
-  // `Git.changedFiles` over the sast range, folded onto the `sast:changed-files` step's wording (SPEC D-10).
   const git = yield* Git;
   const trackedFiles = yield* git.changedFiles(repoRoot, SAST_CHANGED_FILES_RANGE).pipe(
     Effect.mapError(
@@ -1693,8 +1675,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
         "p/security-audit",
         "--config",
         "p/secrets",
-        // Vendored, offline first-party rules — keep CI and the local replay
-        // verdict-identical without registry auth. See .semgrep/first-party.yml.
         "--config",
         "/src/.semgrep/first-party.yml",
         "--disable-version-check",
@@ -1741,6 +1721,14 @@ const runNixChecks = Effect.fn("QualityScriptCommands.runNixChecks")(function* (
 
 /**
  * Run a GitHub checks mode from the repository root.
+ *
+ * **Details**
+ *
+ * The `sast` mode runs the Semgrep rule tests first on every invocation, before
+ * the changed-file filter, so the first-party rules are proven against their
+ * `ruleid:` and `ok:` cases under the current, unpinned Semgrep image. The scan
+ * uses the vendored offline rules in `.semgrep/first-party.yml`, which keeps CI
+ * and the local replay verdict-identical without registry auth.
  *
  * **Example** (Run a quality command)
  *
@@ -1845,9 +1833,6 @@ type TestTsgoPackageGroup = {
   readonly hasTaskScript: boolean;
 };
 
-// Package groups split by whether their own `check` script already typechecks
-// every discovered test file (D1). Covered groups are the lane's skip set; the
-// uncovered ones are the blind spots the lane still has to compile.
 type TestTsgoCoveragePartition = {
   readonly covered: ReadonlyArray<TestTsgoPackageGroup>;
   readonly uncovered: ReadonlyArray<TestTsgoPackageGroup>;
@@ -2252,8 +2237,6 @@ const extractEffectTsgoReadmeRuleNames = flow(
   O.getOrElse(A.empty<string>)
 );
 
-// A README whose example config no longer parses cleanly must read as "no catalog", not as
-// whatever partial record the tolerant parser recovered before the first error.
 const parseEffectTsgoExampleConfig = (jsonc: string): O.Option<unknown> => Result.getSuccess(Jsonc.parseResult(jsonc));
 
 const extractEffectTsgoExampleConfigFragment = (readme: string): O.Option<string> => {
@@ -2275,6 +2258,9 @@ const extractEffectTsgoExampleConfigFragment = (readme: string): O.Option<string
  * `@effect/language-service` entry, minus `name`, are the option set the repository must set
  * explicitly. Reading the installed README, not a checked-in list, means a compiler bump
  * surfaces new options as gate drift instead of running them at a silently changed default.
+ *
+ * An example config that does not parse cleanly reads as no catalog, never as
+ * the partial record a tolerant parser recovers before its first error.
  *
  * **Example** (Read option names from a README fragment)
  *
@@ -2556,9 +2542,6 @@ interface LocalEffectPluginResolution {
   readonly plugin: O.Option<Readonly<Record<string, unknown>>>;
 }
 
-// A sibling `extends` (`./tsconfig.json`) hands the family profile down to an
-// overlay such as tsconfig.check.json, so only the chain root has to restate
-// it. `beep lint tsconfig-overlay` forbids `plugins` in overlays for that reason.
 const extendsSiblingTsconfig = (config: unknown): boolean =>
   pipe(
     findTsconfigExtends(config),
@@ -2761,6 +2744,12 @@ interface TsgoPluginProfileDiagnosticsInput {
 /**
  * Validate local Effect language-service profiles against the root profile.
  *
+ * **Details**
+ *
+ * A config whose `extends` names a sibling such as `./tsconfig.json` inherits the
+ * family profile, so only the chain root restates it; overlays such as
+ * `tsconfig.check.json` carry no `plugins` at all.
+ *
  * **Example** (Check inherited profiles)
  *
  * ```ts
@@ -2818,17 +2807,11 @@ const collectGeneratedVitestAliasDiagnostics = (
     : A.of("vitest.aliases.generated.json differs from tsconfig.json compilerOptions.paths; regenerate the alias data");
 };
 
-// The tsgo-rules scans read what a fresh checkout holds: tracked files plus untracked files git
-// does not ignore. Ignored residue (scratch loops, local probes) never reaches CI, so it must not
-// fail the gate locally; a new untracked file is still checked before it is committed. The listing
-// takes no pathspec: an inherited GIT_LITERAL_PATHSPECS would disable glob magic and drop root files.
 const collectGitVisiblePaths = Effect.fn("QualityScriptCommands.collectGitVisiblePaths")(function* (
   repoRoot: string
 ): Effect.fn.Return<HashSet.HashSet<string>, QualityScriptCommandError, Git> {
   const visible = yield* listGitVisiblePaths(repoRoot, A.empty(), jsdocGitErrorAdapter);
   const visiblePaths = HashSet.fromIterable(visible);
-  // A listing that misses the base config came from the wrong work tree (a git-less copy nested in
-  // another checkout), and filtering by it would pass every scan vacuously.
   if (!HashSet.has(visiblePaths, "tsconfig.base.json")) {
     return yield* QualityScriptCommandError.make({
       message: `git ls-files in ${repoRoot} does not list tsconfig.base.json; run the check from the repository's own work tree.`,
@@ -2907,9 +2890,6 @@ const collectDisabledEffectDiagnosticDirectives = Effect.fn(
   const path = yield* Path.Path;
   const isScannedExtension = (_normalized: string, name: string): boolean =>
     A.contains(effectDiagnosticsDirectiveScannedExtensions, path.extname(name));
-  // Repo-root TypeScript files (vitest.setup.ts, vitest.shared.ts, *.config.ts) are scanned
-  // without descending: every directory at the root is skipped here and the recursive roots
-  // are walked separately below.
   const rootFiles = yield* collectFiles(repoRoot, isScannedExtension, thunkTrue);
   const scannedFiles = yield* Effect.forEach(
     effectDiagnosticsDirectiveScannedRoots,
@@ -3012,9 +2992,6 @@ interface InstalledEffectTsgoCatalog {
   readonly installedRuleNames: ReadonlyArray<string>;
 }
 
-// The installed README is the only catalog: its diagnostics table names every rule and its
-// example config names every plugin option. Either set coming back empty means the README
-// layout moved under us, which must fail loudly rather than verify nothing.
 const readInstalledEffectTsgoCatalog = Effect.fn("QualityScriptCommands.readInstalledEffectTsgoCatalog")(function* (
   repoRoot: string
 ): Effect.fn.Return<InstalledEffectTsgoCatalog, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
@@ -3043,6 +3020,17 @@ const readInstalledEffectTsgoCatalog = Effect.fn("QualityScriptCommands.readInst
 
 /**
  * Check that the root tsgo Effect diagnostics configuration enables every installed rule as an error.
+ *
+ * **Details**
+ *
+ * The scans read what a fresh checkout holds: tracked files plus untracked files
+ * git does not ignore, so ignored local residue never fails the gate while a new
+ * untracked file is still checked. The listing takes no pathspec, because an
+ * inherited `GIT_LITERAL_PATHSPECS` would drop root files. A listing that misses
+ * `tsconfig.base.json` came from the wrong work tree and fails the check instead
+ * of passing every scan vacuously. Repo-root TypeScript files such as
+ * `vitest.setup.ts` are scanned too. The installed `@effect/tsgo` README is the
+ * only rule and option catalog; an empty rule or option set fails loudly.
  *
  * **Example** (Run a quality command)
  *
@@ -3166,6 +3154,13 @@ export const runTsgoRulesCheck = Effect.fn("QualityScriptCommands.runTsgoRulesCh
 /**
  * Run repo-wide Effect diagnostics for test files.
  *
+ * **Details**
+ *
+ * Packages whose own `check` script already typechecks every discovered test file
+ * are skipped. Every other package must define the package-owned Turbo task the
+ * lane runs; when no package is left, nothing runs. Diagnostics and per-package
+ * failures are reported together, and any failure exits red.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -3193,7 +3188,6 @@ const reportTestTsgoFailure = (repoRoot: string, failure: TestTsgoPackageResult)
   );
 };
 
-// Render diagnostics and per-package failures; true when the lane must exit red.
 const reportTestTsgoResults = Effect.fn("QualityScriptCommands.reportTestTsgoResults")(function* (
   repoRoot: string,
   results: ReadonlyArray<TestTsgoPackageResult>
@@ -3216,8 +3210,6 @@ const reportTestTsgoResults = Effect.fn("QualityScriptCommands.reportTestTsgoRes
   return A.isReadonlyArrayNonEmpty(effectDiagnosticLines) || A.isReadonlyArrayNonEmpty(failures);
 });
 
-// Discover test files, drop packages whose own check script already covers them,
-// and demand the package-owned Turbo task for the rest. None when nothing is left to run.
 const resolveTestTsgoPackageGroups = Effect.fn("QualityScriptCommands.resolveTestTsgoPackageGroups")(function* (
   repoRoot: string
 ): Effect.fn.Return<
@@ -3889,26 +3881,6 @@ const turboConfigProofCommand = Command.make(
     )
 ).pipe(Command.withDescription("Summarize Turbo affected and dry-run task-input blast radius"));
 
-/**
- * Verify one workspace package against freshly built dependency artifacts.
- *
- * **Details**
- *
- * Default verification first runs the selected package's upstream Turbo build
- * closure without rebuilding the package itself, and only then runs the package
- * audit. A genuine closure-build or audit failure still records the existing P0
- * package-audit inbox shard. Quick mode continues to run only lint and check.
- *
- * **Example** (Verify the repository CLI package)
- *
- * ```ts
- * const command = "bun run beep quality package-verify @beep/repo-cli"
- * console.log(command)
- * ```
- *
- * @category cli-commands
- * @since 0.0.0
- */
 const packageVerifyCommand = Command.make(
   "package-verify",
   {
@@ -4001,7 +3973,6 @@ const formatQuarantineAge = (millis: number): string => {
   return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours}h`;
 };
 
-// Every admission entry path is `<admission root>/<directory>/<name>`.
 const admissionRootOfEntry = (entryPath: string): O.Option<string> =>
   pipe(
     entryPath,
@@ -4009,7 +3980,6 @@ const admissionRootOfEntry = (entryPath: string): O.Option<string> =>
     O.flatMap((match) => O.fromUndefinedOr(match[1]))
   );
 
-// Archive directory for a set of quarantine entries: every entry shares the admission root.
 const quarantineArchiveSuffix = (entries: A.NonEmptyReadonlyArray<string>, separator: string): string =>
   pipe(
     admissionRootOfEntry(A.headNonEmpty(entries)),
@@ -4017,8 +3987,6 @@ const quarantineArchiveSuffix = (entries: A.NonEmptyReadonlyArray<string>, separ
     O.getOrElse(() => "")
   );
 
-// One summary line instead of one line per entry (the P0 baseline printed
-// 2068); `--json` keeps every path.
 const renderQuarantineSummaryLines = (quarantined: ReadonlyArray<string>, nowMillis: number): ReadonlyArray<string> =>
   A.match(quarantined, {
     onEmpty: A.empty<string>,
@@ -4038,8 +4006,6 @@ const renderQuarantineSummaryLines = (quarantined: ReadonlyArray<string>, nowMil
     },
   });
 
-// The reap dry run and `--apply` report the archive with the same predicate the
-// reap pass uses, so the preview matches what `--apply` moves.
 const renderQuarantineArchiveLine = (verb: "would archive" | "archived", paths: ReadonlyArray<string>): string =>
   A.match(paths, {
     onEmpty: () => `${verb} no aged quarantine entries`,
@@ -4050,8 +4016,6 @@ const renderQuarantineArchiveLine = (verb: "would archive" | "archived", paths: 
     },
   });
 
-// The reap dry run and `--apply` report the archive prune with the predicate the
-// reap pass uses, so the preview names what `--apply` deletes.
 const renderAdmissionArchivePruneLine = (
   verb: "would prune" | "pruned",
   directory: string,
@@ -4063,10 +4027,6 @@ const renderAdmissionArchivePruneLine = (
       `${verb} ${A.length(names)} admission journal archive segment(s) older than ${formatQuarantineAge(ADMISSION_JOURNAL_ARCHIVE_RETENTION_MILLIS)} -> ${directory}`,
   });
 
-// The archive listing never blocks or hides the reap: when either listing
-// failed, the prune line reports the typed error instead of a prune count.
-// A dry run prunes nothing, so every aged segment is a preview; after
-// `--apply`, only aged segments that are gone count as pruned.
 const renderAdmissionArchivePruneOutcome = (
   apply: boolean,
   beforeMillis: number,
@@ -4104,8 +4064,6 @@ const renderAdmissionWaitLine = (events: AdmissionJournalHistory["events"]): str
     },
   });
 
-// A worker host never queues; its routing rows (compute-profile-gate-routing P3) say how many
-// decisions ran locally and how many it left to hosted CI. Absent when there are none.
 const renderAdmissionRouteLines = (events: AdmissionJournalHistory["events"]): ReadonlyArray<string> =>
   A.match(A.filter(events, AdmissionJournalEvent.guards["admission-routed"]), {
     onEmpty: () => [],
@@ -4114,7 +4072,6 @@ const renderAdmissionRouteLines = (events: AdmissionJournalHistory["events"]): R
     ],
   });
 
-// Admitted and released rows that carry the SCHE-09 pressure stamp; absent when none does.
 const renderAdmissionPressureLines = (events: AdmissionJournalHistory["events"]): ReadonlyArray<string> => {
   const stamped = (rows: ReadonlyArray<{ readonly pressure: O.Option<unknown> }>) =>
     `${A.length(A.filter(rows, (row) => O.isSome(row.pressure)))} of ${A.length(rows)}`;
@@ -4125,7 +4082,6 @@ const renderAdmissionPressureLines = (events: AdmissionJournalHistory["events"])
     : [];
 };
 
-// Aggregates only; `--json` carries every row for the scheduler goals' own folds.
 const renderAdmissionJournalHistoryLines = (history: AdmissionJournalHistory): ReadonlyArray<string> => [
   `admission history: ${A.length(history.events)} rows from ${A.match(history.archive.segments, {
     onEmpty: () => "no archive segments",
@@ -4172,6 +4128,11 @@ const renderAdmissionSnapshotLines = (snapshot: AdmissionSnapshot, nowMillis: nu
 
 /**
  * Render admission status lines, including run-scope details per lease.
+ *
+ * **Details**
+ *
+ * Quarantined entries render as one summary line rather than one line per entry;
+ * `--json` keeps every path.
  *
  * **Example** (Render an empty snapshot)
  *
@@ -4235,7 +4196,6 @@ const schedulerReapCommand = Command.make(
   },
   Effect.fn(function* ({ apply }) {
     const scheduler = yield* QualityScheduler;
-    // Read-only pre-scan: the aged set the reap pass is about to archive.
     const before = apply ? yield* Effect.asSome(scheduler.observe()) : O.none<AdmissionSnapshot>();
     const archiveBefore = yield* Effect.result(scheduler.archive);
     const beforeMillis = yield* Clock.currentTimeMillis;
@@ -4408,7 +4368,6 @@ const schedulerSliceCommand = Command.make(
     const written = yield* installAgentRunsSlice(home).pipe(
       QualityScriptCommandError.mapError("Failed to write the agent-runs.slice units.")
     );
-    // Installing never reloads the user manager; the operator applies it deliberately.
     yield* printLines([...A.map(written, (target) => `wrote ${target}`), "Apply with: systemctl --user daemon-reload"]);
   })
 ).pipe(
@@ -4454,6 +4413,15 @@ const qualitySchedulerCommand = Command.make("scheduler", {}, () =>
 
 /**
  * Quality command group for repo operational checks.
+ *
+ * **Details**
+ *
+ * `quality scheduler reap` previews with the same predicates its `--apply` pass
+ * uses, so the dry run names exactly what `--apply` archives and prunes. A failed
+ * archive listing never blocks or hides the reap; the prune line reports the
+ * typed error instead of a count. `quality scheduler history` prints aggregates
+ * only, with routing lines for worker hosts (which never queue) and pressure
+ * lines when rows carry a pressure stamp; `--json` carries every row.
  *
  * **Example** (Run a quality command)
  *
