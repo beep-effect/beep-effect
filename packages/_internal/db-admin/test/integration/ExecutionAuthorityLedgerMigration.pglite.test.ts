@@ -38,6 +38,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type { ExecutionDecisionRecord } from "@beep/execution-authority-domain/entities/ExecutionRecord";
 
 const { shouldRunPgliteIntegration } = makePgliteIntegrationGate();
@@ -114,28 +115,44 @@ const outcomes = A.map([first, third], (decision, index) =>
   })
 );
 
+const ConstraintRow = S.Struct({ conname: S.String, relname: S.String });
+const TriggerRow = S.Struct({ tgname: S.String, relname: S.String, proname: S.String });
+const CountRow = S.Struct({ count: S.Finite });
+
 const readNames = Effect.fnUntraced(function* (prefix: string) {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
   const tables = [`${prefix}decision`, `${prefix}outcome`];
-  const constraintRows = yield* sql<{ readonly conname: string; readonly relname: string }>`
-    SELECT constraint_class.conname, table_class.relname
-    FROM pg_constraint AS constraint_class
-    JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
-    WHERE constraint_class.contype IN ('c', 'f', 'p', 'u', 'x')
-  `;
-  const notNullRows = yield* sql<{ readonly conname: string; readonly relname: string }>`
-    SELECT constraint_class.conname, table_class.relname
-    FROM pg_constraint AS constraint_class
-    JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
-    WHERE constraint_class.contype = 'n'
-  `;
-  const triggerRows = yield* sql<{ readonly tgname: string; readonly relname: string; readonly proname: string }>`
-    SELECT trigger_class.tgname, table_class.relname, proc.proname
-    FROM pg_trigger AS trigger_class
-    JOIN pg_class AS table_class ON table_class.oid = trigger_class.tgrelid
-    JOIN pg_proc AS proc ON proc.oid = trigger_class.tgfoid
-    WHERE NOT trigger_class.tgisinternal
-  `;
+  const constraintRows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: ConstraintRow,
+    execute: () => sql`
+      SELECT constraint_class.conname, table_class.relname
+      FROM pg_constraint AS constraint_class
+      JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
+      WHERE constraint_class.contype IN ('c', 'f', 'p', 'u', 'x')
+    `,
+  })();
+  const notNullRows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: ConstraintRow,
+    execute: () => sql`
+      SELECT constraint_class.conname, table_class.relname
+      FROM pg_constraint AS constraint_class
+      JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
+      WHERE constraint_class.contype = 'n'
+    `,
+  })();
+  const triggerRows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: TriggerRow,
+    execute: () => sql`
+      SELECT trigger_class.tgname, table_class.relname, proc.proname
+      FROM pg_trigger AS trigger_class
+      JOIN pg_class AS table_class ON table_class.oid = trigger_class.tgrelid
+      JOIN pg_proc AS proc ON proc.oid = trigger_class.tgfoid
+      WHERE NOT trigger_class.tgisinternal
+    `,
+  })();
   const onLedger = <Row extends { readonly relname: string }>(rows: ReadonlyArray<Row>) =>
     A.filter(rows, (row) => A.contains(tables, row.relname));
   return {
@@ -258,12 +275,20 @@ if (!shouldRunPgliteIntegration) {
 
           yield* runDownMigration();
           yield* expectNames("epistemic_execution_");
-          const restoredDecisions = yield* sql<{ readonly count: number }>`
-            SELECT count(*)::int AS count FROM epistemic_execution_decision
-          `;
-          const restoredOutcomes = yield* sql<{ readonly count: number }>`
-            SELECT count(*)::int AS count FROM epistemic_execution_outcome
-          `;
+          const restoredDecisions = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: CountRow,
+            execute: () => sql`
+              SELECT count(*)::int AS count FROM epistemic_execution_decision
+            `,
+          })();
+          const restoredOutcomes = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: CountRow,
+            execute: () => sql`
+              SELECT count(*)::int AS count FROM epistemic_execution_outcome
+            `,
+          })();
           expect(A.map(restoredDecisions, (row) => row.count)).toEqual([3]);
           expect(A.map(restoredOutcomes, (row) => row.count)).toEqual([2]);
 

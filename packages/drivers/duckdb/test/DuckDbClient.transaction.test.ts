@@ -556,7 +556,7 @@ describe("DuckDbClient transactions", { concurrent: false }, () => {
 
         const got = yield* Ref.get(events);
         expect(got).toEqual(["first-end", "second-start"]);
-        const rows = yield* sql<{ readonly name: string }>`select name from tx_nested_concurrent order by name`;
+        const rows = yield* sql`select name from tx_nested_concurrent order by name`;
         expect(rows).toEqual([{ name: "first" }, { name: "second" }]);
       })
     );

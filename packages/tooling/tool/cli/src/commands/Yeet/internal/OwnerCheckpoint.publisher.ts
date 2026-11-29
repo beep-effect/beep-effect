@@ -17,6 +17,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { readOwnerCheckpointSnapshot } from "./OwnerCheckpoint.adapter.ts";
 import { OwnerCheckpointBinding, OwnerCheckpointError } from "./OwnerCheckpoint.schemas.ts";
 import { makeOwnerCheckpointStore } from "./OwnerCheckpoint.store.ts";
@@ -43,6 +44,8 @@ const Publication = S.Struct({
   })
 );
 const PublicationJson = S.fromJsonString(Publication);
+const PayloadRow = S.Struct({ payload: S.String });
+const SettledPayloadRow = S.Struct({ payload: S.String, settled: S.Finite });
 const NativeCorrelation = S.Struct({ id: PositiveId, external_id: S.NullOr(S.String) });
 const NativeCorrelations = S.Array(NativeCorrelation);
 const decodeNativeCorrelations = S.decodeUnknownEffect(NativeCorrelations);
@@ -159,10 +162,12 @@ export const makeOwnerCheckpointPublisher = Effect.fn("OwnerCheckpoint.makePubli
     return yield* refuse("state");
   });
   const anchor = Effect.fnUntraced(function* (binding: OwnerCheckpointBinding) {
-    const rows = yield* sql<{ payload: string }>`SELECT payload FROM yeet_owner_checkpoint_anchor
-      WHERE repository=${binding.repository} AND pr=${binding.prNumber} AND generation=${binding.generation}`.pipe(
-      Effect.mapError(storage)
-    );
+    const rows = yield* SqlSchema.findAll({
+      Request: S.Void,
+      Result: PayloadRow,
+      execute: () => sql`SELECT payload FROM yeet_owner_checkpoint_anchor
+      WHERE repository=${binding.repository} AND pr=${binding.prNumber} AND generation=${binding.generation}`,
+    })().pipe(Effect.mapError(storage));
     if (rows.length === 0) return O.none<typeof Publication.Type>();
     const row = yield* decode((yield* required(A.head(rows))).payload).pipe(Effect.mapError(storage));
     if (!sameOwnerCheckpointBinding(row.binding, binding) || row.applicationId !== policy.applicationId)
@@ -202,10 +207,12 @@ export const makeOwnerCheckpointPublisher = Effect.fn("OwnerCheckpoint.makePubli
             yield* sql`INSERT INTO yeet_owner_checkpoint_publication (repository,pr,generation,revision,creates_native,payload)
         VALUES (${entry.binding.repository},${entry.binding.prNumber},${entry.binding.generation},${entry.revision},${creates ? 1 : 0},${payload})
         ON CONFLICT DO NOTHING RETURNING revision`.pipe(Effect.mapError(storage));
-          const rows = yield* sql<{ payload: string }>`SELECT payload FROM yeet_owner_checkpoint_publication
-        WHERE repository=${entry.binding.repository} AND pr=${entry.binding.prNumber} AND revision=${entry.revision}`.pipe(
-            Effect.mapError(storage)
-          );
+          const rows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: PayloadRow,
+            execute: () => sql`SELECT payload FROM yeet_owner_checkpoint_publication
+        WHERE repository=${entry.binding.repository} AND pr=${entry.binding.prNumber} AND revision=${entry.revision}`,
+          })().pipe(Effect.mapError(storage));
           const found = yield* decode((yield* required(A.head(rows))).payload).pipe(Effect.mapError(storage));
           if (
             !sameOwnerCheckpointBinding(found.binding, entry.binding) ||
@@ -346,11 +353,12 @@ export const makeOwnerCheckpointPublisher = Effect.fn("OwnerCheckpoint.makePubli
       Effect.gen(function* () {
         const authority = yield* owner.read(entry.binding).pipe(Effect.flatMap(required));
         if (authority.revision < entry.revision) return;
-        const rows = yield* sql<{
-          payload: string;
-          settled: number;
-        }>`SELECT payload,settled FROM yeet_owner_checkpoint_publication
-        WHERE repository=${entry.binding.repository} AND pr=${entry.binding.prNumber} AND revision=${entry.revision}`;
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: SettledPayloadRow,
+          execute: () => sql`SELECT payload,settled FROM yeet_owner_checkpoint_publication
+        WHERE repository=${entry.binding.repository} AND pr=${entry.binding.prNumber} AND revision=${entry.revision}`,
+        })();
         const row = yield* required(A.head(rows));
         // A historical settled release retry does not issue another success
         // write. Requalification failure there needs owner Revoke, not reopening.

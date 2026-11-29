@@ -927,7 +927,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
 
         yield* sql`CREATE TABLE live_connection_events (id VARCHAR)`;
         yield* sql`INSERT INTO live_connection_events VALUES (${"live-1"})`;
-        const rows = yield* sql<{ readonly id: string }>`SELECT id FROM live_connection_events ORDER BY id`;
+        const rows = yield* sql`SELECT id FROM live_connection_events ORDER BY id`;
         expect(rows).toEqual([{ id: "live-1" }]);
 
         yield* Scope.close(clientScope, Exit.void);
@@ -1178,9 +1178,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
           return run(...args);
         };
 
-        const streamedRows = yield* Stream.runCollect(
-          sql<{ readonly id: string }>`SELECT id FROM stream_events ORDER BY id`.stream
-        );
+        const streamedRows = yield* Stream.runCollect(sql`SELECT id FROM stream_events ORDER BY id`.stream);
 
         expect(A.fromIterable(streamedRows)).toEqual([{ id: "stream-1" }, { id: "stream-2" }]);
         expect(streamCalls).toBe(1);
@@ -1584,7 +1582,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
 
         yield* first`CREATE TABLE shared_events (id INTEGER)`;
         yield* first`INSERT INTO shared_events VALUES (${1})`;
-        const value67 = yield* second<{ readonly id: number }>`SELECT id FROM shared_events`;
+        const value67 = yield* second`SELECT id FROM shared_events`;
         expect(value67).toEqual([{ id: 1 }]);
 
         const mismatch = yield* DuckDbClient.make({ databasePath, databaseOptions: { threads: "2" } }).pipe(
@@ -1596,7 +1594,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
         yield* Scope.close(secondScope, Exit.void);
 
         const fresh = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
-        const value68 = yield* fresh<{ readonly id: number }>`SELECT id FROM shared_events`;
+        const value68 = yield* fresh`SELECT id FROM shared_events`;
         expect(value68).toEqual([{ id: 1 }]);
       })
     );
@@ -1628,9 +1626,9 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
           databaseOptions: { ACCESS_MODE: "READ_WRITE" },
         })).withoutTransforms();
         const readerB = (yield* DuckDbClient.make({ databasePath, readOnly: true })).withoutTransforms();
-        const value69 = yield* readerA<{ readonly id: number }>`SELECT id FROM ro_events`;
+        const value69 = yield* readerA`SELECT id FROM ro_events`;
         expect(value69).toEqual([{ id: 7 }]);
-        const value70 = yield* readerB<{ readonly id: number }>`SELECT id FROM ro_events`;
+        const value70 = yield* readerB`SELECT id FROM ro_events`;
         expect(value70).toEqual([{ id: 7 }]);
 
         const writeError = yield* readerA`INSERT INTO ro_events VALUES (${8})`.pipe(Effect.flip);
@@ -1656,7 +1654,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
         yield* legacy.run("INSERT INTO legacy_events VALUES ('legacy')");
 
         const sql = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
-        const value71 = yield* sql<{ readonly id: string }>`SELECT id FROM legacy_events`;
+        const value71 = yield* sql`SELECT id FROM legacy_events`;
         expect(value71).toEqual([{ id: "legacy" }]);
         yield* sql`INSERT INTO legacy_events VALUES (${"client"})`;
 
@@ -1713,9 +1711,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
         yield* Scope.close(secondScope, Exit.void);
         const attachedReader = (yield* DuckDbClient.make({ databasePath: ":memory:" })).withoutTransforms();
         yield* attachedReader.attach(databasePath, "legacy_snapshot", { readOnly: true });
-        const value75 = yield* attachedReader<{
-          readonly id: number;
-        }>`SELECT id FROM legacy_snapshot.legacy_ro_events ORDER BY id`;
+        const value75 = yield* attachedReader`SELECT id FROM legacy_snapshot.legacy_ro_events ORDER BY id`;
         expect(value75).toEqual([{ id: 7 }, { id: 8 }]);
         const attachedWriteError = yield* attachedReader`INSERT INTO legacy_snapshot.legacy_ro_events VALUES (9)`.pipe(
           Effect.flip
@@ -1725,7 +1721,7 @@ describe("DuckDbClient native lifecycle", { concurrent: false }, () => {
         const reopened = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
         yield* reopened`INSERT INTO legacy_ro_events VALUES (${9})`;
         yield* reopened.checkpoint({ force: true });
-        const value76 = yield* reopened<{ readonly id: number }>`SELECT id FROM legacy_ro_events ORDER BY id`;
+        const value76 = yield* reopened`SELECT id FROM legacy_ro_events ORDER BY id`;
         expect(value76).toEqual([{ id: 7 }, { id: 8 }, { id: 9 }]);
       })
     );
@@ -1942,13 +1938,13 @@ describe("DuckDbClient read-only first open", { concurrent: false }, () => {
         expect(legacyError.message).toBe("Failed to open DuckDB connection.");
         expect(String(O.getOrUndefined(legacyError.cause))).toContain(DIFFERENT_CONFIGURATION);
 
-        const value83 = yield* reader<{ readonly id: number }>`SELECT id FROM ro_first_events`;
+        const value83 = yield* reader`SELECT id FROM ro_first_events`;
         expect(value83).toEqual([{ id: 1 }]);
         yield* Scope.close(readerScope, Exit.void);
 
         const writer = (yield* DuckDbClient.make({ databasePath })).withoutTransforms();
         yield* writer`INSERT INTO ro_first_events VALUES (${2})`;
-        const value84 = yield* writer<{ readonly id: number }>`SELECT id FROM ro_first_events ORDER BY id`;
+        const value84 = yield* writer`SELECT id FROM ro_first_events ORDER BY id`;
         expect(value84).toEqual([{ id: 1 }, { id: 2 }]);
       })
     );

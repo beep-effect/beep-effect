@@ -145,6 +145,12 @@ Use:
 - `S.decodeTo(...)`
 - `SchemaTransformation.transform(...)`
 - `SchemaTransformation.transformEffect(...)`
+- `S.withDecodingDefaultTypeKey(...)`
+
+`S.withDecodingDefaultKey` takes the default as an encoded value, which then
+decodes; `S.withDecodingDefaultTypeKey` takes it as a decoded value. Use the
+`Type` form when the field has a transformation and the default is easier to
+state after it.
 
 Prefer:
 
@@ -241,8 +247,9 @@ Use:
   boundary invariants
 - `S.TaggedUnion(...).cases` / `.guards` / `.isAnyOf` / `.match`
 - `S.toTaggedUnion(...).cases` / `.guards` / `.isAnyOf` / `.match`
-- `LiteralKit.Enum`, `.is`, `.match`, `.matchOrElse`, and `.toTaggedUnion`, plus the
-  inherited `S.Literals` members `.literals` and `.pick(...)`
+- `LiteralKit.Enum`, `.is`, `.match`, `.matchOrElse`, and `.toTaggedUnion`, the
+  kit-returning subsets `.pick(...)` and `.omit(...)`, plus the inherited
+  `S.Literals` members `.literals` and `.mapMembers(...)`
 - `MappedLiteralKit.From`, `.To`, and `.Pairs` for directional literal maps
 
 Avoid ad-hoc duplicate helpers when the schema already expresses the domain
@@ -278,17 +285,27 @@ S.makeFilter(Str.includes("/"), $I.annote("ContainsSlashCheck", {
 - Model finite variants, lifecycle states, status/result cases, and
   case-specific payloads as discriminated unions instead of optional/nullish
   payload bags.
+- Let the discriminator govern its fields. A rule of the form "when `state`
+  is X, field Y is present, absent or required" goes in the union's members,
+  so the type, the constructor, the decoder and every match enforce it: with
+  `state` of `running`, `success` or `error`, only the `error` member declares
+  `error`. A cross-field `S.makeFilter` that reads a literal field is a union
+  written as a check; replace it with the members. Keep filters for rules the
+  shape cannot carry.
 - Keep external optional/nullish case bags at the boundary only when a wire
   shape requires them; decode or normalize to an internal tagged model before
   case-specific branching.
 - Use `S.toTaggedUnion("<field>")` for discriminator fields such as `kind`,
   `type`, `status`, `subtype`, `decision`, `profile`, or `family`.
 - Use `S.TaggedUnion(...)` only for canonical `_tag` unions.
-- Prefer `LiteralKit + mapMembers + Tuple.evolve + S.toTaggedUnion(...)` for
-  reusable literal domains, and prefer the schema-derived `.match` helper when
+- Prefer `LiteralKit + mapMembers + S.toTaggedUnion(...)` for reusable literal
+  domains. Inside `mapMembers`, `Tuple.evolve([() => A, () => B])` replaces
+  members one position at a time and `() => Tuple.make(A, B)` replaces the
+  whole tuple; both are accepted. Prefer prefer the schema-derived `.match` helper when
   branching directly on the tagged union.
-- Use `LiteralKit.Enum`, `.literals`, and `.pick(...)` instead of duplicate
-  literal arrays or enum-like constants.
+- Use `LiteralKit.Enum`, `.literals`, `.pick(...)` and `.omit(...)` instead of
+  duplicate literal arrays or enum-like constants. `.pick` and `.omit` return a
+  kit, so never re-wrap a subset in `LiteralKit(...)`.
 - Spell a fixed tag with the tagged constructors: `S.TaggedStruct("X", {...})`,
   not `S.Struct({ _tag: S.Literal("X"), ... })`; `S.TaggedClass` /
   `S.TaggedError`, not `S.Class` / `S.Error` with a `_tag` field; and
@@ -298,6 +315,36 @@ S.makeFilter(Str.includes("/"), $I.annote("ContainsSlashCheck", {
   `Class.extend` `_tag` has no tagged form, so it uses `S.tag`. Optional keys,
   `S.tagDefaultOmit`, `S.Literals`, `LiteralKit`, brand chains and literals
   behind `S.suspend` are different shapes and stay as they are.
+
+## 9a. Nested Unions: One Question Per Union
+
+A tagged union answers one question about a value. A discriminator that
+answers two at once (`"video-locked"`), or two flags on one struct with a bag
+of optional fields, becomes one union per question.
+
+- Dependent questions nest: when the first answer decides which second
+  question is asked, each outer member holds its own inner union. The outer
+  union is the question code chooses by first, the one whose answer selects a
+  service, renderer or table.
+- Independent questions factor: when the second question is asked whatever
+  the first answer, it is one union reused as the same field. If the outer
+  members would differ only by tag, the value is a struct with two union or
+  `LiteralKit` fields.
+- A field true of one answer sits in that answer's member. A member holding
+  only its tag is normal.
+- Branch with one schema-derived `.match` per union. Do not write
+  `a.kind === "x" && a.status === "y"`.
+- A literal field that no answer attaches data to, and that code only stores,
+  shows or compares, stays a `LiteralKit` field. Lift it into a union when an
+  answer gains a field or a sibling field is meaningful only under some
+  answers.
+- A dependent nesting has one order. Read it across with a refined view
+  (`Union.pipe(S.refine(guard, annotations))` over a type guard), not a second
+  parallel tree with conversions between the two.
+- Add a union only for a question the domain asks.
+
+Construction, a worked example and the gotchas are in `pattern-catalog.md`
+section 6a.
 
 ## 9b. Source Schemas Must Be Precise Enough to Generate Test Data
 

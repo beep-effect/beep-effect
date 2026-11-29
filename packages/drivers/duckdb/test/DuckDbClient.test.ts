@@ -23,6 +23,7 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
 import type { SqlError } from "effect/sql/SqlError";
 
@@ -53,6 +54,14 @@ const makeInvalidDate = (): Date => {
 };
 const INVALID_DATE = makeInvalidDate();
 
+const BlobRow = S.Struct({ b: S.Unknown });
+const TemporalRow = S.Struct({ d: S.Unknown, ts: S.Unknown, tz: S.Unknown });
+const PreEpochRow = S.Struct({ us: S.Unknown, tz: S.Unknown, ns: S.Unknown, pos: S.Unknown });
+const BoundDatesRow = S.Struct({ ts: S.Unknown, tz: S.Unknown });
+const ZonedWallRow = S.Struct({ tz: S.Unknown, wall: S.String });
+const decodeRangeRow = S.decodeUnknownEffect(S.Struct({ i: S.Finite }));
+const decodeValueRow = S.decodeUnknownEffect(S.Struct({ v: S.Finite }));
+
 const encodeConfigData = S.encodeEffect(DuckDbClientConfigData);
 const decodeConfigData = S.decodeUnknownEffect(DuckDbClientConfigData);
 
@@ -74,8 +83,8 @@ describe("DuckDbClient", { concurrent: false }, () => {
       Effect.fnUntraced(function* () {
         const sql = yield* SqlClient.SqlClient;
         yield* sql`CREATE TABLE stale_plan (singleton INTEGER, v INTEGER)`;
-        const select = sql<{ readonly v: number }>`SELECT v FROM stale_plan WHERE singleton = 1`;
-        const count = sql<{ readonly n: number }>`SELECT count(*) AS n FROM stale_plan WHERE singleton < 2`;
+        const select = sql`SELECT v FROM stale_plan WHERE singleton = 1`;
+        const count = sql`SELECT count(*) AS n FROM stale_plan WHERE singleton < 2`;
         const select1 = yield* select;
         assert.deepStrictEqual(select1, []);
         const values2 = yield* count.values;
@@ -104,10 +113,7 @@ describe("DuckDbClient", { concurrent: false }, () => {
         ])}`;
         yield* sql`INSERT INTO crud_people ${sql.insert({ id: 4, name: "dee", age: 50 })}`;
         yield* sql`UPDATE crud_people SET ${sql.update({ id: 2, name: "bobby", age: 42 }, ["id"])} WHERE id = ${2}`;
-        const selected = yield* sql<{
-          readonly id: number;
-          readonly name: string;
-        }>`SELECT id, name FROM crud_people WHERE ${sql.in("id", [1, 2, 4])} ORDER BY id`;
+        const selected = yield* sql`SELECT id, name FROM crud_people WHERE ${sql.in("id", [1, 2, 4])} ORDER BY id`;
         assert.deepStrictEqual(selected, [
           { id: 1, name: "ada" },
           { id: 2, name: "bobby" },
@@ -306,10 +312,18 @@ describe("DuckDbClient", { concurrent: false }, () => {
         const sql = yield* SqlClient.SqlClient;
         yield* sql`CREATE TABLE blob_rows (b BLOB)`;
         yield* sql`INSERT INTO blob_rows VALUES (${new Uint8Array([1, 2, 250])})`;
-        const [row] = yield* sql<{ readonly b: unknown }>`SELECT b FROM blob_rows`;
-        sameBytes(row?.b, [1, 2, 250]);
-        const [literal] = yield* sql<{ readonly b: unknown }>`SELECT '\\xAA\\xBB'::BLOB AS b`;
-        sameBytes(literal?.b, [0xaa, 0xbb]);
+        const row = yield* SqlSchema.findOne({
+          Request: S.Void,
+          Result: BlobRow,
+          execute: () => sql`SELECT b FROM blob_rows`,
+        })();
+        sameBytes(row.b, [1, 2, 250]);
+        const literal = yield* SqlSchema.findOne({
+          Request: S.Void,
+          Result: BlobRow,
+          execute: () => sql`SELECT '\\xAA\\xBB'::BLOB AS b`,
+        })();
+        sameBytes(literal.b, [0xaa, 0xbb]);
       })
     );
 
@@ -317,14 +331,15 @@ describe("DuckDbClient", { concurrent: false }, () => {
       "reads DATE, TIMESTAMP and TIMESTAMPTZ as Date",
       Effect.fnUntraced(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const [row] = yield* sql<{
-          readonly d: unknown;
-          readonly ts: unknown;
-          readonly tz: unknown;
-        }>`SELECT DATE '2024-01-02' AS d, TIMESTAMP '2024-01-02 03:04:05' AS ts, TIMESTAMPTZ '2024-01-02 03:04:05+00' AS tz`;
-        assert.strictEqual(instantOf(row?.d), Date.UTC(2024, 0, 2));
-        assert.strictEqual(instantOf(row?.ts), Date.UTC(2024, 0, 2, 3, 4, 5));
-        assert.strictEqual(instantOf(row?.tz), Date.UTC(2024, 0, 2, 3, 4, 5));
+        const row = yield* SqlSchema.findOne({
+          Request: S.Void,
+          Result: TemporalRow,
+          execute: () =>
+            sql`SELECT DATE '2024-01-02' AS d, TIMESTAMP '2024-01-02 03:04:05' AS ts, TIMESTAMPTZ '2024-01-02 03:04:05+00' AS tz`,
+        })();
+        assert.strictEqual(instantOf(row.d), Date.UTC(2024, 0, 2));
+        assert.strictEqual(instantOf(row.ts), Date.UTC(2024, 0, 2, 3, 4, 5));
+        assert.strictEqual(instantOf(row.tz), Date.UTC(2024, 0, 2, 3, 4, 5));
       })
     );
 
@@ -471,20 +486,19 @@ describe("DuckDbClient", { concurrent: false }, () => {
       "floors pre-epoch sub-millisecond timestamps instead of rounding toward the epoch",
       Effect.fnUntraced(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const [row] = yield* sql<{
-          readonly us: unknown;
-          readonly tz: unknown;
-          readonly ns: unknown;
-          readonly pos: unknown;
-        }>`SELECT
+        const row = yield* SqlSchema.findOne({
+          Request: S.Void,
+          Result: PreEpochRow,
+          execute: () => sql`SELECT
           '1969-12-31 23:59:59.9995'::TIMESTAMP AS us,
           '1969-12-31 23:59:59.9995+00'::TIMESTAMPTZ AS tz,
           '1969-12-31 23:59:59.9999995'::TIMESTAMP_NS AS ns,
-          '2024-01-02 03:04:05.6789'::TIMESTAMP AS pos`;
-        assert.strictEqual(instantOf(row?.us), -1);
-        assert.strictEqual(instantOf(row?.tz), -1);
-        assert.strictEqual(instantOf(row?.ns), -1);
-        assert.strictEqual(instantOf(row?.pos), Date.UTC(2024, 0, 2, 3, 4, 5, 678));
+          '2024-01-02 03:04:05.6789'::TIMESTAMP AS pos`,
+        })();
+        assert.strictEqual(instantOf(row.us), -1);
+        assert.strictEqual(instantOf(row.tz), -1);
+        assert.strictEqual(instantOf(row.ns), -1);
+        assert.strictEqual(instantOf(row.pos), Date.UTC(2024, 0, 2, 3, 4, 5, 678));
       })
     );
 
@@ -507,9 +521,13 @@ describe("DuckDbClient", { concurrent: false }, () => {
         const instant = BIND_INSTANT;
         yield* sql`CREATE TABLE bind_dates (ts TIMESTAMP, tz TIMESTAMPTZ)`;
         yield* sql`INSERT INTO bind_dates VALUES (${instant}, ${instant})`;
-        const [dates] = yield* sql<{ readonly ts: unknown; readonly tz: unknown }>`SELECT ts, tz FROM bind_dates`;
-        assert.strictEqual(instantOf(dates?.ts), instant.getTime());
-        assert.strictEqual(instantOf(dates?.tz), instant.getTime());
+        const dates = yield* SqlSchema.findOne({
+          Request: S.Void,
+          Result: BoundDatesRow,
+          execute: () => sql`SELECT ts, tz FROM bind_dates`,
+        })();
+        assert.strictEqual(instantOf(dates.ts), instant.getTime());
+        assert.strictEqual(instantOf(dates.tz), instant.getTime());
 
         const [bytes] = yield* sql.unsafe<{ readonly u: unknown; readonly i: unknown }>("SELECT ? AS u, ? AS i", [
           new Uint8Array([1, 2]),
@@ -700,7 +718,7 @@ describe("DuckDbClient", { concurrent: false }, () => {
         const sql = yield* SqlClient.SqlClient;
         yield* sql`CREATE TABLE widen (x DECIMAL(10,2))`;
         yield* sql`INSERT INTO widen VALUES (1.25), (2.50)`;
-        const [row] = yield* sql<Record<string, unknown>>`SELECT x, x * 2 AS d FROM widen WHERE x = 2.5`;
+        const [row] = yield* sql`SELECT x, x * 2 AS d FROM widen WHERE x = 2.5`;
         assert.deepStrictEqual(row, { x: 2.5, d: "5.00" });
         const value75 = yield* sql`SELECT sum(x) AS s, avg(x) AS a FROM widen`;
         assert.deepStrictEqual(value75, [{ s: "3.75", a: 1.875 }]);
@@ -730,9 +748,7 @@ describe("DuckDbClient", { concurrent: false }, () => {
         const sql = yield* SqlClient.SqlClient;
         const resultCount77 = yield* Stream.runCount(sql`SELECT range AS i FROM range(10000)`.stream);
         assert.strictEqual(resultCount77, 10000);
-        const firstThree = yield* Stream.runCollect(
-          Stream.take(sql<{ readonly i: number }>`SELECT range AS i FROM range(10000)`.stream, 3)
-        );
+        const firstThree = yield* Stream.runCollect(Stream.take(sql`SELECT range AS i FROM range(10000)`.stream, 3));
         assert.deepStrictEqual(firstThree, [{ i: 0 }, { i: 1 }, { i: 2 }]);
         const value78 = yield* sql`SELECT 1 AS one`;
         assert.deepStrictEqual(value78, [{ one: 1 }]);
@@ -762,7 +778,8 @@ describe("DuckDbClient", { concurrent: false }, () => {
       Effect.fnUntraced(function* () {
         const sql = yield* SqlClient.SqlClient;
         yield* sql`CREATE TABLE stream_cancel_t (id INTEGER)`;
-        const exit = yield* sql<{ readonly i: number }>`SELECT range AS i FROM range(10000)`.stream.pipe(
+        const exit = yield* sql`SELECT range AS i FROM range(10000)`.stream.pipe(
+          Stream.mapEffect((row) => decodeRangeRow(row)),
           Stream.runForEach((row) => (row.i === 5 ? Effect.never : Effect.void)),
           Effect.timeout("300 millis"),
           Effect.exit,
@@ -781,7 +798,8 @@ describe("DuckDbClient", { concurrent: false }, () => {
       "materializes a stream inside withTransaction so per-row statements see every row",
       Effect.fnUntraced(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const count = yield* sql<{ readonly i: number }>`SELECT range AS i FROM range(10000)`.stream.pipe(
+        const count = yield* sql`SELECT range AS i FROM range(10000)`.stream.pipe(
+          Stream.mapEffect((row) => decodeRangeRow(row)),
           Stream.mapEffect((row) => sql`SELECT ${row.i} AS v`),
           Stream.runCount,
           sql.withTransaction
@@ -1023,12 +1041,13 @@ describe("DuckDbClient", { concurrent: false }, () => {
           const instant = CHICAGO_INSTANT;
           yield* sql`CREATE TABLE chicago_dates (ts TIMESTAMP, tz TIMESTAMPTZ)`;
           yield* sql`INSERT INTO chicago_dates VALUES (${instant}, ${instant})`;
-          const [row] = yield* sql<{
-            readonly tz: unknown;
-            readonly wall: string;
-          }>`SELECT tz, strftime(ts, '%Y-%m-%d %H:%M:%S') AS wall FROM chicago_dates`;
-          assert.strictEqual(instantOf(row?.tz), instant.getTime());
-          assert.strictEqual(row?.wall, "2024-01-15 06:00:00");
+          const row = yield* SqlSchema.findOne({
+            Request: S.Void,
+            Result: ZonedWallRow,
+            execute: () => sql`SELECT tz, strftime(ts, '%Y-%m-%d %H:%M:%S') AS wall FROM chicago_dates`,
+          })();
+          assert.strictEqual(instantOf(row.tz), instant.getTime());
+          assert.strictEqual(row.wall, "2024-01-15 06:00:00");
         })
       );
     }
@@ -1433,7 +1452,8 @@ describe("DuckDbClient reader connections", { concurrent: false }, () => {
       Effect.fnUntraced(function* () {
         const sql = yield* DuckDbClient.DuckDbClient;
         yield* sql`CREATE TABLE reader_consumed (v BIGINT)`;
-        yield* sql<{ readonly v: number }>`SELECT range AS v FROM range(10000)`.stream.pipe(
+        yield* sql`SELECT range AS v FROM range(10000)`.stream.pipe(
+          Stream.mapEffect((row) => decodeValueRow(row)),
           Stream.runForEach((row) => sql`INSERT INTO reader_consumed VALUES (${row.v})`)
         );
         const value142 = yield* sql`SELECT count(*) AS n, sum(v) AS total FROM reader_consumed`;

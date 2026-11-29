@@ -26,7 +26,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Reactivity from "effect/reactivity/Reactivity";
+import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { SqliteError } from "./Sqlite.errors.ts";
 import type * as Scope from "effect/Scope";
 
@@ -164,7 +166,9 @@ export const loadExtensions: (paths: ReadonlyArray<string>) => Effect.Effect<voi
     );
   });
 
-const isEnabledFlag = (row: { readonly enabled: number }): boolean => row.enabled === 1;
+const Fts5CompileOptionRow = S.Struct({ enabled: S.Finite });
+
+const isEnabledFlag = (row: typeof Fts5CompileOptionRow.Type): boolean => row.enabled === 1;
 
 /**
  * Report whether the linked SQLite library was compiled with FTS5.
@@ -188,10 +192,12 @@ const isEnabledFlag = (row: { readonly enabled: number }): boolean => row.enable
  */
 export const probeFts5: Effect.Effect<boolean, SqliteError, SqliteClientValue> = Effect.gen(function* () {
   const client = yield* Sqlite.SqliteClient;
-  const rows = yield* client.withoutTransforms()<{
-    readonly enabled: number;
-  }>`SELECT sqlite_compileoption_used('ENABLE_FTS5') AS enabled`.pipe(
-    Effect.mapError((cause) => SqliteError.fromUnknown("probeFts5", cause))
-  );
+  const sql = client.withoutTransforms();
+  const compileOptionRows = SqlSchema.findAll({
+    Request: S.Void,
+    Result: Fts5CompileOptionRow,
+    execute: () => sql`SELECT sqlite_compileoption_used('ENABLE_FTS5') AS enabled`,
+  });
+  const rows = yield* compileOptionRows().pipe(Effect.mapError((cause) => SqliteError.fromUnknown("probeFts5", cause)));
   return O.exists(A.head(rows), isEnabledFlag);
 }).pipe(Effect.withSpan("Sqlite.probeFts5"));

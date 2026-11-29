@@ -14,6 +14,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { UsageRecordSink, UsageRecordSinkDrizzle } from "@/chat/UsageRecordSink";
 import { migrateOnBoot } from "@/runtime/Migrations";
 import { migrationBundle } from "@/runtime/Migrations.gen";
@@ -23,6 +24,7 @@ const makeInProcessPgliteLayer = () =>
   Layer.fresh(makePgliteSqlTestLayer({ inProcess: { extensions: { btree_gist } }, mode: "in-process" }));
 
 const decodeUsageAppend = S.decodeUnknownEffect(TurnFinalizationUsageAppend);
+const UsageRecordActivityIdRow = S.Struct({ activity_id: S.NullOr(S.Finite) });
 const optionalActivityMigrationName = "20260801021411_usage_record_optional_activity";
 const migrationsBeforeOptionalActivity = A.filter(
   migrationBundle,
@@ -117,15 +119,23 @@ if (!shouldRunPgliteIntegration) {
               41
             )
           `;
-          const legacyBefore = yield* sql<{ readonly activity_id: number | null }>`
-            SELECT activity_id FROM epistemic_usage_record WHERE id = 41
-          `;
+          const legacyBefore = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: UsageRecordActivityIdRow,
+            execute: () => sql`
+              SELECT activity_id FROM epistemic_usage_record WHERE id = 41
+            `,
+          })();
           expect(legacyBefore).toEqual([{ activity_id: 1 }]);
 
           yield* migrateEpistemicUsage();
-          const legacyAfter = yield* sql<{ readonly activity_id: number | null }>`
-            SELECT activity_id FROM epistemic_usage_record WHERE id = 41
-          `;
+          const legacyAfter = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: UsageRecordActivityIdRow,
+            execute: () => sql`
+              SELECT activity_id FROM epistemic_usage_record WHERE id = 41
+            `,
+          })();
           expect(legacyAfter).toEqual([{ activity_id: 1 }]);
 
           const sink = yield* UsageRecordSink;

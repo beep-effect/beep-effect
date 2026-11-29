@@ -8,6 +8,7 @@ import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
 import * as SqlResolver from "effect/sql/SqlResolver";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 // Ported from effect@4.0.5 packages/sql/sqlite-node/test/Resolver.test.ts.
 
@@ -154,7 +155,11 @@ describe("DuckDbClient SqlResolver, per-test tables and sequences isolate concur
             Result: TestRow,
             ResultGroupKey: (_, row: { readonly name: string }) => row.name,
             execute: (names) =>
-              sql<{ readonly name: string }>`SELECT * FROM ${test} WHERE name IN ${sql.in(names)} ORDER BY id`,
+              SqlSchema.findAll({
+                Request: S.Void,
+                Result: TestRow,
+                execute: () => sql`SELECT * FROM ${test} WHERE name IN ${sql.in(names)} ORDER BY id`,
+              })(),
           });
           yield* sql`INSERT INTO ${test} ${sql.insert({ name: "name1" })}`;
           const execute = SqlResolver.request(FindByName);
@@ -212,7 +217,12 @@ describe("DuckDbClient SqlResolver, per-test tables and sequences isolate concur
             Id: S.Finite,
             Result: TestRow,
             ResultId: (_, row: { readonly id: number }) => row.id,
-            execute: (ids) => sql<{ readonly id: number }>`SELECT * FROM ${test} WHERE id IN ${sql.in(ids)}`,
+            execute: (ids) =>
+              SqlSchema.findAll({
+                Request: S.Void,
+                Result: TestRow,
+                execute: () => sql`SELECT * FROM ${test} WHERE id IN ${sql.in(ids)}`,
+              })(),
           });
           const execute = SqlResolver.request(FindById);
           const all5 = yield* Effect.all(

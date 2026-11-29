@@ -31,6 +31,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type { EntryId } from "effect/eventlog/EventJournal";
 import type { WriteAck } from "effect/eventlog/EventLogMessage";
 import type * as Scope from "effect/Scope";
@@ -89,11 +90,16 @@ export const makeStorage = Effect.fn("DuckDbEventLogServerEncrypted.makeStorage"
       public_key TEXT PRIMARY KEY, signing_public_key BLOB NOT NULL
     )`;
 
-      const remoteId = yield* sql<{ remote_id: Uint8Array }>`SELECT remote_id FROM ${remoteIdTableSql}`.pipe(
-        Effect.flatMap((results) => {
-          const first = Arr.head(results);
+      const findRemoteId = SqlSchema.findOneOption({
+        Request: Schema.Void,
+        Result: RemoteIdRow,
+        execute: () => sql`SELECT remote_id FROM ${remoteIdTableSql}`,
+      });
+      const remoteId = yield* findRemoteId().pipe(
+        Effect.catchTag("SchemaError", Effect.die),
+        Effect.flatMap((first) => {
           if (Option.isSome(first)) {
-            return Schema.decodeEffect(EventJournal.RemoteId)(first.value.remote_id).pipe(Effect.orDie);
+            return Effect.succeed(first.value.remote_id);
           }
           const created = makeRemoteIdUnsafe();
           return Effect.as(sql`INSERT INTO ${remoteIdTableSql} (remote_id) VALUES (${created})`, created);
@@ -207,10 +213,19 @@ export const makeStorage = Effect.fn("DuckDbEventLogServerEncrypted.makeStorage"
 
             const writeBatches = Effect.gen(function* () {
               const stored: Array<EventLogEncryption.EncryptedRemoteBatch> = [];
-              const [last] = yield* sql<{ last_sequence: number | string | null }>`
+              const findLastSequence = SqlSchema.findOneOption({
+                Request: Schema.Void,
+                Result: LastSequenceRow,
+                execute: () => sql`
               SELECT MAX(last_sequence) AS last_sequence FROM ${tableSql}
-            `;
-              let nextSequence = Number(last?.last_sequence ?? 0) + 1;
+            `,
+              });
+              const last = yield* findLastSequence();
+              let nextSequence =
+                Option.getOrElse(
+                  Option.flatMapNullishOr(last, (row) => row.last_sequence),
+                  () => 0
+                ) + 1;
               for (const batch of batches) {
                 const written = yield* writeBatch(tableSql, idsTableSql, batch, nextSequence);
                 if (Option.isNone(written)) continue;
@@ -276,6 +291,14 @@ const IdRow = Schema.Struct({ entry_id: EventJournal.EntryId, sequence: Schema.F
 type IdRow = typeof IdRow.Type;
 
 const decodeIdRows = Schema.decodeUnknownEffect(Schema.Array(IdRow));
+
+const RemoteIdRow = Schema.Struct({ remote_id: EventJournal.RemoteId }).pipe(
+  $I.annoteSchema("RemoteIdRow", { description: "Persisted server remote id." })
+);
+
+const LastSequenceRow = Schema.Struct({ last_sequence: Schema.NullOr(Schema.Finite) }).pipe(
+  $I.annoteSchema("LastSequenceRow", { description: "Highest stored batch sequence, null for an empty table." })
+);
 
 // beep: HashMap and Effect Array helpers satisfy repo collection laws.
 const entryIdKey = (entryId: EntryId): string =>

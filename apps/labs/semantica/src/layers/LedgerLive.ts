@@ -10,6 +10,7 @@ import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { canonicalJson } from "@/corpus/Canonical";
 import { RuntimeMode } from "@/runtime/Config";
 import { sha256TextSync } from "@/schema/Digest";
@@ -18,12 +19,17 @@ import { LedgerFailed } from "@/schema/Errors";
 import { EvidenceClaim, ExtractOutcome } from "@/schema/Evidence";
 import { RunId } from "@/schema/Ids";
 import { LedgerDocumentSnapshot, LedgerSnapshot } from "@/schema/Ledger";
-import { LedgerBatchPayload, LedgerClaimPayload, readStoredBatch, readStoredClaim } from "@/schema/LedgerEvidence";
+import {
+  LedgerBatchPayload,
+  LedgerClaimPayload,
+  readStoredBatch,
+  readStoredClaim,
+  StoredEvidenceRow,
+} from "@/schema/LedgerEvidence";
 import { ProvenanceEvent } from "@/schema/Provenance";
 import { Chunk } from "@/schema/Text";
 import { Ledger } from "@/services/Ledger";
 import type * as SqlError from "effect/sql/SqlError";
-import type { StoredEvidenceRow } from "@/schema/LedgerEvidence";
 
 const $I = $SemanticaId.create("layers/LedgerLive");
 
@@ -61,6 +67,17 @@ const conflictingRow = (): LedgerFailed =>
 
 const decodeFailed = (): LedgerFailed =>
   LedgerFailed.make({ message: "A persisted C0 ledger row did not decode.", reason: "decode-failed" });
+
+const decodeRows =
+  <Row extends S.Codec<unknown, unknown>>(Result: Row) =>
+  (statement: Effect.Effect<ReadonlyArray<unknown>, SqlError.SqlError>) =>
+    SqlSchema.findAll({ Request: S.Void, Result, execute: () => statement })().pipe(
+      Effect.catchTag("SchemaError", () => Effect.fail(decodeFailed()))
+    );
+
+const storedRows = decodeRows(StoredRow);
+
+const storedEvidenceRows = decodeRows(StoredEvidenceRow);
 
 const encodePayload = Effect.fn("Ledger.encodePayload")(function* <Type, Encoded>(
   schema: S.Codec<Type, Encoded, never, never>,
@@ -136,7 +153,7 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
     yield* sql`INSERT INTO events (id, digest, payload, recorded_at)
         VALUES (${event.id}, ${stored.digest}, ${stored.payload}, ${recordedAt})
         ON CONFLICT (id) DO NOTHING`;
-    const rows = yield* sql<StoredRow>`SELECT digest, payload FROM events WHERE id = ${event.id}`;
+    const rows = yield* storedRows(sql`SELECT digest, payload FROM events WHERE id = ${event.id}`);
     yield* ensureStoredDigest(rows, stored.digest);
   });
 
@@ -147,7 +164,7 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
         yield* sql`INSERT INTO documents (id, digest, payload)
             VALUES (${document.id}, ${storedDocument.digest}, ${storedDocument.payload})
             ON CONFLICT (id) DO NOTHING`;
-        const value1 = yield* sql<StoredRow>`SELECT digest, payload FROM documents WHERE id = ${document.id}`;
+        const value1 = yield* storedRows(sql`SELECT digest, payload FROM documents WHERE id = ${document.id}`);
         yield* ensureStoredDigest(value1, storedDocument.digest);
 
         const parseSnapshot = LedgerDocumentSnapshot.make({
@@ -160,7 +177,7 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
         yield* sql`INSERT INTO parse_outcomes (id, document, digest, payload)
             VALUES (${document.id}, ${document.id}, ${storedParse.digest}, ${storedParse.payload})
             ON CONFLICT (id) DO NOTHING`;
-        const value2 = yield* sql<StoredRow>`SELECT digest, payload FROM parse_outcomes WHERE id = ${document.id}`;
+        const value2 = yield* storedRows(sql`SELECT digest, payload FROM parse_outcomes WHERE id = ${document.id}`);
         yield* ensureStoredDigest(value2, storedParse.digest);
 
         yield* Effect.forEach(
@@ -170,7 +187,7 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
             yield* sql`INSERT INTO chunks (id, document, digest, payload)
                 VALUES (${chunk.id}, ${chunk.document}, ${stored.digest}, ${stored.payload})
                 ON CONFLICT (id) DO NOTHING`;
-            const value3 = yield* sql<StoredRow>`SELECT digest, payload FROM chunks WHERE id = ${chunk.id}`;
+            const value3 = yield* storedRows(sql`SELECT digest, payload FROM chunks WHERE id = ${chunk.id}`);
             yield* ensureStoredDigest(value3, stored.digest);
           }),
           { concurrency: 1, discard: true }
@@ -202,7 +219,7 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
         yield* sql`INSERT INTO batches (id, document, lane, digest, payload)
             VALUES (${batchId}, ${document}, ${lane}, ${stored.digest}, ${stored.payload})
             ON CONFLICT (id) DO NOTHING`;
-        const value4 = yield* sql<StoredEvidenceRow>`SELECT digest, payload FROM batches WHERE id = ${batchId}`;
+        const value4 = yield* storedEvidenceRows(sql`SELECT digest, payload FROM batches WHERE id = ${batchId}`);
         yield* ensureImmutableEvidence(value4, stored, readStoredBatch, (read) => sameOutcome(read.outcome, outcome));
 
         if (outcome.outcome === "Extracted") {
@@ -213,7 +230,7 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
               yield* sql`INSERT INTO claims (id, batch, document, lane, digest, payload)
                   VALUES (${claim.id}, ${outcome.batch.id}, ${claim.document}, ${lane}, ${claimStored.digest}, ${claimStored.payload})
                   ON CONFLICT (id) DO NOTHING`;
-              const value5 = yield* sql<StoredEvidenceRow>`SELECT digest, payload FROM claims WHERE id = ${claim.id}`;
+              const value5 = yield* storedEvidenceRows(sql`SELECT digest, payload FROM claims WHERE id = ${claim.id}`);
               yield* ensureImmutableEvidence(value5, claimStored, readStoredClaim, (read) =>
                 sameClaim(read.claim, claim)
               );
@@ -239,9 +256,9 @@ const makeLedger = Effect.fn("Ledger.make")(function* (runId: RunId) {
       const readRows = yield* recoverSql(
         Effect.all(
           {
-            batches: sql<StoredEvidenceRow>`SELECT digest, payload FROM batches ORDER BY id`,
-            documents: sql<StoredRow>`SELECT digest, payload FROM parse_outcomes ORDER BY document`,
-            events: sql<StoredRow>`SELECT digest, payload FROM events ORDER BY recorded_at, id`,
+            batches: storedEvidenceRows(sql`SELECT digest, payload FROM batches ORDER BY id`),
+            documents: storedRows(sql`SELECT digest, payload FROM parse_outcomes ORDER BY document`),
+            events: storedRows(sql`SELECT digest, payload FROM events ORDER BY recorded_at, id`),
           },
           { concurrency: 1 }
         )

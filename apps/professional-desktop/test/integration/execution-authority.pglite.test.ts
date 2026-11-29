@@ -39,6 +39,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import { migrateOnBoot } from "@/runtime/Migrations";
 import {
   decodeOntologyFilePath,
@@ -84,13 +85,20 @@ const makeAcceptanceLayer = () =>
     Layer.merge(NodeServices.layer)
   );
 
+const RunKeyRow = S.Struct({ run_key: S.String });
+const LedgerColumnRow = S.Struct({ column_name: S.String, data_type: S.String, table_name: S.String });
+
 const rawSql = Effect.map(SqlClient.SqlClient, (client) => client.withoutTransforms());
 
 const readRunKeys = Effect.fnUntraced(function* () {
   const sql = yield* rawSql;
-  const rows = yield* sql<{ readonly run_key: string }>`
-    SELECT DISTINCT run_key FROM execution_authority_decision
-  `;
+  const rows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: RunKeyRow,
+    execute: () => sql`
+      SELECT DISTINCT run_key FROM execution_authority_decision
+    `,
+  })();
   return A.map(rows, (row) => row.run_key);
 });
 
@@ -424,17 +432,17 @@ SELECT ?value WHERE {
         expect(A.some(requestBodies, Str.includes(publishBodyCanary))).toBe(true);
         expect(A.some(responseBodies, Str.includes(responseBodyCanary))).toBe(true);
         const sql = yield* rawSql;
-        const columnRows = yield* sql<{
-          readonly column_name: string;
-          readonly data_type: string;
-          readonly table_name: string;
-        }>`
-          SELECT table_name, column_name, data_type
-          FROM information_schema.columns
-          WHERE table_schema = current_schema()
-            AND table_name IN ('execution_authority_decision', 'execution_authority_outcome')
-          ORDER BY table_name, ordinal_position
-        `;
+        const columnRows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: LedgerColumnRow,
+          execute: () => sql`
+            SELECT table_name, column_name, data_type
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+              AND table_name IN ('execution_authority_decision', 'execution_authority_outcome')
+            ORDER BY table_name, ordinal_position
+          `,
+        })();
         expect(columnRows).toEqual([
           { table_name: "execution_authority_decision", column_name: "run_key", data_type: "text" },
           { table_name: "execution_authority_decision", column_name: "seq", data_type: "integer" },
@@ -457,10 +465,10 @@ SELECT ?value WHERE {
           { table_name: "execution_authority_outcome", column_name: "hash", data_type: "text" },
         ]);
 
-        const decisionRows = yield* sql<Record<string, unknown>>`
+        const decisionRows = yield* sql`
           SELECT * FROM execution_authority_decision
         `;
-        const outcomeRows = yield* sql<Record<string, unknown>>`
+        const outcomeRows = yield* sql`
           SELECT * FROM execution_authority_outcome
         `;
         expect(A.length(decisionRows)).toBeGreaterThan(0);

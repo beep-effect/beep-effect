@@ -16,8 +16,10 @@ import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import {
   ChatDbCompatibilityMarker,
   ensureCompatibleChatDbDataDir,
@@ -26,6 +28,8 @@ import {
   PgliteDrizzleLive,
 } from "@/runtime/Pglite";
 import { fcDeepSweepActive, vitestCoverageRunActive } from "../../../../vitest.shared.ts";
+
+const PreservedNoteBodyRow = S.Struct({ body: S.String });
 
 const TestServices = Layer.mergeAll(BunCrypto.layer, BunFileSystem.layer, BunPath.layer);
 
@@ -97,11 +101,15 @@ const readPgliteFixture = Effect.fn("ProfessionalDesktop.PgliteCompatibilityTest
   return yield* Effect.gen(function* () {
     const context = yield* Layer.build(makeBundledPgliteLayer({ dataDir, relaxedDurability: true }));
     const sql = Context.get(context, SqlClient.SqlClient).withoutTransforms();
-    const rows = yield* sql<{ readonly body: string }>`
+    const rows = yield* SqlSchema.findAll({
+      Request: S.Void,
+      Result: PreservedNoteBodyRow,
+      execute: () => sql`
         SELECT body
         FROM preserved_notes
         ORDER BY id ASC
-      `;
+      `,
+    })();
 
     return A.map(rows, (row) => row.body);
   }).pipe(Effect.scoped);

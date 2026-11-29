@@ -7,7 +7,9 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Persistence from "effect/persistence/Persistence";
+import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
 import { suite } from "./shared/DuckDbPersistenceSharedTest.ts";
 
@@ -33,8 +35,12 @@ for (const [name, backing, table] of [
           const got = yield* store.get("snowflake");
           assert.deepStrictEqual(got, { id: 4294967296 });
           const sql = yield* SqlClient.SqlClient;
-          const [row] = yield* sql<{ expires: number }>`SELECT expires FROM ${sql(table)} WHERE id = 'snowflake'`;
-          assert.strictEqual(row?.expires, 1793151167372);
+          const row = yield* SqlSchema.findOne({
+            Request: S.Void,
+            Result: S.Struct({ expires: S.Finite }),
+            execute: () => sql`SELECT expires FROM ${sql(table)} WHERE id = 'snowflake'`,
+          })();
+          assert.strictEqual(row.expires, 1793151167372);
           yield* TestClock.adjust("10 seconds");
           const got1 = yield* store.get("snowflake");
           assert.strictEqual(got1, undefined);
@@ -47,6 +53,8 @@ for (const [name, backing, table] of [
 import * as A from "effect/Array";
 import * as Schedule from "effect/Schedule";
 
+const CountRow = S.Struct({ count: S.Finite });
+
 it.layer(Layer.fresh(DuckDbTestLayer), { timeout: "30 seconds" })("DuckDB persistence cleanup", (it) => {
   it.effect("cleans more than two batches and preserves live rows", () =>
     Effect.gen(function* () {
@@ -57,11 +65,11 @@ it.layer(Layer.fresh(DuckDbTestLayer), { timeout: "30 seconds" })("DuckDB persis
       yield* sql`INSERT INTO effect_persistence ${sql.insert(A.makeBy(2100, (i) => ({ store_id: "expired", id: `${i}`, value: "{}", expires: 1 })))}`;
       yield* sql`INSERT INTO effect_persistence (store_id,id,value,expires) VALUES ('live','forever','{}',NULL),('live','future','{}',9000000000000)`;
       yield* Layer.build(DuckDbPersistence.layerBackingSql).pipe(TestClock.withLive);
-      const count = sql<{
-        count: number;
-      }>`SELECT COUNT(*) AS count FROM effect_persistence WHERE store_id = 'expired'`.pipe(
-        Effect.map((rows) => A.getUnsafe(rows, 0).count)
-      );
+      const count = SqlSchema.findOne({
+        Request: S.Void,
+        Result: CountRow,
+        execute: () => sql`SELECT COUNT(*) AS count FROM effect_persistence WHERE store_id = 'expired'`,
+      })().pipe(Effect.map((row) => row.count));
       const expired = yield* TestClock.withLive(
         count.pipe(
           Effect.repeat({ while: (count) => count !== 0, schedule: Schedule.spaced("10 millis") }),
@@ -69,10 +77,12 @@ it.layer(Layer.fresh(DuckDbTestLayer), { timeout: "30 seconds" })("DuckDB persis
         )
       );
       assert.strictEqual(expired, 0);
-      const live = yield* sql<{
-        count: number;
-      }>`SELECT COUNT(*) AS count FROM effect_persistence WHERE store_id = 'live'`;
-      assert.strictEqual(A.getUnsafe(live, 0).count, 2);
+      const live = yield* SqlSchema.findOne({
+        Request: S.Void,
+        Result: CountRow,
+        execute: () => sql`SELECT COUNT(*) AS count FROM effect_persistence WHERE store_id = 'live'`,
+      })();
+      assert.strictEqual(live.count, 2);
     })
   );
 });

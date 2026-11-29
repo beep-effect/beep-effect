@@ -27,9 +27,16 @@ import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as Statement from "effect/sql/Statement";
+
+const ArithmeticValueRow = S.Struct({ value: S.Finite });
+const MigrationJournalEntryRow = S.Struct({ hash: S.String, name: S.String });
+const MigrationJournalNameRow = S.Struct({ name: S.String });
+const ColumnNameRow = S.Struct({ column_name: S.String });
 
 const sha256Hex = Effect.fnUntraced(function* (text: string) {
   const crypto = yield* Digest.Digest;
@@ -116,7 +123,11 @@ if (!shouldRunPgliteIntegration) {
           const nativeClient = yield* NativePgClient.PgClient;
           const sql = (yield* SqlClient.SqlClient).withoutTransforms();
           const info = yield* TestDatabaseInfo;
-          const rows = yield* sql<{ readonly value: number }>`SELECT 41 + 1 AS value`;
+          const rows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: ArithmeticValueRow,
+            execute: () => sql`SELECT 41 + 1 AS value`,
+          })();
           const value = pipe(
             rows,
             A.head,
@@ -222,9 +233,13 @@ if (!shouldRunPgliteIntegration) {
               })
             );
 
-            const journalAfterHandoff = yield* sql<{ readonly hash: string; readonly name: string }>`
-            SELECT hash, name FROM ${Statement.identifier(migrationsSchema)}.__drizzle_migrations ORDER BY id
-          `;
+            const journalAfterHandoff = yield* SqlSchema.findAll({
+              Request: S.Void,
+              Result: MigrationJournalEntryRow,
+              execute: () => sql`
+                SELECT hash, name FROM ${Statement.identifier(migrationsSchema)}.__drizzle_migrations ORDER BY id
+              `,
+            })();
 
             expect(
               pipe(
@@ -252,9 +267,13 @@ if (!shouldRunPgliteIntegration) {
 
             yield* db.insert(bundleNotes).values({ body: "from bundle" });
             const rows = yield* db.select({ body: bundleNotes.body }).from(bundleNotes);
-            const journalNames = yield* sql<{ readonly name: string }>`
-            SELECT name FROM ${Statement.identifier(migrationsSchema)}.__drizzle_migrations ORDER BY id
-          `;
+            const journalNames = yield* SqlSchema.findAll({
+              Request: S.Void,
+              Result: MigrationJournalNameRow,
+              execute: () => sql`
+                SELECT name FROM ${Statement.identifier(migrationsSchema)}.__drizzle_migrations ORDER BY id
+              `,
+            })();
 
             expect(
               pipe(
@@ -338,16 +357,24 @@ if (!shouldRunPgliteIntegration) {
               })
             );
 
-            const columns = yield* sql<{ readonly column_name: string }>`
-            SELECT column_name
-            FROM information_schema.columns
-            WHERE table_name = 'legacy_rebaseline_probe'
-            ORDER BY ordinal_position
-          `;
+            const columns = yield* SqlSchema.findAll({
+              Request: S.Void,
+              Result: ColumnNameRow,
+              execute: () => sql`
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name = 'legacy_rebaseline_probe'
+                ORDER BY ordinal_position
+              `,
+            })();
             expect(A.map(columns, (row) => row.column_name)).toEqual(["id", "prior_value", "current_value"]);
-            const journalNames = yield* sql<{ readonly name: string }>`
-            SELECT name FROM ${Statement.identifier(migrationsSchema)}.__drizzle_migrations ORDER BY id
-          `;
+            const journalNames = yield* SqlSchema.findAll({
+              Request: S.Void,
+              Result: MigrationJournalNameRow,
+              execute: () => sql`
+                SELECT name FROM ${Statement.identifier(migrationsSchema)}.__drizzle_migrations ORDER BY id
+              `,
+            })();
             expect(
               A.takeRight(
                 A.map(journalNames, (row) => row.name),
@@ -429,11 +456,15 @@ if (!shouldRunPgliteIntegration) {
               })
             );
 
-            const journalNames = yield* sql<{ readonly name: string }>`
-            SELECT name
-            FROM ${Statement.identifier(migrationsSchema)}.${Statement.identifier(migrationsTable)}
-            ORDER BY id
-          `;
+            const journalNames = yield* SqlSchema.findAll({
+              Request: S.Void,
+              Result: MigrationJournalNameRow,
+              execute: () => sql`
+                SELECT name
+                FROM ${Statement.identifier(migrationsSchema)}.${Statement.identifier(migrationsTable)}
+                ORDER BY id
+              `,
+            })();
             expect(A.map(journalNames, (row) => row.name)).toEqual([
               firstLegacy.name,
               secondLegacy.name,

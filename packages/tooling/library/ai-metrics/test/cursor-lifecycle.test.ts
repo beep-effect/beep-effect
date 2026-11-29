@@ -582,7 +582,9 @@ it.layer(Layer.mergeAll(Layer.fresh(sql), NodeCrypto.layer, platformLayer), { ti
                           })
                         ),
                         readAlloc:
-                          fault === "growth" ? () => Effect.succeedSome(new Uint8Array(65536)) : handle.readAlloc,
+                          fault === "growth"
+                            ? () => Effect.succeedSome(new Uint8Array(65536))
+                            : (size) => handle.readAlloc(size),
                       };
                     })
                   )

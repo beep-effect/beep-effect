@@ -25,8 +25,14 @@ import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
 import type { SqlTestHooks } from "@beep/test-utils";
+
+const CountRow = S.Struct({ count: S.Finite });
+const BodyRow = S.Struct({ body: S.String });
+const ValueRow = S.Struct({ value: S.String });
+const OneRow = S.Struct({ one: S.Finite });
 
 const sharedConnectionUri = Bun.env.BEEP_TEST_DATABASE_URL;
 const hasSharedConnectionUri = sharedConnectionUri !== undefined && sharedConnectionUri !== "";
@@ -130,22 +136,25 @@ const makeExternalNoIsolationLayer = (connectionUri: string) =>
 
 const countIsolatedNotes = Effect.fn("SqlTestIntegration.countIsolatedNotes")(function* () {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const rows = yield* sql<{ readonly count: number }>`
+  const row = yield* SqlSchema.findOneOption({
+    Request: S.Void,
+    Result: CountRow,
+    execute: () => sql`
     SELECT COUNT(*)::integer AS count
     FROM isolated_notes
-  `;
+  `,
+  })();
 
   return pipe(
-    rows,
-    A.head,
-    O.map((row) => row.count),
+    row,
+    O.map(({ count }) => count),
     O.getOrElse(() => 0)
   );
 });
 
 const schemaExists = Effect.fn("SqlTestIntegration.schemaExists")(function* (schemaName: string) {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const rows = yield* sql<{ readonly schema_name: string }>`
+  const rows = yield* sql`
     SELECT schema_name
     FROM information_schema.schemata
     WHERE schema_name = ${schemaName}
@@ -221,11 +230,15 @@ describe("PGLite in-process SQL test driver, the gate's docker-free default", ()
             INSERT INTO notes (body)
             VALUES ('alpha'), ('beta')
           `;
-        const rows = yield* sql<{ readonly body: string }>`
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: BodyRow,
+          execute: () => sql`
             SELECT body
             FROM notes
             ORDER BY id ASC
-          `;
+          `,
+        })();
 
         return {
           bodies: pipe(
@@ -265,11 +278,15 @@ describe("PGLite shared external SQL test driver, run sequentially against the o
             INSERT INTO notes (body)
             VALUES ('alpha'), ('beta')
           `;
-        const rows = yield* sql<{ readonly body: string }>`
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: BodyRow,
+          execute: () => sql`
             SELECT body
             FROM notes
             ORDER BY id ASC
-          `;
+          `,
+        })();
 
         return {
           values: pipe(
@@ -335,11 +352,15 @@ describe("PGLite shared external SQL test driver, run sequentially against the o
       const result = yield* Effect.gen(function* () {
         const info = yield* TestDatabaseInfo;
         const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-        const rows = yield* sql<{ readonly value: string }>`
+        const rows = yield* SqlSchema.findAll({
+          Request: S.Void,
+          Result: ValueRow,
+          execute: () => sql`
             SELECT value
             FROM seeded_values
             ORDER BY value ASC
-          `;
+          `,
+        })();
 
         return {
           driver: info.driver,
@@ -445,7 +466,11 @@ if (hasSharedConnectionUri) {
         const result = yield* Effect.gen(function* () {
           const sql = (yield* SqlClient.SqlClient).withoutTransforms();
           const info = yield* TestDatabaseInfo;
-          const rows = yield* sql<{ readonly one: number }>`SELECT 1 AS one`;
+          const row = yield* SqlSchema.findOneOption({
+            Request: S.Void,
+            Result: OneRow,
+            execute: () => sql`SELECT 1 AS one`,
+          })();
 
           return {
             connectionUri: O.isSome(info.connectionUri),
@@ -454,9 +479,8 @@ if (hasSharedConnectionUri) {
             driver: info.driver,
             host: O.isSome(info.host),
             one: pipe(
-              rows,
-              A.head,
-              O.map((row) => row.one),
+              row,
+              O.map(({ one }) => one),
               O.getOrElse(() => 0)
             ),
             port: O.isSome(info.port),

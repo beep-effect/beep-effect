@@ -39,7 +39,15 @@ Keep `Schema` as the source of truth for pure data models.
 3. Check local Effect v4 source for nontrivial Schema API choices.
    `.repos/effect` points to `$HOME/YeeBois/references/effect/effect`, the Effect
    child of the reference workspace; Effect `main` is v4.
-- Start with `.repos/effect/packages/effect/SCHEMA.md`.
+- Before a field becomes `S.String`, `S.Number` or a custom check, look up
+  what `effect/Schema` ships for that wire type:
+  `bun run beep schema-idioms lookup <string|number|bigint|date|other|collections|constructors|getters>`
+  (the generated slices live in `references/schema-index/`). The decoded side
+  holds Effect's own value (`Duration`, `DateTime.Utc`, `ByteSize`, `URL`,
+  `Option`, `Redacted`), the encoded side holds what the wire sends, and
+  normalization lives in the codec between them.
+- Start with `.repos/effect/packages/effect/SCHEMA.md`, and `ARBITRARY.md`
+  beside it for generated test data.
 - Confirm behavior in `.repos/effect/packages/effect/src/Schema.ts` or the
   specialized module (`SchemaAST`, `SchemaGetter`, `SchemaIssue`,
   `SchemaRepresentation`, `SchemaTransformation`) when using advanced APIs.
@@ -94,8 +102,9 @@ Keep `Schema` as the source of truth for pure data models.
   statics. See `references/repo-laws.md` section 2.
 - Use named intermediate schemas for reused concepts.
 - Prefer `LiteralKit` for named literal domains: its keyed API (`.Enum`,
-  `.is`, `match`, `.toTaggedUnion(...)`) plus the `S.Literals` members it
-  inherits (`.literals`, `.pick(...)`, `.mapMembers(...)`). Use `S.Literals`
+  `.is`, `.match`, `.matchOrElse`, `.toTaggedUnion(...)`), its kit-returning subsets
+  (`.pick(...)`, `.omit(...)`), plus the `S.Literals` members it inherits
+  (`.literals`, `.mapMembers(...)`). Use `S.Literals`
   for anonymous inline unions never referenced by name.
 - Prefer `MappedLiteralKit` when a protocol/code mapping needs both encoded and
   decoded literal helper surfaces.
@@ -104,8 +113,20 @@ Keep `Schema` as the source of truth for pure data models.
 - Model finite variants, lifecycle states, status/result cases, and
   case-specific payloads as discriminated unions, not one optional/nullish
   payload bag.
+- Let the discriminator govern its fields: a rule such as "a `success` has no
+  `error`" belongs in the union's members, where the type, constructor,
+  decoder and every match enforce it. Prefer shape over a cross-field
+  `S.makeFilter`, and a filter over a runtime check.
 - Decode external optional/nullish case bags into internal tagged models when
   compatibility requires the wire shape.
+- Nest unions, one question per union: a discriminator that answers two
+  questions (`"video-locked"`), or two flags on one struct, becomes one union
+  per question. Dependent questions nest (each outer member holds its own
+  inner union, outer = the question code chooses by first); independent
+  questions factor into one union reused as a field. Branch with one `.match`
+  per union, and read a nesting across with a refined view (`S.refine` over a
+  type guard), not a second tree. A literal no answer attaches data to stays
+  a `LiteralKit` field. See `references/pattern-catalog.md` section 6a.
 - Use `S.toTaggedUnion("<field>")` for discriminators such as `kind`,
   `status`, `type`, `subtype`, `profile`, or `family`.
 - Use `S.TaggedUnion(...)` only for canonical `_tag` object unions.
@@ -142,8 +163,19 @@ Keep `Schema` as the source of truth for pure data models.
   `S.OptionFromOptionalKey` it is dropped from generated JSON Schema. An
   optional field that starts absent is
   `X.pipe(S.annotateKey({ description }), S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))`.
+  When `X` is an `S.Opaque` class, `S.annotateKey` returns its plain struct
+  type and the field loses the brand: convert first
+  (`X.pipe(S.OptionFromOptionalKey, ...)`) and let the class's own annotation
+  describe it.
   Give no default to identity, authority, provenance or money, or to a field
   whose empty value is the widest one (EF-34).
+- Put a pure function with one schema subject on that schema as a static that
+  takes the instance: `Picture.largest(picture)`, not a free `largestOf`. It
+  may use only what the schema's file already imports; anything needing a
+  service, another concept or a module that imports the schema back goes to
+  `.behavior.ts`. A `S.toTaggedUnion` const takes statics through
+  `SchemaUtils.withStatics` last in its pipe. Never a codec static. See
+  `references/pattern-catalog.md` section 7a (EF-35c).
 - Prefer built-in schema constructors and checks before `S.makeFilter(...)`.
 - Treat broad exported/domain/boundary primitives such as `S.String`,
   `S.Number`, and unbounded arrays as prompts to ask whether the schema should

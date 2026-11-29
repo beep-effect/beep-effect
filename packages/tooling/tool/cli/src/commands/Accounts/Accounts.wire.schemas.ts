@@ -17,7 +17,7 @@ import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
@@ -81,6 +81,59 @@ export class ProxyAuthFile extends S.Opaque<ProxyAuthFile, { readonly brand: uni
  * @since 0.0.0
  */
 export const ProxyAuthFileJson = JsonStringCodec(ProxyAuthFile);
+
+/**
+ * The Antigravity CLI's stored Google login (`antigravity-oauth-token`).
+ *
+ * **Details**
+ *
+ * Only the account and whether a refresh token is present are read; the
+ * tokens are never sent anywhere. Google serves Antigravity quota only to its
+ * own clients, so the login is all the report can show.
+ *
+ * **Example** (Decode a login without tokens)
+ *
+ * ```ts
+ * import { AntigravityLoginFileJson } from "@beep/repo-cli/test/Accounts"
+ * import * as O from "effect/Option"
+ *
+ * const login = AntigravityLoginFileJson.decodeOption('{"token":{},"auth_method":"consumer","id_token_email":"me@example.com"}')
+ * console.log(O.isSome(login)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AntigravityLoginFile extends S.Opaque<AntigravityLoginFile, { readonly brand: unique symbol }>()(
+  S.Struct({
+    token: S.Struct({
+      refresh_token: S.RedactedFromValue(S.String, { label: "refresh_token" }).pipe(S.optionalKey),
+    }),
+    auth_method: S.optionalKey(S.String),
+    id_token_email: S.optionalKey(AccountLabel),
+  }).pipe(
+    $I.annoteSchema("AntigravityLoginFile", {
+      description: "Account and refresh-token presence of the Antigravity CLI's stored Google login.",
+    })
+  )
+) {}
+
+/**
+ * JSON-string codec for {@link AntigravityLoginFile}.
+ *
+ * **Example** (Reject malformed text)
+ *
+ * ```ts
+ * import { AntigravityLoginFileJson } from "@beep/repo-cli/test/Accounts"
+ * import * as O from "effect/Option"
+ *
+ * console.log(O.isNone(AntigravityLoginFileJson.decodeOption("not-json"))) // true
+ * ```
+ *
+ * @category codecs
+ * @since 0.0.0
+ */
+export const AntigravityLoginFileJson = JsonStringCodec(AntigravityLoginFile);
 
 const ClaudeLimit = S.Struct({
   kind: S.String,
@@ -940,6 +993,36 @@ export const CodexCliAuthJson = JsonStringCodec(CodexCliAuth);
 const IdTokenClaimsJson = JsonStringCodec(S.Struct({ email: AccountLabel }));
 
 /**
+ * Decode the payload segment of a compact JWT to its JSON text.
+ *
+ * **Details**
+ *
+ * Takes the second dot-separated segment and decodes it as unpadded
+ * base64url. The signature is not verified; callers only read claims they
+ * already trust the token's issuer for.
+ *
+ * **Example** (Read an empty payload)
+ *
+ * ```ts
+ * import { jwtPayloadText } from "@beep/repo-cli/test/Accounts"
+ * import * as O from "effect/Option"
+ *
+ * console.log(O.getOrNull(jwtPayloadText("a.e30.c"))) // "{}"
+ * console.log(O.isNone(jwtPayloadText("no-dots"))) // true
+ * ```
+ *
+ * @param token - A compact JWT.
+ * @returns The payload JSON text, when the token has a decodable payload segment.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const jwtPayloadText: (token: string) => O.Option<string> = flow(
+  Str.split("."),
+  A.get(1),
+  O.flatMap(flow(Base64Url.decodeString, Result.getSuccess))
+);
+
+/**
  * Read the email claim of the Codex CLI's ID token.
  *
  * **Example** (Read a token without an email)
@@ -961,9 +1044,7 @@ const IdTokenClaimsJson = JsonStringCodec(S.Struct({ email: AccountLabel }));
 export const codexSignedInEmail = (auth: CodexCliAuth): O.Option<AccountLabel> =>
   pipe(
     Redacted.value(auth.tokens.id_token),
-    Str.split("."),
-    A.get(1),
-    O.flatMap((segment) => Result.getSuccess(Base64Url.decodeString(segment))),
+    jwtPayloadText,
     O.flatMap(IdTokenClaimsJson.decodeOption),
     O.map((claims) => claims.email)
   );

@@ -10,7 +10,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 const makePersistentLayer = (dataDir: string) => Pglite.makeLayer({ dataDir, relaxedDurability: true });
 
@@ -39,11 +41,15 @@ const createTableAndInsert = Effect.fnUntraced(function* () {
 
 const readPersistentBodies = Effect.fnUntraced(function* () {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const rows = yield* sql<{ readonly body: string }>`
-    SELECT body
-    FROM persistent_notes
-    ORDER BY id ASC
-  `;
+  const rows = yield* SqlSchema.findAll({
+    Request: S.Void,
+    Result: S.Struct({ body: S.String }),
+    execute: () => sql`
+      SELECT body
+      FROM persistent_notes
+      ORDER BY id ASC
+    `,
+  })();
 
   return A.map(rows, (row) => row.body);
 });

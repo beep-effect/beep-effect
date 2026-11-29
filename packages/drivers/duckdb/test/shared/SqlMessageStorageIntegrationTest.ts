@@ -36,8 +36,10 @@ import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
 import {
   GetUserRpc,
@@ -159,9 +161,12 @@ const deleteProcessedBefore = (completedBefore: number, limit = 100) =>
   Effect.flatMap(MessageStorage.MessageStorage, (storage) =>
     storage.deleteProcessed({ entityType: "test", completedBefore, limit })
   );
-const selectMessageIds = Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql<{ message_id: string }>`SELECT message_id FROM cluster_messages`
+const selectMessageIds = Effect.flatMap(SqlClient.SqlClient, (sql) =>
+  SqlSchema.findAll({
+    Request: S.Void,
+    Result: S.Struct({ message_id: S.String }),
+    execute: () => sql`SELECT message_id FROM cluster_messages`,
+  })()
 );
 
 describe("SqlMessageStorage", () => {

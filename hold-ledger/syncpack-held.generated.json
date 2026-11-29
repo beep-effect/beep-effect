@@ -1,5 +1,6 @@
 [
   "@biomejs/biome",
+  "@electric-sql/pglite",
   "@lexical/**",
   "@vitest/browser",
   "@vitest/browser-playwright",
@@ -11,6 +12,7 @@
   "fallow",
   "fast-xml-validator",
   "lexical",
+  "statelyai",
   "tstyche",
   "vitest"
 ]

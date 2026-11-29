@@ -1,0 +1,17 @@
+{
+  "previous": {
+    "//": "36418277d05a422e0874fbb44a87a310e0030516ca3075dcd995a03428e8edaa"
+  },
+  "review": {
+    "reviewer": "Claude Fable 5.2 (@slop/11-25-26 lane, PR #3662)",
+    "reason": "Record the new @beep/social-mapper and @beep/playwright subjects and re-record the root policy fingerprint inputs that gained their two manifests. Configuration review only; no qualification is granted.",
+    "basis": {
+      "path": "docs/reports/social-mapper-playwright-cache-review-2026-11-28.md",
+      "sha256": "40f3039eac24329785f29b9700885f557a07928ea98e92c3e90ba0ddfc9b7cbb"
+    }
+  },
+  "subjects": ["//", "@beep/playwright", "@beep/social-mapper"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}

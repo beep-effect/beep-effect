@@ -30,11 +30,13 @@ import {
   Struct as StructSchema,
   TaggedError,
   Unknown,
+  Void,
 } from "effect/Schema";
 import { makeEffect } from "effect/SchemaParser";
 import { camelCase, includes, snakeCase } from "effect/String";
 import { SqlClient } from "effect/sql/SqlClient";
 import { isSqlError } from "effect/sql/SqlError";
+import { findAll } from "effect/sql/SqlSchema";
 import {
   ArrayRecord,
   effectDrizzleSchema,
@@ -54,6 +56,7 @@ const RelationId = StructSchema({ id: Finite }).annotate({
   identifier: "@beep/effect-drizzle/test/RelationId",
   description: "Minimal related-row shape asserted by the @beep/effect-drizzle live suite.",
 });
+const CodeRow = StructSchema({ code: StringSchema });
 const UserRelationRows = ArraySchema(
   StructSchema({
     id: Finite,
@@ -432,12 +435,20 @@ it.layer(PgliteHarnessLayer, { timeout: 90_000 })("@beep/effect-drizzle live PGl
           insert into enum_export_collision (status, code)
           values (${"draft"}, ${"ABCD"})
         `;
-      const exact = yield* sql<{ readonly code: string }>`
+      const exact = yield* findAll({
+        Request: Void,
+        Result: CodeRow,
+        execute: () => sql`
           select code from enum_export_collision
-        `;
-      const padded = yield* sql<{ readonly code: string }>`
+        `,
+      })();
+      const padded = yield* findAll({
+        Request: Void,
+        Result: CodeRow,
+        execute: () => sql`
           select cast(${"x"} as char(4)) as code
-        `;
+        `,
+      })();
       yield* sql`insert into unique_target (id) values (${41})`;
       yield* sql`insert into unique_source (target_id) values (${41})`;
       const rejected = yield* flip(sql`insert into unique_source (target_id) values (${42})`);

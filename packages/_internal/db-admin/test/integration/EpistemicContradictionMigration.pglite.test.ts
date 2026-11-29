@@ -29,6 +29,7 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 
 const { shouldRunPgliteIntegration } = makePgliteIntegrationGate();
 const migrationsFolder = NodeURL.fileURLToPath(new URL("../../drizzle", import.meta.url));
@@ -52,6 +53,8 @@ const expectedVerificationTriggers: ReadonlyArray<string> = [
 
 const sortedNames = (names: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(names, Order.String);
 
+const CandidateIdRow = S.Struct({ id: S.Finite });
+
 if (!shouldRunPgliteIntegration) {
   describe.skip("db-admin epistemic-contradiction migration PgLite integration", () => {});
 } else {
@@ -69,20 +72,28 @@ if (!shouldRunPgliteIntegration) {
           yield* migrate(db, { migrationsFolder, migrationsSchema });
 
           const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          const constraintRows = yield* sql<{ readonly conname: string }>`
-            SELECT constraint_class.conname
-            FROM pg_constraint AS constraint_class
-            JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
-            WHERE table_class.relname = 'epistemic_evidence_verification'
-              AND constraint_class.contype IN ('c', 'f', 'p', 'u')
-          `;
-          const triggerRows = yield* sql<{ readonly tgname: string }>`
-            SELECT trigger_class.tgname
-            FROM pg_trigger AS trigger_class
-            JOIN pg_class AS table_class ON table_class.oid = trigger_class.tgrelid
-            WHERE table_class.relname = 'epistemic_evidence_verification'
-              AND NOT trigger_class.tgisinternal
-          `;
+          const constraintRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ conname: S.String }),
+            execute: () => sql`
+              SELECT constraint_class.conname
+              FROM pg_constraint AS constraint_class
+              JOIN pg_class AS table_class ON table_class.oid = constraint_class.conrelid
+              WHERE table_class.relname = 'epistemic_evidence_verification'
+                AND constraint_class.contype IN ('c', 'f', 'p', 'u')
+            `,
+          })();
+          const triggerRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ tgname: S.String }),
+            execute: () => sql`
+              SELECT trigger_class.tgname
+              FROM pg_trigger AS trigger_class
+              JOIN pg_class AS table_class ON table_class.oid = trigger_class.tgrelid
+              WHERE table_class.relname = 'epistemic_evidence_verification'
+                AND NOT trigger_class.tgisinternal
+            `,
+          })();
 
           expect(sortedNames(A.map(constraintRows, (row) => row.conname))).toEqual(expectedVerificationConstraints);
           expect(sortedNames(A.map(triggerRows, (row) => row.tgname))).toEqual(expectedVerificationTriggers);
@@ -180,20 +191,24 @@ if (!shouldRunPgliteIntegration) {
           yield* migrate(db, { migrationsFolder, migrationsSchema });
 
           const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-          const candidateRows = yield* sql<{ readonly id: number }>`
-            INSERT INTO epistemic_contradiction_candidate (
-              created_at, created_by_principal, org_id, row_version, schema_version, source,
-              updated_at, updated_by_principal, candidate_key, candidate_digest, assessment,
-              match_basis, belief_pair, recorded_at, valid_from, valid_to, entity_type, public_id
-            ) VALUES (
-              1000, '{"component":"Runtime","kind":"System"}'::jsonb, 1, 1, '0.0.0', 'System',
-              1000, '{"component":"Runtime","kind":"System"}'::jsonb, ${Str.repeat(64)("c")}, ${Str.repeat(64)("d")},
-              '{"confidence":0.95,"proposals":[]}'::jsonb, '{}'::jsonb, '{}'::jsonb,
-              1000, 1000, NULL, 'EpistemicContradictionCandidate',
-              'epistemic_contradiction_candidate_amigrationproof'
-            )
-            RETURNING id
-          `;
+          const candidateRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: CandidateIdRow,
+            execute: () => sql`
+              INSERT INTO epistemic_contradiction_candidate (
+                created_at, created_by_principal, org_id, row_version, schema_version, source,
+                updated_at, updated_by_principal, candidate_key, candidate_digest, assessment,
+                match_basis, belief_pair, recorded_at, valid_from, valid_to, entity_type, public_id
+              ) VALUES (
+                1000, '{"component":"Runtime","kind":"System"}'::jsonb, 1, 1, '0.0.0', 'System',
+                1000, '{"component":"Runtime","kind":"System"}'::jsonb, ${Str.repeat(64)("c")}, ${Str.repeat(64)("d")},
+                '{"confidence":0.95,"proposals":[]}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                1000, 1000, NULL, 'EpistemicContradictionCandidate',
+                'epistemic_contradiction_candidate_amigrationproof'
+              )
+              RETURNING id
+            `,
+          })();
           const candidateId = yield* pipe(
             candidateRows,
             A.head,
@@ -248,20 +263,24 @@ if (!shouldRunPgliteIntegration) {
             "epistemic_contradiction_receipt_org_id_receipt_key_unique_idx"
           );
 
-          const secondOrganizationCandidateRows = yield* sql<{ readonly id: number }>`
-            INSERT INTO epistemic_contradiction_candidate (
-              created_at, created_by_principal, org_id, row_version, schema_version, source,
-              updated_at, updated_by_principal, candidate_key, candidate_digest, assessment,
-              match_basis, belief_pair, recorded_at, valid_from, valid_to, entity_type, public_id
-            ) VALUES (
-              1001, '{"component":"Runtime","kind":"System"}'::jsonb, 2, 1, '0.0.0', 'System',
-              1001, '{"component":"Runtime","kind":"System"}'::jsonb, ${Str.repeat(64)("c")}, ${Str.repeat(64)("3")},
-              '{"confidence":0.95,"proposals":[]}'::jsonb, '{}'::jsonb, '{}'::jsonb,
-              1001, 1001, NULL, 'EpistemicContradictionCandidate',
-              'epistemic_contradiction_candidate_aorg2migrationproof'
-            )
-            RETURNING id
-          `;
+          const secondOrganizationCandidateRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: CandidateIdRow,
+            execute: () => sql`
+              INSERT INTO epistemic_contradiction_candidate (
+                created_at, created_by_principal, org_id, row_version, schema_version, source,
+                updated_at, updated_by_principal, candidate_key, candidate_digest, assessment,
+                match_basis, belief_pair, recorded_at, valid_from, valid_to, entity_type, public_id
+              ) VALUES (
+                1001, '{"component":"Runtime","kind":"System"}'::jsonb, 2, 1, '0.0.0', 'System',
+                1001, '{"component":"Runtime","kind":"System"}'::jsonb, ${Str.repeat(64)("c")}, ${Str.repeat(64)("3")},
+                '{"confidence":0.95,"proposals":[]}'::jsonb, '{}'::jsonb, '{}'::jsonb,
+                1001, 1001, NULL, 'EpistemicContradictionCandidate',
+                'epistemic_contradiction_candidate_aorg2migrationproof'
+              )
+              RETURNING id
+            `,
+          })();
           const secondOrganizationCandidateId = yield* pipe(
             secondOrganizationCandidateRows,
             A.head,
@@ -283,12 +302,16 @@ if (!shouldRunPgliteIntegration) {
               'epistemic_contradiction_receipt_aorg2migrationproof'
             )
           `;
-          const scopedReceiptRows = yield* sql<{ readonly orgId: number }>`
-            SELECT org_id AS "orgId"
-            FROM epistemic_contradiction_receipt
-            WHERE receipt_key = ${Str.repeat(64)("e")}
-            ORDER BY org_id
-          `;
+          const scopedReceiptRows = yield* SqlSchema.findAll({
+            Request: S.Void,
+            Result: S.Struct({ orgId: S.Finite }),
+            execute: () => sql`
+              SELECT org_id AS "orgId"
+              FROM epistemic_contradiction_receipt
+              WHERE receipt_key = ${Str.repeat(64)("e")}
+              ORDER BY org_id
+            `,
+          })();
           expect(A.map(scopedReceiptRows, (row) => row.orgId)).toEqual([1, 2]);
 
           const wrongOrgReceipt = yield* Effect.flip(sql`

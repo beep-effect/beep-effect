@@ -41,9 +41,13 @@ noise** — but only *after* you understand the module and trace the real flow.
 Absorbing logic into the wrong schema is a second bug wearing a smaller diff.
 
 1. **Can the schema carry this invariant instead of code?** (default, refinement,
-   brand, `Option` field)
+   brand, `Option` field). A rule tying a field to a state ("a `success` has no
+   `error`") is carried by shape: a tagged union whose members declare only
+   their own fields, before any cross-field filter.
 2. **Does a schema/combinator/primitive already exist?** Check upstream
-   `effect/Schema` first, then search `@beep/schema` and `@beep/identity` before
+   `effect/Schema` first (`bun run beep schema-idioms lookup <wire-type>` lists
+   what ships for a string, number, bigint, date or other shape on the wire), then search
+   `@beep/schema` and `@beep/identity` before
    inventing — see `schema-first-development` →
    `references/local-primitives.md`. Where upstream covers a
    `foundation/modeling` concept's intent, its covered facets retire in the same
@@ -53,13 +57,21 @@ Absorbing logic into the wrong schema is a second bug wearing a smaller diff.
    `standards/architecture/DECISIONS.md` "Upstream-First Foundation/Modeling").
 3. **Absence/nullish → `Option` in the schema**, not a null-check.
 4. **Constant/bool default → the schema**, not a `*Defaults` spread.
-5. **Decode/guard wall → colocated statics** on the schema const/class.
+5. **Decode/guard wall → colocated statics** on the schema const/class. The
+   same rung takes any pure function with one schema subject
+   (`largestOf(picture)` → `Picture.largest(picture)`), when it needs only
+   what the schema's file already imports (EF-35c).
 6. **Repeated literal/variant family → one node + a kit** (`LiteralKit` /
    `MappedLiteralKit` for a named domain; `S.Literals` for an anonymous inline
    union never referenced by name).
-7. **Branching → a fold; passthrough → point-free.**
+7. **Branching → a fold; passthrough → point-free.** Two flags, product tags
+   (`"video-locked"`) or `a.kind === x && a.status === y` → factor the union: one
+   union per question, nested where the first answer decides the second
+   question, walked with one `.match` per union.
 8. **Split roles**: `.model.ts` / `.behavior.ts` / `.codec.ts` / `.render.ts` /
-   `.escape.ts` — specialize per package, no package needs all five.
+   `.escape.ts` — specialize per package, no package needs all five. Rung 8
+   wins over rung 5: behavior that would add an import to `.model.ts` goes to
+   `.behavior.ts`, never onto the class.
 
 For every rung, the exact combinator, its signature, and a real usage site are in
 **`references/crispening.md`** (this skill). The governing rules for *which*
@@ -124,7 +136,16 @@ Smell-checks before you start — the walls to demolish:
 rg -n 'const (is|decode)\w+ = S\.(is|decodeUnknown)' path/   # decode/guard wall
 rg -n '\.\.\.\w*Defaults\b' path/                            # *Defaults spreads
 rg -n ' as [A-Z]| as unknown|![.)\]]' path/                  # assertions / non-null
+bun run beep schema-idioms hint path/File.ts                 # primitives named like richer values
 ```
+
+Null checks, `??` fallbacks, `.trim()` and `.length > 0` in application code
+are a prompt to trace the value back to where it was decoded, not a finding
+on the line. A sample of 188 such lines in this repo, labelled by two
+independent reviewers, found fewer than one in ten was a schema's to fix: the
+rest acted on local variables, platform values or parser input. Fix the
+definition when the value does come from a schema; the compensating line then
+goes with it.
 
 Do not run manual `turbo`/`docgen`/`vitest` while a background `yeet verify` is
 in flight — daemon contention emits spurious failures; use read-only probes.

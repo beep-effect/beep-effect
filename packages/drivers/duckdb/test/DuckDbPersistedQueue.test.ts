@@ -11,8 +11,10 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
+import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import * as TestClock from "effect/testing/TestClock";
 import { suiteWith as sqlContract } from "./shared/PersistedQueueSqlTest.ts";
 import { suiteWith as contract } from "./shared/PersistedQueueTest.ts";
@@ -59,7 +61,7 @@ it.layer(Layer.mergeAll(DuckDbTestLayer, NodeCrypto.layer), { timeout: "30 secon
         "good",
         "closing the take scope with success completes the good element after the bad one is dead-lettered"
       );
-      const rows = yield* sql<{ readonly state: string }>`SELECT state FROM effect_queue_corrupt WHERE id = 'bad'`;
+      const rows = yield* sql`SELECT state FROM effect_queue_corrupt WHERE id = 'bad'`;
       assert.deepStrictEqual(rows, [{ state: "failed" }]);
     })
   );
@@ -77,9 +79,11 @@ it.layer(Layer.mergeAll(DuckDbTestLayer, NodeCrypto.layer), { timeout: "30 secon
         const taker = yield* store
           .take({ name: "corrupt-only", maxAttempts: 3, retryDelay: () => Effect.succeed(Duration.zero) })
           .pipe(Scope.provide(takeScope), Effect.forkChild);
-        const deadLettered = sql<{
-          readonly state: string;
-        }>`SELECT state FROM effect_queue_corrupt_only WHERE id = 'bad'`;
+        const deadLettered = SqlSchema.findAll({
+          Request: S.Void,
+          Result: S.Struct({ state: S.String }),
+          execute: () => sql`SELECT state FROM effect_queue_corrupt_only WHERE id = 'bad'`,
+        })();
         yield* deadLettered.pipe(
           Effect.filterOrFail((rows) => rows[0]?.state === "failed"),
           Effect.retry(Schedule.spaced("10 millis"))

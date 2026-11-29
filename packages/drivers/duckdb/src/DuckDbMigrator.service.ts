@@ -31,6 +31,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlSchema from "effect/sql/SqlSchema";
 import type { SqlError } from "effect/sql/SqlError";
 
 const $I = $DuckdbId.create("DuckDbMigrator.service");
@@ -55,26 +56,47 @@ const CatalogEnum = S.Struct({
 const MigrationRow = S.Struct({ migration_id: S.Int, name: S.String, created_at: S.String }).pipe(
   $I.annoteSchema("MigrationRow", { description: "SQL migration history to include in a schema dump." })
 );
+const CatalogIndex = S.Struct({ sql: S.String, schema_name: S.String }).pipe(
+  $I.annoteSchema("CatalogIndex", { description: "DuckDB catalog index DDL and its schema." })
+);
 const qualifiedName = (schema: string, name: string) => `${quotedIdentifier(schema)}.${quotedIdentifier(name)}`;
 const dumpSchema = Effect.fn("DuckDbMigrator.dumpSchema")(
   function* (file: string, migrationsTable: string) {
     const sql = yield* SqlClient.SqlClient;
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const statements = yield* sql<typeof CatalogStatement.Type>`
+    const findStatements = SqlSchema.findAll({
+      Request: S.Void,
+      Result: CatalogStatement,
+      execute: () =>
+        sql`
     SELECT table_oid AS oid, schema_name, sql FROM duckdb_tables()
       WHERE database_name = current_database() AND NOT internal AND NOT temporary
     UNION ALL SELECT view_oid AS oid, schema_name, sql FROM duckdb_views()
       WHERE database_name = current_database() AND NOT internal AND NOT temporary
     UNION ALL SELECT sequence_oid AS oid, schema_name, sql FROM duckdb_sequences()
-      WHERE database_name = current_database() AND NOT temporary`.withoutTransform;
-    const macros = yield* sql<typeof CatalogMacro.Type>`SELECT function_oid AS oid, schema_name, function_name,
+      WHERE database_name = current_database() AND NOT temporary`.withoutTransform,
+    });
+    const statements = yield* findStatements();
+    const findMacros = SqlSchema.findAll({
+      Request: S.Void,
+      Result: CatalogMacro,
+      execute: () =>
+        sql`SELECT function_oid AS oid, schema_name, function_name,
       function_type, parameters, parameter_types, macro_definition FROM duckdb_functions()
       WHERE database_name = current_database() AND NOT internal AND function_type IN ('macro', 'table_macro')`
-      .withoutTransform;
-    const enums = yield* sql<typeof CatalogEnum.Type>`SELECT type_oid AS oid, schema_name, type_name, labels
+          .withoutTransform,
+    });
+    const macros = yield* findMacros();
+    const findEnums = SqlSchema.findAll({
+      Request: S.Void,
+      Result: CatalogEnum,
+      execute: () =>
+        sql`SELECT type_oid AS oid, schema_name, type_name, labels
       FROM duckdb_types() WHERE database_name = current_database() AND NOT internal AND logical_type = 'ENUM'`
-      .withoutTransform;
+          .withoutTransform,
+    });
+    const enums = yield* findEnums();
     const objects = A.sort(
       [
         ...statements,
@@ -109,15 +131,22 @@ const dumpSchema = Effect.fn("DuckDbMigrator.dumpSchema")(
       ],
       Order.mapInput(Order.Number, (row: typeof CatalogStatement.Type) => row.oid)
     );
-    const indexes = yield* sql<{
-      readonly sql: string;
-      readonly schema_name: string;
-    }>`SELECT sql, schema_name FROM duckdb_indexes()
-      WHERE database_name = current_database() ORDER BY index_oid`.withoutTransform;
-    const history = yield* sql<
-      typeof MigrationRow.Type
-    >`SELECT migration_id, name, CAST(created_at AS VARCHAR) AS created_at
-      FROM ${sql(migrationsTable)} ORDER BY migration_id`.withoutTransform;
+    const findIndexes = SqlSchema.findAll({
+      Request: S.Void,
+      Result: CatalogIndex,
+      execute: () =>
+        sql`SELECT sql, schema_name FROM duckdb_indexes()
+      WHERE database_name = current_database() ORDER BY index_oid`.withoutTransform,
+    });
+    const indexes = yield* findIndexes();
+    const findHistory = SqlSchema.findAll({
+      Request: S.Void,
+      Result: MigrationRow,
+      execute: () =>
+        sql`SELECT migration_id, name, CAST(created_at AS VARCHAR) AS created_at
+      FROM ${sql(migrationsTable)} ORDER BY migration_id`.withoutTransform,
+    });
+    const history = yield* findHistory();
     const schemas = A.dedupe(A.map(objects, (row) => row.schema_name));
     const text = A.join(
       [

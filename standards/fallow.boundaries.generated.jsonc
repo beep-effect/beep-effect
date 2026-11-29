@@ -870,6 +870,12 @@
         ]
       },
       {
+        "name": "@beep/playwright",
+        "patterns": [
+          "packages/drivers/playwright/src/**"
+        ]
+      },
+      {
         "name": "@beep/poppler",
         "patterns": [
           "packages/drivers/poppler/src/**"
@@ -1113,6 +1119,12 @@
         "name": "@beep/skill-contract",
         "patterns": [
           "packages/foundation/modeling/skill-contract/src/**"
+        ]
+      },
+      {
+        "name": "@beep/social-mapper",
+        "patterns": [
+          "apps/labs/social-mapper/src/**"
         ]
       },
       {
@@ -4508,6 +4520,19 @@
         ]
       },
       {
+        "from": "@beep/playwright",
+        "allow": [
+          "@beep/identity",
+          "@beep/playwright",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/playwright",
+          "@beep/schema"
+        ]
+      },
+      {
         "from": "@beep/poppler",
         "allow": [
           "@beep/file-processing",
@@ -5772,6 +5797,29 @@
           "@beep/skill-contract",
           "@beep/test-runner",
           "@beep/test-utils"
+        ]
+      },
+      {
+        "from": "@beep/social-mapper",
+        "allow": [
+          "@beep/brand",
+          "@beep/identity",
+          "@beep/memfs",
+          "@beep/playwright",
+          "@beep/schema",
+          "@beep/social-mapper",
+          "@beep/ui",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/brand",
+          "@beep/identity",
+          "@beep/memfs",
+          "@beep/playwright",
+          "@beep/schema",
+          "@beep/social-mapper",
+          "@beep/ui",
+          "@beep/utils"
         ]
       },
       {

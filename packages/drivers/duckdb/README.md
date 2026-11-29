@@ -30,7 +30,7 @@ const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   yield* sql`CREATE TABLE people (id INTEGER PRIMARY KEY, name VARCHAR)`
   yield* sql`INSERT INTO people ${sql.insert({ id: 1, name: "Ada" })}`
-  return yield* sql<{ readonly id: number; readonly name: string }>`SELECT * FROM people`
+  return yield* sql`SELECT * FROM people`
 }).pipe(Effect.provide(DuckDbClient.layer({ databasePath: ":memory:" })))
 
 Effect.runPromise(program).then(console.log) // [{ id: 1, name: "Ada" }]
@@ -80,7 +80,7 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 const program = Effect.gen(function* () {
   const instance = yield* Effect.promise(() => DuckDBInstance.create(":memory:"))
   const sql = yield* DuckDbClient.fromInstance({ instance })
-  return yield* sql<{ readonly n: number }>`SELECT 42 AS n`
+  return yield* sql`SELECT 42 AS n`
 }).pipe(Effect.scoped, Effect.provide(Reactivity.layer))
 ```
 

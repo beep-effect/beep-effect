@@ -271,7 +271,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "xlsx",
   "repo-gate-vitest",
   "text",
-  "annotation"
+  "annotation",
+  "playwright"
 );
 
 // GENERATED LAB COMPOSERS START — synced from apps/labs/* workspace manifests by beep; do not edit by hand. On merge conflict, rerun `bun run beep lint identity-registry --fix`.
@@ -281,6 +282,7 @@ const generatedLabComposers = /*#__PURE__*/ $I.compose(
   "lane-cockpit",
   "lejeune-bolt-workbench",
   "semantica",
+  "social-mapper",
   "trustgraph-workbench"
 );
 // GENERATED LAB COMPOSERS END
@@ -405,6 +407,25 @@ export const $LejeuneBoltWorkbenchId: Identity.IdentityComposer<"@beep/lejeune-b
  * @since 0.0.0
  */
 export const $SemanticaId: Identity.IdentityComposer<"@beep/semantica"> = /*#__PURE__*/ $I.create("semantica");
+
+/**
+ * Identity composer for `@beep/social-mapper`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $SocialMapperId } from "@beep/identity/packages"
+ *
+ * const id = $SocialMapperId.make("SocialMapper")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $SocialMapperId: Identity.IdentityComposer<"@beep/social-mapper"> = /*#__PURE__*/ $I.create(
+  "social-mapper"
+);
 
 /**
  * Identity composer for `@beep/trustgraph-workbench`.
@@ -4213,3 +4234,20 @@ export const $TextId: Identity.IdentityComposer<"@beep/text"> = /*#__PURE__*/ $I
  * @since 0.0.0
  */
 export const $AnnotationId: Identity.IdentityComposer<"@beep/annotation"> = /*#__PURE__*/ $I.create("annotation");
+
+/**
+ * Identity composer for `@beep/playwright`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $PlaywrightId } from "@beep/identity/packages"
+ *
+ * const id = $PlaywrightId.make("Playwright")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $PlaywrightId: Identity.IdentityComposer<"@beep/playwright"> = /*#__PURE__*/ $I.create("playwright");
