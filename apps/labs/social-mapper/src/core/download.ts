@@ -10,6 +10,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { flow } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
@@ -65,6 +66,37 @@ export class DownloadFailed extends S.TaggedError<DownloadFailed, { readonly bra
 ) {}
 
 const endings = { image: ".jpg", video: ".mp4" };
+
+const PathSegment = S.String.check(
+  S.isPattern(
+    /^[A-Za-z0-9._-]{1,200}$/,
+    $I.annote("PathSegmentCharacters", {
+      title: "Safe name characters",
+      description: "Allows only ASCII letters, digits, periods, underscores and hyphens, at most 200 of them.",
+      message: "Expected a name of at most 200 letters, digits, `.`, `_` or `-`.",
+    })
+  ),
+  S.makeFilter(
+    flow(Str.match(/^\.+$/), O.isNone),
+    $I.annote("PathSegmentNotDots", {
+      title: "Not a dot segment",
+      description: "Excludes names made only of periods, which a file system resolves as navigation.",
+      message: "Expected a name with a character other than a period.",
+    })
+  )
+).pipe(
+  $I.annoteSchema("PathSegment", {
+    description: "One folder or file name a download writes under the download folder, taken from site data.",
+  })
+);
+
+const segment = S.decodeEffect(PathSegment);
+
+const Suffix = S.String.check(S.isPattern(/^\.[A-Za-z0-9]{1,8}$/)).pipe(
+  $I.annoteSchema("Suffix", { description: "A file extension a download keeps from the address it fetched." })
+);
+
+const isSuffix = S.is(Suffix);
 
 const samePost = S.toEquivalence(PostLocatorFromUrl);
 
@@ -126,21 +158,38 @@ export class Downloads extends Context.Service<
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
 
+        const Contained = S.String.check(
+          S.makeFilter(
+            (target: string) => {
+              const inside = path.relative(root, target);
+              return (
+                Str.isNonEmpty(inside) &&
+                !path.isAbsolute(inside) &&
+                !O.contains(A.head(Str.split(path.sep)(inside)), "..")
+              );
+            },
+            $I.annote("InsideDownloads", {
+              title: "Inside the download folder",
+              description: "Keeps every written file under the folder the downloads were configured with.",
+              message: "Expected a file inside the download folder.",
+            })
+          )
+        );
+        const contained = S.decodeEffect(Contained);
+
         const save = Effect.fn("Downloads.save")(function* (found: Post, ordinal: number, { url }: Rendition) {
-          const directory = path.join(
-            root,
-            found.source.platform,
-            O.getOrElse(handleOf(found.author), () => "unknown")
-          );
+          const folder = yield* segment(O.getOrElse(handleOf(found.author), () => "unknown"));
           const suffix = path.extname(url.pathname);
-          const ending = Str.isNonEmpty(suffix)
+          const ending = isSuffix(suffix)
             ? suffix
             : O.getOrElse(
                 O.map(A.get(found.media, ordinal), ({ kind }) => endings[kind]),
                 () => ""
               );
-          const name = `${O.getOrElse(found.id, () => "post")}_${ordinal}${ending}`;
-          const target = path.join(directory, name);
+          const id = yield* segment(O.getOrElse(found.id, () => "post"));
+          const name = yield* segment(`${id}_${ordinal}${ending}`);
+          const directory = path.join(root, found.source.platform, folder);
+          const target = yield* contained(path.join(directory, name));
           const written = yield* Ref.make(0);
           const referer = yield* S.encodeEffect(PostLocatorFromUrl)(found.source);
           yield* fs.makeDirectory(directory, { recursive: true });
