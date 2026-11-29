@@ -517,6 +517,40 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
+    it.effect("lists redundant LiteralKit const assertions in file, line and argument order", () =>
+      Effect.andThen(
+        temporaryWorkingDirectory,
+        Effect.gen(function* () {
+          yield* writeSchemaFirstSourceFixture([
+            'import { LiteralKit } from "@beep/schema";',
+            'const Status = LiteralKit(["active"] as const, ["inactive"] as const);',
+            'const Mode = LiteralKit(["light", "dark"] as const);',
+            "void Status;",
+            "void Mode;",
+            "",
+          ]);
+          yield* writeSchemaFirstFileFixture("packages/example/src/A/Deep.ts", [
+            'import { LiteralKit } from "@beep/schema";',
+            'export const Level = LiteralKit(["low", "high"] as const);',
+            "",
+          ]);
+
+          const exit = yield* Effect.exit(runLintCommand(["schema-first"]));
+
+          const errorLines = yield* TestConsole.errorLines;
+          expectReportedExit(exit);
+          expect(A.filter(errorLines, Str.endsWith("Inline LiteralKit array arguments do not need as const."))).toEqual(
+            [
+              "- packages/example/src/A/Deep.ts:2 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+              "- packages/example/src/Example.ts:2 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+              "- packages/example/src/Example.ts:2 arg2 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+              "- packages/example/src/Example.ts:3 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+            ]
+          );
+        })
+      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    );
+
     it.effect("accepts direct LiteralKit inline arrays without const assertions", () =>
       Effect.andThen(
         temporaryWorkingDirectory,
