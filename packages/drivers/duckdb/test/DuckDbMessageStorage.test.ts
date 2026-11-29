@@ -20,7 +20,7 @@ import type * as Envelope from "effect/cluster/Envelope";
 
 const address = { shardId: { group: "default", id: 1 }, entityType: "test", entityId: "1" };
 type Trace = { readonly traceId?: string; readonly spanId?: string; readonly sampled?: boolean };
-const request = (requestId: string, trace: Trace = {}): Envelope.Encoded => ({
+const request = (requestId: string, trace: Trace = {}): Envelope.PartialRequestEncoded => ({
   _tag: "Request",
   requestId,
   address,
@@ -110,6 +110,44 @@ it.layer(Layer.mergeAll(DuckDbTestLayer, NodeCrypto.layer, Snowflake.layerGenera
       yield* storage.saveReply({ _tag: "Chunk", id: "41", requestId: "40", sequence: 0, values: [null] });
       const orphans = yield* storage.repliesForUnfiltered(["40"]);
       assert.deepStrictEqual(orphans, [], "a late reply after deleteProcessed removed its request leaves no orphan");
+    })
+  );
+
+  it.effect("finds requests by exact type, id and tag across shards and processing states", () =>
+    Effect.gen(function* () {
+      const options = { prefix: "address_lookup" };
+      const encoded = yield* DuckDbMessageStorage.makeEncoded(options);
+      const storage = yield* DuckDbMessageStorage.make(options);
+      const completed = request("9007199254740993", { traceId: "trace", spanId: "span", sampled: false });
+      const reassigned = { ...request("32"), address: { ...address, shardId: { group: "default", id: 2 } } };
+      yield* encoded.saveEnvelope({ envelope: completed, primaryKey: null, deliverAt: null });
+      yield* encoded.saveReply({
+        _tag: "WithExit",
+        id: "9007199254740994",
+        requestId: completed.requestId,
+        exit: { _tag: "Success", value: null },
+      });
+      yield* encoded.saveEnvelope({ envelope: reassigned, primaryKey: null, deliverAt: Number.MAX_SAFE_INTEGER });
+      yield* Effect.forEach(
+        [
+          { ...request("33"), address: { ...address, entityType: "TEST" } },
+          { ...request("34"), address: { ...address, entityId: "1 " } },
+          { ...request("35"), tag: "getuser" },
+        ],
+        (envelope) => encoded.saveEnvelope({ envelope, primaryKey: null, deliverAt: null }),
+        { concurrency: 1, discard: true }
+      );
+
+      const lookup = storage.requestsForAddress({
+        address: EntityAddress.make({
+          shardId: ShardId.make("default", 1),
+          entityType: EntityType.make(address.entityType),
+          entityId: EntityId.make(address.entityId),
+        }),
+        tag: completed.tag,
+      });
+      const found = yield* lookup;
+      assert.sameDeepMembers(found, [completed, reassigned]);
     })
   );
 

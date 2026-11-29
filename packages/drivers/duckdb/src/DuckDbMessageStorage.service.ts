@@ -206,6 +206,26 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
     sequence: reply._tag === "Chunk" ? reply.sequence : null,
   });
 
+  const requestFromRow = (row: MessageRow): Envelope.PartialRequestEncoded => ({
+    _tag: "Request",
+    requestId: String(row.id),
+    address: {
+      shardId: ShardId.fromStringEncoded(row.shard_id),
+      entityType: row.entity_type,
+      entityId: row.entity_id,
+    },
+    tag: requiredString(row.tag),
+    payload: decodeJson(requiredString(row.payload)),
+    headers: decodeHeaders(requiredString(row.headers)),
+    ...(row.trace_id !== null
+      ? {
+          traceId: row.trace_id,
+          spanId: requiredString(row.span_id),
+          sampled: Boolean(row.sampled),
+        }
+      : undefined),
+  });
+
   type MessageResult = { readonly envelope: Envelope.Encoded; readonly lastSentReply: O.Option<Reply.Encoded> };
   // beep: Effect Match and schema JSON codecs replace upstream switch/native JSON row decoding.
   const messageFromRow = (
@@ -216,27 +236,9 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
   } =>
     Match.value(Number(row.kind)).pipe(
       Match.when(
-        0,
+        messageKind.Request,
         (): MessageResult => ({
-          envelope: {
-            _tag: "Request",
-            requestId: String(row.id),
-            address: {
-              shardId: ShardId.fromStringEncoded(row.shard_id),
-              entityType: row.entity_type,
-              entityId: row.entity_id,
-            },
-            tag: requiredString(row.tag),
-            payload: decodeJson(requiredString(row.payload)),
-            headers: decodeHeaders(requiredString(row.headers)),
-            ...(row.trace_id !== null
-              ? {
-                  traceId: row.trace_id,
-                  spanId: requiredString(row.span_id),
-                  sampled: Boolean(row.sampled),
-                }
-              : undefined),
-          },
+          envelope: requestFromRow(row),
           lastSentReply:
             row.reply_reply_id !== null
               ? O.some({
@@ -568,6 +570,29 @@ const makeEncodedStorage = Effect.fnUntraced(function* (
             sql<{ id: string | bigint }>`SELECT ${idColumn} FROM ${messagesTableSql} WHERE message_id = ${primaryKey}`
         ),
         Effect.map((rows) => O.map(O.fromNullishOr(rows[0]?.id), Snowflake.Snowflake)),
+        Effect.provideService(SqlClient.SafeIntegers, true),
+        PersistenceError.refail,
+        withTracerDisabled
+      ),
+
+    requestsForAddress: ({ address, tag }) =>
+      sql<MessageRow>`
+        SELECT ${sql.literal(messageColumns)}
+        FROM ${messagesTableSql} m
+        WHERE m.entity_type = ${address.entityType}
+        AND m.entity_id = ${address.entityId}
+        AND m.tag = ${tag}
+        AND m.kind = ${messageKindRequest}
+      `.pipe(
+        Effect.map((rows) =>
+          A.map(
+            A.filter(
+              rows,
+              (row) => row.entity_type === address.entityType && row.entity_id === address.entityId && row.tag === tag
+            ),
+            requestFromRow
+          )
+        ),
         Effect.provideService(SqlClient.SafeIntegers, true),
         PersistenceError.refail,
         withTracerDisabled
