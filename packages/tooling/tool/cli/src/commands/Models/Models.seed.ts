@@ -11,7 +11,8 @@
  * as `stale` rather than silently adopting them.
  *
  * The 2026-10-14 rulings pin Fable 5.1 orchestration, Opus 5.5 children,
- * GPT-6.1-Sol medium Codex work, the Cursor medium id, and Grok 4.7 research.
+ * the Cursor medium id, and Grok 4.7 research; R13 (2026-11-29) moves Codex
+ * work to GPT-6.2-Sol medium and the Codex review seat to GPT-6.2-Astra.
  * Separate review-panel sessions use Astra, Fable, and Grok at xhigh; Muse is
  * opt-in only, and Junie launch and volume routes sit outside fallback chains.
  *
@@ -78,7 +79,7 @@ const binding = (
   });
 
 const codexDefault = O.some(
-  "Codex default since 2026-10-01 and step 2 of the Claude chain since 2026-10-18 (R11); Codex uses only GPT-6.1-Sol for substantive work."
+  "Codex default; GPT-6.2-Sol since 2026-11-27 (GPT-6.1-Sol 2026-10-01..11-26); step 2 of the Claude chain since 2026-10-18 (R11). Codex uses only GPT-6.2-Sol for substantive work."
 );
 const cursorFallback = O.some(
   "Step 2 of the Codex chain and step 3 of the Claude chain (R11, 2026-10-18); the listed id reports Claude Opus 5.5 300K Medium (verified 2026-10-14)."
@@ -203,18 +204,39 @@ const agentRollout = (id: string, path: string): ModelSyncTarget =>
 const seedBindings: ReadonlyArray<ModelBinding> = [
   binding("child.heavy", "claude-code", "claude-opus-5-5", O.none(), [], opusChildren),
   binding("child.heavy", "proxy-workflow", "claude-opus-5-5", O.none(), [], opusProxy),
-  binding("codex.heavy", "codex-cli", "gpt-6.1-sol", O.some("medium"), ["gpt-6-sol", "gpt-5.6-sol"], codexDefault),
-  binding("codex.heavy", "codex-plugin", "gpt-6.1-sol", O.some("medium"), ["gpt-6-sol", "gpt-5.6-sol"], codexDefault),
-  binding("codex.heavy", "proxy-workflow", "gpt-6.1-sol", O.some("medium"), ["gpt-6-sol", "gpt-5.6-sol"], codexDefault),
+  binding(
+    "codex.heavy",
+    "codex-cli",
+    "gpt-6.2-sol",
+    O.some("medium"),
+    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    codexDefault
+  ),
+  binding(
+    "codex.heavy",
+    "codex-plugin",
+    "gpt-6.2-sol",
+    O.some("medium"),
+    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    codexDefault
+  ),
+  binding(
+    "codex.heavy",
+    "proxy-workflow",
+    "gpt-6.2-sol",
+    O.some("medium"),
+    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    codexDefault
+  ),
   binding(
     "codex.heavy",
     "jetbrains-codex",
-    "gpt-6.1-sol",
+    "gpt-6.2-sol",
     O.some("medium"),
-    ["gpt-6-sol", "gpt-5.6-sol"],
+    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
     codexDefault
   ),
-  binding("codex.plan", "codex-cli", "gpt-6.1-sol", O.some("medium"), ["gpt-6-sol"], codexDefault),
+  binding("codex.plan", "codex-cli", "gpt-6.2-sol", O.some("medium"), ["gpt-6.1-sol", "gpt-6-sol"], codexDefault),
   binding("fallback.cursor", "cursor-seat", "claude-opus-5-5-medium", O.none(), [], cursorFallback),
   binding("fallback.grok", "grok-cli", "grok-4.7", O.some("medium"), [], grokFallback),
   binding("child.lightweight", "proxy-workflow", "gpt-6-luna", O.none(), ["gpt-5.6-luna"]),
@@ -222,7 +244,7 @@ const seedBindings: ReadonlyArray<ModelBinding> = [
   binding("research.web", "proxy-workflow", "grok-4.7", O.none(), ["grok-4.6", "grok-4.5"], x47),
   binding("orchestrator", "claude-code", "claude-fable-5-1", O.some("medium"), [], fableOrchestrator),
   binding("orchestrator", "proxy-workflow", "claude-fable-5-1", O.none(), [], fableOrchestrator),
-  binding("review.panel", "codex-cli", "gpt-6-astra", O.some("xhigh"), [], reviewPanel),
+  binding("review.panel", "codex-cli", "gpt-6.2-astra", O.some("xhigh"), ["gpt-6-astra"], reviewPanel),
   binding("review.panel", "claude-code", "claude-fable-5-1", O.some("xhigh"), [], reviewPanel),
   binding("review.panel", "grok-cli", "grok-4.7", O.some("xhigh"), [], reviewPanel),
   binding("muse.opt-in", "proxy-workflow", "muse-wonder-1.0", O.some("medium"), ["muse-spark-1.3"], museOptIn),
@@ -239,15 +261,29 @@ const retiredAt = DateTime.makeUnsafe("2026-09-22T00:00:00Z");
 
 const seedSuperseded: ReadonlyArray<SupersededModel> = [
   SupersededModel.make({
+    id: modelId("gpt-6.1-sol"),
+    retiredAt: DateTime.makeUnsafe("2026-11-27T00:00:00Z"),
+    replacedBy: O.some(modelId("gpt-6.2-sol")),
+    note: O.some("Previous generation per the Codex catalog; GPT-6.2-Sol is the Codex default since 2026-11-27."),
+  }),
+  SupersededModel.make({
+    id: modelId("gpt-6-astra"),
+    retiredAt: DateTime.makeUnsafe("2026-11-29T00:00:00Z"),
+    replacedBy: O.some(modelId("gpt-6.2-astra")),
+    note: O.some(
+      "Previous generation per the Codex catalog; GPT-6.2-Astra holds the review.panel Codex seat since 2026-11-29."
+    ),
+  }),
+  SupersededModel.make({
     id: modelId("gpt-5.6-sol"),
     retiredAt,
-    replacedBy: O.some(modelId("gpt-6.1-sol")),
+    replacedBy: O.some(modelId("gpt-6.2-sol")),
     note: O.some("Superseded as the token-heavy Codex default on 2026-09-08."),
   }),
   SupersededModel.make({
     id: modelId("gpt-6-sol"),
     retiredAt: DateTime.makeUnsafe("2026-10-14T00:00:00Z"),
-    replacedBy: O.some(modelId("gpt-6.1-sol")),
+    replacedBy: O.some(modelId("gpt-6.2-sol")),
     note: O.some("Previous-generation workhorse per the Codex catalog; picker drift 2026-10-14."),
   }),
   SupersededModel.make({

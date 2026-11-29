@@ -5,8 +5,9 @@ running in. Do not assume an absolute path; several checkouts exist. All paths
 below are repo-relative.
 
 Outcome: `AGENTS.md` and `docs/runbooks/agent-pools.md` state the pool order
-(2026-10-01, R11 of 2026-10-18: Codex `gpt-6.1-sol` → Cursor on Opus 5.5 → grok-build
-`grok-4.7`; Claude `claude-opus-5-5` → Codex `gpt-6.1-sol` → Cursor → grok-build), the
+(2026-10-01, R11 of 2026-10-18, R13 of 2026-11-29: Codex `gpt-6.2-sol` → Cursor on Opus 5.5 →
+grok-build `grok-4.7`; Claude `claude-opus-5-5` → Codex `gpt-6.2-sol` → Cursor → grok-build;
+Codex was `gpt-6.1-sol` until 2026-11-26), the
 bucket-aware seat
 map, and the structural guards; `.cursor/` carries the deny list and the pulse
 hook adapter; `@beep/repo-ai-metrics` decodes `cursor-cli` rows; a real

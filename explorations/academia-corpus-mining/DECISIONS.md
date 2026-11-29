@@ -1,8 +1,9 @@
 # Decisions
 
-> Routing update (2026-09-09): new token-heavy Codex work uses `gpt-6-astra`
-> with `medium` reasoning, per [root agent guidance](../../AGENTS.md#token-heavy-codex-work).
-> This supersedes earlier model/effort choices below for future work. Completed
+> Future work (2026-11-29): follow the [current root model policy](../../AGENTS.md#volume-pools);
+> as of 2026-11-29 Codex substantive work is `gpt-6.2-sol` with `medium` reasoning.
+> The 2026-09-09 routing note prescribed `gpt-6-astra` with `medium` reasoning for
+> token-heavy Codex work; that note is superseded for new launches. Completed
 > runs retain their recorded provenance; lightweight and Grok routes retain
 > their intended roles.
 

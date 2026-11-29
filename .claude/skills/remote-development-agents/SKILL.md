@@ -46,7 +46,7 @@ versioned source belongs to Beep; each target checkout supplies its own rules.
    occupied checkout or an existing agent conversation.
 4. **Prepare a bounded brief.** Name the exact checkout, objective, permitted
    edits, acceptance checks, publication boundary and receipt location. Use
-   `gpt-6.1-sol` with medium reasoning for substantive Codex work. Check the
+   `gpt-6.2-sol` with medium reasoning for substantive Codex work. Check the
    current approved provider routing before choosing another lane; a normal
    failure is not a reason to switch models or buy additional usage.
 5. **Launch and capture identity.** Start one substantive job at a time in the

@@ -378,7 +378,7 @@ const args = [
   "--sandbox",
   "read-only",
   "--model",
-  "gpt-6.1-sol",
+  "gpt-6.2-sol",
   "-c",
   'model_reasoning_effort="medium"',
   "-c",
