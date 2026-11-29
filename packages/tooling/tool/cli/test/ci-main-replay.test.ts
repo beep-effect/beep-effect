@@ -21,6 +21,7 @@ import {
   CiMainReplayReport,
   CiMainReplayRequest,
   CiMainReplayRun,
+  CiMainReplayRunOutcome,
   CiMainReplayWorkload,
   CiWorkflowJob,
   CiWorkflowWindowRun,
@@ -28,6 +29,7 @@ import {
   ciMainReplayCommand,
   ciMainReplayJobs,
   ciMainReplayMetrics,
+  ciMainReplayOfferedHeavyHoursPerDay,
   ciMainReplayScenario,
   ciMainReplayWorkload,
   renderCiMainReplayMarkdown,
@@ -423,6 +425,105 @@ describe("simulateCiMainReplay", () => {
   });
 });
 
+describe("simulateCiMainReplay with re-dispatch", () => {
+  const main = (letter: string, arrivalMinutes: number, fields: Partial<ReplayRunFields> = {}) =>
+    replayRun({ arrivalMinutes, kind: "main", measured: false, sha: sha(letter), ...fields });
+  const redispatching = (runs: ReadonlyArray<CiMainReplayRun>, untilMinutes = 1_440) =>
+    CiMainReplayWorkload.make({
+      days: 1,
+      mainRedispatchAttempts: 1,
+      mainTemplates: 0,
+      runs,
+      sinceMillis: 0,
+      untilMillis: untilMinutes * MINUTE,
+    });
+
+  it("re-runs the replaced commit into the free waiting place once the group has no waiting run", () => {
+    const outcomes = simulateCiMainReplay(redispatching([main("a", 0), main("b", 1), main("c", 2)]), capacityOf({}));
+    deepStrictEqual(
+      A.map(outcomes, (outcome) => [outcome.admitted, outcome.redispatches] as const),
+      [
+        [true, 0],
+        [true, 1],
+        [true, 0],
+      ]
+    );
+    assertSome(startMinutes(outcomes[2]?.starts[0]), 10);
+    assertSome(startMinutes(outcomes[1]?.starts[0]), 20);
+  });
+
+  it("re-dispatches the newest unverdicted non-docs commit first and stops at the attempt ceiling", () => {
+    const outcomes = simulateCiMainReplay(
+      redispatching([
+        main("a", 0),
+        main("b", 1),
+        main("c", 2),
+        main("d", 3, { docsOnly: true }),
+        main("e", 4),
+        main("f", 15),
+      ]),
+      capacityOf({})
+    );
+    deepStrictEqual(
+      A.map(outcomes, (outcome) => [outcome.admitted, outcome.redispatches] as const),
+      [
+        [true, 0],
+        [true, 1],
+        [false, 1],
+        [false, 0],
+        [true, 0],
+        [true, 0],
+      ]
+    );
+  });
+
+  it("admits a re-dispatch at once when the group is idle and makes none after the window", () => {
+    const inside = simulateCiMainReplay(
+      redispatching([main("a", 0), main("b", 1), main("c", 2, { jobs: [] })]),
+      capacityOf({})
+    );
+    deepStrictEqual(
+      A.map(inside, (outcome) => [outcome.admitted, outcome.redispatches] as const),
+      [
+        [true, 0],
+        [true, 1],
+        [true, 0],
+      ]
+    );
+    assertSome(startMinutes(inside[1]?.starts[0]), 10);
+    const late = simulateCiMainReplay(redispatching([main("a", 0), main("b", 1), main("c", 2)], 5), capacityOf({}));
+    deepStrictEqual(
+      A.map(late, (outcome) => outcome.redispatches),
+      [0, 0, 0]
+    );
+  });
+
+  it("offers the heavy pool the heavy jobs of every admitted in-window run, started or not", () => {
+    const heavy = [replayJob({ durationMinutes: 30, pool: "heavy" })];
+    const workload = redispatching([main("a", 0, { jobs: heavy }), main("b", 1, { jobs: heavy })]);
+    const outcomes = simulateCiMainReplay(workload, capacityOf({}));
+    strictEqual(ciMainReplayOfferedHeavyHoursPerDay(workload, outcomes), 1);
+    strictEqual(ciMainReplayOfferedHeavyHoursPerDay(outcomes)(workload), 1);
+    strictEqual(
+      ciMainReplayOfferedHeavyHoursPerDay(workload, [
+        CiMainReplayRunOutcome.make({
+          admitted: false,
+          redispatches: 0,
+          run: main("c", 0, { jobs: heavy }),
+          starts: [],
+        }),
+        CiMainReplayRunOutcome.make({
+          admitted: true,
+          redispatches: 0,
+          run: main("d", -5, { jobs: heavy }),
+          starts: [],
+        }),
+      ]),
+      0
+    );
+  });
+});
+
 describe("ciMainReplayMetrics", () => {
   it("reads first-wave pickup, heavy wait and the verdict rate from the simulation", () => {
     const workload = workloadOf([
@@ -721,6 +822,9 @@ describe("buildCiMainReplayReport", () => {
             ["throughput-layout", "calibrated"],
             ["throughput-layout", "policy"],
             ["throughput-layout", "hosted-observed-peak"],
+            ["redispatch", "calibrated"],
+            ["redispatch", "policy"],
+            ["redispatch", "hosted-observed-peak"],
           ]
         );
         strictEqual(report.projections[1]?.capacity.heavySlots, 2);
@@ -782,8 +886,10 @@ describe("renderCiMainReplayMarkdown", () => {
           CiMainReplayProjection.make({
             capacity,
             capacityLabel: "calibrated",
+            heavyOfferedHoursPerDay: 1.234,
+            mainRedispatches: 3,
             metrics: metrics(O.some(2), O.some(0.5)),
-            scenario: "current-layout",
+            scenario: "redispatch",
           }),
         ],
         scorecardCertified: false,
@@ -796,6 +902,7 @@ describe("renderCiMainReplayMarkdown", () => {
     assertTrue(Str.includes("scorecard certified: no")(markdown));
     assertTrue(Str.includes("| simulated | n/a | n/a | n/a | n/a (1 of 2) | 1 | 2 | 3 |")(markdown));
     assertTrue(Str.includes("| measured (scorecard) | 2 min | 2 min | 2 min | 50% (1 of 2) | 1 | 2 | 3 |")(markdown));
+    assertTrue(Str.includes("| redispatch @ calibrated | 3 | 1.23 |")(markdown));
     assertTrue(Str.includes("- one gap")(markdown));
   });
 

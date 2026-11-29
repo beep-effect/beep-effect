@@ -448,6 +448,14 @@ Lane t3/ci-main-verdict-replay
 
 Reverse: Delete this decision and set P1 back to pending if a listed scorecard field is found missing or wrong.
 
+### Slice 4 re-dispatch refused: it offers the diverging cap-2 heavy pool more work, 2026-11-29
+
+The `redispatch` replay scenario (throughput layout plus re-dispatch of the newest non-docs main commit without a verdict into a free waiting place, at most 2 times per commit, never displacing a pending run) passes every percentile bound on 2026-11-21..27: the worst PR first-wave pickup p95 paired delta is +0.31 min and the worst heavy-wait p95 delta +0.85 min across the fit (heavy 5, boot 7) and its four neighbours. It fails condition (2) of decision `cap-two-pair-reads-heavy-demand`: at the cap-2 pair with a 6-minute boot it raises offered heavy demand from 18.41 to 18.69 job-hours a day (14 to 19 verdicts). The boot-7 and boot-8 cap-2 rows add none only because every re-dispatch there was replaced by a newer push before it ran; any admitted re-dispatch adds a whole Check run's heavy jobs, and at the fit it adds 3.4 heavy job-hours a day. Slice 4 is therefore not built: no workflow job, no re-dispatch subcommand. The scenario stays in `beep ci main-replay` so the gate can be re-read. The residual (re-dispatch would lift the projected main verdict rate from 44.3% to 67.2% at the fitted capacity, for about 3.4 heavy job-hours a day) is an operator money question on heavy capacity, per decision `heavy-pool-stays-cap-two`. Evidence: `history/2026-11-29-redispatch-admission.md`. Rejected: admitting on the boot-7 cap-2 row alone (it passes by accident), and reading the gate at a raised cap (money).
+
+Lane t3/main-verdict-redispatch
+
+Reverse: If the operator raises the heavy cap, re-run the redispatch scenario at the new policy cap and record a new decision; a pass admits slice 4 as PLAN describes.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger
