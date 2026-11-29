@@ -37,8 +37,8 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P4 Close — every acceptance criterion is ticked; this closeout PR carries criterion 2 and the reflection. These
-slices have merged:
+Complete — P0 to P4 are done and every acceptance criterion is ticked; the closeout PR (#3659) carries criterion 2
+and the reflection. These slices have merged:
 
 | Slice | Lever | PR | What it added |
 | --- | --- | --- | --- |

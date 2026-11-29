@@ -79,12 +79,12 @@
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "in-progress"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -99,7 +99,7 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "P4 Close: every acceptance criterion is ticked. The 2026-11-27 nightly (run 46150526144 on 269e33d989, after #3647, slice 19) certified and shows all 14 rows of SPEC \"Numbers the scorecard reports\", the empty-leg row (81 runs, p95 4.7 min) and the local publish and verify row (`not-read`, n=0, censored with its reason) included (checkpoint criterion-2-night-2026-11-27). Merged: slices 1-16 with their b slices, 18 (#3609) and 19 (#3647); #3305; P2 seven certified nights (#3605); criteria evidence for 1 and 3-9 (#3617). This closeout PR ticks criterion 2 and carries the reflection. main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from the certainty nightly.",
+  "statusNote": "Complete (all phases): every acceptance criterion is ticked. The 2026-11-27 nightly (run 46150526144 on 269e33d989, after #3647, slice 19) certified and shows all 14 rows of SPEC \"Numbers the scorecard reports\", the empty-leg row (81 runs, p95 4.7 min) and the local publish and verify row (`not-read`, n=0, censored with its reason) included (checkpoint criterion-2-night-2026-11-27). Merged: slices 1-16 with their b slices, 18 (#3609) and 19 (#3647); #3305; P2 seven certified nights (#3605); criteria evidence for 1 and 3-9 (#3617). This closeout PR ticks criterion 2 and carries the reflection. main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from the certainty nightly.",
   "opsScripts": [
     {
       "path": "ops/admission-stamp-overhead.ts",
