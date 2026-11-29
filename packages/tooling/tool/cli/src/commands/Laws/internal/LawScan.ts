@@ -213,16 +213,29 @@ const collectLawScanDiagnostics = <Diagnostic>(
  * @category utilities
  * @since 0.0.0
  */
-export const withReleasedSourceFile = <Result, Failure, Requirements>(
-  project: Project,
-  filePath: string,
-  use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
-): Effect.Effect<Result, Failure, Requirements> =>
-  Effect.acquireUseRelease(
-    Effect.sync(() => project.addSourceFileAtPath(filePath)),
-    use,
-    (sourceFile) => Effect.sync(() => project.removeSourceFile(sourceFile))
-  );
+export const withReleasedSourceFile: {
+  <Result, Failure, Requirements>(
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
+  ): (project: Project) => Effect.Effect<Result, Failure, Requirements>;
+  <Result, Failure, Requirements>(
+    project: Project,
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
+  ): Effect.Effect<Result, Failure, Requirements>;
+} = dual(
+  3,
+  <Result, Failure, Requirements>(
+    project: Project,
+    filePath: string,
+    use: (sourceFile: SourceFile) => Effect.Effect<Result, Failure, Requirements>
+  ): Effect.Effect<Result, Failure, Requirements> =>
+    Effect.acquireUseRelease(
+      Effect.sync(() => project.addSourceFileAtPath(filePath)),
+      use,
+      (sourceFile) => Effect.sync(() => project.removeSourceFile(sourceFile))
+    )
+);
 
 /**
  * Accumulated result of a supplemental-law project scan.

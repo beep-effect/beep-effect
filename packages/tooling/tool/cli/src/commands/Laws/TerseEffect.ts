@@ -728,16 +728,19 @@ export const runTerseEffectRules = Effect.fn(function* (options: TerseEffectRule
         (filePath) => !isExcludedFile(filePath),
         path.dirname
       );
-      return Effect.forEach(filePaths, (filePath) =>
-        withReleasedSourceFile(project, filePath, (sourceFile) => {
-          const scan = scanSourceFile(sourceFile);
-          return options.write && !sourceFile.isSaved()
-            ? Effect.as(
-                persist(() => sourceFile.save()),
-                scan
-              )
-            : Effect.succeed(scan);
-        })
+      return Effect.forEach(
+        filePaths,
+        (filePath) =>
+          withReleasedSourceFile(project, filePath, (sourceFile) => {
+            const scan = scanSourceFile(sourceFile);
+            return options.write && !sourceFile.isSaved()
+              ? Effect.as(
+                  persist(() => sourceFile.save()),
+                  scan
+                )
+              : Effect.succeed(scan);
+          }),
+        { concurrency: 1 }
       );
     },
   });
