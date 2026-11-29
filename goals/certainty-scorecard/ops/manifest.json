@@ -4,13 +4,13 @@
     "id": "certainty-scorecard",
     "packetId": "goal-packet/v1:886cba4664eb501ccd0489d0e253b4b240da9d29f2a9dd58aecb7cc5c30d9563",
     "title": "Certainty Scorecard",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-09",
-    "updated": "2026-11-27",
+    "updated": "2026-11-29",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/certainty-scorecard",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Report the ten-minute target nightly per PR head SHA (p95 push to every required context green on code heads, red, held and api-partial heads counted as misses) beside runner-minutes per run, time to Yeet-mergeable and the main verdict rate, and make local publish and verify economics attributable across retired lanes, T3 lanes and fleet hosts, so every sibling goal reads its acceptance numbers from one instrument.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -28,6 +28,10 @@
       {
         "number": 3617,
         "role": "supporting"
+      },
+      {
+        "number": 3659,
+        "role": "final"
       }
     ]
   },
@@ -101,5 +105,10 @@
       "path": "ops/admission-stamp-overhead.ts",
       "purpose": "SCHE-09 slice 2 overhead micro-measurement: admit 100 full-proof requests one after another over a 600-row journal and report promotion and release p50 and p95 with the pressure gate off or on; runs on origin/main's code too, gate off."
     }
-  ]
+  ],
+  "retentionReason": "Documents a live instrument: the certainty nightly and `beep ci certainty`, whose rows main-verdict-every-commit, heavy-pool-diet, hosted-setup-tax and local-proof-under-ten read their acceptance numbers from, with the night records under history/ and the row definitions and censoring rulings in decisions/.",
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3659
+  }
 }
