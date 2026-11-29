@@ -34,7 +34,7 @@
     "goals/local-proof-under-ten/GOAL.md",
     "goals/local-proof-under-ten/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
   "agentLaunchers": [
     {
       "kind": "codex-goal",

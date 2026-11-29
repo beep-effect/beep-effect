@@ -4163,7 +4163,9 @@ export const QualitySchedulerLive: Layer.Layer<QualityScheduler> = Layer.effect(
   QualityScheduler,
   Effect.map(AdmissionBackpressurePolicy, (policy) =>
     QualityScheduler.of({
-      admit: (request, gate, use, config) => withQualityAdmission(request, gate, use, config, policy),
+      admit: Effect.fn("QualityScheduler.admit")((request, gate, use, config) =>
+        withQualityAdmission(request, gate, use, config, policy)
+      ),
       observe: admissionStatus,
       reap: reapAdmissionState,
       protocol: admissionProtocolStatus(),

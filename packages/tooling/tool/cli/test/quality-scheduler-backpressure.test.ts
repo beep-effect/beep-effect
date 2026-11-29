@@ -11,7 +11,7 @@ import {
   AdmissionJournalWithdrawn,
 } from "@beep/repo-cli/test/RepoRun";
 import { it } from "@beep/test-runner";
-import { describe, expect } from "@effect/vitest";
+import { expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import type { AdmissionJournalEvent } from "@beep/repo-cli/test/RepoRun";
@@ -59,15 +59,17 @@ const routed = AdmissionJournalRouted.make({
   outcome: "bypass",
 });
 
-const evaluate = (waitedMillis: number, events: ReadonlyArray<AdmissionJournalEvent>, currentPressure = pressure) =>
-  AdmissionBackpressurePolicy.useSync((policy) =>
-    policy.evaluate(
-      { ticket, startedAtMillis, nowMillis: startedAtMillis + waitedMillis, pressure: currentPressure },
-      events
+const evaluate = Effect.fn("AdmissionBackpressureTest.evaluate")(
+  (waitedMillis: number, events: ReadonlyArray<AdmissionJournalEvent>, currentPressure = pressure) =>
+    AdmissionBackpressurePolicy.useSync((policy) =>
+      policy.evaluate(
+        { ticket, startedAtMillis, nowMillis: startedAtMillis + waitedMillis, pressure: currentPressure },
+        events
+      )
     )
-  ).pipe(Effect.provide(AdmissionBackpressureLive));
+);
 
-describe("admission backpressure", () => {
+it.layer(AdmissionBackpressureLive)("admission backpressure", (it) => {
   it.effect.each([
     { elapsed: -1_000, expected: "Waiting" },
     { elapsed: 0, expected: "Waiting" },
@@ -91,8 +93,10 @@ describe("admission backpressure", () => {
     { event: leaseEvicted },
   ])("suppresses the deadline after a retained $event._tag row for this ticket", ({ event }) =>
     Effect.gen(function* () {
-      expect(yield* evaluate(600_000, [event])).toEqual(AdmissionBackpressure.cases.Settled.make({}));
-      expect((yield* evaluate(0, [event]))._tag).toBe("Waiting");
+      const settled = yield* evaluate(600_000, [event]);
+      const future = yield* evaluate(0, [event]);
+      expect(settled).toEqual(AdmissionBackpressure.cases.Settled.make({}));
+      expect(future._tag).toBe("Waiting");
     })
   );
 
@@ -108,12 +112,14 @@ describe("admission backpressure", () => {
   it.effect("keeps the deadline with no journal and uses the supplied capacity snapshot", () =>
     Effect.gen(function* () {
       const idlePressure = { activeTokens: 0, capacityTokens: 8, memAvailableGib: 64 };
-      expect(yield* evaluate(599_999, [], idlePressure)).toEqual({
+      const beforeDeadline = yield* evaluate(599_999, [], idlePressure);
+      const atDeadline = yield* evaluate(600_000, [], idlePressure);
+      expect(beforeDeadline).toEqual({
         _tag: "InspectHolders",
         ...idlePressure,
         waitedMillis: 599_999,
       });
-      expect(yield* evaluate(600_000, [], idlePressure)).toEqual({
+      expect(atDeadline).toEqual({
         _tag: "PushToHosted",
         ...idlePressure,
         waitedMillis: 600_000,
