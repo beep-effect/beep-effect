@@ -163,19 +163,56 @@ const StandingState = LiteralKit(["unmapped", "mapping", "complete", "partial", 
   $I.annoteSchema("StandingState", { description: "Where a listing's record stands." })
 );
 
-class Unmapped extends S.Opaque<Unmapped, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Encode a listing no run has read)
+ *
+ * ```ts import.meta.vitest name="Encode a listing no run has read"
+ * import { Standing, Unmapped } from "@/core/inventory"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const standing = Unmapped.make({})
+ * S.encodeOption(Standing)(standing) // => O.some({ state: "unmapped" })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Unmapped extends S.Opaque<Unmapped, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("unmapped") }).pipe(
     $I.annoteSchema("Unmapped", { description: "No run has read the listing." })
   )
 ) {}
 
-declare namespace Unmapped {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Unmapped {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly state: "unmapped";
   }
 }
 
-class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Start a fresh run with nothing placed)
+ *
+ * ```ts import.meta.vitest name="Start a fresh run with nothing placed"
+ * import { Mapping } from "@/core/inventory"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const run = Mapping.make({ startedAt: DateTime.makeUnsafe(0) })
+ * run.placed // => 0
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("mapping"),
     startedAt: S.DateTimeUtcFromMillis,
@@ -184,7 +221,15 @@ class Mapping extends S.Opaque<Mapping, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("Mapping", { description: "A run is reading the listing now." }))
 ) {}
 
-declare namespace Mapping {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Mapping {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly placed?: Count.Encoded;
     readonly resumed?: boolean;
@@ -193,7 +238,23 @@ declare namespace Mapping {
   }
 }
 
-class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Encode a run that caught up on known posts)
+ *
+ * ```ts import.meta.vitest name="Encode a run that caught up on known posts"
+ * import { Complete, Standing } from "@/core/inventory"
+ * import * as DateTime from "effect/DateTime"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const done = Complete.make({ finishedAt: DateTime.makeUnsafe(1000), caughtUp: true })
+ * S.encodeOption(Standing)(done) // => O.some({ state: "complete", finishedAt: 1000, caughtUp: true })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("complete"),
     finishedAt: S.DateTimeUtcFromMillis,
@@ -201,7 +262,15 @@ class Complete extends S.Opaque<Complete, { readonly brand: unique symbol }>()(
   }).pipe($I.annoteSchema("Complete", { description: "The record holds every post the listing shows." }))
 ) {}
 
-declare namespace Complete {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Complete {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly caughtUp?: boolean;
     readonly finishedAt: number;
@@ -209,13 +278,35 @@ declare namespace Complete {
   }
 }
 
-class Partial extends S.Opaque<Partial, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Accept a deadline stop as a partial standing)
+ *
+ * ```ts import.meta.vitest name="Accept a deadline stop as a partial standing"
+ * import { Partial, Standing } from "@/core/inventory"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const run = Partial.make({ finishedAt: DateTime.makeUnsafe(0), halt: "deadline" })
+ * Standing.guards.partial(run) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Partial extends S.Opaque<Partial, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("partial"), finishedAt: S.DateTimeUtcFromMillis, halt: Halt }).pipe(
     $I.annoteSchema("Partial", { description: "A run ended while the site still had more to list." })
   )
 ) {}
 
-declare namespace Partial {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Partial {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly finishedAt: number;
     readonly halt: Halt.Encoded;
@@ -223,13 +314,39 @@ declare namespace Partial {
   }
 }
 
-class Failed extends S.Opaque<Failed, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Keep a closed account as a failed run)
+ *
+ * ```ts import.meta.vitest name="Keep a closed account as a failed run"
+ * import { Failed } from "@/core/inventory"
+ * import { MapFailure, Unavailable } from "@/core/locator"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const run = Failed.make({
+ *   finishedAt: DateTime.makeUnsafe(0),
+ *   failure: Unavailable.make({ platform: "vsco", reason: "private" }),
+ * })
+ * MapFailure.guards.Unavailable(run.failure) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Failed extends S.Opaque<Failed, { readonly brand: unique symbol }>()(
   S.Struct({ state: S.tag("failed"), finishedAt: S.DateTimeUtcFromMillis, failure: MapFailure }).pipe(
     $I.annoteSchema("Failed", { description: "The site or the mapper ended the run, and `failure` says how." })
   )
 ) {}
 
-declare namespace Failed {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Failed {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly failure: MapFailure.Encoded;
     readonly finishedAt: number;

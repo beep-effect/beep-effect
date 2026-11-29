@@ -356,6 +356,61 @@
       "file": "apps/oip-web/src/contact/ContactSubmission.service.ts",
       "exports": ["contactResponseBody"]
     },
+    // @beep/social-mapper: tagged-union member classes are exported only so declaration
+    // emit can name their unique-symbol brands (TS2527/TS7056 under tsconfig.json);
+    // the unions XTarget…DzenTarget, Locator and Standing are their only consumers.
+    {
+      "file": "apps/labs/social-mapper/src/core/locator.ts",
+      "exports": [
+        "XCollection",
+        "XPost",
+        "YouTubeCollection",
+        "YouTubeVideo",
+        "RedGifsCollection",
+        "RedGifsClip",
+        "FacebookCollection",
+        "FacebookPost",
+        "FanslyCollection",
+        "FanslyPost",
+        "InstagramCollection",
+        "InstagramStories",
+        "InstagramHighlight",
+        "InstagramPost",
+        "OnlyFansCollection",
+        "OnlyFansPost",
+        "PinterestCollection",
+        "PinterestPin",
+        "SnapchatCollection",
+        "SnapchatSpotlight",
+        "ThreadsCollection",
+        "ThreadsPost",
+        "TikTokCollection",
+        "TikTokPost",
+        "VscoCollection",
+        "VscoPost",
+        "RedditCollection",
+        "RedditPost",
+        "DzenCollection",
+        "XLocator",
+        "YouTubeLocator",
+        "RedGifsLocator",
+        "FacebookLocator",
+        "FanslyLocator",
+        "InstagramLocator",
+        "OnlyFansLocator",
+        "PinterestLocator",
+        "SnapchatLocator",
+        "ThreadsLocator",
+        "TikTokLocator",
+        "VscoLocator",
+        "RedditLocator",
+        "DzenLocator"
+      ]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/inventory.ts",
+      "exports": ["Unmapped", "Mapping", "Complete", "Partial", "Failed"]
+    },
     { "file": "apps/*/src/app/*.tsx", "exports": ["instant"] },
     { "file": "apps/*/src/app/**/*.tsx", "exports": ["instant"] }
   ],
