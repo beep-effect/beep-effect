@@ -1,3 +1,4 @@
+import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
@@ -619,18 +620,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const taskOutputs = yield* decodeRootTaskOutputs(text);
       const tasks = R.toEntries(taskOutputs.tasks);
       expect(A.some(tasks, ([, config]) => A.isReadonlyArrayNonEmpty(config.outputs ?? []))).toBe(true);
-      const caching = yield* Effect.forEach(
-        tasks,
-        ([task, config]) =>
-          Effect.map(Effect.fromResult(GlobSet.compileResult(config.outputs ?? [])), (cached) =>
-            A.map(
-              A.filter(DECLARATION_CHECK_EMITS, (file) => cached.matches(file)),
-              (file) => `${task}: ${file}`
-            )
-          ),
-        { concurrency: 1 }
-      );
-      expect(A.flatten(caching)).toEqual([]);
       expect(Str.startsWith(NODE_MODULES)(DECLARATION_CHECK_DIR)).toBe(true);
       const members = yield* checkGraphMembers(repoRoot);
       const emitting = A.map(
@@ -638,6 +627,15 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
         (member) => Str.split(Str.replace("/package.json", "")(member.manifest), "/")
       );
       expect(emitting.length).toBeGreaterThan(0);
+      const caching = yield* Effect.forEach(
+        tasks,
+        ([task, config]) =>
+          Effect.map(capturedDeclarationEmits(config.outputs ?? []), (captures) =>
+            A.map(A.filter(declarationEmitProbes(task, emitting), captures), (file) => `${task}: ${file}`)
+          ),
+        { concurrency: 1 }
+      );
+      expect(A.flatten(caching)).toEqual([]);
       expect(
         A.map(
           A.filter(tasks, ([task, config]) => reachesNodeModulesUnguarded(task, config.inputs ?? [], emitting)),
@@ -735,6 +733,27 @@ const PACKAGE_NODE_MODULES_EXCLUSIONS = ["!node_modules/**", `!${NESTED_NODE_MOD
 
 const excludesNestedNodeModules = (glob: string): boolean =>
   Str.startsWith("!")(glob) && Str.endsWith(NESTED_NODE_MODULES_EXCLUSION_SUFFIX)(glob);
+
+const declarationEmitProbes = (task: string, emitting: ReadonlyArray<ReadonlyArray<string>>): ReadonlyArray<string> =>
+  Str.startsWith(ROOT_TASK_PREFIX)(task)
+    ? A.flatMap(emitting, (dir) => A.map(DECLARATION_CHECK_EMITS, (file) => `${A.join(dir, "/")}/${file}`))
+    : DECLARATION_CHECK_EMITS;
+
+const DOT_SEGMENT_OPTIONS = GlobPatternOptions.make({ dot: true });
+
+const capturedDeclarationEmits = Effect.fnUntraced(function* (outputs: ReadonlyArray<string>) {
+  const compile = (glob: string) => Effect.fromResult(GlobPattern.compileResult(glob, DOT_SEGMENT_OPTIONS));
+  const kept = yield* Effect.forEach(
+    A.filter(outputs, (glob) => !Str.startsWith("!")(glob)),
+    compile,
+    { concurrency: 1 }
+  );
+  const dropped = yield* Effect.forEach(A.map(A.filter(outputs, Str.startsWith("!")), Str.slice(1)), compile, {
+    concurrency: 1,
+  });
+  return (file: string): boolean =>
+    A.some(kept, (pattern) => pattern.matches(file)) && !A.some(dropped, (pattern) => pattern.matches(file));
+});
 
 const matchesAnyFileName = (glob: string): boolean => O.exists(A.last(Str.split(glob, "/")), Str.includes("*"));
 
