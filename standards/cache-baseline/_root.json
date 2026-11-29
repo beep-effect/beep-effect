@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Claude Opus 5.5 (route-soundness-repair PERIH-10 lane)",
-    "reason": "Re-record the root subject and @beep/repo-cli after its turbo.json declared two files its tests read from other packages as test, test:property and coverage inputs. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Fable 5.2 (@slop/11-25-26 lane, PR #3662)",
+    "reason": "Record the new @beep/social-mapper and @beep/playwright subjects and re-record the root policy fingerprint inputs that gained their two manifests. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/perih-10-cache-review-2026-11-27.md",
-      "sha256": "0b8a240212e02276f0a22638a3c53fa01856ad13d66b9affe21fe2c98a616f06"
+      "path": "docs/reports/social-mapper-playwright-cache-review-2026-11-28.md",
+      "sha256": "40f3039eac24329785f29b9700885f557a07928ea98e92c3e90ba0ddfc9b7cbb"
     }
   },
   "globalConfiguration": {
@@ -121,6 +121,10 @@
     {
       "path": "apps/labs/semantica/turbo.json",
       "sha256": "aa88b6297bcb8a0f3803bbc99122ef1f22bc235ded6c3436952ca4011f663259"
+    },
+    {
+      "path": "apps/labs/social-mapper/turbo.json",
+      "sha256": "7e1467e56e3ab95fbe02dff4916f01e5417949868b1f9b0512ee1aae5a68c988"
     },
     {
       "path": "apps/labs/trustgraph-workbench/turbo.json",
@@ -236,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "c678dd765cac0c67fb9bd63e26a09a1d665679846e0b2dc10b3d8a74eac87295"
+      "sha256": "5e8e363519013d3a767f14539db8a3efb186bf6da93d5d4d611aa40262baab56"
     }
   ],
   "nodes": [
@@ -2111,6 +2115,7 @@
           "apps/labs/lane-cockpit/package.json",
           "apps/labs/lejeune-bolt-workbench/package.json",
           "apps/labs/semantica/package.json",
+          "apps/labs/social-mapper/package.json",
           "apps/labs/trustgraph-workbench/package.json",
           "apps/oip-web/package.json",
           "apps/practice-claude-mod/package.json",
@@ -2191,6 +2196,7 @@
           "packages/drivers/pdf-tools/package.json",
           "packages/drivers/pglite/package.json",
           "packages/drivers/phoenix/package.json",
+          "packages/drivers/playwright/package.json",
           "packages/drivers/poppler/package.json",
           "packages/drivers/postgres/package.json",
           "packages/drivers/pretext/package.json",
