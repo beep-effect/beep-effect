@@ -25,6 +25,7 @@ const todoScanner: IdiomScanner<string> = {
   accepts: Str.endsWith(".ts"),
   hints: (source, parsed) => (A.isReadonlyArrayNonEmpty(parsed.errors) ? A.empty() : todoLines(source.text)),
   keyParts: (hint) => [hint],
+  detailLimit: 8,
   render: (hints) => `[todo] ${A.join(hints, " / ")}`,
 };
 
@@ -33,6 +34,7 @@ const countScanner: IdiomScanner<number> = {
   accepts: constTrue,
   hints: (source) => [Str.length(source.text)],
   keyParts: (hint) => ["length", `${hint}`],
+  detailLimit: 8,
   render: (hints) => `[count] ${A.join(A.map(hints, String), ",")}`,
 };
 
@@ -41,6 +43,7 @@ const silentScanner: IdiomScanner<string> = {
   accepts: constTrue,
   hints: () => A.empty(),
   keyParts: (hint) => [hint],
+  detailLimit: 8,
   render: () => "[silent]",
 };
 
@@ -49,6 +52,7 @@ const refusingScanner: IdiomScanner<string> = {
   accepts: constFalse,
   hints: () => ["never"],
   keyParts: (hint) => [hint],
+  detailLimit: 8,
   render: () => "[refusing]",
 };
 
@@ -92,6 +96,24 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
       ]);
       const again = yield* idiomHookOutput(scanners, stdin, state);
       assertNone(again);
+    })
+  );
+
+  it.effect("remembers only the hints a scanner lists in detail, so a folded hint shows again", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { root, file } = yield* sourceFile("Todo.ts", SOURCE);
+      const stdin = yield* writePayload(file, SOURCE);
+      const state = O.some(path.join(root, "state.json"));
+      const listsOne = [{ ...todoScanner, detailLimit: 1 }];
+      const first = yield* idiomHookOutput(listsOne, stdin, state).pipe(Effect.flatMap(contextOf));
+      const second = yield* idiomHookOutput(listsOne, stdin, state).pipe(Effect.flatMap(contextOf));
+      const third = yield* idiomHookOutput(listsOne, stdin, state);
+      expect([first, second]).toEqual([
+        "[todo] export const a = 1; // TODO first / export const b = 2; // TODO second",
+        "[todo] export const b = 2; // TODO second",
+      ]);
+      assertNone(third);
     })
   );
 
