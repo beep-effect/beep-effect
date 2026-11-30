@@ -160,19 +160,26 @@ const wrapperValued = ["-u", "--unset", "-C", "--chdir", "-a"];
 
 const isAssignment = (word: string): boolean => O.isSome(Str.match(/^[A-Za-z_][A-Za-z0-9_]*=/)(word));
 
-const unwrap = (words: Words, wrapped: boolean): Words =>
+interface Program {
+  readonly moved: boolean;
+  readonly words: Words;
+}
+
+const movesFolder = (word: string): boolean => Str.startsWith("-C")(word) || Str.startsWith("--chdir")(word);
+
+const unwrap = (words: Words, wrapped: boolean, moved: boolean): Program =>
   O.match(A.head(words), {
-    onNone: () => words,
+    onNone: () => ({ words, moved }),
     onSome: (word) => {
-      if (A.contains(wrappers, word)) return unwrap(A.drop(words, 1), true);
-      if (isAssignment(word)) return unwrap(A.drop(words, 1), wrapped);
-      if (wrapped && A.contains(wrapperValued, word)) return unwrap(A.drop(words, 2), true);
-      if (wrapped && Str.startsWith("-")(word)) return unwrap(A.drop(words, 1), true);
-      return words;
+      if (A.contains(wrappers, word)) return unwrap(A.drop(words, 1), true, moved);
+      if (isAssignment(word)) return unwrap(A.drop(words, 1), wrapped, moved);
+      if (wrapped && A.contains(wrapperValued, word)) return unwrap(A.drop(words, 2), true, moved || movesFolder(word));
+      if (wrapped && Str.startsWith("-")(word)) return unwrap(A.drop(words, 1), true, moved || movesFolder(word));
+      return { words, moved };
     },
   });
 
-const program = (words: Words): Words => unwrap(words, false);
+const program = (words: Words): Program => unwrap(words, false, false);
 
 interface GitPush {
   readonly args: Words;
@@ -245,14 +252,15 @@ const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>
     simpleCommands(command),
     { directory: cwd, pushes: A.empty<GitPush>(), ran: false, switched: false } satisfies Reading,
     (state: Reading, words): Reading => {
-      const run = program(withoutRedirections(words));
+      const { words: run, moved } = program(withoutRedirections(words));
+      const folder = moved ? O.none<string>() : state.directory;
       return O.match(A.head(run), {
         onNone: () => state,
         onSome: (first) => {
           if (first === "cd" || first === "pushd") return changedFolder(state, A.drop(run, 1), home);
           const ran = { ...state, ran: true };
           if (!isGit(first)) return ran;
-          return O.match(readGit(A.drop(run, 1), state.directory, home), {
+          return O.match(readGit(A.drop(run, 1), folder, home), {
             onNone: () => ran,
             onSome: (git) => readRun(ran, git),
           });

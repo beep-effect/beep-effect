@@ -162,6 +162,7 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin main2>/dev/null",
       "git --version",
       "command -v git",
+      "env -C /x/on-main git push -u origin feat/x",
       "git push --no-dry-run --dry-run origin main",
       "git push -un origin main",
       "git push origin 'feat/*:feat/*'",
@@ -194,6 +195,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git --git-dir .git push",
       "git --work-tree=. push origin HEAD",
       "false && cd /work/repo; git push origin HEAD",
+      "env -C /x/on-main git push",
+      "env --chdir=/x/on-main git push origin HEAD",
+      "env -C/x/on-main git push",
       "git status && cd /work/repo && git push",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
