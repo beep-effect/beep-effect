@@ -292,7 +292,9 @@ const withoutRedirections = (words: Words): Words =>
     });
   }).kept;
 
-const keywords = ["!", "if", "then", "elif", "else", "do", "while", "until", "{"];
+const conditionals = ["if", "then", "elif", "else", "do", "while", "until"];
+
+const keywords = ["!", "{", ...conditionals];
 
 const wrappers = ["env", "command", "exec", "time", "nohup"];
 
@@ -301,6 +303,7 @@ const wrapperValued = ["-u", "--unset", "-C", "--chdir", "-a"];
 const isAssignment = (word: string): boolean => O.isSome(Str.match(/^[A-Za-z_][A-Za-z0-9_]*=/)(word));
 
 interface Program {
+  readonly conditional: boolean;
   readonly moved: boolean;
   readonly relocated: boolean;
   readonly words: Words;
@@ -312,6 +315,7 @@ const relocates = (word: string): boolean => O.isSome(Str.match(/^GIT_(?:DIR|WOR
 
 const past = (program: Program, count: number, word: string): Program => ({
   words: A.drop(program.words, count),
+  conditional: program.conditional || A.contains(conditionals, word),
   moved: program.moved || movesFolder(word),
   relocated: program.relocated || relocates(word),
 });
@@ -329,7 +333,7 @@ const unwrap = (program: Program, wrapped: boolean): Program =>
     },
   });
 
-const program = (words: Words): Program => unwrap({ words, moved: false, relocated: false }, false);
+const program = (words: Words): Program => unwrap({ words, conditional: false, moved: false, relocated: false }, false);
 
 interface GitPush {
   readonly args: Words;
@@ -415,8 +419,9 @@ const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>
   A.reduce(
     simpleCommands(command),
     { directory: cwd, pushes: A.empty<GitPush>(), ran: false, relocated: false, switched: false } satisfies Reading,
-    (state: Reading, words): Reading => {
-      const { words: run, moved, relocated } = program(withoutRedirections(words));
+    (read: Reading, words): Reading => {
+      const { words: run, conditional, moved, relocated } = program(withoutRedirections(words));
+      const state = conditional ? { ...read, ran: true } : read;
       const folder = moved ? O.none<string>() : state.directory;
       return O.match(A.head(run), {
         onNone: () => ({ ...state, relocated: state.relocated || relocated }),

@@ -238,6 +238,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "GIT_DIR=/work/on-main/.git git -C /work/repo push origin HEAD",
       "env GIT_WORK_TREE=/work/on-main git push",
       "export GIT_DIR=/work/on-main/.git && git -C /work/repo push",
+      "if cd /work/repo; then cd /x/on-main; else cd /work/repo; fi; git push",
+      "while cd /work/repo; do break; done; git push",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
