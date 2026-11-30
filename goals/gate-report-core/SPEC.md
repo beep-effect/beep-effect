@@ -222,9 +222,10 @@ and is overridden by the `--agent`, `--human` and `--ci` flags of `@beep/cli-kit
   record (decision `coverage-runs-write-no-record`). Test workers are Node processes. The adapter
   therefore loads under both runtimes and its import graph reaches no `bun:` module, which keeps
   the history store (on `bun:sqlite`) out of it.
-- The generated `beep:test` script passes `--passWithNoTests`, so a package with no test files
-  exits 0. The report still renders `ERRORED` with `0 tests collected` (law 4). Phase P0 counts the
-  packages this affects and records whether the task exit code follows the report.
+- The generated `beep:test` script passes `--passWithNoTests`, so a package with no matching
+  test files exits 0. The report shows `PASSED` with `0 tests collected` when the adapter observes
+  a passing tool reason and exit zero. An unexplained empty run with unknown exit status remains
+  `ERRORED` (AC-L4).
 
 ### Package homes and ceilings
 
@@ -354,11 +355,12 @@ reports from the report schema's arbitrary.
   8,000 characters and no line exceeds 240. Each failure entry is one line plus at most its first
   message line and a diff of at most 12 lines, never a stack. When entries are dropped, one cap
   line says `... N more in the record` with N equal to the number dropped.
-- [x] **AC-L4 Honest counts.** Tests: a report with nothing collected is `ERRORED`, never
-  `PASSED`; timeouts, load failures, hook failures and unhandled errors each have their own
-  total, cancellation renders `CANCELLED`, and none yields `all-pass`; a nonzero tool exit with no failed item is `ERRORED`
-  with one item carrying the log excerpt; a zero exit with a failed item is `FAILED`. The ported
-  `build-report` tests pass retargeted.
+- [x] **AC-L4 Honest counts.** A passing tool reason with an explicit zero exit can yield
+  `PASSED` with zero collected and zero failed. An unexplained empty run with unknown exit
+  status remains `ERRORED`. Timeouts, load failures, hook failures and unhandled errors each
+  have their own total. Cancellation renders `CANCELLED`. A nonzero exit with no failed item is
+  `ERRORED` with an item carrying the log excerpt, and a recorded failed item prevents a pass
+  even with exit zero. See the [superseding rollout decision](../gate-report-rollout/decisions/2026-11-29-successful-empty-exit.md).
 - [x] **AC-L5 Labels from history.** Given labels from the history contract's test layer, every
   failure entry carries exactly one label from the closed set. Without a history service, or with
   one that fails, entries carry none and the projection is otherwise unchanged. The labels' values

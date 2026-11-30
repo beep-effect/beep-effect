@@ -1,4 +1,3 @@
-import * as NodeBuffer from "node:buffer";
 import * as NodeZlib from "node:zlib";
 import { Git } from "@beep/git/Git";
 import {
@@ -58,6 +57,7 @@ import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
@@ -83,7 +83,6 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
-import { Header } from "tar";
 import { vi } from "vitest";
 import { secrets, targetFor } from "./cache-conformance-server.ts";
 import { makeAdmissionRecorder } from "./support/AdmissionRecorder.ts";
@@ -715,15 +714,9 @@ const fixture = Effect.fn("PilotOrchestrationTest.fixture")(function* (
                     const log = yield* capturedLog();
                     const uploadRemote = Effect.fn("PilotOrchestrationTest.uploadRemote")(function* () {
                       if (endpoint !== undefined && !hit && exitCode === 0 && !Str.startsWith("capture-")(label)) {
-                        const body = NodeBuffer.Buffer.from(log);
-                        const tar = NodeBuffer.Buffer.alloc(512 + Math.ceil(body.length / 512) * 512 + 1024);
-                        new Header({
-                          path: `${selectedDirectory}/.turbo/turbo-lint.log`,
-                          type: "File",
-                          size: body.length,
-                          mode: 0o644,
-                        }).encode(tar);
-                        body.copy(tar, 512);
+                        const tar = yield* Stream.make(
+                          Tar.file(`${selectedDirectory}/.turbo/turbo-lint.log`, log, { mode: 0o644 })
+                        ).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
                         const response = yield* HttpClientRequest.put(endpoint).pipe(
                           HttpClientRequest.setHeaders({
                             authorization: `Bearer ${env.TURBO_TOKEN}`,

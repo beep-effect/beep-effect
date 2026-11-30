@@ -22,6 +22,7 @@ import * as A from "effect/Array";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Sse from "effect/encoding/Sse";
 import { dual } from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -664,18 +665,18 @@ export const routingHeaders = (message: JsonRpcMessage): Readonly<Record<string,
  * @category utilities
  * @since 0.0.0
  */
-export const parseServerSentEvents = (text: string): ReadonlyArray<string> =>
-  A.filter(
-    A.map(Str.split("\n\n")(Str.replaceAll(/\r\n?/g, "\n")(text)), (event) =>
-      A.join(
-        A.map(A.filter(Str.split("\n")(event), Str.startsWith("data:")), (line) =>
-          Str.replace(/^ /, "")(Str.slice(5)(line))
-        ),
-        "\n"
-      )
-    ),
-    Str.isNonEmpty
+export const parseServerSentEvents = (text: string): ReadonlyArray<string> => {
+  const payloads: Array<string> = [];
+  const parser = Sse.makeParser(
+    (event) => {
+      if (event._tag === "Event" && Str.isNonEmpty(event.data)) payloads.push(event.data);
+    },
+    { maxEventSize: Number.POSITIVE_INFINITY }
   );
+  parser.feed(text);
+  parser.feed("\n\n");
+  return payloads;
+};
 
 const decodeJsonRpcMessages = S.decodeUnknownEffect(S.Array(JsonRpcMessage));
 const decodeJsonText: (text: string) => Effect.Effect<unknown, S.SchemaError> = S.decodeEffect(

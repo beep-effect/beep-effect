@@ -2449,5 +2449,10 @@
   ],
   "@beep/repo-cli/commands/IdiomIndex": [
     "./packages/tooling/tool/cli/src/commands/IdiomIndex/index.ts"
-  ]
+  ],
+  "@beep/repo-cli/commands/IdiomHints": [
+    "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
+  ],
+  "@beep/test-throw": ["./packages/tooling/test-kit/test-throw/src/index.ts"],
+  "@beep/test-throw/*": ["./packages/tooling/test-kit/test-throw/src/*"]
 }

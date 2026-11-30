@@ -12,6 +12,7 @@ import * as RuntimeCrypto from "node:crypto";
 import { spawnSync as runtimeSpawnSync } from "node:child_process";
 import * as RuntimePath from "effect/Path";
 import * as RuntimeEffect from "effect/Effect";
+// biome-ignore lint/style/noRestrictedImports: the YAML 1.1 audit reads the yaml package node tree, aliases and duplicate keys.
 import * as RuntimeYAML from "yaml";
 /** The validation consumer receives the same nullable repo operand as the original CLI. */
 export const ValidationOptions = S.Struct({ gate: S.Boolean, repo: S.NullOr(S.String) });

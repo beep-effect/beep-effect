@@ -40,7 +40,7 @@ class NodeFileSystemUnavailableError extends S.TaggedError<
     module: S.tag("node:fs"),
   },
   $I.annoteError<NodeFileSystemUnavailableError>("NodeFileSystemUnavailableError", {
-    description: "Thrown when node:fs is unavailable to sync file system helpers.",
+    description: "The cause a sync file system helper fails with when node:fs is unavailable.",
   })
 ) {}
 
@@ -50,16 +50,30 @@ class NodeFileSystemUnavailableError extends S.TaggedError<
  * this module — and the `@beep/utils` barrel — without evaluating Node
  * builtins. Only invoking a sync wrapper requires a Node-compatible runtime.
  */
-let nfsHandle: typeof import("node:fs") | undefined;
-const NFS = (): typeof import("node:fs") => {
-  if (nfsHandle === undefined) {
-    nfsHandle = globalThis.process?.getBuiltinModule?.("node:fs");
-    if (nfsHandle === undefined) {
-      throw NodeFileSystemUnavailableError.make({ module: "node:fs" });
-    }
+type NodeFs = typeof import("node:fs");
+
+let nfsHandle: Option.Option<NodeFs> = Option.none();
+const NFS = (): Option.Option<NodeFs> => {
+  if (Option.isNone(nfsHandle)) {
+    nfsHandle = Option.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:fs"));
   }
   return nfsHandle;
 };
+
+const withNfs = <A>(
+  method: string,
+  pathOrDescriptor: string,
+  use: (nfs: NodeFs) => A
+): Effect.Effect<A, PlatformError.PlatformError> =>
+  Effect.suspend(() =>
+    Option.match(NFS(), {
+      onNone: () =>
+        Effect.fail(
+          NodeFileSystemUnavailableError.make({ module: "node:fs" }).pipe(toPlatformError(method, pathOrDescriptor))
+        ),
+      onSome: (nfs) => Effect.try({ try: () => use(nfs), catch: toPlatformError(method, pathOrDescriptor) }),
+    })
+  );
 
 type NodeStats = import("node:fs").Stats;
 type NodeDirent = import("node:fs").Dirent;
@@ -293,10 +307,7 @@ export const appendFileSync: {
     data: string | Uint8Array,
     options?: AppendFileSyncOptions
   ): Effect.Effect<void, PlatformError.PlatformError> =>
-    Effect.try({
-      try: () => NFS().appendFileSync(path, data, options),
-      catch: toPlatformError("appendFileSync", path),
-    })
+    withNfs("appendFileSync", path, (nfs) => nfs.appendFileSync(path, data, options))
 );
 
 /**
@@ -322,7 +333,8 @@ export const appendFileSync: {
  * @category getters
  * @since 0.0.0
  */
-export const existsSync = (path: string): Effect.Effect<boolean> => Effect.sync(() => NFS().existsSync(path));
+export const existsSync = (path: string): Effect.Effect<boolean> =>
+  Effect.orDie(withNfs("existsSync", path, (nfs) => nfs.existsSync(path)));
 
 /**
  * Removes the file or directory at `path`, honoring `recursive`/`force`.
@@ -352,10 +364,7 @@ export const rmSync: {
 } = dual(
   (args) => P.isString(args[0]),
   (path: string, options?: RmSyncOptions): Effect.Effect<void, PlatformError.PlatformError> =>
-    Effect.try({
-      try: () => NFS().rmSync(path, options),
-      catch: toPlatformError("rmSync", path),
-    })
+    withNfs("rmSync", path, (nfs) => nfs.rmSync(path, options))
 );
 
 /**
@@ -386,10 +395,7 @@ export const renameSync: {
 } = dual(
   2,
   (oldPath: string, newPath: string): Effect.Effect<void, PlatformError.PlatformError> =>
-    Effect.try({
-      try: () => NFS().renameSync(oldPath, newPath),
-      catch: toPlatformError("renameSync", oldPath),
-    })
+    withNfs("renameSync", oldPath, (nfs) => nfs.renameSync(oldPath, newPath))
 );
 
 function readdirSyncImpl(path: string): Effect.Effect<ReadonlyArray<string>, PlatformError.PlatformError>;
@@ -401,11 +407,12 @@ function readdirSyncImpl(
   path: string,
   options?: ReaddirSyncOptions | { readonly withFileTypes: true }
 ): Effect.Effect<ReadonlyArray<string | NodeDirent>, PlatformError.PlatformError> {
-  return Effect.try({
-    try: (): ReadonlyArray<string | NodeDirent> =>
-      options?.withFileTypes === true ? NFS().readdirSync(path, { withFileTypes: true }) : NFS().readdirSync(path),
-    catch: toPlatformError("readdirSync", path),
-  });
+  return withNfs(
+    "readdirSync",
+    path,
+    (nfs): ReadonlyArray<string | NodeDirent> =>
+      options?.withFileTypes === true ? nfs.readdirSync(path, { withFileTypes: true }) : nfs.readdirSync(path)
+  );
 }
 
 type ReaddirSyncDataLast = (options: {
@@ -477,10 +484,7 @@ export const readdirSync: ReaddirSyncDataLast & ReaddirSyncDataFirst = dual<Read
  * @since 0.0.0
  */
 export const statSync = (path: string): Effect.Effect<FileSystem.File.Info, PlatformError.PlatformError> =>
-  Effect.try({
-    try: () => toFileInfo(NFS().statSync(path)),
-    catch: toPlatformError("statSync", path),
-  });
+  withNfs("statSync", path, (nfs) => toFileInfo(nfs.statSync(path)));
 
 /**
  * Creates a dual API helper that waits for the first file-system watch event

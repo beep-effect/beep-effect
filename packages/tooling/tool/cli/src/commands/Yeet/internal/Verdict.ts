@@ -245,6 +245,7 @@ export const YeetMergeReadyCriterion = LiteralKit([
   "merge-state-acceptable",
   "review-decision-acceptable",
   "review-window-elapsed",
+  "squash-commitlint",
 ]).pipe(
   $I.annoteSchema("YeetMergeReadyCriterion", {
     title: "Yeet Merge Ready Criterion",
@@ -294,6 +295,7 @@ export class YeetMergeReadyCriteria extends S.Opaque<YeetMergeReadyCriteria, { r
     mergeStateAcceptable: S.Boolean,
     reviewDecisionAcceptable: S.Boolean,
     reviewWindowElapsed: S.Boolean,
+    squashCommitlint: S.optionalKey(S.Boolean),
     greptileScore: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("YeetMergeReadyCriteria", {
@@ -337,6 +339,7 @@ export const mergeReadyCriterionHolds: {
     "merge-state-acceptable": () => criteria.mergeStateAcceptable,
     "review-decision-acceptable": () => criteria.reviewDecisionAcceptable,
     "review-window-elapsed": () => criteria.reviewWindowElapsed,
+    "squash-commitlint": () => criteria.squashCommitlint ?? true,
   })
 );
 
@@ -406,6 +409,7 @@ const YeetMergeReadyEncoded = S.Struct({
     // Absent from records written before the review window gated merges; a
     // record without it reads as not elapsed, never as satisfied.
     reviewWindowElapsed: S.optionalKey(S.Boolean),
+    squashCommitlint: S.optionalKey(S.Boolean),
     // Written while `closeout-gates-passed` was a criterion; read and dropped.
     closeoutGatesPassed: S.optionalKey(S.Boolean),
     greptileScore: S.optionalKey(S.String),
@@ -428,7 +432,10 @@ const normalizeLegacyMergeReadyCriteria = (value: EncodedMergeReady) => ({
   mergeStateAcceptable: value.criteria.mergeStateAcceptable ?? false,
   reviewDecisionAcceptable: value.criteria.reviewDecisionAcceptable ?? false,
   reviewWindowElapsed: value.criteria.reviewWindowElapsed ?? false,
-  ...O.getSomesStruct({ greptileScore: O.fromUndefinedOr(value.criteria.greptileScore) }),
+  ...O.getSomesStruct({
+    greptileScore: O.fromUndefinedOr(value.criteria.greptileScore),
+    squashCommitlint: O.fromUndefinedOr(value.criteria.squashCommitlint),
+  }),
 });
 
 const legacyMergeReadyCriteriaComplete = (value: EncodedMergeReady): boolean =>

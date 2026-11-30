@@ -1832,7 +1832,7 @@ const installConsumer = Effect.fnUntraced(function* (
   yield* context.fs
     .makeDirectory(directory, { recursive: true })
     .pipe(Effect.mapError(io(`could not create ${directory}`)));
-  const files = consumerFiles({
+  const files = yield* consumerFiles({
     manager,
     version,
     carrier: { name: carrier.name, tarball: carrier.tarball },

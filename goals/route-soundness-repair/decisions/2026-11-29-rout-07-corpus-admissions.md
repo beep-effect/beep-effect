@@ -4,7 +4,7 @@ date: 2026-11-29
 reversal: "Revert the differential report and its test, or replace the admitted witness sets after replaying the affected classifiers."
 ---
 
-Corpus admission SHA-256: `ec064099a05dda1371e7967c73183509b8d950ffc97be7ebc6ec3b069dcfc9db`
+Corpus admission SHA-256: `b60cab61f5c7c68f9ca5ca02029b00ca9b55293744860c18a2ada90b11240aac`
 
 Admit the 65 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
 

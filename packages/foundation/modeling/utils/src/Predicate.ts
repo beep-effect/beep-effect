@@ -144,8 +144,10 @@ export * from "effect/Predicate";
  * ```ts
  * import * as P from "@beep/utils/Predicate"
  *
- * const value = new Proxy({}, { ownKeys: () => { throw new Error("blocked") } })
- * console.log(P.hasInspectableObjectShape(value))
+ * // A revoked proxy fails every trap with a TypeError.
+ * const { proxy, revoke } = Proxy.revocable({}, {})
+ * revoke()
+ * console.log(P.hasInspectableObjectShape(proxy)) // false
  * ```
  *
  * @category utilities

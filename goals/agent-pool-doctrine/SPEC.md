@@ -62,6 +62,29 @@ copied).
 - Corpus rule (D11): nothing from the out-of-repo corpus, client documents, or secrets in a lane.
 - Runbook and AGENTS.md wrap at 100 columns; AGENTS.md is the prompt-cache prefix — keep it lean.
 
+## Asking Benjamin
+
+[Ruling R14](./history/2026-11-29-asking-benjamin.md) applies when work needs a
+decision, answer, approval or sign-in from Benjamin. The interactive agent
+asks in the same turn using its native tool, with the recommendation first.
+Headless runs and sub-agents return **Needs Benjamin** with the question and
+options so the orchestrator can ask. For several decisions, use the repo's
+`grill-with-docs` or the harness-neutral `grilling` skill.
+
+The [canonical block](./asking-benjamin.block.md) supplies the per-harness
+tools and sign-in procedure. Beep projects it into the five supported home
+instruction files and the repo's `AGENTS.md` for Cursor. Running
+`bun run beep models check --offline` compares the target blocks to the
+canonical text. `bun run beep models apply --target asking-benjamin`
+previews the group. Adding `--write` publishes and journals each changed
+file. Apply the group together when updating the Claude and Junie mirror
+copies. Run the check again to verify the result.
+
+Codex's Default-mode route requires the feature flag and a live question.
+The Claude Code and Codex Stop-hook judge is a separate lane. Sign-in starts
+with the service-account and clipboard path. If it cannot complete the
+sign-in, use the one-line operator handoff and wait for its status file.
+
 ## Acceptance Criteria
 
 - `AGENTS.md` states the three-step order (Opus 5.5 sub-agents, operator-authorized Cursor, hold),
@@ -78,6 +101,9 @@ copied).
   row with `agentKind: cursor-cli`.
 - A real headless `cursor-agent -p` run in the worktree leaves pulse rows with `agentKind: cursor-cli`
   in the agent-evidence ledger (admission proof, D9).
+
+- The source and installed R14 blocks match. Projection preserves unowned file
+  bytes and places Junie's copy before the mirror marker.
 
 ## Verification Matrix
 
@@ -131,6 +157,18 @@ The Codex catalog labels both old pins "Previous generation" and ranks `gpt-6.2-
 Lane chore/gpt-6-2-routing · PR #3673
 
 Reverse: Re-bind codex.heavy/codex.plan to gpt-6.1-sol and the Codex review.panel seat to gpt-6-astra, drop both from the superseded list, re-adopt with beep models init --adopt
+
+### R14: Asking Benjamin in every harness, 2026-11-29
+
+Benjamin chose native ask tools, orchestrator hand-back for unattended work, a
+canonical beep projection with drift detection, Default-mode Codex opt-in and
+live proof, a Claude/Codex Stop judge in a separate lane, portable grilling, and
+clipboard or one-line operator handoff for sign-ins. The six decisions and
+their evidence are in the R14 record, `goals/agent-pool-doctrine/history/2026-11-29-asking-benjamin.md`.
+
+Lane feat/asking-benjamin
+
+Reverse: Follow the six reversals in history/2026-11-29-asking-benjamin.md and restore projected files from their Models journals where applicable
 
 <!-- beep:decisions:end -->
 

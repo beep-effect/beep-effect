@@ -2,6 +2,7 @@ import { fcRuns } from "@beep/fc-runs";
 import { decodeMarkdownTextAs, Markdown, MarkdownTextToHtml } from "@beep/schema/Markdown";
 import { loadMarkdownGfmModule, loadMarkdownModule, makeParseMarkdownForSchema } from "@beep/schema/test/Markdown";
 import { it } from "@beep/test-runner";
+import { throwInTest } from "@beep/test-throw";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -126,16 +127,12 @@ describe("Markdown", { concurrent: false }, () => {
     "maps renderer exceptions into markdown parse failures",
     Effect.fnUntraced(function* () {
       const errorResult = yield* Effect.acquireUseRelease(
-        replaceGlobalBunMarkdownHtml(() => {
-          throw new Error("renderer failed");
-        }),
+        replaceGlobalBunMarkdownHtml(() => throwInTest(new Error("renderer failed"))),
         () => Effect.exit(S.decodeEffect(MarkdownTextToHtml())("# Hello")),
         restoreGlobalBunMarkdownHtml
       );
       const unknownResult = yield* Effect.acquireUseRelease(
-        replaceGlobalBunMarkdownHtml(() => {
-          throw "renderer failed";
-        }),
+        replaceGlobalBunMarkdownHtml(() => throwInTest("renderer failed")),
         () => Effect.exit(S.decodeEffect(MarkdownTextToHtml())("# Hello")),
         restoreGlobalBunMarkdownHtml
       );

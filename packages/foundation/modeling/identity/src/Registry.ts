@@ -23,15 +23,17 @@
  */
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import { constant, dual, pipe } from "effect/Function";
+import { constant, dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
+import { defect } from "./Defect.ts";
 import { IRI } from "./Iri.ts";
 import { RegistryBindings, RegistryDeprecations, RegistryVocab } from "./internal/generated/Registry.data.ts";
 import { SegmentSchema } from "./internal/Segment.ts";
@@ -534,13 +536,15 @@ const baseOf = (base: string): O.Option<IRI> =>
 const baseIri = (base: string): string => O.getOrThrowWith(baseOf(base), unregistered(base));
 
 /**
- * Refusal of an instance IRI that the generated registry already publishes, or of an empty raw key.
+ * Refusal of an instance IRI that the generated registry already publishes, or of an empty or unencodable raw key.
  *
  * **Details**
  *
  * `reason` is `LiveTerm` when the minted IRI is a live term IRI,
  * `DeprecatedTerm` when it is a deprecated term IRI, `NamespaceIri` when it
- * is a namespace IRI and `EmptyKey` when {@link mintEncoded} gets an empty key.
+ * is a namespace IRI, `EmptyKey` when {@link mintEncoded} gets an empty key and
+ * `UnencodableKey` when it gets a key holding a lone UTF-16 surrogate that
+ * `encodeURIComponent` refuses.
  *
  * **Example** (Construct a mint refusal)
  *
@@ -560,10 +564,11 @@ export class RegistryMintError extends S.TaggedError<RegistryMintError, { readon
   "RegistryMintError",
   {
     iri: S.String,
-    reason: S.Literals(["LiveTerm", "DeprecatedTerm", "NamespaceIri", "EmptyKey"]),
+    reason: S.Literals(["LiveTerm", "DeprecatedTerm", "NamespaceIri", "EmptyKey", "UnencodableKey"]),
   },
   $I.annoteError<RegistryMintError>("RegistryMintError", {
-    description: "A minted instance IRI would equal a published registry IRI, or its raw key is empty.",
+    description:
+      "A minted instance IRI would equal a published registry IRI, or its raw key is empty or cannot be percent-encoded.",
   })
 ) {}
 
@@ -577,16 +582,17 @@ const publishedReasons: Readonly<Record<string, RegistryMintError["reason"]>> = 
 const publishedAs = (minted: string): O.Option<RegistryMintError["reason"]> =>
   O.isSome(generated.contract(minted)) ? O.some("LiveTerm") : R.get(publishedReasons, minted);
 
-const refusePublished = (minted: string): string => {
-  const published = publishedAs(minted);
-  if (O.isSome(published)) {
-    throw RegistryMintError.make({ iri: minted, reason: published.value });
-  }
-  return minted;
-};
+const mintedOrRefused = (minted: string): Result.Result<string, RegistryMintError> =>
+  O.match(publishedAs(minted), {
+    onNone: () => Result.succeed(minted),
+    onSome: (reason) => Result.fail(RegistryMintError.make({ iri: minted, reason })),
+  });
+
+const underBase = (base: string, tail: string): string =>
+  IRI.make(Str.includes(":")(base) ? `${baseIri(base)}/${tail}` : `${baseIri(base)}${tail}`);
 
 const joinUnder = (base: string, tail: string): string =>
-  refusePublished(IRI.make(Str.includes(":")(base) ? `${baseIri(base)}/${tail}` : `${baseIri(base)}${tail}`));
+  Result.match(mintedOrRefused(underBase(base, tail)), { onSuccess: identity, onFailure: defect });
 
 /**
  * Mint an instance IRI under a registry term or namespace with the identity segment grammar.
@@ -638,29 +644,35 @@ export const mint = (base: RegistryCurie | RegistryPrefix, ...segments: A.NonEmp
  *
  * **Gotchas**
  *
- * Throws {@link RegistryMintError} for an empty key and when the result is
- * an IRI the registry publishes. A key holding a lone UTF-16 surrogate throws
- * the `URIError` of `encodeURIComponent`.
+ * The key is free text, so a refusal is a value, never a throw: a
+ * `Result` that fails with {@link RegistryMintError} for an empty key
+ * (`EmptyKey`), a key holding a lone UTF-16 surrogate that cannot be
+ * percent-encoded (`UnencodableKey`), and a result that is an IRI the
+ * registry publishes.
  *
  * **Example** (Mint an instance from a raw key)
  *
  * ```ts import.meta.vitest name="Mint an instance from a raw key"
  * import { mintEncoded } from "@beep/identity/Registry"
+ * import * as Result from "effect/Result"
  *
- * mintEncoded("skos:Concept", "a b/c") // => "http://www.w3.org/2004/02/skos/core#Concept/a%20b%2Fc"
+ * Result.getOrUndefined(mintEncoded("skos:Concept", "a b/c")) // => "http://www.w3.org/2004/02/skos/core#Concept/a%20b%2Fc"
+ * Result.isFailure(mintEncoded("skos:Concept", "")) // => true
  * ```
  *
  * @category constructors
  * @since 0.0.0
  */
 export const mintEncoded: {
-  (raw: string): (base: RegistryCurie | RegistryPrefix) => string;
-  (base: RegistryCurie | RegistryPrefix, raw: string): string;
-} = dual(2, (base: RegistryCurie | RegistryPrefix, raw: string): string => {
-  if (Str.isEmpty(raw)) {
-    throw RegistryMintError.make({ iri: baseIri(base), reason: "EmptyKey" });
-  }
-  return joinUnder(base, encodeURIComponent(raw));
+  (raw: string): (base: RegistryCurie | RegistryPrefix) => Result.Result<string, RegistryMintError>;
+  (base: RegistryCurie | RegistryPrefix, raw: string): Result.Result<string, RegistryMintError>;
+} = dual(2, (base: RegistryCurie | RegistryPrefix, raw: string): Result.Result<string, RegistryMintError> => {
+  const refused = (reason: RegistryMintError["reason"]) => RegistryMintError.make({ iri: baseIri(base), reason });
+  return Str.isEmpty(raw)
+    ? Result.fail(refused("EmptyKey"))
+    : Result.try({ try: () => encodeURIComponent(raw), catch: () => refused("UnencodableKey") }).pipe(
+        Result.flatMap((encoded) => mintedOrRefused(underBase(base, encoded)))
+      );
 });
 
 const unknownCurie = (curie: string) => new SchemaIssue.InvalidValue({ message: `Unknown CURIE: ${curie}` }, curie);

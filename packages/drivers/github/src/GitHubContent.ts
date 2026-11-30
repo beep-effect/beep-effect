@@ -17,6 +17,7 @@ import { unstubbedFor } from "@beep/utils/TestDouble";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Base64 from "effect/encoding/Base64";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as P from "effect/Predicate";
@@ -211,7 +212,11 @@ const make = (client: GitHubClient["Service"]): GitHubContentShape => {
           GitHubError.decode("GitHubContent.getFile", "GitHub returned unexpected base64 content", error)
         )
       );
-      return Buffer.from(Str.replace(/\s/g, "")(encoded), "base64").toString("utf8");
+      return yield* Effect.fromResult(Base64.decodeString(Str.replace(/\s/g, "")(encoded))).pipe(
+        Effect.mapError((error) =>
+          GitHubError.decode("GitHubContent.getFile", "GitHub returned unexpected base64 content", error)
+        )
+      );
     })
   );
 

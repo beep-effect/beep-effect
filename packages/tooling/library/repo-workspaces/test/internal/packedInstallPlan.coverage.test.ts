@@ -17,10 +17,10 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
 it.effect("accepts version lines amid noise and handles a Yarn version lacking a minor component", () =>
-  Effect.sync(() => {
+  Effect.gen(function* () {
     assertSome(versionOf("notice\r\nv1.2.3-beta.1\r\n"), "1.2.3-beta.1");
     assertNone(versionOf("notice only"));
-    const files = consumerFiles({
+    const files = yield* consumerFiles({
       manager: "yarn",
       version: "4",
       carrier: { name: "carrier", tarball: "/carrier.tgz" },
@@ -74,9 +74,9 @@ it.effect("auto closure visits appended dependencies breadth first and terminate
   })
 );
 
-it.effect("JSON codecs retain quoting, final newlines and tolerant packed-manifest inspection", () =>
-  Effect.sync(() => {
-    const files = consumerFiles({
+it.effect("codecs retain quoting, final newlines and tolerant packed-manifest inspection", () =>
+  Effect.gen(function* () {
+    const files = yield* consumerFiles({
       manager: "pnpm",
       version: "12.0.0",
       carrier: { name: "carrier", tarball: "/carrier.tgz" },
@@ -85,7 +85,7 @@ it.effect("JSON codecs retain quoting, final newlines and tolerant packed-manife
     });
     assert.strictEqual(
       O.getOrUndefined(A.findFirst(files, (file) => file.file === "pnpm-workspace.yaml"))?.content,
-      'minimumReleaseAge: 0\noverrides:\n  "@x/a\\"\\n": "file:/a\\"\\n.tgz"\n'
+      'minimumReleaseAge: 0\noverrides:\n  ? "@x/a\\"\\n"\n  : "file:/a\\"\\n.tgz"\n'
     );
     const manifest = O.getOrUndefined(A.findFirst(files, (file) => file.file === "package.json"))?.content ?? "";
     assert.isTrue(Str.endsWith("}\n")(manifest));
