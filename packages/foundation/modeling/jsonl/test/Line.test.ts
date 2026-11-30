@@ -275,3 +275,47 @@ describe("Line properties", () => {
     minimum100RunsRaisedByEnvironment
   );
 });
+
+const recordArb = S.String.check(S.isMinLength(1), S.isPattern(/^[^\n]*$/));
+const handJoinedWithTerminator = (records: ReadonlyArray<string>) => `${A.join(records, "\n")}\n`;
+
+describe("Line framing", () => {
+  it("keeps a carriage return and whitespace-only records, drops empty lines", () => {
+    assert.deepStrictEqual(Line.records('{"n":1}\r\n\n \n{'), ['{"n":1}\r', " ", "{"]);
+    assert.deepStrictEqual(Line.records(""), []);
+    assert.deepStrictEqual(Line.records("\n\n"), []);
+  });
+  it("frames no records to the empty string", () => {
+    assert.strictEqual(Line.frame([]), "");
+    assert.strictEqual(Line.frameAfterBreak([]), "");
+    assert.strictEqual(Line.frameAppend("x", []), "");
+  });
+  it.each([
+    ["", "a\n"],
+    ["x\n", "a\n"],
+    ["x", "\na\n"],
+    ["x\r", "\na\n"],
+  ])("frameAppend after %j writes %j", (existing, expected) => {
+    assert.strictEqual(Line.frameAppend(existing, ["a"]), expected);
+  });
+  it.prop(
+    "records read back exactly what frame wrote",
+    [S.Array(recordArb).check(S.isMaxLength(12))],
+    ([records]) => {
+      assert.deepStrictEqual(Line.records(Line.frame(records)), records);
+      assert.deepStrictEqual(Line.records(Line.frameAfterBreak(records)), records);
+    },
+    minimum100RunsRaisedByEnvironment
+  );
+  it.prop(
+    "framing is byte-identical to the hand-joined journal appends it replaces",
+    [S.NonEmptyArray(recordArb).check(S.isMaxLength(12)), anyText],
+    ([records, existing]) => {
+      assert.strictEqual(Line.frame(records), handJoinedWithTerminator(records));
+      assert.strictEqual(Line.frameAfterBreak(records), `\n${handJoinedWithTerminator(records)}`);
+      const separator = Str.isEmpty(existing) || Str.endsWith("\n")(existing) ? "" : "\n";
+      assert.strictEqual(Line.frameAppend(existing, records), `${separator}${handJoinedWithTerminator(records)}`);
+    },
+    minimum100RunsRaisedByEnvironment
+  );
+});
