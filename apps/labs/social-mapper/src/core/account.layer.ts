@@ -134,6 +134,13 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
       yield* stored(sql`UPDATE posts SET author = ${into} WHERE author = ${from}`);
       yield* stored(sql`UPDATE post_accounts SET account = ${into} WHERE account = ${from}`);
       yield* stored(sql`UPDATE slot_tags SET account = ${into} WHERE account = ${from}`);
+      yield* stored(
+        sql`UPDATE links SET confirmed = 1,
+              body = (SELECT held.body FROM links held WHERE held.account = ${from} AND held.party = links.party)
+            WHERE account = ${into} AND confirmed = 0
+              AND party IN (SELECT party FROM links WHERE account = ${from} AND confirmed = 1)
+              AND NOT EXISTS (SELECT 1 FROM links claim WHERE claim.account = ${into} AND claim.confirmed = 1)`
+      );
       yield* stored(sql`UPDATE OR IGNORE links SET account = ${into} WHERE account = ${from}`);
       yield* stored(sql`UPDATE OR IGNORE surfaces SET account = ${into} WHERE account = ${from}`);
       yield* stored(sql`UPDATE OR IGNORE post_surfaces SET account = ${into} WHERE account = ${from}`);

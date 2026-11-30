@@ -109,6 +109,22 @@ describe("Accounts.observe", () => {
       })
     );
 
+    it.effect("keeps a confirmed link when the folded account and the known one link to the same party", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const { sql } = yield* LibraryDatabase;
+        const known = yield* accounts.observe("instagram", byId("1", undefined, "old"));
+        const mentioned = yield* accounts.observe("instagram", byHandle("new"));
+        yield* sql`INSERT INTO links (party, account, confirmed, body) VALUES (7, ${known.id}, 0, ${"suggested"})`;
+        yield* sql`INSERT INTO links (party, account, confirmed, body) VALUES (7, ${mentioned.id}, 1, ${"declared"})`;
+        yield* accounts.observe("instagram", byId("1", undefined, "new"));
+        const links = yield* decodeRows(S.Struct({ account: S.String, confirmed: S.Finite, body: S.String }))(
+          sql`SELECT account, confirmed, body FROM links`
+        );
+        deepStrictEqual(links, [{ account: known.id, confirmed: 1, body: "declared" }]);
+      })
+    );
+
     it.effect("keeps a display name that an observation leaves empty", () =>
       Effect.gen(function* () {
         const accounts = yield* Accounts;
