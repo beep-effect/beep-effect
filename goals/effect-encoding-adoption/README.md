@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -31,12 +31,13 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P1 Implement — in progress. P0 Research is complete.
+All phases complete. The final PR is #3704 (lane C).
 
 ## Latest Evidence
 
 2026-11-29: census and engine comparison in `research/`; ten operator rulings in `decisions/`.
 Lanes A, B and C started the same day.
+2026-11-30: lanes merged as #3696 and #3704 (C, NDJSON and journals), #3700 (A, owned formats and small encodings) and #3701 (B, archives and XML). The SPEC verification matrix passes on the merged tree; the three files that still import a removed library are named in lane B decisions.
 
 ## Notes
 
