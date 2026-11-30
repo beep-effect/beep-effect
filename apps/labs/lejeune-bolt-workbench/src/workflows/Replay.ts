@@ -10,7 +10,6 @@ import { LiteralKit, Sha256HexFromBytes } from "@beep/schema";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { strToU8 } from "fflate";
 import {
   BUNDLE_VERSION,
   GoldenReplayReceipt,
@@ -23,6 +22,7 @@ import {
 } from "@/domain/Bundle";
 import { IsoDate } from "@/domain/Ontology";
 import { buildReferenceData } from "@/domain/ReferenceData";
+import { utf8Bytes } from "@/domain/Utf8";
 import { buildFixtureArtifacts } from "@/fixtures/Sources";
 import { buildProjectionSnapshot, ProjectionInput } from "@/runtime/Projections";
 import { buildNormalizedFixtures } from "@/workflows/Normalize";
@@ -84,7 +84,7 @@ const hashBundle = Effect.fnUntraced(function* (bundle: ImmutableDemoBundle) {
       })
     )
   );
-  return yield* S.decodeEffect(Sha256HexFromBytes)(strToU8(encoded)).pipe(
+  return yield* S.decodeEffect(Sha256HexFromBytes)(utf8Bytes(encoded)).pipe(
     Effect.mapError((cause) =>
       ReplayError.make({
         cause,

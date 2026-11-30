@@ -606,8 +606,8 @@ describe("@beep/pdf-tools service", () => {
     });
 
     it.effect("writes the pinned fontconfig for every alias", () =>
-      Effect.sync(() => {
-        const config = pinnedFontconfig(
+      Effect.gen(function* () {
+        const config = yield* pinnedFontconfig(
           PinnedFontconfigRequest.make({
             fonts: PinnedFonts.make({
               directory: "/fonts",

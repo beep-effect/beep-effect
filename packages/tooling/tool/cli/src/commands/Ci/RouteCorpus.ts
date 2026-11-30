@@ -46,12 +46,11 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
-import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { unzipSync } from "fflate";
+import { keptEntries, readZipEntries } from "../../internal/archive/ZipEntries.ts";
 import {
   GithubClientRequest,
   GithubIdentity,
@@ -422,24 +421,27 @@ const decodeRecordJson = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
 const ARTIFACT_PAGE = 100;
 const ENTRY_INFLATE_BYTES_MAX = 1024 * 1024;
 const ARTIFACT_DOWNLOAD_BYTES_MAX = 64 * 1024 * 1024;
+const ARCHIVE_INFLATE_BYTES_MAX = 16 * ARTIFACT_DOWNLOAD_BYTES_MAX;
 
 const isIndexedGateFile = (file: string): boolean =>
   Str.startsWith(`${GATES_DIR}/`)(file) || pipe(file, Str.includes(`/${GATES_DIR}/`));
 
 const archiveRecords = Effect.fnUntraced(function* (bytes: ArrayBuffer, name: string) {
-  const entries = yield* Effect.try({
-    try: () =>
-      unzipSync(new Uint8Array(bytes), {
-        filter: (file) =>
-          Str.endsWith(".json")(file.name) &&
-          !isIndexedGateFile(file.name) &&
-          file.originalSize <= ENTRY_INFLATE_BYTES_MAX,
-      }),
-    catch: RouteError.mapError("corpus-fetch", `Artifact ${name} is not a zip archive.`),
-  });
+  const read = yield* readZipEntries(new Uint8Array(bytes), {
+    keep: (file) => Str.endsWith(".json")(file) && !isIndexedGateFile(file),
+    maxKeptEntryBytes: ENTRY_INFLATE_BYTES_MAX,
+    maxTotalBytes: ARCHIVE_INFLATE_BYTES_MAX,
+  }).pipe(
+    Effect.mapError(
+      RouteError.mapError(
+        "corpus-fetch",
+        `Artifact ${name} is not a zip archive that inflates to at most ${ARCHIVE_INFLATE_BYTES_MAX} bytes.`
+      )
+    )
+  );
   return yield* Effect.forEach(
     A.sort(
-      R.toEntries(entries),
+      keptEntries(read),
       Order.mapInput(Order.String, ([file]: readonly [string, Uint8Array]) => file)
     ),
     ([file, content]) =>

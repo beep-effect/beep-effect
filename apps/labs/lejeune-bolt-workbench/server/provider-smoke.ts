@@ -37,7 +37,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { strToU8 } from "fflate";
 import {
   PROVIDER_RECORDING_DOCUMENT_ID,
   ProviderCandidate,
@@ -46,6 +45,7 @@ import {
   ProviderRecordingFromJsonString,
 } from "@/domain/Bundle";
 import { IsoTimestamp } from "@/domain/Ontology";
+import { utf8Bytes } from "@/domain/Utf8";
 import { RFQ_A_OUTLOOK_BODY } from "@/fixtures/Sources";
 import { verifyProviderRecording } from "@/workflows/ProviderRecording";
 import type { ExtractionReading } from "@beep/langextract/Handoff";
@@ -131,7 +131,7 @@ const configuredRecordingMode = Config.String("LEJEUNE_RECORDING_MODE").pipe(
 );
 
 const makeRequest = Effect.fn("LeJeuneProviderSmoke.request")(function* () {
-  const digest = yield* S.decodeEffect(Sha256HexFromBytes)(strToU8(RFQ_A_OUTLOOK_BODY));
+  const digest = yield* S.decodeEffect(Sha256HexFromBytes)(utf8Bytes(RFQ_A_OUTLOOK_BODY));
   return LangExtractRequest.make({
     source: SourceTextIdentity.make({
       scopeRef: "lejeune-provider-smoke-rfq-a",
@@ -365,7 +365,7 @@ const recordProviderSmoke = Effect.fn("LeJeuneProviderSmoke.record")(function* (
       )
     )
   );
-  const responseSha256 = yield* S.decodeEffect(Sha256HexFromBytes)(strToU8(candidateJson)).pipe(
+  const responseSha256 = yield* S.decodeEffect(Sha256HexFromBytes)(utf8Bytes(candidateJson)).pipe(
     Effect.mapError((cause) =>
       providerSmokeErrorWithCause("hashing", "The sanitized provider candidates could not be hashed.", cause)
     )

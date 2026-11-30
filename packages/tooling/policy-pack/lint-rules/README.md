@@ -37,12 +37,14 @@ loads. The package also owns the root oxlint custom plugin for repository-specif
 | `no-unrecorded-spawner-double` | error | repo-cli and ai-metrics `test/**` | No hand-rolled `ChildProcessSpawner.make(...)` double; use `ScriptedSpawner`, or `biome-ignore ...: Own double: <reason>` (D-14). Never-spawn `Effect.die` guards are exempt. |
 | `prefer-schema-make-option` | error | `packages/**`, `apps/**` | An `Option` of a schema value comes from `X.makeOption(...)`, not `O.some(X.make(...))` (EF-35b). Receivers rooted at a non-Schema `effect/<Module>` namespace import are allowed; any other non-schema receiver, or a fail-closed site whose `None` reads as a pass (a guard, refusal or gate), takes `biome-ignore lint/plugin/prefer-schema-make-option: <reason>`. |
 | `no-annotation-after-decoding-default` | error | all | Annotate a schema field before `withDecodingDefault*`; an annotation after the default never reaches `toJsonSchemaDocument`. |
+| `no-replaced-archive-xml-imports` | error | production `src/**` and `apps/**/server/**`, except the two repo-cli files that keep `fast-xml-validator` | No `fflate`, `saxes` or `fast-xml-validator` import; use `effect/encoding/Zip` and `effect/encoding/Xml`, and keep the libraries in tests (`goals/effect-encoding-adoption`). |
 
 Scope is set where the root `biome.jsonc` registers the rule: the top-level
 `plugins` array for `all`, an `overrides` entry otherwise. The presets in
 `configs/` list the rules flat, except the rules scoped to one package's
 paths (`no-native-error`, `no-citation-optional-invocation`,
-`no-hand-rolled-git-gh-spawn`, `no-unrecorded-spawner-double`), whose scope a
+`no-hand-rolled-git-gh-spawn`, `no-unrecorded-spawner-double`,
+`no-replaced-archive-xml-imports`), whose scope a
 flat preset cannot express.
 
 ## Authoring GritQL rules
