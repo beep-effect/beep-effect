@@ -1,5 +1,6 @@
 import { collectAnnotationsAt } from "@beep/schema/SchemaUtils/collectAnnotationsAt";
 import { it } from "@beep/test-runner";
+import { throwInTest } from "@beep/test-throw";
 import { describe, expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
@@ -146,9 +147,7 @@ describe("collectAnnotationsAt", () => {
   });
 
   it("propagates errors thrown by a Suspend thunk", () => {
-    const Broken = S.suspend((): S.Codec<string> => {
-      throw new Error("boom");
-    });
+    const Broken = S.suspend((): S.Codec<string> => throwInTest(new Error("boom")));
 
     expect(() => collectAnnotationsAt(Broken, "traversalLabel")).toThrow("boom");
   });

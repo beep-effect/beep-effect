@@ -43,6 +43,7 @@
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
     "@beep/test-runner": "workspace:^",
+    "@beep/test-throw": "workspace:^",
     "@effect/platform-bun": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",

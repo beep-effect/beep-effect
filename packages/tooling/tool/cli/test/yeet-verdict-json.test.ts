@@ -154,6 +154,7 @@ describe("YeetVerdictJson", () => {
       "merge-state-acceptable",
       "review-decision-acceptable",
       "review-window-elapsed",
+      "squash-commitlint",
     ]);
   });
 });
