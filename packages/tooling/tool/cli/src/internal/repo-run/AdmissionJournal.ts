@@ -17,6 +17,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { UUID } from "@beep/repo-cli-kit/schema/Uuid";
 import { LiteralKit, SchemaUtils } from "@beep/schema";
 import * as A from "effect/Array";
@@ -1144,7 +1145,7 @@ const readJournalLines = Effect.fnUntraced(function* (
           : Effect.fail(QualitySchedulerError.new(`Failed to read ${label} "${filePath}".`)(error))
       )
     );
-  return pipe(Str.split("\n")(text), A.filter(Str.isNonEmpty));
+  return Line.records(text);
 });
 
 const legacyLockOwnerPid = flow(Str.split(":"), A.head, O.flatMap(N.parse));
@@ -1984,7 +1985,7 @@ const archiveTrimmedJournalRows = Effect.fnUntraced(function* (
   // A displaced writer must not archive rows the lock's new owner trims too.
   yield* assertJournalFileLockOwned(lockPath, lockToken);
   return yield* fs.makeDirectory(archiveDirectory, { recursive: true, mode: 0o700 }).pipe(
-    Effect.andThen(fs.writeFileString(segmentPath, `\n${A.join(lines, "\n")}\n`, { flag: "a", mode: 0o600 })),
+    Effect.andThen(fs.writeFileString(segmentPath, Line.frameAfterBreak(lines), { flag: "a", mode: 0o600 })),
     Effect.as(true),
     Effect.catchTag("PlatformError", (error) =>
       Console.error(

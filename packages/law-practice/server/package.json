@@ -82,6 +82,7 @@
     "@beep/file-processing": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
+    "@beep/jsonl": "workspace:^",
     "@beep/langextract": "workspace:^",
     "@beep/law-practice-domain": "workspace:^",
     "@beep/law-practice-tables": "workspace:^",

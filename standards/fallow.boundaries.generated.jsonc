@@ -3416,6 +3416,7 @@
           "@beep/file-processing",
           "@beep/identity",
           "@beep/jsonc",
+          "@beep/jsonl",
           "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
@@ -3452,6 +3453,7 @@
           "@beep/file-processing",
           "@beep/identity",
           "@beep/jsonc",
+          "@beep/jsonl",
           "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
@@ -3695,6 +3697,7 @@
         "allow": [
           "@beep/data",
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/m365",
           "@beep/m365-mcp",
           "@beep/mcp-kit",
@@ -3708,6 +3711,7 @@
         "allowTypeOnly": [
           "@beep/data",
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/m365",
           "@beep/m365-mcp",
           "@beep/mcp-kit",
@@ -3867,6 +3871,7 @@
         "allow": [
           "@beep/file-processing",
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/mcp-kit",
           "@beep/nlp-mcp",
           "@beep/nlp-processing",
@@ -3879,6 +3884,7 @@
         "allowTypeOnly": [
           "@beep/file-processing",
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/mcp-kit",
           "@beep/nlp-mcp",
           "@beep/nlp-processing",
@@ -4636,6 +4642,7 @@
         "from": "@beep/practice-identify",
         "allow": [
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/law-practice-server",
           "@beep/law-practice-use-cases",
           "@beep/memfs",
@@ -4645,6 +4652,7 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/law-practice-server",
           "@beep/law-practice-use-cases",
           "@beep/memfs",
@@ -4940,6 +4948,7 @@
         "allow": [
           "@beep/ffmpeg",
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/qa-capture",
           "@beep/schema",
           "@beep/test-runner",
@@ -4949,6 +4958,7 @@
         "allowTypeOnly": [
           "@beep/ffmpeg",
           "@beep/identity",
+          "@beep/jsonl",
           "@beep/qa-capture",
           "@beep/schema",
           "@beep/test-runner",

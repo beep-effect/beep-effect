@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import { bytesEqual } from "@beep/repo-cli-kit/cli/FsGuards";
 import { Sha256Hex } from "@beep/schema";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -1328,7 +1329,10 @@ const reconcileCollectorManifest = Effect.fn("CorpusRestoration.reconcileCollect
   const manifestText = yield* fs
     .readFileString(canonicalPaths.sourceManifestPath)
     .pipe(CorpusCommandError.mapError("Failed reading inherited collector manifest."));
-  const lines = A.filter(Str.split(/\r?\n/u)(manifestText), Str.isNonEmpty);
+  const lines = A.filter(
+    A.map(Line.split(manifestText), (line) => line.text),
+    Str.isNonEmpty
+  );
   const records = yield* Effect.forEach(
     lines,
     (line) =>

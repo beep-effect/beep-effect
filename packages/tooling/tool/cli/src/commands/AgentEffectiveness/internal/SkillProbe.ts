@@ -7,6 +7,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { findRepoRoot } from "@beep/repo-utils";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { Sha256Hex } from "@beep/schema/Sha256";
@@ -718,9 +719,7 @@ const resultText = (result: unknown): string => (P.isString(result) ? result : "
  */
 export const traceExclusionReason = (trace: string): O.Option<string> => {
   const entries = pipe(
-    trace,
-    Str.split("\n"),
-    A.filter(Str.isNonEmpty),
+    Line.records(trace),
     A.map((line) => decodeTraceEntry(line)),
     A.getSomes
   );
@@ -1016,7 +1015,7 @@ export const readSkillProbeRecords = Effect.fn("SkillProbe.readRecords")(functio
     (file) =>
       readText(file).pipe(
         Effect.flatMap((text) =>
-          Effect.forEach(pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty)), (line) => decodeRecord(line), {
+          Effect.forEach(Line.records(text), (line) => decodeRecord(line), {
             concurrency: 1,
           })
         )

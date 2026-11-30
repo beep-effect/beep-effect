@@ -10,6 +10,7 @@ import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Jsonc } from "@beep/jsonc/Jsonc";
+import { Line } from "@beep/jsonl/Line";
 import { REPO_CLI_ENTRY_PATH } from "@beep/repo-cli-kit/cli/EntryPath";
 import {
   canUseTurboCacheSecretSession,
@@ -3060,7 +3061,7 @@ const appendDurableReportLine = Effect.fn("QualityTasks.appendDurableReportLine"
       const path = yield* Path.Path;
       yield* fs.makeDirectory(path.dirname(target), { recursive: true });
       const file = yield* fs.open(target, { flag: "a" });
-      yield* file.writeAll(laneReportTextEncoder.encode(`${line}\n`));
+      yield* file.writeAll(laneReportTextEncoder.encode(Line.frame([line])));
       yield* file.sync;
     }).pipe(QualityTaskConfigurationError.mapError(failureMessage))
   );

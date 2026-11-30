@@ -7,6 +7,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
@@ -186,7 +187,7 @@ export const readHunkLedger = Effect.fn("HunkLedger.read")(function* (
 ): Effect.fn.Return<ReadonlyArray<SkillHunkLedgerRow>, SkillsCommandError> {
   const text = yield* readLedgerText(repoRoot);
   const lines = A.filter(
-    A.map(Str.split("\n")(text), (line, index) => [index + 1, Str.trim(line)] as const),
+    A.map(Line.split(text), (line, index) => [index + 1, Str.trim(line.text)] as const),
     ([, line]) => Str.isNonEmpty(line)
   );
   return yield* Effect.forEach(

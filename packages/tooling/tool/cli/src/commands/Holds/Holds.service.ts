@@ -8,6 +8,7 @@
 
 import { ClaimReference, claimReferenceKey } from "@beep/epistemics/ClaimImport.schema";
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { repoRunOutputBound, runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import * as A from "effect/Array";
@@ -203,9 +204,8 @@ export const makeHoldLedger = Effect.fn("HoldLedger.make")(function* (repoRoot: 
       .makeDirectory(directory, { recursive: true })
       .pipe(Effect.mapError(holdsPlatformError(`Could not create ${directory}`)));
     const existing = yield* readLines(file);
-    const restoredTrailingNewline = Str.isEmpty(existing) || Str.endsWith("\n")(existing) ? "" : "\n";
     yield* fs
-      .writeFileString(file, `${restoredTrailingNewline}${A.join(lines, "\n")}\n`, { flag: "a" })
+      .writeFileString(file, Line.frameAppend(existing, lines), { flag: "a" })
       .pipe(Effect.mapError(holdsPlatformError(`Could not append to ${file}`)));
   });
 

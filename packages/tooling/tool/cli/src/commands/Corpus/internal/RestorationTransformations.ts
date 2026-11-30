@@ -13,6 +13,7 @@ import {
   SourceArtifact,
 } from "@beep/file-processing/Artifact";
 import { ExportArchiveOperation, FileProcessingOperationError } from "@beep/file-processing/Operation";
+import { Line } from "@beep/jsonl/Line";
 import { makePffexportFileProcessingEngine, PffexportEngineConfig } from "@beep/libpff";
 import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import { PosInt } from "@beep/repo-cli-kit/schema/PosInt";
@@ -359,7 +360,10 @@ const currentPreservationEvidence = Effect.fn("CorpusRestoration.currentPreserva
   const text = yield* fs
     .readFileString(manifestPath)
     .pipe(CorpusCommandError.mapError("Failed reading the sealed preservation ledger for transformation."));
-  const lines = A.filter(Str.split(/\r?\n/u)(text), Str.isNonEmpty);
+  const lines = A.filter(
+    A.map(Line.split(text), (line) => line.text),
+    Str.isNonEmpty
+  );
   const records = yield* Effect.forEach(
     lines,
     (line) =>
