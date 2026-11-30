@@ -14,6 +14,7 @@ import * as Bytes from "effect/Bytes";
 import * as Effect from "effect/Effect";
 import * as Xml from "effect/encoding/Xml";
 import * as Zip from "effect/encoding/Zip";
+import { flow } from "effect/Function";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
@@ -188,9 +189,12 @@ const xmlFailure = (error: Xml.XmlError) =>
   error.kind === "Limit" || error.kind === "Unsupported" ? inputLimit() : extractionFailure();
 
 interface DocxScan {
+  readonly inflated: number;
   readonly names: MutableHashSet.MutableHashSet<string>;
   readonly retained: MutableHashMap.MutableHashMap<string, Uint8Array>;
 }
+
+const isRetainablePart = (name: string) => Str.endsWith(".xml")(name) || Str.endsWith(".rels")(name);
 
 const scanDocx = Effect.fnUntraced(function* (bytes: Uint8Array, maxBytes: number) {
   const names = MutableHashSet.empty<string>();
@@ -207,7 +211,7 @@ const scanDocx = Effect.fnUntraced(function* (bytes: Uint8Array, maxBytes: numbe
         MutableHashSet.add(names, name);
         let chunks: Array<Uint8Array> = [];
         let size = 0;
-        let keep = true;
+        let keep = isRetainablePart(name);
         yield* entry.body.pipe(
           Stream.mapError(zipFailure),
           Stream.runForEachArray((received) => {
@@ -231,21 +235,25 @@ const scanDocx = Effect.fnUntraced(function* (bytes: Uint8Array, maxBytes: numbe
     )
   );
   if (entries === 0) return yield* extractionFailure();
-  return { names, retained } satisfies DocxScan;
+  return { names, retained, inflated } satisfies DocxScan;
 });
 
 const rereadEntry = (
   bytes: Uint8Array,
   name: string,
+  chargeInflated: (chunk: Uint8Array) => Effect.Effect<void, DocTextError>,
   chargeBody: (chunk: Uint8Array) => Effect.Effect<void, DocTextError>
 ) =>
   docxEntries(bytes).pipe(
-    Stream.filter((entry) => entry.header.path === name),
-    Stream.mapEffect((entry) =>
-      entry.body.pipe(Stream.mapError(zipFailure), Stream.tap(chargeBody), Stream.runCollect, Effect.map(Bytes.concat))
-    ),
+    Stream.mapEffect((entry) => {
+      const body = entry.body.pipe(Stream.mapError(zipFailure), Stream.tap(chargeInflated));
+      return entry.header.path === name
+        ? body.pipe(Stream.tap(chargeBody), Stream.runCollect, Effect.map(flow(Bytes.concat, O.some)))
+        : Effect.as(Stream.runDrain(body), O.none<Uint8Array>());
+    }),
+    Stream.filter(O.isSome),
     Stream.runHead,
-    Effect.flatMap(Effect.fromOption(extractionFailure))
+    Effect.flatMap(flow(O.flatten, Effect.fromOption(extractionFailure)))
   );
 
 const repackDocx = (files: ReadonlyArray<readonly [string, Uint8Array]>) =>
@@ -261,7 +269,12 @@ const boundedDocx = Effect.fn("DocTextFileProcessingEngine.boundDocx")(function*
   maxBytes: number
 ): Effect.fn.Return<Uint8Array, DocTextError> {
   if (bytes.byteLength > DOCX_MAX_SOURCE_BYTES) return yield* inputLimit();
-  const { names, retained } = yield* scanDocx(bytes, maxBytes);
+  const { names, retained, inflated } = yield* scanDocx(bytes, maxBytes);
+  let archiveInflated = inflated;
+  const chargeInflated = (chunk: Uint8Array) => {
+    archiveInflated += chunk.byteLength;
+    return archiveInflated > DOCX_MAX_ARCHIVE_INFLATED_BYTES ? Effect.fail(inputLimit()) : Effect.void;
+  };
   let total = 0;
   let nodes = 0;
   const maxNodes = Math.max(1, Math.min(DOCX_MAX_XML_NODES, Math.floor(maxBytes / DOCX_XML_BYTES_PER_NODE)));
@@ -281,7 +294,7 @@ const boundedDocx = Effect.fn("DocTextFileProcessingEngine.boundDocx")(function*
   );
   const partBytes = (name: string) =>
     O.match(MutableHashMap.get(retained, name), {
-      onNone: () => rereadEntry(bytes, name, (chunk) => chargeBytes(chunk.byteLength)),
+      onNone: () => rereadEntry(bytes, name, chargeInflated, (chunk) => chargeBytes(chunk.byteLength)),
       onSome: (content) => Effect.as(chargeBytes(content.byteLength), content),
     });
   const relationshipTargets = Effect.fnUntraced(function* (name: string, text: string) {

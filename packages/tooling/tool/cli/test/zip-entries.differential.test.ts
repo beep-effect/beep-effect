@@ -47,6 +47,23 @@ describe("readZipEntries differential against fflate", () => {
   );
 
   it.effect(
+    "stops keeping content once the kept total would pass its budget, and still sizes every entry",
+    Effect.fnUntraced(function* () {
+      const zip = zipSync({ "a.json": bytes(Str.repeat(300)("a")), "b.json": bytes(Str.repeat(300)("b")) });
+      const read = yield* readZipEntries(zip, {
+        keep,
+        maxKeptEntryBytes,
+        maxKeptTotalBytes: 500,
+        maxTotalBytes: 1_000_000,
+      });
+      expect(A.map(read, (entry) => [entry.path, entry.size, entry.content !== undefined] as const)).toStrictEqual([
+        ["a.json", 300, true],
+        ["b.json", 300, false],
+      ]);
+    })
+  );
+
+  it.effect(
     "fails once the archive inflates past the total budget",
     Effect.fnUntraced(function* () {
       const zip = zipSync({ "bomb.json": new Uint8Array(1_000_000) });

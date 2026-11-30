@@ -243,6 +243,7 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
   const archive = yield* readZipEntries(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), {
     keep: isJsonEntry,
     maxKeptEntryBytes: ENTRY_INFLATE_BYTES_MAX,
+    maxKeptTotalBytes: ARCHIVE_INFLATE_BYTES_MAX,
     maxTotalBytes: ARCHIVE_TOTAL_INFLATE_BYTES_MAX,
   }).pipe(
     Effect.mapError((cause) =>

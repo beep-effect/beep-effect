@@ -16,6 +16,7 @@ const LINE = /<line\b[^>]*>([\s\S]*?)<\/line>/g;
 const WORD = /<word\b[^>]*>([\s\S]*?)<\/word>/g;
 const ATTRIBUTE = /([A-Za-z]+)="([^"]*)"/g;
 const ENTITY = /&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);/g;
+const XML_INVALID_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g;
 const NAMED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 const decodeEntity = (body: string): string =>
@@ -119,6 +120,15 @@ const fixtures: ReadonlyArray<readonly [string, string]> = [
       <block xMin="30" yMin="30" xMax="40" yMax="40"><line xMin="30" yMin="30" xMax="40" yMax="40"></line><line xMin="30" yMin="30" xMax="40" yMax="40">${word(30, "kept")}</line></block>
     </flow>`),
   ],
+  [
+    "control characters in the title and in a word",
+    Str.replace(
+      "<title></title>",
+      "<title>Plan\u0001Set</title>"
+    )(
+      page(`<flow><block xMin="1" yMin="2" xMax="3" yMax="4"><line>${word(1, "A\u0002B\u000BC")}</line></block></flow>`)
+    ),
+  ],
   ["a page with no flow", page("")],
   ["a document with no page", `<html xmlns="http://www.w3.org/1999/xhtml"><body><doc></doc></body></html>`],
   [
@@ -162,7 +172,7 @@ describe("pageWords differential against the regex bbox parser", () => {
           ),
           Effect.catch((error) => Effect.succeed(error.message))
         );
-        expect(result).toStrictEqual(blocksWithRegex(xhtml));
+        expect(result).toStrictEqual(blocksWithRegex(Str.replace(XML_INVALID_CHARACTERS, "�")(xhtml)));
       })
     );
   });

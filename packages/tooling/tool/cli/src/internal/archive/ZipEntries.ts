@@ -71,12 +71,19 @@ export class ZipInflateLimit extends S.TaggedError<ZipInflateLimit, { readonly b
 type ZipReadOptions = {
   readonly keep: (path: string) => boolean;
   readonly maxKeptEntryBytes: number;
+  readonly maxKeptTotalBytes?: number | undefined;
   readonly maxTotalBytes: number;
 };
 
 /**
  * Read every entry of a zip archive, keeping the content of the files `keep`
- * selects that inflate to at most `maxKeptEntryBytes`.
+ * selects that inflate to at most `maxKeptEntryBytes`, while the kept content
+ * stays within `maxKeptTotalBytes`.
+ *
+ * **Details**
+ *
+ * An entry that would take the kept total past `maxKeptTotalBytes` is still
+ * read and sized, but its content is dropped.
  *
  * **Example** (Read an archive)
  *
@@ -98,6 +105,9 @@ export const readZipEntries = Effect.fnUntraced(function* (
 ): Effect.fn.Return<ReadonlyArray<ZipEntryRead>, Zip.ZipError | ZipInflateLimit> {
   const entries: Array<ZipEntryRead> = [];
   let total = 0;
+  let keptTotal = 0;
+  const keptRoom = () =>
+    Math.min(options.maxKeptEntryBytes, (options.maxKeptTotalBytes ?? Number.POSITIVE_INFINITY) - keptTotal);
   yield* Stream.make(bytes).pipe(
     Stream.pipeThroughChannel(Zip.decode()),
     Stream.runForEach((entry) => {
@@ -112,16 +122,18 @@ export const readZipEntries = Effect.fnUntraced(function* (
             if (total > options.maxTotalBytes) {
               return Effect.fail(ZipInflateLimit.make({ maxTotalBytes: options.maxTotalBytes }));
             }
-            if (kept && size <= options.maxKeptEntryBytes) chunks.push(part);
+            if (kept && size <= keptRoom()) chunks.push(part);
           }
           return Effect.void;
         }),
         Effect.map(() => {
+          const content = kept && size <= keptRoom() ? Bytes.concat(chunks) : undefined;
+          if (content !== undefined) keptTotal += size;
           entries.push(
             ZipEntryRead.make({
               path: entry.header.path,
               size,
-              content: kept && size <= options.maxKeptEntryBytes ? Bytes.concat(chunks) : undefined,
+              content,
             })
           );
         })

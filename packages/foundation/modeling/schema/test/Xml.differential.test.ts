@@ -124,7 +124,8 @@ describe("Xml differential against fast-xml-parser", () => {
   it.effect.each(rejectedByBoth)(
     "rejects %j like fast-xml-validator",
     Effect.fnUntraced(function* (content) {
-      assertTrue(Exit.isFailure(decodeWithFastXmlParser(content)));
+      const legacy = decodeWithFastXmlParser(content);
+      assertTrue(Exit.isFailure(legacy));
       const actual = yield* Effect.exit(decodeWithEffectXml(content));
       assertTrue(Exit.isFailure(actual));
     })
@@ -142,7 +143,8 @@ describe("Xml differential against fast-xml-parser", () => {
   it.effect.each([`<r>&nbsp;</r>`, `<!DOCTYPE r [ <!ENTITY foo "bar"> ]><r>&foo;</r>`])(
     "rejects the entity in %j that fast-xml-parser passed through or expanded",
     Effect.fnUntraced(function* (content) {
-      assertTrue(Exit.isSuccess(decodeWithFastXmlParser(content)));
+      const legacy = decodeWithFastXmlParser(content);
+      assertTrue(Exit.isSuccess(legacy));
       const exit = yield* Effect.exit(decodeWithEffectXml(content));
       assertTrue(Exit.isFailure(exit));
     })

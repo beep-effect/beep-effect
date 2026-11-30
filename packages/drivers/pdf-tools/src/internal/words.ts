@@ -18,6 +18,10 @@ import { PdfRect, TextBlock } from "../PdfTools.models.ts";
 
 const parseError = (message: string): PdfToolsError => PdfToolsError.make({ reason: "parse", message });
 
+const XML_INVALID_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
+const withValidXmlCharacters = Str.replace(XML_INVALID_CHARACTERS, "\uFFFD");
+
 const childElements = (element: Xml.Element): ReadonlyArray<Xml.Element> =>
   A.flatMap(element.children, (child) => (P.isString(child) ? [] : [child]));
 
@@ -60,7 +64,7 @@ const blockOf = Effect.fnUntraced(function* (block: Xml.Element) {
  * @internal
  */
 export const parseBboxLayout = Effect.fnUntraced(function* (xhtml: string) {
-  const page = yield* Stream.make(xhtml).pipe(
+  const page = yield* Stream.make(withValidXmlCharacters(xhtml)).pipe(
     Stream.pipeThroughChannel(Xml.decodeString()),
     Stream.pipeThroughChannel(Xml.elements(["html", "body", "doc", "page"])),
     Stream.runHead,
