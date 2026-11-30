@@ -385,7 +385,7 @@ const CanonicalRfqAXlsxSource = canonicalSourceDocument({
   id: EntityId.make("rfq-a-xlsx-takeoff"),
   layoutId: "rfq-a",
   mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  sha256: Sha256Hex.make("09c038e5118283ff15382a632ca6c6e9c811ef4e7235128623956f6043b1d4c5"),
+  sha256: Sha256Hex.make("ca4bc5606f66c5b79bbc38cffac244def17669c9ea322781c45f1eef065279e6"),
   text: RFQ_A_XLSX_SOURCE_TEXT,
 });
 

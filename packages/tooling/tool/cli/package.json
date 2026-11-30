@@ -293,7 +293,6 @@
     "effect": "catalog:",
     "fast-xml-parser": "catalog:",
     "fast-xml-validator": "catalog:",
-    "fflate": "catalog:",
     "handlebars": "catalog:",
     "image-size": "catalog:",
     "is-unsafe": "2.0.2",
@@ -318,6 +317,7 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "ast-v8-to-istanbul": "catalog:",
+    "fflate": "catalog:",
     "pdf-lib": "catalog:",
     "vite": "catalog:"
   }

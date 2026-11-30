@@ -5,18 +5,18 @@
  * @since 0.0.0
  */
 
-import * as NodeBuffer from "node:buffer";
 import * as NodeZlib from "node:zlib";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Sha256HexFromBytes } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Tar from "effect/encoding/Tar";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { Header } from "tar";
 import { CacheCommandError } from "./Cache.errors.ts";
 import { CacheSignedPilotArchive, CacheSignedPilotCaptureControl } from "./Cache.pilot.signed.schemas.ts";
 import type { CachePilotLogInput, CacheSignedPilotLogInput } from "./Cache.pilot.schemas.ts";
@@ -28,12 +28,9 @@ const ArchiveLogSize = S.Natural.check(S.isLessThanOrEqualTo(64 * 1024)).pipe(
   $I.annoteSchema("ArchiveLogSize", { description: "The native pilot log's maximum uncompressed byte count." })
 );
 const ArchiveLogHeader = S.Struct({
-  cksumValid: S.tag(true),
-  nullBlock: S.tag(false),
-  needPax: S.tag(false),
   type: S.tag("File"),
   path: S.tag(archiveLogPath),
-  linkpath: S.optionalKey(S.Union([S.Undefined, S.Literal("")])),
+  linkTarget: S.optionalKey(S.Undefined),
   size: ArchiveLogSize,
 }).pipe(
   $I.annoteSchema("ArchiveLogHeader", {
@@ -41,6 +38,12 @@ const ArchiveLogHeader = S.Struct({
   })
 );
 const isArchiveLogHeader = S.is(ArchiveLogHeader);
+const tarHeaders = (bytes: Uint8Array) =>
+  Stream.make(bytes).pipe(
+    Stream.pipeThroughChannel(Tar.decode()),
+    Stream.mapEffect((entry) => Effect.as(Stream.runDrain(entry.body), entry.header)),
+    Stream.runCollect
+  );
 
 /**
  * Inspect a native zstd archive without extracting any file.
@@ -73,11 +76,11 @@ export const inspectCacheSignedPilotArchive = Effect.fn("CachePilot.inspectSigne
   });
   if (bytes.byteLength < 1536)
     return yield* CacheCommandError.new("Signed pilot archive lacks its complete tar framing.");
-  const header = yield* Effect.try({
-    try: () => new Header(NodeBuffer.Buffer.from(bytes.subarray(0, 512))),
-    catch: () => CacheCommandError.new("Signed pilot archive header is invalid."),
-  });
-  if (!isArchiveLogHeader(header))
+  const headers = yield* tarHeaders(bytes).pipe(
+    Effect.mapError(() => CacheCommandError.new("Signed pilot archive header is invalid."))
+  );
+  const header = headers[0];
+  if (headers.length !== 1 || !isArchiveLogHeader(header))
     return yield* CacheCommandError.new("Signed pilot archive is not its expected bounded regular task log.");
   const size = header.size;
   const framedBytes = 512 + Math.ceil(size / 512) * 512 + 1024;

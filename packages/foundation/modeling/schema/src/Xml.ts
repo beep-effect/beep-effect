@@ -5,14 +5,18 @@
  * @since 0.0.0
  */
 
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Xml from "effect/encoding/Xml";
 import { flow } from "effect/Function";
-import * as P from "effect/Predicate";
+import * as MutableHashMap from "effect/MutableHashMap";
+import * as O from "effect/Option";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { XMLParser } from "fast-xml-parser";
-import { SyntaxValidator } from "fast-xml-validator";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import { $SchemaId } from "./internal/SchemaId.ts";
 
 const $I = $SchemaId.create("Xml");
@@ -24,57 +28,143 @@ const encodeUnsupported = (): Effect.Effect<string, SchemaIssue.Issue> =>
     })
   );
 
-const makeXmlParser = () =>
-  new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: "",
-    parseAttributeValue: false,
-    parseTagValue: false,
-    textNodeName: "#text",
-    trimValues: true,
-  });
+const TEXT_KEY = "#text";
+const processingInstructionAttributePattern = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
 
-const invalidXmlValidationFailure = (cause: unknown): SchemaIssue.InvalidValue =>
-  new SchemaIssue.InvalidValue({
-    message: P.isError(cause) ? `Invalid XML input (${cause.message}).` : "Invalid XML input.",
-  });
+interface OpenNode {
+  readonly attributes: ReadonlyArray<readonly [string, string]>;
+  readonly children: Array<readonly [string, unknown]>;
+  readonly name: string;
+  pending: string;
+  text: string;
+}
 
-const validateXmlSyntax = (content: string) =>
-  Effect.try({
-    try: () => SyntaxValidator.validate(content),
-    catch: invalidXmlValidationFailure,
+const groupedChildren = (children: ReadonlyArray<readonly [string, unknown]>): Array<readonly [string, unknown]> => {
+  const keys: Array<string> = [];
+  const values = MutableHashMap.empty<string, Array<unknown>>();
+  for (const [key, value] of children) {
+    const existing = MutableHashMap.get(values, key);
+    if (O.isSome(existing)) {
+      existing.value.push(value);
+    } else {
+      keys.push(key);
+      MutableHashMap.set(values, key, [value]);
+    }
+  }
+  return A.map(keys, (key) => {
+    const group = O.getOrElse(MutableHashMap.get(values, key), A.empty);
+    return [key, group.length === 1 ? group[0] : group] as const;
   });
+};
+
+const nodeValue = (node: OpenNode): unknown =>
+  A.isReadonlyArrayEmpty(node.attributes) && A.isReadonlyArrayEmpty(node.children)
+    ? node.text
+    : R.fromEntries([
+        ...groupedChildren(node.children),
+        ...(Str.isEmpty(node.text) ? [] : [[TEXT_KEY, node.text] as const]),
+        ...node.attributes,
+      ]);
+
+const trimmedAttributes = (attributes: Readonly<Record<string, string>>): ReadonlyArray<readonly [string, string]> =>
+  A.map(R.toEntries(attributes), ([key, value]) => [key, Str.trim(value)] as const);
+
+const processingInstructionValue = (data: string): unknown => {
+  const attributes = A.map(
+    A.fromIterable(Str.matchAll(processingInstructionAttributePattern)(data)),
+    (match) => [match[1] ?? "", Str.trim(match[2] ?? match[3] ?? "")] as const
+  );
+  return A.isReadonlyArrayEmpty(attributes) ? "" : R.fromEntries(attributes);
+};
+
+const declarationValue = (declaration: Xml.Declaration): unknown =>
+  R.fromEntries([
+    ["version", declaration.version] as const,
+    ...(declaration.encoding === undefined ? [] : [["encoding", declaration.encoding] as const]),
+    ...(declaration.standalone === undefined ? [] : [["standalone", declaration.standalone ? "yes" : "no"] as const]),
+  ]);
+
+const makeDocumentBuilder = () => {
+  const document: OpenNode = { name: "", attributes: [], children: [], pending: "", text: "" };
+  const open: Array<OpenNode> = [document];
+  const current = (): OpenNode => open[open.length - 1] ?? document;
+  const flushText = (node: OpenNode): OpenNode => {
+    node.text += Str.trim(node.pending);
+    node.pending = "";
+    return node;
+  };
+  const push = (event: Xml.Event): void => {
+    switch (event._tag) {
+      case "Declaration":
+        current().children.push(["?xml", declarationValue(event)]);
+        return;
+      case "ProcessingInstruction":
+        flushText(current()).children.push([`?${event.target}`, processingInstructionValue(event.data)]);
+        return;
+      case "StartElement":
+        flushText(current());
+        open.push({
+          name: event.name,
+          attributes: trimmedAttributes(event.attributes),
+          children: [],
+          pending: "",
+          text: "",
+        });
+        return;
+      case "Text": {
+        current().pending += event.text;
+        return;
+      }
+      case "EndElement": {
+        const node = flushText(open.pop() ?? document);
+        current().children.push([node.name, nodeValue(node)]);
+        return;
+      }
+      case "Doctype":
+      case "Comment":
+        return;
+    }
+  };
+  return {
+    push: (events: ReadonlyArray<Xml.Event>): void => {
+      for (const event of events) push(event);
+    },
+    result: (): unknown => R.fromEntries(groupedChildren(document.children)),
+  };
+};
+
+const invalidXml = (error: Xml.XmlError): SchemaIssue.InvalidValue =>
+  new SchemaIssue.InvalidValue({ message: `Invalid XML input (${error.message}).` });
 
 const decodeXmlUnknown = Effect.fn("Xml.decodeXmlUnknown")(function* (content: string) {
-  const validation = yield* validateXmlSyntax(content);
-
-  if (validation !== true) {
-    const details = validation.err;
-
-    return yield* Effect.fail(
-      new SchemaIssue.InvalidValue({
-        message: `Invalid XML input (${details.msg} at ${details.line}:${details.col}).`,
-      })
-    );
-  }
-
-  return yield* Effect.try({
-    try: () => makeXmlParser().parse(content),
-    catch: (cause) =>
-      new SchemaIssue.InvalidValue({
-        message: P.isError(cause) ? `Invalid XML input (${cause.message}).` : "Invalid XML input.",
-      }),
-  });
+  const builder = makeDocumentBuilder();
+  yield* Stream.make(content).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString()),
+    Stream.runForEachArray((events) => Effect.sync(() => builder.push(events))),
+    Effect.mapError(invalidXml)
+  );
+  return builder.result();
 });
 
 /**
  * Schema transformation that decodes XML text into an unknown parsed document
- * using `fast-xml-parser`.
+ * using `effect/encoding/Xml`.
  *
  * **Details**
  *
- * Text content on nodes with attributes or child elements uses the reserved
- * `#text` key, so an XML element named `text` remains a separate property.
+ * The document keeps the object shape `fast-xml-parser` produced with
+ * attributes unprefixed and values trimmed: an element with neither
+ * attributes nor child elements decodes to its text, repeated siblings decode
+ * to an array, and the XML declaration and processing instructions appear
+ * under `?`-prefixed keys. Text content on nodes with attributes or child
+ * elements uses the reserved `#text` key, so an XML element named `text`
+ * remains a separate property.
+ *
+ * **Gotchas**
+ *
+ * The reader checks well-formedness strictly: character references are
+ * decoded, and an entity other than the five XML built-ins fails the decode,
+ * as does an entity declared in a DOCTYPE.
  *
  * **Example** (Decode XML text document)
  *

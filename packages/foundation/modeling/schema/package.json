@@ -35,8 +35,6 @@
     "@noble/hashes": "catalog:",
     "@scure/base": "catalog:",
     "effect": "catalog:",
-    "fast-xml-parser": "catalog:",
-    "fast-xml-validator": "catalog:",
     "micromark": "catalog:",
     "micromark-extension-gfm": "catalog:"
   },
@@ -48,7 +46,9 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "bun-types": "catalog:",
-    "fast-xml-builder": "catalog:"
+    "fast-xml-builder": "catalog:",
+    "fast-xml-parser": "catalog:",
+    "fast-xml-validator": "catalog:"
   },
   "exports": {
     "./package.json": "./package.json",

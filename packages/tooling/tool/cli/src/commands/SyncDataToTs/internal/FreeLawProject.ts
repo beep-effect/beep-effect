@@ -5,15 +5,21 @@
  * @since 0.0.0
  */
 
+import * as NodeZlib from "node:zlib";
 import { A, O, Str } from "@beep/utils";
+import * as Bytes from "effect/Bytes";
 import * as Effect from "effect/Effect";
+import * as Tar from "effect/encoding/Tar";
 import { pipe } from "effect/Function";
 import * as R from "effect/Record";
-import { Parser } from "tar";
+import * as Stream from "effect/Stream";
 import { SyncDataToTsError } from "../SyncDataToTs.errors.ts";
 import { formatJson } from "./Source.ts";
-import type { ReadEntry } from "tar";
 import type { SyncDataFetchedSource } from "./Source.ts";
+
+const utf8 = new TextDecoder();
+
+const isGzip = (bytes: Uint8Array): boolean => bytes[0] === 0x1f && bytes[1] === 0x8b;
 
 /**
  * Assert that a fetched archive matches its pinned SHA-256 digest.
@@ -40,100 +46,75 @@ export const assertPinnedArchive = (options: {
 /**
  * Extract selected UTF-8 files from a tar archive by unique path suffix.
  *
+ * **Details**
+ *
+ * A gzip-compressed archive is inflated first; any other input is read as a
+ * plain tar archive.
+ *
  * @param options - Archive bytes, required paths, and error context.
  * @returns The extracted UTF-8 text keyed by requested path suffix.
  * @category parsing
  * @since 0.0.0
  */
-export const extractArchiveTextEntries = (options: {
+export const extractArchiveTextEntries = Effect.fnUntraced(function* (options: {
   readonly targetId: string;
   readonly bytes: Uint8Array;
   readonly pathSuffixes: ReadonlyArray<string>;
   readonly errorMessage?: string;
-}): Effect.Effect<Readonly<Record<string, string>>, SyncDataToTsError> =>
-  Effect.callback<Readonly<Record<string, string>>, SyncDataToTsError>((resume) => {
-    const entries = R.empty<string, string>();
-    let openEntries = 0;
-    let parserEnded = false;
-    let completed = false;
-    const matchingSuffix = (path: string) =>
-      A.findFirst(options.pathSuffixes, (suffix) => {
-        const rootRelativeSuffix = Str.startsWith("/")(suffix) ? Str.slice(1)(suffix) : suffix;
-        return path === rootRelativeSuffix || Str.endsWith(`/${rootRelativeSuffix}`)(path);
-      });
-    const parser = new Parser({
-      strict: true,
-      filter: (path) => matchingSuffix(path)._tag === "Some",
+}): Effect.fn.Return<Readonly<Record<string, string>>, SyncDataToTsError> {
+  const failure = (message: string, cause?: unknown, file?: string) =>
+    SyncDataToTsError.make({
+      message,
+      targetId: options.targetId,
+      ...O.getSomesStruct({
+        cause: O.fromUndefinedOr(cause),
+        file: O.fromUndefinedOr(file),
+      }),
     });
-    const failWith = (message: string, cause?: unknown, file?: string) => {
-      if (completed) {
-        return;
-      }
-      completed = true;
-      resume(
-        Effect.fail(
-          SyncDataToTsError.make({
-            message,
-            targetId: options.targetId,
-            ...O.getSomesStruct({
-              cause: O.fromUndefinedOr(cause),
-              file: O.fromUndefinedOr(file),
-            }),
-          })
-        )
-      );
-    };
-    const fail = (cause: unknown) =>
-      failWith(options.errorMessage ?? "Failed to extract pinned Free Law Project archive.", cause);
-    const finish = () => {
-      if (completed || !parserEnded || openEntries > 0) {
-        return;
-      }
-
-      const missing = A.filter(options.pathSuffixes, (suffix) => !R.has(entries, suffix));
-      if (A.length(missing) > 0) {
-        failWith(`Archive is missing required entries: ${A.join(missing, ", ")}.`);
-        return;
-      }
-
-      completed = true;
-      resume(Effect.succeed(entries));
-    };
-    const collectEntry = (entry: ReadEntry) => {
-      const suffix = matchingSuffix(entry.path);
-      if (suffix._tag === "None") {
-        entry.resume();
-        return;
-      }
-      if (R.has(entries, suffix.value)) {
-        failWith(`Archive contains duplicate entry for ${suffix.value}.`, undefined, entry.path);
-        entry.resume();
-        return;
-      }
-
-      openEntries += 1;
-      const chunks = A.empty<Buffer>();
-      entry.on("data", (chunk: Buffer) => {
-        chunks.push(chunk);
-      });
-      entry.on("error", (cause) =>
-        failWith(options.errorMessage ?? "Failed to extract pinned Free Law Project archive.", cause, entry.path)
-      );
-      entry.on("end", () => {
-        entries[suffix.value] = Buffer.concat(chunks).toString("utf8");
-        openEntries -= 1;
-        finish();
-      });
-    };
-
-    parser.on("entry", collectEntry);
-    parser.on("error", fail);
-    parser.on("end", () => {
-      parserEnded = true;
-      finish();
+  const extractionFailure = (cause: unknown) =>
+    failure(options.errorMessage ?? "Failed to extract pinned Free Law Project archive.", cause);
+  const matchingSuffix = (path: string) =>
+    A.findFirst(options.pathSuffixes, (suffix) => {
+      const rootRelativeSuffix = Str.startsWith("/")(suffix) ? Str.slice(1)(suffix) : suffix;
+      return path === rootRelativeSuffix || Str.endsWith(`/${rootRelativeSuffix}`)(path);
     });
-    parser.end(Buffer.from(options.bytes));
+  const archive = yield* Effect.try({
+    try: () => (isGzip(options.bytes) ? NodeZlib.gunzipSync(options.bytes) : options.bytes),
+    catch: extractionFailure,
   });
+  let entries = R.empty<string, string>();
+  yield* Stream.make(archive).pipe(
+    Stream.pipeThroughChannel(Tar.decode()),
+    Stream.mapError(extractionFailure),
+    Stream.runForEach((entry) =>
+      O.match(matchingSuffix(entry.header.path), {
+        onNone: () => Effect.void,
+        onSome: (suffix) =>
+          R.has(entries, suffix)
+            ? Effect.fail(failure(`Archive contains duplicate entry for ${suffix}.`, undefined, entry.header.path))
+            : entry.body.pipe(
+                Stream.runCollect,
+                Effect.mapBoth({
+                  onFailure: (cause) =>
+                    failure(
+                      options.errorMessage ?? "Failed to extract pinned Free Law Project archive.",
+                      cause,
+                      entry.header.path
+                    ),
+                  onSuccess: (chunks) => {
+                    entries = R.set(entries, suffix, utf8.decode(Bytes.concat(chunks)));
+                  },
+                })
+              ),
+      })
+    )
+  );
+  const missing = A.filter(options.pathSuffixes, (suffix) => !R.has(entries, suffix));
+  if (A.isReadonlyArrayNonEmpty(missing)) {
+    return yield* failure(`Archive is missing required entries: ${A.join(missing, ", ")}.`);
+  }
+  return entries;
+});
 
 /**
  * Render an internal generated module that decodes canonical JSON through Effect Schema.

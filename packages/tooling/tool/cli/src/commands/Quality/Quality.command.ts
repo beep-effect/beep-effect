@@ -17,6 +17,7 @@ import { formatCommandLine, QualityTaskStep, runCaptured, runToExit } from "@bee
 import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
+import { XmlTextToUnknown } from "@beep/schema/Xml";
 import { A, Str, thunkFalse, thunkTrue } from "@beep/utils";
 import * as OptionUtils from "@beep/utils/Option";
 import * as Cause from "effect/Cause";
@@ -44,7 +45,6 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
-import { XMLParser } from "fast-xml-parser";
 import { ghEnvToken } from "../../internal/github/GithubIdentityLabel.ts";
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
 import {
@@ -379,10 +379,7 @@ const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unk
 const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
 const decodeStringArrayOption = S.decodeUnknownOption(S.Array(S.String));
 const decodeAliasPathsOption = S.decodeUnknownOption(S.Record(S.String, S.Array(S.String)));
-const effectTsgoReadmeParser = new XMLParser({
-  ignoreAttributes: false,
-  trimValues: true,
-});
+const decodeEffectTsgoReadmeXmlOption = S.decodeUnknownOption(XmlTextToUnknown);
 
 /**
  * Detect an active Effect diagnostics directive comment.
@@ -2217,7 +2214,7 @@ const extractEffectTsgoRuleNameFromRow = flow(
 
 const extractEffectTsgoReadmeRuleNames = flow(
   extractEffectTsgoDiagnosticsTableFragment,
-  O.map((fragment) => effectTsgoReadmeParser.parse(`<root>${fragment}</root>`)),
+  O.flatMap((fragment) => decodeEffectTsgoReadmeXmlOption(`<root>${fragment}</root>`)),
   O.flatMap(decodeEffectTsgoDiagnosticsTableOption),
   O.map((decoded) =>
     pipe(
@@ -2237,6 +2234,39 @@ const extractEffectTsgoReadmeRuleNames = flow(
   ),
   O.getOrElse(A.empty<string>)
 );
+
+/**
+ * Discover the rule names the installed Effect tsgo README's diagnostics table lists.
+ *
+ * **Details**
+ *
+ * The table between the `diagnostics-table` markers is read as XML; rows whose
+ * description starts with `Deprecated:` are skipped. A table that does not
+ * read as XML yields no names.
+ *
+ * **Example** (Read rule names from a README fragment)
+ *
+ * ```ts
+ * import { extractEffectTsgoReadmeRuleNamesForTesting } from "@beep/repo-cli/commands/Quality/Quality.command"
+ *
+ * const readme = [
+ *   "<!-- diagnostics-table:start -->",
+ *   "<table><tbody>",
+ *   "<tr><td><code>missingEffectError</code></td><td>Detects unhandled errors</td></tr>",
+ *   "<tr><td><code>floatingEffect</code></td><td>Detects floating Effects</td></tr>",
+ *   "</tbody></table>",
+ *   "<!-- diagnostics-table:end -->",
+ * ].join("\n")
+ * console.log(extractEffectTsgoReadmeRuleNamesForTesting(readme)) // => ["floatingEffect", "missingEffectError"]
+ * ```
+ *
+ * @param readme - Text of the installed `@effect/tsgo` README.
+ * @returns Sorted, deduplicated rule names.
+ * @category testing
+ * @since 0.0.0
+ */
+export const extractEffectTsgoReadmeRuleNamesForTesting = (readme: string): ReadonlyArray<string> =>
+  extractEffectTsgoReadmeRuleNames(readme);
 
 const parseEffectTsgoExampleConfig = (jsonc: string): O.Option<unknown> => Result.getSuccess(Jsonc.parseResult(jsonc));
 

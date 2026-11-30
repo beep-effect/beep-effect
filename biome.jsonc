@@ -332,6 +332,105 @@
   },
   "overrides": [
     {
+      // effect-encoding-adoption: production source decodes XML, Zip and Tar with effect/encoding/*.
+      "includes": [
+        "packages/**/src/**",
+        "apps/**/src/**",
+        "apps/**/server/**",
+        "!**/test/**",
+        "!**/*.test.*",
+        "!**/*.test-kit.*",
+        "!packages/tooling/tool/cli/src/commands/Models/Models.locator.service.ts",
+        "!packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts",
+        "!packages/tooling/tool/cli/src/commands/Knowledge/Knowledge.service.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "uuid": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency.",
+                  "fflate": "Use effect/encoding/Zip (decode, encode, file). fflate stays a test fixture builder only.",
+                  "saxes": "Use effect/encoding/Xml decode or decodeString. saxes stays a test oracle only.",
+                  "fast-xml-parser": "Use effect/encoding/Xml or @beep/schema/Xml XmlTextToUnknown. fast-xml-parser stays in production only where a decision file in goals/effect-encoding-adoption/decisions keeps it.",
+                  "fast-xml-validator": "Use effect/encoding/Xml, which rejects ill-formed XML itself. fast-xml-validator stays in production only where a decision file in goals/effect-encoding-adoption/decisions keeps it.",
+                  "tar": "Use effect/encoding/Tar decode or encode, with node:zlib for gzip. tar stays in production only where a decision file in goals/effect-encoding-adoption/decisions keeps it."
+                },
+                "patterns": [
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // effect-encoding-adoption: fast-xml-parser kept by decision (U site and HTML-entity evidence decoding).
+      "includes": [
+        "packages/tooling/tool/cli/src/commands/Models/Models.locator.service.ts",
+        "packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "uuid": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency.",
+                  "fflate": "Use effect/encoding/Zip (decode, encode, file). fflate stays a test fixture builder only.",
+                  "saxes": "Use effect/encoding/Xml decode or decodeString. saxes stays a test oracle only.",
+                  "tar": "Use effect/encoding/Tar decode or encode, with node:zlib for gzip. tar stays in production only where a decision file in goals/effect-encoding-adoption/decisions keeps it."
+                },
+                "patterns": [
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // effect-encoding-adoption: tar kept by decision (U site: extraction to disk).
+      "includes": [
+        "packages/tooling/tool/cli/src/commands/Knowledge/Knowledge.service.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "uuid": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency.",
+                  "fflate": "Use effect/encoding/Zip (decode, encode, file). fflate stays a test fixture builder only.",
+                  "saxes": "Use effect/encoding/Xml decode or decodeString. saxes stays a test oracle only.",
+                  "fast-xml-parser": "Use effect/encoding/Xml or @beep/schema/Xml XmlTextToUnknown. fast-xml-parser stays in production only where a decision file in goals/effect-encoding-adoption/decisions keeps it.",
+                  "fast-xml-validator": "Use effect/encoding/Xml, which rejects ill-formed XML itself. fast-xml-validator stays in production only where a decision file in goals/effect-encoding-adoption/decisions keeps it."
+                },
+                "patterns": [
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       // prefer-schema-make-option (EF-35b): workspace source only; the frozen
       // `goals/**/ops` snapshots keep the bytes they recorded.
       "includes": ["packages/**", "apps/**"],
