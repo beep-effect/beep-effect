@@ -24,7 +24,7 @@ import type { IdiomScanSource } from "./IdiomHook.model.ts";
 
 const $I = $RepoCliId.create("commands/IdiomHook/IdiomSource");
 
-const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/g;
+const LINE_BREAK = /(\r\n|[\n\r\u2028\u2029])/;
 
 const SOURCE_EXTENSION = /\.(?:ts|tsx|mts|cts)$/;
 
@@ -94,10 +94,11 @@ export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(
  * @category parsing
  * @since 0.0.0
  */
-export const idiomLineStarts = (text: string): ReadonlyArray<number> => [
-  0,
-  ...A.map(A.fromIterable(Str.matchAll(LINE_BREAK)(text)), (match) => (match.index ?? 0) + Str.length(match[0])),
-];
+export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
+  A.filter(
+    A.scan(Str.split(text, LINE_BREAK), 0, (offset, piece) => offset + Str.length(piece)),
+    (_, index) => index % 2 === 0
+  );
 
 /**
  * The 1-based line holding a character offset, given the
@@ -135,9 +136,11 @@ const uniqueSpanOf =
     );
 
 /**
- * The predicate {@link idiomWrote} applies, built once per edited file: it
- * locates each written fragment a single time, so a scanner testing many
- * nodes does not search the file again for each one.
+ * Whether a scanner may hint a node of the edited file: always for a `Write`,
+ * and for an `Edit` only when the node's `[start, end)` range lies inside a
+ * written fragment that occurs exactly once in the file. The predicate is
+ * built once per file, so each fragment is located a single time however many
+ * nodes a scanner tests.
  *
  * **Example** (Test many nodes against one Edit)
  *
@@ -167,39 +170,3 @@ export const idiomWrittenCover = (
       return (node) => A.some(spans, (span) => span.start <= node.start && node.end <= span.end);
     },
   });
-
-/**
- * Whether a scanner may hint a node of the edited file: always for a `Write`,
- * and for an `Edit` only when the node's `[start, end)` range lies inside a
- * written fragment that occurs exactly once in the file.
- *
- * **Example** (Scope an Edit to its fragment)
- *
- * ```ts import.meta.vitest name="Scope an Edit to its fragment"
- * import { IdiomScanSource, idiomWrote } from "@beep/repo-cli/commands/IdiomHook"
- * import * as O from "effect/Option"
- *
- * const source = IdiomScanSource.make({ file: "a.ts", text: "const a = 1\nconst b = 2\n", written: O.some(["const b = 2"]) })
- * idiomWrote(source, { start: 12, end: 23 }) // => true
- * idiomWrote(source, { start: 0, end: 11 }) // => false
- * ```
- *
- * @param source - The edited file and its written fragments.
- * @param node - The `[start, end)` range of the node to hint.
- * @returns `true` when the node may be hinted.
- * @category predicates
- * @since 0.0.0
- */
-export const idiomWrote: {
-  (node: {
-    readonly start: number;
-    readonly end: number;
-  }): (source: Pick<IdiomScanSource, "text" | "written">) => boolean;
-  (source: Pick<IdiomScanSource, "text" | "written">, node: { readonly start: number; readonly end: number }): boolean;
-} = dual(
-  2,
-  (
-    source: Pick<IdiomScanSource, "text" | "written">,
-    node: { readonly start: number; readonly end: number }
-  ): boolean => idiomWrittenCover(source)(node)
-);
