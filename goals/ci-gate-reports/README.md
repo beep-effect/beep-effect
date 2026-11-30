@@ -52,6 +52,13 @@ projection renderer and `beep ci append-gate-reports`. P2 (workflow wiring) is n
 
 ## Latest Evidence
 
+2026-11-30: closeout. The seven-day census after #3503 (rules `2026-11-23`) missed both targets:
+502 of 504 CI-log fetches filtered (99.6%, target at most 20%) and 381 of 8,554 verification turns
+fetching a CI log (4.5%, target at most 3.7%; baseline 5.9%). No pull-request run since #3552 could
+exercise the older-branch `hashFiles` skip, because PR runs check out the test merge commit with
+`main` (checkpoint `seven-day-census-both-targets-missed`). Reflection
+`history/reflections/2026-11-30-claude.md`.
+
 2026-11-26: P2 complete. The first `main` run after each workflow PR shows every gate job
 uploading its reports: Check 45688461000, Heavy (through Check) 45715773402, Storybook
 45722369383 and Property Laws Sweep 45683312080. `beep ci workflow-lint` now rejects a gate job
