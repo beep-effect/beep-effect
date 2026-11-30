@@ -203,11 +203,13 @@ const runGit = Command.runWith(gitCommand, { version: "0.0.0" });
 const printed = Effect.fn("test.printed")(function* <E, R>(program: Effect.Effect<unknown, E, R>, command: string) {
   const stdin = yield* payload(command, ON_FEATURE);
   const written = yield* Ref.make(A.empty<string | Uint8Array>());
-  const stdio = Stdio.layerTest({
+  const stdio = Stdio.make({
+    args: Effect.succeed(A.empty<string>()),
     stdin: Stream.make(stdin).pipe(Stream.encodeText),
     stdout: () => Sink.forEach((chunk: string | Uint8Array) => Ref.update(written, A.append(chunk))),
+    stderr: () => Sink.drain,
   });
-  yield* program.pipe(Effect.provide(stdio));
+  yield* program.pipe(Effect.provideService(Stdio.Stdio, stdio));
   return yield* Ref.get(written);
 });
 
