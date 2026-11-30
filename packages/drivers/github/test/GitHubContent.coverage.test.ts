@@ -13,6 +13,7 @@ describe("GitHubContent coverage", () => {
     ["null content", { type: "file", encoding: "base64", content: null }],
     ["omitted content", { type: "file", encoding: "base64" }],
     ["wrong-type content", { type: "file", encoding: "base64", content: 42 }],
+    ["malformed base64 content", { type: "file", encoding: "base64", content: "a G V\n" }],
     ["null response", null],
   ] as const) {
     const { script, base } = harness([

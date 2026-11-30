@@ -192,6 +192,7 @@
     "@beep/technical-drawing",
     "@beep/tesseract",
     "@beep/test-runner",
+    "@beep/test-throw",
     "@beep/test-utils",
     "@beep/text",
     "@beep/tika",

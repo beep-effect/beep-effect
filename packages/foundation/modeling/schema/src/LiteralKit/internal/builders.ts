@@ -11,6 +11,7 @@
  * @packageDocumentation
  */
 
+import { defect } from "@beep/identity/Defect";
 import { A, R } from "@beep/utils";
 import { identity } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -77,9 +78,8 @@ export const literalKey = (literal: LiteralValue): string => (literalKeyByType[t
  */
 export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalKey);
 
-const unhandled = (literals: Literals, key: string, value: LiteralValue): never => {
-  throw LiteralKitUnhandledCaseError.make({ key: String(key), value, literals });
-};
+const unhandled = (literals: Literals, key: string, value: LiteralValue): never =>
+  defect(LiteralKitUnhandledCaseError.make({ key: String(key), value, literals }));
 
 /**
  * Dispatches `value` to its case by helper key, through an own-property lookup
@@ -181,10 +181,9 @@ export const literalKitBuilders = {
       HashMap.empty<string, LiteralValue>(),
       (seen, [key, literal]: readonly [string, LiteralValue]) => {
         const existing = HashMap.get(seen, key);
-        if (O.isSome(existing) && !Object.is(existing.value, literal)) {
-          throw LiteralKitKeyCollisionError.make({ key, existing: existing.value, incoming: literal });
-        }
-        return HashMap.set(seen, key, literal);
+        return O.isSome(existing) && !Object.is(existing.value, literal)
+          ? defect(LiteralKitKeyCollisionError.make({ key, existing: existing.value, incoming: literal }))
+          : HashMap.set(seen, key, literal);
       }
     );
   },

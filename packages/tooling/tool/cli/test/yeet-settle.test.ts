@@ -19,6 +19,7 @@ import {
   renderYeetSettleDetail,
   rulesetRequiredContextsFromRules,
   runYeetMonitorUntilMerged,
+  SquashCommitlintPass,
   YeetCheckSignal,
   YeetExpectedContextCensus,
   YeetExpectedContextInput,
@@ -784,6 +785,7 @@ it.layer(platform, { timeout: "30 seconds" })("B7 merge-loop timing", (layerIt) 
           // Polls 0–2: tier 1 green, no label, heavy absent → held. Poll 3: the label
           // lands and the heavy lanes report → settle → closeout (poll 4 rereads) → ready.
           const fiber = yield* runYeetMonitorUntilMerged(contextFor(root), {
+            squashCommitlint: () => Effect.succeed(SquashCommitlintPass.make({})),
             collectStatus: () =>
               Ref.getAndUpdate(calls, (n) => n + 1).pipe(
                 Effect.map((n) => {
@@ -908,6 +910,7 @@ it.layer(platform, { timeout: "30 seconds" })("B7 merge-loop timing", (layerIt) 
           greptileScore: O.none(),
         });
         const fiber = yield* runYeetMonitorUntilMerged(contextFor(root), {
+          squashCommitlint: () => Effect.succeed(SquashCommitlintPass.make({})),
           collectStatus: () =>
             Ref.getAndUpdate(calls, (n) => n + 1).pipe(
               Effect.map((n) => {

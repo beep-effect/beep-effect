@@ -1,5 +1,6 @@
 import { $RepoWorkspacesId } from "@beep/identity/packages";
 import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
 import { dual, flow, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
@@ -13,6 +14,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { PackageManagerName } from "../PackageManagerName.ts";
 import { RUNTIME_DEPENDENCY_FIELDS } from "./dependencyFields.ts";
+import { workspaceYamlText } from "./workspaceYamlText.ts";
 import type { WorkspacePackage } from "../WorkspacePackage.ts";
 
 const $I = $RepoWorkspacesId.create("internal/packedInstallPlan");
@@ -20,16 +22,12 @@ const $I = $RepoWorkspacesId.create("internal/packedInstallPlan");
 const JsonValue = S.fromJsonString(S.Unknown).pipe(
   $I.annoteSchema("JsonValue", { description: "A JSON value inspected with tolerant packed-manifest checks." })
 );
-const JsonString = S.fromJsonString(S.String).pipe(
-  $I.annoteSchema("JsonString", { description: "A JSON-quoted YAML scalar retaining its exact string value." })
-);
 const ConsumerDocument = S.fromJsonString(S.JsonObject, { space: 2 }).pipe(
   $I.annoteSchema("ConsumerDocument", {
     description: "The formatted JSON object written as the consumer package.json.",
   })
 );
 const decodeJson = S.decodeResult(JsonValue);
-const quote = flow(S.encodeResult(JsonString), Result.getOrThrowWith(identity));
 const encodeConsumerDocument = flow(S.encodeResult(ConsumerDocument), Result.getOrThrowWith(identity));
 
 class PackedManifestError extends S.TaggedError<PackedManifestError, { readonly brand: unique symbol }>(
@@ -274,16 +272,11 @@ const YARNRC_AGE_GATE = "npmMinimalAgeGate: 0\n";
 const yarnrc = (version: string): string =>
   major(version) > 4 || (major(version) === 4 && minor(version) >= 10) ? `${YARNRC}${YARNRC_AGE_GATE}` : YARNRC;
 
-const pnpmWorkspaceYaml = (specs: Readonly<Record<string, string>>): string => {
-  const entries = R.toEntries(specs);
-  return entries.length === 0
-    ? "minimumReleaseAge: 0\noverrides: {}\n"
-    : `minimumReleaseAge: 0\noverrides:\n${pipe(
-        entries,
-        A.map(([name, spec]) => `  ${quote(name)}: ${quote(spec)}`),
-        A.join("\n")
-      )}\n`;
-};
+const pnpmWorkspaceYaml = (specs: Readonly<Record<string, string>>) =>
+  workspaceYamlText([
+    ["minimumReleaseAge", 0],
+    ["overrides", specs],
+  ]);
 
 /**
  * Builds the files of one scratch consumer.
@@ -308,23 +301,24 @@ const pnpmWorkspaceYaml = (specs: Readonly<Record<string, string>>): string => {
  *
  * ```ts
  * import { consumerFiles } from "@beep/repo-workspaces/internal/packedInstallPlan";
+ * import * as Effect from "effect/Effect";
  *
- * const files = consumerFiles({
+ * const files = Effect.runSync(consumerFiles({
  *   manager: "pnpm",
  *   version: "12.0.0",
  *   carrier: { name: "@demo/carrier", tarball: "/tmp/carrier.tgz" },
  *   overrides: {},
  *   dependencies: {},
- * });
+ * }));
  * console.log(files.map((entry) => entry.file).join(", ")) // package.json, pnpm-workspace.yaml
  * ```
  *
  * @category utilities
  * @since 0.0.0
  */
-export const consumerFiles = (
+export const consumerFiles = Effect.fn("RepoWorkspaces.consumerFiles")(function* (
   input: ConsumerInput.Encoded
-): ReadonlyArray<{ readonly file: string; readonly content: string }> => {
+): Effect.fn.Return<ReadonlyArray<{ readonly file: string; readonly content: string }>> {
   const specs = R.fromEntries(
     A.map(R.toEntries(input.overrides), ([name, tarball]) => [name, `file:${tarball}`] as const)
   );
@@ -351,11 +345,11 @@ export const consumerFiles = (
     ...(input.manager === "yarn" ? { resolutions: specs } : {}),
   };
   const files = [{ file: "package.json", content: `${encodeConsumerDocument(manifest)}\n` }];
-  if (input.manager === "pnpm") files.push({ file: "pnpm-workspace.yaml", content: pnpmWorkspaceYaml(specs) });
+  if (input.manager === "pnpm") files.push({ file: "pnpm-workspace.yaml", content: yield* pnpmWorkspaceYaml(specs) });
   if (input.manager === "yarn" && major(input.version) >= 2)
     files.push({ file: ".yarnrc.yml", content: yarnrc(input.version) });
   return files;
-};
+});
 
 /**
  * The install argv, lifecycle scripts skipped the way this manager spells it.

@@ -42,6 +42,8 @@
     {"name":"PackedInstall.planClosure","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
     {"name":"PackedInstall.preflight","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
     {"name":"PackedInstall.run","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
+    {"name":"RepoWorkspaces.consumerFiles","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
+    {"name":"RepoWorkspaces.workspaceYamlText","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
     {"name":"SourceBoundary.scan","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
     {"name":"VersioningStrategy.detect","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},
     {"name":"WorkspaceCatalogs.catalogRangeOf","owner":"@beep/repo-workspaces","family":"tooling","conforms":true},

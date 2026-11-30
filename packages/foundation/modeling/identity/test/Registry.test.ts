@@ -12,7 +12,7 @@ import {
 import { RegistryShard, RegistryTable } from "@beep/identity/Term";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
+import { assertNone, assertSome, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
@@ -141,9 +141,9 @@ describe("generated Registry", () => {
   });
 
   it("mints instance IRIs from percent-encoded raw keys", () => {
-    expect(mintEncoded("skos:Concept", "a b/c")).toBe("http://www.w3.org/2004/02/skos/core#Concept/a%20b%2Fc");
-    expect(mintEncoded("dcterms", "x y")).toBe("http://purl.org/dc/terms/x%20y");
-    expect(pipe("skos:Concept", mintEncoded("k"))).toBe("http://www.w3.org/2004/02/skos/core#Concept/k");
+    assertSuccess(mintEncoded("skos:Concept", "a b/c"), "http://www.w3.org/2004/02/skos/core#Concept/a%20b%2Fc");
+    assertSuccess(mintEncoded("dcterms", "x y"), "http://purl.org/dc/terms/x%20y");
+    assertSuccess(pipe("skos:Concept", mintEncoded("k")), "http://www.w3.org/2004/02/skos/core#Concept/k");
   });
 
   it("refuses to mint an IRI the registry publishes or from an empty key", () => {
@@ -154,9 +154,11 @@ describe("generated Registry", () => {
       });
     expect(reasonOf(() => mint("dcterms", "Agent"))).toBe("LiveTerm");
     expect(reasonOf(() => mint("skos", "prefLabel"))).toBe("LiveTerm");
-    expect(reasonOf(() => mintEncoded("rdf", "type"))).toBe("LiveTerm");
-    expect(reasonOf(() => mintEncoded("dcterms", ""))).toBe("EmptyKey");
-    expect(reasonOf(() => mintEncoded("skos:Concept", ""))).toBe("EmptyKey");
-    expect(() => mintEncoded("skos:Concept", "\uD800")).toThrow(URIError);
+    const encodedReasonOf = (minted: Result.Result<string, RegistryMintError>) =>
+      Result.match(minted, { onSuccess: () => "minted", onFailure: (error) => error.reason });
+    expect(encodedReasonOf(mintEncoded("rdf", "type"))).toBe("LiveTerm");
+    expect(encodedReasonOf(mintEncoded("dcterms", ""))).toBe("EmptyKey");
+    expect(encodedReasonOf(mintEncoded("skos:Concept", ""))).toBe("EmptyKey");
+    expect(encodedReasonOf(mintEncoded("skos:Concept", "\uD800"))).toBe("UnencodableKey");
   });
 });
