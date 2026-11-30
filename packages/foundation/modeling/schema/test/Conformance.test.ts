@@ -15,6 +15,7 @@ import {
 } from "@beep/schema/Conformance";
 import { URLStr } from "@beep/schema/URL";
 import { it } from "@beep/test-runner";
+import { throwInTest } from "@beep/test-throw";
 import { describe, expect } from "@effect/vitest";
 import { assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -120,9 +121,7 @@ describe("Conformance", () => {
   });
 
   it("returns a schema failure when a Suspend thunk throws during annotation traversal", () => {
-    const Broken = S.suspend((): S.Codec<string> => {
-      throw new Error("boom");
-    });
+    const Broken = S.suspend((): S.Codec<string> => throwInTest(new Error("boom")));
 
     const result = collectAnnotationsResult(Broken);
 

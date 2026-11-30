@@ -175,8 +175,7 @@ const mimeTypeDefinitions = R.empty<MimeType, MimeTypeDefinition>();
 
 for (const type of Struct.keys(mimes)) {
   const mime = mimes[type];
-  const extensions = A.fromIterable(mime.extensions);
-  A.assertNonEmptyArray(extensions);
+  const extensions = A.copy(mime.extensions);
 
   mimeTypeDefinitions[type] = {
     source: mime.source,

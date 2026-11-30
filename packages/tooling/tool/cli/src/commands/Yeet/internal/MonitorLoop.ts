@@ -62,6 +62,7 @@ import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import { dual, flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
@@ -170,6 +171,13 @@ import {
   yeetGatedFamiliesFor,
   yeetSettleClockReset,
 } from "./Settle.ts";
+import {
+  readSquashCommitlint,
+  renderSquashCommitlintVerdict,
+  SquashCommitlintUnavailable,
+  SquashCommitlintVerdict,
+  SquashPullRequestFacts,
+} from "./SquashCommitlint.ts";
 import {
   collectRemoteWorkflowRuns,
   collectYeetStatus,
@@ -1387,6 +1395,7 @@ interface YeetMonitorUntilMergedOptions {
   // be missed. The seam exists so a test can prove the call without a GitHub read.
   readonly replayComments?: typeof replayYeetMonitorComments | undefined;
   readonly rulesetRead?: typeof readYeetRulesetRequiredContexts | undefined;
+  readonly squashCommitlint?: typeof readMonitorSquashCommitlint | undefined;
   readonly waveRerunCommand?: string | undefined;
 }
 
@@ -1429,9 +1438,22 @@ const monitorHeadStateFamiliesDefault = A.empty<YeetGatedContextFamily>();
 const monitorHeadStateChangedPathsDefault = A.empty<string>();
 const monitorHeadStateRegisteredDefault = HashSet.empty<string>();
 const monitorHeadStateConflictCorruptNoticedDefault = HashSet.empty<number>();
+const MonitorSquashCommitlint = S.Struct({
+  facts: S.Option(SquashPullRequestFacts),
+  verdict: SquashCommitlintVerdict,
+}).pipe(
+  $I.annoteSchema("MonitorSquashCommitlint", {
+    description: "Squash commitlint input and verdict for the current pull request head.",
+  })
+);
+
 class MonitorHeadState extends S.Opaque<MonitorHeadState, { readonly brand: unique symbol }>()(
   S.Struct({
     timeline: YeetHeadTimeline,
+    squashCommitlint: MonitorSquashCommitlint.pipe(
+      S.OptionFromOptionalKey,
+      S.withConstructorDefault(Effect.succeedNone)
+    ),
     firstObservedMs: S.Finite,
     settleClockMs: S.Finite,
     expected: YeetRulesetRequiredContexts.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
@@ -2137,27 +2159,92 @@ const closeoutMonitorHead = Effect.fn("YeetMonitorLoop.closeoutHead")(function* 
   );
 });
 
+const readMonitorSquashCommitlint = Effect.fn("YeetMonitorLoop.readSquashCommitlint")(function* (
+  context: RepoRunContext,
+  facts: O.Option<SquashPullRequestFacts>
+) {
+  if (O.isNone(facts)) {
+    return SquashCommitlintUnavailable.make({ detail: "the pull request title or description could not be read" });
+  }
+  return yield* readSquashCommitlint(context, facts.value, "github-default").pipe(
+    Effect.map(({ verdict }) => verdict),
+    Effect.catch((error) => Effect.succeed(SquashCommitlintUnavailable.make({ detail: error.message })))
+  );
+});
+
+const checkMonitorSquashCommitlint = Effect.fn("YeetMonitorLoop.checkSquashCommitlint")(function* (
+  context: RepoRunContext,
+  options: YeetMonitorUntilMergedOptions,
+  snapshot: YeetStatusSnapshot,
+  current: MonitorHeadState
+) {
+  const readiness = O.filter(
+    snapshot.mergeReady,
+    (ready) => ready.ready || deriveYeetReadyPendingFlip(snapshot.remote, ready)
+  );
+  if (O.isNone(readiness)) return { snapshot, current };
+  const facts = pipe(
+    O.all({
+      number: O.fromUndefinedOr(snapshot.remote.number),
+      title: O.fromUndefinedOr(snapshot.remote.title),
+      body: O.fromUndefinedOr(snapshot.remote.body),
+    }),
+    O.map(({ number, title, body }) => SquashPullRequestFacts.make({ number, title, body: O.fromNullOr(body) }))
+  );
+  const cached = O.filter(
+    current.squashCommitlint,
+    (previous) => previous.verdict._tag !== "unavailable" && Equal.equals(previous.facts, facts)
+  );
+  const verdict = yield* O.match(cached, {
+    onNone: () => (options.squashCommitlint ?? readMonitorSquashCommitlint)(context, facts),
+    onSome: ({ verdict }) => Effect.succeed(verdict),
+  });
+  const next = MonitorHeadState.make({ ...current, squashCommitlint: O.some({ facts, verdict }) });
+  if (verdict._tag === "pass") return { snapshot, current: next };
+  const ready = readiness.value;
+  const hold = `squash-commitlint: ${renderSquashCommitlintVerdict(verdict)}`;
+  return {
+    current: next,
+    snapshot: YeetStatusSnapshot.make({
+      ...snapshot,
+      nextCommand: hold,
+      mergeReady: YeetMergeReady.makeOption({
+        ready: false,
+        criteria: YeetMergeReadyCriteria.make({ ...ready.criteria, squashCommitlint: false }),
+        failing: O.orElse(ready.failing, () => O.some(YeetMergeReadyCriterion.Enum["squash-commitlint"])),
+      }),
+    }),
+  };
+});
+
 const stampMonitorReadiness = Effect.fn("YeetMonitorLoop.stampReadiness")(function* (
+  context: RepoRunContext,
+  options: YeetMonitorUntilMergedOptions,
   observation: MonitorObservation,
   current: MonitorHeadState,
   verdict: YeetSettleVerdict
 ) {
   const { at, poll } = observation;
-  let snapshot = bindRequiredCensus(observation.snapshot, verdict);
+  const checked = yield* checkMonitorSquashCommitlint(
+    context,
+    options,
+    bindRequiredCensus(observation.snapshot, verdict),
+    current
+  );
   let timeline = O.getOrThrow(poll.head).timeline;
-  const firstRed = yeetFirstRed(snapshot.remote.checks);
+  const firstRed = yeetFirstRed(checked.snapshot.remote.checks);
   if (O.isSome(firstRed)) {
     timeline = yeetHeadTimelineStampRed(timeline, firstRed.value);
   }
-  if (O.exists(snapshot.mergeReady, (ready) => ready.criteria.closeoutRun)) {
+  if (O.exists(checked.snapshot.mergeReady, (ready) => ready.criteria.closeoutRun)) {
     timeline = yeetHeadTimelineStamp(timeline, "closeoutAt", at);
   }
-  if (O.isNone(verdict.reason) && O.exists(snapshot.mergeReady, (ready) => ready.ready)) {
+  if (O.isNone(verdict.reason) && O.exists(checked.snapshot.mergeReady, (ready) => ready.ready)) {
     timeline = yeetHeadTimelineStamp(timeline, "readyAt", at);
   }
   yield* reportMonitorSettleTransition(current.verdict, verdict);
-  const head = MonitorHeadState.makeOption({ ...current, timeline, verdict: O.some(verdict) });
-  snapshot = YeetStatusSnapshot.make({ ...snapshot, timeline: O.some(timeline) });
+  const head = MonitorHeadState.makeOption({ ...checked.current, timeline, verdict: O.some(verdict) });
+  const snapshot = YeetStatusSnapshot.make({ ...checked.snapshot, timeline: O.some(timeline) });
   return MonitorObservation.make({ ...observation, snapshot, poll: MonitorPoll.make({ ...poll, head }) });
 });
 
@@ -2205,7 +2292,7 @@ const settleAndCloseoutMonitorHead = Effect.fn("YeetMonitorLoop.settleAndCloseou
     next = closedOut.success;
     verdict = settleMonitorHead(context, next, current, policy);
   }
-  const stampMonitorReadiness4 = yield* stampMonitorReadiness(next, current, verdict);
+  const stampMonitorReadiness4 = yield* stampMonitorReadiness(context, options, next, current, verdict);
   return Result.succeed(stampMonitorReadiness4);
 });
 

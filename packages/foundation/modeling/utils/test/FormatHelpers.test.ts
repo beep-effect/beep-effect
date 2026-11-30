@@ -75,19 +75,23 @@ describe("Text.lineCharacterIndex", () => {
 });
 
 describe("Number.makeCapAssertion", () => {
-  const assertCap = makeCapAssertion("@beep/example", (message) => new RangeError(message));
+  class CapError extends S.TaggedError<CapError, { readonly brand: unique symbol }>()("CapError", {
+    message: S.String,
+  }) {}
+  const assertCap = makeCapAssertion("@beep/example", (message) => CapError.make({ message }));
 
   it("passes positive safe integers through in both call forms", () => {
     expect(assertCap("maxDepth", 1)).toBe(1);
     expect(assertCap(256)("maxDepth")).toBe(256);
-    expect(makeCapAssertion((message: string) => new Error(message))("@beep/curried")("cap", 3)).toBe(3);
+    expect(makeCapAssertion((message: string) => CapError.make({ message }))("@beep/curried")("cap", 3)).toBe(3);
   });
 
-  it("throws the built error for every invalid cap", () => {
+  it("fails with the built tagged error for every invalid cap", () => {
     for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => assertCap("maxDepth", value)).toThrow(
-        new RangeError(`@beep/example internal cap maxDepth must be a positive integer, received ${value}`)
+        `@beep/example internal cap maxDepth must be a positive integer, received ${value}`
       );
+      expect(() => assertCap("maxDepth", value)).toThrow(CapError);
     }
   });
 });

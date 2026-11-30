@@ -8,9 +8,9 @@
 // A write refuses any sample whose compiler output reports a type error.
 {
   "schemaVersion": "check-census-baseline/v1",
-  "measuredAt": "2026-11-30T01:35:49.336Z",
-  "commit": "7626a8756a72f875f46130a4d3657ba89b82996e",
-  "dirtyWorktree": false,
+  "measuredAt": "2026-11-29T19:24:12.249Z",
+  "commit": "7bb668d143a366dc2fe01a489c40b5ff1d923b85",
+  "dirtyWorktree": true,
   "compiler": "7.0.2+effect-tsgo.0.74.1",
   "command": "bun run tsc -p <tsconfig> --noEmit --extendedDiagnostics --singleThreaded --tsBuildInfoFile <fresh>",
   "checkTimeBandPercent": 5,
@@ -18,60 +18,60 @@
     {
       "name": "@beep/schema",
       "tsconfig": "packages/foundation/modeling/schema/tsconfig.json",
-      "instantiations": 393007,
-      "types": 118275,
-      "checkTimeMs": 593
+      "instantiations": 389808,
+      "types": 117014,
+      "checkTimeMs": 1345
     },
     {
       "name": "@beep/repo-cli",
       "tsconfig": "packages/tooling/tool/cli/tsconfig.json",
-      "instantiations": 8813399,
-      "types": 1953642,
-      "checkTimeMs": 21835
+      "instantiations": 8773924,
+      "types": 1944782,
+      "checkTimeMs": 41795
     },
     {
       "name": "@beep/law-practice-domain",
       "tsconfig": "packages/law-practice/domain/tsconfig.json",
       "instantiations": 1128305,
       "types": 292948,
-      "checkTimeMs": 2035
+      "checkTimeMs": 4401
     }
   ],
   "typeperfFixtures": [
     {
       "name": "@beep/schema#typeperf/baseline",
       "tsconfig": "packages/foundation/modeling/schema/test/fixtures/typeperf/tsconfig.baseline.json",
-      "instantiations": 19676,
-      "types": 8729,
-      "checkTimeMs": 34
+      "instantiations": 19775,
+      "types": 8748,
+      "checkTimeMs": 48
     },
     {
       "name": "@beep/schema#typeperf/literal-kit-tagged-union",
       "tsconfig": "packages/foundation/modeling/schema/test/fixtures/typeperf/tsconfig.literal-kit-tagged-union.json",
-      "instantiations": 22921,
-      "types": 9464,
-      "checkTimeMs": 39
+      "instantiations": 23020,
+      "types": 9483,
+      "checkTimeMs": 64
     },
     {
       "name": "@beep/schema#typeperf/literal-kit-keyed-api",
       "tsconfig": "packages/foundation/modeling/schema/test/fixtures/typeperf/tsconfig.literal-kit-keyed-api.json",
-      "instantiations": 20311,
-      "types": 8901,
-      "checkTimeMs": 28
+      "instantiations": 20410,
+      "types": 8920,
+      "checkTimeMs": 56
     },
     {
       "name": "@beep/schema#typeperf/literal-kit-large-untagged",
       "tsconfig": "packages/foundation/modeling/schema/test/fixtures/typeperf/tsconfig.literal-kit-large-untagged.json",
-      "instantiations": 51943,
-      "types": 99943,
-      "checkTimeMs": 258
+      "instantiations": 52042,
+      "types": 99962,
+      "checkTimeMs": 393
     },
     {
       "name": "@beep/schema#typeperf/literal-kit-large-untagged-touched",
       "tsconfig": "packages/foundation/modeling/schema/test/fixtures/typeperf/tsconfig.literal-kit-large-untagged-touched.json",
-      "instantiations": 55070,
-      "types": 100180,
-      "checkTimeMs": 218
+      "instantiations": 55169,
+      "types": 100199,
+      "checkTimeMs": 386
     }
   ]
 }

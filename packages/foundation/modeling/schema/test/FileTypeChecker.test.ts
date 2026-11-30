@@ -53,7 +53,7 @@ const generationLinkCodecFor = <Decoded>(ast: SchemaAST.AST): S.Codec<Decoded, u
   const annotations: S.Annotations.Declaration<unknown, []> | undefined = SchemaAST.toType(ast).annotations;
   const link = annotations?.toCodecArbitrary?.({ typeParameters: [], constraint: undefined });
   if (link === undefined || link.transformation._tag !== "Transformation")
-    throw new Error("Missing generation transformation");
+    expect.unreachable("Missing generation transformation");
   return S.make<S.Codec<Decoded, unknown>>(SchemaAST.decodeTo(link.to, SchemaAST.toType(ast), link.transformation));
 };
 const encodeFileSignatureLink = S.encodeEffect(generationLinkCodecFor<FileSignature>(FileSignature.ast));
@@ -454,7 +454,7 @@ it.effect.prop(
     ).annotations;
     const link = annotations?.toCodecArbitrary?.({ typeParameters: [], constraint: undefined });
     if (link === undefined || link.transformation._tag !== "Transformation")
-      throw new Error("Missing generation transformation");
+      expect.unreachable("Missing generation transformation");
     expect(link.transformation._tag).toBe("Transformation");
     const encoded = yield* encodeFileSignatureLink(value);
     const expectation = expect(
@@ -478,7 +478,7 @@ it.effect.prop(
     ).annotations;
     const link = annotations?.toCodecArbitrary?.({ typeParameters: [], constraint: undefined });
     if (link === undefined || link.transformation._tag !== "Transformation")
-      throw new Error("Missing generation transformation");
+      expect.unreachable("Missing generation transformation");
     expect(link.transformation._tag).toBe("Transformation");
     const encoded = yield* encodeDetectedFileInfoLink(value);
     const expectation1 = expect(
