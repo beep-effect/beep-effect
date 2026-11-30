@@ -404,12 +404,88 @@
         "TikTokLocator",
         "VscoLocator",
         "RedditLocator",
-        "DzenLocator"
+        "DzenLocator",
+        "RetryWait"
       ]
     },
     {
       "file": "apps/labs/social-mapper/src/core/inventory.ts",
       "exports": ["Unmapped", "Mapping", "Complete", "Partial", "Failed"]
+    },
+    // @beep/social-mapper party model: schema classes, their type companions and
+    // Encoded namespaces that the schema-first law and declaration emit require
+    // (TS2527) while the services and RPC contracts of the same lab are their only
+    // consumers until the interface reads them.
+    {
+      "file": "apps/labs/social-mapper/server/AssetRoute.ts",
+      "exports": ["AssetAddress"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/account.ts",
+      "exports": ["ByUrl", "ByPlatformHandle", "HandleTaken"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/asset.ts",
+      "exports": ["Dimensions", "Asset", "ViewFailed", "HeldFile"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/depiction.ts",
+      "exports": ["Verdict", "Producer"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/edge.ts",
+      "exports": ["Relation"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/fetch.ts",
+      "exports": ["BodyTooLarge"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/image.ts",
+      "exports": ["Decoded"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/link.ts",
+      "exports": [
+        "SuggestionStanding",
+        "LinkBasis",
+        "LinkNotFound",
+        "LinkSettled",
+        "AccountClaimed",
+        "DisplacedLink"
+      ]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/party.ts",
+      "exports": [
+        "ReferenceSet",
+        "PersonDraft",
+        "OrganizationDraft",
+        "CollectiveDraft",
+        "ReferenceNotHeld",
+        "NotAReference",
+        "CanonicalRemoval"
+      ]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/post.ts",
+      "exports": ["SlotTag"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/runs.ts",
+      "exports": ["RunLedger"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/surface.download.ts",
+      "exports": ["FetchFailed", "SlotFailure"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/surface.runs.ts",
+      "exports": ["SurfaceBusy", "SurfaceUnaddressable"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/surface.ts",
+      "exports": ["InstagramListing"]
     },
     // App schema and error classes exported only so the apps declaration check
     // (`beep:check`, tsconfig.json with declarations) can name their unique-symbol

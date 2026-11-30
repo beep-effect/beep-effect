@@ -5827,21 +5827,29 @@
         "from": "@beep/social-mapper",
         "allow": [
           "@beep/brand",
+          "@beep/epistemics",
           "@beep/identity",
           "@beep/memfs",
+          "@beep/party-domain",
           "@beep/playwright",
           "@beep/schema",
+          "@beep/shared-domain",
           "@beep/social-mapper",
+          "@beep/sqlite",
           "@beep/ui",
           "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/brand",
+          "@beep/epistemics",
           "@beep/identity",
           "@beep/memfs",
+          "@beep/party-domain",
           "@beep/playwright",
           "@beep/schema",
+          "@beep/shared-domain",
           "@beep/social-mapper",
+          "@beep/sqlite",
           "@beep/ui",
           "@beep/utils"
         ]

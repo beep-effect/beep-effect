@@ -37,9 +37,13 @@
   },
   "dependencies": {
     "@beep/brand": "workspace:^",
+    "@beep/epistemics": "workspace:^",
     "@beep/identity": "workspace:^",
+    "@beep/party-domain": "workspace:^",
     "@beep/playwright": "workspace:^",
     "@beep/schema": "workspace:^",
+    "@beep/shared-domain": "workspace:^",
+    "@beep/sqlite": "workspace:^",
     "@beep/ui": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/atom-react": "catalog:",
@@ -48,11 +52,13 @@
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "effect": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "sharp": "catalog:"
   },
   "devDependencies": {
     "@beep/memfs": "workspace:^",
     "@effect/platform-node": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@tauri-apps/cli": "catalog:",
     "@testing-library/dom": "catalog:",

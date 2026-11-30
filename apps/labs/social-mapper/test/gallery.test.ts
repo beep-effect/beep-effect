@@ -2,7 +2,7 @@ import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcess
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { expect, it } from "@effect/vitest";
-import { assertFalse, assertSome } from "@effect/vitest/utils";
+import { assertFalse, assertSome, deepStrictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -15,7 +15,7 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { BrowserFailed } from "@/core/browser";
-import { handleOf } from "@/core/content";
+import { Account, handleOf } from "@/core/content";
 import { GalleryDl } from "@/core/gallery";
 import { InstagramTarget } from "@/core/locator";
 import { InstagramMapper } from "@/core/mapper";
@@ -43,6 +43,18 @@ const still = (post: string, media: string) => ({
   height: 1350,
 });
 
+const coauthors = [
+  { id: 501, username: "CoOne", full_name: "Co One" },
+  { id: "502", username: "cotwo", full_name: "" },
+];
+
+const tagged_users = [
+  { id: "601", username: "Friend", full_name: "A Friend" },
+  { id: null, username: "Mentioned", full_name: null },
+  { id: "603", username: null, full_name: "Sticker Only" },
+  { id: null, username: null, full_name: "Nobody" },
+];
+
 const files = [
   {
     ...still("9003", "9003"),
@@ -50,9 +62,10 @@ const files = [
     description: "a reel",
     pinned: ["99"],
     video_url: "https://scontent.cdninstagram.com/9003.mp4",
+    tagged_users: [],
   },
-  still("9002", "90021"),
-  { ...still("9002", "90022"), video_url: "https://scontent.cdninstagram.com/90022.mp4" },
+  { ...still("9002", "90021"), coauthors, tagged_users: [] },
+  { ...still("9002", "90022"), coauthors, tagged_users, video_url: "https://scontent.cdninstagram.com/90022.mp4" },
   { ...still("9001", "9001"), display_url: "https://elsewhere.example/9001.jpg" },
 ];
 
@@ -151,6 +164,48 @@ it.layer(Faked(true).pipe(Layer.provideMerge(Platform)), { timeout: "10 seconds"
         const profile = yield* InstagramReader.profile(grid);
         assertSome(handleOf(profile.account), "igexample");
         expect(profile.verified).toBe(true);
+      })
+    );
+
+    it.effect("keeps each tag on the gallery item that carries it, by id where one is given", () =>
+      Effect.gen(function* () {
+        const read = yield* Stream.runCollect(InstagramReader.posts(grid));
+        const posts = A.fromIterable(read);
+        const tags = A.map(posts, ({ media }) => A.map(media, (item) => A.map(item.tags, ({ account }) => account)));
+        deepStrictEqual(tags, [
+          [[]],
+          [
+            [],
+            [
+              Account.cases.id.make({ id: "601", handle: O.some("friend"), name: O.some("A Friend") }),
+              Account.cases.handle.make({ handle: "mentioned" }),
+              Account.cases.id.make({ id: "603", name: O.some("Sticker Only") }),
+            ],
+          ],
+          [[]],
+        ]);
+        const positions = A.flatMap(posts, ({ media }) =>
+          A.flatMap(media, (item) => A.map(item.tags, ({ position }) => position))
+        );
+        deepStrictEqual(positions, [O.none(), O.none(), O.none()]);
+      })
+    );
+
+    it.effect("credits co-authors on their post in the order gallery-dl lists them", () =>
+      Effect.gen(function* () {
+        const read = yield* Stream.runCollect(InstagramReader.posts(grid));
+        const posts = A.fromIterable(read);
+        deepStrictEqual(
+          A.map(posts, ({ collaborators }) => collaborators),
+          [
+            [],
+            [
+              Account.cases.id.make({ id: "501", handle: O.some("coone"), name: O.some("Co One") }),
+              Account.cases.id.make({ id: "502", handle: O.some("cotwo") }),
+            ],
+            [],
+          ]
+        );
       })
     );
 

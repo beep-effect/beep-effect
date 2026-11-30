@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import {
@@ -12,7 +13,10 @@ import {
   LocatorFromUrl,
   landing,
   locate,
+  MapFailure,
   PostLocator,
+  RateLimited,
+  RetryWaitFromSeconds,
   XTarget,
 } from "@/core/locator";
 
@@ -210,5 +214,47 @@ describe("PostLocator and CollectionLocator", () => {
       O.map(home, ({ target }) => target.kind),
       "collection"
     );
+  });
+});
+
+describe("MapFailure", () => {
+  const sameFailure = S.toEquivalence(MapFailure);
+  const readFailure = S.decodeUnknownOption(MapFailure);
+
+  it.prop(
+    "stores every map failure in a form that reads back as the same failure",
+    [Arbitrary.schema(MapFailure)],
+    ([failure]) => {
+      const reread = O.flatMap(S.encodeOption(MapFailure)(failure), readFailure);
+      assertTrue(O.isSome(reread) && sameFailure(reread.value, failure));
+    },
+    { arbitrary: { runs: 5_000 } }
+  );
+
+  it("stores the wait a site asked for as whole milliseconds", () => {
+    assertSome(
+      pipe(
+        RateLimited.makeOption({ platform: "x", retryAfter: O.some(Duration.seconds(30)) }),
+        O.flatMap(S.encodeOption(MapFailure))
+      ),
+      { _tag: "RateLimited", platform: "x", retryAfter: 30_000 }
+    );
+  });
+
+  it("reads a Retry-After header in seconds, rounding a fraction up to whole milliseconds", () => {
+    const waitOf = flow(S.decodeUnknownOption(RetryWaitFromSeconds), O.map(Duration.toMillis));
+    assertSome(waitOf("30"), 30_000);
+    assertSome(waitOf("1.0005"), 1001);
+    assertSome(waitOf("1.1"), 1100);
+    assertSome(waitOf("0.0001"), 1);
+    assertNone(waitOf("-1"));
+    assertNone(waitOf("soon"));
+  });
+
+  it("refuses a wait the stored milliseconds cannot carry", () => {
+    assertNone(RateLimited.makeOption({ platform: "x", retryAfter: O.some(Duration.nanos(9_007_199_254_740_991n)) }));
+    assertNone(RateLimited.makeOption({ platform: "x", retryAfter: O.some(Duration.infinity) }));
+    assertNone(RateLimited.makeOption({ platform: "x", retryAfter: O.some(Duration.millis(-1)) }));
+    assertNone(readFailure({ _tag: "RateLimited", platform: "x", retryAfter: 1.5 }));
   });
 });

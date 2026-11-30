@@ -5,12 +5,15 @@
  * @since 0.0.0
  */
 
+import { makeLayer as sqlite } from "@beep/sqlite";
 import * as O from "@beep/utils/Option";
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import * as Config from "effect/Config";
+import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
@@ -19,15 +22,23 @@ import * as KeyValueStore from "effect/persistence/KeyValueStore";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as S from "effect/Schema";
+import { AccountsLayer } from "../src/core/account.layer.ts";
+import { AssetsLayer } from "../src/core/asset.layer.ts";
 import { layer as chromium } from "../src/core/browser.playwright.ts";
 import { Placement } from "../src/core/browser.ts";
 import { Catalog } from "../src/core/catalog.ts";
+import { LibraryDatabase } from "../src/core/database.ts";
+import { DepictionsLayer } from "../src/core/depiction.layer.ts";
 import { Downloads } from "../src/core/download.ts";
 import { Options } from "../src/core/feed.ts";
 import { GalleryDl } from "../src/core/gallery.ts";
+import { ImagesSharp } from "../src/core/image.sharp.ts";
 import { Library } from "../src/core/library.ts";
-import { LibraryHandlers, ReaderHandlers } from "../src/core/protocol.layer.ts";
-import { LibraryRpcs, ReaderRpcs } from "../src/core/protocol.ts";
+import { LinksLayer } from "../src/core/link.layer.ts";
+import { PartiesLayer } from "../src/core/party.layer.ts";
+import { PostsLayer } from "../src/core/post.layer.ts";
+import { LibraryHandlers, PartyHandlers, ReaderHandlers } from "../src/core/protocol.layer.ts";
+import { LibraryRpcs, PartyRpcs, ReaderRpcs } from "../src/core/protocol.ts";
 import { Sessions } from "../src/core/session.ts";
 import * as Instagram from "../src/core/sites/instagram.ts";
 import * as OnlyFans from "../src/core/sites/onlyfans.ts";
@@ -35,6 +46,9 @@ import * as TikTok from "../src/core/sites/tiktok.ts";
 import { layer as unmapped } from "../src/core/sites/unmapped.ts";
 import * as Vsco from "../src/core/sites/vsco.ts";
 import { Inventories } from "../src/core/store.ts";
+import { SlotDownloads } from "../src/core/surface.download.ts";
+import { SurfaceRuns } from "../src/core/surface.runs.ts";
+import * as AssetRoute from "./AssetRoute.ts";
 import * as Guard from "./Guard.ts";
 
 const bunMaxIdleTimeoutSeconds = 255;
@@ -65,11 +79,23 @@ const Settings = Config.all({
   vsco: browsed("VSCO"),
 });
 
+const partyStore = (library: string, database: string) => {
+  const Posts = PostsLayer.pipe(Layer.provideMerge(AccountsLayer));
+  const Linked = Layer.mergeAll(Posts, LinksLayer);
+  const Assets = AssetsLayer(library).pipe(Layer.provide(Layer.merge(ImagesSharp, Digest.layerWebCrypto)));
+  return Layer.mergeAll(PartiesLayer, Linked, Assets, DepictionsLayer.pipe(Layer.provide(Linked))).pipe(
+    Layer.provideMerge(LibraryDatabase.layer.pipe(Layer.provide(sqlite({ filename: database }))))
+  );
+};
+
 const Main = Layer.unwrap(
   Effect.gen(function* () {
     const settings = yield* Settings;
     const path = yield* Path.Path;
     const root = O.getOrElse(settings.data, () => path.join(settings.home, ".local", "share", "beep-social-mapper"));
+    const library = path.join(root, "library");
+    yield* FileSystem.FileSystem.use((fs) => fs.makeDirectory(library, { recursive: true }));
+    const Store = partyStore(library, path.join(library, "library.db"));
     const Services = Downloads.layer(path.join(root, "files")).pipe(
       Layer.provide(FetchHttpClient.layer),
       Layer.provideMerge(Library.layer()),
@@ -98,12 +124,16 @@ const Main = Layer.unwrap(
         })
       )
     );
-    const Served = RpcServer.layer(LibraryRpcs.merge(ReaderRpcs)).pipe(
-      Layer.provide(Layer.merge(LibraryHandlers, ReaderHandlers)),
-      Layer.provide(Services)
+    const Runs = Layer.merge(SurfaceRuns.layer(), SlotDownloads.layer).pipe(
+      Layer.provide(Layer.mergeAll(Services, Store, FetchHttpClient.layer))
     );
-    const Routes = Layer.merge(
+    const Served = RpcServer.layer(LibraryRpcs.merge(ReaderRpcs, PartyRpcs)).pipe(
+      Layer.provide(Layer.mergeAll(LibraryHandlers, ReaderHandlers, PartyHandlers)),
+      Layer.provide(Layer.mergeAll(Services, Store, Runs))
+    );
+    const Routes = Layer.mergeAll(
       RpcServer.layerProtocolHttp({ path: "/rpc" }).pipe(Layer.provide(HttpRouter.layer)),
+      AssetRoute.layer.pipe(Layer.provide(Layer.merge(HttpRouter.layer, Store))),
       Guard.layer(Guard.Admission.make({ token: settings.token, origins: settings.origins })).pipe(
         Layer.provide(HttpRouter.layer)
       )

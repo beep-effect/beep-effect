@@ -34,6 +34,14 @@ const maybe = S.OptionFromOptionalNullOr;
 
 const Key = S.Union([S.String, S.Finite]);
 
+const WireCredit = S.Struct({
+  id: maybe(Key),
+  username: maybe(S.String),
+  full_name: maybe(S.String),
+});
+
+const credits = S.Array(WireCredit).pipe(S.withDecodingDefaultKey(Effect.succeed([])));
+
 const WireFile = S.Struct({
   post_id: Key,
   post_url: S.String,
@@ -48,6 +56,8 @@ const WireFile = S.Struct({
   video_url: maybe(S.String),
   width: maybe(S.Finite),
   height: maybe(S.Finite),
+  tagged_users: credits,
+  coauthors: credits,
 });
 
 const WireUser = S.Struct({
@@ -62,6 +72,23 @@ const WireUser = S.Struct({
 const own = (host: string) => Str.endsWith(".cdninstagram.com")(host) || Str.endsWith(".fbcdn.net")(host);
 
 const stamped = (printed: string) => O.map(DateTime.make(`${Str.replace(" ", "T")(printed)}Z`), DateTime.toEpochMillis);
+
+const credited = ({ id, username, full_name }: typeof WireCredit.Type) => {
+  const handle = O.map(O.filter(username, Str.isNonEmpty), Str.toLowerCase);
+  const name = O.filter(full_name, Str.isNonEmpty);
+  return O.match(
+    O.filter(
+      O.map(id, (key) => `${key}`),
+      Str.isNonEmpty
+    ),
+    {
+      onNone: () => O.map(handle, (known) => ({ by: "handle", handle: known, ...O.getSomesStruct({ name }) })),
+      onSome: (known) => O.some({ by: "id", id: known, ...O.getSomesStruct({ handle, name }) }),
+    }
+  );
+};
+
+const accounts = flow(A.map(credited), A.getSomes);
 
 const held = (pinned: O.Option<unknown>) =>
   O.exists(pinned, (mark) => mark === true || (A.isArray(mark) && A.isReadonlyArrayNonEmpty(mark)));
@@ -112,6 +139,7 @@ const encoded = (options: Options) => {
         id: `${first.owner_id}`,
         ...O.getSomesStruct({ handle, name: O.filter(first.fullname, Str.isNonEmpty) }),
       },
+      collaborators: accounts(first.coauthors),
       media: A.map(files, (found) => {
         const size = pixels(found);
         const film = O.filter(found.video_url, Str.isNonEmpty);
@@ -128,6 +156,7 @@ const encoded = (options: Options) => {
               O.toArray
             ),
           },
+          tags: A.map(accounts(found.tagged_users), (account) => ({ account })),
         };
       }),
       ...O.getSomesStruct({ body: O.map(O.filter(first.description, Str.isNonEmpty), (text) => ({ text })) }),
@@ -212,14 +241,17 @@ const owner = Effect.fn("Instagram.owner")(function* (target: InstagramTarget) {
  * No browser is driven. A profile tab or a single post is handed to
  * gallery-dl, which asks Instagram's own API and prints each file as it
  * finds it; the files of one post arrive together and become that post. A
- * post Instagram marks as pinned is mapped as pinned. The account comes
+ * post Instagram marks as pinned is mapped as pinned. Accounts tagged on a
+ * gallery item stay on that item and co-authors are credited on the post,
+ * each by id where gallery-dl gives one. The account comes
  * from gallery-dl's account listing. A file is offered for download from
  * Instagram's own file hosts only.
  *
  * **Gotchas**
  *
  * gallery-dl waits several seconds between requests so the account is not
- * throttled, which makes a long profile slow to map. Stories and highlights
+ * throttled, which makes a long profile slow to map. gallery-dl prints no
+ * position for a tag, so tags carry none. Stories and highlights
  * are not read: a run for one fails at once and says so.
  *
  * **Example** (Provide Instagram to a program)
