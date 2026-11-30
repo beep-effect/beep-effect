@@ -468,6 +468,44 @@ layer(Layer.mergeAll(NodeServices.layer, ModelsLocatorReaderLive), { timeout: "3
     })
   );
 
+  it.effect("keeps literal attribute whitespace and applies internal DTD entities", () =>
+    Effect.gen(function* () {
+      const reader = yield* ModelsLocatorReader;
+      const xml: Locator = {
+        _tag: "xml-attribute",
+        binding: LocatorBinding.make(binding("model")),
+        render: verbatim,
+        elementSelector: 'option[name="model"]',
+        attribute: "value",
+      };
+      const conflicting = yield* reader.read(
+        file('<root><option name="model" value="Extra\r\nHigh"/><option name="model" value="Extra High"/></root>'),
+        xml
+      );
+      expect(O.getOrThrow(conflicting)).toMatch(
+        /^Unsupported XML form: line 1; conflicting values Extra\nHigh, Extra High$/
+      );
+      const entity = yield* reader.read(
+        file('<!DOCTYPE root [<!ENTITY choice "gpt-6.2-sol">]><root><option name="model" value="&choice;"/></root>'),
+        xml
+      );
+      assertSome(entity, "gpt-6.2-sol");
+      const commented = yield* reader.read(
+        file('<!DOCTYPE root><!-- <!ENTITY x "y"> --><root><option name="model" value="old"/></root>'),
+        xml
+      );
+      assertSome(commented, "old");
+      for (const text of [
+        '<!DOCTYPE root [<!ENTITY choice SYSTEM "file:///etc/passwd">]><root><option name="model" value="&choice;"/></root>',
+        '<!DOCTYPE root [<!ENTITY % p "x">]><root><option name="model" value="old"/></root>',
+        '<!DOCTYPE root [<!ENTITY a "&b;">]><root><option name="model" value="&a;"/></root>',
+      ]) {
+        const refused = yield* reader.read(file(text), xml);
+        expect(O.getOrThrow(refused)).toMatch(/^Unsupported XML form: line [0-9]+/);
+      }
+    })
+  );
+
   it.effect("scopes a shell assignment to its own function", () =>
     Effect.gen(function* () {
       const readFixture33 = yield* readFixture("locators.sh", {

@@ -16,7 +16,7 @@ import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit } from "@beep/schema";
-import { A, Str, thunkEmptyStr, thunkFalse } from "@beep/utils";
+import { A, Str, thunkFalse } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
@@ -27,6 +27,8 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { collectChangedFiles } from "../../../internal/repo-run/ChangedFiles.ts";
+import { LintPolicyPathTrigger } from "../../Ci/RoutePlanRegistry.schemas.ts";
+import { routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { PolicyToolsFingerprint } from "../../Lint/PolicyFingerprint.schemas.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import type { Git } from "@beep/git/Git";
@@ -65,11 +67,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/LintPolicyScope");
 export const LintPolicyEscalationTrigger = LiteralKit([
   "deleted-path",
   "deprecation-annotation",
-  "tsconfig",
-  "dependency-manifest",
-  "turbo-config",
-  "lint-configuration",
-  "policy-implementation",
+  ...LintPolicyPathTrigger.literals,
   "policy-seal-unreadable",
 ]).pipe(
   $I.annoteSchema("LintPolicyEscalationTrigger", {
@@ -189,23 +187,8 @@ export class LintPolicyChangeFacts extends S.Opaque<LintPolicyChangeFacts, { rea
   )
 ) {}
 
-const FINGERPRINT_PATH = "standards/policy-tools.fingerprint.json";
-const DEPENDENCY_MANIFEST_FILES = HashSet.make(".bun-version", ".nvmrc", "bun.lock", "bunfig.toml");
-const LINT_CONFIGURATION_FILES = HashSet.make(
-  "_typos.toml",
-  "tsdoc.json",
-  "standards/lint-policy.sweeps.jsonc",
-  FINGERPRINT_PATH
-);
-const POLICY_IMPLEMENTATION_PREFIXES = [
-  "packages/tooling/policy-pack/",
-  "packages/tooling/tool/cli/src/commands/Lint/",
-];
+const FINGERPRINT_PATH = routePlanRegistry.rules.lintPolicy.fingerprintPath;
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
-const TSCONFIG_FILE = /^(?:ts|js)config(?:\..+)?\.json$/u;
-const ROOT_LINT_PROFILE = /^(?:\.oxlintrc[^/]*\.jsonc?|biome[^/]*\.jsonc?)$/u;
-
-const basename = (path: string): string => pipe(Str.split(path, "/"), A.last, O.getOrElse(thunkEmptyStr));
 
 /**
  * Classify one changed path against the path-based escalation classes.
@@ -233,19 +216,7 @@ const basename = (path: string): string => pipe(Str.split(path, "/"), A.last, O.
 export const lintPolicyEscalationTriggerForPath: {
   (path: string): (isSealed: P.Predicate<string>) => O.Option<LintPolicyEscalationTrigger>;
   (isSealed: P.Predicate<string>, path: string): O.Option<LintPolicyEscalationTrigger>;
-} = dual(2, (isSealed: P.Predicate<string>, path: string): O.Option<LintPolicyEscalationTrigger> => {
-  const name = basename(path);
-  if (TSCONFIG_FILE.test(name)) return O.some("tsconfig");
-  if (HashSet.has(DEPENDENCY_MANIFEST_FILES, path) || name === "package.json" || Str.startsWith("patches/")(path)) {
-    return O.some("dependency-manifest");
-  }
-  if (name === "turbo.json") return O.some("turbo-config");
-  if (HashSet.has(LINT_CONFIGURATION_FILES, path) || ROOT_LINT_PROFILE.test(path)) return O.some("lint-configuration");
-  if (isSealed(path) || A.some(POLICY_IMPLEMENTATION_PREFIXES, (prefix) => Str.startsWith(prefix)(path))) {
-    return O.some("policy-implementation");
-  }
-  return O.none();
-});
+} = dual(2, routePlanRegistry.lintPolicyPathTrigger);
 
 const escalationsFor = (
   trigger: LintPolicyEscalationTrigger,

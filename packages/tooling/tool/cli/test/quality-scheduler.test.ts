@@ -1142,6 +1142,8 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
 
     it.effect("points a queued admission at the holders after ten minutes, once", () =>
       Effect.gen(function* () {
+        const early = yield* noteEscalationWait(1, 599_999);
+        expect(early.escalated).toBe(1);
         const progress = yield* noteEscalationWait(1, 600_000);
         expect(progress.escalated).toBe(2);
         const repeated = yield* noteEscalationWait(2, 660_000);
@@ -1151,6 +1153,9 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
         expect(warnings).toHaveLength(1);
         expect(A.join(warnings, "\n")).toContain("quality scheduler status");
         expect(A.join(warnings, "\n")).toContain("quality scheduler reap");
+        const hosted = pipe(lines, A.filter(S.is(S.String)), A.filter(Str.includes("defer a final-check gate")));
+        expect(hosted).toHaveLength(1);
+        expect(A.join(hosted, "\n")).toContain("final-check --skip");
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 

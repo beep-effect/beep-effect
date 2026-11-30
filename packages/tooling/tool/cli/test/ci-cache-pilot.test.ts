@@ -14,10 +14,10 @@ import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Digest from "effect/crypto/Digest";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as Hex from "effect/encoding/Hex";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -27,8 +27,8 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { Header } from "tar";
 
 // Golden outputs for the cache-pilot commands that replaced the #2850 shell
 // adapters (ci-cache-native-sandbox.sh, ci-cache-pilot-cleanup.sh,
@@ -545,19 +545,8 @@ const sha256Hex = Effect.fnUntraced(function* (bytes: Uint8Array) {
   return Hex.encode(hash);
 });
 
-const tarEntry = (name: string, body: Uint8Array, type: "File" | "Directory" = "File") => {
-  const header = NodeBuffer.Buffer.alloc(512);
-  new Header({
-    path: name,
-    size: body.byteLength,
-    type,
-    mode: 0o755,
-    mtime: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
-  }).encode(header);
-  const padded = NodeBuffer.Buffer.alloc(Math.ceil(body.byteLength / 512) * 512);
-  padded.set(body);
-  return NodeBuffer.Buffer.concat([header, padded]);
-};
+const tarArchive = (entries: ReadonlyArray<Tar.Entry>) =>
+  Stream.fromIterable(entries).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
 
 // The registry answers every request with `archive`.
 const registry = (archive: Uint8Array) =>
@@ -747,13 +736,11 @@ it.layer(stageLayer, { timeout: "60 seconds" })("cache pilot input stages", (it)
       const digest = yield* Digest.Digest;
       const member = "turbo-linux-x64/bin/turbo";
       const native = new TextEncoder().encode("fixture-canary-never-executed");
-      const archive = NodeZlib.gzipSync(
-        NodeBuffer.Buffer.concat([
-          tarEntry("turbo-linux-x64/", new Uint8Array(), "Directory"),
-          tarEntry(member, native),
-          NodeBuffer.Buffer.alloc(1024),
-        ])
-      );
+      const canaryTar = yield* tarArchive([
+        Tar.directory("turbo-linux-x64/", { mode: 0o755 }),
+        Tar.file(member, native, { mode: 0o755 }),
+      ]);
+      const archive = NodeZlib.gzipSync(canaryTar);
       const archiveDigest = yield* digest.digest(Digest.sha512, archive);
       const integrity = `sha512-${Base64.encode(archiveDigest)}`;
       const canary = (overrides: Readonly<Record<string, string>>) => ({

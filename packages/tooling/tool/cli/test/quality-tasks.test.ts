@@ -50,6 +50,8 @@ import {
   CoverageBaselineWriteOptions,
   CoverageComparisonBaselines,
   CoverageComparisonFailure,
+  CoverageDiagnostic,
+  CoverageDiagnostics,
   CoverageFileBaseline,
   CoveragePackageBaseline,
   CoverageRegressionBaseline,
@@ -61,6 +63,7 @@ import {
   changedCoverageOwners,
   cleanCoverageRegressionOutputs,
   collectEffectTsgoDiagnosticLines,
+  compareCoverageRegressionBaseline,
   compareCoverageRegressionSnapshotsForExpectedPackagesForTesting,
   compareCoverageRegressionSnapshotsForTesting,
   compareCoverageRegressionSnapshotsWithProposedForTesting,
@@ -76,6 +79,7 @@ import {
   coverageDependentOwners,
   coverageDispositionGapsForTesting,
   coverageFullStepsForTesting,
+  coverageNodeVersion,
   coveragePackageBaselineFromSummaryForTesting,
   coverageScopedBaselineWriteCommand,
   coverageScopeWeightSeconds,
@@ -210,7 +214,15 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { afterAll, assert, beforeAll, describe, expect, vi } from "@effect/vitest";
-import { assertDefined, assertNone, assertSome, assertTrue, deepStrictEqual } from "@effect/vitest/utils";
+import {
+  assertDefined,
+  assertFailure,
+  assertNone,
+  assertSome,
+  assertSuccess,
+  assertTrue,
+  deepStrictEqual,
+} from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -885,10 +897,19 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         Effect.sync(() => vi.spyOn(process, "cwd").mockReturnValue(root)),
         (mock) => Effect.sync(() => void mock.mockRestore())
       );
+      const diagnostics: Array<CoverageDiagnostic> = [];
       for (const args of [[], ["--write-baseline"]]) {
         const failure = yield* withEnvVarsEffect(
           { PATH: `${bin}:${Bun.env.PATH ?? ""}` },
-          runQualityTask(getInvocation(["coverage", "--filter=@beep/covered", ...args])).pipe(Effect.flip)
+          runQualityTask(getInvocation(["coverage", "--filter=@beep/covered", ...args])).pipe(
+            Effect.provideService(CoverageDiagnostics, {
+              record: (rows) =>
+                Effect.sync(() => {
+                  diagnostics.push(...rows);
+                }),
+            }),
+            Effect.flip
+          )
         );
         expect(failure._tag).toBe("QualityTaskConfigurationError");
         expect(failure.message).toContain("Coverage requires Node");
@@ -898,6 +919,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(previousReport).toBe("previous coverage");
         expect(previousBaseline).toBe("previous baseline");
       }
+      expect(diagnostics).toEqual(
+        A.makeBy(2, () => ({
+          _tag: "wrong-runtime",
+          expectedVersion: coverageNodeVersion,
+          actualVersion: "24.22.1",
+        }))
+      );
       const packageDir = path.dirname(path.dirname(report));
       yield* Effect.sync(() => cwd.mockReturnValue(packageDir));
       const packageCoverage = runQualityTask(getInvocation(["coverage"]));
@@ -7805,6 +7833,97 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const withRows = (packages: Record<string, CoveragePackageBaseline>) =>
         CoverageRegressionBaseline.make({ ...coverageRegressionBaseline, packages });
 
+      it.effect("classifies a missing-baseline warning alongside a regression without changing logs or status", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* fs.makeTempDirectoryScoped();
+          yield* fs.makeDirectory(path.join(root, "standards"));
+          const manifest = yield* encodeJson({ name: "@beep/test-root", private: true });
+          yield* fs.writeFileString(path.join(root, "package.json"), manifest);
+          const existing = coveragePackageBaseline("packages/existing", 90);
+          const baseline = yield* encodeCoverageRegressionBaseline(withRows({ "@beep/existing": existing }));
+          const baselineText = yield* encodeJson(baseline);
+          yield* fs.writeFileString(path.join(root, "standards/coverage.regression-baseline.jsonc"), baselineText);
+          const newPackage = CoverageSnapshotEntry.make({
+            packageName: "@beep/new",
+            baseline: coveragePackageBaseline("packages/new", 100),
+          });
+          const compare = Effect.fn("compareDiagnosticFixture")(
+            function* (lines: number, uncovered: number) {
+              const result = yield* Effect.result(
+                compareCoverageRegressionBaseline(
+                  root,
+                  true,
+                  [],
+                  [
+                    newPackage,
+                    CoverageSnapshotEntry.make({
+                      packageName: "@beep/existing",
+                      baseline: CoveragePackageBaseline.make({
+                        ...existing,
+                        lines: Percentage.make(lines),
+                        uncovered: CoverageUncoveredCounts.make({
+                          ...existing.uncovered,
+                          lines: uncovered,
+                        }),
+                      }),
+                    }),
+                  ]
+                )
+              );
+              return {
+                result,
+                logs: yield* TestConsole.logLines,
+                warnings: yield* TestConsole.warnLines,
+                errors: yield* TestConsole.errorLines,
+              };
+            },
+            Effect.provideServiceEffect(Console.Console, TestConsole.make),
+            Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}))
+          );
+
+          const rows: Array<CoverageDiagnostic> = [];
+          const capture = {
+            record: (batch: ReadonlyArray<CoverageDiagnostic>) =>
+              Effect.sync(() => {
+                rows.push(...batch);
+              }),
+          };
+          const warningOnly = yield* compare(90, 0);
+          assertSuccess(warningOnly.result, undefined);
+          const classifiedWarning = yield* compare(90, 0).pipe(Effect.provideService(CoverageDiagnostics, capture));
+          expect(classifiedWarning).toEqual(warningOnly);
+          expect(rows).toEqual([{ _tag: "missing-baseline", packageName: "@beep/new", packagePath: "packages/new" }]);
+          expect(warningOnly.warnings).toEqual([
+            "[coverage-ratchet] package(s) without baseline entry (warning only):\n" +
+              "  - @beep/new (packages/new) is missing from standards/coverage.regression-baseline.jsonc; run bun run coverage:baseline:write and review the baseline diff.",
+          ]);
+
+          rows.length = 0;
+          const regression = yield* compare(89, 1);
+          assertFailure(regression.result, QualityTaskFailed.new(1, "coverage:ratchet", "beep-cli coverage"));
+          expect(regression.errors[0]).toMatch(/^\[coverage-ratchet\] coverage regression\(s\) detected:/u);
+          const classifiedRegression = yield* compare(89, 1).pipe(Effect.provideService(CoverageDiagnostics, capture));
+          expect(classifiedRegression).toEqual(regression);
+          deepStrictEqual(rows, [
+            { _tag: "missing-baseline", packageName: "@beep/new", packagePath: "packages/new" },
+            {
+              _tag: "regression",
+              packageName: "@beep/existing",
+              packagePath: "packages/existing",
+              metric: "lines",
+              filePath: O.none(),
+              reason: "baseline-drop",
+            },
+          ]);
+          const withFailingConsumer = yield* compare(89, 1).pipe(
+            Effect.provideService(CoverageDiagnostics, { record: () => Effect.die("diagnostic consumer failed") })
+          );
+          expect(withFailingConsumer).toEqual(regression);
+        })
+      );
+
       it("names only the packages whose rows changed and ignores provenance", () => {
         const previous = withRows({
           "@beep/a": coveragePackageBaseline("packages/a", 50),
@@ -8943,7 +9062,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const repoRoot = process.cwd();
             const baselinePath = path.join(repoRoot, "standards/coverage.regression-baseline.jsonc");
             const writeBaseline = Effect.fnUntraced(function* (document: CoverageRegressionBaseline) {
-              const encoded = yield* encodeCoverageRegressionBaseline(document);
+              const withMinimum = CoverageRegressionBaseline.make({ ...document, minimum: coveragePercentages(50) });
+              const encoded = yield* encodeCoverageRegressionBaseline(withMinimum);
               const json = yield* encodeJson(encoded);
               return yield* fs.writeFileString(baselinePath, json);
             });
@@ -9027,9 +9147,27 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const fallback = yield* resolveBare;
             expect(fallback.scoped).toBe(false);
             expect(fallback.comparisonBase).toBe("HEAD");
+            const rows: Array<CoverageDiagnostic> = [];
+            const capture = Effect.provideService(CoverageDiagnostics, {
+              record: (batch) =>
+                Effect.sync(() => {
+                  rows.push(...batch);
+                }),
+            });
             const fallbackJudged = yield* compareRootCoverageForTesting(repoRoot, fallback, measuredAt(60)).pipe(
               bareRun,
+              capture,
               Effect.flip
+            );
+            expect(A.filter(rows, CoverageDiagnostic.guards.regression)).toEqual(
+              A.map(["branches", "functions", "lines", "statements"], (metric) => ({
+                _tag: "regression",
+                packageName: "@beep/touched",
+                packagePath: "packages/touched",
+                metric,
+                filePath: O.none(),
+                reason: "self-judge-lowering-withheld",
+              }))
             );
             expect(isQualityTaskFailed(fallbackJudged)).toBe(true);
             const fallbackReported = yield* newErrorText;
@@ -9059,6 +9197,46 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             // Pre-fix control: without the planned base the dirty row (50) is its own floor and 60 passes.
             const { comparisonBase: _planned, ...unpinned } = options;
             yield* compareRootCoverageForTesting(repoRoot, unpinned, measured).pipe(bareRun);
+
+            rows.length = 0;
+            yield* writeBaseline(withRows({ "@beep/untouched": row("untouched", 90) }));
+            yield* fs.makeDirectory(path.join(repoRoot, "packages/no-policy"));
+            const manifest = yield* encodeJson({ name: "@beep/no-policy", private: true });
+            yield* fs.writeFileString(path.join(repoRoot, "packages/no-policy/package.json"), manifest);
+            const addedFile = "packages/touched/src/Added.ts";
+            const fixtureRows = [
+              CoverageSnapshotEntry.make({
+                packageName: "@beep/touched",
+                baseline: CoveragePackageBaseline.make({
+                  ...row("touched", 80),
+                  files: { [addedFile]: coverageFileBaseline(70, 1) },
+                }),
+              }),
+              CoverageSnapshotEntry.make({ packageName: "@beep/untouched", baseline: row("untouched", 40) }),
+            ];
+            const failures = yield* compareCoverageRegressionBaseline(
+              repoRoot,
+              true,
+              ["@beep/missing"],
+              fixtureRows,
+              "HEAD"
+            ).pipe(bareRun, capture, Effect.flip);
+            assertTrue(isQualityTaskFailed(failures));
+            expect(rows).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({
+                  _tag: "regression",
+                  packageName: "@beep/touched",
+                  reason: "new-uncovered-file",
+                  filePath: O.some(addedFile),
+                }),
+                expect.objectContaining({ _tag: "baseline-raise", packageName: "@beep/untouched" }),
+                { _tag: "removed-baseline", packageName: "@beep/touched", packagePath: "packages/touched" },
+                expect.objectContaining({ _tag: "below-minimum", packageName: "@beep/untouched" }),
+                { _tag: "missing-summary", packageName: "@beep/missing" },
+                { _tag: "missing-disposition", packageName: "@beep/no-policy" },
+              ])
+            );
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
       );

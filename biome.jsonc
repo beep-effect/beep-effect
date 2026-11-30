@@ -317,12 +317,88 @@
           "level": "error",
           "options": {
             "paths": {
-              "uuid": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency."
+              "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+              "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+              "axios": "Use `effect/http/HttpClient`.",
+              "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+              "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+              "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+              "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+              "eventemitter3": "Use `effect/PubSub`.",
+              "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+              "fast-xml-parser": "Use `effect/encoding/Xml`.",
+              "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+              "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+              "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+              "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+              "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+              "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+              "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+              "jsonc-parser": "Use `effect/encoding/Jsonc`; the repo's JSONC home is `@beep/jsonc`.",
+              "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+              "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+              "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+              "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+              "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+              "moment": "Use `effect/DateTime` and `effect/Duration`.",
+              "nanoid": "Use `effect/crypto/SecureRandom`.",
+              "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+              "node-fetch": "Use `effect/http/HttpClient`.",
+              "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+              "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+              "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+              "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+              "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+              "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+              "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+              "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+              "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+              "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+              "tar": "Use `effect/encoding/Tar`.",
+              "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+              "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+              "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+              "ws": "Use `effect/socket/Socket`.",
+              "yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+              "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+              "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
             },
             "patterns": [
               {
+                "group": ["date-fns/**"],
+                "message": "Use `effect/DateTime` and `effect/Duration`."
+              },
+              {
+                "group": ["fp-ts/**"],
+                "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+              },
+              {
+                "group": ["io-ts/**"],
+                "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+              },
+              {
+                "group": ["lodash/**"],
+                "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+              },
+              {
+                "group": ["lodash-es/**"],
+                "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+              },
+              {
+                "group": ["ramda/**"],
+                "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+              },
+              {
+                "group": ["rxjs/**"],
+                "message": "Use `effect/Stream` and `effect/PubSub`."
+              },
+              {
                 "group": ["uuid/**"],
-                "message": "Use the effect/crypto services: SecureRandom.uuidV4, SecureRandom.uuidV7, or Digest for name-based ids. uuid is not a repository dependency."
+                "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+              },
+              {
+                "group": ["zod/**"],
+                "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
               }
             ]
           }
@@ -331,6 +407,712 @@
     }
   },
   "overrides": [
+    {
+      // Effect import deny table: the @beep/yaml oracle tests compare the @beep port with the
+      // reference package it replaces, so only that package stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": ["packages/foundation/modeling/yaml/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fast-xml-parser": "Use `effect/encoding/Xml`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "jsonc-parser": "Use `effect/encoding/Jsonc`; the repo's JSONC home is `@beep/jsonc`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Effect import deny table: the @beep/toml oracle tests compare the @beep port with the
+      // reference package it replaces, so only that package stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": ["packages/foundation/modeling/toml/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fast-xml-parser": "Use `effect/encoding/Xml`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "jsonc-parser": "Use `effect/encoding/Jsonc`; the repo's JSONC home is `@beep/jsonc`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Effect import deny table: the @beep/jsonc oracle tests compare the @beep port with the
+      // reference package it replaces, so only that package stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": ["packages/foundation/modeling/jsonc/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fast-xml-parser": "Use `effect/encoding/Xml`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Effect import deny table: the @beep/glob oracle tests compare the @beep port with the
+      // reference package it replaces, so only that package stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": ["packages/foundation/modeling/glob/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fast-xml-parser": "Use `effect/encoding/Xml`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "jsonc-parser": "Use `effect/encoding/Jsonc`; the repo's JSONC home is `@beep/jsonc`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Effect import deny table: the @beep/config-file conformance tests compare the @beep port with the
+      // reference package it replaces, so only that package stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": [
+        "packages/foundation/capability/config-file/test/conformance/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fast-xml-parser": "Use `effect/encoding/Xml`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Effect import deny table: the @beep/managed-section interop tests compare the @beep port with the
+      // reference package it replaces, so only that package stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": ["packages/foundation/modeling/managed-section/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fast-xml-parser": "Use `effect/encoding/Xml`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "jsonc-parser": "Use `effect/encoding/Jsonc`; the repo's JSONC home is `@beep/jsonc`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // Effect import deny table: @beep/schema/Xml decodes to the fast-xml-parser
+      // object model, so it keeps that parser. decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": ["packages/foundation/modeling/schema/src/Xml.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@iarna/toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "async-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "axios": "Use `effect/http/HttpClient`.",
+                  "bottleneck": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "csv-parse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "date-fns": "Use `effect/DateTime` and `effect/Duration`.",
+                  "dayjs": "Use `effect/DateTime` and `effect/Duration`.",
+                  "eventemitter3": "Use `effect/PubSub`.",
+                  "fast-glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "fp-ts": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "glob": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "immer": "Use `effect/Struct` and the `effect/Array` and `effect/Record` updaters for immutable updates.",
+                  "immutable": "Use `effect/HashMap`, `effect/HashSet` and `effect/Chunk`.",
+                  "io-ts": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "joi": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "js-yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "jsonc-parser": "Use `effect/encoding/Jsonc`; the repo's JSONC home is `@beep/jsonc`.",
+                  "lodash": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "lodash-es": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "luxon": "Use `effect/DateTime` and `effect/Duration`.",
+                  "micromatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "minimatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "moment": "Use `effect/DateTime` and `effect/Duration`.",
+                  "nanoid": "Use `effect/crypto/SecureRandom`.",
+                  "neverthrow": "Use `effect/Effect`, `effect/Result` and `effect/Option`.",
+                  "node-fetch": "Use `effect/http/HttpClient`.",
+                  "p-limit": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-queue": "Use `effect/Semaphore`, or `effect/persistence/RateLimiter` for rate limits.",
+                  "p-retry": "Use `effect/Schedule` with Effect.retry from `effect/Effect`.",
+                  "papaparse": "Use `effect/encoding/Csv`; the repo's CSV home is `@beep/csv`.",
+                  "picomatch": "Use `effect/Glob` to match paths and the `glob` method of `effect/FileSystem` to find them; the repo's glob home is `@beep/glob`.",
+                  "ramda": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`.",
+                  "rxjs": "Use `effect/Stream` and `effect/PubSub`.",
+                  "semver": "Use `effect/SemVer` and `effect/SemVerRange`; the repo's version home is `@beep/semver`.",
+                  "smol-toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "superstruct": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "tar": "Use `effect/encoding/Tar`.",
+                  "toml": "Use `effect/encoding/Toml`; the repo's TOML home is `@beep/toml`.",
+                  "uuid": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency.",
+                  "valibot": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "ws": "Use `effect/socket/Socket`.",
+                  "yaml": "Use `effect/encoding/Yaml`; the repo's YAML home is `@beep/yaml`.",
+                  "yup": "Use `effect/Schema`; the repo's schema home is `@beep/schema`.",
+                  "zod": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                },
+                "patterns": [
+                  {
+                    "group": ["date-fns/**"],
+                    "message": "Use `effect/DateTime` and `effect/Duration`."
+                  },
+                  {
+                    "group": ["fp-ts/**"],
+                    "message": "Use `effect/Effect`, `effect/Result` and `effect/Option`."
+                  },
+                  {
+                    "group": ["io-ts/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  },
+                  {
+                    "group": ["lodash/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["lodash-es/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["ramda/**"],
+                    "message": "Use the Effect data modules `effect/Array`, `effect/Record`, `effect/Struct`, `effect/String` and `effect/Function`."
+                  },
+                  {
+                    "group": ["rxjs/**"],
+                    "message": "Use `effect/Stream` and `effect/PubSub`."
+                  },
+                  {
+                    "group": ["uuid/**"],
+                    "message": "Use `effect/crypto/SecureRandom` (uuidV4, uuidV7), or `effect/crypto/Digest` for name-based ids. uuid is not a repository dependency."
+                  },
+                  {
+                    "group": ["zod/**"],
+                    "message": "Use `effect/Schema`; the repo's schema home is `@beep/schema`."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     {
       // prefer-schema-make-option (EF-35b): workspace source only; the frozen
       // `goals/**/ops` snapshots keep the bytes they recorded.

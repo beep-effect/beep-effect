@@ -56,6 +56,7 @@ type SynthesisInput = {
   readonly modules: ReadonlyArray<VitestModule>;
   readonly unhandledErrors: ReadonlyArray<VitestError>;
   readonly reason: string;
+  readonly exitCode?: number | undefined;
   readonly strayOutput: O.Option<StrayOutput>;
 };
 
@@ -282,8 +283,8 @@ const unhandledEvent =
  * **Details**
  *
  * The package is the root unit and every test file a unit under it. The
- * events end with Vitest's own reason and no exit code: the reporter cannot
- * see the process exit, and the reducer decides the verdict from the items.
+ * events end with Vitest's own reason and the exit status available to the
+ * reporter at run end. The reducer also considers the recorded items.
  *
  * A test file fails as a unit when it or one of its suites carries errors (a
  * load failure or a hook throw), with one fault per error up to the bound, or
@@ -314,5 +315,9 @@ export const synthesizeEvents = (input: SynthesisInput): ReadonlyArray<GateEvent
   ...A.flatMap(input.modules, moduleEvents(input.root)),
   ...A.map(input.unhandledErrors, unhandledEvent(input.root)),
   ...A.map(O.toArray(input.strayOutput), (strayOutput) => GateEvent.cases.StrayOutputCaptured.make({ strayOutput })),
-  GateEvent.cases.RunFinished.make({ durationMs: input.durationMs, reason: runReasonOf(input.reason) }),
+  GateEvent.cases.RunFinished.make({
+    durationMs: input.durationMs,
+    reason: runReasonOf(input.reason),
+    exitCode: O.fromUndefinedOr(input.exitCode),
+  }),
 ];

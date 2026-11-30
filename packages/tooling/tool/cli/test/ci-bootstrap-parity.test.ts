@@ -1,4 +1,11 @@
-import { CI_RELEVANCE_LANE_VALUES, CiOperationalPatterns, ciOperationalPatterns } from "@beep/repo-cli/commands/Ci";
+import {
+  CI_RELEVANCE_LANE_VALUES,
+  CiLaneRelevance,
+  CiLaneRelevancePatterns,
+  CiOperationalPatterns,
+  ciOperationalPatterns,
+  classifyChangeProfile,
+} from "@beep/repo-cli/commands/Ci";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -42,6 +49,40 @@ const run = (argv: ReadonlyArray<string>, cwd: string, env: Readonly<Record<stri
 
 const encodePatterns = S.encodeEffect(S.fromJsonString(CiOperationalPatterns));
 const UNAVAILABLE = "ci-change-profile: pinned PR diff unavailable; keeping every verification profile active";
+
+it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
+  const patterns = CiOperationalPatterns.make({
+    ...ciOperationalPatterns,
+    lanes: CiLaneRelevancePatterns.make({ nix: "^flake\\.(nix|lock)$" }),
+  });
+
+  const profile = classifyChangeProfile(patterns, ["packages/example/index.ts"]);
+  assert.deepStrictEqual(
+    profile.lanes,
+    CiLaneRelevance.make({
+      codegen: true,
+      ecosystem: true,
+      nix: false,
+      desktop_ipc: true,
+      sast: true,
+      security: true,
+    })
+  );
+});
+
+it.each(["schemas", "service"])("keeps desktop Rust relevant when RoutePlan %s changes with an IPC input", (role) => {
+  const registryPath = `packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.${role}.ts`;
+  const ipcPath = "apps/professional-desktop/src/index.ts";
+  const registryOnly = classifyChangeProfile(ciOperationalPatterns, [registryPath]);
+  const ipcOnly = classifyChangeProfile(ciOperationalPatterns, [ipcPath]);
+  const combined = classifyChangeProfile(ciOperationalPatterns, [registryPath, ipcPath]);
+
+  assert.isFalse(registryOnly.lanes.desktop_ipc);
+  assert.isTrue(ipcOnly.lanes.desktop_ipc);
+  assert.isFalse(ipcOnly.desktopRustRelevant);
+  assert.isTrue(combined.lanes.desktop_ipc);
+  assert.isTrue(combined.desktopRustRelevant);
+});
 
 it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command golden outputs", (it) => {
   it.effect(

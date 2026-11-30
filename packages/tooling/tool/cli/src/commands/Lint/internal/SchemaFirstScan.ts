@@ -20,6 +20,7 @@ import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as Struct from "effect/Struct";
 import { Node, SyntaxKind } from "ts-morph";
 import { diffMembership, enforceRatchet } from "../../../internal/ratchet/index.ts";
@@ -368,64 +369,156 @@ const appendEquivalenceEntries = (
   }
 };
 
+type SemanticScanState = {
+  readonly entries: Array<SchemaFirstInventoryEntry>;
+  readonly literalKitConstAssertionViolations: Array<LiteralKitConstAssertionViolation>;
+  readonly scannedFiles: Array<string>;
+  readonly parityEntries: Array<SchemaFirstInventoryEntry>;
+  readonly plainDataCandidates: Array<PlainDataSchemaClassCandidate>;
+  readonly referencedClassNames: MutableHashSet.MutableHashSet<string>;
+};
+
+const isSemanticRootPath = (relativePath: string): boolean =>
+  !isSchemaFirstExcludedFile(relativePath) ||
+  (Str.endsWith(".d.ts")(relativePath) && !isSchemaFirstExcludedFile(Str.replace(/\.d\.ts$/u, ".ts")(relativePath)));
+
+const semanticChunkRootBudget = 500;
+
+type RuntimeHeap = Pick<typeof Bun, "gc" | "shrink">;
+
+const exposesRuntimeHeap: P.Predicate<RuntimeHeap> = P.Struct({ gc: P.isFunction, shrink: P.isFunction });
+
+const runtimeHeap: O.Option<RuntimeHeap> = O.fromUndefinedOr(globalThis.Bun).pipe(O.filter(exposesRuntimeHeap));
+
+/**
+ * Collect a finished semantic chunk's program and hand its pages back to the OS.
+ *
+ * **Details**
+ *
+ * The collection runs on the next macrotask, after the chunk's frames have
+ * left the stack, then forces a full collection and a heap shrink through the
+ * given runtime heap. Under Bun that is `Bun.gc(true)` and `Bun.shrink()`;
+ * without them the freed pages stay resident and peak RSS climbs across
+ * chunks. With `O.none()` (Node) it only yields the macrotask.
+ *
+ * **Example** (Release through a recording heap)
+ *
+ * ```ts
+ * import { releaseRetiredSemanticChunk } from "@beep/repo-cli/test/Lint"
+ * import * as Effect from "effect/Effect"
+ * import * as O from "effect/Option"
+ *
+ * const calls: Array<string> = []
+ * const heap = { gc: (force?: boolean) => void calls.push(`gc:${force}`), shrink: () => void calls.push("shrink") }
+ * Effect.runPromise(releaseRetiredSemanticChunk(O.some(heap))).then(() => console.log(calls)) // ["gc:true", "shrink"]
+ * ```
+ *
+ * @param heap - The runtime's collector, when the runtime exposes one.
+ * @returns An effect that completes once the release has run.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const releaseRetiredSemanticChunk = (heap: O.Option<RuntimeHeap>): Effect.Effect<void> =>
+  Effect.callback<void>((resume) => {
+    setImmediate(() => resume(Effect.void));
+  }).pipe(
+    Effect.andThen(
+      Effect.sync(() =>
+        O.map(heap, (runtime) => {
+          runtime.gc(true);
+          // oxlint-disable-next-line typescript/no-deprecated -- Bun.shrink has no replacement and is what returns freed pages between chunks. Owner: @beep/repo-cli. Exit: Bun ships a successor or a probe shows Bun.gc(true) alone holds peak RSS.
+          runtime.shrink();
+        })
+      )
+    )
+  );
+
+const scanSemanticSourceFile = Effect.fnUntraced(function* (
+  state: SemanticScanState,
+  sourceFile: SourceFile,
+  filePath: string,
+  owner: string
+) {
+  const excluded = isSchemaFirstExcludedFile(filePath);
+  appendSchemaClassEntries(
+    state.entries,
+    state.plainDataCandidates,
+    state.referencedClassNames,
+    sourceFile,
+    filePath,
+    owner,
+    !excluded
+  );
+  if (excluded) return;
+  appendLiteralKitConstAssertionViolations(state.literalKitConstAssertionViolations, sourceFile, filePath);
+  A.appendInPlace(state.scannedFiles, filePath);
+  const parityEntries = yield* SchemaFirstDetectors.parityEntriesFromSourceFile(sourceFile, filePath, owner);
+  A.appendAllInPlace(state.parityEntries, parityEntries);
+  appendInterfaceEntries(state.entries, sourceFile, filePath, owner);
+  appendTypeAliasEntries(state.entries, sourceFile, filePath, owner);
+  appendCallEntries(state.entries, sourceFile, filePath, owner);
+  appendFunctionEntries(state.entries, sourceFile, filePath, owner);
+  appendPropertyEntries(state.entries, sourceFile, filePath, owner);
+  appendStaticApiEntries(state.entries, sourceFile, filePath, owner);
+  appendDefaultsEntries(state.entries, sourceFile, filePath, owner);
+  appendEquivalenceEntries(state.entries, sourceFile, filePath, owner);
+  sourceFile.forgetDescendants();
+});
+
+const scanSemanticChunk = Effect.fn("SchemaFirstScan.scanSemanticChunk")(function* (
+  state: SemanticScanState,
+  rootPaths: ReadonlyArray<string>,
+  ownerOf: (filePath: string) => string
+) {
+  const path = yield* Path.Path;
+  const project = createRepoTsMorphProject({
+    tsConfigFilePath: path.join(process.cwd(), "tsconfig.json"),
+    sourceFileGlobs: [],
+  });
+  for (const rootPath of rootPaths) {
+    project.addSourceFileAtPathIfExists(rootPath);
+  }
+  for (const sourceFile of project.getSourceFiles()) {
+    yield* scanSemanticSourceFile(
+      state,
+      sourceFile,
+      toPosixPath(path.relative(process.cwd(), sourceFile.getFilePath())),
+      ownerOf(sourceFile.getFilePath())
+    );
+  }
+});
+
+const literalKitConstAssertionViolationOrder = Order.combine(
+  Order.mapInput(Order.String, (violation: LiteralKitConstAssertionViolation) => violation.file),
+  Order.combine(
+    Order.mapInput(Order.Number, (violation: LiteralKitConstAssertionViolation) => violation.line),
+    Order.mapInput(Order.Number, (violation: LiteralKitConstAssertionViolation) => violation.argument)
+  )
+);
+
+// decision: schema-first-semantic-pass-runs-in-root-chunks
 const scanSchemaFirstInventory = Effect.fn(function* () {
   const path = yield* Path.Path;
   const ownerResolver = yield* makeSchemaFirstOwnerResolver();
   const coverage = yield* collectArbitraryCoverageEntries();
-  const entries = A.fromIterable(coverage.entries);
-  const { project, sourcePaths } = yield* schemaFirstSourceContext();
-  // Production checks need the shared checker. Keep relevant ambient roots too;
-  // imported dependencies still resolve normally through the compiler options.
-  for (const filePath of sourcePaths) {
-    const relativePath = toPosixPath(path.relative(process.cwd(), filePath));
-    const ambientProductionRoot =
-      Str.endsWith(".d.ts")(relativePath) && !isSchemaFirstExcludedFile(Str.replace(/\.d\.ts$/u, ".ts")(relativePath));
-    if (!isSchemaFirstExcludedFile(relativePath) || ambientProductionRoot) {
-      project.addSourceFileAtPathIfExists(filePath);
-    }
+  const { sourcePaths } = yield* schemaFirstSourceContext();
+  const state: SemanticScanState = {
+    entries: A.fromIterable(coverage.entries),
+    literalKitConstAssertionViolations: A.empty<LiteralKitConstAssertionViolation>(),
+    scannedFiles: A.empty<string>(),
+    parityEntries: A.empty<SchemaFirstInventoryEntry>(),
+    plainDataCandidates: A.empty<PlainDataSchemaClassCandidate>(),
+    referencedClassNames: coverage.referencedClassNames,
+  };
+  const rootPaths = A.filter(sourcePaths, (filePath) =>
+    isSemanticRootPath(toPosixPath(path.relative(process.cwd(), filePath)))
+  );
+  for (const chunk of A.chunksOf(rootPaths, semanticChunkRootBudget)) {
+    yield* releaseRetiredSemanticChunk(runtimeHeap);
+    yield* scanSemanticChunk(state, chunk, ownerResolver);
   }
-
-  const literalKitConstAssertionViolations = A.empty<LiteralKitConstAssertionViolation>();
-  const scannedFiles = A.empty<string>();
-  const parityEntries = A.empty<SchemaFirstInventoryEntry>();
-  const plainDataCandidates = A.empty<PlainDataSchemaClassCandidate>();
-  const referencedClassNames = coverage.referencedClassNames;
-
-  for (const sourceFile of project.getSourceFiles()) {
-    const filePath = toPosixPath(path.relative(process.cwd(), sourceFile.getFilePath()));
-    const owner = ownerResolver(sourceFile.getFilePath());
-    const excluded = isSchemaFirstExcludedFile(filePath);
-    appendSchemaClassEntries(
-      entries,
-      plainDataCandidates,
-      referencedClassNames,
-      sourceFile,
-      filePath,
-      owner,
-      !excluded
-    );
-    if (excluded) continue;
-    appendLiteralKitConstAssertionViolations(literalKitConstAssertionViolations, sourceFile, filePath);
-    A.appendInPlace(scannedFiles, filePath);
-    const parityEntriesFromSourceFile1 = yield* SchemaFirstDetectors.parityEntriesFromSourceFile(
-      sourceFile,
-      filePath,
-      owner
-    );
-    A.appendAllInPlace(parityEntries, parityEntriesFromSourceFile1);
-    appendInterfaceEntries(entries, sourceFile, filePath, owner);
-    appendTypeAliasEntries(entries, sourceFile, filePath, owner);
-    appendCallEntries(entries, sourceFile, filePath, owner);
-    appendFunctionEntries(entries, sourceFile, filePath, owner);
-    appendPropertyEntries(entries, sourceFile, filePath, owner);
-    appendStaticApiEntries(entries, sourceFile, filePath, owner);
-    appendDefaultsEntries(entries, sourceFile, filePath, owner);
-    appendEquivalenceEntries(entries, sourceFile, filePath, owner);
-    // Keep the semantic program and source roots for cross-file resolution,
-    // but release this file's completed syntax-wrapper graph.
-    sourceFile.forgetDescendants();
-  }
-  appendPlainDataSchemaClassEntries(entries, plainDataCandidates, referencedClassNames);
+  yield* releaseRetiredSemanticChunk(runtimeHeap);
+  appendPlainDataSchemaClassEntries(state.entries, state.plainDataCandidates, state.referencedClassNames);
 
   return {
     document: SchemaFirstInventoryDocument.make({
@@ -433,13 +526,16 @@ const scanSchemaFirstInventory = Effect.fn(function* () {
       generatedOn: todayYmd(),
       scope: A.fromIterable(SchemaFirstIncludedGlobs),
       entries: sortSchemaFirstEntries(
-        A.dedupeWith(entries, (left, right) => makeSchemaFirstEntryKey(left) === makeSchemaFirstEntryKey(right))
+        A.dedupeWith(state.entries, (left, right) => makeSchemaFirstEntryKey(left) === makeSchemaFirstEntryKey(right))
       ),
-      backlog: toSchemaFirstBacklog(parityEntries),
+      backlog: toSchemaFirstBacklog(state.parityEntries),
     }),
-    parityEntries,
-    literalKitConstAssertionViolations,
-    scannedFiles: A.sort(scannedFiles, Order.String),
+    parityEntries: state.parityEntries,
+    literalKitConstAssertionViolations: A.sort(
+      state.literalKitConstAssertionViolations,
+      literalKitConstAssertionViolationOrder
+    ),
+    scannedFiles: A.sort(state.scannedFiles, Order.String),
   };
 });
 
