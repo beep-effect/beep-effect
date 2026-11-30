@@ -470,8 +470,14 @@ const percentile = (values: ReadonlyArray<number>, fraction: number): number =>
   O.getOrElse(O.map(nearestRank(values, fraction), Math.round), thunk0);
 
 const readRunFiles = Effect.fn("Cache.readRunFiles")(function* (runsDir: string) {
-  const glob = new Bun.Glob("*.json");
-  const paths: ReadonlyArray<string> = A.fromIterable(glob.scanSync({ cwd: runsDir, absolute: true }));
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const paths = yield* fs.glob("*.json", { root: runsDir }).pipe(
+    Effect.mapBoth({
+      onSuccess: A.map((name) => path.join(runsDir, name)),
+      onFailure: (cause) => CacheCommandError.new(`Failed to list ${runsDir}.`, cause),
+    })
+  );
   return yield* Effect.forEach(
     paths,
     (filePath): Effect.Effect<TurboRunSummary, CacheCommandError> =>
