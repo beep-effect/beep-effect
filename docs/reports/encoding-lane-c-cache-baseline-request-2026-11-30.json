@@ -1,0 +1,29 @@
+{
+  "previous": {
+    "//": "b04195097c5cee292bdc3141f14134063f3276d45e7188eb7c84d36ebcfdd90f",
+    "@beep/law-practice-server": "d63ff3f8b45babe10eb3e6fa86acc141026f426a43f588306fca8f32c8909149",
+    "@beep/m365-mcp": "0741f5535ee3e895bef43fce2848d598c0b5a7ae6d3186a7c14182e0811c6c16",
+    "@beep/nlp-mcp": "529508b11d27102c972cbc927f3f5546d86529b09dcd367dab9c40762aaaa058",
+    "@beep/practice-identify": "60aef6883ecb6f7c2a18b0075b709a61e38be76dd7598098f6dcad888f5e3ed9",
+    "@beep/qa-capture": "344a48e8ce541385ec78ad1da73f7a10caed0bcd1bcbc3e372b9b9e6535ee620"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
+    "reason": "Re-record five packages whose dependency-bound tasks gained an edge to the new @beep/jsonl dependency, and the root, whose policy-fingerprint inputs name the @beep/jsonl sources. Configuration review only; no qualification is granted.",
+    "basis": {
+      "path": "docs/reports/encoding-lane-c-cache-review-2026-11-30.md",
+      "sha256": "f4c5598c4bef25f625c060607c7bc3ceb2cfe08f7c72afd33df0d098c185b8cb"
+    }
+  },
+  "subjects": [
+    "//",
+    "@beep/law-practice-server",
+    "@beep/m365-mcp",
+    "@beep/nlp-mcp",
+    "@beep/practice-identify",
+    "@beep/qa-capture"
+  ],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}

@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Claude Opus 5.5 (kit-no-throw lane)",
-    "reason": "Re-record @beep/schema and @beep/utils, whose dependency-bound tasks gained edges to the new @beep/test-throw dev dependency, record the new @beep/test-throw subject, and re-record the root, whose policy-fingerprint inputs name the new package and the Defect module. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
+    "reason": "Re-record five packages whose dependency-bound tasks gained an edge to the new @beep/jsonl dependency, and the root, whose policy-fingerprint inputs name the @beep/jsonl sources. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/kit-no-throw-cache-review-2026-11-29.md",
-      "sha256": "bbabf5c74b781647edb02f2616194550ff9a77de2b009f77e42c87685f5e112c"
+      "path": "docs/reports/encoding-lane-c-cache-review-2026-11-30.md",
+      "sha256": "f4c5598c4bef25f625c060607c7bc3ceb2cfe08f7c72afd33df0d098c185b8cb"
     }
   },
   "globalConfiguration": {
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "0d2e274d6b1c3c1ddeaee47d3d7b2b8dc59a87bb6ab6e634f41e3f48af5eb4b7"
+      "sha256": "7af082069772371804b657253d2da5bb5731307bd99beb7e8d9f4427d51d7245"
     }
   ],
   "nodes": [
@@ -2271,6 +2271,7 @@
           "packages/foundation/modeling/jsonc/package.json",
           "packages/foundation/modeling/jsonc/src/**",
           "packages/foundation/modeling/jsonl/package.json",
+          "packages/foundation/modeling/jsonl/src/**",
           "packages/foundation/modeling/lexical/package.json",
           "packages/foundation/modeling/lockfiles/package.json",
           "packages/foundation/modeling/lockfiles/src/**",
