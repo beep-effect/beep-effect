@@ -7,8 +7,9 @@
  *
  * Refused: a force push (`--force`, `-f`, `--force-with-lease`, a `+`
  * refspec), a push of every branch or tag (`--mirror`, `--all`, `--branches`,
- * `--tags`, `--follow-tags`, `--prune`), a push to or deletion of `main`, a
- * push of any `refs/tags/…`, and a push that names no destination
+ * `--tags`, `--follow-tags`, `--prune`), a push to or deletion of `main`
+ * (also as `heads/main` or `refs/heads/main`), a push to or deletion of any
+ * `refs/tags/…` or `tags/…`, and a push that names no destination
  * (`git push`, `git push origin`, `git push origin HEAD`) when the branch
  * checked out in its folder is `main` or cannot be named. Every other push
  * runs.
@@ -16,12 +17,16 @@
  * The command is split into simple commands the way a shell would at `;`,
  * `&&`, `||`, `|`, `&`, a line break and parentheses, and each into words with
  * its quotes taken off, so `git commit -m "git push origin main"` is not
- * refused. A simple command is a push when its program (after `VAR=value`
- * assignments and `env`, `command`, `exec`, `time` or `nohup`) is `git` or a
- * path ending in `/git`, read past `-C <dir>`, `-c <key=value>` and other
- * global flags, and its verb is `push`. The folder starts as the payload's
- * `cwd` and follows `cd` and `git -C` in order; the checked-out branch is asked
- * of the `Git` driver.
+ * refused. The body of a here-document whose delimiter is quoted
+ * (`<<'EOF'`) is literal text and is skipped; an unquoted body is read as
+ * commands, since its `$(…)` runs. A simple command is a push when its
+ * program (after `!`, `VAR=value` assignments and `env`, `command`, `exec`,
+ * `time` or `nohup`) is `git` or a path ending in `/git`, read past
+ * `-C <dir>`, `-c <key=value>` and other global flags, and its verb is
+ * `push`. The folder starts as the payload's `cwd` and follows `cd` and
+ * `git -C` in order; the checked-out branch is asked of the `Git` driver.
+ * After `--git-dir`, `--work-tree`, or a `GIT_DIR` or `GIT_WORK_TREE`
+ * assignment or `export`, the branch cannot be named, whatever `-C` follows.
  *
  * Not caught: a command inside a string another program runs (`bash -c`,
  * `eval`, `ssh`), backticks, aliases, functions, scripts, `xargs`, a variable
@@ -47,11 +52,21 @@ import { PushGuardInput } from "./PushGuard.schemas.ts";
 
 type Words = ReadonlyArray<string>;
 
+interface Heredoc {
+  readonly delimiter: string;
+  readonly literal: boolean;
+  readonly strip: boolean;
+}
+
 interface Lexing {
   readonly ampersand: boolean;
+  readonly awaiting: O.Option<boolean>;
+  readonly body: O.Option<string>;
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
   readonly escaped: boolean;
+  readonly heredocs: ReadonlyArray<Heredoc>;
+  readonly literalFrom: O.Option<number>;
   readonly quote: O.Option<"'" | '"'>;
   readonly word: O.Option<string>;
   readonly words: Words;
@@ -65,15 +80,69 @@ const started: Lexing = {
   escaped: false,
   comment: false,
   ampersand: false,
+  awaiting: O.none(),
+  body: O.none(),
+  heredocs: [],
+  literalFrom: O.none(),
 };
 
 const append = (word: O.Option<string>, character: string): O.Option<string> =>
   O.some(`${O.getOrElse(word, () => "")}${character}`);
 
+const literally = (state: Lexing): Lexing =>
+  O.isSome(state.literalFrom)
+    ? state
+    : {
+        ...state,
+        literalFrom: state.word.pipe(
+          O.getOrElse(() => ""),
+          Str.length,
+          O.some
+        ),
+      };
+
+const heredocOperator = /^\d*<<(?!<)-?/;
+
+const heredocOf = (state: Lexing, word: string, literalFrom: O.Option<number>): Lexing =>
+  O.match(state.awaiting, {
+    onSome: (strip) => ({
+      ...state,
+      awaiting: O.none(),
+      heredocs: A.append(state.heredocs, { delimiter: word, literal: O.isSome(literalFrom), strip }),
+    }),
+    onNone: () =>
+      O.match(
+        O.filter(Str.match(heredocOperator)(word), ([operator]) =>
+          O.getOrElse(
+            O.map(literalFrom, (from) => from >= Str.length(operator)),
+            () => true
+          )
+        ),
+        {
+          onNone: () => state,
+          onSome: ([operator]) => {
+            const strip = Str.endsWith("-")(operator);
+            const delimiter = Str.slice(Str.length(operator))(word);
+            return Str.isEmpty(delimiter)
+              ? { ...state, awaiting: O.some(strip) }
+              : {
+                  ...state,
+                  heredocs: A.append(state.heredocs, { delimiter, literal: O.isSome(literalFrom), strip }),
+                };
+          },
+        }
+      ),
+  });
+
 const endWord = (state: Lexing): Lexing =>
   O.match(state.word, {
     onNone: () => state,
-    onSome: (word) => ({ ...state, words: A.append(state.words, word), word: O.none() }),
+    onSome: (word) =>
+      heredocOf(
+        { ...state, words: A.append(state.words, word), word: O.none(), literalFrom: O.none() },
+        word,
+        state.literalFrom
+      ),
   });
 
 const endCommand = (state: Lexing): Lexing => {
@@ -83,7 +152,35 @@ const endCommand = (state: Lexing): Lexing => {
     : ended;
 };
 
-const separators = ";&|\n()";
+const endLine = (state: Lexing): Lexing => {
+  const ended = endCommand(state);
+  return A.isReadonlyArrayNonEmpty(ended.heredocs) ? { ...ended, body: O.some("") } : ended;
+};
+
+const stripTabs = Str.replace(/^\t+/, "");
+
+const endBodyLine = (state: Lexing): Lexing => {
+  const line = O.getOrElse(state.body, () => "");
+  return O.match(A.head(state.heredocs), {
+    onNone: () => ({ ...state, body: O.none() }),
+    onSome: (heredoc) => {
+      if ((heredoc.strip ? stripTabs(line) : line) === heredoc.delimiter) {
+        const heredocs = A.drop(state.heredocs, 1);
+        return { ...state, heredocs, body: A.isReadonlyArrayNonEmpty(heredocs) ? O.some("") : O.none() };
+      }
+      return {
+        ...state,
+        body: O.some(""),
+        commands: heredoc.literal ? state.commands : A.appendAll(state.commands, simpleCommands(line)),
+      };
+    },
+  });
+};
+
+const inBody = (state: Lexing, character: string): Lexing =>
+  character === "\n" ? endBodyLine(state) : { ...state, body: append(state.body, character) };
+
+const separators = ";&|()";
 
 const quoted = (state: Lexing, quote: "'" | '"', character: string): Lexing => {
   if (character === quote) return { ...state, quote: O.none() };
@@ -113,8 +210,9 @@ const startsRedirection = (state: Lexing, character: string): boolean =>
 const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
   if (opensComment(state, character)) return { ...state, comment: true };
-  if (opensQuote(character)) return { ...state, quote: O.some(character), word: append(state.word, "") };
+  if (opensQuote(character)) return { ...literally(state), quote: O.some(character), word: append(state.word, "") };
   if (character === "&") return ampersand(state);
+  if (character === "\n") return endLine(state);
   if (Str.includes(character)(separators)) return endCommand(state);
   if (isBlank(character)) return endWord(state);
   if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
@@ -122,7 +220,9 @@ const unquoted = (state: Lexing, character: string): Lexing => {
 };
 
 const escapedBy = (state: Lexing, character: string): Lexing =>
-  character === "\n" ? { ...state, escaped: false } : { ...state, word: append(state.word, character), escaped: false };
+  character === "\n"
+    ? { ...state, escaped: false }
+    : { ...literally(state), word: append(state.word, character), escaped: false };
 
 const afterAmpersand = (state: Lexing, character: string): Lexing =>
   character === ">"
@@ -130,9 +230,10 @@ const afterAmpersand = (state: Lexing, character: string): Lexing =>
     : { ...endCommand({ ...state, ampersand: false }), ampersand: false };
 
 const step = (state: Lexing, character: string): Lexing => {
+  if (O.isSome(state.body)) return inBody(state, character);
   if (state.ampersand && character === ">") return afterAmpersand(state, character);
   if (state.ampersand) return step(afterAmpersand(state, character), character);
-  if (state.comment) return character === "\n" ? endCommand({ ...state, comment: false }) : state;
+  if (state.comment) return character === "\n" ? endLine({ ...state, comment: false }) : state;
   if (state.escaped) return escapedBy(state, character);
   return O.match(state.quote, {
     onNone: () => unquoted(state, character),
@@ -140,8 +241,11 @@ const step = (state: Lexing, character: string): Lexing => {
   });
 };
 
-const simpleCommands = (command: string): ReadonlyArray<Words> =>
-  endCommand(A.reduce(A.fromIterable(command), started, step)).commands;
+const lexed = (state: Lexing): Lexing => (O.isSome(state.body) ? endBodyLine(state) : endCommand(state));
+
+function simpleCommands(command: string): ReadonlyArray<Words> {
+  return lexed(A.reduce(A.fromIterable(command), started, step)).commands;
+}
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
 
@@ -162,24 +266,34 @@ const isAssignment = (word: string): boolean => O.isSome(Str.match(/^[A-Za-z_][A
 
 interface Program {
   readonly moved: boolean;
+  readonly relocated: boolean;
   readonly words: Words;
 }
 
 const movesFolder = (word: string): boolean => Str.startsWith("-C")(word) || Str.startsWith("--chdir")(word);
 
-const unwrap = (words: Words, wrapped: boolean, moved: boolean): Program =>
-  O.match(A.head(words), {
-    onNone: () => ({ words, moved }),
+const relocates = (word: string): boolean => O.isSome(Str.match(/^GIT_(?:DIR|WORK_TREE)=/)(word));
+
+const past = (program: Program, count: number, word: string): Program => ({
+  words: A.drop(program.words, count),
+  moved: program.moved || movesFolder(word),
+  relocated: program.relocated || relocates(word),
+});
+
+const unwrap = (program: Program, wrapped: boolean): Program =>
+  O.match(A.head(program.words), {
+    onNone: () => program,
     onSome: (word) => {
-      if (A.contains(wrappers, word)) return unwrap(A.drop(words, 1), true, moved);
-      if (isAssignment(word)) return unwrap(A.drop(words, 1), wrapped, moved);
-      if (wrapped && A.contains(wrapperValued, word)) return unwrap(A.drop(words, 2), true, moved || movesFolder(word));
-      if (wrapped && Str.startsWith("-")(word)) return unwrap(A.drop(words, 1), true, moved || movesFolder(word));
-      return { words, moved };
+      if (word === "!") return unwrap(past(program, 1, word), wrapped);
+      if (A.contains(wrappers, word)) return unwrap(past(program, 1, word), true);
+      if (isAssignment(word)) return unwrap(past(program, 1, word), wrapped);
+      if (wrapped && A.contains(wrapperValued, word)) return unwrap(past(program, 2, word), true);
+      if (wrapped && Str.startsWith("-")(word)) return unwrap(past(program, 1, word), true);
+      return program;
     },
   });
 
-const program = (words: Words): Program => unwrap(words, false, false);
+const program = (words: Words): Program => unwrap({ words, moved: false, relocated: false }, false);
 
 interface GitPush {
   readonly args: Words;
@@ -213,15 +327,22 @@ const elsewhere = ["--git-dir", "--work-tree"];
 
 const movesRepository = (word: string): boolean => A.some(elsewhere, (flag) => Str.startsWith(`${flag}=`)(word));
 
-const readGit = (words: Words, directory: O.Option<string>, home: O.Option<string>): O.Option<GitRun> =>
+const readGit = (
+  words: Words,
+  directory: O.Option<string>,
+  home: O.Option<string>,
+  relocated: boolean
+): O.Option<GitRun> =>
   O.flatMap(A.head(words), (word) => {
     if (word === "-C")
-      return O.flatMap(A.get(words, 1), (target) => readGit(A.drop(words, 2), into(directory, home)(target), home));
-    if (A.contains(elsewhere, word)) return readGit(A.drop(words, 2), O.none(), home);
-    if (movesRepository(word)) return readGit(A.drop(words, 1), O.none(), home);
-    if (A.contains(gitValued, word)) return readGit(A.drop(words, 2), directory, home);
-    if (Str.startsWith("-")(word)) return readGit(A.drop(words, 1), directory, home);
-    return O.some({ subcommand: word, directory, args: A.drop(words, 1) });
+      return O.flatMap(A.get(words, 1), (target) =>
+        readGit(A.drop(words, 2), into(directory, home)(target), home, relocated)
+      );
+    if (A.contains(elsewhere, word)) return readGit(A.drop(words, 2), directory, home, true);
+    if (movesRepository(word)) return readGit(A.drop(words, 1), directory, home, true);
+    if (A.contains(gitValued, word)) return readGit(A.drop(words, 2), directory, home, relocated);
+    if (Str.startsWith("-")(word)) return readGit(A.drop(words, 1), directory, home, relocated);
+    return O.some({ subcommand: word, directory: relocated ? O.none() : directory, args: A.drop(words, 1) });
   });
 
 const switches = ["switch", "checkout"];
@@ -232,8 +353,15 @@ interface Reading {
   readonly directory: O.Option<string>;
   readonly pushes: ReadonlyArray<GitPush>;
   readonly ran: boolean;
+  readonly relocated: boolean;
   readonly switched: boolean;
 }
+
+const exported = (state: Reading, args: Words): Reading => ({
+  ...state,
+  ran: true,
+  relocated: state.relocated || A.some(args, relocates),
+});
 
 const changedFolder = (state: Reading, args: Words, home: O.Option<string>): Reading => ({
   ...state,
@@ -250,17 +378,18 @@ const readRun = (state: Reading, run: GitRun): Reading => {
 const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>): ReadonlyArray<GitPush> =>
   A.reduce(
     simpleCommands(command),
-    { directory: cwd, pushes: A.empty<GitPush>(), ran: false, switched: false } satisfies Reading,
+    { directory: cwd, pushes: A.empty<GitPush>(), ran: false, relocated: false, switched: false } satisfies Reading,
     (state: Reading, words): Reading => {
-      const { words: run, moved } = program(withoutRedirections(words));
+      const { words: run, moved, relocated } = program(withoutRedirections(words));
       const folder = moved ? O.none<string>() : state.directory;
       return O.match(A.head(run), {
-        onNone: () => state,
+        onNone: () => ({ ...state, relocated: state.relocated || relocated }),
         onSome: (first) => {
           if (first === "cd" || first === "pushd") return changedFolder(state, A.drop(run, 1), home);
+          if (first === "export") return exported(state, A.drop(run, 1));
           const ran = { ...state, ran: true };
           if (!isGit(first)) return ran;
-          return O.match(readGit(A.drop(run, 1), folder, home), {
+          return O.match(readGit(A.drop(run, 1), folder, home, state.relocated || relocated), {
             onNone: () => ran,
             onSome: (git) => readRun(ran, git),
           });
@@ -314,13 +443,24 @@ const reaches = (pattern: string, name: string): boolean =>
     },
   });
 
+const withoutPrefix =
+  (prefixes: Words) =>
+  (name: string): O.Option<string> =>
+    O.firstSomeOf(
+      A.map(prefixes, (prefix) =>
+        Str.startsWith(prefix)(name) ? O.some(Str.slice(Str.length(prefix))(name)) : O.none<string>()
+      )
+    );
+
+const branchOf = withoutPrefix(["refs/heads/", "heads/"]);
+
+const tagOf = withoutPrefix(["refs/tags/", "tags/"]);
+
 const kept = (name: string): O.Option<string> => {
-  if (A.some(["main", "refs/heads/main"], (protectedName) => reaches(name, protectedName)))
+  if (A.some(["main", "heads/main", "refs/heads/main"], (protectedName) => reaches(name, protectedName)))
     return O.some(`\`main\`, through the pattern \`${name}\``);
-  const branch = Str.startsWith("refs/heads/")(name) ? Str.slice(Str.length("refs/heads/"))(name) : name;
-  if (branch === "main") return O.some("`main`");
-  if (Str.startsWith("refs/tags/")(name)) return O.some(`the tag \`${Str.slice(Str.length("refs/tags/"))(name)}\``);
-  return O.none();
+  if (O.getOrElse(branchOf(name), () => name) === "main") return O.some("`main`");
+  return O.map(tagOf(name), (tag) => `the tag \`${tag}\``);
 };
 
 const isHead = (name: string) => name === "HEAD" || name === "@";
@@ -366,7 +506,7 @@ const needsBranch = (push: GitPush): boolean => {
 };
 
 const unnamed =
-  "a push that names no destination, from a folder whose branch cannot be named (after `cd` into a variable or `-`, a `git switch` or `git checkout` earlier in the command, `--git-dir` or `--work-tree`, a detached head, or a folder that is not a checkout). Name the branch: `git push origin <branch>`";
+  "a push that names no destination, from a folder whose branch cannot be named (after `cd` into a variable or `-`, a `git switch` or `git checkout` earlier in the command, `--git-dir`, `--work-tree`, `GIT_DIR` or `GIT_WORK_TREE`, a detached head, or a folder that is not a checkout). Name the branch: `git push origin <branch>`";
 
 const why =
   "`main` is PR-only (CLAUDE.md, Quality Operator), and force pushes and tag pushes are the operator's; he runs such a push himself when he asks for it.";

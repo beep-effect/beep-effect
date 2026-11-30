@@ -106,6 +106,15 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin 'refs/heads/*:refs/heads/*'",
       "git push origin '*:*'",
       "git push origin 'refs/*'",
+      "! git push origin main",
+      "git push origin HEAD:heads/main",
+      "git push origin :heads/main",
+      "git push origin 'heads/*'",
+      "git push origin :tags/beep-ci-abc",
+      "git push origin HEAD:tags/beep-ci-abc",
+      "cat > notes <<'EOF'\nnotes\nEOF\ngit push origin main",
+      "cat <<'A' <<'B'\none\nA\ngit status\nB\ngit push origin main",
+      "cat <<EOF\n$(git push origin main)\nEOF",
     ])("refuses %s", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -173,6 +182,13 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push --dry-run origin main",
       "git push -n --force origin feat/x",
       "git push --dry-run --tags",
+      "! git status",
+      "! git push -u origin feat/x",
+      "git push origin feat/heads/main",
+      "cat > /tmp/push-example <<'EOF'\ngit push origin main\nEOF",
+      'cat << "EOF" > notes\ngit push --force\nEOF\ngit status',
+      "cat <<-'EOF'\n\tgit push origin main\n\tEOF\ngit push -u origin feat/x",
+      "cat<<\\EOF\ngit push origin main\nEOF",
     ])("lets %s through", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -199,6 +215,12 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "env --chdir=/x/on-main git push origin HEAD",
       "env -C/x/on-main git push",
       "git status && cd /work/repo && git push",
+      "git --git-dir=/work/on-main/.git -C /work/repo push origin HEAD",
+      "git --work-tree /work/on-main -C /work/repo push",
+      "GIT_DIR=/work/on-main/.git git push",
+      "GIT_DIR=/work/on-main/.git git -C /work/repo push origin HEAD",
+      "env GIT_WORK_TREE=/work/on-main git push",
+      "export GIT_DIR=/work/on-main/.git && git -C /work/repo push",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -320,6 +342,15 @@ it.layer(Layer.merge(NodeServices.layer, GitByFolder), { timeout: "30 seconds" }
   );
 });
 
+const WITHOUT_AMBIENT_REPOSITORY = {
+  GIT_DIR: undefined,
+  GIT_WORK_TREE: undefined,
+  GIT_INDEX_FILE: undefined,
+  GIT_COMMON_DIR: undefined,
+  GIT_OBJECT_DIRECTORY: undefined,
+  GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
+};
+
 const SCRIPT = NodeURL.fileURLToPath(new URL("../../../../../.claude/hooks/push-guard.sh", import.meta.url));
 
 it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a real checkout", (it) => {
@@ -333,6 +364,8 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a r
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const handle = yield* spawner.spawn(
           ChildProcess.make(command, args, {
+            env: WITHOUT_AMBIENT_REPOSITORY,
+            extendEnv: true,
             ...(stdin === undefined ? {} : { stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
           })
         );
