@@ -1,0 +1,2217 @@
+{
+  "version": "agent-output-census-baseline/v1",
+  "recordedAt": "2026-11-30T07:16:35.842Z",
+  "report": {
+    "version": "agent-output-census/v1",
+    "ruleVersion": "census-rules/2026-11-23",
+    "repository": "reference",
+    "window": {
+      "since": "2026-11-23T07:07:48.000Z",
+      "until": "2026-11-30T07:07:48.000Z"
+    },
+    "corpus": {
+      "claude": {
+        "_tag": "Present",
+        "filesScanned": 331,
+        "contextsActive": 328,
+        "sessions": 111,
+        "subagents": 217,
+        "compactionBoundaries": 456,
+        "oversizedLines": 26,
+        "oversizedBytes": 13549705,
+        "unreadableFiles": 0
+      },
+      "codex": {
+        "_tag": "Present",
+        "filesScanned": 1365,
+        "sessions": 44,
+        "oversizedLines": 3,
+        "oversizedBytes": 1073198,
+        "unreadableFiles": 0
+      }
+    },
+    "totals": {
+      "claudeSessions": {
+        "apiCalls": 38374,
+        "inputTokens": 84510,
+        "cacheCreationTokens": 101144372,
+        "cacheReadTokens": 8721243447,
+        "outputTokens": 21301530,
+        "contextTokens": 8822472329,
+        "toolOutputChars": 61993026,
+        "verificationChars": 10754563
+      },
+      "claudeSubagents": {
+        "apiCalls": 14657,
+        "inputTokens": 29580,
+        "cacheCreationTokens": 57609016,
+        "cacheReadTokens": 2742447115,
+        "outputTokens": 11900355,
+        "contextTokens": 2800085711,
+        "toolOutputChars": 55831532,
+        "verificationChars": 3549575
+      },
+      "codex": {
+        "inputTokens": 592733324,
+        "cachedInputTokens": 585403136,
+        "outputTokens": 1181962,
+        "toolOutputChars": 13291975,
+        "verificationChars": 2646794
+      }
+    },
+    "toolOutput": {
+      "rows": [
+        {
+          "toolOutputClass": "ci-logs",
+          "claude": {
+            "results": 496,
+            "chars": 687663,
+            "carriedCharTurns": 60703203,
+            "filteredResults": 495,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.0058363299780000025,
+            "shareOfContextRead": 0.0022384047328423045
+          },
+          "codex": {
+            "results": 8,
+            "chars": 62887,
+            "carriedCharTurns": 0,
+            "filteredResults": 7,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.004731200592838912,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "yeet",
+          "claude": {
+            "results": 2492,
+            "chars": 2116616,
+            "carriedCharTurns": 195544930,
+            "filteredResults": 2417,
+            "persistedResults": 3,
+            "shareOfToolOutput": 0.017964132740476736,
+            "shareOfContextRead": 0.007210635932922965
+          },
+          "codex": {
+            "results": 65,
+            "chars": 89062,
+            "carriedCharTurns": 0,
+            "filteredResults": 51,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.00670043390842971,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "ci-status",
+          "claude": {
+            "results": 868,
+            "chars": 568719,
+            "carriedCharTurns": 59962422,
+            "filteredResults": 611,
+            "persistedResults": 1,
+            "shareOfToolOutput": 0.004826829055450393,
+            "shareOfContextRead": 0.0022110887492623335
+          },
+          "codex": {
+            "results": 33,
+            "chars": 26119,
+            "carriedCharTurns": 0,
+            "filteredResults": 25,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.001965020247179219,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "quality",
+          "claude": {
+            "results": 573,
+            "chars": 447163,
+            "carriedCharTurns": 28861833,
+            "filteredResults": 554,
+            "persistedResults": 1,
+            "shareOfToolOutput": 0.0037951595795504703,
+            "shareOfContextRead": 0.0010642677880721419
+          },
+          "codex": {
+            "results": 41,
+            "chars": 61498,
+            "carriedCharTurns": 0,
+            "filteredResults": 31,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.004626701449558851,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "test",
+          "claude": {
+            "results": 3659,
+            "chars": 4768281,
+            "carriedCharTurns": 286814594,
+            "filteredResults": 3294,
+            "persistedResults": 10,
+            "shareOfToolOutput": 0.040469330680620925,
+            "shareOfContextRead": 0.010576165884654291
+          },
+          "codex": {
+            "results": 195,
+            "chars": 1073509,
+            "carriedCharTurns": 0,
+            "filteredResults": 114,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.08076369388296321,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "check",
+          "claude": {
+            "results": 1288,
+            "chars": 1646676,
+            "carriedCharTurns": 98841214,
+            "filteredResults": 1206,
+            "persistedResults": 4,
+            "shareOfToolOutput": 0.013975660320321338,
+            "shareOfContextRead": 0.0036447276302286565
+          },
+          "codex": {
+            "results": 116,
+            "chars": 515076,
+            "carriedCharTurns": 0,
+            "filteredResults": 95,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.03875090044933127,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "lint",
+          "claude": {
+            "results": 1840,
+            "chars": 2494027,
+            "carriedCharTurns": 154063738,
+            "filteredResults": 1692,
+            "persistedResults": 11,
+            "shareOfToolOutput": 0.021167293494111814,
+            "shareOfContextRead": 0.005681034661360074
+          },
+          "codex": {
+            "results": 101,
+            "chars": 316884,
+            "carriedCharTurns": 0,
+            "filteredResults": 59,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.02384024947383666,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "docgen",
+          "claude": {
+            "results": 358,
+            "chars": 480476,
+            "carriedCharTurns": 22638641,
+            "filteredResults": 296,
+            "persistedResults": 1,
+            "shareOfToolOutput": 0.004077893506716996,
+            "shareOfContextRead": 0.0008347902360196353
+          },
+          "codex": {
+            "results": 21,
+            "chars": 133288,
+            "carriedCharTurns": 0,
+            "filteredResults": 13,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.010027704686474358,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "build",
+          "claude": {
+            "results": 138,
+            "chars": 48235,
+            "carriedCharTurns": 2879155,
+            "filteredResults": 138,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.0004093798510154394,
+            "shareOfContextRead": 0.00010616761324087932
+          },
+          "codex": {
+            "results": 1,
+            "chars": 178,
+            "carriedCharTurns": 0,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.000013391538879662353,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "turbo",
+          "claude": {
+            "results": 532,
+            "chars": 899375,
+            "carriedCharTurns": 81486052,
+            "filteredResults": 419,
+            "persistedResults": 3,
+            "shareOfToolOutput": 0.0076331710066758745,
+            "shareOfContextRead": 0.003004763429986291
+          },
+          "codex": {
+            "results": 66,
+            "chars": 321008,
+            "carriedCharTurns": 0,
+            "filteredResults": 60,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.024150511869003667,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "install",
+          "claude": {
+            "results": 202,
+            "chars": 146907,
+            "carriedCharTurns": 10778472,
+            "filteredResults": 197,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.0012468283564450121,
+            "shareOfContextRead": 0.00039745156013609793
+          },
+          "codex": {
+            "results": 15,
+            "chars": 47285,
+            "carriedCharTurns": 0,
+            "filteredResults": 14,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.0035574096400271594,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "beep-other",
+          "claude": {
+            "results": 1705,
+            "chars": 1895953,
+            "carriedCharTurns": 130213093,
+            "filteredResults": 1678,
+            "persistedResults": 2,
+            "shareOfToolOutput": 0.016091322829320524,
+            "shareOfContextRead": 0.004801552294517888
+          },
+          "codex": {
+            "results": 71,
+            "chars": 427155,
+            "carriedCharTurns": 0,
+            "filteredResults": 45,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.03213630780978748,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "gh",
+          "claude": {
+            "results": 1577,
+            "chars": 1479304,
+            "carriedCharTurns": 145778686,
+            "filteredResults": 1293,
+            "persistedResults": 2,
+            "shareOfToolOutput": 0.012555141518120526,
+            "shareOfContextRead": 0.005375526900778731
+          },
+          "codex": {
+            "results": 10,
+            "chars": 42512,
+            "carriedCharTurns": 0,
+            "filteredResults": 6,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.0031983207913045277,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "git",
+          "claude": {
+            "results": 5720,
+            "chars": 17572632,
+            "carriedCharTurns": 1019354525,
+            "filteredResults": 4622,
+            "persistedResults": 49,
+            "shareOfToolOutput": 0.14914235451661953,
+            "shareOfContextRead": 0.037588263558419134
+          },
+          "codex": {
+            "results": 415,
+            "chars": 2906015,
+            "carriedCharTurns": 0,
+            "filteredResults": 252,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.21862928571562917,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "search-read",
+          "claude": {
+            "results": 20627,
+            "chars": 65562549,
+            "carriedCharTurns": 4129518225,
+            "filteredResults": 12781,
+            "persistedResults": 88,
+            "shareOfToolOutput": 0.5564421383189063,
+            "shareOfContextRead": 0.15227422413276204
+          },
+          "codex": {
+            "results": 667,
+            "chars": 6106980,
+            "carriedCharTurns": 0,
+            "filteredResults": 354,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.45944865228831683,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "other-shell",
+          "claude": {
+            "results": 1796,
+            "chars": 3190408,
+            "carriedCharTurns": 123763401,
+            "filteredResults": 97,
+            "persistedResults": 2,
+            "shareOfToolOutput": 0.027077614838156235,
+            "shareOfContextRead": 0.004563722651522359
+          },
+          "codex": {
+            "results": 406,
+            "chars": 1076568,
+            "carriedCharTurns": 0,
+            "filteredResults": 12,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.08099383274494573,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "read-tool",
+          "claude": {
+            "results": 788,
+            "chars": 8634369,
+            "carriedCharTurns": 491653399,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.07328157343904486,
+            "shareOfContextRead": 0.018129509496222232
+          },
+          "codex": {
+            "results": 0,
+            "chars": 0,
+            "carriedCharTurns": 0,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "persisted-reread",
+          "claude": {
+            "results": 32,
+            "chars": 1187506,
+            "carriedCharTurns": 51547515,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.010078594990358462,
+            "shareOfContextRead": 0.0019007926409131935
+          },
+          "codex": {
+            "results": 0,
+            "chars": 0,
+            "carriedCharTurns": 0,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "other-tool",
+          "claude": {
+            "results": 7895,
+            "chars": 3997699,
+            "carriedCharTurns": 342178257,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.033929250980088546,
+            "shareOfContextRead": 0.012617677356243136
+          },
+          "codex": {
+            "results": 270,
+            "chars": 84271,
+            "carriedCharTurns": 0,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.0063399908591462144,
+            "shareOfContextRead": null
+          }
+        },
+        {
+          "toolOutputClass": "unmatched-result",
+          "claude": {
+            "results": 0,
+            "chars": 0,
+            "carriedCharTurns": 0,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0,
+            "shareOfContextRead": 0
+          },
+          "codex": {
+            "results": 1,
+            "chars": 1680,
+            "carriedCharTurns": 0,
+            "filteredResults": 0,
+            "persistedResults": 0,
+            "shareOfToolOutput": 0.00012639205234737502,
+            "shareOfContextRead": null
+          }
+        }
+      ],
+      "verification": {
+        "claude": {
+          "results": 12446,
+          "chars": 14304138,
+          "carriedCharTurns": 1002574254,
+          "filteredResults": 11319,
+          "persistedResults": 34,
+          "shareOfToolOutput": 0.121402008569385,
+          "shareOfContextRead": 0.03696949821872567
+        },
+        "codex": {
+          "results": 662,
+          "chars": 2646794,
+          "carriedCharTurns": 0,
+          "filteredResults": 469,
+          "persistedResults": 0,
+          "shareOfToolOutput": 0.19912721773852268,
+          "shareOfContextRead": null
+        }
+      },
+      "all": {
+        "claude": {
+          "results": 52586,
+          "chars": 117824558,
+          "carriedCharTurns": 7436581355,
+          "filteredResults": 31790,
+          "persistedResults": 177,
+          "shareOfToolOutput": 1,
+          "shareOfContextRead": 0.2742207672501044
+        },
+        "codex": {
+          "results": 2502,
+          "chars": 13291975,
+          "carriedCharTurns": 0,
+          "filteredResults": 1138,
+          "persistedResults": 0,
+          "shareOfToolOutput": 1,
+          "shareOfContextRead": null
+        }
+      }
+    },
+    "verificationByKind": [
+      {
+        "kind": "yeet",
+        "claudeChars": 2116616,
+        "claudeShareOfVerification": 0.14797228606155785,
+        "claudeShareOfContextRead": 0.007210635932922965,
+        "codexChars": 89062
+      },
+      {
+        "kind": "test",
+        "claudeChars": 4768281,
+        "claudeShareOfVerification": 0.3333497621457511,
+        "claudeShareOfContextRead": 0.010576165884654291,
+        "codexChars": 1073509
+      },
+      {
+        "kind": "check",
+        "claudeChars": 1646676,
+        "claudeShareOfVerification": 0.11511885581640781,
+        "claudeShareOfContextRead": 0.0036447276302286565,
+        "codexChars": 515076
+      },
+      {
+        "kind": "lint",
+        "claudeChars": 2494027,
+        "claudeShareOfVerification": 0.17435702871434824,
+        "claudeShareOfContextRead": 0.005681034661360074,
+        "codexChars": 316884
+      },
+      {
+        "kind": "quality",
+        "claudeChars": 447163,
+        "claudeShareOfVerification": 0.031261093817747006,
+        "claudeShareOfContextRead": 0.0010642677880721419,
+        "codexChars": 61498
+      },
+      {
+        "kind": "ci-logs",
+        "claudeChars": 687663,
+        "claudeShareOfVerification": 0.04807441035594036,
+        "claudeShareOfContextRead": 0.0022384047328423045,
+        "codexChars": 62887
+      },
+      {
+        "kind": "turbo",
+        "claudeChars": 899375,
+        "claudeShareOfVerification": 0.06287516241803595,
+        "claudeShareOfContextRead": 0.003004763429986291,
+        "codexChars": 321008
+      },
+      {
+        "kind": "ci-status",
+        "claudeChars": 568719,
+        "claudeShareOfVerification": 0.03975905433798248,
+        "claudeShareOfContextRead": 0.0022110887492623335,
+        "codexChars": 26119
+      },
+      {
+        "kind": "install",
+        "claudeChars": 146907,
+        "claudeShareOfVerification": 0.010270244875993227,
+        "claudeShareOfContextRead": 0.00039745156013609793,
+        "codexChars": 47285
+      },
+      {
+        "kind": "docgen",
+        "claudeChars": 480476,
+        "claudeShareOfVerification": 0.033590000320187066,
+        "claudeShareOfContextRead": 0.0008347902360196353,
+        "codexChars": 133288
+      },
+      {
+        "kind": "build",
+        "claudeChars": 48235,
+        "claudeShareOfVerification": 0.0033721011360488833,
+        "claudeShareOfContextRead": 0.00010616761324087932,
+        "codexChars": 178
+      }
+    ],
+    "yeetSubcommands": [
+      {
+        "subcommand": "repair",
+        "results": 2,
+        "chars": 740
+      },
+      {
+        "subcommand": "final-check",
+        "results": 564,
+        "chars": 475564
+      },
+      {
+        "subcommand": "publish",
+        "results": 186,
+        "chars": 227028
+      },
+      {
+        "subcommand": "open",
+        "results": 182,
+        "chars": 168487
+      },
+      {
+        "subcommand": "verify",
+        "results": 5,
+        "chars": 7525
+      },
+      {
+        "subcommand": "ready",
+        "results": 12,
+        "chars": 12054
+      },
+      {
+        "subcommand": "monitor",
+        "results": 23,
+        "chars": 10442
+      },
+      {
+        "subcommand": "job",
+        "results": 9,
+        "chars": 6170
+      },
+      {
+        "subcommand": "job-wait",
+        "results": 163,
+        "chars": 72758
+      },
+      {
+        "subcommand": "sweep",
+        "results": 191,
+        "chars": 147172
+      },
+      {
+        "subcommand": "reply",
+        "results": 82,
+        "chars": 65669
+      },
+      {
+        "subcommand": "merge-gate",
+        "results": 42,
+        "chars": 36584
+      },
+      {
+        "subcommand": "gate-table",
+        "results": 621,
+        "chars": 565685
+      },
+      {
+        "subcommand": "cheap-gates",
+        "results": 0,
+        "chars": 0
+      },
+      {
+        "subcommand": "inbox",
+        "results": 412,
+        "chars": 365287
+      },
+      {
+        "subcommand": "gh",
+        "results": 43,
+        "chars": 22249
+      },
+      {
+        "subcommand": "status",
+        "results": 5,
+        "chars": 6060
+      },
+      {
+        "subcommand": "economics",
+        "results": 8,
+        "chars": 5481
+      },
+      {
+        "subcommand": "other",
+        "results": 7,
+        "chars": 10723
+      },
+      {
+        "subcommand": "none",
+        "results": 0,
+        "chars": 0
+      }
+    ],
+    "filterHabits": {
+      "rows": [
+        {
+          "kind": "yeet",
+          "runs": 2557,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 1449
+            },
+            {
+              "habit": "head",
+              "runs": 640
+            },
+            {
+              "habit": "grep",
+              "runs": 1070
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 89
+            },
+            {
+              "habit": "redirect",
+              "runs": 583
+            }
+          ]
+        },
+        {
+          "kind": "test",
+          "runs": 3854,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 1252
+            },
+            {
+              "habit": "head",
+              "runs": 1949
+            },
+            {
+              "habit": "grep",
+              "runs": 1826
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 446
+            },
+            {
+              "habit": "redirect",
+              "runs": 377
+            }
+          ]
+        },
+        {
+          "kind": "check",
+          "runs": 1404,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 575
+            },
+            {
+              "habit": "head",
+              "runs": 637
+            },
+            {
+              "habit": "grep",
+              "runs": 586
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 103
+            },
+            {
+              "habit": "redirect",
+              "runs": 207
+            }
+          ]
+        },
+        {
+          "kind": "lint",
+          "runs": 1941,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 948
+            },
+            {
+              "habit": "head",
+              "runs": 767
+            },
+            {
+              "habit": "grep",
+              "runs": 706
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 190
+            },
+            {
+              "habit": "redirect",
+              "runs": 204
+            }
+          ]
+        },
+        {
+          "kind": "quality",
+          "runs": 614,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 305
+            },
+            {
+              "habit": "head",
+              "runs": 171
+            },
+            {
+              "habit": "grep",
+              "runs": 246
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 29
+            },
+            {
+              "habit": "redirect",
+              "runs": 233
+            }
+          ]
+        },
+        {
+          "kind": "ci-logs",
+          "runs": 504,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 107
+            },
+            {
+              "habit": "head",
+              "runs": 380
+            },
+            {
+              "habit": "grep",
+              "runs": 361
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 2
+            },
+            {
+              "habit": "redirect",
+              "runs": 125
+            }
+          ]
+        },
+        {
+          "kind": "turbo",
+          "runs": 598,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 114
+            },
+            {
+              "habit": "head",
+              "runs": 298
+            },
+            {
+              "habit": "grep",
+              "runs": 195
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 119
+            },
+            {
+              "habit": "redirect",
+              "runs": 55
+            }
+          ]
+        },
+        {
+          "kind": "ci-status",
+          "runs": 901,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 99
+            },
+            {
+              "habit": "head",
+              "runs": 217
+            },
+            {
+              "habit": "grep",
+              "runs": 168
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 265
+            },
+            {
+              "habit": "redirect",
+              "runs": 58
+            }
+          ]
+        },
+        {
+          "kind": "install",
+          "runs": 217,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 148
+            },
+            {
+              "habit": "head",
+              "runs": 54
+            },
+            {
+              "habit": "grep",
+              "runs": 76
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 6
+            },
+            {
+              "habit": "redirect",
+              "runs": 61
+            }
+          ]
+        },
+        {
+          "kind": "docgen",
+          "runs": 379,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 109
+            },
+            {
+              "habit": "head",
+              "runs": 133
+            },
+            {
+              "habit": "grep",
+              "runs": 84
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 70
+            },
+            {
+              "habit": "redirect",
+              "runs": 69
+            }
+          ]
+        },
+        {
+          "kind": "build",
+          "runs": 139,
+          "habits": [
+            {
+              "habit": "tail",
+              "runs": 67
+            },
+            {
+              "habit": "head",
+              "runs": 18
+            },
+            {
+              "habit": "grep",
+              "runs": 13
+            },
+            {
+              "habit": "unfiltered",
+              "runs": 1
+            },
+            {
+              "habit": "redirect",
+              "runs": 66
+            }
+          ]
+        }
+      ],
+      "allRuns": 13108,
+      "allHabits": [
+        {
+          "habit": "tail",
+          "runs": 5173
+        },
+        {
+          "habit": "head",
+          "runs": 5264
+        },
+        {
+          "habit": "grep",
+          "runs": 5331
+        },
+        {
+          "habit": "unfiltered",
+          "runs": 1320
+        },
+        {
+          "habit": "redirect",
+          "runs": 2038
+        }
+      ]
+    },
+    "turns": {
+      "turns": 53030,
+      "contextTokens": 11622260412,
+      "rows": [
+        {
+          "turnClass": "rerun-no-edit",
+          "turns": 149,
+          "shareOfTurns": 0.002809730341316236,
+          "contextTokens": 35085900,
+          "shareOfContextRead": 0.003018853368986102,
+          "resultChars": 172406
+        },
+        {
+          "turnClass": "run-verification",
+          "turns": 8554,
+          "shareOfTurns": 0.16130492174240996,
+          "contextTokens": 2021950604,
+          "shareOfContextRead": 0.1739722336553682,
+          "resultChars": 10437634
+        },
+        {
+          "turnClass": "dig-captured-log",
+          "turns": 944,
+          "shareOfTurns": 0.01780124457854045,
+          "contextTokens": 218786517,
+          "shareOfContextRead": 0.018824781862063822,
+          "resultChars": 2775387
+        },
+        {
+          "turnClass": "fetch-ci-log",
+          "turns": 381,
+          "shareOfTurns": 0.007184612483499906,
+          "contextTokens": 89933837,
+          "shareOfContextRead": 0.007738067622985214,
+          "resultChars": 505323
+        },
+        {
+          "turnClass": "edit",
+          "turns": 7385,
+          "shareOfTurns": 0.13926079577597586,
+          "contextTokens": 1662682490,
+          "shareOfContextRead": 0.14306016480953035,
+          "resultChars": 0
+        },
+        {
+          "turnClass": "other-tool",
+          "turns": 30291,
+          "shareOfTurns": 0.5712049783141618,
+          "contextTokens": 6342581708,
+          "shareOfContextRead": 0.5457270344287998,
+          "resultChars": 0
+        },
+        {
+          "turnClass": "no-tool",
+          "turns": 5326,
+          "shareOfTurns": 0.10043371676409579,
+          "contextTokens": 1251239356,
+          "shareOfContextRead": 0.10765886425226659,
+          "resultChars": 0
+        }
+      ],
+      "verificationRuns": 8735,
+      "redirectedRuns": 1422,
+      "rerunsNoEdit": 149,
+      "rerunsSameCommand": 3,
+      "logDigs": 972,
+      "ciLogFetches": 382,
+      "digFollowUp": {
+        "runs": 8735,
+        "zero": 8144,
+        "one": 374,
+        "two": 142,
+        "threeOrMore": 75,
+        "max": 7,
+        "mean": 0.10852890669719518
+      }
+    },
+    "lineClasses": {
+      "totalChars": 16950932,
+      "classes": [
+        {
+          "lineClass": "signal",
+          "chars": 4228684,
+          "share": 0.24946616504626412
+        },
+        {
+          "lineClass": "other",
+          "chars": 11162631,
+          "share": 0.6585260916626885
+        },
+        {
+          "lineClass": "dup-line",
+          "chars": 515901,
+          "share": 0.030434963694031692
+        },
+        {
+          "lineClass": "pass-line",
+          "chars": 15217,
+          "share": 0.0008977087513536129
+        },
+        {
+          "lineClass": "runner-chrome",
+          "chars": 192330,
+          "share": 0.011346278776883772
+        },
+        {
+          "lineClass": "coverage-table",
+          "chars": 19475,
+          "share": 0.0011489043788270757
+        },
+        {
+          "lineClass": "turbo-chrome",
+          "chars": 81106,
+          "share": 0.0047847516584928786
+        },
+        {
+          "lineClass": "turbo-prefix",
+          "chars": 29310,
+          "share": 0.0017291084643605438
+        },
+        {
+          "lineClass": "script-echo",
+          "chars": 346472,
+          "share": 0.020439702076558385
+        },
+        {
+          "lineClass": "stack-vendor",
+          "chars": 30791,
+          "share": 0.0018164782915771238
+        },
+        {
+          "lineClass": "stack-own",
+          "chars": 17812,
+          "share": 0.0010507976788532926
+        },
+        {
+          "lineClass": "zsh-noise",
+          "chars": 332995,
+          "share": 0.019644642548268143
+        },
+        {
+          "lineClass": "blank",
+          "chars": 12140,
+          "share": 0.0007161848091892528
+        },
+        {
+          "lineClass": "ansi",
+          "chars": 26465,
+          "share": 0.0015612710852712995
+        },
+        {
+          "lineClass": "persist-wrapper",
+          "chars": 8486,
+          "share": 0.0005006214407561779
+        }
+      ],
+      "byKind": [
+        {
+          "kind": "yeet",
+          "totalChars": 2205678,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 141575,
+              "share": 0.06418661291448706
+            },
+            {
+              "lineClass": "other",
+              "chars": 1899661,
+              "share": 0.8612594404078927
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 52773,
+              "share": 0.023925976502463187
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 57,
+              "share": 0.00002584239403938381
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 790,
+              "share": 0.0003581665138791791
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 934,
+              "share": 0.000423452561978675
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 2833,
+              "share": 0.0012844123212907778
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 1741,
+              "share": 0.0007893264565362668
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 82110,
+              "share": 0.03722664867673341
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 26009,
+              "share": 0.01179183906263743
+            },
+            {
+              "lineClass": "blank",
+              "chars": 749,
+              "share": 0.0003395781251841837
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 5987,
+              "share": 0.0027143581248033483
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 744,
+              "share": 0.0003373112485140623
+            }
+          ]
+        },
+        {
+          "kind": "test",
+          "totalChars": 5841790,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 1500882,
+              "share": 0.2569215942373827
+            },
+            {
+              "lineClass": "other",
+              "chars": 3678862,
+              "share": 0.6297491008749031
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 188230,
+              "share": 0.032221288337992295
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 8281,
+              "share": 0.001417544964813867
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 182315,
+              "share": 0.031208756220268103
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 12284,
+              "share": 0.0021027801410184207
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 4407,
+              "share": 0.0007543920613373641
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 3631,
+              "share": 0.00062155606415157
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 87887,
+              "share": 0.015044532583334902
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 19834,
+              "share": 0.0033951922270399996
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 14661,
+              "share": 0.0025096759726042873
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 140061,
+              "share": 0.02397569922917462
+            },
+            {
+              "lineClass": "blank",
+              "chars": 5438,
+              "share": 0.000930879062753026
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 9706,
+              "share": 0.0016614770472748934
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 2502,
+              "share": 0.00042829338267893916
+            }
+          ]
+        },
+        {
+          "kind": "check",
+          "totalChars": 2161752,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 1187437,
+              "share": 0.5492938135364278
+            },
+            {
+              "lineClass": "other",
+              "chars": 761579,
+              "share": 0.35229711826333454
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 66940,
+              "share": 0.030965624178906737
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 72,
+              "share": 0.00003330631820856416
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 245,
+              "share": 0.0001133339994596975
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 16154,
+              "share": 0.007472642560293688
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 1196,
+              "share": 0.0005532549524644825
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 25873,
+              "share": 0.011968532930696954
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 416,
+              "share": 0.0001924365052050374
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 198,
+              "share": 0.00009159237507355145
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 102562,
+              "share": 0.047443925112593856
+            },
+            {
+              "lineClass": "blank",
+              "chars": 677,
+              "share": 0.0003131719087110825
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 372,
+              "share": 0.00017208264407758152
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 1003,
+              "share": 0.0004639755161554147
+            }
+          ]
+        },
+        {
+          "kind": "lint",
+          "totalChars": 2810911,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 676177,
+              "share": 0.24055439677741486
+            },
+            {
+              "lineClass": "other",
+              "chars": 1949278,
+              "share": 0.6934684164671169
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 88602,
+              "share": 0.031520741852018794
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 1612,
+              "share": 0.0005734795587622661
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 352,
+              "share": 0.00012522630563543277
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 8034,
+              "share": 0.002858148123508713
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 3620,
+              "share": 0.001287838711364394
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 72115,
+              "share": 0.025655383610509192
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 2533,
+              "share": 0.0009011313414049751
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 522,
+              "share": 0.0001857049191525452
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 8198,
+              "share": 0.0029164921977252213
+            },
+            {
+              "lineClass": "blank",
+              "chars": 2694,
+              "share": 0.0009584081459711815
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 3957,
+              "share": 0.0014077286687483167
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 2735,
+              "share": 0.0009729941645253087
+            }
+          ]
+        },
+        {
+          "kind": "quality",
+          "totalChars": 508661,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 95733,
+              "share": 0.18820589744446695
+            },
+            {
+              "lineClass": "other",
+              "chars": 357519,
+              "share": 0.7028630069928695
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 3701,
+              "share": 0.007275965721767543
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 184,
+              "share": 0.0003617340429087349
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 4474,
+              "share": 0.008795641891161304
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 9185,
+              "share": 0.018057212957156142
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 5864,
+              "share": 0.011528306671830552
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 33956,
+              "share": 0.06675565848374458
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 3800,
+              "share": 0.007470594364419525
+            },
+            {
+              "lineClass": "blank",
+              "chars": 488,
+              "share": 0.0009593815920622969
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 235,
+              "share": 0.0004619972830627864
+            }
+          ]
+        },
+        {
+          "kind": "ci-logs",
+          "totalChars": 750550,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 217343,
+              "share": 0.28957830923989075
+            },
+            {
+              "lineClass": "other",
+              "chars": 456854,
+              "share": 0.608692292318966
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 20096,
+              "share": 0.026775031643461462
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 3893,
+              "share": 0.005186862967157418
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 885,
+              "share": 0.0011791353007794285
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 7243,
+              "share": 0.009650256478582373
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 6483,
+              "share": 0.008637665711811338
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 14568,
+              "share": 0.019409766171474253
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 516,
+              "share": 0.0006874958363866498
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 1619,
+              "share": 0.002157084804476717
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 27683,
+              "share": 0.03688361867963493
+            },
+            {
+              "lineClass": "blank",
+              "chars": 354,
+              "share": 0.00047165412031177135
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 2365,
+              "share": 0.0031510225834388114
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 0,
+              "share": 0
+            }
+          ]
+        },
+        {
+          "kind": "turbo",
+          "totalChars": 1220383,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 196067,
+              "share": 0.16066021896404653
+            },
+            {
+              "lineClass": "other",
+              "chars": 930612,
+              "share": 0.762557328314144
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 49232,
+              "share": 0.04034143379578378
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 837,
+              "share": 0.0006858502617620862
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 2799,
+              "share": 0.0022935422732043957
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 22449,
+              "share": 0.01839504483428563
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 3237,
+              "share": 0.002652445994413229
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 8619,
+              "share": 0.007062536924883418
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 335,
+              "share": 0.00027450398768255537
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 79,
+              "share": 0.00006473377619976679
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 8403,
+              "share": 0.006885543308944815
+            },
+            {
+              "lineClass": "blank",
+              "chars": 817,
+              "share": 0.0006694619639899933
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 2750,
+              "share": 0.0022533909436627682
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 732,
+              "share": 0.0005998116984585987
+            }
+          ]
+        },
+        {
+          "kind": "ci-status",
+          "totalChars": 594838,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 37191,
+              "share": 0.06252290539609104
+            },
+            {
+              "lineClass": "other",
+              "chars": 525141,
+              "share": 0.8828302832031578
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 28688,
+              "share": 0.048228257105295894
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 260,
+              "share": 0.00043709379696656907
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 231,
+              "share": 0.00038834102730491327
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 1051,
+              "share": 0.0017668676177379388
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 234,
+              "share": 0.00039338441726991213
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 2385,
+              "share": 0.004009495022174105
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 239,
+              "share": 0.0004017900672115769
+            },
+            {
+              "lineClass": "blank",
+              "chars": 280,
+              "share": 0.00047071639673322823
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 115,
+              "share": 0.00019332994865829017
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 273,
+              "share": 0.0004589484868148975
+            }
+          ]
+        },
+        {
+          "kind": "install",
+          "totalChars": 194192,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 17297,
+              "share": 0.08907164043832907
+            },
+            {
+              "lineClass": "other",
+              "chars": 162076,
+              "share": 0.8346172859850045
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 1156,
+              "share": 0.00595287138502101
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 6,
+              "share": 0.00003089725632363846
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 38,
+              "share": 0.0001956826233830436
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 124,
+              "share": 0.0006385432973551948
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 37,
+              "share": 0.00019053308066243718
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 3615,
+              "share": 0.018615596934992172
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 9960,
+              "share": 0.05128944549723984
+            },
+            {
+              "lineClass": "blank",
+              "chars": 137,
+              "share": 0.0007054873527230782
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 159,
+              "share": 0.0008187772925764192
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 0,
+              "share": 0
+            }
+          ]
+        },
+        {
+          "kind": "docgen",
+          "totalChars": 613764,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 157991,
+              "share": 0.2574132728540612
+            },
+            {
+              "lineClass": "other",
+              "chars": 409794,
+              "share": 0.6676735683422292
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 14988,
+              "share": 0.02441980956849864
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 15,
+              "share": 0.000024439361057344515
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 239,
+              "share": 0.000389400486180356
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 6219,
+              "share": 0.010132559094375037
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 986,
+              "share": 0.001606480666836113
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 2527,
+              "share": 0.004117217692793973
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 13782,
+              "share": 0.02245488493948814
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 7157,
+              "share": 0.011660833805827647
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 733,
+              "share": 0.0011942701103355687
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 1562,
+              "share": 0.0025449521314381426
+            },
+            {
+              "lineClass": "blank",
+              "chars": 415,
+              "share": 0.000676155655919865
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 1054,
+              "share": 0.0017172724369627413
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 262,
+              "share": 0.00042687417313495087
+            }
+          ]
+        },
+        {
+          "kind": "build",
+          "totalChars": 48413,
+          "classes": [
+            {
+              "lineClass": "signal",
+              "chars": 991,
+              "share": 0.020469708549356577
+            },
+            {
+              "lineClass": "other",
+              "chars": 31255,
+              "share": 0.6455910602524115
+            },
+            {
+              "lineClass": "dup-line",
+              "chars": 1495,
+              "share": 0.03088013550079524
+            },
+            {
+              "lineClass": "pass-line",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "runner-chrome",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "coverage-table",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "turbo-chrome",
+              "chars": 8640,
+              "share": 0.1784644620246628
+            },
+            {
+              "lineClass": "turbo-prefix",
+              "chars": 740,
+              "share": 0.015285150682667878
+            },
+            {
+              "lineClass": "script-echo",
+              "chars": 1562,
+              "share": 0.0322640613058476
+            },
+            {
+              "lineClass": "stack-vendor",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "stack-own",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "zsh-noise",
+              "chars": 4518,
+              "share": 0.09332204160039659
+            },
+            {
+              "lineClass": "blank",
+              "chars": 91,
+              "share": 0.0018796604217875363
+            },
+            {
+              "lineClass": "ansi",
+              "chars": 0,
+              "share": 0
+            },
+            {
+              "lineClass": "persist-wrapper",
+              "chars": 0,
+              "share": 0
+            }
+          ]
+        }
+      ],
+      "offenders": [
+        {
+          "offender": "ts6305-unbuilt-output",
+          "lines": 328,
+          "chars": 116487,
+          "scopeChars": 5481324,
+          "share": 0.02125161730997839
+        },
+        {
+          "offender": "gate-table-repeat",
+          "lines": 654,
+          "chars": 84417,
+          "scopeChars": 2205678,
+          "share": 0.03827258557232742
+        },
+        {
+          "offender": "json-envelope",
+          "lines": 5,
+          "chars": 7343,
+          "scopeChars": 2205678,
+          "share": 0.0033291350777402686
+        },
+        {
+          "offender": "help-global-flags",
+          "lines": 0,
+          "chars": 0,
+          "scopeChars": 2205678,
+          "share": 0
+        },
+        {
+          "offender": "tests-passed-line",
+          "lines": 2475,
+          "chars": 70985,
+          "scopeChars": 16950932,
+          "share": 0.004187675344340948
+        }
+      ]
+    },
+    "calibration": {
+      "samples": 9543,
+      "slope": 0.42857687302711817,
+      "intercept": 180.89886415579508,
+      "charsPerToken": 2.3333036916733607,
+      "bins": [
+        {
+          "bin": "3k-6k",
+          "samples": 5059,
+          "median": 2.2605042016806722,
+          "p25": 2.0985492746373184,
+          "p75": 2.417517006802721
+        },
+        {
+          "bin": "6k-12k",
+          "samples": 2803,
+          "median": 2.329517579721995,
+          "p25": 2.199379363847944,
+          "p75": 2.4596090003688675
+        },
+        {
+          "bin": "12k-20k",
+          "samples": 1189,
+          "median": 2.3363966142684403,
+          "p25": 2.215564853556485,
+          "p75": 2.458988764044944
+        },
+        {
+          "bin": "20k-plus",
+          "samples": 492,
+          "median": 2.3235559566787005,
+          "p25": 2.1987671786580436,
+          "p75": 2.437431460947971
+        }
+      ]
+    },
+    "headline": {
+      "filteredRunShare": 0.8992981385413488,
+      "logDigsPerRun": 0.10852890669719518,
+      "verificationCharsPerRun": [
+        {
+          "kind": "yeet",
+          "runs": 2557,
+          "chars": 2205678,
+          "charsPerRun": 862.6038326163473
+        },
+        {
+          "kind": "test",
+          "runs": 3854,
+          "chars": 5841790,
+          "charsPerRun": 1515.7732226258433
+        },
+        {
+          "kind": "check",
+          "runs": 1404,
+          "chars": 2161752,
+          "charsPerRun": 1539.7094017094016
+        },
+        {
+          "kind": "lint",
+          "runs": 1941,
+          "chars": 2810911,
+          "charsPerRun": 1448.1767130345183
+        },
+        {
+          "kind": "quality",
+          "runs": 614,
+          "chars": 508661,
+          "charsPerRun": 828.4381107491856
+        },
+        {
+          "kind": "ci-logs",
+          "runs": 504,
+          "chars": 750550,
+          "charsPerRun": 1489.186507936508
+        },
+        {
+          "kind": "turbo",
+          "runs": 598,
+          "chars": 1220383,
+          "charsPerRun": 2040.7742474916388
+        },
+        {
+          "kind": "ci-status",
+          "runs": 901,
+          "chars": 594838,
+          "charsPerRun": 660.1975582685905
+        },
+        {
+          "kind": "install",
+          "runs": 217,
+          "chars": 194192,
+          "charsPerRun": 894.8940092165899
+        },
+        {
+          "kind": "docgen",
+          "runs": 379,
+          "chars": 613764,
+          "charsPerRun": 1619.4300791556727
+        },
+        {
+          "kind": "build",
+          "runs": 139,
+          "chars": 48413,
+          "charsPerRun": 348.294964028777
+        }
+      ],
+      "turnsPerVerdict": 1.1723170446574702
+    }
+  }
+}
