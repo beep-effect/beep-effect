@@ -262,18 +262,25 @@ const startsRedirection = (state: Lexing, character: string): boolean =>
   (character === ">" || character === "<") &&
   O.exists(state.word, (word) => O.isNone(Str.match(redirectionPrefix)(word)));
 
+const separated = (state: Lexing, character: string): O.Option<Lexing> => {
+  if (character === "&") return O.some(ampersand(state));
+  if (character === "\n") return O.some(endLine(state));
+  if (character === "(") return O.some(endCommand(deeper(state, 1)));
+  if (character === ")") return O.some(closing(state));
+  return Str.includes(character)(separators) ? O.some(endCommand(state)) : O.none();
+};
+
+const inWord = (state: Lexing, character: string): Lexing => {
+  if (isBlank(character)) return endWord(state);
+  if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
+  return { ...state, word: append(state.word, character) };
+};
+
 const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
   if (opensComment(state, character)) return { ...state, comment: true };
   if (opensQuote(character)) return { ...literally(state), quote: O.some(character), word: append(state.word, "") };
-  if (character === "&") return ampersand(state);
-  if (character === "\n") return endLine(state);
-  if (character === "(") return endCommand(deeper(state, 1));
-  if (character === ")") return closing(state);
-  if (Str.includes(character)(separators)) return endCommand(state);
-  if (isBlank(character)) return endWord(state);
-  if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
-  return { ...state, word: append(state.word, character) };
+  return O.getOrElse(separated(state, character), () => inWord(state, character));
 };
 
 const escapedBy = (state: Lexing, character: string): Lexing =>
