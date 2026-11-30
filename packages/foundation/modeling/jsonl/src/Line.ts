@@ -214,6 +214,104 @@ export const Line = {
   },
 
   /**
+   * The text of every non-empty record, split on `\n` with every other byte kept.
+   *
+   * **Details**
+   *
+   * Unlike {@link Line.split}, a `\r` before the terminator stays in the
+   * record and no offsets are computed. A journal that rewrites the records it
+   * read, or compares them as strings, therefore round-trips the file byte for
+   * byte. Whitespace-only lines are kept so a reader that counts undecodable
+   * records still counts them; only empty lines are dropped.
+   *
+   * **Example** (Read the records of a journal)
+   * ```ts import.meta.vitest name="Read the records of a journal"
+   * import { Line } from "@beep/jsonl/Line";
+   *
+   * Line.records('{"n":1}\n\n {"n":2}\r\n{') // => ['{"n":1}', ' {"n":2}\r', "{"]
+   * ```
+   *
+   * @returns The records in source order, the unterminated tail included.
+   * @category parsing
+   * @since 0.0.0
+   */
+  records: (text: string): ReadonlyArray<string> => A.filter(Str.split(text, "\n"), Str.isNonEmpty),
+
+  /**
+   * Frame records as journal text: each record followed by `\n`.
+   *
+   * **Details**
+   *
+   * No records frame to the empty string, so appending the result never adds a
+   * blank line.
+   *
+   * **Example** (Frame two records)
+   * ```ts import.meta.vitest name="Frame two records"
+   * import { Line } from "@beep/jsonl/Line";
+   *
+   * Line.frame(['{"n":1}', '{"n":2}']) // => '{"n":1}\n{"n":2}\n'
+   * ```
+   *
+   * @returns The text to write or append.
+   * @category encoding
+   * @since 0.0.0
+   */
+  frame: (records: ReadonlyArray<string>): string => A.join(A.map(records, Str.concat("\n")), ""),
+
+  /**
+   * Frame records behind a leading `\n` that ends any torn tail.
+   *
+   * **Details**
+   *
+   * A writer that may append after a crashed writer's unterminated record
+   * starts with a line break, so its first record never joins the fragment.
+   * The cost is one empty line per append when the tail was whole, which
+   * {@link Line.records} drops on read. Use {@link Line.frameAppend} when the
+   * current text is at hand and the empty line should be avoided.
+   *
+   * **Example** (Append behind a break)
+   * ```ts import.meta.vitest name="Append behind a break"
+   * import { Line } from "@beep/jsonl/Line";
+   *
+   * Line.frameAfterBreak(['{"n":1}']) // => '\n{"n":1}\n'
+   * ```
+   *
+   * @returns The text to append; the empty string for no records.
+   * @category encoding
+   * @since 0.0.0
+   */
+  frameAfterBreak: (records: ReadonlyArray<string>): string =>
+    A.isReadonlyArrayEmpty(records) ? Str.empty : `\n${Line.frame(records)}`,
+
+  /**
+   * Frame records to append after `existing`, ending an unterminated tail first.
+   *
+   * **Details**
+   *
+   * A leading `\n` is added only when `existing` is non-empty and does not end
+   * in one, so the appended records always start on their own line and a whole
+   * file gains no blank line.
+   *
+   * **Example** (Close an unterminated tail before appending)
+   * ```ts import.meta.vitest name="Close an unterminated tail before appending"
+   * import { Line } from "@beep/jsonl/Line";
+   *
+   * Line.frameAppend('{"n":1}', ['{"n":2}']) // => '\n{"n":2}\n'
+   * ```
+   *
+   * @param existing - The current file text.
+   * @returns The text to append; the empty string for no records.
+   * @category encoding
+   * @since 0.0.0
+   */
+  frameAppend: (existing: string, records: ReadonlyArray<string>): string =>
+    A.isReadonlyArrayEmpty(records)
+      ? Str.empty
+      : Str.isEmpty(existing) || Str.endsWith("\n")(existing)
+        ? Line.frame(records)
+        : `\n${Line.frame(records)}`,
+
+  /**
    * Parse one candidate line's JSON.
    *
    * **Details**
