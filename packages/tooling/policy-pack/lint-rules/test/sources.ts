@@ -469,4 +469,28 @@ export const SOURCES: { readonly [K in RuleName]: RuleSource } = {
       "\n"
     ),
   },
+  "no-replaced-archive-xml-imports": {
+    invalidCount: 5,
+    messageIncludes: "effect/encoding/Zip",
+    invalid: A.join(
+      [
+        'import { unzipSync } from "fflate";',
+        'import type { UnzipFile } from "fflate";',
+        'import { SaxesParser } from "saxes";',
+        "import { SyntaxValidator } from 'fast-xml-validator';",
+        'export { zipSync } from "fflate/node";',
+      ],
+      "\n"
+    ),
+    valid: A.join(
+      [
+        'import * as Zip from "effect/encoding/Zip";',
+        'import * as Xml from "effect/encoding/Xml";',
+        'import { flatten } from "fflate-extra";',
+        'const name = "fflate";',
+        '// import { unzipSync } from "fflate";',
+      ],
+      "\n"
+    ),
+  },
 };

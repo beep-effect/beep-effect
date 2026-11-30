@@ -41,7 +41,8 @@ const $I = $LintRulesId;
  *   "no-hand-rolled-git-gh-spawn",
  *   "no-unrecorded-spawner-double",
  *   "prefer-schema-make-option",
- *   "no-annotation-after-decoding-default"
+ *   "no-annotation-after-decoding-default",
+ *   "no-replaced-archive-xml-imports"
  * ])
  * ```
  *
@@ -63,6 +64,7 @@ export const RULE_NAMES = [
   "no-unrecorded-spawner-double",
   "prefer-schema-make-option",
   "no-annotation-after-decoding-default",
+  "no-replaced-archive-xml-imports",
 ] as const;
 
 /**
@@ -189,6 +191,7 @@ export class RuleRegistrySchema extends S.Opaque<RuleRegistrySchema, { readonly 
     "no-unrecorded-spawner-double": RuleMetadataSchema,
     "prefer-schema-make-option": RuleMetadataSchema,
     "no-annotation-after-decoding-default": RuleMetadataSchema,
+    "no-replaced-archive-xml-imports": RuleMetadataSchema,
   }).pipe(
     $I.annoteSchema("RuleRegistrySchema", {
       description: "Schema for the finite rule registry keyed by rule slug.",
@@ -319,6 +322,16 @@ export const RULES: { readonly [K in RuleName]: RuleMetadata } = RuleRegistrySch
     summary:
       "Annotate a schema field before `withDecodingDefault*`, never after it: an `annotate`, `annotateKey` or `$I.annoteKey` applied after the default lands on its decoded-side transformation node, and `toJsonSchemaDocument` drops its description and title.",
     scope: O.none(),
+  }),
+  "no-replaced-archive-xml-imports": RuleMetadataSchema.make({
+    name: "no-replaced-archive-xml-imports",
+    severity: "error",
+    replaces: O.none(),
+    summary:
+      "Disallow `fflate`, `saxes` and `fast-xml-validator` imports in production source; read and write Zip and XML with `effect/encoding/Zip` and `effect/encoding/Xml`, and keep those libraries as test fixture builders and oracles.",
+    scope: O.some(
+      "packages/**/src/**, apps/**/src/**, apps/**/server/** except tests and the two repo-cli files that keep fast-xml-validator"
+    ),
   }),
 });
 

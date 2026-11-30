@@ -65,6 +65,7 @@ const checker = checkerFor(
 );
 
 const patentClaimsJson = S.fromJsonString(PatentClaims);
+const decodedDegreeSign = Str.replaceAll("&#xb0;", "\u00b0");
 const claimElementTreeJson = S.fromJsonString(ClaimElementTree);
 
 describe("Public USPTO antecedent slice", () => {
@@ -88,9 +89,11 @@ describe("Public USPTO antecedent slice", () => {
           result.claimSet.claims,
           A.map(expectedClaims, (claim) => ({
             ...claim,
+            claimText: decodedDegreeSign(claim.claimText),
+            body: decodedDegreeSign(claim.body),
             preamble: Str.trim(Str.replace(/,?\s+further$/iu, "")(claim.preamble)),
           })),
-          "the immutable legacy file is kept; only its old wrapper boundary is projected to the corrected preamble"
+          "the immutable legacy file is kept; its old wrapper boundary and undecoded degree references are projected"
         );
         assert.deepStrictEqual(
           result.report.undecomposed,

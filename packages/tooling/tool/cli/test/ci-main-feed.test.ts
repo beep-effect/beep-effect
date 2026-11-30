@@ -273,7 +273,7 @@ describe("feed artifact reader", () => {
     })
   );
 
-  it.effect("refuses stored entries whose compressed size differs from their declared original size", () =>
+  it.effect("reads stored entries from their local headers whatever the central directory declares", () =>
     Effect.gen(function* () {
       const payload = bytes(Str.repeat(600 * 1024)(" "));
       const zip = zipSync({
@@ -287,8 +287,8 @@ describe("feed artifact reader", () => {
       );
       A.forEach(centralHeaders, (offset) => view.setUint32(offset + CENTRAL_ORIGINAL_SIZE_OFFSET, 2, true));
       strictEqual(centralHeaders.length, 4);
-      const refused = yield* Effect.flip(readFeedArchive(zip, "stored", () => true));
-      assertInclude(refused.message, "stores entry pad-0.json uncompressed with a size that differs");
+      const feed = yield* readFeedArchive(zip, "stored", () => true);
+      strictEqual(feed.record.job, "Labs");
     })
   );
 

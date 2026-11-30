@@ -38,8 +38,8 @@ tool in that same turn. Never end a turn with his decision left in prose ("Decis
    appears in a tool argument, a transcript or a log.
 2. **If the service account cannot do it** (the item is not in its vaults; a passkey, YubiKey or device approval is
    needed; the site refuses automation), write a script that uses `op-human` to
-   `~/.local/share/agent-handoffs/<YYYY-MM-DD>-<task>.sh`. Make it mode 700 with `set -euo pipefail`, and never let it
+   `$HOME/.local/share/agent-handoffs/<YYYY-MM-DD>-<task>.sh`. Make it mode 700 with `set -euo pipefail`, and never let it
    echo a secret. It writes `ok` or `failed: <reason>` to the file of the same name ending `.status`, and nothing
-   secret. Ask Benjamin with your ask tool to run the one line `bash ~/.local/share/agent-handoffs/<name>.sh`, then
+   secret. Ask Benjamin with your ask tool to run the one line `bash $HOME/.local/share/agent-handoffs/<name>.sh`, then
    watch the `.status` file and carry on when it appears.
 <!-- END asking-benjamin -->

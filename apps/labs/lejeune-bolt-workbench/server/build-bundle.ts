@@ -22,7 +22,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { strToU8 } from "fflate";
 import {
   BUNDLE_VERSION,
   FrozenProviderRecordingFromJsonString,
@@ -38,6 +37,7 @@ import {
   ProviderRecording,
   RetentionAuthorizationFromJsonString,
 } from "@/domain/Bundle";
+import { utf8Bytes } from "@/domain/Utf8";
 import { buildFixtureArtifacts, RFQ_A_OUTLOOK_BODY } from "@/fixtures/Sources";
 import { makeProjectionLayer, ProjectionLayerOptions, verifyDurableProjectionSnapshot } from "@/runtime/Projections";
 import { verifyFrozenProviderRecording } from "@/workflows/ProviderRecording";
@@ -210,7 +210,7 @@ export const verifyPublicationReadback = Effect.fn("LeJeuneBundle.verifyPublicat
   const [bundle, bundleIdentity, mutableLedger, projectionMetadata, receipt, retentionMetadata] = yield* Effect.all(
     [
       decodeImmutableDemoBundleFromJsonString(input.bundleText),
-      S.decodeEffect(Sha256HexFromBytes)(strToU8(input.bundleText)),
+      S.decodeEffect(Sha256HexFromBytes)(utf8Bytes(input.bundleText)),
       decodeMutableReviewLedgerFromJsonString(input.ledgerText),
       decodeProjectionStoreMetadataFromJsonString(input.projectionMetadataText),
       decodeGoldenReplayReceiptFromJsonString(input.receiptText),

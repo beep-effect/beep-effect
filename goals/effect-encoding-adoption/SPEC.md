@@ -226,6 +226,64 @@ Lane feat/encoding-lane-a-owned-formats
 
 Reverse: Restore the JSON-quoted string templates in packedInstallPlan.ts and configDependencyFetch.ts.
 
+### DocText keeps its fflate and saxes DOCX reader, 2026-11-30
+
+CodeRabbit on #3701 found that effect/encoding/Zip reads entries from local headers only and fails with Unsupported on a stored (uncompressed) entry written with a data descriptor, because nothing in the local header gives its length. A test that writes word/document.xml through fflate's ZipPassThrough proved it: the fflate Unzip reader returned the document text and the Effect Zip reader failed with file-extraction-failed. Streaming writers produce that layout, and the goal ruling is that a site moves only once its migration is proven, so DocText.service keeps main's fflate Unzip/UnzipInflate plus SaxesParser reader with its caps unchanged, fflate and saxes stay in @beep/doc-text dependencies, and DocText.service.ts is exempt from no-replaced-archive-xml-imports. test/DocText.service.test.ts keeps the stored data-descriptor case as a regression test. Rejected: a central-directory pre-pass in front of Effect Zip, which would be a second ZIP parser kept beside the one the goal adopts.
+
+Lane feat/encoding-lane-b-archives-xml · PR #3701
+
+Reverse: Move DocText.service to effect/encoding/Zip and Xml once Effect Zip can frame stored entries with data descriptors, restore its differential test and drop its biome.jsonc exemption.
+
+### Generated XML and XLSX fixtures come from Xml.encodeString and Zip.encode, 2026-11-30
+
+pinnedFontconfig builds its document as Xml events and now returns an Effect; for plain names it writes the template's exact bytes, and names that need escaping decode to the same elements (test/PdfTools.fontconfig.differential.test.ts). The LeJeune synthetic XLSX parts are Xml element trees encoded with Xml.encodeString and stored with Zip.encode at a fixed mtime. The encoder writes empty elements as a start and end tag, so the XLSX bytes changed and its digest is re-pinned to ca4bc5606f66c5b79bbc38cffac244def17669c9ea322781c45f1eef065279e6 in Bundle.ts, fixture-manifest.json and Bundle.test.ts; goals/ history evidence keeps the digest it recorded. test/Sources.ooxml.differential.test.ts checks every part decodes to the template's events. strToU8 becomes a TextEncoder copy (src/domain/Utf8.ts) because jsdom's realm rejects a TextEncoder Uint8Array as S.Uint8Array. Rejected: keeping the templates, which the census grades plausible sites.
+
+Lane feat/encoding-lane-b-archives-xml
+
+Reverse: Restore the string templates and fflate zipSync in Sources.ts and PdfTools.service.ts and re-pin the XLSX digest.
+
+### Lane B carries the #3691 coverage rows as inherited, 2026-11-30
+
+The Coverage Regression rows on #3701 for @beep/identity, @beep/schema src/ProtobufInt64Input.ts and @beep/utils src/Array.ts come from #3691 on main, not from this lane; #3706 fixes them on main and this lane merges main rather than copying the fix. Rows for files this lane changed are fixed here with tests.
+
+Attributed reds for #3701: Heavy / Coverage Regression (inherited, fix #3706)
+
+Lane feat/encoding-lane-b-archives-xml · PR #3701
+
+Reverse: Delete this file once #3706 is on main and the lane's Coverage Regression run is green.
+
+### fflate, saxes and fast-xml-validator are banned in production source by a GritQL rule, 2026-11-30
+
+The noRestrictedImports deny table from #3681 bans fast-xml-parser and tar in every file, tests included, and an oracle suite gets an allowlist override; the @beep/schema/Xml allowlist moved from src/Xml.ts to test/Xml.differential.test.ts. fflate, saxes and fast-xml-validator stay test fixture builders and oracles, so a table row would ban them in tests too; @beep/lint-rules no-replaced-archive-xml-imports bans them in packages/**/src/**, apps/**/src/** and apps/**/server/** instead. Three files are outside its scope: Models.locator.service.ts, a U site; Library.evidence.ts, where #3681 kept SyntaxValidator in front of its effect/encoding/Xml decode; and DocText.service.ts, which keeps fflate and saxes (2026-11-30-lane-b-doctext-stays-on-fflate-and-saxes.md). #3681 also moved the tar and fast-xml-parser sites this lane had planned (FreeLawProject, the cache pilot archive readers, CiCachePilotInputs, the Quality README table, and Knowledge.service, a U site), so main's versions stand and this lane carries no differential test for them. Rejected: a second noRestrictedImports override for production source, which must restate the 50-row table and which the deny-table test rejects as an undeclared allowlist.
+
+Lane feat/encoding-lane-b-archives-xml
+
+Reverse: Delete rules/no-replaced-archive-xml-imports.grit, its registry entries and its biome.jsonc override.
+
+### Lane B accepts +2657 schema check-census instantiations, 2026-11-30
+
+The strict `@beep/schema` check-census row grows from 389808 to 392465 instantiations (+2657, types +1076) against the baseline main measured at 7bb668d because `Xml.ts` now decodes through `effect/encoding/Xml` and `effect/Stream`. Measured locally: the Stream/Xml decode accounts for about 1514 and the `Match.valueTags` event dispatch, which the native-runtime law requires instead of a `switch`, for about 1143. No form of the migration stays within the 32-instantiation noise floor, and lane B's rulings require Effect Xml here, so the growth is accepted and `standards/check-census.regression-baseline.jsonc` is re-measured with `check-census --write-baseline` at the lane head. The other rows are unchanged, except `@beep/repo-cli` (+42030, inside its 10% band), whose re-measure also resets its cumulative band.
+
+Lane feat/encoding-lane-b-archives-xml · PR #3701
+
+Reverse: Return @beep/schema Xml to fast-xml-parser and re-run check-census --write-baseline
+
+### @beep/schema/Xml keeps the fast-xml-parser shape on effect/encoding/Xml and takes its XML 1.0 strictness, 2026-11-30
+
+XmlTextToUnknown and decodeXmlTextAs now build the fast-xml-parser object model (declaration and processing-instruction keys, text-only elements as strings, repeated siblings as arrays, trimmed #text, attributes without a prefix) from effect/encoding/Xml events, so every schema built on them decodes the same values. test/Xml.differential.test.ts runs both decoders over IPC, CPC, Nice, ISO 4217, RDF, OOXML and claim-text samples and edge shapes, and pins four deliberate differences. Character references are decoded (&#233; becomes é) where fast-xml-parser kept them literal; attribute values are whitespace-normalized; adjacent text and CDATA merge into one text run; and an undeclared named entity such as &nbsp;, or an entity a DOCTYPE declares, is rejected instead of passed through or expanded. The one consumer fixture that held an undecoded reference (ClaimSelfCheck.public, &#xb0;) now expects the decoded degree sign. The output shape is unchanged, so no major changeset; the package is private. Rejected: keeping fast-xml-parser for the shape, which the deny table's own allowlist named as the reason; reproducing fast-xml-parser's lenient entity handling, which XML 1.0 forbids.
+
+Lane feat/encoding-lane-b-archives-xml
+
+Reverse: Restore the fast-xml-parser and fast-xml-validator decoder in packages/foundation/modeling/schema/src/Xml.ts and move both back to dependencies.
+
+### Zip readers read local headers only and drain every body against a total inflation budget, 2026-11-30
+
+effect/encoding/Zip reads entries from their local headers, never the central directory, and inflates every body it passes. The repo-cli readers (CiFeedArtifact, RouteCorpus, the MatchPerson model store) go through src/internal/archive/ZipEntries.ts, which keeps only the entries a caller names, caps each kept entry, and fails with ZipInflateLimit once the archive's inflated bytes exceed a total (16 times the download cap for the CI feeds, 1 GB for the model archive). A stored entry whose central-directory size disagrees with its local header is now read from the local header; the CI feed test that expected a rejection expects the read. DocText.service is not migrated; 2026-11-30-lane-b-doctext-stays-on-fflate-and-saxes.md records why. test/zip-entries.differential.test.ts runs the fflate implementation as its oracle. Rejected: trusting declared sizes to skip bodies, which a forged archive controls.
+
+Lane feat/encoding-lane-b-archives-xml
+
+Reverse: Restore the fflate unzipSync and Unzip readers in CiFeedArtifact, RouteCorpus and MatchPerson.model-store and move fflate back to @beep/repo-cli dependencies.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger
