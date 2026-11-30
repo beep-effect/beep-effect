@@ -184,6 +184,14 @@ Lane feat/encoding-lane-b-archives-xml
 
 Reverse: Delete rules/no-replaced-archive-xml-imports.grit, its registry entries and its biome.jsonc override.
 
+### Lane B accepts +2657 schema check-census instantiations, 2026-11-30
+
+The strict `@beep/schema` check-census row grows from 390350 to 393007 instantiations (+2657, types +1076) because `Xml.ts` now decodes through `effect/encoding/Xml` and `effect/Stream`. Measured locally: the Stream/Xml decode accounts for about 1514 and the `Match.valueTags` event dispatch, which the native-runtime law requires instead of a `switch`, for about 1143. No form of the migration stays within the 32-instantiation noise floor, and lane B's rulings require Effect Xml here, so the growth is accepted and `standards/check-census.regression-baseline.jsonc` is re-measured with `check-census --write-baseline` at the lane head. The other rows are unchanged, except `@beep/repo-cli` (+82138, inside its 10% band), whose re-measure also resets its cumulative band.
+
+Lane feat/encoding-lane-b-archives-xml · PR #3701
+
+Reverse: Return @beep/schema Xml to fast-xml-parser and re-run check-census --write-baseline
+
 ### @beep/schema/Xml keeps the fast-xml-parser shape on effect/encoding/Xml and takes its XML 1.0 strictness, 2026-11-30
 
 XmlTextToUnknown and decodeXmlTextAs now build the fast-xml-parser object model (declaration and processing-instruction keys, text-only elements as strings, repeated siblings as arrays, trimmed #text, attributes without a prefix) from effect/encoding/Xml events, so every schema built on them decodes the same values. test/Xml.differential.test.ts runs both decoders over IPC, CPC, Nice, ISO 4217, RDF, OOXML and claim-text samples and edge shapes, and pins four deliberate differences. Character references are decoded (&#233; becomes é) where fast-xml-parser kept them literal; attribute values are whitespace-normalized; adjacent text and CDATA merge into one text run; and an undeclared named entity such as &nbsp;, or an entity a DOCTYPE declares, is rejected instead of passed through or expanded. The one consumer fixture that held an undecoded reference (ClaimSelfCheck.public, &#xb0;) now expects the decoded degree sign. The output shape is unchanged, so no major changeset; the package is private. Rejected: keeping fast-xml-parser for the shape, which the deny table's own allowlist named as the reason; reproducing fast-xml-parser's lenient entity handling, which XML 1.0 forbids.
