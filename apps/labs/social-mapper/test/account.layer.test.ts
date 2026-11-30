@@ -88,6 +88,27 @@ describe("Accounts.observe", () => {
       })
     );
 
+    it.effect("folds an account held only by a handle into the known id that takes that handle", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const { sql } = yield* LibraryDatabase;
+        const known = yield* accounts.observe("instagram", byId("1", undefined, "old"));
+        const mentioned = yield* accounts.observe("instagram", byHandle("new"));
+        yield* sql`INSERT INTO slot_tags (post, ordinal, position, account) VALUES (${"post:1"}, 0, 0,${mentioned.id})`;
+        const renamed = yield* accounts.observe("instagram", byId("1", undefined, "new"));
+        deepStrictEqual(renamed.id, known.id);
+        assertSome(Account.handle(renamed), handle("new"));
+        const gone = yield* Effect.flip(accounts.get(mentioned.id));
+        strictEqual(gone._tag, "AccountNotFound");
+        const again = yield* accounts.observe("instagram", byHandle("new"));
+        deepStrictEqual(again.id, known.id);
+        const tags = yield* decodeRows(S.Struct({ account: S.String }))(sql`SELECT account FROM slot_tags`);
+        deepStrictEqual(tags, [{ account: known.id }]);
+        const handles = yield* history;
+        deepStrictEqual(handles, [{ account: known.id, handle: "old" }]);
+      })
+    );
+
     it.effect("keeps a display name that an observation leaves empty", () =>
       Effect.gen(function* () {
         const accounts = yield* Accounts;

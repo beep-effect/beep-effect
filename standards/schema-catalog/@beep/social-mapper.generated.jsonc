@@ -55,6 +55,7 @@
     {"file":"apps/labs/social-mapper/src/core/edge.ts","symbol":"Relation","kind":"literal-kit","owner":"@beep/social-mapper","identity":"Relation","description":"How one account points at another."},
     {"file":"apps/labs/social-mapper/src/core/feed.ts","symbol":"FeedPage","kind":"struct-const","owner":"@beep/social-mapper","identity":"FeedPage","description":"The posts one answer of a site carried."},
     {"file":"apps/labs/social-mapper/src/core/feed.ts","symbol":"Options","kind":"struct-const","owner":"@beep/social-mapper","identity":"Options","description":"Where and how fast a site is browsed."},
+    {"file":"apps/labs/social-mapper/src/core/fetch.ts","symbol":"BodyTooLarge","kind":"tagged-error","owner":"@beep/social-mapper","identity":"BodyTooLarge"},
     {"file":"apps/labs/social-mapper/src/core/gallery.ts","symbol":"GalleryFailed","kind":"tagged-error","owner":"@beep/social-mapper","identity":"GalleryFailed"},
     {"file":"apps/labs/social-mapper/src/core/gallery.ts","symbol":"GalleryRequest","kind":"struct-const","owner":"@beep/social-mapper","identity":"GalleryRequest","description":"One gallery-dl run: the address and how it is read."},
     {"file":"apps/labs/social-mapper/src/core/image.ts","symbol":"Decoded","kind":"struct-const","owner":"@beep/social-mapper","identity":"Decoded","description":"What the asset store needs from a decoded picture."},

@@ -437,6 +437,10 @@
       "exports": ["Relation"]
     },
     {
+      "file": "apps/labs/social-mapper/src/core/fetch.ts",
+      "exports": ["BodyTooLarge"]
+    },
+    {
       "file": "apps/labs/social-mapper/src/core/image.ts",
       "exports": ["Decoded"]
     },

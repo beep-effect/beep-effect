@@ -6,7 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
-import { save } from "@/core/fetch";
+import { bytes, save } from "@/core/fetch";
 import { Locator, PostLocator, RedGifsTarget } from "@/core/locator";
 
 const post = PostLocator.make(
@@ -31,6 +31,13 @@ const Trickle = Layer.succeed(
 
 describe("fetch", () => {
   it.layer(Layer.mergeAll(Trickle, MemoryFileSystem.layer), { timeout: "10 seconds" })((it) => {
+    it.effect("stops a fetch into memory once the body passes the limit", () =>
+      Effect.gen(function* () {
+        const failed = yield* Effect.flip(bytes(new URL("https://cdn.example/clip.jpg"), post, 2));
+        expect([failed._tag, failed.message]).toEqual(["BodyTooLarge", "The file is larger than 2 bytes."]);
+      })
+    );
+
     it.effect("removes the partial file of a fetch that is interrupted", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;

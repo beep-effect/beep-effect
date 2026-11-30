@@ -5,6 +5,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { $SocialMapperId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -20,6 +21,8 @@ import { PostLocatorFromUrl, Unavailable } from "./locator.ts";
 import { posts } from "./reader.ts";
 import type { Media, Rendition } from "./content.ts";
 import type { PostLocator } from "./locator.ts";
+
+const $I = $SocialMapperId.create("core/fetch");
 
 const widest = Order.mapInput(Order.flip(Num.Order), ({ width }: Rendition) => O.getOrElse(width, () => 0));
 
@@ -134,8 +137,56 @@ export const save = Effect.fn("Fetch.save")(function* (
 });
 
 /**
+ * **Example** (Report a file past the limit)
+ *
+ * ```ts import.meta.vitest name="Report a file past the limit"
+ * import { BodyTooLarge } from "@/core/fetch"
+ *
+ * BodyTooLarge.make({ limit: 1024 }).message // => "The file is larger than 1024 bytes."
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class BodyTooLarge extends S.TaggedError<BodyTooLarge, { readonly brand: unique symbol }>($I`BodyTooLarge`)(
+  "BodyTooLarge",
+  { limit: S.Natural },
+  $I.annoteError<BodyTooLarge>("BodyTooLarge", {
+    description: "A file fetched into memory grew past the size the lab will hold at once.",
+  })
+) {
+  override get message(): string {
+    return `The file is larger than ${this.limit} bytes.`;
+  }
+}
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace BodyTooLarge {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export interface Encoded {
+    readonly _tag: "BodyTooLarge";
+    readonly limit: number;
+  }
+}
+
+const bodyLimit = 512 * 1024 * 1024;
+
+/**
  * Fetches one file into memory, for a caller that stores bytes by their hash
  * rather than under a name.
+ *
+ * **Details**
+ *
+ * The body is read chunk by chunk and the fetch fails with
+ * {@link BodyTooLarge} as soon as more than `limit` bytes (512 MiB unless
+ * given) have arrived, so a
+ * file of any size holds at most `limit` bytes in memory.
  *
  * **Example** (Fetch a picture's bytes)
  *
@@ -152,9 +203,23 @@ export const save = Effect.fn("Fetch.save")(function* (
  * @category sequencing
  * @since 0.0.0
  */
-export const bytes = Effect.fn("Fetch.bytes")(function* (url: URL, referer: PostLocator) {
+export const bytes = Effect.fn("Fetch.bytes")(function* (url: URL, referer: PostLocator, limit: number = bodyLimit) {
   const { from, http } = yield* client(referer);
   const response = yield* http.get(url, { headers: { referer: from } });
-  const body = yield* response.arrayBuffer;
-  return new Uint8Array(body);
+  const size = yield* Ref.make(0);
+  const chunks = yield* response.stream.pipe(
+    Stream.tap((chunk) =>
+      Ref.updateAndGet(size, Num.sum(chunk.length)).pipe(
+        Effect.filterOrFail(Num.isLessThanOrEqualTo(limit), () => BodyTooLarge.make({ limit }))
+      )
+    ),
+    Stream.runCollect
+  );
+  const total = yield* Ref.get(size);
+  const body = new Uint8Array(total);
+  A.reduce(chunks, 0, (offset, chunk) => {
+    body.set(chunk, offset);
+    return offset + chunk.length;
+  });
+  return body;
 });

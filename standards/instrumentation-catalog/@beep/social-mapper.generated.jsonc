@@ -6,6 +6,7 @@
   "attributes": [],
   "instruments": [],
   "spans": [
+    {"name":"Accounts.absorb","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Accounts.adopt","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Accounts.create","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Accounts.get","owner":"@beep/social-mapper","family":"lab","conforms":true},

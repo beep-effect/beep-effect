@@ -59,7 +59,9 @@ const withName = (account: Account, displayName: O.Option<string>): Account =>
  * and (platform, handle). An observation carrying an id finds the account by
  * that id first, then adopts an account held only by the same handle; a
  * handle another natively keyed account still holds is taken from it, since
- * that account was renamed away. Every replaced handle is kept in
+ * that account was renamed away, and an account held only by that handle is
+ * folded into the natively keyed one, which takes over its posts, tags,
+ * links and surfaces. Every replaced handle is kept in
  * `account_handles` with the instant it stopped applying. Each call runs in
  * one transaction.
  *
@@ -127,27 +129,45 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
       yield* stored(sql`INSERT INTO account_handles (account, handle, until) VALUES (${account}, ${handle}, ${until})`);
     });
 
+    const absorb = Effect.fn("Accounts.absorb")(function* (from: Ids.AccountId, into: Ids.AccountId) {
+      yield* stored(sql`UPDATE account_handles SET account = ${into} WHERE account = ${from}`);
+      yield* stored(sql`UPDATE posts SET author = ${into} WHERE author = ${from}`);
+      yield* stored(sql`UPDATE post_accounts SET account = ${into} WHERE account = ${from}`);
+      yield* stored(sql`UPDATE slot_tags SET account = ${into} WHERE account = ${from}`);
+      yield* stored(sql`UPDATE OR IGNORE links SET account = ${into} WHERE account = ${from}`);
+      yield* stored(sql`UPDATE OR IGNORE surfaces SET account = ${into} WHERE account = ${from}`);
+      yield* stored(sql`UPDATE OR IGNORE post_surfaces SET account = ${into} WHERE account = ${from}`);
+      yield* stored(sql`DELETE FROM links WHERE account = ${from}`);
+      yield* stored(sql`DELETE FROM surfaces WHERE account = ${from}`);
+      yield* stored(sql`DELETE FROM post_surfaces WHERE account = ${from}`);
+      yield* stored(sql`DELETE FROM accounts WHERE id = ${from}`);
+    });
+
     const release = Effect.fn("Accounts.release")(function* (
       platform: Platform,
       handle: Identifier.NormalizedHandle,
       keep: Ids.AccountId
     ) {
-      const holder = yield* byHandle(platform, handle);
-      const stale = O.flatMap(
-        O.filter(holder, ({ id }) => !Str.Equivalence(id, keep)),
-        (held) =>
-          O.map(Account.native(held), (native) =>
-            Account.make({
-              id: held.id,
-              platform: held.platform,
-              displayName: held.displayName,
-              identity: AccountIdentity.cases.native.make({ native }),
-            })
-          )
-      );
-      yield* O.match(stale, {
+      const found = yield* byHandle(platform, handle);
+      const holder = O.filter(found, ({ id }) => !Str.Equivalence(id, keep));
+      yield* O.match(holder, {
         onNone: () => Effect.void,
-        onSome: (account) => Effect.andThen(retire(account.id, handle), write(account)),
+        onSome: (held) =>
+          O.match(Account.native(held), {
+            onNone: () => absorb(held.id, keep),
+            onSome: (native) =>
+              Effect.andThen(
+                retire(held.id, handle),
+                write(
+                  Account.make({
+                    id: held.id,
+                    platform: held.platform,
+                    displayName: held.displayName,
+                    identity: AccountIdentity.cases.native.make({ native }),
+                  })
+                )
+              ),
+          }),
       });
     });
 
