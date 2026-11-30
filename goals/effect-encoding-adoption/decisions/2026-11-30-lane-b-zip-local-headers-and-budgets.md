@@ -1,0 +1,8 @@
+---
+title: "Zip readers read local headers only and drain every body against a total inflation budget"
+date: 2026-11-30
+lane: "feat/encoding-lane-b-archives-xml"
+reversal: "Restore the fflate unzipSync and Unzip readers in CiFeedArtifact, RouteCorpus, MatchPerson.model-store and DocText.service and move fflate back to dependencies."
+---
+
+effect/encoding/Zip reads entries from their local headers, never the central directory, and inflates every body it passes. The repo-cli readers (CiFeedArtifact, RouteCorpus, the MatchPerson model store) go through src/internal/archive/ZipEntries.ts, which keeps only the entries a caller names, caps each kept entry, and fails with ZipInflateLimit once the archive's inflated bytes exceed a total (16 times the download cap for the CI feeds, 1 GB for the model archive). A stored entry whose central-directory size disagrees with its local header is now read from the local header; the CI feed test that expected a rejection expects the read. DocText keeps its caps: 512 entries, the 8 MiB byte budget on parts Mammoth reads, 1,000,000 XML nodes and depth 128, and adds a 256 MiB total inflation budget across every entry, ignored media included; a body that inflates past or short of its declared size fails as input-limit, the outcome the fflate reader reached by charging actual bytes or rejecting the declared size. test/zip-entries.differential.test.ts and test/DocText.boundedDocx.differential.test.ts run the fflate implementations as oracles. Rejected: trusting declared sizes to skip bodies, which a forged archive controls; retaining every candidate DOCX part from one pass, which holds up to the inflation budget in memory.
