@@ -3,7 +3,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
 import { $LawPracticeServerId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import {
   ConfirmedExtraction,
   CriticRecord,
@@ -21,7 +23,6 @@ import * as M from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
 
 const $I = $LawPracticeServerId.create("DocumentIdentification/Identification.extraction");
 const invalid = () => IdentificationError.make({ operation: "extraction-read", reason: "invalid-input" });
@@ -74,7 +75,7 @@ const makeDocumentExtractionSourceFile = Effect.fn("DocumentIdentification.Ident
       const text = yield* fs
         .readFileString(file)
         .pipe(Effect.mapError(() => IdentificationError.make({ operation: "extraction-read", reason: "unavailable" })));
-      for (const line of A.filter(Str.split(text, /\r?\n/u), (l) => Str.isNonEmpty(Str.trim(l)))) {
+      for (const { text: line } of A.filter(Line.split(text), (slice) => !Line.isBlank(slice))) {
         const record = yield* S.decodeEffect(S.fromJsonString(schema))(line).pipe(Effect.mapError(invalid));
         const old = M.get(target, record.id);
         if (O.isSome(old) && !S.toEquivalence(schema)(old.value, record))

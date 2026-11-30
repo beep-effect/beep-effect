@@ -8,6 +8,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import {
   contextSurfaceId,
   HookPulseAgentKind,
@@ -270,7 +271,7 @@ const foldPulse = (tallies: ShardScan["tallies"], pulse: HookPulseV1): void => {
 const foldShardText = (scan: ShardScan, name: string, text: string): void => {
   scan.shardsRead += 1;
   let shardUndecodable = 0;
-  for (const line of pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty))) {
+  for (const line of Line.records(text)) {
     Result.match(readShardLine(line), {
       onSuccess: (pulse) => foldPulse(scan.tallies, pulse),
       onFailure: ShardLineSkip.match({

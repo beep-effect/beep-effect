@@ -9,6 +9,9 @@
       "path": "../../packages/foundation/modeling/identity/tsconfig.json"
     },
     {
+      "path": "../../packages/foundation/modeling/jsonl/tsconfig.json"
+    },
+    {
       "path": "../../packages/foundation/modeling/schema/tsconfig.json"
     },
     {

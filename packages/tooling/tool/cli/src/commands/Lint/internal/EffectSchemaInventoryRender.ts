@@ -6,6 +6,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
@@ -99,7 +100,7 @@ export const renderEffectSchemaInventoryJsonl = Effect.fn("EffectSchemaInventory
   const lines = yield* Effect.forEach(rows, (row) => encodeEffectSchemaInventoryRowJson(row), { concurrency: 1 }).pipe(
     EffectSchemaInventoryError.mapError("Unable to encode schema inventory rows")
   );
-  return A.match(lines, { onEmpty: () => "", onNonEmpty: (nonEmpty) => `${A.join(nonEmpty, "\n")}\n` });
+  return Line.frame(lines);
 });
 
 /**

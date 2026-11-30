@@ -6,6 +6,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -13,7 +14,6 @@ import { constFalse, dual, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
 import { GithubCheckLaneRunStatus, QualityTaskLaneRunReport } from "../../Quality/Quality.schemas.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { runArtifactPathForContext } from "./ArtifactPaths.ts";
@@ -94,7 +94,7 @@ export const readInnerLaneReports = Effect.fn("Yeet.readInnerLaneReports")(funct
   const text = yield* fs
     .readFileString(reportPath)
     .pipe(Effect.mapError(YeetCommandError.new(`Failed to read durable inner-lane report "${reportPath}".`)));
-  const lines = pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty));
+  const lines = Line.records(text);
   return A.getSomes(A.map(lines, (line) => decodeInnerLaneReportOption(line)));
 });
 

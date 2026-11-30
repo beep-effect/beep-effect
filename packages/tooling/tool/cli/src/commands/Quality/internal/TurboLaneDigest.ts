@@ -1,4 +1,5 @@
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { LiteralKit } from "@beep/schema";
 import { A, P, Str } from "@beep/utils";
 import * as O from "@beep/utils/Option";
@@ -569,7 +570,7 @@ const appendLedgerRow = Effect.fn("QualityTasks.appendLedgerRow")(function* (
   const path = yield* Path.Path;
   yield* fs.makeDirectory(path.dirname(ledgerPath), { recursive: true });
   const encoded = yield* encodeLedgerLine(row);
-  yield* fs.writeFileString(ledgerPath, `${encoded}\n`, { flag: "a" });
+  yield* fs.writeFileString(ledgerPath, Line.frame([encoded]), { flag: "a" });
 });
 
 /**
