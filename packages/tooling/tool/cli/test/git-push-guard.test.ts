@@ -107,6 +107,11 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin '*:*'",
       "git push origin 'refs/*'",
       "! git push origin main",
+      'output="$(git push origin main)"',
+      'echo "pushed: $(cd /x && git push origin main) done"',
+      'echo "$(echo "$(git push origin main)")"',
+      "git pu''sh origin main",
+      'g"i"t p\\ush origin main',
       "if git push origin main; then echo ok; fi",
       "if ! git push origin main; then echo failed; fi",
       "true && { git push origin main; }",
@@ -190,6 +195,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -n --force origin feat/x",
       "git push --dry-run --tags",
       "! git status",
+      "echo '$(git push origin main)'",
+      'echo "\\$(git push origin main)"',
+      'output="$(git push -u origin feat/x)"',
       "if git status; then git push -u origin feat/x; fi",
       "{ git push -u origin feat/x; }",
       "! git push -u origin feat/x",
@@ -367,7 +375,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a r
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-push-guard-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-hook-guard-" });
       const repo = path.join(root, "repo");
       const run = Effect.fn("test.run")(function* (command: string, args: ReadonlyArray<string>, stdin?: string) {
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -386,14 +394,17 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a r
       }, Effect.scoped);
       const barePush = yield* payload("git push", repo);
       const namedPush = yield* payload("git push -u origin feat/x", repo);
+      const splitPush = yield* payload("git pu''sh origin main", repo);
       yield* run("git", ["init", "-q", "-b", "main", repo]);
       const bare = yield* run("bash", [SCRIPT], barePush);
       const named = yield* run("bash", [SCRIPT], namedPush);
+      const split = yield* run("bash", [SCRIPT], splitPush);
       yield* run("git", ["-C", repo, "switch", "-q", "-c", "feat/x"]);
       const onBranch = yield* run("bash", [SCRIPT], barePush);
       expect(bare.code).toBe(2);
       expect(bare.stderr).toContain("Refused: a push to the checked-out branch, `main`.");
       expect([named.code, named.stderr]).toEqual([0, ""]);
+      expect(split.code).toBe(2);
       expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
     })
   );

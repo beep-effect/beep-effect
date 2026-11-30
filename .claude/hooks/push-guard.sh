@@ -4,12 +4,14 @@
 # branch or tag, a push to or deletion of `main`, a push of `refs/tags/...`, and
 # a push naming no destination when the checkout is on `main` or its branch
 # cannot be named. Exit 2 hands the refusal back to the agent and the command
-# does not run. A command that does not name both `git` and `push` never starts
+# does not run. A command that does not name both `git` and `push`, once quotes
+# and backslashes are taken out (`pu''sh` is `push`), never starts
 # Bun; a checkout without the program, or without Bun, lets every command run.
 # Rules and what they do not catch: packages/tooling/tool/cli/src/commands/Git/PushGuard.ts
 set -u
 payload="$(cat 2>/dev/null || true)"
-case "$payload" in
+squeezed="$(printf '%s' "$payload" | tr -d "'\"\\\\")"
+case "$squeezed" in
   *git*push*) ;;
   *) exit 0 ;;
 esac

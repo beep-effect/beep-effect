@@ -65,15 +65,24 @@ interface Lexing {
   readonly body: O.Option<string>;
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
+  readonly dollar: boolean;
   readonly escaped: boolean;
   readonly heredocs: ReadonlyArray<Heredoc>;
   readonly literalFrom: O.Option<number>;
   readonly quote: O.Option<"'" | '"'>;
+  readonly substitution: O.Option<Substitution>;
   readonly word: O.Option<string>;
   readonly words: Words;
 }
 
+interface Substitution {
+  readonly depth: number;
+  readonly text: string;
+}
+
 const started: Lexing = {
+  substitution: O.none(),
+  dollar: false,
   commands: [],
   words: [],
   word: O.none(),
@@ -183,10 +192,34 @@ const inBody = (state: Lexing, character: string): Lexing =>
 
 const separators = ";&|()";
 
+const substituting = (state: Lexing, substitution: Substitution, character: string): Lexing => {
+  const word = append(state.word, character);
+  if (character === ")" && substitution.depth === 0)
+    return {
+      ...state,
+      word,
+      substitution: O.none(),
+      commands: A.appendAll(state.commands, simpleCommands(substitution.text)),
+    };
+  const depth = substitution.depth + (character === "(" ? 1 : character === ")" ? -1 : 0);
+  return { ...state, word, substitution: O.some({ depth, text: `${substitution.text}${character}` }) };
+};
+
+const opensSubstitution = (state: Lexing, quote: "'" | '"', character: string): boolean =>
+  quote === '"' && character === "(" && state.dollar;
+
 const quoted = (state: Lexing, quote: "'" | '"', character: string): Lexing => {
-  if (character === quote) return { ...state, quote: O.none() };
+  if (O.isSome(state.substitution)) return substituting(state, state.substitution.value, character);
+  if (character === quote) return { ...state, quote: O.none(), dollar: false };
   if (character === "\\" && quote === '"') return { ...state, escaped: true };
-  return { ...state, word: append(state.word, character) };
+  if (opensSubstitution(state, quote, character))
+    return {
+      ...state,
+      word: append(state.word, character),
+      substitution: O.some({ depth: 0, text: "" }),
+      dollar: false,
+    };
+  return { ...state, word: append(state.word, character), dollar: quote === '"' && character === "$" };
 };
 
 const opensQuote = (character: string): character is "'" | '"' => character === "'" || character === '"';
@@ -223,7 +256,7 @@ const unquoted = (state: Lexing, character: string): Lexing => {
 const escapedBy = (state: Lexing, character: string): Lexing =>
   character === "\n"
     ? { ...state, escaped: false }
-    : { ...literally(state), word: append(state.word, character), escaped: false };
+    : { ...literally(state), word: append(state.word, character), escaped: false, dollar: false };
 
 const afterAmpersand = (state: Lexing, character: string): Lexing =>
   character === ">"
