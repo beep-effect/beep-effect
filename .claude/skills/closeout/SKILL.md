@@ -1,6 +1,6 @@
 ---
 name: closeout
-description: Guided session closeout for beep-effect. Use at every stopping point (task done, blocked on the operator, PR merge-ready, post-merge closeout, before yielding on a question) to hand the operator a structured next-step prompt through AskUserQuestion (Claude Code) or request_user_input (Codex) instead of a prose list of options.
+description: Guided session closeout for beep-effect. Use at every stopping point (task done, blocked on the operator, PR merge-ready, post-merge closeout, before yielding on a question) to hand the operator a structured next-step prompt through the harness's native ask tool.
 ---
 
 # Guided Closeout
@@ -38,9 +38,10 @@ Every stopping point, not only the end of a task:
 - a merge landed and the lane was retired;
 - any moment you would otherwise end the turn with a question.
 
-If the harness has no question tool (headless `-p` runs, a detached job), write
-the same options as a numbered list with the recommended item first and say
-which tool the operator should use to answer.
+Headless runs and sub-agents hand any decision up under **Needs Benjamin**.
+Give the question and options, with the recommendation first, so the
+interactive orchestrator can ask. If there is no decision, write
+“Nothing needs Benjamin.”
 
 ## Shape
 
@@ -55,9 +56,9 @@ which tool the operator should use to answer.
 1. **Recap, three lines at most, above the prompt.** What landed (PR numbers,
    commits), what is verified, what is not. Numbers in a short table if more
    than two.
-2. **One prompt call.** Claude Code: `AskUserQuestion`. Codex:
-   `request_user_input`. At most four questions per call; most closeouts need
-   one.
+2. **One prompt call.** Use the native tool listed in Asking Benjamin and
+   keep within that tool's question and option limits. Most closeouts need
+   one question.
 3. **The question carries the state.** One line: clone, lane or branch, PR,
    where it stopped. The operator must be able to answer without scrolling up.
 4. **Two to four options, each a real next step.** Recommended option first,

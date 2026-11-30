@@ -669,6 +669,7 @@ export type LocatorRender = typeof LocatorRender.Type;
  * @since 0.0.0
  */
 export const Locator = LiteralKit([
+  "asking-benjamin-block",
   "md-generated-block",
   "toml-top-level-key",
   "toml-table-key",
@@ -682,6 +683,7 @@ export const Locator = LiteralKit([
   "line-value",
 ])
   .toTaggedUnion("_tag")({
+    "asking-benjamin-block": { junieMirror: S.Boolean },
     "md-generated-block": {
       blockId: SectionKey,
       filter: BindingFilter,
