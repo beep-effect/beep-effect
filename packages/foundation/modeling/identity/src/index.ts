@@ -29,6 +29,7 @@
  * @since 0.0.0
  */
 export * from "./Authority.ts";
+export * from "./Defect.ts";
 /**
  * Discrete fiber families with schema-validated section metadata.
  *

@@ -41,6 +41,7 @@
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
     "@beep/test-runner": "workspace:^",
+    "@beep/test-throw": "workspace:^",
     "@beep/types": "workspace:^",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",

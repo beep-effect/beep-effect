@@ -3437,3 +3437,60 @@ Reversal:
 Mark this entry superseded by a new dated entry. Restore a retired package from
 its recovery commit only with a consumer, migrated callers and replacement laws,
 and remove its name from the retired-name registry in the same change.
+
+## 2026-11-29: The Foundation Kit Packages Write No Throw
+
+- **Status:** Active
+
+Decision:
+
+`@beep/types`, `@beep/identity`, `@beep/schema` and `@beep/utils` write no
+`throw` statement, in their sources, their tests and the code examples of their
+doc comments, but one: `defect` of `@beep/identity/Defect`. Benjamin decided
+each part on 2026-11-29; the agent recommended each, and he chose it.
+
+- Scope: all four packages, not only the files a downstream repository
+  vendors. No repository law is added here.
+- A misuse met while a module is being defined (`LiteralKit.pick` of no
+  literal, an identity template with interpolations or the wrong number of
+  segments, a static defined twice, a duplicate mapped literal, an internal cap
+  that is not a positive integer, a test double's unstubbed member, `mint` of an
+  IRI the registry publishes): the type refuses it where it can, and what the
+  type does not see calls `defect` with the misuse's tagged error. The same
+  helper takes a case the types prove cannot happen (a total `match` given a
+  value outside its literals, an empty struct whose type has keys).
+- `defect` lives in `@beep/identity`, not `@beep/utils` as first chosen:
+  `@beep/utils` depends on `@beep/identity`, so identity's own three sites
+  could not reach it there. Benjamin chose the move when asked.
+- A failure that depends on input or on the runtime is typed and does not
+  throw: `compileAssertion` is removed (use `S.is`, or
+  `S.decodeUnknownResult(S.toType(schema))`), and with it `assertNonEmptyArray`,
+  `assertNonEmptyReadonlyArray` and repo-utils' `assertJsDoc` (now the guard
+  `isJsDoc`); `mintEncoded` returns a `Result`, with the new reason
+  `UnencodableKey`; `fromIterableNonEmpty` returns an `Option`; the protobuf
+  int64 and `Float16Array` decoders fail as schema issues; the `FileSystem` and
+  `NodeUrl` effects fail with their typed errors when the Node module is
+  missing.
+- Path's eleven synchronous string helpers and `NodeUrl.fileURLToPath` keep
+  their signatures and send a runtime without the Node module to `defect`: a
+  Node-only module called elsewhere is a wrong import, not data. Making them
+  return a `Result` was weighed against about 170 call sites, many of them
+  module-level fixture constants, and declined.
+- A test double that fails as its platform does calls `throwInTest` of the new
+  `@beep/test-throw` (a port of inventory-import's package); a test's own guard
+  calls `expect.unreachable`.
+
+Rationale:
+
+`standards/effect-first-development.md` already says not to throw in
+production domain logic. A downstream repository (inventory-import) refuses
+every `throw` statement with a law and had to leave these four vendored
+packages out of it; this lets the next vendor sync take the exception away. A
+throw hides what can fail from the type: the caller sees a value, and the
+failure arrives as a defect nobody named.
+
+Reversal:
+
+Revert the change. The removed assertion functions can be restored from the
+parent commit; `defect` and `@beep/test-throw` can be inlined back to `throw`
+statements at their call sites.

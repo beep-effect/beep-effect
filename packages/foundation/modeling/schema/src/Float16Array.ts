@@ -15,8 +15,10 @@
  */
 
 import { A } from "@beep/utils";
+import * as Effect from "effect/Effect";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
+import * as SchemaIssue from "effect/SchemaIssue";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Model from "effect/schema/Model";
 import { $SchemaId } from "./internal/SchemaId.ts";
@@ -26,30 +28,17 @@ const float16ArrayConstructor = globalThis.Float16Array;
 const unsupportedFloat16ArrayRuntimeMessage =
   "Float16Array is not available in this runtime. Use Node >=24.0.0 or Bun >=1.1.23.";
 
-/**
- * Float16Array helpers were used in a runtime that does not expose globalThis.Float16Array.
- *
- * @category models
- * @since 0.0.0
- */
-class UnsupportedFloat16ArrayRuntimeError extends S.TaggedError<
-  UnsupportedFloat16ArrayRuntimeError,
-  { readonly brand: unique symbol }
->($I`UnsupportedFloat16ArrayRuntimeError`)(
-  "UnsupportedFloat16ArrayRuntimeError",
-  {
-    message: S.String,
-  },
-  $I.annoteError<UnsupportedFloat16ArrayRuntimeError>("UnsupportedFloat16ArrayRuntimeError", {
-    description: "Float16Array helpers were used in a runtime that does not expose globalThis.Float16Array.",
-  })
-) {}
+const float16ArrayOf = (
+  values: ReadonlyArray<number>
+): Effect.Effect<globalThis.Float16Array<ArrayBufferLike>, SchemaIssue.Issue> =>
+  P.isUndefined(float16ArrayConstructor)
+    ? Effect.fail(new SchemaIssue.InvalidValue({ message: unsupportedFloat16ArrayRuntimeMessage }))
+    : Effect.succeed(new float16ArrayConstructor(values));
 
-const unsupportedFloat16ArrayRuntime = (): never => {
-  throw UnsupportedFloat16ArrayRuntimeError.make({
-    message: unsupportedFloat16ArrayRuntimeMessage,
-  });
-};
+const float16ArrayFromNumbers = SchemaTransformation.transformEffect<globalThis.Float16Array, ReadonlyArray<number>>({
+  decode: float16ArrayOf,
+  encode: (values) => Effect.succeed<ReadonlyArray<number>>(A.fromIterable(values)),
+});
 
 /**
  * Float16Array type guard.
@@ -97,13 +86,7 @@ export const Float16Arr = S.declare(isFloat16Array)
     toCodecArbitrary: () =>
       S.link<globalThis.Float16Array>()(
         S.Array(S.Int.check(S.isBetween({ minimum: -1_000, maximum: 1_000 }))).check(S.isMaxLength(8)),
-        SchemaTransformation.transform({
-          decode: (values): globalThis.Float16Array =>
-            P.isNotUndefined(float16ArrayConstructor)
-              ? new float16ArrayConstructor(values)
-              : unsupportedFloat16ArrayRuntime(),
-          encode: A.fromIterable,
-        })
+        float16ArrayFromNumbers
       ),
   })
   .pipe(
@@ -161,16 +144,7 @@ export type Float16Arr = typeof Float16Arr.Type;
  */
 export const Float16ArrayFromArray = S.Finite.pipe(
   S.Array,
-  S.decodeTo(
-    Float16Arr,
-    SchemaTransformation.transform({
-      decode: (values) =>
-        P.isUndefined(float16ArrayConstructor)
-          ? unsupportedFloat16ArrayRuntime()
-          : (new float16ArrayConstructor(values) as Float16Array<ArrayBufferLike>),
-      encode: A.fromIterable,
-    })
-  ),
+  S.decodeTo(Float16Arr, float16ArrayFromNumbers),
   $I.annoteSchema("Float16ArrayFromArray", {
     description:
       "A bidirectional schema that decodes numeric arrays into Float16Array values and encodes Float16Array values back to arrays.",
