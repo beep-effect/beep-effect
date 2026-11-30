@@ -94,6 +94,18 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin main</dev/null",
       "git push origin main <&-",
       "git --version && git push origin main",
+      "git &>/dev/null push origin main",
+      "git &>>push.log push origin main",
+      "command -p git push origin main",
+      "env -i git push origin main",
+      "env -u HOME git push origin main",
+      "time -p git push origin main",
+      "git push -onote origin main",
+      "git push -uo note origin main",
+      "git push --dry-run --no-dry-run origin main",
+      "git push origin 'refs/heads/*:refs/heads/*'",
+      "git push origin '*:*'",
+      "git push origin 'refs/*'",
     ])("refuses %s", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -149,6 +161,12 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -u origin feat/x>/dev/null 2>&1",
       "git push origin main2>/dev/null",
       "git --version",
+      "command -v git",
+      "git push --no-dry-run --dry-run origin main",
+      "git push -un origin main",
+      "git push origin 'feat/*:feat/*'",
+      "sleep 1 & git push -u origin feat/x",
+      "cd /work/repo && cd sub && git push -u origin feat/x",
       "git switch feat/y && git push -u origin feat/y",
       "git --git-dir=.git push origin feat/x",
       "git push --dry-run origin main",
@@ -175,6 +193,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git checkout main; git push origin",
       "git --git-dir .git push",
       "git --work-tree=. push origin HEAD",
+      "false && cd /work/repo; git push origin HEAD",
+      "git status && cd /work/repo && git push",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);

@@ -48,6 +48,7 @@ import { PushGuardInput } from "./PushGuard.schemas.ts";
 type Words = ReadonlyArray<string>;
 
 interface Lexing {
+  readonly ampersand: boolean;
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
   readonly escaped: boolean;
@@ -56,7 +57,15 @@ interface Lexing {
   readonly words: Words;
 }
 
-const started: Lexing = { commands: [], words: [], word: O.none(), quote: O.none(), escaped: false, comment: false };
+const started: Lexing = {
+  commands: [],
+  words: [],
+  word: O.none(),
+  quote: O.none(),
+  escaped: false,
+  comment: false,
+  ampersand: false,
+};
 
 const append = (word: O.Option<string>, character: string): O.Option<string> =>
   O.some(`${O.getOrElse(word, () => "")}${character}`);
@@ -88,8 +97,10 @@ const opensComment = (state: Lexing, character: string): boolean => character ==
 
 const endsRedirection = (word: string): boolean => Str.endsWith(">")(word) || Str.endsWith("<")(word);
 
-const separates = (state: Lexing, character: string): boolean =>
-  Str.includes(character)(separators) && !(character === "&" && O.exists(state.word, endsRedirection));
+const ampersand = (state: Lexing): Lexing =>
+  O.exists(state.word, endsRedirection)
+    ? { ...state, word: append(state.word, "&") }
+    : { ...endWord(state), ampersand: true };
 
 const isBlank = (character: string): boolean => character === " " || character === "\t";
 
@@ -103,7 +114,8 @@ const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
   if (opensComment(state, character)) return { ...state, comment: true };
   if (opensQuote(character)) return { ...state, quote: O.some(character), word: append(state.word, "") };
-  if (separates(state, character)) return endCommand(state);
+  if (character === "&") return ampersand(state);
+  if (Str.includes(character)(separators)) return endCommand(state);
   if (isBlank(character)) return endWord(state);
   if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
   return { ...state, word: append(state.word, character) };
@@ -112,7 +124,14 @@ const unquoted = (state: Lexing, character: string): Lexing => {
 const escapedBy = (state: Lexing, character: string): Lexing =>
   character === "\n" ? { ...state, escaped: false } : { ...state, word: append(state.word, character), escaped: false };
 
+const afterAmpersand = (state: Lexing, character: string): Lexing =>
+  character === ">"
+    ? { ...state, ampersand: false, word: O.some("&>") }
+    : { ...endCommand({ ...state, ampersand: false }), ampersand: false };
+
 const step = (state: Lexing, character: string): Lexing => {
+  if (state.ampersand && character === ">") return afterAmpersand(state, character);
+  if (state.ampersand) return step(afterAmpersand(state, character), character);
   if (state.comment) return character === "\n" ? endCommand({ ...state, comment: false }) : state;
   if (state.escaped) return escapedBy(state, character);
   return O.match(state.quote, {
@@ -137,8 +156,23 @@ const withoutRedirections = (words: Words): Words =>
 
 const wrappers = ["env", "command", "exec", "time", "nohup"];
 
-const program = (words: Words): Words =>
-  A.dropWhile(words, (word) => A.contains(wrappers, word) || O.isSome(Str.match(/^[A-Za-z_][A-Za-z0-9_]*=/)(word)));
+const wrapperValued = ["-u", "--unset", "-C", "--chdir", "-a"];
+
+const isAssignment = (word: string): boolean => O.isSome(Str.match(/^[A-Za-z_][A-Za-z0-9_]*=/)(word));
+
+const unwrap = (words: Words, wrapped: boolean): Words =>
+  O.match(A.head(words), {
+    onNone: () => words,
+    onSome: (word) => {
+      if (A.contains(wrappers, word)) return unwrap(A.drop(words, 1), true);
+      if (isAssignment(word)) return unwrap(A.drop(words, 1), wrapped);
+      if (wrapped && A.contains(wrapperValued, word)) return unwrap(A.drop(words, 2), true);
+      if (wrapped && Str.startsWith("-")(word)) return unwrap(A.drop(words, 1), true);
+      return words;
+    },
+  });
+
+const program = (words: Words): Words => unwrap(words, false);
 
 interface GitPush {
   readonly args: Words;
@@ -190,8 +224,14 @@ const isGit = (word: string) => word === "git" || Str.endsWith("/git")(word);
 interface Reading {
   readonly directory: O.Option<string>;
   readonly pushes: ReadonlyArray<GitPush>;
+  readonly ran: boolean;
   readonly switched: boolean;
 }
+
+const changedFolder = (state: Reading, args: Words, home: O.Option<string>): Reading => ({
+  ...state,
+  directory: state.ran ? O.none() : changedTo(args, state.directory, home),
+});
 
 const readRun = (state: Reading, run: GitRun): Reading => {
   if (A.contains(switches, run.subcommand)) return { ...state, switched: true };
@@ -203,18 +243,18 @@ const readRun = (state: Reading, run: GitRun): Reading => {
 const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>): ReadonlyArray<GitPush> =>
   A.reduce(
     simpleCommands(command),
-    { directory: cwd, pushes: A.empty<GitPush>(), switched: false } satisfies Reading,
+    { directory: cwd, pushes: A.empty<GitPush>(), ran: false, switched: false } satisfies Reading,
     (state: Reading, words): Reading => {
       const run = program(withoutRedirections(words));
       return O.match(A.head(run), {
         onNone: () => state,
         onSome: (first) => {
-          if (first === "cd" || first === "pushd")
-            return { ...state, directory: changedTo(A.drop(run, 1), state.directory, home) };
-          if (!isGit(first)) return state;
+          if (first === "cd" || first === "pushd") return changedFolder(state, A.drop(run, 1), home);
+          const ran = { ...state, ran: true };
+          if (!isGit(first)) return ran;
           return O.match(readGit(A.drop(run, 1), state.directory, home), {
-            onNone: () => state,
-            onSome: (git) => readRun(state, git),
+            onNone: () => ran,
+            onSome: (git) => readRun(ran, git),
           });
         },
       });
@@ -222,6 +262,8 @@ const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>
   ).pushes;
 
 const valued = ["--repo", "--receive-pack", "--exec", "-o", "--push-option"];
+
+const takesNext = (word: string): boolean => A.contains(valued, word) || O.isSome(Str.match(/^-[A-Za-np-z]*o$/)(word));
 
 const parts = (args: Words): { readonly options: Words; readonly positionals: Words } =>
   A.reduce(
@@ -232,12 +274,17 @@ const parts = (args: Words): { readonly options: Words; readonly positionals: Wo
       if (state.ended || !Str.startsWith("-")(word))
         return { ...state, positionals: A.append(state.positionals, word) };
       if (word === "--") return { ...state, ended: true };
-      return { ...state, options: A.append(state.options, word), skip: A.contains(valued, word) };
+      return { ...state, options: A.append(state.options, word), skip: takesNext(word) };
     }
   );
 
-const holds = (word: string, letter: string): boolean =>
-  O.isSome(Str.match(/^-[A-Za-z]+$/)(word)) && Str.includes(letter)(word);
+const shortFlags = (word: string): string =>
+  O.getOrElse(
+    O.flatMap(Str.match(/^-([A-Za-np-z]*)[A-Za-z]*$/)(word), (match) => A.get(match, 1)),
+    () => ""
+  );
+
+const holds = (word: string, letter: string): boolean => Str.includes(letter)(shortFlags(word));
 
 const forces = (word: string): boolean =>
   word === "--force" ||
@@ -249,7 +296,19 @@ const wholesale = ["--mirror", "--all", "--branches", "--tags", "--follow-tags",
 
 const deletes = (word: string): boolean => word === "--delete" || holds(word, "d");
 
+const reaches = (pattern: string, name: string): boolean =>
+  O.match(Str.indexOf("*")(pattern), {
+    onNone: () => false,
+    onSome: (at) => {
+      const prefix = Str.slice(0, at)(pattern);
+      const suffix = Str.slice(at + 1)(pattern);
+      return Str.startsWith(prefix)(name) && Str.endsWith(suffix)(name) && Str.length(name) >= at + Str.length(suffix);
+    },
+  });
+
 const kept = (name: string): O.Option<string> => {
+  if (A.some(["main", "refs/heads/main"], (protectedName) => reaches(name, protectedName)))
+    return O.some(`\`main\`, through the pattern \`${name}\``);
   const branch = Str.startsWith("refs/heads/")(name) ? Str.slice(Str.length("refs/heads/"))(name) : name;
   if (branch === "main") return O.some("`main`");
   if (Str.startsWith("refs/tags/")(name)) return O.some(`the tag \`${Str.slice(Str.length("refs/tags/"))(name)}\``);
@@ -278,7 +337,20 @@ const refspecsOf = (push: GitPush): Words => tagShorthand(A.drop(parts(push.args
 
 const matching = (refspec: string): boolean => refspec === ":" || refspec === "+:";
 
-const dryRun = (word: string): boolean => word === "--dry-run" || holds(word, "n");
+const dryRunSetting = (word: string): O.Option<boolean> => {
+  if (word === "--no-dry-run") return O.some(false);
+  if (word === "--dry-run" || holds(word, "n")) return O.some(true);
+  return O.none();
+};
+
+const isDryRun = (options: Words): boolean =>
+  O.getOrElse(
+    O.flatMap(
+      A.findLast(options, (word) => O.isSome(dryRunSetting(word))),
+      dryRunSetting
+    ),
+    () => false
+  );
 
 const needsBranch = (push: GitPush): boolean => {
   const refspecs = refspecsOf(push);
@@ -296,7 +368,7 @@ const instead =
 
 const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> => {
   const { options } = parts(push.args);
-  if (A.some(options, dryRun)) return O.none();
+  if (isDryRun(options)) return O.none();
   const refspecs = refspecsOf(push);
   const named = A.isReadonlyArrayNonEmpty(refspecs) ? A.map(refspecs, destination) : [O.none<string>()];
   const target = A.findFirst(named, (name) =>
