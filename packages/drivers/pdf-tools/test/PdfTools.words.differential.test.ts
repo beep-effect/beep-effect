@@ -145,8 +145,10 @@ const fixtures: ReadonlyArray<readonly [string, string]> = [
   ],
 ];
 
+const malformed = ["an unclosed flow", `<html><body><doc><page><flow></page></doc></body></html>`] as const;
+
 const fixtureOf = (args: ReadonlyArray<string>) =>
-  A.findFirst(fixtures, ([name]) => Str.endsWith(`${name}.pdf`)(args[A.length(args) - 2] ?? ""));
+  A.findFirst([...fixtures, malformed], ([name]) => Str.endsWith(`${name}.pdf`)(args[A.length(args) - 2] ?? ""));
 
 const tools = PdfTools.makeLayer(PdfToolsConfig.make({})).pipe(
   Layer.provide(
@@ -173,6 +175,20 @@ describe("pageWords differential against the regex bbox parser", () => {
           Effect.catch((error) => Effect.succeed(error.message))
         );
         expect(result).toStrictEqual(blocksWithRegex(Str.replace(XML_INVALID_CHARACTERS, "�")(xhtml)));
+      })
+    );
+
+    it.effect(
+      "fails with a parse error on output that is not well-formed XML",
+      Effect.fnUntraced(function* () {
+        const pdfTools = yield* PdfTools;
+        const error = yield* Effect.flip(
+          pdfTools.pageWords(PageTextRequest.make({ pdfPath: `${malformed[0]}.pdf`, page: 1 }))
+        );
+        expect([error.reason, error.message]).toStrictEqual([
+          "parse",
+          "Could not parse the pdftotext -bbox-layout output.",
+        ]);
       })
     );
   });
