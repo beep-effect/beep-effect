@@ -15,6 +15,7 @@
  */
 
 import { $M365McpId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
@@ -875,7 +876,7 @@ const makeLog = Effect.fnUntraced(function* (directory: string) {
 
   const appendLine = Effect.fnUntraced(function* (fileName: string, line: string) {
     const file = yield* fs.open(path.join(directory, fileName), { flag: "a", mode: AUDIT_FILE_MODE });
-    yield* file.writeAll(textEncoder.encode(`\n${line}\n`));
+    yield* file.writeAll(textEncoder.encode(Line.frameAfterBreak([line])));
     yield* file.sync;
   }, Effect.scoped);
 
@@ -888,8 +889,7 @@ const makeLog = Effect.fnUntraced(function* (directory: string) {
     );
     return pipe(
       texts,
-      A.flatMap(Str.split("\n")),
-      A.filter(Str.isNonEmpty),
+      A.flatMap(Line.records),
       A.map((line) => decodeLine(line)),
       A.getSomes
     );

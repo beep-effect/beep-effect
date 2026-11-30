@@ -10,6 +10,7 @@
 import { isPathWithinRoot } from "@beep/file-processing/PathSafety";
 import { Git } from "@beep/git/Git";
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { GitObjectId } from "@beep/schema/Conformance";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as A from "effect/Array";
@@ -1151,7 +1152,7 @@ export const recordResidueDrainOutcome = Effect.fnUntraced(function* (input: {
     Effect.flatMap((line) =>
       fs
         .makeDirectory(input.context.facts.stateDirectory, { recursive: true })
-        .pipe(Effect.andThen(fs.writeFileString(file, `${line}\n`, { flag: "a" })))
+        .pipe(Effect.andThen(fs.writeFileString(file, Line.frame([line]), { flag: "a" })))
     ),
     Effect.option
   );

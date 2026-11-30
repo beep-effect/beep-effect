@@ -135,6 +135,17 @@ if [ -n "$FIXTURE_LN_FAIL" ]; then
   case "$*" in *"/$FIXTURE_LN_FAIL "*) echo 'ln: failed to create symbolic link' >&2; exit 1 ;; esac
 fi
 `,
+  mktemp: `#!/bin/sh
+case "$FIXTURE_MKTEMP_FAIL:$*" in
+  term:*"/.bun/bin/.typos."*)
+    stage=$(/usr/bin/mktemp "$@") || exit "$?"
+    kill -TERM "$FIXTURE_BOOTSTRAP_PID"
+    printf '%s\\n' "$stage"
+    exit 0
+    ;;
+esac
+exec /usr/bin/mktemp "$@"
+`,
   // Fault injection for the publication-tool install path; anything not named
   // by the scenario runs the real tool. "copy" writes partial bytes to its
   // destination first, so a non-staged install would corrupt the old binary.
@@ -146,8 +157,6 @@ case "$FIXTURE_INSTALL_FAIL" in
 esac
 exec /usr/bin/install "$@"
 `,
-  // FIXTURE_RM_FAIL=staged makes every removal of a staged typos file fail, both
-  // in the install path and in the EXIT trap's retry.
   rm: `#!/bin/sh
 if [ "$FIXTURE_RM_FAIL" = staged ]; then
   case "$*" in *"/.bun/bin/.typos."*) echo 'rm: cannot remove' >&2; exit 1 ;; esac
@@ -158,7 +167,7 @@ exec /usr/bin/rm "$@"
 case "$FIXTURE_MV_FAIL" in
   typos) case "$*" in *"/.bun/bin/typos"*) echo 'mv: cannot move' >&2; exit 1 ;; esac ;;
   # Interrupt the bootstrap shell (this stub's parent) at the rename itself.
-  term) case "$*" in *"/.bun/bin/typos"*) kill -TERM "$PPID"; sleep 1; exit 1 ;; esac ;;
+  term) case "$*" in *"/.bun/bin/typos"*) kill -TERM "$PPID"; exit 1 ;; esac ;;
 esac
 exec /usr/bin/mv "$@"
 `,
@@ -223,6 +232,7 @@ type Scenario = {
   readonly timeoutKind?: string;
   readonly installFail?: "dir" | "copy";
   readonly mvFail?: "typos" | "term";
+  readonly mktempFail?: "term";
   readonly lnFail?: string;
   readonly sudo?: "capable";
   readonly rmFail?: "staged";
@@ -251,6 +261,7 @@ const scenarioEnvKeys: { readonly [K in keyof Scenario]-?: string } = {
   timeoutKind: "FIXTURE_TIMEOUT_KIND",
   installFail: "FIXTURE_INSTALL_FAIL",
   mvFail: "FIXTURE_MV_FAIL",
+  mktempFail: "FIXTURE_MKTEMP_FAIL",
   lnFail: "FIXTURE_LN_FAIL",
   sudo: "FIXTURE_SUDO",
   rmFail: "FIXTURE_RM_FAIL",
@@ -360,7 +371,15 @@ const runBootstrap = Effect.fn("CloudBootstrapDeniedHostTest.runBootstrap")(func
   const script = path.join(fixture.root, "scripts/cloud/bootstrap.sh");
   const [command, args] =
     options.reportStatus === true
-      ? (["/bin/sh", ["-c", 'bash "$1"; echo "bootstrap-status=$?" >&2', "sh", script]] as const)
+      ? ([
+          "/bin/sh",
+          [
+            "-c",
+            `bash -c 'export FIXTURE_BOOTSTRAP_PID=$$; exec bash "$1"' bash "$1"; echo "bootstrap-status=$?" >&2`,
+            "sh",
+            script,
+          ],
+        ] as const)
       : (["bash", [script]] as const);
   const handle = yield* ChildProcess.make(command, args, {
     cwd: fixture.root,
@@ -891,7 +910,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
     })
   );
 
-  it.effect("names a staged file it cannot remove, retries it at exit, and still finishes core preparation", () =>
+  it.effect("names a staging directory it cannot remove, retries it at exit, and finishes core preparation", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -907,8 +926,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
       const leftovers = yield* stagedLeftovers(fixture.home);
       expect(leftovers.length).toBe(1);
       expect(result.stderr).toContain("typos: copy into");
-      expect(result.stderr).toMatch(/typos: could not remove staged file \S+\/\.typos\.\S+; retrying at exit\./);
-      expect(result.stderr).toMatch(/WARN: could not remove staged file \S+\/\.typos\./);
+      expect(result.stderr).toMatch(/typos: could not remove staging directory \S+\/\.typos\.\S+; retrying at exit\./);
+      expect(result.stderr).toMatch(/WARN: could not remove staging directory \S+\/\.typos\./);
       const readFileString18 = yield* fs.readFileString(path.join(fixture.home, ".bun/bin/typos"));
       expect(readFileString18).toBe(OLD_TYPOS);
       expect(result.stderr).toContain(`publication tools: NOT ready (missing typos ${TYPOS_VERSION})`);
@@ -956,27 +975,30 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
     })
   );
 
-  it.effect("removes the staged file and keeps the old binary when interrupted just before the rename", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const fixture = yield* prepareFixture({ fixturePins: true });
-      yield* placeOldTypos(fixture.home);
-      const result = yield* runBootstrap(
-        fixture,
-        { bun: "pinned", node: "pinned", mvFail: "term" },
-        { reportStatus: true }
-      );
-      // TERM ends the run (128 + 15) before the rename completes.
-      expect(result.stderr).toContain("bootstrap-status=143");
-      // The EXIT trap, not the rename-failure branch, did the cleanup.
-      expect(result.stderr).not.toContain("typos: rename into");
-      const stagedLeftovers23 = yield* stagedLeftovers(fixture.home);
-      expect(stagedLeftovers23).toEqual([]);
-      const readFileString24 = yield* fs.readFileString(path.join(fixture.home, ".bun/bin/typos"));
-      expect(readFileString24).toBe(OLD_TYPOS);
-      const readDirectory25 = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"));
-      expect(readDirectory25).toEqual([]);
-    })
-  );
+  for (const [boundary, scenario] of [
+    ["as mktemp creates the staging path", { mktempFail: "term" }],
+    ["just before the rename", { mvFail: "term" }],
+  ] as const) {
+    it.effect(`removes staging and keeps the old binary when interrupted ${boundary}`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const fixture = yield* prepareFixture({ fixturePins: true });
+        yield* placeOldTypos(fixture.home);
+        const result = yield* runBootstrap(
+          fixture,
+          { bun: "pinned", node: "pinned", ...scenario },
+          { reportStatus: true }
+        );
+        expect(result.stderr).toContain("bootstrap-status=143");
+        expect(result.stderr).not.toContain("typos: rename into");
+        const leftovers = yield* stagedLeftovers(fixture.home);
+        expect(leftovers).toEqual([]);
+        const installedTypos = yield* fs.readFileString(path.join(fixture.home, ".bun/bin/typos"));
+        expect(installedTypos).toBe(OLD_TYPOS);
+        const runDirectories = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"));
+        expect(runDirectories).toEqual([]);
+      })
+    );
+  }
 });

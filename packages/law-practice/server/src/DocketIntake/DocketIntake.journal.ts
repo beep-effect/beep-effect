@@ -8,6 +8,7 @@
  */
 
 import { $LawPracticeServerId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
 import {
   DocketCalendar,
@@ -36,7 +37,6 @@ import type { DocketFileStoreOptions } from "./DocketIntake.store.ts";
 const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.journal");
 
 const JOURNAL_FILE = "journal.jsonl";
-const LINE_BREAK = "\n";
 const LINE_FEED = 0x0a;
 
 /**
@@ -325,7 +325,7 @@ export const makeDocketFileJournalLayer = (
           yield* Effect.scoped(
             Effect.gen(function* () {
               const handle = yield* fs.open(file, { flag: "a" });
-              yield* handle.writeAll(textEncoder.encode(A.join(A.map(lines, Str.concat(LINE_BREAK)), "")));
+              yield* handle.writeAll(textEncoder.encode(Line.frame(lines)));
               yield* handle.sync;
             })
           ).pipe(Effect.mapError(journalError("journal-write")));
@@ -370,7 +370,10 @@ export const readDocketJournal: (
     return A.empty<DocketJournalEntry>();
   }
   const contents = yield* fs.readFileString(file).pipe(Effect.mapError(journalError("journal-read")));
-  const completeLinesBeforeUnfinishedTail = A.dropRight(Str.split(LINE_BREAK)(contents), 1);
+  const completeLinesBeforeUnfinishedTail = A.map(
+    A.filter(Line.split(contents), (line) => line.terminated),
+    (line) => line.text
+  );
   return yield* Effect.forEach(completeLinesBeforeUnfinishedTail, decodeLine, { concurrency: 1 }).pipe(
     Effect.mapError(journalError("journal-decode"))
   );

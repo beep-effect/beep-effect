@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/practice-identify",
   "review": {
-    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
-    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
+    "reason": "Re-record five packages whose dependency-bound tasks gained an edge to the new @beep/jsonl dependency, and the root, whose policy-fingerprint inputs name the @beep/jsonl sources. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
-      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
+      "path": "docs/reports/encoding-lane-c-cache-review-2026-11-30.md",
+      "sha256": "f4c5598c4bef25f625c060607c7bc3ceb2cfe08f7c72afd33df0d098c185b8cb"
     }
   },
   "nodes": [
@@ -16,6 +16,7 @@
       "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/identity#build",
+        "@beep/jsonl#build",
         "@beep/law-practice-server#build",
         "@beep/law-practice-use-cases#build",
         "@beep/memfs#build",
@@ -61,6 +62,7 @@
       "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/identity#build",
+        "@beep/jsonl#build",
         "@beep/law-practice-server#build",
         "@beep/law-practice-use-cases#build",
         "@beep/memfs#build",
@@ -114,6 +116,7 @@
       "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/identity#build",
+        "@beep/jsonl#build",
         "@beep/law-practice-server#build",
         "@beep/law-practice-use-cases#build",
         "@beep/memfs#build",
@@ -203,6 +206,7 @@
       "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/identity#transit",
+        "@beep/jsonl#transit",
         "@beep/law-practice-server#transit",
         "@beep/law-practice-use-cases#transit",
         "@beep/memfs#transit",
@@ -403,6 +407,7 @@
       "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/identity#transit",
+        "@beep/jsonl#transit",
         "@beep/law-practice-server#transit",
         "@beep/law-practice-use-cases#transit",
         "@beep/memfs#transit",
@@ -451,6 +456,7 @@
       "commandDigest": "9531c6748d7b3f17525a78e124b12997469d9d9afce044462e5d69c440bf3fb1",
       "dependencies": [
         "@beep/identity#transit",
+        "@beep/jsonl#transit",
         "@beep/law-practice-server#transit",
         "@beep/law-practice-use-cases#transit",
         "@beep/memfs#transit",

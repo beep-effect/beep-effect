@@ -22,6 +22,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -345,7 +346,7 @@ export const makeGithubLedgerStoreLive = Effect.gen(function* () {
       .makeDirectory(rows, { recursive: true, mode: 0o700 })
       .pipe(Effect.mapError(writeError("create the rows directory")));
     yield* fs
-      .writeFileString(rowFile(rows, row.at), `${line}\n`, { flag: "a", mode: 0o600 })
+      .writeFileString(rowFile(rows, row.at), Line.frame([line]), { flag: "a", mode: 0o600 })
       .pipe(Effect.mapError(writeError("append a ledger row")));
   });
 
@@ -356,7 +357,7 @@ export const makeGithubLedgerStoreLive = Effect.gen(function* () {
       .makeDirectory(base, { recursive: true, mode: 0o700 })
       .pipe(Effect.mapError(writeError("create the ledger directory")));
     yield* fs
-      .writeFileString(path.join(base, CALIBRATION_FILE), `${line}\n`, { flag: "a", mode: 0o600 })
+      .writeFileString(path.join(base, CALIBRATION_FILE), Line.frame([line]), { flag: "a", mode: 0o600 })
       .pipe(Effect.mapError(writeError("append a calibration pair")));
   });
 
@@ -548,14 +549,7 @@ export const makeGithubLedgerStoreLive = Effect.gen(function* () {
     );
     if (A.length(kept) === A.length(read.rows) && read.corruptLineCount === 0) return;
     const lines = yield* Effect.forEach(kept, encodeLine, { concurrency: 1 });
-    yield* writePrivate(
-      file,
-      A.join(
-        A.map(lines, (line) => `${line}\n`),
-        ""
-      ),
-      "rewrite the calibration pairs"
-    );
+    yield* writePrivate(file, Line.frame(lines), "rewrite the calibration pairs");
   });
 
   const removeBefore = Effect.fnUntraced(function* (cutoffs: RetentionCutoffs) {

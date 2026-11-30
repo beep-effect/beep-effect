@@ -13,3 +13,6 @@ Anchor for decision A3 of the archived knowledge-surface-automation goal
 `research/p1-t2-mini-grill-decisions.md`), with the exact-only `~/Downloads` choice in
 `research/p3-report-refs-rewrite.md`. The bare home root `~` names no machine-local file: upstream
 skill mirrors use `~/` as an import-alias spelling and as the generic "your home" placeholder.
+
+`~/.local/share/agent-handoffs` joined the prefix set on 2026-11-29. R14 (beep-effect #3707) made it the
+standard folder for `op-human` handoff scripts on every operator machine.

@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
+    "@beep/jsonl": "workspace:^",
     "@beep/law-practice-server": "workspace:^",
     "@beep/law-practice-use-cases": "workspace:^",
     "@beep/schema": "workspace:^",

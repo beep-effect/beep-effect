@@ -65,6 +65,7 @@
   "dependencies": {
     "@beep/ffmpeg": "workspace:^",
     "@beep/identity": "workspace:^",
+    "@beep/jsonl": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/platform-bun": "catalog:",

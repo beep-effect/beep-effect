@@ -65,6 +65,7 @@
   "dependencies": {
     "@beep/file-processing": "workspace:^",
     "@beep/identity": "workspace:^",
+    "@beep/jsonl": "workspace:^",
     "@beep/mcp-kit": "workspace:^",
     "@beep/nlp-processing": "workspace:^",
     "@beep/schema": "workspace:^",

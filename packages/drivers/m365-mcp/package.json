@@ -64,6 +64,7 @@
   "dependencies": {
     "@beep/data": "workspace:^",
     "@beep/identity": "workspace:^",
+    "@beep/jsonl": "workspace:^",
     "@beep/m365": "workspace:^",
     "@beep/mcp-kit": "workspace:^",
     "@beep/schema": "workspace:^",

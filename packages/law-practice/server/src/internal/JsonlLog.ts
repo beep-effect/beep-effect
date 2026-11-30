@@ -17,6 +17,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -98,10 +99,10 @@ export const makeJsonlLog = Effect.fnUntraced(function* <
       : Effect.scoped(
           Effect.gen(function* () {
             const forEach1 = yield* Effect.forEach(values, encodeLine, { concurrency: 1 });
-            const text = A.join(forEach1, "\n");
+            const text = Line.frame(forEach1);
             yield* fs.makeDirectory(path.dirname(options.file), { recursive: true, mode: 0o700 });
             const handle = yield* fs.open(options.file, { flag: "a", mode: 0o600 });
-            yield* handle.writeAll(textEncoder.encode(`${text}\n`));
+            yield* handle.writeAll(textEncoder.encode(text));
             yield* handle.sync;
           })
         ).pipe(

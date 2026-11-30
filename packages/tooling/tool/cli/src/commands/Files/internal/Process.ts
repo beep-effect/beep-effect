@@ -39,6 +39,7 @@ import {
 } from "@beep/file-processing/Strategy";
 import { StrategyPreference } from "@beep/file-processing/Strategy/Strategy.schema";
 import { TestFileProcessingEngine } from "@beep/file-processing/test";
+import { Line } from "@beep/jsonl/Line";
 import {
   LibpffFileProcessingEngineDescriptor,
   makeLibpffFileProcessingEngine,
@@ -1102,10 +1103,7 @@ const encodeProcessJsonLine = <AValue>(
   encode: (value: AValue) => Effect.Effect<string, S.SchemaError>,
   label: string
 ): Effect.Effect<string, FilesCommandError> =>
-  encode(value).pipe(
-    FilesCommandError.mapError(`Failed to encode ${label}`),
-    Effect.map((line) => `${line}\n`)
-  );
+  encode(value).pipe(FilesCommandError.mapError(`Failed to encode ${label}`));
 
 const writeProcessStringFile = Effect.fn("Files.writeProcessStringFile")(function* (
   outputPath: string,
@@ -1152,7 +1150,7 @@ const writeProcessOutcomeArtifacts = Effect.fn("Files.writeProcessOutcomeArtifac
     );
     yield* writeProcessStringFile(
       path.join(outputDirectory, "children", `${outcome.sourceRecord.artifactId}`, "artifacts.jsonl"),
-      A.join("")(childLines)
+      Line.frame(childLines)
     );
   }
 });
@@ -1208,8 +1206,8 @@ const writeProcessManifestTree = Effect.fn("Files.writeProcessManifestTree")(fun
 
   yield* writeProcessStringFile(path.join(outputDirectory, "run.json"), `${runJson}\n`);
   yield* writeProcessStringFile(path.join(outputDirectory, "coverage.json"), `${coverageJson}\n`);
-  yield* writeProcessStringFile(path.join(outputDirectory, "sources.jsonl"), A.join("")(sourceLines));
-  yield* writeProcessStringFile(path.join(outputDirectory, "failures.jsonl"), A.join("")(failureLines));
+  yield* writeProcessStringFile(path.join(outputDirectory, "sources.jsonl"), Line.frame(sourceLines));
+  yield* writeProcessStringFile(path.join(outputDirectory, "failures.jsonl"), Line.frame(failureLines));
 });
 
 const asConfigPhaseFailure = <A, R>(

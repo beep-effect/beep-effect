@@ -27,7 +27,6 @@
 
 import { Git, GitOptions } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
@@ -38,11 +37,11 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, flow, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError, patientGit, readGitRenames } from "../../../internal/repo-run/index.ts";
@@ -64,7 +63,7 @@ const VITEST_PATTERN = /\bvitest\b/;
 const CONFIG_FLAG_PATTERN = /(?:^|\s)(?:--config|-c)(?:=|\s+)(\S+)/;
 const EXCLUDE_FLAG_PATTERN = /(?:^|\s)--exclude(?:=|\s+)(\S+)/g;
 const ENV_ASSIGNMENT_PATTERN = /^([A-Za-z_]\w*)=(\S*)$/;
-const excludeGlobOptions = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
+const excludeGlobOptions = { dot: true } as const;
 const parsePackageJson = manifestParser(["scripts"]);
 
 const isAssertionLine = (line: string): boolean => ASSERTION_PATTERN.test(line);
@@ -291,8 +290,8 @@ const segmentExcludesFile = (segment: string, testPath: string): boolean =>
     pipe(
       O.fromUndefinedOr(match[1]),
       O.map(Str.replace(/^(['"])(.*)\1$/, "$2")),
-      O.flatMap(flow(GlobPattern.compileResult(excludeGlobOptions), Result.getSuccess)),
-      O.exists((pattern) => pattern.matches(Str.replace(/^\.\//, "")(testPath)))
+      O.map((source) => Glob.make(source, excludeGlobOptions)),
+      O.exists(Glob.match(Str.replace(/^\.\//, "")(testPath)))
     )
   );
 

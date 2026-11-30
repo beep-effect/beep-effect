@@ -6,6 +6,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { UUID as UUIDSchema } from "@beep/repo-cli-kit/schema/Uuid";
 import { LiteralKit } from "@beep/schema";
 import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
@@ -362,7 +363,7 @@ const classifyJournalLines = Effect.fn("AttemptTerminationJournal.classifyLines"
   journalPath: string,
   text: string
 ): Effect.fn.Return<ClassifiedJournalLines> {
-  const rawLines = pipe(Str.split("\n")(text), A.filter(Str.isNonEmpty));
+  const rawLines = Line.records(text);
   // Only invalid JSON at an unterminated EOF is torn. Complete unknown or
   // corrupt records remain opaque rows and survive every rewrite verbatim.
   const torn = yield* hasTornTrailingRecord(text, rawLines);
@@ -408,16 +409,7 @@ const normalizeJournal = Effect.fn("AttemptTerminationJournal.normalize")(functi
   const retainedLines = yield* retainedLinesForNormalization(classified, retainRows, protectedAttemptIds);
   yield* O.match(retainedLines, {
     onNone: () => Effect.void,
-    onSome: (lines) =>
-      publishJournalTextAtomically(
-        journalPath,
-        pipe(
-          lines,
-          A.map((line) => `${line}\n`),
-          A.join(Str.empty)
-        ),
-        "Yeet attempt journal"
-      ),
+    onSome: (lines) => publishJournalTextAtomically(journalPath, Line.frame(lines), "Yeet attempt journal"),
   });
 });
 
@@ -494,7 +486,7 @@ const reconcileJournalLocked = Effect.fn("AttemptTerminationJournal.reconcileLoc
   const text = yield* fs
     .readFileString(journalPath)
     .pipe(Effect.mapError(QualitySchedulerError.new(`Failed to read Yeet attempt journal "${journalPath}".`)));
-  const lines = pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty));
+  const lines = Line.records(text);
   const decodedJournalLines = yield* decodeJournalLines(lines);
   const events = knownJournalEvents(decodedJournalLines);
   const terminalIds = terminalAttemptIds(events);

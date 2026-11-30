@@ -4,6 +4,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import { DocStructureRuleFamily } from "@beep/law-practice-domain";
 import {
   OfficeActionStructureAttempt,
@@ -112,7 +113,7 @@ export const officeActionStructureFileStore = (filename: string) =>
           return yield* storageError("Attempt predecessor must name the latest document attempt.");
         const jsonSafeSchemaValidReceipt = yield* S.encodeEffect(JsonAttempt)(attempt).pipe(Effect.orDie);
         yield* fs
-          .writeFileString(filename, `${jsonSafeSchemaValidReceipt}\n`, { flag: "a" })
+          .writeFileString(filename, Line.frame([jsonSafeSchemaValidReceipt]), { flag: "a" })
           .pipe(Effect.mapError(() => storageError("Cannot append attempt receipt.")));
       });
       return OfficeActionStructureStore.of({

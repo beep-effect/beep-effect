@@ -14,6 +14,10 @@ One deliberate deviation from upstream: no ambient environment detection. `platf
 
 The package is ESM-only. Import it from an ES module, either through the barrel (`@beep/glob`) or the per-module leaves (`@beep/glob/GlobPattern`, `@beep/glob/GlobSet`).
 
+## When to use effect/Glob instead
+
+A call site that only asks whether a path matches a pattern uses `effect/Glob` (`Glob.make`, `Glob.match`), or `FileSystem.glob` for a walk. Reach for this package when the call needs minimatch fidelity for patterns defined elsewhere (GitHub Actions `path` and `hashFiles`), a typed compile failure, `!` exclusion sets, enumeration metadata, extglobs, brace sequences or win32 paths. The routing and the planned move to Effect's `PathFilter` are recorded in `decisions/2026-11-29-effect-glob-routing.md`.
+
 ## Usage
 
 ```ts

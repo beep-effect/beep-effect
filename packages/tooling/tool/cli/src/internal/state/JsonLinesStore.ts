@@ -7,6 +7,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
@@ -63,7 +64,7 @@ export interface JsonLinesRead<Row> {
 export const partitionJsonLines =
   <Row>(decodeOption: (line: string) => O.Option<Row>) =>
   (content: string): JsonLinesRead<Row> => {
-    const lines = A.filter(A.map(Str.split(content, "\n"), Str.trim), Str.isNonEmpty);
+    const lines = A.filter(A.map(Line.records(content), Str.trim), Str.isNonEmpty);
     const rows = A.getSomes(A.map(lines, decodeOption));
     return { rows, corruptLineCount: A.length(lines) - A.length(rows) };
   };
@@ -220,20 +221,19 @@ export const makeJsonLinesStore = Effect.fn("JsonLinesStore.make")(function* <Ro
   const read = partitionJsonLines(options.decodeOption);
   const store: JsonLinesStore<Row, Partition, E> = {
     append: (row) =>
-      options
-        .encode(row)
-        .pipe(
-          Effect.flatMap((encoded) =>
-            fs
-              .makeDirectory(options.directory, { recursive: true, mode: 0o700 })
-              .pipe(
-                Effect.andThen(
-                  fs.writeFileString(fileFor(options.partitionOf(row)), `${encoded}\n`, { flag: "a", mode: 0o600 })
-                ),
-                Effect.mapError(options.onPlatformError)
-              )
+      options.encode(row).pipe(
+        Effect.flatMap((encoded) =>
+          fs.makeDirectory(options.directory, { recursive: true, mode: 0o700 }).pipe(
+            Effect.andThen(
+              fs.writeFileString(fileFor(options.partitionOf(row)), Line.frame([encoded]), {
+                flag: "a",
+                mode: 0o600,
+              })
+            ),
+            Effect.mapError(options.onPlatformError)
           )
-        ),
+        )
+      ),
     list: (partition) =>
       fs.readFileString(fileFor(partition)).pipe(
         Effect.map(read),

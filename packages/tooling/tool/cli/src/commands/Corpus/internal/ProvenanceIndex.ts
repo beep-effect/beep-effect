@@ -1,5 +1,6 @@
 /** Corpus provenance services and streaming programs. @since 0.0.0 */
 
+import { Line } from "@beep/jsonl/Line";
 import { parseInternetHeaders, parseOutlookHeaders } from "@beep/libpff";
 import { O } from "@beep/utils";
 import * as A from "effect/Array";
@@ -519,7 +520,7 @@ export const AttachmentRepairJournalLive = Layer.effect(
           yield* Effect.scoped(
             Effect.gen(function* () {
               const handle = yield* fs.open(file, { flag: "a" });
-              yield* handle.writeAll(encoder.encode(`${text}\n`));
+              yield* handle.writeAll(encoder.encode(Line.frame([text])));
               yield* handle.sync;
               const directory = yield* fs.open(path.dirname(file), { flag: "r" });
               yield* directory.sync;

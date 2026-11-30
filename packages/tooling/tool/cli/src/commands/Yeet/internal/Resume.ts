@@ -10,7 +10,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { renderPrettyCommandJson } from "@beep/repo-cli-kit/cli/Json";
 import { shellQuote } from "@beep/repo-utils/Shell";
 import * as A from "effect/Array";
@@ -299,7 +301,7 @@ const transcriptFallback = Effect.fn("Resume.transcriptFallback")(function* (
     Effect.fnUntraced(function* (name) {
       const transcriptPath = path.join(root, name);
       const content = yield* fs.readFileString(transcriptPath);
-      const lines = pipe(Str.split("\n")(content), A.filter(Str.isNonEmpty));
+      const lines = Line.records(content);
       const links = pipe(
         lines,
         A.map((line) => decodePrLink(line)),

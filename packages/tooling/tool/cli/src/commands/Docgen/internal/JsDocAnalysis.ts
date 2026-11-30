@@ -5,17 +5,16 @@
  * @since 0.0.0
  */
 
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { normalizeJSDocCategory } from "@beep/repo-utils/schemas/JSDocCategories";
 import { A, Str } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { flow, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as HashMap from "effect/HashMap";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
 import { ModuleDeclarationKind, Node, Project, SyntaxKind } from "ts-morph";
 import {
   byIssueAscending,
@@ -334,7 +333,7 @@ const analyzeModuleFileoverview = (
   );
 };
 
-const excludeGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
+const excludeGlob = { dot: true } as const;
 
 const sourceFileMatchesExclude = (
   absolutePackagePath: string,
@@ -350,9 +349,9 @@ const sourceFileMatchesExclude = (
   const srcRelative = Str.startsWith(`${srcDir}/`)(packageRelative)
     ? Str.slice(srcDir.length + 1)(packageRelative)
     : packageRelative;
-  const compiled = Result.getOrThrow(GlobPattern.compileResult(normalizedPattern, excludeGlob));
+  const compiled = Glob.make(normalizedPattern, excludeGlob);
 
-  return A.some([packageRelative, srcRelative], (candidate) => compiled.matches(candidate));
+  return A.some([packageRelative, srcRelative], (candidate) => Glob.match(compiled, candidate));
 };
 
 const getSourceFilePaths = (
