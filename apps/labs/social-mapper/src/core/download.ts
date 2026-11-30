@@ -9,25 +9,21 @@ import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as HashSet from "effect/HashSet";
-import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { fetchable, handleOf } from "./content.ts";
+import { handleOf } from "./content.ts";
+import { best, save as fetchTo, reread } from "./fetch.ts";
 import { Inventory, SavedFile } from "./inventory.ts";
 import { Library } from "./library.ts";
-import { PostLocatorFromUrl, Unavailable } from "./locator.ts";
-import { posts } from "./reader.ts";
-import type { Media, Post, Rendition } from "./content.ts";
+import { PostLocatorFromUrl } from "./locator.ts";
+import type * as FileSystem from "effect/FileSystem";
+import type * as HttpClient from "effect/http/HttpClient";
+import type { Post, Rendition } from "./content.ts";
 import type { Entry } from "./inventory.ts";
 import type { CollectionLocator, MapFailure, PostLocator } from "./locator.ts";
 import type { Readers } from "./reader.ts";
@@ -100,10 +96,6 @@ const isSuffix = S.is(Suffix);
 
 const samePost = S.toEquivalence(PostLocatorFromUrl);
 
-const widest = Order.mapInput(Order.flip(Num.Order), ({ width }: Rendition) => O.getOrElse(width, () => 0));
-
-const best = (media: Media) => A.head(A.sort(fetchable(media), widest));
-
 /**
  * Saves the media of mapped posts.
  *
@@ -152,10 +144,7 @@ export class Downloads extends Context.Service<
       Downloads,
       Effect.gen(function* () {
         const library = yield* Library;
-        const readers = yield* Effect.context<Readers>();
-        const client = yield* HttpClient.HttpClient;
-        const http = HttpClient.filterStatusOk(client);
-        const fs = yield* FileSystem.FileSystem;
+        const services = yield* Effect.context<Readers | HttpClient.HttpClient | FileSystem.FileSystem>();
         const path = yield* Path.Path;
 
         const Contained = S.String.check(
@@ -190,17 +179,7 @@ export class Downloads extends Context.Service<
           const name = yield* segment(`${id}_${ordinal}${ending}`);
           const directory = path.join(root, found.source.platform, folder);
           const target = yield* contained(path.join(directory, name));
-          const written = yield* Ref.make(0);
-          const referer = yield* S.encodeEffect(PostLocatorFromUrl)(found.source);
-          yield* fs.makeDirectory(directory, { recursive: true });
-          const response = yield* http.get(url, { headers: { referer } });
-          yield* response.stream.pipe(
-            Stream.tap((chunk) => Ref.update(written, Num.sum(chunk.length))),
-            Stream.run(fs.sink(`${target}.part`)),
-            Effect.onInterrupt(() => Effect.ignore(fs.remove(`${target}.part`, { force: true })))
-          );
-          yield* fs.rename(`${target}.part`, target);
-          const bytes = yield* Ref.get(written);
+          const bytes = yield* fetchTo(url, found.source, directory, target).pipe(Effect.provide(services));
           const savedAt = yield* DateTime.now;
           return SavedFile.make({ ordinal, path: target, bytes, savedAt });
         });
@@ -213,10 +192,7 @@ export class Downloads extends Context.Service<
               (entry: Entry) => A.map(entry.files, (file) => file.ordinal)
             )
           );
-          const read = yield* posts(locator).pipe(Stream.runHead, Effect.provide(readers));
-          const found = yield* Effect.mapError(Effect.fromOption(read), () =>
-            Unavailable.make({ platform: locator.platform, reason: "missing" })
-          );
+          const found = yield* reread(locator).pipe(Effect.provide(services));
           const wanted = A.filter(
             A.getSomes(
               A.map(found.media, (media, ordinal) => O.map(best(media), (rendition) => [ordinal, rendition] as const))

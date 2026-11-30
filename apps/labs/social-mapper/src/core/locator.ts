@@ -8,11 +8,13 @@ import { $SocialMapperId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import { MappedLiteralKit } from "@beep/schema/MappedLiteralKit";
 import * as A from "effect/Array";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { flow, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as UrlParams from "effect/http/UrlParams";
+import * as Match from "effect/Match";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
@@ -22,6 +24,8 @@ import * as SchemaIssue from "effect/SchemaIssue";
 import * as T from "effect/SchemaTransformation";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
+import type * as SchemaAST from "effect/SchemaAST";
+import type { Account as AccountReference } from "./content.ts";
 
 const $I = $SocialMapperId.create("core/locator");
 
@@ -4309,6 +4313,89 @@ export const landing: (locator: Locator) => O.Option<CollectionLocator> = flow(
   O.filter(denotesCollection)
 );
 
+const namedOwner = (handle: string): O.Option<AccountReference.Encoded> => O.some({ by: "handle", handle });
+
+const keyedOwner = (id: string): O.Option<AccountReference.Encoded> => O.some({ by: "id", id });
+
+const userOwner = ({ user }: { readonly user: string }): O.Option<AccountReference.Encoded> => namedOwner(user);
+
+/**
+ * The account a listing or post URL belongs to, as the encoded reference a
+ * payload would carry: by id where the URL keys the account by id, by handle
+ * otherwise.
+ *
+ * **Details**
+ *
+ * An Instagram highlight and a YouTube channel reached by a legacy `/user/` or
+ * `/c/` path name no account the lab can key, so they yield `O.none()`, as
+ * does a RedGifs clip or other post that does not name its author.
+ *
+ * **Example** (Find the account behind a Facebook profile URL)
+ *
+ * ```ts import.meta.vitest name="Find the account behind a Facebook profile URL"
+ * import { LocatorFromUrl, owner } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const profile = S.decodeUnknownOption(LocatorFromUrl)("https://www.facebook.com/profile.php?id=100")
+ * O.flatMap(profile, owner) // => O.some({ by: "id", id: "100" })
+ * ```
+ *
+ * @category getters
+ * @since 0.0.0
+ */
+export const owner: (locator: Locator) => O.Option<AccountReference.Encoded> = flow(
+  landing,
+  O.flatMap(
+    Locator.match({
+      x: ({ target }) => namedOwner(target.handle),
+      youtube: ({ target }) =>
+        pipe(
+          O.liftPredicate(target, YouTubeTarget.guards.collection),
+          O.flatMap(({ channel }) =>
+            Match.value(channel).pipe(
+              Match.discriminatorsExhaustive("by")({
+                handle: ({ handle }) => namedOwner(handle),
+                id: ({ id }) => keyedOwner(id),
+                user: () => O.none(),
+                custom: () => O.none(),
+              })
+            )
+          )
+        ),
+      redgifs: ({ target }) => O.flatMap(O.liftPredicate(target, RedGifsTarget.guards.collection), userOwner),
+      facebook: ({ target }) =>
+        pipe(
+          O.liftPredicate(target, FacebookTarget.guards.collection),
+          O.flatMap(({ page }) =>
+            Match.value(page).pipe(
+              Match.discriminatorsExhaustive("by")({
+                name: ({ name }) => namedOwner(name),
+                id: ({ id }) => keyedOwner(id),
+              })
+            )
+          )
+        ),
+      fansly: ({ target }) => O.flatMap(O.liftPredicate(target, FanslyTarget.guards.collection), userOwner),
+      instagram: ({ target }) => O.flatMap(O.liftPredicate(target, InstagramTarget.guards.collection), userOwner),
+      onlyfans: ({ target }) => namedOwner(target.user),
+      pinterest: ({ target }) => O.flatMap(O.liftPredicate(target, PinterestTarget.guards.collection), userOwner),
+      snapchat: ({ target }) => namedOwner(target.user),
+      threads: ({ target }) => namedOwner(target.user),
+      tiktok: ({ target }) => namedOwner(target.user),
+      vsco: ({ target }) => namedOwner(target.user),
+      reddit: ({ target }) => O.flatMap(O.liftPredicate(target, RedditTarget.guards.collection), userOwner),
+      dzen: ({ target }) =>
+        Match.value(target.channel).pipe(
+          Match.discriminatorsExhaustive("by")({
+            name: ({ name }) => namedOwner(name),
+            id: ({ id }) => keyedOwner(id),
+          })
+        ),
+    })
+  )
+);
+
 const MediaCount = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("MediaCount", { description: "Number of media files of one format in a post." })
 );
@@ -4562,6 +4649,69 @@ export declare namespace AuthRequired {
   }
 }
 
+const isWaitMillis = S.is(S.Natural);
+
+const survivesWire = S.makeFilter(
+  (wait: Duration.Duration) => {
+    const millis = Duration.toMillis(wait);
+    return isWaitMillis(millis) && Duration.equals(Duration.millis(millis), wait);
+  },
+  $I.annote("WholeMillisecondWait", {
+    title: "Whole-millisecond wait",
+    description: "A finite, non-negative wait that is a safe whole number of milliseconds.",
+    message: "Expected a wait of a whole, non-negative number of milliseconds.",
+  })
+);
+
+/**
+ * **Details**
+ *
+ * The stored form is a whole number of milliseconds, so the decoded wait is
+ * held to exactly what that form carries: finite, non-negative and with no
+ * fraction of a millisecond. A wait outside that range is refused rather than
+ * rounded on its way to storage.
+ *
+ * **Example** (Keep a header wait only when it can be stored)
+ *
+ * ```ts import.meta.vitest name="Keep a header wait only when it can be stored"
+ * import { RetryWait } from "@/core/locator"
+ * import * as Duration from "effect/Duration"
+ * import * as S from "effect/Schema"
+ *
+ * const storable = S.is(RetryWait)
+ * const kept = [storable(Duration.seconds(30)), storable(Duration.seconds(-3)), storable(Duration.nanos(1n))]
+ * kept // => [true, false, false]
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const RetryWait = S.Natural.pipe(
+  S.decodeTo(S.Duration.check(survivesWire), T.durationFromMillis),
+  $I.annoteSchema("RetryWait", {
+    description: "A wait a site asked for, carried as a whole number of milliseconds.",
+    toCodecArbitrary: (): SchemaAST.Link => S.link<Duration.Duration>()(S.Natural, T.durationFromMillis),
+  })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type RetryWait = typeof RetryWait.Type;
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace RetryWait {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export type Encoded = number;
+}
+
 /**
  * **Details**
  *
@@ -4592,7 +4742,7 @@ export class RateLimited extends S.TaggedError<
   "RateLimited",
   {
     platform: Platform,
-    retryAfter: absentKey(S.DurationFromMillis, "How long the site asked the caller to wait."),
+    retryAfter: absentKey(RetryWait, "How long the site asked the caller to wait."),
   },
   $I.annoteError<RateLimited>("RateLimited", {
     description: "The site is throttling requests; items already emitted remain valid.",

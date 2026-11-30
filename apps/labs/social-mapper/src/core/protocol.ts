@@ -7,18 +7,41 @@
  */
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import {
+  AccountResolve,
+  AccountSurfaces,
   Connections,
+  DepictionClear,
+  DepictionJudge,
   Download,
   InventoryList,
   Items,
+  LinkConfirm,
+  LinkDeclare,
+  LinkDismiss,
+  LinkRemove,
   MapRun,
   MapStop,
   MapWatch,
+  NearGroups,
+  PartyAccounts,
+  PartyCreate,
+  PartyGet,
+  PartyList,
+  PartyRelabel,
   PlatformList,
   Posts,
   Profile,
+  ReferenceAdd,
+  ReferenceCanonical,
+  ReferenceRemove,
+  ReviewQueue,
   SessionList,
   SessionOpen,
+  SurfaceDownload,
+  SurfaceMapRun,
+  SurfaceMapStop,
+  SurfaceMapWatch,
+  SurfacePosts,
 } from "./rpcs/index.ts";
 import * as Operation from "./rpcs/Operation.ts";
 import type { Locator } from "./locator.ts";
@@ -77,4 +100,57 @@ export const ReaderRpcs = RpcGroup.make(...Operation.contracts({ Items, Posts, P
  */
 export const LibraryRpcs = RpcGroup.make(
   ...Operation.contracts({ MapRun, MapWatch, MapStop, InventoryList, SessionList, SessionOpen, Download, PlatformList })
+);
+/**
+ * What a user does with the parties they keep: add them and their reference
+ * images, link their accounts, map and save their surfaces, read what was
+ * mapped, and judge the pictures.
+ *
+ * **Details**
+ *
+ * These operations act on the party model kept in the library database.
+ * Pictures travel as base64 on the wire. `SurfacePosts`, `SurfaceMapWatch`
+ * and `ReviewQueue` are streams, so their failures travel in the stream and
+ * keep their tags. `SurfaceMapRun` answers at once and the run goes on.
+ *
+ * **Example** (Find the operation that streams the review)
+ *
+ * ```ts import.meta.vitest name="Find the operation that streams the review"
+ * import { PartyRpcs } from "@/core/protocol"
+ * import * as O from "effect/Option"
+ * import * as RpcSchema from "effect/rpc/RpcSchema"
+ *
+ * const review = O.fromNullishOr(PartyRpcs.requests.get("ReviewQueue"))
+ * O.map(review, ({ successSchema }) => RpcSchema.isStreamSchema(successSchema)) // => O.some(true)
+ * ```
+ *
+ * @category protocols
+ * @since 0.0.0
+ */
+export const PartyRpcs = RpcGroup.make(
+  ...Operation.contracts({
+    PartyCreate,
+    PartyList,
+    PartyGet,
+    PartyRelabel,
+    ReferenceAdd,
+    ReferenceCanonical,
+    ReferenceRemove,
+    AccountResolve,
+    LinkDeclare,
+    LinkConfirm,
+    LinkDismiss,
+    LinkRemove,
+    PartyAccounts,
+    AccountSurfaces,
+    SurfacePosts,
+    SurfaceMapRun,
+    SurfaceMapWatch,
+    SurfaceMapStop,
+    SurfaceDownload,
+    DepictionJudge,
+    DepictionClear,
+    ReviewQueue,
+    NearGroups,
+  })
 );

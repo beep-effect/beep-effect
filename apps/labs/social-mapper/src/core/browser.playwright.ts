@@ -25,6 +25,7 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { Browser, BrowserFailed } from "./browser.ts";
+import { RetryWait } from "./locator.ts";
 import type { ResponseShape } from "@beep/playwright/Common";
 import type { PlaywrightError } from "@beep/playwright/PlaywrightError";
 import type { Exchange, Placement } from "./browser.ts";
@@ -33,6 +34,8 @@ const failed = ({ cause }: PlaywrightError): BrowserFailed =>
   BrowserFailed.make({ detail: P.isError(cause) ? cause.message : "the browser gave no reason" });
 
 const seconds = S.decodeUnknownOption(S.FiniteFromString);
+
+const storableWait = S.is(RetryWait);
 
 const exchange = (response: ResponseShape): O.Option<Exchange> => {
   const headers = response.headers();
@@ -48,7 +51,11 @@ const exchange = (response: ResponseShape): O.Option<Exchange> => {
     (body) => ({
       url: new URL(response.url()),
       status,
-      retryAfter: R.get(headers, "retry-after").pipe(O.flatMap(seconds), O.map(Duration.seconds)),
+      retryAfter: R.get(headers, "retry-after").pipe(
+        O.flatMap(seconds),
+        O.map(Duration.seconds),
+        O.filter(storableWait)
+      ),
       body: Effect.mapError(body, failed),
     })
   );

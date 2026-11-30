@@ -880,13 +880,34 @@ const Unit = S.Finite.check(S.isBetween({ minimum: 0, maximum: 1 })).pipe(
   $I.annoteSchema("Unit", { description: "Fraction of a width or height, from 0 at the left or top edge to 1." })
 );
 
-class Point extends S.Opaque<Point, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Pin a tag to the centre of an item)
+ *
+ * ```ts import.meta.vitest name="Pin a tag to the centre of an item"
+ * import { Point } from "@/core/content"
+ *
+ * const centre = Point.make({ x: 0.5, y: 0.5 })
+ * centre.x // => 0.5
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Point extends S.Opaque<Point, { readonly brand: unique symbol }>()(
   S.Struct({ x: Unit, y: Unit }).pipe(
     $I.annoteSchema("Point", { description: "Position on a media item, independent of its pixel size." })
   )
 ) {}
 
-declare namespace Point {
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace Point {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
   export interface Encoded {
     readonly x: number;
     readonly y: number;
@@ -912,9 +933,39 @@ declare namespace PersonTag {
   }
 }
 
-const MediaKind = LiteralKit(["image", "video"]).pipe(
+/**
+ * **Example** (Tell a video from a still image)
+ *
+ * ```ts import.meta.vitest name="Tell a video from a still image"
+ * import { MediaKind } from "@/core/content"
+ *
+ * MediaKind.is.video("video") // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const MediaKind = LiteralKit(["image", "video"]).pipe(
   $I.annoteSchema("MediaKind", { description: "Whether a gallery item is a still image or a video." })
 );
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type MediaKind = typeof MediaKind.Type;
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace MediaKind {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export type Encoded = "image" | "video";
+}
 
 const AccessKind = LiteralKit(["full", "preview", "locked"]).pipe(
   $I.annoteSchema("AccessKind", {
