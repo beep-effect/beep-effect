@@ -262,28 +262,26 @@ cleanup_run_dir() {
   done
   # Bare wait also joins a worker interrupted between launch and PID recording.
   wait || true
-  # A publication tool staged but not yet renamed into place, and any staged
-  # file an earlier cleanup could not remove, is retried here; the previously
-  # installed binary, if any, is still the published one. A failure is named and
-  # never stops the run-directory cleanup below.
+  # Remove the current publication staging directory and retry earlier failed
+  # removals. Report any failures before removing the run directory.
   local leftover
-  for leftover in ${publish_staged:+"${publish_staged}"} ${publish_leftovers[@]+"${publish_leftovers[@]}"}; do
-    if ! rm -f -- "${leftover}" 2>/dev/null; then
-      printf '[beep-cloud:%s] WARN: could not remove staged file %s\n' "${VENDOR}" "${leftover}" >&2
+  for leftover in ${publish_stage_dir:+"${publish_stage_dir}"} ${publish_leftovers[@]+"${publish_leftovers[@]}"}; do
+    if ! rm -rf -- "${leftover}" 2>/dev/null; then
+      printf '[beep-cloud:%s] WARN: could not remove staging directory %s\n' "${VENDOR}" "${leftover}" >&2
     fi
   done
   rm -rf -- "${run_dir}"
 }
-cancel_downloads() {
+cancel_bootstrap() {
   trap '' INT TERM HUP
   trap - EXIT
   cleanup_run_dir
   exit "$1"
 }
 trap cleanup_run_dir EXIT
-trap 'cancel_downloads 130' INT
-trap 'cancel_downloads 143' TERM
-trap 'cancel_downloads 129' HUP
+trap 'cancel_bootstrap 130' INT
+trap 'cancel_bootstrap 143' TERM
+trap 'cancel_bootstrap 129' HUP
 
 # Symlink into /usr/local/bin when we can, so tools resolve for every shell the
 # vendor spawns (login, non-login, the agent's own exec daemon). Claude and
@@ -543,22 +541,23 @@ fi
 # Publication hook tools land beside bun (already on the persisted PATH). Every
 # step is checked explicitly: an optional tool never aborts core preparation,
 # whatever errexit context the caller is in. The new bytes are staged in a
-# unique sibling of the destination and renamed over it in one step, so a
+# private directory on the destination filesystem and renamed in one step, so a
 # failed or interrupted install leaves the previous binary intact.
-publish_staged=""
+publish_stage_dir=""
 publish_leftovers=()
-# Removes the current staged file; on failure keeps its path for the EXIT trap's
+# Removes the current staging directory; on failure keeps its path for the EXIT trap's
 # retry and names it, instead of aborting under errexit.
-discard_staged() {
+discard_publish_stage() {
   local tool="$1"
-  if ! rm -f -- "${publish_staged}"; then
-    warn "${tool}: could not remove staged file ${publish_staged}; retrying at exit."
-    publish_leftovers+=("${publish_staged}")
+  if ! rm -rf -- "${publish_stage_dir}"; then
+    warn "${tool}: could not remove staging directory ${publish_stage_dir}; retrying at exit."
+    publish_leftovers+=("${publish_stage_dir}")
   fi
-  publish_staged=""
+  publish_stage_dir=""
 }
 install_publish_tool() {
   local tool="$1" needed="$2" fetched_ok="$3" dest="${BUN_INSTALL}/bin"
+  local staged
   if [ "${needed}" != "1" ] || [ "${fetched_ok}" != "1" ] || [ ! -f "${run_dir}/${tool}/${tool}" ]; then
     return 0
   fi
@@ -566,31 +565,37 @@ install_publish_tool() {
     warn "${tool}: cannot create ${dest}; not installed."
     return 0
   fi
-  if ! publish_staged="$(mktemp "${dest}/.${tool}.XXXXXX")"; then
-    publish_staged=""
+  # Keep allocation and path reporting together even on a process-group signal.
+  # The main shell handles the signal after assigning the directory to clean up.
+  if ! publish_stage_dir="$(trap '' INT TERM HUP; exec mktemp -d "${dest}/.${tool}.XXXXXX")"; then
     warn "${tool}: cannot stage in ${dest}; not installed."
     return 0
   fi
-  if ! install -m 0755 "${run_dir}/${tool}/${tool}" "${publish_staged}"; then
+  staged="${publish_stage_dir}/${tool}"
+  if ! install -m 0755 "${run_dir}/${tool}/${tool}" "${staged}"; then
     warn "${tool}: copy into ${dest} failed; previous binary, if any, kept."
-    discard_staged "${tool}"
+    discard_publish_stage "${tool}"
     return 0
   fi
   # -T: the target is the exact file path. A directory at that path is refused
   # instead of receiving the staged file inside it; a symlink there (even one to
   # a directory) is itself replaced, and its referent is left untouched.
-  if ! mv -fT -- "${publish_staged}" "${dest}/${tool}"; then
+  if ! mv -fT -- "${staged}" "${dest}/${tool}"; then
     warn "${tool}: rename into ${dest} failed; previous binary, if any, kept."
-    discard_staged "${tool}"
+    discard_publish_stage "${tool}"
     return 0
   fi
-  publish_staged=""
+  discard_publish_stage "${tool}"
   if ! link_global "${dest}/${tool}" "${tool}"; then
     warn "${tool}: installed in ${dest}, but the global link failed."
   fi
 }
+trap 'cancel_bootstrap 130' INT
+trap 'cancel_bootstrap 143' TERM
+trap 'cancel_bootstrap 129' HUP
 install_publish_tool typos "${need_typos}" "${typos_ok}"
 install_publish_tool gitleaks "${need_gitleaks}" "${gitleaks_ok}"
+trap - INT TERM HUP
 
 # portless: dev servers run only through portless-wrapped package scripts and it
 # is not a workspace dependency, so it has to be on PATH.
