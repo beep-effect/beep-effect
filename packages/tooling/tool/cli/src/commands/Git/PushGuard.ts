@@ -84,14 +84,21 @@ const quoted = (state: Lexing, quote: "'" | '"', character: string): Lexing => {
 
 const opensQuote = (character: string): character is "'" | '"' => character === "'" || character === '"';
 
+const opensComment = (state: Lexing, character: string): boolean => character === "#" && O.isNone(state.word);
+
+const endsRedirection = (word: string): boolean => Str.endsWith(">")(word) || Str.endsWith("<")(word);
+
+const separates = (state: Lexing, character: string): boolean =>
+  Str.includes(character)(separators) && !(character === "&" && O.exists(state.word, endsRedirection));
+
+const isBlank = (character: string): boolean => character === " " || character === "\t";
+
 const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
-  if (character === "#" && O.isNone(state.word)) return { ...state, comment: true };
+  if (opensComment(state, character)) return { ...state, comment: true };
   if (opensQuote(character)) return { ...state, quote: O.some(character), word: append(state.word, "") };
-  if (character === "&" && O.exists(state.word, (word) => Str.endsWith(">")(word) || Str.endsWith("<")(word)))
-    return { ...state, word: append(state.word, character) };
-  if (Str.includes(character)(separators)) return endCommand(state);
-  if (character === " " || character === "\t") return endWord(state);
+  if (separates(state, character)) return endCommand(state);
+  if (isBlank(character)) return endWord(state);
   return { ...state, word: append(state.word, character) };
 };
 
