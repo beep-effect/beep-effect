@@ -26,7 +26,7 @@ presence. A live interaction is called out where observed.
 | Harness | Ask tool | Instruction surface | Evidence |
 | --- | --- | --- | --- |
 | Claude Code 2.1.332 | `AskUserQuestion` | `~/.claude/CLAUDE.md` | Local `tool_use` events and Benjamin's live R14 answers. The SDK documents the `canUseTool` route for hosted print mode. |
-| Codex CLI 0.172.0 | `request_user_input` | `~/.codex/AGENTS.md` | Session record shows a successful Plan-mode call on 2026-11-27. Installed binary rejects `codex exec` calls. A live standalone Default-mode answer after enabling the flag remains to be recorded. |
+| Codex CLI 0.172.0 | `request_user_input` | `~/.codex/AGENTS.md` | Session record shows a successful Plan-mode call on 2026-11-27. Installed binary rejects `codex exec` calls. With the flag on, Benjamin answered a live Default-mode call in the interactive TUI on 2026-11-30 at 03:32 UTC (session `01a22a83-104e-7770-9f82-6477c623bd77`, `gpt-6.2-sol` medium, `collaboration_mode` `default`). The call and his answer, "Yes, through the dialog (Recommended)", are both in the session record. |
 | Grok CLI 1.0.94 | `ask_user_question` | `~/.claude/CLAUDE.md` through Claude compatibility | Shipped configuration and Plan-mode docs, plus the installed binary's noninteractive result. |
 | Cursor Agent 2026.11.22 | `AskQuestion` | beep-effect `AGENTS.md` | Installed CLI and worker bundles include the terminal dialog, ACP handler and headless rejection. The root repo file is the available file projection. |
 | Junie 26.11.3, build 4171.7 | `ask_user` | `~/.junie/AGENTS.md`, before the Junie mirror marker | Installed JAR's `AskUserAgentAction.getName()` and bundled CLI docs. Junie takes the recommendation first without the label suffix. |
@@ -46,7 +46,9 @@ for the other listed clients without exercising every mode or delegation path.
   of Junie's AGENTS.md, followed by Junie's mirror marker and local section.
 - The workstation set `default_mode_request_user_input = true` under
   `[features]` in `~/.codex/config.toml` and installed the neutral global
-  `grilling` skill. The standalone CLI proof is a separate acceptance check.
+  `grilling` skill. R14.3's acceptance check passed on 2026-11-30: a live
+  Default-mode `request_user_input` call in the interactive Codex TUI reached
+  Benjamin's dialog, and his answer returned to the model. The route is accepted.
 - The packet owns the [canonical block](../asking-benjamin.block.md). Models
   checks it independently of the operator's model manifest and uses its
   existing journal for writes to the owned range. The repo projection gives

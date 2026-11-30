@@ -16,6 +16,7 @@
  */
 
 import { $NlpMcpId } from "@beep/identity";
+import { Line } from "@beep/jsonl/Line";
 import { LiteralKit, SchemaUtils } from "@beep/schema";
 import { isBlockedRemoteHost } from "@beep/schema/SafeRemoteHost";
 import * as A from "effect/Array";
@@ -600,7 +601,7 @@ export const loadJsonl = Effect.fn("DatasetLoader.loadJsonl")(function* (
   const text =
     sourceType === "url" ? yield* fetchText(location, loadOptions.timeout) : yield* readTextFile(location, "utf-8");
 
-  const lines = pipe(Str.split(/\r?\n/)(text), A.map(Str.trim), A.filter(Str.isNonEmpty));
+  const lines = pipe(Line.records(text), A.map(Str.trim), A.filter(Str.isNonEmpty));
   const records = yield* Effect.forEach(
     lines,
     (line) =>

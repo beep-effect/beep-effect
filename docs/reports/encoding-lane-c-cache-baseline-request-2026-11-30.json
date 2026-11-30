@@ -1,0 +1,17 @@
+{
+  "previous": {
+    "//": "79fc8be18d319e546e7cc8b5d59f4646d0621c502498559d20f0844580c3ddca"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
+    "reason": "Re-record the root after merging origin/main 7f4101df35f: the policy-fingerprint inputs keep lane A's @beep/toml and @beep/yaml sources and add the @beep/jsonl sources lane C's policy tools import. Configuration review only; no qualification is granted.",
+    "basis": {
+      "path": "docs/reports/encoding-lane-c-cache-review-merge-2026-11-30.md",
+      "sha256": "d2db605b3f15569da52ce94d9f2145b414c7f64ec46583c226ad847233a48b18"
+    }
+  },
+  "subjects": ["//"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}
