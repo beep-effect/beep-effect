@@ -21,9 +21,9 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Digest from "effect/crypto/Digest";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
@@ -35,9 +35,9 @@ import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { Header } from "tar";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 
@@ -691,15 +691,10 @@ it.layer(platform, { timeout: "60 seconds" })("cache pilot inputs in process", (
       });
       const plain = new TextEncoder().encode("not a gzip stream");
       const notTar = NodeZlib.gzipSync(NodeBuffer.Buffer.from(Str.repeat(600)("x")));
-      const header = (name: string) => {
-        const block = NodeBuffer.Buffer.alloc(512);
-        const mtime = DateTime.toDateUtc(DateTime.makeUnsafe(0));
-        new Header({ path: name, size: 0, type: "File", mode: 0o644, mtime }).encode(block);
-        return block;
-      };
-      const crowded = NodeZlib.gzipSync(
-        NodeBuffer.Buffer.concat([...A.makeBy(33, (n) => header(`file-${n}`)), NodeBuffer.Buffer.alloc(1024)])
-      );
+      const crowdedTar = yield* Stream.fromIterable(
+        A.makeBy(33, (n) => Tar.file(`file-${n}`, "", { mode: 0o644 }))
+      ).pipe(Stream.pipeThroughChannel(Tar.encode()), Stream.mkUint8Array);
+      const crowded = NodeZlib.gzipSync(crowdedTar);
       const cases: ReadonlyArray<readonly [Readonly<Record<string, string | undefined>>, Uint8Array, boolean]> = [
         // [pin overrides, served archive, offline]
         [{ tarball: undefined }, plain, false],

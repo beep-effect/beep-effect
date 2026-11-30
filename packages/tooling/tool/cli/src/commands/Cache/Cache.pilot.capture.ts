@@ -28,6 +28,7 @@ const ArchiveLogSize = S.Natural.check(S.isLessThanOrEqualTo(64 * 1024)).pipe(
   $I.annoteSchema("ArchiveLogSize", { description: "The native pilot log's maximum uncompressed byte count." })
 );
 const ArchiveLogHeader = S.Struct({
+  typeflag: S.tag("0"),
   type: S.tag("File"),
   path: S.tag(archiveLogPath),
   linkTarget: S.optionalKey(S.Undefined),
@@ -38,12 +39,6 @@ const ArchiveLogHeader = S.Struct({
   })
 );
 const isArchiveLogHeader = S.is(ArchiveLogHeader);
-const tarHeaders = (bytes: Uint8Array) =>
-  Stream.make(bytes).pipe(
-    Stream.pipeThroughChannel(Tar.decode()),
-    Stream.mapEffect((entry) => Effect.as(Stream.runDrain(entry.body), entry.header)),
-    Stream.runCollect
-  );
 
 /**
  * Inspect a native zstd archive without extracting any file.
@@ -76,13 +71,24 @@ export const inspectCacheSignedPilotArchive = Effect.fn("CachePilot.inspectSigne
   });
   if (bytes.byteLength < 1536)
     return yield* CacheCommandError.new("Signed pilot archive lacks its complete tar framing.");
-  const headers = yield* tarHeaders(bytes).pipe(
-    Effect.mapError(() => CacheCommandError.new("Signed pilot archive header is invalid."))
+  const firstEntry = yield* Stream.make(bytes.subarray(0, 512)).pipe(
+    Stream.pipeThroughChannel(Tar.decode()),
+    Stream.runHead,
+    Effect.mapError((error) =>
+      CacheCommandError.new(
+        error.kind === "InvalidHeader"
+          ? "Signed pilot archive header is invalid."
+          : "Signed pilot archive is not its expected bounded regular task log."
+      )
+    )
   );
-  const header = headers[0];
-  if (headers.length !== 1 || !isArchiveLogHeader(header))
+  const header = O.filter(
+    O.map(firstEntry, (entry) => entry.header),
+    isArchiveLogHeader
+  );
+  if (O.isNone(header))
     return yield* CacheCommandError.new("Signed pilot archive is not its expected bounded regular task log.");
-  const size = header.size;
+  const size = header.value.size;
   const framedBytes = 512 + Math.ceil(size / 512) * 512 + 1024;
   if (bytes.byteLength !== framedBytes || bytes.subarray(512 + size).some((byte) => byte !== 0))
     return yield* CacheCommandError.new("Signed pilot archive has extra entries, metadata or nonzero padding.");

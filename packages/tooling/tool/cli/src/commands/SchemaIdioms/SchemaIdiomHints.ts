@@ -34,7 +34,7 @@
  */
 
 import * as A from "effect/Array";
-import { constFalse, constTrue, dual, pipe } from "effect/Function";
+import { constFalse, dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
@@ -44,6 +44,7 @@ import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import { Visitor } from "oxc-parser";
 import { parseIdiomSource } from "../IdiomHook/IdiomHook.ts";
+import { idiomLineAt, idiomLineStarts, idiomWrittenCover, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
 import { SCHEMA_IDIOM_TELLS, SCHEMA_PRIMITIVE_HEADS, SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
 import type {
   Argument,
@@ -61,11 +62,6 @@ import type {
 import type { SchemaIdiomHintInput, SchemaIdiomTell, SchemaPrimitiveHead } from "./SchemaIdiomHints.model.ts";
 
 const SCHEMA_MODULE = "effect/Schema";
-
-const SOURCE_EXTENSION = /\.(?:ts|tsx|mts|cts)$/;
-
-const EXCLUDED_PATH =
-  /(?:^|\/)(?:test|tests|__tests__|_generated)\/|\.(?:test|spec)\.[cm]?tsx?$|\.gen\.[cm]?tsx?$|\.d\.[cm]?ts$/;
 
 const OPTIONAL_WRAPPERS = HashSet.make(
   "optional",
@@ -131,11 +127,6 @@ type Primitive = {
   readonly via: O.Option<string>;
 };
 
-type TextSpan = {
-  readonly start: number;
-  readonly end: number;
-};
-
 type BindingNode = BindingPattern | BindingRestElement | ParamPattern;
 
 /**
@@ -157,8 +148,7 @@ type BindingNode = BindingPattern | BindingRestElement | ParamPattern;
  * @category predicates
  * @since 0.0.0
  */
-export const isSchemaIdiomHintPath = (file: string): boolean =>
-  SOURCE_EXTENSION.test(file) && !EXCLUDED_PATH.test(file);
+export const isSchemaIdiomHintPath: (file: string) => boolean = isIdiomHintPath;
 
 const unwrap = (expression: Expression): Expression =>
   Match.type<Expression>().pipe(
@@ -426,29 +416,8 @@ const rewrittenBy =
   (key: string): boolean =>
     O.exists(HashMap.get(carriers, key), (carrier) => !carrier.preserving || rewrittenBy(carriers)(carrier.outer));
 
-const lineStartsOf = (text: string): ReadonlyArray<number> =>
-  A.scan(Str.split(text, "\n"), 0, (start, line) => start + Str.length(line) + 1);
-
-const lineAt = (starts: ReadonlyArray<number>, offset: number): number =>
-  A.length(A.takeWhile(starts, (start) => start <= offset));
-
 const tellFor = (field: string, head: SchemaPrimitiveHead): O.Option<SchemaIdiomTell> =>
   A.findFirst(SCHEMA_IDIOM_TELLS, (tell) => tell.namePattern.test(field) && A.contains(tell.decodes, head.decodes));
-
-const uniqueSpanOf =
-  (text: string) =>
-  (fragment: string): ReadonlyArray<TextSpan> =>
-    pipe(
-      O.all([Str.indexOf(fragment)(text), Str.lastIndexOf(fragment)(text)]),
-      O.filter(([first, last]) => first === last),
-      O.map(([start]): TextSpan => ({ start, end: start + Str.length(fragment) })),
-      A.fromOption
-    );
-
-const covers =
-  (property: ObjectProperty) =>
-  (span: TextSpan): boolean =>
-    span.start <= property.start && property.end <= span.end;
 
 /**
  * Compute the name-tell hints of one TypeScript file.
@@ -578,8 +547,7 @@ export const schemaIdiomHintsOfParse: {
     boundOnce: once,
   };
   const rewritten = rewrittenBy(HashMap.fromIterable(A.getSomes(A.map(calls, carrierOf(scope)))));
-  const starts = lineStartsOf(input.text);
-  const spans = O.map(input.written, A.flatMap(uniqueSpanOf(input.text)));
+  const starts = idiomLineStarts(input.text);
   const containers = A.filter(calls, (call: CallExpression) => !rewritten(spanKey(call)));
   const properties = A.filter(
     A.flatMap(containers, (call) =>
@@ -588,7 +556,7 @@ export const schemaIdiomHintsOfParse: {
         onSome: effectiveFields,
       })
     ),
-    (property) => O.match(spans, { onNone: constTrue, onSome: A.some(covers(property)) })
+    idiomWrittenCover(input)
   );
   const hints = A.getSomes(
     A.map(properties, (property) =>
@@ -599,7 +567,7 @@ export const schemaIdiomHintsOfParse: {
         O.bind("tell", ({ field, primitive }) => tellFor(field, primitive.head)),
         O.map(({ field, primitive, tell }) =>
           SchemaIdiomHint.make({
-            line: lineAt(starts, property.key.start),
+            line: idiomLineAt(starts, property.key.start),
             field,
             schemaIdentifier: primitive.via,
             kind: tell.kind,

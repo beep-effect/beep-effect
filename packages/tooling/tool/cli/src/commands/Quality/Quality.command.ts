@@ -17,9 +17,9 @@ import { formatCommandLine, QualityTaskStep, runCaptured, runToExit } from "@bee
 import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
-import { XmlTextToUnknown } from "@beep/schema/Xml";
 import { A, Str, thunkFalse, thunkTrue } from "@beep/utils";
 import * as OptionUtils from "@beep/utils/Option";
+import { EntityDecoder, XML as XML_ENTITIES } from "@nodable/entities";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -31,6 +31,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Base64 from "effect/encoding/Base64";
+import * as Xml from "effect/encoding/Xml";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, pipe } from "effect/Function";
 import * as HM from "effect/HashMap";
@@ -45,6 +46,7 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { ghEnvToken } from "../../internal/github/GithubIdentityLabel.ts";
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
 import {
@@ -70,6 +72,7 @@ import {
   reconcileAttemptJournalsForCheckout,
   renderAgentRunsSliceListing,
 } from "../../internal/repo-run/index.ts";
+import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
 import { cachePolicyCommand } from "../Cache/CachePolicy.command.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Worktree/Janitor.command.ts";
 import { WaveOrder } from "../Yeet/internal/WaveOrder.ts";
@@ -379,7 +382,25 @@ const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unk
 const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
 const decodeStringArrayOption = S.decodeUnknownOption(S.Array(S.String));
 const decodeAliasPathsOption = S.decodeUnknownOption(S.Record(S.String, S.Array(S.String)));
-const decodeEffectTsgoReadmeXmlOption = S.decodeUnknownOption(XmlTextToUnknown);
+const effectTsgoReadmeXmlDecodeOptions: Xml.DecodeOptions = { maxTokenSize: Number.POSITIVE_INFINITY, maxDepth: 101 };
+const makeEffectTsgoReadmeEntityDecoder = () =>
+  new EntityDecoder({
+    namedEntities: { ...XML_ENTITIES },
+    numericAllowed: false,
+    limit: { maxTotalExpansions: Number.POSITIVE_INFINITY, maxExpandedLength: 100_000, applyLimitsTo: "all" },
+  });
+const parseEffectTsgoReadmeXml = Effect.fnUntraced(function* (xml: string) {
+  const roots = yield* Stream.make(Str.replaceAll("&", "&amp;")(xml)).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString(effectTsgoReadmeXmlDecodeOptions)),
+    Stream.pipeThroughChannel(Xml.elements(["*"], { maxElementSize: Number.POSITIVE_INFINITY })),
+    Stream.runCollect
+  );
+  const decoder = makeEffectTsgoReadmeEntityDecoder();
+  return yield* Effect.try({
+    try: () => R.fromEntries(A.map(roots, (root) => [root.name, xmlParserValue(root, (raw) => decoder.decode(raw))])),
+    catch: QualityScriptCommandError.new("Failed to decode effect-tsgo README entity references."),
+  });
+});
 
 /**
  * Detect an active Effect diagnostics directive comment.
@@ -2212,61 +2233,32 @@ const extractEffectTsgoRuleNameFromRow = flow(
   O.flatMap(extractEffectTsgoRuleCellCode)
 );
 
-const extractEffectTsgoReadmeRuleNames = flow(
-  extractEffectTsgoDiagnosticsTableFragment,
-  O.flatMap((fragment) => decodeEffectTsgoReadmeXmlOption(`<root>${fragment}</root>`)),
-  O.flatMap(decodeEffectTsgoDiagnosticsTableOption),
-  O.map((decoded) =>
-    pipe(
-      decoded.root.table.tbody.tr,
-      A.flatMap((row) =>
-        pipe(
-          extractEffectTsgoRuleNameFromRow(row),
-          O.match({
-            onNone: A.empty<string>,
-            onSome: A.of,
-          })
-        )
-      ),
-      A.dedupe,
-      A.sort(Order.String)
-    )
-  ),
-  O.getOrElse(A.empty<string>)
-);
-
-/**
- * Discover the rule names the installed Effect tsgo README's diagnostics table lists.
- *
- * **Details**
- *
- * The table between the `diagnostics-table` markers is read as XML; rows whose
- * description starts with `Deprecated:` are skipped. A table that does not
- * read as XML yields no names.
- *
- * **Example** (Read rule names from a README fragment)
- *
- * ```ts
- * import { extractEffectTsgoReadmeRuleNamesForTesting } from "@beep/repo-cli/commands/Quality/Quality.command"
- *
- * const readme = [
- *   "<!-- diagnostics-table:start -->",
- *   "<table><tbody>",
- *   "<tr><td><code>missingEffectError</code></td><td>Detects unhandled errors</td></tr>",
- *   "<tr><td><code>floatingEffect</code></td><td>Detects floating Effects</td></tr>",
- *   "</tbody></table>",
- *   "<!-- diagnostics-table:end -->",
- * ].join("\n")
- * console.log(extractEffectTsgoReadmeRuleNamesForTesting(readme)) // => ["floatingEffect", "missingEffectError"]
- * ```
- *
- * @param readme - Text of the installed `@effect/tsgo` README.
- * @returns Sorted, deduplicated rule names.
- * @category testing
- * @since 0.0.0
- */
-export const extractEffectTsgoReadmeRuleNamesForTesting = (readme: string): ReadonlyArray<string> =>
-  extractEffectTsgoReadmeRuleNames(readme);
+const extractEffectTsgoReadmeRuleNames = Effect.fnUntraced(function* (readme: string) {
+  const fragment = extractEffectTsgoDiagnosticsTableFragment(readme);
+  if (O.isNone(fragment)) return A.empty<string>();
+  const parsed = yield* parseEffectTsgoReadmeXml(`<root>${fragment.value}</root>`).pipe(Effect.option);
+  return pipe(
+    parsed,
+    O.flatMap(decodeEffectTsgoDiagnosticsTableOption),
+    O.map((decoded) =>
+      pipe(
+        decoded.root.table.tbody.tr,
+        A.flatMap((row) =>
+          pipe(
+            extractEffectTsgoRuleNameFromRow(row),
+            O.match({
+              onNone: A.empty<string>,
+              onSome: A.of,
+            })
+          )
+        ),
+        A.dedupe,
+        A.sort(Order.String)
+      )
+    ),
+    O.getOrElse(A.empty<string>)
+  );
+});
 
 const parseEffectTsgoExampleConfig = (jsonc: string): O.Option<unknown> => Result.getSuccess(Jsonc.parseResult(jsonc));
 
@@ -3032,7 +3024,7 @@ const readInstalledEffectTsgoCatalog = Effect.fn("QualityScriptCommands.readInst
   const readmeText = yield* fs
     .readFileString(readmePath)
     .pipe(QualityScriptCommandError.mapError(`Failed to read ${readmePath}.`));
-  const installedRuleNames = extractEffectTsgoReadmeRuleNames(readmeText);
+  const installedRuleNames = yield* extractEffectTsgoReadmeRuleNames(readmeText);
   const documentedOptionNames = extractEffectTsgoReadmePluginOptionNamesForTesting(readmeText);
   if (A.isReadonlyArrayEmpty(installedRuleNames)) {
     return yield* QualityScriptCommandError.make({

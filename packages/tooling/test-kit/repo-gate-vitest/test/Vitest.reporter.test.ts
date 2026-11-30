@@ -56,6 +56,19 @@ describe("GateVitestReporter on synthetic Vitest objects", { concurrent: false }
       })
     );
 
+    it.effect("keeps an empty watch iteration unproven because the process has not exited", () =>
+      Effect.gen(function* () {
+        const { repoRoot, packageRoot } = yield* tempRepo();
+        const reporter = new GateVitestReporter();
+        reporter.onInit({ config: { root: packageRoot, watch: true }, logger: {} });
+        yield* Effect.promise(() => reporter.onTestRunEnd([], [], "passed"));
+        const store = yield* GateRecordStore.make(repoRoot);
+        const record = yield* store.readRecord(target);
+        assert.strictEqual(record.report.reason, "errored");
+        assert.strictEqual(record.report.outcome, "some-fail");
+      })
+    );
+
     it.effect("switches itself off with one stderr line when it cannot start", () =>
       Effect.gen(function* () {
         const { packageRoot } = yield* tempRepo();

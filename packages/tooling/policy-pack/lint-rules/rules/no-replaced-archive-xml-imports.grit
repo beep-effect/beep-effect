@@ -1,0 +1,13 @@
+language js
+
+// goals/effect-encoding-adoption lane B: production source reads and writes
+// Zip and XML with `effect/encoding/Zip` and `effect/encoding/Xml`. `fflate`,
+// `saxes` and `fast-xml-validator` stay test fixture builders and oracles, so
+// the root biome.jsonc scopes this rule to production source roots and leaves
+// out the two repo-cli files whose decision keeps `fast-xml-validator`.
+// `fast-xml-parser` and `tar` are banned everywhere by the noRestrictedImports
+// deny table instead.
+JsModuleSource() as $source where {
+  $source <: r"^[\"'](?:fflate|saxes|fast-xml-validator)(?:/[^\"']*)?[\"']$",
+  register_diagnostic(span=$source, message="Rule: fflate, saxes or fast-xml-validator in production source. Why: effect/encoding/Zip and effect/encoding/Xml replace them (goals/effect-encoding-adoption). Fix: decode with Zip.decode or Xml.decodeString and encode with Zip.encode or Xml.encodeString; keep the library in tests only.", severity="error")
+}

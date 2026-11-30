@@ -13,16 +13,17 @@
  * @since 0.0.0
  */
 
+import * as NodeBuffer from "node:buffer";
 import * as NodeZlib from "node:zlib";
 import { CliReportedExit, failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { Sha256HexFromBytes } from "@beep/schema";
 import * as A from "effect/Array";
-import * as Bytes from "effect/Bytes";
 import * as Console from "effect/Console";
 import * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
+import * as Tar from "effect/encoding/Tar";
 import * as FileSystem from "effect/FileSystem";
 import * as F from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
@@ -36,10 +37,8 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { readTarMembers } from "../../internal/archive/TarMembers.ts";
 import { CiCachePilotComputation, CiCachePilotMode } from "./CiCachePilot.schemas.ts";
 import { findOnPath, readStepVariable } from "./CiCachePilotHost.ts";
-import type { TarMember } from "../../internal/archive/TarMembers.ts";
 
 const COMMAND = "ci cache-pilot-inputs";
 const MiB = 1024 * 1024;
@@ -167,13 +166,40 @@ const isReviewedRegistryUrl = (url: string) =>
       Str.isEmpty(parts[4] ?? ""),
   });
 
-// decision: cache-pilot-inputs-adapter-parity
-const tarMembers = (archive: Uint8Array) => Effect.mapError(readTarMembers(archive), () => "unreadable");
+interface ArchiveMember {
+  readonly data: Array<Uint8Array>;
+  readonly file: boolean;
+  readonly name: string;
+  readonly size: number;
+}
 
-const exceedsArchiveBounds = (members: ReadonlyArray<TarMember>) =>
+const isTarDirectory = (header: Tar.Header) => header.type === "Directory" || Str.endsWith("/")(header.path);
+
+// decision: cache-pilot-inputs-adapter-parity
+const tarMembers = (archive: Uint8Array) =>
+  Stream.make(archive).pipe(
+    Stream.pipeThroughChannel(Tar.decode()),
+    Stream.mapEffect((entry) =>
+      Stream.runCollect(entry.body).pipe(
+        Effect.map((data): ArchiveMember => {
+          const directory = isTarDirectory(entry.header);
+          return {
+            name: directory ? Str.replace(/\/+$/u, "")(entry.header.path) : entry.header.path,
+            file: entry.header.type === "File" && !directory,
+            size: directory ? 0 : entry.header.size,
+            data,
+          };
+        })
+      )
+    ),
+    Stream.runCollect,
+    Effect.mapError(() => "unreadable")
+  );
+
+const exceedsArchiveBounds = (members: ReadonlyArray<ArchiveMember>) =>
   A.length(members) > 32 || A.reduce(members, 0, (total, member) => total + member.size) > 128 * MiB;
 
-const canaryExecutableMember = (members: ReadonlyArray<TarMember>, name: string | undefined) => {
+const canaryExecutableMember = (members: ReadonlyArray<ArchiveMember>, name: string | undefined) => {
   const matches = A.filter(members, (member) => member.name === name);
   return F.pipe(
     A.get(matches, 0),
@@ -214,7 +240,7 @@ const fetchCanary = Effect.fn("Ci.fetchCachePilotCanary")(function* (
   const member = canaryExecutableMember(members, pin.archiveMember);
   if (O.isNone(member)) return yield* refuse("Native canary executable member is invalid.");
   const executable = path.join(privateRoot, "turbo-canary");
-  yield* fs.writeFile(executable, Bytes.concat(member.value.data), { flag: "wx" });
+  yield* fs.writeFile(executable, NodeBuffer.Buffer.concat(member.value.data), { flag: "wx" });
   yield* fs.chmod(executable, 0o500);
   return executable;
 });
