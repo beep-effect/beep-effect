@@ -8,6 +8,7 @@ import { Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Ndjson from "effect/encoding/Ndjson";
 import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -141,7 +142,7 @@ const DirectoryEvent = S.Struct({
   ]),
   relative: S.String.check(S.isMaxLength(4096)),
 }).pipe($I.annoteSchema("DirectoryEvent", { description: "Private bounded event from the owned directory helper." }));
-const decodeDirectoryEventJson = S.decodeEffect(S.fromJsonString(DirectoryEvent));
+const decodeDirectoryEvents = Ndjson.decodeSchema(DirectoryEvent);
 const isTerminalDirectoryEventKind = S.is(
   DirectoryEvent.fields.kind.pick(["complete", "overflow", "unavailable", "changed"])
 );
@@ -164,9 +165,7 @@ const openRoot = Effect.fn("AiMetrics.discovery.openRoot")(function* (
       }
     );
     const pull = yield* handle.stdout.pipe(
-      Stream.decodeText(),
-      Stream.splitLines,
-      Stream.mapEffect((line) => decodeDirectoryEventJson(line)),
+      Stream.pipeThroughChannel(decodeDirectoryEvents()),
       Stream.rechunk(1),
       Stream.toPull
     );

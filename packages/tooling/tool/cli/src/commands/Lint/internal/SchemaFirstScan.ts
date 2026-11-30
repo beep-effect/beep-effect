@@ -488,13 +488,11 @@ const scanSemanticChunk = Effect.fn("SchemaFirstScan.scanSemanticChunk")(functio
   }
 });
 
-const literalKitConstAssertionViolationOrder = Order.combine(
-  Order.mapInput(Order.String, (violation: LiteralKitConstAssertionViolation) => violation.file),
-  Order.combine(
-    Order.mapInput(Order.Number, (violation: LiteralKitConstAssertionViolation) => violation.line),
-    Order.mapInput(Order.Number, (violation: LiteralKitConstAssertionViolation) => violation.argument)
-  )
-);
+const literalKitConstAssertionViolationOrder = Order.Struct({
+  file: Order.String,
+  line: Order.Number,
+  argument: Order.Number,
+});
 
 // decision: schema-first-semantic-pass-runs-in-root-chunks
 const scanSchemaFirstInventory = Effect.fn(function* () {

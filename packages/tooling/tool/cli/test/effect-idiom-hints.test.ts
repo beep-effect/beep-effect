@@ -82,6 +82,12 @@ describe("effectIdiomHintsOfParse", () => {
     ).toEqual(["L1 clamp number-helpers", "L2 escapeRegExp escape-regexp", "L5 sum number-helpers"]);
   });
 
+  it("passes over anonymous declarations and class members that are not methods", () => {
+    expect(hintsOf("export default function () {}\n")).toEqual([]);
+    expect(hintsOf("export default class {}\n")).toEqual([]);
+    expect(hintsOf('export class Stats { constructor() {} get sum() { return 0; } ["mean"]() {} }\n')).toEqual([]);
+  });
+
   it("hints a const whose initializer wraps a function", () => {
     expect(hintsOf('export const between = Effect.fn("between")(function* () {});\n')).toEqual([
       "L1 between number-helpers",
@@ -94,6 +100,14 @@ describe("effectIdiomHintsOfParse", () => {
     ]);
     expect(hintsOf(`import * as A from "effect/Array";\n${CLAMP}\n`)).toEqual([]);
     expect(hintsOf(`import * as RegExp from "effect/RegExp";\n${ESCAPE}\n`)).toEqual([]);
+  });
+
+  it("returns no hints once the imports quiet every tell", () => {
+    const imports = A.map(
+      A.dedupe(A.flatMap(EFFECT_IDIOM_TELLS, (tell) => tell.quietWhen)),
+      (module, index) => `import * as M${index} from "${module}";`
+    );
+    expect(hintsOf(A.join([...imports, CLAMP, ESCAPE, ""], "\n"))).toEqual([]);
   });
 
   it("reads only TypeScript source that parses", () => {
