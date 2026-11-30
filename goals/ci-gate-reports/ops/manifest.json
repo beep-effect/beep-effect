@@ -4,13 +4,13 @@
     "id": "ci-gate-reports",
     "packetId": "goal-packet/v1:38a1885974a33d22c6b7d39021586bc894fbdcc9eee024a825ace04268e7366e",
     "title": "CI Gate Reports",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-18",
-    "updated": "2026-11-23",
+    "updated": "2026-11-30",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/ci-gate-reports",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Render GitHub Actions output from gate reports, upload every hosted run's reports as the feed for main's baseline, and put a failing job's cause one command away",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -23,7 +23,13 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's final PR, driven to mergeable via /yeet (bun run beep yeet: repair -> publish -> final-check -> ready -> monitor), merges and goals completion refresh verifies it from hosted facts.",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3713,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -107,5 +113,9 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "blockedBy": ["goals/gate-report-core"]
+  "blockedBy": ["goals/gate-report-core"],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3713
+  }
 }

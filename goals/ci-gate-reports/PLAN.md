@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `active`. Every phase is complete (decision `report-carrier` and the P0 to P4
+Status: `completed-retained` (final PR #3713). Every phase is complete (decision `report-carrier` and the P0 to P4
 checkpoints): the `task-outcomes/v2` feed record, the CI projection, `beep ci append-gate-reports`,
 the main-feed lookup, the CI-job adapter and `beep ci failures` are built, the guidance names
 the command, every gate job in the six gate workflows uploads its reports (P2 complete checkpoint,
