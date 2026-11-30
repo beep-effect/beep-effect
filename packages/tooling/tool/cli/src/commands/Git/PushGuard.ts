@@ -93,12 +93,19 @@ const separates = (state: Lexing, character: string): boolean =>
 
 const isBlank = (character: string): boolean => character === " " || character === "\t";
 
+const redirectionPrefix = /^(?:\d+|\d*[<>&].*)$/;
+
+const startsRedirection = (state: Lexing, character: string): boolean =>
+  (character === ">" || character === "<") &&
+  O.exists(state.word, (word) => O.isNone(Str.match(redirectionPrefix)(word)));
+
 const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
   if (opensComment(state, character)) return { ...state, comment: true };
   if (opensQuote(character)) return { ...state, quote: O.some(character), word: append(state.word, "") };
   if (separates(state, character)) return endCommand(state);
   if (isBlank(character)) return endWord(state);
+  if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
   return { ...state, word: append(state.word, character) };
 };
 

@@ -89,6 +89,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git \\\npush origin main",
       "git push origin \\\n  main",
       "git push -u origin feat/x # then main\ngit push origin main",
+      "git push origin main>/dev/null",
+      "git push origin main>>push.log 2>&1",
+      "git push origin main</dev/null",
     ])("refuses %s", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -110,6 +113,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin &> push.log",
       "> push.log git push origin",
       "git push origin # publish",
+      "git push origin>/dev/null",
+      "git push 2>/dev/null",
       "git push # publish the lane",
       "git \\\npush",
     ])("refuses %s from a checkout of main", (command) =>
@@ -139,6 +144,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -u origin feat/x > /dev/null 2>&1",
       "# git push origin main",
       "git push -u origin feat/x # not main",
+      "git push -u origin feat/x>/dev/null 2>&1",
+      "git push origin main2>/dev/null",
       "git switch feat/y && git push -u origin feat/y",
       "git --git-dir=.git push origin feat/x",
       "git push --dry-run origin main",
