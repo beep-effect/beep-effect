@@ -19,7 +19,8 @@ const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const runFixture = Effect.fn("RepoGateVitestTest.runFixture")(function* (
   name: string,
   files: Readonly<Record<string, string>>,
-  script: O.Option<string> = O.none()
+  script: O.Option<string> = O.none(),
+  gate = "test"
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -51,7 +52,7 @@ const runFixture = Effect.fn("RepoGateVitestTest.runFixture")(function* (
   const exitCode = yield* spawner.exitCode(ChildProcess.make("bun", command, { cwd: root, extendEnv: true }));
   const store = yield* GateRecordStore.make(repoRoot);
   const record = yield* store.readRecord(
-    RecordTarget.cases.PackageTarget.make({ packageDir: path.relative(repoRoot, root), gate: "test" })
+    RecordTarget.cases.PackageTarget.make({ packageDir: path.relative(repoRoot, root), gate })
   );
   return { exitCode, report: record.report };
 });
@@ -133,11 +134,32 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("a real Vitest run", (i
     })
   );
 
-  it.effect("records an empty run as errored while Vitest exits 0", () =>
+  it.effect("passes an empty integration selection when the package opts into passWithNoTests", () =>
     Effect.gen(function* () {
-      const { exitCode, report } = yield* runFixture("empty", {});
+      const { exitCode, report } = yield* runFixture(
+        "unit-only-package",
+        { "a.test.ts": 'import { test } from VITEST;\ntest("unit test", () => {});\n' },
+        O.some("bunx --bun vitest run test/integration --passWithNoTests"),
+        "test-integration"
+      );
       assert.strictEqual(exitCode, 0);
+      assert.strictEqual(report.reason, "passed");
+      assert.strictEqual(report.outcome, "all-pass");
+      assert.strictEqual(report.totals.collected, 0);
+      assert.strictEqual(report.totals.failed, 0);
+    })
+  );
+
+  it.effect("fails an empty selection when Vitest exits nonzero", () =>
+    Effect.gen(function* () {
+      const { exitCode, report } = yield* runFixture(
+        "empty-disallowed",
+        {},
+        O.some("bunx --bun vitest run --no-passWithNoTests")
+      );
+      assert.notStrictEqual(exitCode, 0);
       assert.strictEqual(report.reason, "errored");
+      assert.strictEqual(report.outcome, "some-fail");
       assert.strictEqual(report.totals.collected, 0);
     })
   );

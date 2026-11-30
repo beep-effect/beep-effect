@@ -20,3 +20,10 @@ export * from "./IdiomHook.model.ts";
  * @since 0.0.0
  */
 export * from "./IdiomHook.ts";
+/**
+ * Path acceptance, line numbers and the spans an Edit wrote.
+ *
+ * @category predicates
+ * @since 0.0.0
+ */
+export * from "./IdiomSource.ts";

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Dedicated Bun entrypoint for the schema idiom `PostToolUse` hook; avoids
+ * Dedicated Bun entrypoint for the combined idiom hints `PostToolUse` hook; avoids
  * loading the command tree so the hook stays cheap on every edit.
  *
  * @internal
@@ -12,10 +12,10 @@ import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunStdio from "@effect/platform-bun/BunStdio";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
-import { schemaIdiomHookMain } from "./SchemaIdioms.hook.ts";
+import { idiomHintsHookMain } from "./IdiomHints.hook.ts";
 
 BunRuntime.runMain(
-  schemaIdiomHookMain.pipe(Effect.provide([BunFileSystem.layer, BunStdio.layer, Digest.layerWebCrypto])),
+  idiomHintsHookMain.pipe(Effect.provide([BunFileSystem.layer, BunStdio.layer, Digest.layerWebCrypto])),
   {
     disableErrorReporting: true,
   }

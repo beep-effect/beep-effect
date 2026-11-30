@@ -50,6 +50,20 @@ const selected = (packageNames: ReadonlyArray<string>) => ({
 });
 
 describe("coverage owners for root tooling inputs", () => {
+  it.each(["README.md", "docs/guide.mdx", "standards/nested/guide.md"])(
+    "keeps %s outside coverage measurement",
+    (file) => {
+      expect(planCoverageAffectedScope(owners, [file])).toEqual({ _tag: "noop" });
+    }
+  );
+
+  it.each(["bun.lock", ".github/workflows/check.yml"])("keeps %s global", (file) => {
+    expect(planCoverageAffectedScope(owners, [file])).toEqual({
+      _tag: "full",
+      reasons: [`${file}: global coverage input changed`],
+    });
+  });
+
   describe("planner fixtures", () => {
     it.each([
       [".claude/skills/explore/SKILL.md", CLAUDE_READERS],

@@ -1,8 +1,9 @@
 /**
- * Reduce the events of one gate run to its report, applying the honest-count
- * rules: nothing collected is errored, a failure the tool reported without a
- * failed item is errored with one item carrying the log excerpt, and a failed
- * item makes the run failed whatever the tool's own reason said.
+ * Reduce one gate run to a report with the observed counts and tool status.
+ * An empty run can pass when the tool reports success and exit zero. An
+ * unexplained empty run with unknown exit status is errored. When the tool
+ * reports failure without a failed item, the report carries the log excerpt
+ * in a fault item. A recorded failed item prevents a pass even with exit zero.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -297,8 +298,10 @@ const collectedOf = (state: RunState, finish: RunFinished, items: ReadonlyArray<
     O.getOrElse(() => A.filter(items, (item) => !ItemKey.guards.FaultKey(item.key)).length)
   );
 
-const unexplainedEmpty = (collected: number, items: ReadonlyArray<Item>): boolean =>
-  collected === 0 && !A.some(items, (item) => O.exists(item.failureKind, FailureKind.is.load));
+const unexplainedEmpty = (collected: number, finish: RunFinished, items: ReadonlyArray<Item>): boolean =>
+  collected === 0 &&
+  !O.exists(finish.exitCode, (code) => code === 0) &&
+  !A.some(items, (item) => O.exists(item.failureKind, FailureKind.is.load));
 
 const settledReason = (input: {
   readonly cancelled: boolean;
@@ -315,7 +318,7 @@ const settle = (state: RunState, start: RunStarted, finish: RunFinished): GateRe
   const fallback = needsFallback(state, finish, recorded);
   const items = fallback ? A.append(recorded, erroredFallback(subjectOf(state), finish)) : recorded;
   const collected = collectedOf(state, finish, items);
-  const errored = fallback || unexplainedEmpty(collected, items) || RunReason.is.errored(finish.reason);
+  const errored = fallback || unexplainedEmpty(collected, finish, items) || RunReason.is.errored(finish.reason);
   const reason = settledReason({ cancelled: isCancelled(state, finish), errored, items });
   const totals = tally({ items, collected, durationMs: finish.durationMs });
   const policy = A.isReadonlyArrayNonEmpty(state.breaches)

@@ -134,7 +134,7 @@ Status from the lever check of 2026-11-09, re-read on `origin/main` 7a462a27d4f 
 | HOST-01 b | Throughput layout for main push runs: fewer, coarser push partitions from the same generator, full profile | open: #3030 kept full allocation on push (`test-plan` job, `Publish partition plan` step) | census of canonical test ids equals the full profile exactly; every push leg projected, from measured file seconds, to finish inside its 20-minute shard timeout (`timeout-minutes` on `test-unit-shard` and `test-integration-shard`); Coverage Regression receives a manifest from every push partition; the replay with the layout shows PR first-wave pickup p95 and heavy-wait p95 regressed by at most 1 min and reports projected heavy slot-hours per day | scorecard queue numbers |
 | HOST-01 c | Re-dispatch of missing or cancelled non-docs main verdicts | open: `rerun-runner-loss.yml` handles failures only | decision tests per case; never displaces a pending main run; attempt ceiling; kill switch; the replay with re-dispatch shows PR first-wave pickup p95 and heavy-wait p95 regressed by at most 1 min | replay; scorecard main census |
 | HOST-01 d | Per-SHA verdict for every main commit | handed to `merge-queue-activation` (`verdict-placement`, D28): delivered as the merge-group run | not built here | b (the queue's gate waits on the landed layout) |
-| replay | 7 to 14 days of real main merge timestamps and PR Check runs, simulated at the documented 60-job ceiling and the cap-2 heavy pool, current layout vs throughput layout, with and without re-dispatch | open (measurement, NET-NEW) | the current-layout replay is calibrated against the scorecard's measured week | scorecard |
+| replay | 7 to 14 days of real main merge timestamps and PR Check runs, simulated at the documented 60-job ceiling and the approved heavy cap, current layout vs throughput layout, with and without re-dispatch | open (measurement, NET-NEW) | the current-layout replay is calibrated against the scorecard's measured week | scorecard |
 
 ## Constraints
 
@@ -152,9 +152,10 @@ Status from the lever check of 2026-11-09, re-read on `origin/main` 7a462a27d4f 
   each of three measured days (research note `2026-11-13-check-run-queue-day-measure.md`, decision
   `check-run-queue-measurements`), which bounds the ceiling from below without an admin read. The replay runs at 60 and
   states its sensitivity at the highest concurrency the scorecard has observed.
-- **Heavy pool at cap 2 (D11):** no slice assumes more. Heavy EC2 minutes are paid while GitHub-hosted minutes
-  are free for this public repository, so the replay reports projected heavy slot-hours per day. Raising the
-  cap or the runner class is money and goes to the operator with the measured post-diet residual.
+- **Heavy pool at cap 5 (D11, amended by `raise-heavy-fleet-cap`):** replay admission uses the approved
+  production cap. Heavy EC2 minutes are paid while GitHub-hosted minutes are free for this public repository,
+  so the replay reports projected heavy slot-hours per day. Any further increase or change to the runner class
+  goes to the operator with the measured post-diet residual.
 - **Jobs per run.** D7 costed a full run at about 62 jobs (12 Heavy). A push allocates every partition, 24 Test
   Unit and 20 Test Integration (`test-plan` job, `Publish partition plan` step), and #3046's commit message put a
   full Check run at about 75 hosted jobs. Measured on 2026-11-10 and 2026-11-12: every main push run that
@@ -228,7 +229,7 @@ Read from the certainty scorecard unless stated; windows are UTC days.
       `test-unit-shard` and `test-integration-shard`) over its
       first 7 days, and Coverage Regression on main pushes receives a manifest from every push partition.
 - [ ] The merge-timestamp replay is published under `history/`: 7 to 14 days of real main merge timestamps and
-      PR Check runs at the 60-job ceiling and the cap-2 heavy pool, for the current layout, the throughput
+      PR Check runs at the 60-job ceiling and the approved heavy cap, for the current layout, the throughput
       layout and the throughput layout with re-dispatch, stating its calibration error, PR first-wave pickup p95, heavy-wait p95 and projected heavy
       slot-hours per day for each. It is published for `explorations/github-merge-queue` whether or not that
       packet's gate names it; that gate names the landed layout only (D28).
@@ -427,6 +428,44 @@ At heavy cap 2 the 2026-11-21..27 heavy demand exceeds supply (about 24 heavy jo
 Lane t3/main-push-throughput-partitions
 
 Reverse: Delete this decision and read the cap-2 heavy-wait delta as a plain percentile if a corpus week fits at heavy 2 without an unbounded queue.
+
+### Raise the heavy fleet cap to 5, 2026-11-29
+
+On 2026-11-29 at about 20:48 UTC, the operator answered the slice 4
+capacity question: “Raise to 5 (Recommended)”. The CI goals driver recorded
+the live change at 20:47:06 UTC. The driver's readback showed a Successful
+update of `pool.maximumCount` from 2 to 5 in `BEEP_RUNNER_CONFIG` on the
+`beep-fleet-prod-heavy-scale-up` Lambda. This PR aligns the production
+configuration and the generated repo-cli projection with that cap.
+
+Five heavy runners at up to 16 vCPU and 48 shard-overflow runners at 8 vCPU
+commit at most 464 of the 512 Spot vCPU. With overflow enabled, eight is the
+largest heavy count the primary quota guard accepts.
+
+The replay used the cached certainty corpus for 2026-11-21 through 2026-11-27,
+the hosted ceiling of 60, the overflow cap of 48, and the fitted 7-minute
+heavy VM boot. To reproduce, run
+`bun run beep ci main-replay --corpus <cached-corpus> --calibration-heavy-slots 5 --calibration-boot-minutes 7 --heavy-slots 2 --json`
+and repeat with `--heavy-slots 5`. The cap-5 run also matches the new default
+from the generated projection. These are modeled verdicts and job-hours.
+
+| Policy cap | Replay scenario | Main verdicts | Offered heavy job-h/day | Started heavy job-h/day |
+| --- | --- | ---: | ---: | ---: |
+| 2 | Current layout | 13 / 192 | 18.22 | 16.2 |
+| 2 | Throughput layout plus re-dispatch | 13 / 192 | 18.22 | 16.2 |
+| 5 | Current layout | 85 / 192 | 23.38 | 23.3 |
+| 5 | Throughput layout plus re-dispatch | 129 / 192 | 26.78 | 26.7 |
+
+The cap increase alone projects 72 more verdicts. At the new cap,
+re-dispatch adds another 44 (44.3% to 67.2%), with 3.41 more offered heavy
+job-hours per day. The paired PR first-wave pickup p95 changes by −0.03 min
+and heavy-wait p95 by +0.85 min at the fit. The four adjacent grid points
+(4 slots/7 min, 6/7, 5/6, 5/8) and policy-cap checks at 6, 7 and 8 minutes
+stay within the 1-minute bounds. Slice 4 passes replay admission at the
+approved cap of 5. The cap-2 refusal remains the record of the prior policy.
+Re-dispatch implementation and hosted scorecard verification are still pending.
+
+Reverse: Restore pool.maximumCount to 2 in BEEP_RUNNER_CONFIG on beep-fleet-prod-heavy-scale-up and restore the source cap to 2. Regenerate the repo-cli projection, then re-evaluate slice 4 under the cap-2 gate.
 
 ### Slice gates read the paired replay delta, held across the fit's grid neighbours, 2026-11-29
 

@@ -1,7 +1,6 @@
 /**
- * The schema idiom scanner and its Claude Code `PostToolUse` hook program: the
- * shared idiom hook core runs {@link schemaIdiomScanner} and remembers shown
- * hints in the file {@link SCHEMA_IDIOM_STATE_ENV} names.
+ * The schema idiom scanner of the idiom hook; `IdiomHints` runs it with the
+ * effect idiom scanner from `.claude/hooks/idiom-hints.sh`.
  *
  * **Details**
  *
@@ -14,33 +13,13 @@
  */
 
 import * as Effect from "effect/Effect";
-import { idiomHookMain, idiomHookOutput } from "../IdiomHook/IdiomHook.ts";
+import { idiomHookOutput } from "../IdiomHook/IdiomHook.ts";
 import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts";
 import { isSchemaIdiomHintPath, schemaIdiomHintsOfParse } from "./SchemaIdiomHints.ts";
-import { renderSchemaIdiomHintMessage } from "./SchemaIdioms.render.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as FileSystem from "effect/FileSystem";
+import { renderSchemaIdiomHintMessage, SCHEMA_IDIOM_HINT_LIMIT } from "./SchemaIdioms.render.ts";
 import type * as O from "effect/Option";
-import type * as Stdio from "effect/Stdio";
 import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
 import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
-
-/**
- * Environment variable naming the file that remembers which hints a session
- * has already seen; `.claude/hooks/schema-idiom.sh` sets it.
- *
- * **Example** (Read the variable name)
- *
- * ```ts import.meta.vitest name="Read the variable name"
- * import { SCHEMA_IDIOM_STATE_ENV } from "@beep/repo-cli/commands/SchemaIdioms"
- *
- * SCHEMA_IDIOM_STATE_ENV // => "BEEP_SCHEMA_IDIOM_STATE"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const SCHEMA_IDIOM_STATE_ENV = "BEEP_SCHEMA_IDIOM_STATE";
 
 /**
  * The schema idiom scanner of the idiom hook: name-tell hints of a schema
@@ -76,6 +55,7 @@ export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
       parsed
     ),
   keyParts: (hint) => [hint.field, hint.kind],
+  detailLimit: SCHEMA_IDIOM_HINT_LIMIT,
   render: renderSchemaIdiomHintMessage,
 };
 
@@ -113,22 +93,3 @@ export const schemaIdiomHookOutput = Effect.fn("SchemaIdioms.schemaIdiomHookOutp
 ) {
   return yield* idiomHookOutput([schemaIdiomScanner], stdin, statePath);
 });
-
-/**
- * The hook program: read the payload from stdin and the state file path from
- * {@link SCHEMA_IDIOM_STATE_ENV}, then print the output line when there is one.
- *
- * **Example** (Run with an empty stdin)
- *
- * ```ts import.meta.vitest name="Run with an empty stdin"
- * import { schemaIdiomHookMain } from "@beep/repo-cli/commands/SchemaIdioms"
- * import * as Effect from "effect/Effect"
- *
- * Effect.isEffect(schemaIdiomHookMain) // => true
- * ```
- *
- * @category use-cases
- * @since 0.0.0
- */
-export const schemaIdiomHookMain: Effect.Effect<void, never, FileSystem.FileSystem | Stdio.Stdio | Digest.Digest> =
-  idiomHookMain([schemaIdiomScanner], SCHEMA_IDIOM_STATE_ENV);

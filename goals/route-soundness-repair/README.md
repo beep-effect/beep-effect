@@ -46,7 +46,21 @@ Slice 8 (COVE-03) checks the exact Node version before local coverage and baseli
 installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.
 The slice's hosted coverage parity check is pending.
 
+Slice 9 (COVE-04) adds typed diagnostics for coverage failures and missing-baseline warnings. The comparator
+keeps its existing console output and exit status. Hosted Coverage Regression passed before the base merge.
+
+Slice 10 (ROUT-07 slice 1) merged in #3678. Slice 14 uses one versioned RoutePlan registry for change-profile,
+coverage path rules and lint-policy path escalation. Change-profile still reads the PR base's patterns. Coverage
+still resolves workspace and fixture owners before selecting packages. Lint policy still handles deletion facts,
+deprecation annotations and seal availability in its planner. The CI binary closure requires an operator hand
+merge followed by a pin PR.
+
 ## Latest Evidence
+
+- [ROUT-07 slice 1 differential](./research/rout-07-classifier-differential.md) replays 8,321 pull-request heads.
+  The report gives the scope of the Test Plan partition projection and the evidence still needed for a narrowing change.
+- Slice 14 replayed the same 8,321 heads after each adapter migration. All 65 admitted groups retained their
+  verdict splits and witness sets.
 
 - The root task fixture refuses coverage and baseline writes on an off-pin Node and preserves the existing
   coverage summary and baseline. CI producer fixtures cover refusal before writing artifacts, and the workflow
@@ -70,7 +84,7 @@ The slice's hosted coverage parity check is pending.
   plan from the merge base without judging against it, so COVE-02 now applies to every bare run.
 - Order: ROUT-03 first; TEST-10 re-records the cache-qualification baseline and
   reseals the policy fingerprint in its own PR; PERIH-10 waits for
-  heavy-pool-diet's PERIH-11 pin bumps; ROUT-07 waits for certainty-scorecard's ROUT-05 and must report before
+  heavy-pool-diet's PERIH-11 pin bumps; ROUT-05 landed in certainty-scorecard, and the ROUT-07 differential must report before
   PERIH-04, YEET-02 or ROUT-01's residual land (#3030 landed its empty-leg skips first), or TURB-03 if a goal adopts
   it (D24). Every repair lands with a mutation fixture or replay.
 - ROUT-02's host is the small docs-policy job D8 rules; the operator kept it on 2026-11-09 and the Repo Sanity

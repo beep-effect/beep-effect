@@ -15,15 +15,18 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { A, O, P, pipe, R, Str } from "@beep/utils";
 import { YamlDocument } from "@beep/yaml/YamlDocument";
+import { EntityDecoder, XML as XML_ENTITIES } from "@nodable/entities";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Xml from "effect/encoding/Xml";
 import { constFalse, dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Regex from "effect/RegExp";
+import * as Stream from "effect/Stream";
 import * as Tuple from "effect/Tuple";
-import { XMLParser } from "fast-xml-parser";
 import { SyntaxValidator } from "fast-xml-validator";
+import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
 import { readAskingBenjaminBlock } from "./internal/AskingBenjamin.ts";
 import { ModelsLocatorError } from "./Models.errors.ts";
 import { extractGeneratedBlock } from "./Models.render.ts";
@@ -317,11 +320,91 @@ const readYamlPath = (content: string, path: YamlPath): Effect.Effect<O.Option<s
     })
   );
 
-const xmlParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  parseAttributeValue: false,
-  processEntities: true,
+const xmlDecodeOptions: Xml.DecodeOptions = { maxTokenSize: Number.POSITIVE_INFINITY, maxDepth: 101 };
+const makeXmlEntityDecoder = () =>
+  new EntityDecoder({
+    namedEntities: { ...XML_ENTITIES },
+    numericAllowed: false,
+    limit: { maxTotalExpansions: Number.POSITIVE_INFINITY, maxExpandedLength: 100_000, applyLimitsTo: "all" },
+  });
+const XML_LINE_BREAK = /\r\n?/g;
+const XML_START_TAG = /<[A-Za-z_:][^\s/>]*(?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s*\/?>/g;
+const XML_QUOTED = /"[^"]*"|'[^']*'/g;
+const XML_SUBSET_OPEN = /<!DOCTYPE\s[^[>]*\[/;
+const XML_INTERNAL_SUBSET = /<!DOCTYPE\s[^[>]*\[((?:<!--[\s\S]*?-->|"[^"]*"|'[^']*'|[^\]"'])*)\]/;
+const XML_COMMENT = /<!--[\s\S]*?-->/g;
+const XML_GENERAL_ENTITY = /<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<%]*)"|'([^'&<%]*)')\s*>/g;
+
+const mapMatches =
+  (pattern: RegExp, rewrite: (match: string) => string) =>
+  (text: string): string => {
+    const folded = A.reduce(A.fromIterable(Str.matchAll(pattern)(text)), { text: "", from: 0 }, (state, match) => ({
+      text: state.text + Str.slice(state.from, match.index)(text) + rewrite(match[0]),
+      from: (match.index ?? 0) + Str.length(match[0]),
+    }));
+    return folded.text + Str.slice(folded.from)(text);
+  };
+
+const keepAttributeWhitespace = (quoted: string): string =>
+  pipe(quoted, Str.replaceAll("\n", "&#10;"), Str.replaceAll("\t", "&#9;"));
+
+const prepareXml = (content: string): string =>
+  pipe(
+    content,
+    Str.replace(XML_LINE_BREAK, "\n"),
+    Str.replaceAll("&", "&amp;"),
+    mapMatches(XML_START_TAG, mapMatches(XML_QUOTED, keepAttributeWhitespace))
+  );
+
+const internalEntities = (content: string): O.Option<Record<string, string>> =>
+  O.match(O.fromNullishOr(XML_INTERNAL_SUBSET.exec(content)?.[1]), {
+    onNone: () => (XML_SUBSET_OPEN.test(content) ? O.none() : O.some({})),
+    onSome: (subset) => {
+      const declarations = Str.replace(XML_COMMENT, "")(subset);
+      const entities = A.map(
+        A.fromIterable(Str.matchAll(XML_GENERAL_ENTITY)(declarations)),
+        (match) => [match[1] ?? "", match[2] ?? match[3] ?? ""] as const
+      );
+      return Str.includes("<!ENTITY")(Str.replace(XML_GENERAL_ENTITY, "")(declarations))
+        ? O.none()
+        : O.some(R.fromEntries(entities));
+    },
+  });
+
+const validXml = (file: ModelsTargetFile) =>
+  Effect.try({
+    try: () => SyntaxValidator.validate(file.content),
+    catch: (cause) =>
+      ModelsLocatorError.make({ message: "Unsupported XML form: line 1", path: file.absolutePath, cause }),
+  }).pipe(
+    Effect.filterOrFail(
+      (valid) => valid === true,
+      () => ModelsLocatorError.make({ message: "Unsupported XML form: line 1", path: file.absolutePath })
+    )
+  );
+
+const parseXml = Effect.fnUntraced(function* (file: ModelsTargetFile) {
+  const events = yield* Stream.make(prepareXml(file.content)).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString(xmlDecodeOptions)),
+    Stream.runCollect
+  );
+  const entities = A.some(events, P.isTagged("Doctype"))
+    ? internalEntities(Str.replace(XML_LINE_BREAK, "\n")(file.content))
+    : O.some({});
+  if (O.isNone(entities)) {
+    return yield* ModelsLocatorError.make({ message: "Unsupported XML form: line 1", path: file.absolutePath });
+  }
+  const roots = yield* Stream.fromIterable(events).pipe(
+    Stream.pipeThroughChannel(Xml.elements(["*"], { maxElementSize: Number.POSITIVE_INFINITY })),
+    Stream.runCollect
+  );
+  const decoder = makeXmlEntityDecoder();
+  decoder.addInputEntities(entities.value);
+  return yield* Effect.try({
+    try: () => R.fromEntries(A.map(roots, (root) => [root.name, xmlParserValue(root, (raw) => decoder.decode(raw))])),
+    catch: (cause) =>
+      ModelsLocatorError.make({ message: "Unsupported XML entity reference.", path: file.absolutePath, cause }),
+  });
 });
 
 const selectorPattern = /^([A-Za-z0-9_:.-]+)\[([A-Za-z0-9_:.-]+)="([^"]*)"\]$/;
@@ -416,11 +499,7 @@ const readXmlAttribute = Effect.fnUntraced(function* (
   const ranges = xmlOccurrenceRanges(file.content, tag, matchAttribute, attribute);
   const unsupported = unsupportedOccurrence(file.content, names, ranges, "XML");
   if (O.isSome(unsupported)) return unsupported;
-  if (SyntaxValidator.validate(file.content) !== true) return O.some("Unsupported XML form: line 1");
-  const parsed = yield* Effect.try({
-    try: () => xmlParser.parse(file.content) as unknown,
-    catch: () => ModelsLocatorError.make({ message: "Unsupported XML form: line 1", path: file.absolutePath }),
-  }).pipe(Effect.option);
+  const parsed = yield* validXml(file).pipe(Effect.andThen(parseXml(file)), Effect.option);
   if (O.isNone(parsed)) return O.some("Unsupported XML form: line 1");
   const values = A.dedupe(findAttributes(parsed.value, { tag, matchAttribute, matchValue, attribute }));
   return A.length(values) > 1

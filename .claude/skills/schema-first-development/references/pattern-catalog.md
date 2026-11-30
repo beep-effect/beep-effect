@@ -121,8 +121,8 @@ makes the same comparison; no CI lane runs `--check` itself, so run
 A field's name is the strongest sign that a primitive is standing in for a
 richer value. `bun run beep schema-idioms hint <file>` checks a file's schema
 fields against seven name shapes, and the PostToolUse hook
-`.claude/hooks/schema-idiom.sh` does the same for newly written fields when it
-is wired into the Claude Code settings (it is not wired by default):
+`.claude/hooks/idiom-hints.sh`, which the project settings wire in, does the
+same for newly written fields:
 
 | The name reads as | Examples | Consider |
 | --- | --- | --- |

@@ -1,9 +1,6 @@
+import { IDIOM_HINTS_STATE_ENV, idiomHintsHookMain, idiomHintsHookOutput } from "@beep/repo-cli/commands/IdiomHints";
 import { IdiomHookOutput } from "@beep/repo-cli/commands/IdiomHook";
-import {
-  SCHEMA_IDIOM_STATE_ENV,
-  schemaIdiomHookMain,
-  schemaIdiomHookOutput,
-} from "@beep/repo-cli/commands/SchemaIdioms";
+import { schemaIdiomHookOutput } from "@beep/repo-cli/commands/SchemaIdioms";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
@@ -138,7 +135,7 @@ const runHookMain = Effect.fn(function* (stdin: string, env: Record<string, stri
     stdout: () => Sink.forEach((chunk: string | Uint8Array) => Ref.update(printed, A.append(decodeChunk(chunk)))),
     stderr: () => Sink.drain,
   });
-  yield* schemaIdiomHookMain.pipe(
+  yield* idiomHintsHookMain.pipe(
     Effect.provideService(Stdio.Stdio, stdio),
     Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))
   );
@@ -359,18 +356,30 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
       const path = yield* Path.Path;
       const { root, file } = yield* sourceFile(SOURCE);
       const stdin = yield* payload("Write", file, { content: SOURCE });
-      const stated = { [SCHEMA_IDIOM_STATE_ENV]: path.join(root, "main-state.json") };
+      const stated = { [IDIOM_HINTS_STATE_ENV]: path.join(root, "main-state.json") };
       const printed = yield* runHookMain(stdin, stated);
       expect(Str.endsWith("\n")(printed)).toBe(true);
       const printedFields = yield* hintedFields(O.some(Str.trimEnd(printed)));
       expect(printedFields).toEqual(["timeoutMs", "listenPort"]);
       const repeated = yield* runHookMain(stdin, stated);
       expect(repeated).toBe("");
-      const unstated = yield* runHookMain(stdin, { [SCHEMA_IDIOM_STATE_ENV]: "" });
+      const unstated = yield* runHookMain(stdin, { [IDIOM_HINTS_STATE_ENV]: "" });
       const unstatedFields = yield* hintedFields(O.some(Str.trimEnd(unstated)));
       expect(unstatedFields).toEqual(["timeoutMs", "listenPort"]);
       const empty = yield* runHookMain("", {});
       expect(empty).toBe("");
+    })
+  );
+
+  it.effect("the combined hook output hints written schema fields and ignores a payload that does not decode", () =>
+    Effect.gen(function* () {
+      const { file } = yield* sourceFile(SOURCE);
+      const stdin = yield* payload("Write", file, { content: SOURCE });
+      const output = yield* idiomHintsHookOutput(stdin, O.none());
+      const fields = yield* hintedFields(output);
+      const undecodable = yield* idiomHintsHookOutput("not json", O.none());
+      expect(fields).toEqual(["timeoutMs", "listenPort"]);
+      assertNone(undecodable);
     })
   );
 });

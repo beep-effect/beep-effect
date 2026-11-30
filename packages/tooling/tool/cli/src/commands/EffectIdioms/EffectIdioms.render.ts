@@ -13,6 +13,8 @@ import * as SemVer from "effect/SemVer";
 import * as Str from "effect/String";
 import { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
 import { EFFECT_NEED_TITLES, EffectNeed } from "./EffectIdioms.model.ts";
+import { EFFECT_MODULE_NEEDS } from "./EffectModuleNeeds.model.ts";
+import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts";
 import type { EffectModuleEntry, EffectModuleExclusion, EffectModuleIndex } from "./EffectIdioms.model.ts";
 
 /**
@@ -180,4 +182,75 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
 export const renderEffectModuleIndexFiles = (index: EffectModuleIndex): ReadonlyArray<IdiomIndexFile> => {
   const slices = A.map(EffectNeed.literals, (need) => sliceFile(index, need));
   return A.append(slices, readmeFile(index, slices));
+};
+
+/**
+ * The most effect idiom hints one advisory message lists before it folds the
+ * rest into an `and N more` line.
+ *
+ * **Example** (Read the limit)
+ *
+ * ```ts import.meta.vitest name="Read the effect idiom hint limit"
+ * import { EFFECT_IDIOM_HINT_LIMIT } from "@beep/repo-cli/commands/EffectIdioms"
+ *
+ * EFFECT_IDIOM_HINT_LIMIT // => 8
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const EFFECT_IDIOM_HINT_LIMIT = 8;
+
+const effectHintLine = (hint: EffectIdiomHint): string =>
+  `L${hint.line} ${hint.name}: ${hint.module} ships ${A.join(hint.exports, " · ")}`;
+
+/**
+ * Render effect idiom hints as one advisory message: a header, one line per
+ * hint up to {@link EFFECT_IDIOM_HINT_LIMIT}, and the `effect-idioms lookup`
+ * command for every need the hinted modules serve.
+ *
+ * **Example** (Render one hint)
+ *
+ * ```ts import.meta.vitest name="Render one effect idiom hint"
+ * import { EffectIdiomHint, renderEffectIdiomHintMessage } from "@beep/repo-cli/commands/EffectIdioms"
+ * import * as Str from "effect/String"
+ *
+ * const hint = EffectIdiomHint.make({
+ *   line: 4,
+ *   name: "escapeRegExp",
+ *   tell: "escape-regexp",
+ *   module: "effect/RegExp",
+ *   exports: ["escape"],
+ * })
+ * Str.split(renderEffectIdiomHintMessage([hint]), "\n")[1] // => "L4 escapeRegExp: effect/RegExp ships escape"
+ * ```
+ *
+ * @param hints - The hints new to this session, in line order.
+ * @returns The advisory message.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const renderEffectIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<EffectIdiomHint>): string => {
+  const shown = A.take(hints, EFFECT_IDIOM_HINT_LIMIT);
+  const hidden = A.length(hints) - A.length(shown);
+  const needs = A.dedupe(
+    A.flatMap(hints, (hint) => O.getOrElse(O.fromUndefinedOr(EFFECT_MODULE_NEEDS[hint.module]), A.empty<EffectNeed>))
+  );
+  return A.join(
+    [
+      "[effect-idiom] Advisory: the installed effect package may already ship these. Skip any line that does not fit the domain.",
+      ...A.map(shown, effectHintLine),
+      ...(hidden > 0 ? [`and ${hidden} more`] : []),
+      ...A.match(needs, {
+        onEmpty: A.empty<string>,
+        onNonEmpty: (named) => [
+          `More by need: ${A.join(
+            A.map(named, (need) => `bun run beep effect-idioms lookup ${need}`),
+            " · "
+          )}`,
+        ],
+      }),
+    ],
+    "\n"
+  );
 };

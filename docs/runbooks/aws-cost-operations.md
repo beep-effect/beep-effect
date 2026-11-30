@@ -1,18 +1,22 @@
 # AWS cost operations
 
-## Current policy — September 15, 2026
+## Current policy
 
 The operator targets **$200/month while preserving production services and
 working PR checks**. This supersedes the earlier September 15 $100 target,
-September 9 $500 guardrail and 14-worker concurrency policy below. The earlier audit and deployment sections
-remain historical evidence.
+September 9 $500 guardrail and 14-worker concurrency policy below. On
+2026-11-29 the operator approved a cap of five heavy runners for the primary
+Alchemy fleet. The sections below record the prior Pulumi fleet controls.
+[Capacity ruling](../../goals/main-verdict-every-commit/decisions/2026-11-29-raise-heavy-fleet-cap.md).
+
+## September 15, 2026 cost containment
 
 Cost Explorer reported $431.64 month-to-date and a $1,194.95 monthly forecast.
 EC2 compute contributed $394.36. The seven detected anomalies totaled $283.68
 of impact, of which $276.93 came from compute. High CI usage occurred on both
 Spot and On-Demand; changing purchase model alone does not resolve total usage.
 
-### Keep CI available with a smaller pool
+### Pulumi fleet controls
 
 - Set `RUNNERS_MAXIMUM_COUNT` to 2 and retain the deployed Spot instance
   choices with `price-capacity-optimized` allocation and no automatic
@@ -47,8 +51,8 @@ pause or timed closure is part of the current policy.
 
 ### Spending and verification limits
 
-The two-worker cap limits simultaneous spend and increases queue time. It does
-not cap aggregate monthly worker hours or guarantee a $200 bill. At the observed
+The VM cap limits simultaneous spend. Total monthly worker hours and charges
+also depend on workload and pricing. At the observed
 September On-Demand `r6i.2xlarge` rate of $0.504/hour, $200 purchases fewer than 397
 aggregate worker hours before storage, networking or production costs. Keeping
 the same total workload can still exceed that budget. Spot prices and interrupted

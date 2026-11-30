@@ -265,4 +265,20 @@ The sampler reads cgroup v2 memory counters in a child fiber after admission and
 
 Reverse: Revert the sampler to stop recording memory samples. Retained v3 rows remain readable on older revisions.
 
+### Slice 16 provides typed admission backpressure, 2026-11-29
+
+The admission wait folds retained journal transitions and the live scheduler capacity snapshot into a typed advisory. The local wait clock starts at the same point as before. At two minutes it still prompts the caller to inspect the wait, and at ten minutes it also tells the caller how to record a final-check skip and use hosted proof. Admission keeps waiting after the advisory. The scheduler reads retained rows at the existing milestones and treats unreadable history as empty. It uses the pressure values the promotion scan already collected.
+
+Pure fixtures cover both milestones, settled and unrelated journal rows, and absent history. The scheduler progress test checks that the hosted advice prints once and never before 600 seconds. Hosted CI supplies the coverage proof.
+
+Lane t3/typed-admission-backpressure
+
+Reverse: Revert the slice to restore the original progress messages. The journal and admission protocols require no migration.
+
+### Slice 17 records the Bun replay obligations, 2026-11-29
+
+The workspace census records the Node and Bun obligations declared by the unit and coverage scripts. For the first audited set, @beep/data and @beep/types, the hosted planner must produce a single Node/V8 coverage invocation with the same nonempty Vitest file inventory as the canonical Bun invocation and with no preparations or continuations. Repo-cli remains on both runtimes, and every package outside the audited set keeps its declared obligations. The census does not change execution. Slice 18 also requires slice 15 and COVE-03 (#3679). Slice 26 can use the census for advisory selection and separately requires TEST-10 and COVE-03.
+
+Reverse: Revert the census, parity test and packet evidence together.
+
 <!-- beep:decisions:end -->
