@@ -66,7 +66,9 @@ const blockOf = Effect.fnUntraced(function* (block: Xml.Element) {
 export const parseBboxLayout = Effect.fnUntraced(function* (xhtml: string) {
   const page = yield* Stream.make(withValidXmlCharacters(xhtml)).pipe(
     Stream.pipeThroughChannel(Xml.decodeString()),
-    Stream.pipeThroughChannel(Xml.elements(["html", "body", "doc", "page"])),
+    Stream.pipeThroughChannel(
+      Xml.elements(["html", "body", "doc", "page"], { maxElementSize: Math.max(1, Str.length(xhtml)) })
+    ),
     Stream.runHead,
     Effect.mapError((cause) =>
       PdfToolsError.fromUnknown("parse", "Could not parse the pdftotext -bbox-layout output.", cause)

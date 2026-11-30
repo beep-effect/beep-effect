@@ -11,6 +11,7 @@ import * as Xml from "effect/encoding/Xml";
 import { flow } from "effect/Function";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
+import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
@@ -30,7 +31,6 @@ const encodeUnsupported = (): Effect.Effect<string, SchemaIssue.Issue> =>
   );
 
 const TEXT_KEY = "#text";
-const processingInstructionAttributePattern = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
 
 interface OpenNode {
   readonly attributes: ReadonlyArray<readonly [string, string]>;
@@ -70,11 +70,53 @@ const nodeValue = (node: OpenNode): unknown =>
 const trimmedAttributes = (attributes: Readonly<Record<string, string>>): ReadonlyArray<readonly [string, string]> =>
   A.map(R.toEntries(attributes), ([key, value]) => [key, Str.trim(value)] as const);
 
+const whitespaceCharacter = /^\s$/u;
+
+const isNameCharacter = (character: string): boolean => character !== "=" && !whitespaceCharacter.test(character);
+
+const processingInstructionAttributes = (data: string): ReadonlyArray<readonly [string, string]> => {
+  const characters = Str.split("")(data);
+  const size = A.length(characters);
+  const at = (index: number): string => characters[index] ?? "";
+  const absentQuotes = MutableHashSet.empty<string>();
+  const closingQuote = (quote: string, from: number): number => {
+    if (MutableHashSet.has(absentQuotes, quote)) return -1;
+    let index = from;
+    while (index < size && at(index) !== quote) index++;
+    if (index < size) return index;
+    MutableHashSet.add(absentQuotes, quote);
+    return -1;
+  };
+  const skipWhitespace = (from: number): number => {
+    let index = from;
+    while (index < size && whitespaceCharacter.test(at(index))) index++;
+    return index;
+  };
+  const attributes: Array<readonly [string, string]> = [];
+  let index = 0;
+  while (index < size) {
+    if (!isNameCharacter(at(index))) {
+      index++;
+      continue;
+    }
+    const nameStart = index;
+    while (index < size && isNameCharacter(at(index))) index++;
+    const nameEnd = index;
+    const equals = skipWhitespace(nameEnd);
+    if (at(equals) !== "=") continue;
+    const valueStart = skipWhitespace(equals + 1);
+    const quote = at(valueStart);
+    if (quote !== '"' && quote !== "'") continue;
+    const valueEnd = closingQuote(quote, valueStart + 1);
+    if (valueEnd === -1) continue;
+    attributes.push([Str.slice(nameStart, nameEnd)(data), Str.trim(Str.slice(valueStart + 1, valueEnd)(data))]);
+    index = valueEnd + 1;
+  }
+  return attributes;
+};
+
 const processingInstructionValue = (data: string): unknown => {
-  const attributes = A.map(
-    A.fromIterable(Str.matchAll(processingInstructionAttributePattern)(data)),
-    (match) => [match[1] ?? "", Str.trim(match[2] ?? match[3] ?? "")] as const
-  );
+  const attributes = processingInstructionAttributes(data);
   return A.isReadonlyArrayEmpty(attributes) ? "" : R.fromEntries(attributes);
 };
 

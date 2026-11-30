@@ -147,8 +147,16 @@ const fixtures: ReadonlyArray<readonly [string, string]> = [
 
 const malformed = ["an unclosed flow", `<html><body><doc><page><flow></page></doc></body></html>`] as const;
 
+const largeWordCount = 500_000;
+const large = [
+  "a page larger than the default collected-element limit",
+  page(
+    `<flow><block xMin="1" yMin="2" xMax="3" yMax="4"><line>${Str.repeat(largeWordCount)(word(1, "wordtext"))}</line></block></flow>`
+  ),
+] as const;
+
 const fixtureOf = (args: ReadonlyArray<string>) =>
-  A.findFirst([...fixtures, malformed], ([name]) => Str.endsWith(`${name}.pdf`)(args[A.length(args) - 2] ?? ""));
+  A.findFirst([...fixtures, malformed, large], ([name]) => Str.endsWith(`${name}.pdf`)(args[A.length(args) - 2] ?? ""));
 
 const tools = PdfTools.makeLayer(PdfToolsConfig.make({})).pipe(
   Layer.provide(
@@ -189,6 +197,16 @@ describe("pageWords differential against the regex bbox parser", () => {
           "parse",
           "Could not parse the pdftotext -bbox-layout output.",
         ]);
+      })
+    );
+
+    it.effect(
+      "reads a page larger than Effect Xml's default 16 MiB collected-element limit",
+      Effect.fnUntraced(function* () {
+        const pdfTools = yield* PdfTools;
+        const blocks = yield* pdfTools.pageWords(PageTextRequest.make({ pdfPath: `${large[0]}.pdf`, page: 1 }));
+        expect(Str.length(large[1])).toBeGreaterThan(16 * 1024 * 1024);
+        expect(A.map(blocks, (block) => Str.length(block.text))).toStrictEqual([largeWordCount * 9 - 1]);
       })
     );
   });

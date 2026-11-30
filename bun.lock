@@ -1278,7 +1278,9 @@
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
+        "fflate": "catalog:",
         "mammoth": "catalog:",
+        "saxes": "^6.0.0",
         "unpdf": "catalog:",
       },
       "devDependencies": {
@@ -1288,9 +1290,7 @@
         "@types/node": "catalog:",
         "bun-types": "catalog:",
         "docx": "catalog:",
-        "fflate": "catalog:",
         "pdf-lib": "catalog:",
-        "saxes": "^6.0.0",
       },
     },
     "packages/drivers/drizzle": {

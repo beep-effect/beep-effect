@@ -2,9 +2,12 @@ import { XmlTextToUnknown } from "@beep/schema/Xml";
 import { it } from "@beep/test-runner";
 import { describe } from "@effect/vitest";
 import { assertExitSuccess, assertTrue, deepStrictEqual } from "@effect/vitest/utils";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import { XMLParser } from "fast-xml-parser";
 import { SyntaxValidator } from "fast-xml-validator";
 
@@ -110,6 +113,31 @@ const effectXmlDivergence: ReadonlyArray<readonly [string, unknown, unknown]> = 
   [`<r><![CDATA[ <hi> ]]> tail</r>`, { r: " <hi> tail" }, { r: "<hi>  tail" }],
 ];
 
+const legacyProcessingInstructionPattern = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
+
+const processingInstructionWithRegex = (data: string): unknown => {
+  const entries = A.map(
+    A.fromIterable(Str.matchAll(legacyProcessingInstructionPattern)(data)),
+    (match) => [match[1] ?? "", Str.trim(match[2] ?? match[3] ?? "")] as const
+  );
+  return A.isReadonlyArrayEmpty(entries) ? "" : R.fromEntries(entries);
+};
+
+const processingInstructionData = [
+  `href="a" type='text/xsl'`,
+  `a="1"b="2"`,
+  `a = " spaced "  b\t=\t'tab'`,
+  `x y="1"`,
+  `a="unterminated b='ok'`,
+  `a='q"q' b="s's"`,
+  `"quoted"="v" =lead="w"`,
+  `a=b c="d"`,
+  `a="1" a="2"`,
+  `é="ü" 名="値"`,
+  `a=`,
+  `plain data`,
+];
+
 describe("Xml differential against fast-xml-parser", () => {
   it.effect.each(sameAsFastXmlParser)(
     "decodes %# to the fast-xml-parser document",
@@ -147,6 +175,25 @@ describe("Xml differential against fast-xml-parser", () => {
       assertTrue(Exit.isSuccess(legacy));
       const exit = yield* Effect.exit(decodeWithEffectXml(content));
       assertTrue(Exit.isFailure(exit));
+    })
+  );
+
+  it.effect.each(processingInstructionData)(
+    "reads the pseudo-attributes of processing instruction data %j as the legacy pattern did",
+    Effect.fnUntraced(function* (data) {
+      const actual = yield* decodeWithEffectXml(`<?pi ${data}?><r/>`);
+      deepStrictEqual(actual, { "?pi": processingInstructionWithRegex(data), r: "" });
+    })
+  );
+
+  it.effect(
+    "reads long processing instruction data with no pseudo-attribute in linear time",
+    Effect.fnUntraced(function* () {
+      const started = performance.now();
+      const actual = yield* decodeWithEffectXml(`<?pi ${Str.repeat(200_000)("a")} ${Str.repeat(50_000)("b=")}?><r/>`);
+      const elapsed = performance.now() - started;
+      deepStrictEqual(actual, { "?pi": "", r: "" });
+      assertTrue(elapsed < 2_000);
     })
   );
 });

@@ -146,16 +146,6 @@
       "reason": "Keep-as-class allowlist (goals/schema-opaque-default/ops/codemod/keep-class.jsonc): Kept as a class: as S.Opaque its struct type is expanded inside BoxError, whose type then exceeds tsgo 0.51.1 declaration-mode instantiation depth (location-less TS2589 plus unknown BoxError fields in Box.errors.ts during box#build); as a class its instance type stays a named reference. Measured: 9 errors as Opaque, 0 as class (4 runs)."
     },
     {
-      "file": "packages/drivers/doc-text/test/DocText.boundedDocx.differential.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 218,
-      "owner": "@beep/doc-text",
-      "reason": "Owner: @beep/doc-text. Differential regression suite: each case runs the legacy fflate+saxes bounded reader and the effect/encoding reader on one fixed DOCX archive and compares outcomes. The archives are built to hit named limits (entry count, inflated bytes, XML depth and nodes, DTD, understated sizes, data descriptors, unsafe names); arbitrary schema payloads cannot construct them. Exit: retire with the legacy oracle once lane B of effect-encoding-adoption is closed."
-    },
-    {
       "file": "packages/drivers/duckdb/src/DuckDbMessageStorage.service.ts",
       "symbol": "layerMigrations",
       "kind": "schema-policy-advisory",

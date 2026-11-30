@@ -246,12 +246,10 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
     maxKeptTotalBytes: ARCHIVE_INFLATE_BYTES_MAX,
     maxTotalBytes: ARCHIVE_TOTAL_INFLATE_BYTES_MAX,
   }).pipe(
-    Effect.mapError((cause) =>
-      cause._tag === "ZipInflateLimit"
-        ? CiCommandError.make({
-            message: `Artifact ${name} inflates past ${ARCHIVE_TOTAL_INFLATE_BYTES_MAX} bytes; it was not read.`,
-          })
-        : CiCommandError.new(`Artifact ${name} is not a zip archive.`)(cause)
+    Effect.mapError(
+      CiCommandError.new(
+        `Artifact ${name} is not a zip archive that inflates to at most ${ARCHIVE_TOTAL_INFLATE_BYTES_MAX} bytes.`
+      )
     )
   );
   const sizes = MutableHashMap.fromIterable(A.map(archive, (entry) => [entry.path, entry.size] as const));
