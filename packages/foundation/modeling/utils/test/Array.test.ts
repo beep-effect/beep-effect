@@ -1,6 +1,7 @@
 import { it } from "@beep/test-runner";
 import { A, O } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import { pipe } from "effect/Function";
 import * as Order from "effect/Order";
 
@@ -170,5 +171,29 @@ describe("@beep/utils Array mutation helpers", () => {
 
     expect(removed).toEqual(["b"]);
     expect(input).toEqual(["a", "x", "c"]);
+  });
+
+  it("spliceInPlace without a deleteCount removes every value from start", () => {
+    const input = ["a", "b", "c"];
+    const removed = A.spliceInPlace(input, { start: 1 });
+
+    expect(removed).toEqual(["b", "c"]);
+    expect(input).toEqual(["a"]);
+  });
+});
+
+describe("@beep/utils Array constructors", () => {
+  it("makeReadonly wraps a single value and keeps an array", () => {
+    expect(A.makeReadonly(1)).toEqual([1]);
+    expect(A.makeReadonly([1, 2])).toEqual([1, 2]);
+  });
+
+  it("fromIterableNonEmpty is some for a non-empty iterable and none for an empty one", () => {
+    assertSome(A.fromIterableNonEmpty(new Set([1, 2, 3])), [1, 2, 3]);
+    assertNone(A.fromIterableNonEmpty(new Set<number>()));
+  });
+
+  it("emptyReadonly is an empty array", () => {
+    expect(A.emptyReadonly<number>()).toEqual([]);
   });
 });
