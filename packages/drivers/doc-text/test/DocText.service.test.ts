@@ -26,7 +26,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { strToU8, Zip, ZipDeflate, zipSync } from "fflate";
+import { strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 
 const decodePosixPath = S.decodeEffect(PosixPath);
@@ -230,6 +230,24 @@ describe("@beep/doc-text", () => {
       const madeOperation1 = yield* makeOperation(ids, "docx", "docx", bytes);
       const error = yield* Effect.flip(DocTextFileProcessingEngine.extract(madeOperation1));
       expect(error.reason).toBe("output-limit-exceeded");
+    })
+  );
+
+  it.effect("extracts a stored data-descriptor entry that a local-header-only ZIP decoder cannot frame", () =>
+    Effect.gen(function* () {
+      const ids = yield* fixtureIds;
+      let bytes = new Uint8Array(0);
+      const archive = new Zip((error, data) => {
+        expect(error).toBeNull();
+        bytes = new Uint8Array(Buffer.concat([bytes, data]));
+      });
+      const part = new ZipPassThrough("word/document.xml");
+      archive.add(part);
+      part.push(strToU8(documentXml("stored streamed")), true);
+      archive.end();
+      const madeOperation = yield* makeOperation(ids, "docx", "docx", bytes);
+      const result = yield* DocTextFileProcessingEngine.extract(madeOperation);
+      expect(result.text).toContain("stored streamed");
     })
   );
 

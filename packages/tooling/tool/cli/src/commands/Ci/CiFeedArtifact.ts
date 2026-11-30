@@ -26,17 +26,15 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as MutableHashMap from "effect/MutableHashMap";
-import * as MutableRef from "effect/MutableRef";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { unzipSync } from "fflate";
+import { keptEntries, readZipEntries } from "../../internal/archive/ZipEntries.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { AnyTaskOutcomeRecord, GateFeedEntry } from "./CiTaskOutcomes.ts";
-import type { UnzipFileInfo } from "fflate";
 
 const $I = $RepoCliId.create("commands/Ci/CiFeedArtifact");
 
@@ -60,12 +58,9 @@ export const FEED_ARTIFACT_BYTES_MAX = 64 * 1024 * 1024;
 const ENTRY_INFLATE_BYTES_MAX = 1024 * 1024;
 const ARCHIVE_INFLATE_BYTES_MAX = 8 * ENTRY_INFLATE_BYTES_MAX;
 
-const extractedBytes = (file: UnzipFileInfo): number => Num.max(file.size, file.originalSize);
+const ARCHIVE_TOTAL_INFLATE_BYTES_MAX = 16 * FEED_ARTIFACT_BYTES_MAX;
 
-const storedSizeMismatch = (file: UnzipFileInfo): boolean => file.compression === 0 && file.size !== file.originalSize;
-
-const inflatableJson = (file: UnzipFileInfo): boolean =>
-  Str.endsWith(".json")(file.name) && extractedBytes(file) <= ENTRY_INFLATE_BYTES_MAX;
+const isJsonEntry = Str.endsWith(".json");
 
 /**
  * One artifact of a workflow run, as `GET /actions/runs/{run_id}/artifacts`
@@ -220,7 +215,9 @@ const readReport =
  * The task-outcome record is the first JSON entry, by name, outside every
  * `.beep/gates/` directory that decodes as one. A v2 record's `reports` are
  * kept when `wanted` holds their gate; each kept entry's record is decoded,
- * and its log's size is read from the zip's directory, never inflated.
+ * and its log's size is the byte count its entry inflates to. Entries are read
+ * from their local headers, so a central directory that disagrees with them is
+ * not consulted.
  *
  * **Example** (Read an empty zip)
  *
@@ -243,37 +240,31 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
   name: string,
   wanted: (gate: string) => boolean
 ) {
-  const sizes = MutableHashMap.empty<string, number>();
-  const inflated = MutableRef.make(0);
-  const mismatched = MutableRef.make(O.none<string>());
-  const entries = yield* Effect.try({
-    try: () =>
-      unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), {
-        filter: (file) => {
-          MutableHashMap.set(sizes, file.name, file.originalSize);
-          const stored = storedSizeMismatch(file);
-          MutableRef.update(mismatched, (first) => (stored ? O.orElseSome(first, () => file.name) : first));
-          const accepted =
-            !stored &&
-            inflatableJson(file) &&
-            MutableRef.get(inflated) + extractedBytes(file) <= ARCHIVE_INFLATE_BYTES_MAX;
-          MutableRef.update(inflated, (total) => total + (inflatableJson(file) ? extractedBytes(file) : 0));
-          return accepted;
-        },
-      }),
-    catch: CiCommandError.new(`Artifact ${name} is not a zip archive.`),
-  });
-  const storedEntry = MutableRef.get(mismatched);
-  if (O.isSome(storedEntry)) {
+  const archive = yield* readZipEntries(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), {
+    keep: isJsonEntry,
+    maxKeptEntryBytes: ENTRY_INFLATE_BYTES_MAX,
+    maxKeptTotalBytes: ARCHIVE_INFLATE_BYTES_MAX,
+    maxTotalBytes: ARCHIVE_TOTAL_INFLATE_BYTES_MAX,
+  }).pipe(
+    Effect.mapError(
+      CiCommandError.new(
+        `Artifact ${name} is not a zip archive that inflates to at most ${ARCHIVE_TOTAL_INFLATE_BYTES_MAX} bytes.`
+      )
+    )
+  );
+  const sizes = MutableHashMap.fromIterable(A.map(archive, (entry) => [entry.path, entry.size] as const));
+  const jsonBytes = Num.sumAll(
+    A.map(
+      A.filter(archive, (entry) => isJsonEntry(entry.path) && entry.size <= ENTRY_INFLATE_BYTES_MAX),
+      (entry) => entry.size
+    )
+  );
+  if (jsonBytes > ARCHIVE_INFLATE_BYTES_MAX) {
     return yield* CiCommandError.make({
-      message: `Artifact ${name} stores entry ${storedEntry.value} uncompressed with a size that differs from its declared original size; it was not read.`,
+      message: `Artifact ${name} declares more than ${ARCHIVE_INFLATE_BYTES_MAX} bytes of JSON entries; none past the limit was read.`,
     });
   }
-  if (MutableRef.get(inflated) > ARCHIVE_INFLATE_BYTES_MAX) {
-    return yield* CiCommandError.make({
-      message: `Artifact ${name} declares more than ${ARCHIVE_INFLATE_BYTES_MAX} bytes of JSON entries; none past the limit was inflated.`,
-    });
-  }
+  const entries = R.fromEntries(keptEntries(archive));
   const record = yield* Effect.fromOption(
     pipe(
       A.sort(R.toEntries(entries), byName),

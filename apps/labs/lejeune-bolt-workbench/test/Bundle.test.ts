@@ -111,7 +111,7 @@ describe("LeJeune deterministic fixture bundle", () => {
         pipe(isFrozenSourceHash(manifest.sources[0]), assertTrue);
         expect(A.map(first.sources, (source) => [source.id, source.sha256])).toEqual([
           ["rfq-a-outlook-body", "ee38c21a1635fa152f1e48914ae2c2ce3761d5ada7f96b8c7c3d5a50e808f3b5"],
-          ["rfq-a-xlsx-takeoff", "09c038e5118283ff15382a632ca6c6e9c811ef4e7235128623956f6043b1d4c5"],
+          ["rfq-a-xlsx-takeoff", "ca4bc5606f66c5b79bbc38cffac244def17669c9ea322781c45f1eef065279e6"],
           ["rfq-b-prose-email", "bc1144a4fdde67229b9e2178c09c133cdd48a0b8881e5f9b9f0316f4ba91806e"],
           ["rfq-b-pdf-schedule", "bbaa1ae10d94a0680966ed5d1eef8c020b172131d760eb7bc9bc61e8f4831360"],
         ]);

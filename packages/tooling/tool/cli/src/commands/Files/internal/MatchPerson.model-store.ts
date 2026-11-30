@@ -27,7 +27,7 @@ import * as P from "effect/Predicate";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { unzipSync } from "fflate";
+import { readZipEntries } from "../../../internal/archive/ZipEntries.ts";
 import { canonicalizeFileTargetPath } from "./FileTransaction.ts";
 import { MatchPersonError } from "./MatchPerson.errors.ts";
 import { PersonMatchModelArtifact, PersonMatchModelComponent } from "./MatchPerson.schemas.ts";
@@ -913,6 +913,8 @@ export const writePersonMatchModelBytes = Effect.fn("Files.writePersonMatchModel
     })
   ).pipe(Effect.mapError((cause) => acquisitionError("Cannot atomically publish model cache bytes.", cause)));
 });
+const BUFFALO_ENTRY_BYTES_MAX = 175_000_000;
+const BUFFALO_ARCHIVE_INFLATE_BYTES_MAX = 1_000_000_000;
 const installBuffaloArchive = Effect.fn("Files.installBuffaloArchive")(function* (
   root: string,
   directory: string,
@@ -927,15 +929,16 @@ const installBuffaloArchive = Effect.fn("Files.installBuffaloArchive")(function*
   const data = yield* fs
     .readFile(archivePath)
     .pipe(Effect.mapError((cause) => acquisitionError("Cannot read verified Buffalo archive.", cause)));
-  const extracted = yield* Effect.try({
-    try: () =>
-      unzipSync(data, {
-        filter: (entry) => A.some(required, (a) => a.fileName === entry.name) && entry.originalSize <= 175_000_000,
-      }),
-    catch: (cause) => integrityError("Cannot decode verified Buffalo archive.", cause),
-  });
+  const extracted = yield* readZipEntries(data, {
+    keep: (name) => A.some(required, (a) => a.fileName === name),
+    maxKeptEntryBytes: BUFFALO_ENTRY_BYTES_MAX,
+    maxTotalBytes: BUFFALO_ARCHIVE_INFLATE_BYTES_MAX,
+  }).pipe(Effect.mapError((cause) => integrityError("Cannot decode verified Buffalo archive.", cause)));
   for (const artifact of required) {
-    const content = extracted[artifact.fileName];
+    const content = A.findFirst(extracted, (entry) => entry.path === artifact.fileName).pipe(
+      O.flatMap((entry) => O.fromUndefinedOr(entry.content)),
+      O.getOrUndefined
+    );
     if (content === undefined) return yield* integrityError(`Archive omitted ${artifact.fileName}.`);
     const digest = Hex.encode(sha256(content));
     if (content.length !== artifact.sizeBytes || digest !== artifact.sha256)

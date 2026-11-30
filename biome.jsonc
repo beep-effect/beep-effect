@@ -1154,9 +1154,12 @@
       }
     },
     {
-      // Effect import deny table: @beep/schema/Xml decodes to the fast-xml-parser
-      // object model, so it keeps that parser. decision: 2026-11-29-effect-import-deny-table (repo-cli).
-      "includes": ["packages/foundation/modeling/schema/src/Xml.ts"],
+      // Effect import deny table: the @beep/schema/Xml differential test compares the effect/encoding/Xml
+      // decoder with the fast-xml-parser object model it reproduces, so only that parser stays importable here.
+      // decision: 2026-11-29-effect-import-deny-table (repo-cli).
+      "includes": [
+        "packages/foundation/modeling/schema/test/Xml.differential.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -1308,6 +1311,25 @@
       "includes": ["packages/tooling/**/src/**"],
       "plugins": [
         "./packages/tooling/policy-pack/lint-rules/rules/no-native-error.grit"
+      ]
+    },
+    {
+      // no-replaced-archive-xml-imports (goals/effect-encoding-adoption lane B): production source only;
+      // tests keep fflate, saxes and fast-xml-validator as fixture builders and oracles. Two repo-cli
+      // files below keep fast-xml-validator by decision, and DocText.service keeps fflate and saxes by decision.
+      "includes": [
+        "packages/**/src/**",
+        "apps/**/src/**",
+        "apps/**/server/**",
+        "!**/test/**",
+        "!**/*.test.*",
+        "!**/*.test-kit.*",
+        "!packages/tooling/tool/cli/src/commands/Models/Models.locator.service.ts",
+        "!packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts",
+        "!packages/drivers/doc-text/src/DocText.service.ts"
+      ],
+      "plugins": [
+        "./packages/tooling/policy-pack/lint-rules/rules/no-replaced-archive-xml-imports.grit"
       ]
     },
     {

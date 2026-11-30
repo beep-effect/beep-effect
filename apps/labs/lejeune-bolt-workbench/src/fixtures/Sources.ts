@@ -18,16 +18,20 @@ import { $LejeuneBoltWorkbenchId } from "@beep/identity/packages";
 import { PosixPath, Sha256HexFromBytes } from "@beep/schema";
 import { decodeXmlTextAs } from "@beep/schema/Xml";
 import * as A from "effect/Array";
+import * as Bytes from "effect/Bytes";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Xml from "effect/encoding/Xml";
+import * as Zip from "effect/encoding/Zip";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { PROVIDER_RECORDING_SOURCE_TEXT, SourceDocument } from "@/domain/Bundle";
 import { EntityId } from "@/domain/Ontology";
+import { utf8Bytes } from "@/domain/Utf8";
 import type { Sha256Hex } from "@beep/schema";
 
 class SourcesOperationError extends S.TaggedError<SourcesOperationError, { readonly brand: unique symbol }>()(
@@ -59,23 +63,78 @@ const XLSX_ROW_TEXT = "A-1 | TC assembly | F1852 Type 1 | 7/8 in | 3-1/4 in | 18
 const PDF_SCHEDULE_TEXT =
   "Line B-1 | Product heavy hex bolt only | Grade A490 Type 1 | Diameter 3/4 in | Length 2-1/2 in | Quantity 860 | Finish HDG | DTI F959 Type 325";
 const FIXED_PDF_DATE = DateTime.toDateUtc(DateTime.makeUnsafe("2026-08-27T00:00:00.000Z"));
-// fflate writes ZIP dates through local Date fields. A zone-less value preserves the frozen archive bytes in every TZ.
-const FIXED_XLSX_MTIME = "2026-08-26T19:00:00";
+const FIXED_XLSX_MTIME = DateTime.toDateUtc(DateTime.makeUnsafe("2026-08-26T19:00:00.000Z"));
 
-const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
-<row r="1"><c r="A1" t="inlineStr"><is><t>Line</t></is></c><c r="B1" t="inlineStr"><is><t>Product</t></is></c><c r="C1" t="inlineStr"><is><t>Grade</t></is></c><c r="D1" t="inlineStr"><is><t>Diameter</t></is></c><c r="E1" t="inlineStr"><is><t>Length</t></is></c><c r="F1" t="inlineStr"><is><t>Quantity</t></is></c><c r="G1" t="inlineStr"><is><t>DTI</t></is></c></row>
-<row r="2"><c r="A2" t="inlineStr"><is><t>A-1</t></is></c><c r="B2" t="inlineStr"><is><t>TC assembly</t></is></c><c r="C2" t="inlineStr"><is><t>F1852 Type 1</t></is></c><c r="D2" t="inlineStr"><is><t>7/8 in</t></is></c><c r="E2" t="inlineStr"><is><t>3-1/4 in</t></is></c><c r="F2" t="inlineStr"><is><t>180</t></is></c><c r="G2" t="inlineStr"><is><t>F959 Type 325</t></is></c></row>
-</sheetData></worksheet>`;
+const XLSX_HEADER_CELLS = ["Line", "Product", "Grade", "Diameter", "Length", "Quantity", "DTI"];
+const XLSX_COLUMNS = ["A", "B", "C", "D", "E", "F", "G"];
+const SPREADSHEET_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const PACKAGE_RELATIONSHIPS_NAMESPACE = "http://schemas.openxmlformats.org/package/2006/relationships";
+const OFFICE_RELATIONSHIPS_NAMESPACE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`;
-const rootRelationshipsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Takeoff" sheetId="1" r:id="rId1"/></sheets></workbook>`;
-const workbookRelationshipsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`;
+const xmlElement = (
+  name: string,
+  attributes: Readonly<Record<string, string>> = {},
+  children: Array<Xml.Element | string> = []
+): Xml.Element => ({ name, attributes, children });
+
+const inlineStringRow = (rowNumber: number, cells: ReadonlyArray<string>): Xml.Element =>
+  xmlElement(
+    "row",
+    { r: `${rowNumber}` },
+    A.map(A.zip(XLSX_COLUMNS, cells), ([column, text]) =>
+      xmlElement("c", { r: `${column}${rowNumber}`, t: "inlineStr" }, [
+        xmlElement("is", {}, [xmlElement("t", {}, [text])]),
+      ])
+    )
+  );
+
+const worksheetElement = xmlElement("worksheet", { xmlns: SPREADSHEET_NAMESPACE }, [
+  xmlElement("sheetData", {}, [
+    "\n",
+    inlineStringRow(1, XLSX_HEADER_CELLS),
+    "\n",
+    inlineStringRow(2, Str.split(XLSX_ROW_TEXT, " | ")),
+    "\n",
+  ]),
+]);
+
+const contentTypesElement = xmlElement(
+  "Types",
+  { xmlns: "http://schemas.openxmlformats.org/package/2006/content-types" },
+  [
+    xmlElement("Default", {
+      Extension: "rels",
+      ContentType: "application/vnd.openxmlformats-package.relationships+xml",
+    }),
+    xmlElement("Default", { Extension: "xml", ContentType: "application/xml" }),
+    xmlElement("Override", {
+      PartName: "/xl/workbook.xml",
+      ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
+    }),
+    xmlElement("Override", {
+      PartName: "/xl/worksheets/sheet1.xml",
+      ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml",
+    }),
+  ]
+);
+
+const relationshipsElement = (type: string, target: string): Xml.Element =>
+  xmlElement("Relationships", { xmlns: PACKAGE_RELATIONSHIPS_NAMESPACE }, [
+    xmlElement("Relationship", { Id: "rId1", Type: `${OFFICE_RELATIONSHIPS_NAMESPACE}/${type}`, Target: target }),
+  ]);
+
+const workbookElement = xmlElement(
+  "workbook",
+  { xmlns: SPREADSHEET_NAMESPACE, "xmlns:r": OFFICE_RELATIONSHIPS_NAMESPACE },
+  [xmlElement("sheets", {}, [xmlElement("sheet", { name: "Takeoff", sheetId: "1", "r:id": "rId1" })])]
+);
+
+const ooxmlDocument = (root: Xml.Element) =>
+  Stream.fromIterable<Xml.Event>([
+    { _tag: "Declaration", version: "1.0", encoding: "UTF-8", standalone: true },
+    { _tag: "Text", text: "\n" },
+    ...Xml.toEvents(root),
+  ]).pipe(Stream.pipeThroughChannel(Xml.encodeString()), Stream.mkString);
 
 class XlsxInlineString extends S.Opaque<XlsxInlineString, { readonly brand: unique symbol }>()(
   S.Struct({ t: S.String }).pipe($I.annoteSchema("XlsxInlineString"))
@@ -162,23 +221,40 @@ const fixtureError = (stage: string, message: string): FixtureError => FixtureEr
 const fixtureErrorWithCause = (stage: string, message: string, cause: unknown): FixtureError =>
   FixtureError.make({ cause, message, stage });
 
-const makeXlsxBytes = Effect.fn("LeJeuneFixtures.makeXlsxBytes")(() =>
-  Effect.try({
-    try: () =>
-      zipSync(
-        {
-          "[Content_Types].xml": strToU8(contentTypesXml),
-          "_rels/.rels": strToU8(rootRelationshipsXml),
-          "xl/_rels/workbook.xml.rels": strToU8(workbookRelationshipsXml),
-          "xl/workbook.xml": strToU8(workbookXml),
-          "xl/worksheets/sheet1.xml": strToU8(worksheetXml),
-        },
-        { level: 9, mtime: FIXED_XLSX_MTIME }
-      ),
-    catch: (cause) =>
-      fixtureErrorWithCause("xlsx-generate", "Failed to generate the deterministic synthetic XLSX fixture.", cause),
-  })
+const xlsxPart = (path: string, xml: string): Zip.ContentEntry =>
+  Zip.file(path, xml, { method: "Store", mtime: FIXED_XLSX_MTIME });
+
+const makeXlsxBytes = Effect.fn("LeJeuneFixtures.makeXlsxBytes")(
+  function* () {
+    const parts = yield* Effect.forEach(
+      [
+        ["[Content_Types].xml", contentTypesElement],
+        ["_rels/.rels", relationshipsElement("officeDocument", "xl/workbook.xml")],
+        ["xl/_rels/workbook.xml.rels", relationshipsElement("worksheet", "worksheets/sheet1.xml")],
+        ["xl/workbook.xml", workbookElement],
+        ["xl/worksheets/sheet1.xml", worksheetElement],
+      ] as const,
+      ([path, root]) => Effect.map(ooxmlDocument(root), (xml) => xlsxPart(path, xml)),
+      { concurrency: 1 }
+    );
+    return yield* Stream.fromIterable(parts).pipe(
+      Stream.pipeThroughChannel(Zip.encode()),
+      Stream.runCollect,
+      Effect.map(Bytes.concat)
+    );
+  },
+  Effect.mapError((cause) =>
+    fixtureErrorWithCause("xlsx-generate", "Failed to generate the deterministic synthetic XLSX fixture.", cause)
+  )
 );
+
+const xlsxPartBytes = (bytes: Uint8Array, path: string) =>
+  Stream.make(bytes).pipe(
+    Stream.pipeThroughChannel(Zip.decode()),
+    Stream.filter((entry) => entry.header.path === path),
+    Stream.mapEffect((entry) => Effect.map(Stream.runCollect(entry.body), Bytes.concat)),
+    Stream.runHead
+  );
 
 const makePdfBytes = Effect.fn("LeJeuneFixtures.makePdfBytes")(
   function* () {
@@ -220,16 +296,14 @@ const makePdfBytes = Effect.fn("LeJeuneFixtures.makePdfBytes")(
 );
 
 const parseXlsx = Effect.fn("LeJeuneFixtures.parseXlsx")(function* (bytes: Uint8Array) {
-  const files = yield* Effect.try({
-    try: () => unzipSync(bytes),
-    catch: (cause) => fixtureErrorWithCause("xlsx-unzip", "Failed to open the synthetic XLSX fixture.", cause),
-  });
-  const sheetBytes = O.fromUndefinedOr(files["xl/worksheets/sheet1.xml"]);
+  const sheetBytes = yield* xlsxPartBytes(bytes, "xl/worksheets/sheet1.xml").pipe(
+    Effect.mapError((cause) => fixtureErrorWithCause("xlsx-unzip", "Failed to open the synthetic XLSX fixture.", cause))
+  );
   const sheet = yield* sheetBytes.pipe(
     Effect.fromOption(() => fixtureError("xlsx-parse", "Synthetic XLSX fixture is missing sheet1.xml.")),
     Effect.flatMap((value) =>
       Effect.try({
-        try: () => strFromU8(value),
+        try: () => new TextDecoder("utf-8", { fatal: true }).decode(value),
         catch: (cause) => fixtureErrorWithCause("xlsx-parse", "Synthetic XLSX worksheet is not valid UTF-8.", cause),
       }).pipe(
         Effect.flatMap(decodeWorksheetXml),
@@ -310,9 +384,9 @@ const hashBytes = Effect.fn("LeJeuneFixtures.hashBytes")((bytes: Uint8Array) =>
  * @since 0.0.0
  */
 export const buildFixtureArtifacts = Effect.gen(function* () {
-  const rfqAEmail = strToU8(RFQ_A_OUTLOOK_BODY);
+  const rfqAEmail = utf8Bytes(RFQ_A_OUTLOOK_BODY);
   const rfqAXlsx = yield* makeXlsxBytes();
-  const rfqBEmail = strToU8(PROSE_EMAIL);
+  const rfqBEmail = utf8Bytes(PROSE_EMAIL);
   const rfqBPdf = yield* makePdfBytes();
   const [rfqAEmailHash, rfqAXlsxHash, rfqBEmailHash, rfqBPdfHash] = yield* Effect.all(
     [hashBytes(rfqAEmail), hashBytes(rfqAXlsx), hashBytes(rfqBEmail), hashBytes(rfqBPdf)],

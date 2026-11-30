@@ -81,7 +81,11 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
     allowed: ["yaml", "smol-toml", "jsonc-parser"],
   },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/schema/src/Xml.ts"], allowed: ["fast-xml-parser"] },
+  {
+    config: "biome.jsonc",
+    includes: ["packages/foundation/modeling/schema/test/Xml.differential.test.ts"],
+    allowed: ["fast-xml-parser"],
+  },
   { config: "packages/foundation/modeling/yaml/biome.jsonc", includes: ["test/**"], allowed: ["yaml"] },
   { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
 ];

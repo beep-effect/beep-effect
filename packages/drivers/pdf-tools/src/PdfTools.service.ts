@@ -10,9 +10,10 @@
 
 import { Run } from "@beep/commands/Run";
 import { $PdfToolsId } from "@beep/identity/packages";
-import { A, Html, O, Str } from "@beep/utils";
+import { A, O, Str } from "@beep/utils";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Xml from "effect/encoding/Xml";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -20,6 +21,7 @@ import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { PDFDocument } from "pdf-lib";
 import { inkCoverageOf } from "./internal/coverage.ts";
 import { measureP6 } from "./internal/ppm.ts";
@@ -83,35 +85,56 @@ const stampHeader = (bytes: Uint8Array, version: PdfVersion): O.Option<Uint8Arra
  *
  * ```ts
  * import { FontFamilyAlias, PinnedFontconfigRequest, PinnedFonts, pinnedFontconfig } from "@beep/pdf-tools"
+ * import * as Effect from "effect/Effect"
  *
  * const fonts = PinnedFonts.make({
  *   directory: "/fonts",
  *   families: [FontFamilyAlias.make({ requested: "Arial", family: "Arial" })]
  * })
- * console.log(pinnedFontconfig(PinnedFontconfigRequest.make({ fonts, cacheDirectory: "/tmp/fc-cache" })))
+ * const document = pinnedFontconfig(PinnedFontconfigRequest.make({ fonts, cacheDirectory: "/tmp/fc-cache" }))
+ * console.log(Effect.isEffect(document)) // true
  * ```
  *
  * @category utilities
  * @since 0.0.0
  */
-export const pinnedFontconfig = ({ fonts, cacheDirectory }: PinnedFontconfigRequest): string =>
-  A.join(
-    [
-      `<?xml version="1.0"?>`,
-      `<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">`,
-      `<fontconfig>`,
-      `  <dir>${Html.escapeHtml(fonts.directory)}</dir>`,
-      `  <cachedir>${Html.escapeHtml(cacheDirectory)}</cachedir>`,
-      ...A.map(
-        fonts.families,
-        (alias) =>
-          `  <match target="pattern"><test name="family" qual="any"><string>${Html.escapeHtml(alias.requested)}</string></test><edit name="family" mode="assign" binding="strong"><string>${Html.escapeHtml(alias.family)}</string></edit></match>`
-      ),
-      `</fontconfig>`,
-      ``,
-    ],
-    "\n"
+export const pinnedFontconfig = ({
+  fonts,
+  cacheDirectory,
+}: PinnedFontconfigRequest): Effect.Effect<string, PdfToolsError> => {
+  const element = (name: string, attributes: Readonly<Record<string, string>>, children: Array<Xml.Element | string>) =>
+    ({ name, attributes, children }) satisfies Xml.Element;
+  const family = (name: string) => element("string", {}, [name]);
+  const root = element("fontconfig", {}, [
+    "\n  ",
+    element("dir", {}, [fonts.directory]),
+    "\n  ",
+    element("cachedir", {}, [cacheDirectory]),
+    ...A.flatMap(fonts.families, (alias) => [
+      "\n  ",
+      element("match", { target: "pattern" }, [
+        element("test", { name: "family", qual: "any" }, [family(alias.requested)]),
+        element("edit", { name: "family", mode: "assign", binding: "strong" }, [family(alias.family)]),
+      ]),
+    ]),
+    "\n",
+  ]);
+  const events: ReadonlyArray<Xml.Event> = [
+    { _tag: "Declaration", version: "1.0" },
+    { _tag: "Text", text: "\n" },
+    { _tag: "Doctype", name: "fontconfig", systemId: "urn:fontconfig:fonts.dtd" },
+    { _tag: "Text", text: "\n" },
+    ...Xml.toEvents(root),
+    { _tag: "Text", text: "\n" },
+  ];
+  return Stream.fromIterable(events).pipe(
+    Stream.pipeThroughChannel(Xml.encodeString()),
+    Stream.mkString,
+    Effect.mapError((cause) =>
+      PdfToolsError.fromUnknown("invalid-request", "The pinned fonts do not form a fontconfig document.", cause)
+    )
   );
+};
 
 /**
  * Technical knobs: executable names, the process kill grace period, and how
@@ -312,14 +335,10 @@ const makeService = Effect.fn("PdfTools.makeService")(function* (config: PdfTool
           });
         }
         const file = path.join(dir, "fonts.conf");
-        yield* fs
-          .writeFileString(
-            file,
-            pinnedFontconfig(
-              PinnedFontconfigRequest.make({ fonts, cacheDirectory: path.join(dir, "fontconfig-cache") })
-            )
-          )
-          .pipe(Effect.mapError(io(`Could not write "${file}".`)));
+        const document = yield* pinnedFontconfig(
+          PinnedFontconfigRequest.make({ fonts, cacheDirectory: path.join(dir, "fontconfig-cache") })
+        );
+        yield* fs.writeFileString(file, document).pipe(Effect.mapError(io(`Could not write "${file}".`)));
         return { FONTCONFIG_FILE: file };
       }),
     });
@@ -492,10 +511,7 @@ const makeService = Effect.fn("PdfTools.makeService")(function* (config: PdfTool
       {},
       `extracting the text blocks of page ${page}`
     );
-    return yield* Effect.try({
-      try: () => parseBboxLayout(xhtml),
-      catch: (cause) => PdfToolsError.fromUnknown("parse", "Could not parse the pdftotext -bbox-layout output.", cause),
-    });
+    return yield* parseBboxLayout(xhtml);
   });
 
   return {
