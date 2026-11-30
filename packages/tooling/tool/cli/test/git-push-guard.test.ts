@@ -107,6 +107,7 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin '*:*'",
       "git push origin 'refs/*'",
       "! git push origin main",
+      "false || git push origin main",
       `echo "done: $(git push origin main || echo 'failed :(')"`,
       `echo "$(echo ')'; git push origin main)"`,
       `echo "$(printf '(')"; git push origin main`,
@@ -199,6 +200,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -n --force origin feat/x",
       "git push --dry-run --tags",
       "! git status",
+      "git status || git push -u origin feat/x",
+      "cd /work/repo && cd sub && git push -u origin feat/x | tail -1",
       `echo "$(printf '(')"; git push -u origin feat/x`,
       `git commit -m "fix: $(date) (see #1 for git push origin main)"`,
       "echo '$(git push origin main)'",
@@ -246,6 +249,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "export GIT_DIR=/work/on-main/.git && git -C /work/repo push",
       "if cd /work/repo; then cd /x/on-main; else cd /work/repo; fi; git push",
       "while cd /work/repo; do break; done; git push",
+      "cd /x/on-main || cd /work/repo; git push",
+      "cd /x/on-main || cd /work/repo && git push origin HEAD",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);

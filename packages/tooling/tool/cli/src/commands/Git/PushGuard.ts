@@ -25,7 +25,9 @@
  * `exec`, `time` or `nohup`) is `git` or a path ending in `/git`, read past
  * `-C <dir>`, `-c <key=value>` and other global flags, and its verb is
  * `push`. The folder starts as the payload's `cwd` and follows `cd` and
- * `git -C` in order; the checked-out branch is asked of the `Git` driver.
+ * `git -C` in order; the checked-out branch is asked of the `Git` driver. A
+ * `cd` that may not run (after `||`, an earlier command, or a conditional
+ * word) leaves the folder unknown.
  * After `--git-dir`, `--work-tree`, or a `GIT_DIR` or `GIT_WORK_TREE`
  * assignment or `export`, the branch cannot be named, whatever `-C` follows.
  *
@@ -67,8 +69,10 @@ interface Lexing {
   readonly comment: boolean;
   readonly dollar: boolean;
   readonly escaped: boolean;
+  readonly fallback: boolean;
   readonly heredocs: ReadonlyArray<Heredoc>;
   readonly literalFrom: O.Option<number>;
+  readonly piped: boolean;
   readonly quote: O.Option<"'" | '"'>;
   readonly substitutions: ReadonlyArray<Substitution>;
   readonly word: O.Option<string>;
@@ -90,6 +94,8 @@ const started: Lexing = {
   word: O.none(),
   quote: O.none(),
   escaped: false,
+  fallback: false,
+  piped: false,
   comment: false,
   ampersand: false,
   awaiting: O.none(),
@@ -157,12 +163,22 @@ const endWord = (state: Lexing): Lexing =>
       ),
   });
 
+const fallbackMarker = "||";
+
 const endCommand = (state: Lexing): Lexing => {
   const ended = endWord(state);
   return A.isReadonlyArrayNonEmpty(ended.words)
-    ? { ...ended, commands: A.append(ended.commands, ended.words), words: [] }
+    ? {
+        ...ended,
+        commands: A.append(ended.commands, ended.fallback ? A.prepend(ended.words, fallbackMarker) : ended.words),
+        words: [],
+        fallback: false,
+      }
     : ended;
 };
+
+const pipe = (state: Lexing): Lexing =>
+  state.piped ? { ...state, piped: false, fallback: true } : { ...endCommand(state), piped: true };
 
 const endLine = (state: Lexing): Lexing => {
   const ended = endCommand(state);
@@ -264,6 +280,7 @@ const startsRedirection = (state: Lexing, character: string): boolean =>
 
 const separated = (state: Lexing, character: string): O.Option<Lexing> => {
   if (character === "&") return O.some(ampersand(state));
+  if (character === "|") return O.some(pipe(state));
   if (character === "\n") return O.some(endLine(state));
   if (character === "(") return O.some(endCommand(deeper(state, 1)));
   if (character === ")") return O.some(closing(state));
@@ -293,16 +310,21 @@ const afterAmpersand = (state: Lexing, character: string): Lexing =>
     ? { ...state, ampersand: false, word: O.some("&>") }
     : { ...endCommand({ ...state, ampersand: false }), ampersand: false };
 
-const step = (state: Lexing, character: string): Lexing => {
+const stepped = (state: Lexing, character: string): Lexing => {
   if (O.isSome(state.body)) return inBody(state, character);
   if (state.ampersand && character === ">") return afterAmpersand(state, character);
-  if (state.ampersand) return step(afterAmpersand(state, character), character);
+  if (state.ampersand) return stepped(afterAmpersand(state, character), character);
   if (state.comment) return character === "\n" ? endLine({ ...state, comment: false }) : state;
   if (state.escaped) return escapedBy(state, character);
   return O.match(state.quote, {
     onNone: () => unquoted(state, character),
     onSome: (quote) => quoted(state, quote, character),
   });
+};
+
+const step = (state: Lexing, character: string): Lexing => {
+  const next = stepped(state, character);
+  return character === "|" || !next.piped ? next : { ...next, piped: false };
 };
 
 const lexed = (state: Lexing): Lexing => (O.isSome(state.body) ? endBodyLine(state) : endCommand(state));
@@ -322,7 +344,7 @@ const withoutRedirections = (words: Words): Words =>
     });
   }).kept;
 
-const conditionals = ["if", "then", "elif", "else", "do", "while", "until"];
+const conditionals = [fallbackMarker, "if", "then", "elif", "else", "do", "while", "until"];
 
 const keywords = ["!", "{", ...conditionals];
 
