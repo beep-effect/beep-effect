@@ -4,7 +4,7 @@ The gate-neutral verification report model. A gate (`test`, `check`, later other
 
 ## Why this package
 
-Every gate in this repository used to print its own tool's stream. An agent then read thousands of characters to learn one verdict and dug through raw logs for the failure. This package is the shared shape that ends that: one report per run with honest counts (an empty run is `ERRORED`, timeouts, load failures, hook failures and unhandled errors each keep their own total), and one console contract for every gate: the verdict line first and last, failures only, bounded, a cascade of one cause folded to one line, then the record path and the next command.
+Every gate in this repository used to print its own tool's stream. An agent then read thousands of characters to learn one verdict and dug through raw logs for the failure. This package gives each run one report with its observed counts. An empty run can pass with a passing tool reason and explicit exit zero. Timeouts, load failures, hook failures and unhandled errors each have their own total. The console puts the verdict first, bounds failure details, folds a cascade of one cause to one line, and shows the record path and next command when there is a failure.
 
 The model holds no repo specifics. Command strings (the pointer table), the record and log paths, the fix command of a folded cause and the console budget all arrive as data from the caller. The input fingerprint is an opaque string. The package depends on `effect`, `@beep/schema` and `@beep/identity` only.
 
@@ -89,11 +89,10 @@ The model is gate-neutral: project, file and test become gate, unit and item, an
 
 - **Where `collected` comes from.** It is the one total not computed from the items. The reducer
   takes the count the `RunFinished` event carries, then the sum of the `UnitCollected` counts, and
-  only when neither was sent counts the items that are not faults. A run that reports zero collected
-  is `ERRORED` even if an item passed, so an adapter sends the count it means or sends none. The
-  exception is a load failure: a module that failed to load collects nothing, so a run with a load
-  fault is `FAILED` on that fault, whether or not another module collected. A cancelled run stays
-  `CANCELLED` whatever it collected.
+  only when neither was sent counts the items that are not faults. An empty run with a passing
+  tool reason and explicit exit zero can pass with its zero counts intact. An unexplained empty
+  run with unknown exit status is `ERRORED`. A load fault fails the run even when no tests were
+  collected. A cancelled run stays `CANCELLED` whatever it collected.
 - **What an occurrence ordinal is.** It is a position among same-shape diagnostics in one run, not
   an identity. Diagnostics that share a file, a code and a message shape are interchangeable across
   runs, because the key holds no line number. When one of several is fixed, the highest ordinal

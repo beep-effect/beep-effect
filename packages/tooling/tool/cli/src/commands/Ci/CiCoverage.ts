@@ -34,6 +34,8 @@ import {
   verifyCoverageInvocationRun,
   writeCoverageProducerArtifact,
 } from "../Quality/internal/CoverageArtifacts.ts";
+import { CoverageDiagnostic } from "../Quality/internal/CoverageDiagnostic.schemas.ts";
+import { reportCoverageDiagnostics } from "../Quality/internal/CoverageDiagnostics.service.ts";
 import { coverageNodeVersion } from "../Quality/internal/CoverageEnvironment.ts";
 import { workspaceCoverageScopeOwners } from "../Quality/internal/CoverageScope.ts";
 import {
@@ -192,6 +194,14 @@ const coverageTestRuntimeVersion = Effect.fn("CiCoverage.testRuntimeVersion")(fu
     return yield* CiCommandError.make({ message: `Invalid test runtime version for ${packageName}.` });
   }
   if (testRuntime === "node" && version.output !== coverageNodeVersion) {
+    yield* reportCoverageDiagnostics(() => [
+      CoverageDiagnostic.cases["wrong-runtime"].make({
+        expectedVersion: coverageNodeVersion,
+        actualVersion: version.output,
+        packageName,
+      }),
+    ]);
+
     return yield* CiCommandError.make({
       message: `Coverage for ${packageName} requires Node ${coverageNodeVersion}, found ${version.output}. Put the pinned version first on PATH and rerun.`,
     });

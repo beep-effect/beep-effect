@@ -75,9 +75,9 @@ describe("FleetPoolCaps", () => {
   it("renders a changed cap into a different module", () => {
     const raised = projectFleetPoolCaps({
       ...productionConfig,
-      heavy: { ...productionConfig.heavy, maximumCount: 3 },
+      heavy: { ...productionConfig.heavy, maximumCount: 6 },
     });
-    expect(raised.pools[0]?.primary).toBe(3);
+    expect(raised.pools[0]?.primary).toBe(6);
     expect(renderFleetPoolCapsModule(raised)).not.toBe(productionFleetPoolCapsModule());
   });
 });

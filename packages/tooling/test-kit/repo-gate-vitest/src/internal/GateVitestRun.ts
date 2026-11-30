@@ -61,6 +61,7 @@ type FinishInput = {
   readonly modules: ReadonlyArray<VitestModule>;
   readonly unhandledErrors: ReadonlyArray<VitestError>;
   readonly reason: string;
+  readonly exitCode?: number | undefined;
   readonly logger: unknown;
 };
 
@@ -189,6 +190,7 @@ export const writeRunRecord = Effect.fn("GateVitestRun.writeRunRecord")(function
     modules: input.modules,
     unhandledErrors: input.unhandledErrors,
     reason: input.reason,
+    exitCode: input.exitCode,
     strayOutput: readStrayOutput(input.logger),
   });
   const report = yield* Effect.fromResult(reduceEvents(events));
@@ -221,7 +223,9 @@ const runWithPlatform = (effect: Effect.Effect<void, never, NodeServices.NodeSer
 export type GateVitestRun = {
   readonly start: () => Promise<void>;
   readonly console: (log: VitestConsoleLog) => void;
-  readonly finish: (input: Pick<FinishInput, "modules" | "unhandledErrors" | "reason" | "logger">) => Promise<void>;
+  readonly finish: (
+    input: Pick<FinishInput, "modules" | "unhandledErrors" | "reason" | "exitCode" | "logger">
+  ) => Promise<void>;
 };
 
 /**

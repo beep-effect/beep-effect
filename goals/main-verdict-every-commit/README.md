@@ -39,15 +39,18 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P1 Implement — complete 2026-11-29. P0 completed 2026-11-13. Slice 1 (cancel ban) merged 2026-11-10, slice 2
-(`beep ci main-replay`, #3667) and slice 3 (throughput layout, #3669) merged 2026-11-29. Slice 4 (re-dispatch)
-was refused by its replay gate before any workflow was built: it offers the diverging cap-2 heavy pool more work
-(decision `slice-4-redispatch-refused-at-cap-two`). Only its replay scenario landed. Heavy capacity above cap 2
-is an operator money question. P2 Verify is next.
+P1 Implement is in progress after the operator raised the heavy cap to 5 on 2026-11-29 and the cap-five replay
+passed the slice 4 re-dispatch gate. Implementing re-dispatch is next. P0 completed 2026-11-13. Slice 1 (cancel
+ban) merged 2026-11-10. Slice 2 (`beep ci main-replay`, #3667) and slice 3 (throughput layout, #3669) merged
+2026-11-29.
 
 ## Latest Evidence
 
-- 2026-11-29: re-dispatch gate refused,
+- 2026-11-29: the operator approved cap 5 and the CI goals driver applied it live. At cap 5 and a 7-minute
+  boot, the replay projects 85 of 192 main verdicts in the current layout and 129 of 192 with re-dispatch,
+  which adds 3.41 offered heavy job-hours per day. The cap-2 comparison returned 13 of 192 in both scenarios.
+  [Ruling and replay evidence](./decisions/2026-11-29-raise-heavy-fleet-cap.md).
+- 2026-11-29: re-dispatch gate refused at cap 2,
   [`history/2026-11-29-redispatch-admission.md`](./history/2026-11-29-redispatch-admission.md). At the fit and its
   four neighbours, the worst PR first-wave pickup p95 delta is +0.31 min and the worst heavy-wait p95 delta is
   +0.85 min. At the cap-2 pair with a 6-minute boot, offered heavy demand rises from 18.41 to 18.69 job-hours a
@@ -90,8 +93,8 @@ is an operator money question. P2 Verify is next.
   `replay-stop-condition-lifted`). Slices 3 and 4 are admitted by paired replay deltas (decision
   `replay-gate-reads-paired-delta`).
 - HOST-01 a (the cancel ban) and b (the throughput layout: a push runs 27 legs) have landed. HOST-01 c
-  (re-dispatch) was refused at cap 2. The top-level `concurrency` block of `.github/workflows/check.yml` still
-  groups main pushes per ref.
+  (re-dispatch) passed replay admission at cap 5 and awaits implementation. The top-level `concurrency` block
+  of `.github/workflows/check.yml` groups main pushes per ref.
 - Order: cancel ban, then (with scorecard numbers) the merge-timestamp replay and the main throughput layout,
   then re-dispatch. No per-SHA concurrency groups here: that stage moved to `merge-queue-activation` in
   [`explorations/github-merge-queue`](../../explorations/github-merge-queue/README.md) (decision
