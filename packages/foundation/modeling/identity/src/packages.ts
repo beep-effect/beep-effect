@@ -272,7 +272,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "repo-gate-vitest",
   "text",
   "annotation",
-  "playwright"
+  "playwright",
+  "test-throw"
 );
 
 // GENERATED LAB COMPOSERS START — synced from apps/labs/* workspace manifests by beep; do not edit by hand. On merge conflict, rerun `bun run beep lint identity-registry --fix`.
@@ -4251,3 +4252,20 @@ export const $AnnotationId: Identity.IdentityComposer<"@beep/annotation"> = /*#_
  * @since 0.0.0
  */
 export const $PlaywrightId: Identity.IdentityComposer<"@beep/playwright"> = /*#__PURE__*/ $I.create("playwright");
+
+/**
+ * Identity composer for `@beep/test-throw`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $TestThrowId } from "@beep/identity/packages"
+ *
+ * const id = $TestThrowId.make("TestThrow")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $TestThrowId: Identity.IdentityComposer<"@beep/test-throw"> = /*#__PURE__*/ $I.create("test-throw");

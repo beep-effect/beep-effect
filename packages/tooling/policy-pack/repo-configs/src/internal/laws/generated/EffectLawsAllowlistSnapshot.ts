@@ -118,14 +118,6 @@ export const ALLOWLIST_SNAPSHOT = {
     },
     {
       "rule": "beep-laws/no-native-runtime",
-      "file": "packages/foundation/modeling/utils/src/Schema.ts",
-      "kind": "native-error",
-      "reason": "compileAssertion is a low-level adapter that precompiles the decoded schema parser while preserving Effect Schema.asserts compatibility: schema failures must throw native Error with the exact generic message and SchemaIssue cause, while defects and mixed causes must preserve the complete Cause. A tagged application error would change that observable vendor contract.",
-      "owner": "@beep/utils",
-      "issue": "UTILS-SCHEMA-ASSERTS-NATIVE-ERROR-COMPATIBILITY"
-    },
-    {
-      "rule": "beep-laws/no-native-runtime",
       "file": "packages/foundation/ui-system/dock-react/src/internal/AdapterState.ts",
       "kind": "weak-collection",
       "reason": "Adapter state is keyed by host-owned DockAtomGraph identity and DOM roots; WeakMap/WeakSet weak-key semantics prevent retaining disposed graphs and detached elements, which Effect MutableHashMap cannot provide.",

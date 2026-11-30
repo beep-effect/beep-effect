@@ -15,6 +15,7 @@ const IDENTITY_SOURCE_PREFIX = "foundation/modeling/identity/src/";
 const IDENTITY_CORE_SOURCE = "Id.ts";
 const ALLOWED_IDENTITY_SOURCES = [
   { source: "Authority.ts", reason: "Import-free IdentityAuthority IRI root; loads neither registry." },
+  { source: "Defect.ts", reason: "Import-free defect helper the core refuses misuse through; loads neither registry." },
   { source: "Id.ts", reason: "Identity core supplying handler composers; loads neither registry." },
   { source: "Root.ts", reason: "Registry-free root $I composer; loads neither registry." },
   {

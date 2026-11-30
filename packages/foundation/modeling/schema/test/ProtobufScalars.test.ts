@@ -198,7 +198,7 @@ describe("protobuf scalar schemas, run serially around the global BigInt coercio
             ).annotations;
             const link = annotations?.toCodecArbitrary?.({ typeParameters: [], constraint: undefined });
             if (link === undefined || link.transformation._tag !== "Transformation")
-              throw new Error("Missing generation transformation");
+              expect.unreachable("Missing generation transformation");
             const codec = S.make<S.Codec<number, unknown>>(
               SchemaAST.decodeTo(link.to, SchemaAST.toType(schema.ast), link.transformation)
             );
@@ -219,7 +219,7 @@ describe("protobuf scalar schemas, run serially around the global BigInt coercio
           ).annotations;
           const link = annotations?.toCodecArbitrary?.({ typeParameters: [], constraint: undefined });
           if (link === undefined || link.transformation._tag !== "Transformation")
-            throw new Error("Missing generation transformation");
+            expect.unreachable("Missing generation transformation");
           const codec = S.make<S.Codec<number, unknown>>(
             SchemaAST.decodeTo(link.to, SchemaAST.toType(schema.ast), link.transformation)
           );

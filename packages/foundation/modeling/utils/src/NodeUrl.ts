@@ -9,8 +9,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { defect } from "@beep/identity/Defect";
 import { $UtilsId } from "@beep/identity/packages";
 import * as Effect from "effect/Effect";
+import { identity } from "effect/Function";
+import * as O from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
 import * as S from "effect/Schema";
 
@@ -24,7 +27,7 @@ class NodeUrlUnavailableError extends S.TaggedError<NodeUrlUnavailableError, { r
     module: S.tag("node:url"),
   },
   $I.annoteError<NodeUrlUnavailableError>("NodeUrlUnavailableError", {
-    description: "Thrown when node:url is unavailable to URL conversion helpers.",
+    description: "A URL conversion helper was called in a runtime without node:url.",
   })
 ) {}
 
@@ -35,16 +38,44 @@ class NodeUrlUnavailableError extends S.TaggedError<NodeUrlUnavailableError, { r
  * evaluating Node builtins. Only invoking a helper requires a Node-compatible
  * runtime.
  */
-let nodeUrlHandle: typeof import("node:url") | undefined;
-const NodeUrl = (): typeof import("node:url") => {
-  if (nodeUrlHandle === undefined) {
-    nodeUrlHandle = globalThis.process?.getBuiltinModule?.("node:url");
-    if (nodeUrlHandle === undefined) {
-      throw NodeUrlUnavailableError.make({ module: "node:url" });
-    }
+type NodeUrlModule = typeof import("node:url");
+
+let nodeUrlHandle: O.Option<NodeUrlModule> = O.none();
+const loadNodeUrl = (): O.Option<NodeUrlModule> => {
+  if (O.isNone(nodeUrlHandle)) {
+    nodeUrlHandle = O.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:url"));
   }
   return nodeUrlHandle;
 };
+
+const NodeUrl = (): NodeUrlModule =>
+  O.match(loadNodeUrl(), {
+    onNone: () => defect(NodeUrlUnavailableError.make({ module: "node:url" })),
+    onSome: identity,
+  });
+
+const withNodeUrl = <A>(
+  method: string,
+  description: string,
+  use: (nodeUrl: NodeUrlModule) => A
+): Effect.Effect<A, PlatformError.BadArgument> =>
+  Effect.suspend(() =>
+    O.match(loadNodeUrl(), {
+      onNone: () =>
+        Effect.fail(
+          new PlatformError.BadArgument({
+            module: "Path",
+            method,
+            description: "node:url is not available in this runtime",
+          })
+        ),
+      onSome: (nodeUrl) =>
+        Effect.try({
+          try: () => use(nodeUrl),
+          catch: () => new PlatformError.BadArgument({ module: "Path", method, description }),
+        }),
+    })
+  );
 
 /**
  * Converts a `file:` URL into a platform path string.
@@ -91,15 +122,7 @@ const NodeUrl = (): typeof import("node:url") => {
  * @since 0.0.0
  */
 export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadArgument> =>
-  Effect.try({
-    try: () => NodeUrl().fileURLToPath(url),
-    catch: () =>
-      new PlatformError.BadArgument({
-        module: "Path",
-        method: "fromFileUrl",
-        description: "URL must be a valid file: URL",
-      }),
-  });
+  withNodeUrl("fromFileUrl", "URL must be a valid file: URL", (nodeUrl) => nodeUrl.fileURLToPath(url));
 
 /**
  * Converts a platform path string into a `file:` URL.
@@ -144,15 +167,7 @@ export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadAr
  * @since 0.0.0
  */
 export const toFileUrl = (path: string): Effect.Effect<URL, PlatformError.BadArgument> =>
-  Effect.try({
-    try: () => NodeUrl().pathToFileURL(path),
-    catch: () =>
-      new PlatformError.BadArgument({
-        module: "Path",
-        method: "toFileUrl",
-        description: "Path must be a valid filesystem path",
-      }),
-  });
+  withNodeUrl("toFileUrl", "Path must be a valid filesystem path", (nodeUrl) => nodeUrl.pathToFileURL(path));
 
 /**
  * Converts a `file:` URL back into a platform path string.

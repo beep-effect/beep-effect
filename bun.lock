@@ -3276,6 +3276,7 @@
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
         "@beep/test-runner": "workspace:^",
+        "@beep/test-throw": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -3395,6 +3396,7 @@
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
         "@beep/test-runner": "workspace:^",
+        "@beep/test-throw": "workspace:^",
         "@beep/types": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
@@ -4608,6 +4610,18 @@
         "@types/node": "catalog:",
       },
     },
+    "packages/tooling/test-kit/test-throw": {
+      "name": "@beep/test-throw",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
     "packages/tooling/test-kit/test-utils": {
       "name": "@beep/test-utils",
       "version": "0.0.2",
@@ -5761,6 +5775,8 @@
     "@beep/tesseract": ["@beep/tesseract@workspace:packages/drivers/tesseract"],
 
     "@beep/test-runner": ["@beep/test-runner@workspace:packages/tooling/test-kit/test-runner"],
+
+    "@beep/test-throw": ["@beep/test-throw@workspace:packages/tooling/test-kit/test-throw"],
 
     "@beep/test-utils": ["@beep/test-utils@workspace:packages/tooling/test-kit/test-utils"],
 
