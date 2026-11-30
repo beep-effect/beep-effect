@@ -539,14 +539,18 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
 
           const errorLines = yield* TestConsole.errorLines;
           expectReportedExit(exit);
-          expect(A.filter(errorLines, Str.endsWith("Inline LiteralKit array arguments do not need as const."))).toEqual(
-            [
-              "- packages/example/src/A/Deep.ts:2 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
-              "- packages/example/src/Example.ts:2 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
-              "- packages/example/src/Example.ts:2 arg2 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
-              "- packages/example/src/Example.ts:3 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
-            ]
-          );
+          expect(
+            A.filter(
+              errorLines,
+              (line) =>
+                P.isString(line) && Str.endsWith("Inline LiteralKit array arguments do not need as const.")(line)
+            )
+          ).toEqual([
+            "- packages/example/src/A/Deep.ts:2 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+            "- packages/example/src/Example.ts:2 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+            "- packages/example/src/Example.ts:2 arg2 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+            "- packages/example/src/Example.ts:3 arg1 [literal-kit-const-assertion] Inline LiteralKit array arguments do not need as const.",
+          ]);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
