@@ -80,6 +80,15 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -- origin main",
       "git push origin main:",
       "FOO=1; git push origin main",
+      "git --git-dir .git push origin main",
+      "git --work-tree . push origin main",
+      "git --namespace x push origin main",
+      "git push origin :",
+      "git push origin tag beep-ci-abc",
+      "git push origin feat/x tag v1.0.0",
+      "git \\\npush origin main",
+      "git push origin \\\n  main",
+      "git push -u origin feat/x # then main\ngit push origin main",
     ])("refuses %s", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -100,6 +109,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin 2> push.log",
       "git push origin &> push.log",
       "> push.log git push origin",
+      "git push origin # publish",
+      "git push # publish the lane",
+      "git \\\npush",
     ])("refuses %s from a checkout of main", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onMain(command);
@@ -125,6 +137,13 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git stash push -u -m tag",
       "git push origin 2>&1 | tail -5",
       "git push -u origin feat/x > /dev/null 2>&1",
+      "# git push origin main",
+      "git push -u origin feat/x # not main",
+      "git switch feat/y && git push -u origin feat/y",
+      "git --git-dir=.git push origin feat/x",
+      "git push --dry-run origin main",
+      "git push -n --force origin feat/x",
+      "git push --dry-run --tags",
     ])("lets %s through", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -139,6 +158,18 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
           const refusal = yield* onMain(command);
           assertNone(refusal);
         })
+    );
+
+    it.effect.each([
+      "git switch main && git push",
+      "git checkout main; git push origin",
+      "git --git-dir .git push",
+      "git --work-tree=. push origin HEAD",
+    ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("Name the branch: `git push origin <branch>`");
+      })
     );
 
     it.effect("refuses a push naming no destination when the branch cannot be named, and asks for it", () =>

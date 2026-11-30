@@ -49,13 +49,14 @@ type Words = ReadonlyArray<string>;
 
 interface Lexing {
   readonly commands: ReadonlyArray<Words>;
+  readonly comment: boolean;
   readonly escaped: boolean;
   readonly quote: O.Option<"'" | '"'>;
   readonly word: O.Option<string>;
   readonly words: Words;
 }
 
-const started: Lexing = { commands: [], words: [], word: O.none(), quote: O.none(), escaped: false };
+const started: Lexing = { commands: [], words: [], word: O.none(), quote: O.none(), escaped: false, comment: false };
 
 const append = (word: O.Option<string>, character: string): O.Option<string> =>
   O.some(`${O.getOrElse(word, () => "")}${character}`);
@@ -85,6 +86,7 @@ const opensQuote = (character: string): character is "'" | '"' => character === 
 
 const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
+  if (character === "#" && O.isNone(state.word)) return { ...state, comment: true };
   if (opensQuote(character)) return { ...state, quote: O.some(character), word: append(state.word, "") };
   if (character === "&" && O.exists(state.word, (word) => Str.endsWith(">")(word) || Str.endsWith("<")(word)))
     return { ...state, word: append(state.word, character) };
@@ -93,13 +95,17 @@ const unquoted = (state: Lexing, character: string): Lexing => {
   return { ...state, word: append(state.word, character) };
 };
 
-const step = (state: Lexing, character: string): Lexing =>
-  state.escaped
-    ? { ...state, word: append(state.word, character), escaped: false }
-    : O.match(state.quote, {
-        onNone: () => unquoted(state, character),
-        onSome: (quote) => quoted(state, quote, character),
-      });
+const escapedBy = (state: Lexing, character: string): Lexing =>
+  character === "\n" ? { ...state, escaped: false } : { ...state, word: append(state.word, character), escaped: false };
+
+const step = (state: Lexing, character: string): Lexing => {
+  if (state.comment) return character === "\n" ? endCommand({ ...state, comment: false }) : state;
+  if (state.escaped) return escapedBy(state, character);
+  return O.match(state.quote, {
+    onNone: () => unquoted(state, character),
+    onSome: (quote) => quoted(state, quote, character),
+  });
+};
 
 const simpleCommands = (command: string): ReadonlyArray<Words> =>
   endCommand(A.reduce(A.fromIterable(command), started, step)).commands;
@@ -125,6 +131,10 @@ interface GitPush {
   readonly directory: O.Option<string>;
 }
 
+interface GitRun extends GitPush {
+  readonly subcommand: string;
+}
+
 const into =
   (from: O.Option<string>, home: O.Option<string>) =>
   (target: string): O.Option<string> => {
@@ -142,33 +152,60 @@ const changedTo = (args: Words, from: O.Option<string>, home: O.Option<string>):
     { onNone: () => home, onSome: into(from, home) }
   );
 
-const readGit = (words: Words, directory: O.Option<string>, home: O.Option<string>): O.Option<GitPush> =>
+const gitValued = ["-c", "--namespace", "--super-prefix", "--config-env"];
+
+const elsewhere = ["--git-dir", "--work-tree"];
+
+const movesRepository = (word: string): boolean => A.some(elsewhere, (flag) => Str.startsWith(`${flag}=`)(word));
+
+const readGit = (words: Words, directory: O.Option<string>, home: O.Option<string>): O.Option<GitRun> =>
   O.flatMap(A.head(words), (word) => {
     if (word === "-C")
       return O.flatMap(A.get(words, 1), (target) => readGit(A.drop(words, 2), into(directory, home)(target), home));
-    if (word === "-c") return readGit(A.drop(words, 2), directory, home);
+    if (A.contains(elsewhere, word)) return readGit(A.drop(words, 2), O.none(), home);
+    if (movesRepository(word)) return readGit(A.drop(words, 1), O.none(), home);
+    if (A.contains(gitValued, word)) return readGit(A.drop(words, 2), directory, home);
     if (Str.startsWith("-")(word)) return readGit(A.drop(words, 1), directory, home);
-    return word === "push" ? O.some({ directory, args: A.drop(words, 1) }) : O.none();
+    return O.some({ subcommand: word, directory, args: A.drop(words, 1) });
   });
+
+const switches = ["switch", "checkout"];
 
 const isGit = (word: string) => word === "git" || Str.endsWith("/git")(word);
 
+interface Reading {
+  readonly directory: O.Option<string>;
+  readonly pushes: ReadonlyArray<GitPush>;
+  readonly switched: boolean;
+}
+
+const readRun = (state: Reading, run: GitRun): Reading => {
+  if (A.contains(switches, run.subcommand)) return { ...state, switched: true };
+  if (run.subcommand !== "push") return state;
+  const directory = state.switched ? O.none<string>() : run.directory;
+  return { ...state, pushes: A.append(state.pushes, { directory, args: run.args }) };
+};
+
 const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>): ReadonlyArray<GitPush> =>
-  A.reduce(simpleCommands(command), { directory: cwd, pushes: A.empty<GitPush>() }, (state, words) => {
-    const run = program(withoutRedirections(words));
-    return O.match(A.head(run), {
-      onNone: () => state,
-      onSome: (first) => {
-        if (first === "cd" || first === "pushd")
-          return { ...state, directory: changedTo(A.drop(run, 1), state.directory, home) };
-        if (!isGit(first)) return state;
-        return O.match(readGit(A.drop(run, 1), state.directory, home), {
-          onNone: () => state,
-          onSome: (push) => ({ ...state, pushes: A.append(state.pushes, push) }),
-        });
-      },
-    });
-  }).pushes;
+  A.reduce(
+    simpleCommands(command),
+    { directory: cwd, pushes: A.empty<GitPush>(), switched: false } satisfies Reading,
+    (state: Reading, words): Reading => {
+      const run = program(withoutRedirections(words));
+      return O.match(A.head(run), {
+        onNone: () => state,
+        onSome: (first) => {
+          if (first === "cd" || first === "pushd")
+            return { ...state, directory: changedTo(A.drop(run, 1), state.directory, home) };
+          if (!isGit(first)) return state;
+          return O.match(readGit(A.drop(run, 1), state.directory, home), {
+            onNone: () => state,
+            onSome: (git) => readRun(state, git),
+          });
+        },
+      });
+    }
+  ).pushes;
 
 const valued = ["--repo", "--receive-pack", "--exec", "-o", "--push-option"];
 
@@ -216,7 +253,18 @@ const destination = (refspec: string): O.Option<string> => {
   return isHead(name) ? O.none() : O.some(name);
 };
 
-const refspecsOf = (push: GitPush): Words => A.drop(parts(push.args).positionals, 1);
+const tagShorthand = (words: Words): Words =>
+  A.reduce(words, { out: A.empty<string>(), tag: false }, (state, word) => {
+    if (state.tag) return { out: A.append(state.out, `refs/tags/${word}`), tag: false };
+    if (word === "tag") return { ...state, tag: true };
+    return { ...state, out: A.append(state.out, word) };
+  }).out;
+
+const refspecsOf = (push: GitPush): Words => tagShorthand(A.drop(parts(push.args).positionals, 1));
+
+const matching = (refspec: string): boolean => refspec === ":" || refspec === "+:";
+
+const dryRun = (word: string): boolean => word === "--dry-run" || holds(word, "n");
 
 const needsBranch = (push: GitPush): boolean => {
   const refspecs = refspecsOf(push);
@@ -224,7 +272,7 @@ const needsBranch = (push: GitPush): boolean => {
 };
 
 const unnamed =
-  "a push that names no destination, from a folder whose branch cannot be named (after `cd` into a variable or `-`, a detached head, or a folder that is not a checkout). Name the branch: `git push origin <branch>`";
+  "a push that names no destination, from a folder whose branch cannot be named (after `cd` into a variable or `-`, a `git switch` or `git checkout` earlier in the command, `--git-dir` or `--work-tree`, a detached head, or a folder that is not a checkout). Name the branch: `git push origin <branch>`";
 
 const why =
   "`main` is PR-only (CLAUDE.md, Quality Operator), and force pushes and tag pushes are the operator's; he runs such a push himself when he asks for it.";
@@ -234,6 +282,7 @@ const instead =
 
 const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> => {
   const { options } = parts(push.args);
+  if (A.some(options, dryRun)) return O.none();
   const refspecs = refspecsOf(push);
   const named = A.isReadonlyArrayNonEmpty(refspecs) ? A.map(refspecs, destination) : [O.none<string>()];
   const target = A.findFirst(named, (name) =>
@@ -249,6 +298,7 @@ const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> 
       A.findFirst(options, (word) => A.contains(wholesale, word)),
       (flag) => `a push of every branch or tag (\`${flag}\`)`
     ),
+    O.map(A.findFirst(refspecs, matching), (refspec) => `a push of every matching branch (\`${refspec}\`)`),
     O.isNone(branch) && needsBranch(push) ? O.some(unnamed) : O.none<string>(),
     O.map(target, (what) =>
       A.some(options, deletes) || A.some(refspecs, Str.startsWith(":")) ? `a deletion of ${what}` : `a push to ${what}`
