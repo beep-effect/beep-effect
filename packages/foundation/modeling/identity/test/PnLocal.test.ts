@@ -77,6 +77,13 @@ describe("PnLocal", () => {
     expect(acceptsEscapedLocal("bad%0Z")).toBe(false);
   });
 
+  it("rejects an escape or percent sequence completed by an astral character", () => {
+    for (const value of ["a\\𐀀", "a%𐀀", "a%4𐀀", "\\𐀀x"]) {
+      expect(acceptsEscapedLocal(value), value).toBe(false);
+    }
+    expect(acceptsEscapedLocal("𐀀\\-%4a𐀀")).toBe(true);
+  });
+
   it("rejects a local name ending in a lone backslash", () => {
     expect(acceptsEscapedLocal("bad\\")).toBe(false);
     expect(acceptsEscapedLocal("\\")).toBe(false);
