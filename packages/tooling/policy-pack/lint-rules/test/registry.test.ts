@@ -226,6 +226,15 @@ describe("rule registry", () => {
             "Annotate a schema field before `withDecodingDefault*`, never after it: an `annotate`, `annotateKey` or `$I.annoteKey` applied after the default lands on its decoded-side transformation node, and `toJsonSchemaDocument` drops its description and title.",
           scope: null,
         },
+        "no-replaced-archive-xml-imports": {
+          name: "no-replaced-archive-xml-imports",
+          severity: "error",
+          replaces: null,
+          summary:
+            "Disallow `fflate`, `saxes` and `fast-xml-validator` imports in production source; read and write Zip and XML with `effect/encoding/Zip` and `effect/encoding/Xml`, and keep those libraries as test fixture builders and oracles.",
+          scope:
+            "packages/**/src/**, apps/**/src/**, apps/**/server/** except tests and the two repo-cli files that keep fast-xml-validator",
+        },
       });
     })
   );

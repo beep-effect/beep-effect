@@ -12,13 +12,13 @@ import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
-import { strToU8 } from "fflate";
 import {
   FrozenProviderRecording,
   PROVIDER_RECORDING_SOURCE_TEXT,
   ProviderCandidate,
   ProviderCandidateListFromJsonString,
 } from "@/domain/Bundle";
+import { utf8Bytes } from "@/domain/Utf8";
 import type { ProviderRecording } from "@/domain/Bundle";
 
 const $I = $LejeuneBoltWorkbenchId.create("workflows/ProviderRecording");
@@ -122,7 +122,7 @@ export const verifyProviderRecording = Effect.fn("lejeune.provider.verify_record
       )
     )
   );
-  const digest = yield* S.decodeEffect(Sha256HexFromBytes)(strToU8(candidateJson)).pipe(
+  const digest = yield* S.decodeEffect(Sha256HexFromBytes)(utf8Bytes(candidateJson)).pipe(
     Effect.mapError((cause) =>
       providerIntegrityError("candidate-digest", "The provider candidate digest could not be computed.", cause)
     )

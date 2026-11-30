@@ -7,79 +7,55 @@
  */
 
 import { A, O, Str } from "@beep/utils";
+import * as Effect from "effect/Effect";
+import * as Xml from "effect/encoding/Xml";
 import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
+import * as P from "effect/Predicate";
+import * as R from "effect/Record";
+import * as Stream from "effect/Stream";
 import { PdfToolsError } from "../PdfTools.errors.ts";
 import { PdfRect, TextBlock } from "../PdfTools.models.ts";
 
-const PAGE = /<page\b[^>]*>([\s\S]*?)<\/page>/;
-const BLOCK = /<block\b([^>]*)>([\s\S]*?)<\/block>/g;
-const LINE = /<line\b[^>]*>([\s\S]*?)<\/line>/g;
-const WORD = /<word\b[^>]*>([\s\S]*?)<\/word>/g;
-const ATTRIBUTE = /([A-Za-z]+)="([^"]*)"/g;
-const ENTITY = /&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);/g;
-
-const NAMED_ENTITIES = HashMap.fromIterable([
-  ["amp", "&"],
-  ["lt", "<"],
-  ["gt", ">"],
-  ["quot", '"'],
-  ["apos", "'"],
-]);
-
 const parseError = (message: string): PdfToolsError => PdfToolsError.make({ reason: "parse", message });
 
-const decodeEntity = (_match: string, body: string): string =>
-  Str.startsWith("#x")(body)
-    ? String.fromCodePoint(Number.parseInt(Str.slice(2)(body), 16))
-    : Str.startsWith("#")(body)
-      ? String.fromCodePoint(Number.parseInt(Str.slice(1)(body), 10))
-      : pipe(
-          HashMap.get(NAMED_ENTITIES, body),
-          O.getOrElse(() => `&${body};`)
-        );
+const XML_INVALID_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 
-const decodeText = (text: string): string =>
-  Str.replaceWith(ENTITY, (match, body) => decodeEntity(match, String(body)))(text);
+const withValidXmlCharacters = Str.replace(XML_INVALID_CHARACTERS, "\uFFFD");
 
-const attributes = (raw: string): HashMap.HashMap<string, string> =>
-  HashMap.fromIterable(
-    A.map(A.fromIterable(Str.matchAll(ATTRIBUTE)(raw)), (match) => [match[1] ?? "", match[2] ?? ""])
+const childElements = (element: Xml.Element): ReadonlyArray<Xml.Element> =>
+  A.flatMap(element.children, (child) => (P.isString(child) ? [] : [child]));
+
+const descendantsNamed = (element: Xml.Element, name: string): ReadonlyArray<Xml.Element> =>
+  A.flatMap(childElements(element), (child) => (child.name === name ? [child] : descendantsNamed(child, name)));
+
+const textOf = (element: Xml.Element): string =>
+  A.join(
+    A.map(element.children, (child) => (P.isString(child) ? child : textOf(child))),
+    ""
   );
 
-const coordinate = (attrs: HashMap.HashMap<string, string>, name: string): number => {
-  const value = pipe(HashMap.get(attrs, name), O.map(Number), O.filter(Number.isFinite));
-  if (O.isNone(value)) {
-    throw parseError(`A pdftotext block has no numeric ${name}.`);
-  }
-  return value.value;
-};
-
-const lineText = (line: string): string =>
+const coordinate = (block: Xml.Element, name: string): Effect.Effect<number, PdfToolsError> =>
   pipe(
-    A.fromIterable(Str.matchAll(WORD)(line)),
-    A.map((match) => decodeText(match[1] ?? "")),
-    A.join(" ")
+    R.get(block.attributes, name),
+    O.map(Number),
+    O.filter(Number.isFinite),
+    Effect.fromOption(() => parseError(`A pdftotext block has no numeric ${name}.`))
   );
 
-const blockOf = (match: RegExpExecArray | RegExpMatchArray): TextBlock => {
-  const attrs = attributes(match[1] ?? "");
-  const text = pipe(
-    A.fromIterable(Str.matchAll(LINE)(match[2] ?? "")),
-    A.map((line) => lineText(line[1] ?? "")),
-    A.filter(Str.isNonEmpty),
-    A.join("\n")
-  );
+const lineText = (line: Xml.Element): string => A.join(A.map(descendantsNamed(line, "word"), textOf), " ");
+
+const blockOf = Effect.fnUntraced(function* (block: Xml.Element) {
+  const text = pipe(descendantsNamed(block, "line"), A.map(lineText), A.filter(Str.isNonEmpty), A.join("\n"));
   return TextBlock.make({
     text,
     rect: PdfRect.make({
-      xMin: coordinate(attrs, "xMin"),
-      yMin: coordinate(attrs, "yMin"),
-      xMax: coordinate(attrs, "xMax"),
-      yMax: coordinate(attrs, "yMax"),
+      xMin: yield* coordinate(block, "xMin"),
+      yMin: yield* coordinate(block, "yMin"),
+      xMax: yield* coordinate(block, "xMax"),
+      yMax: yield* coordinate(block, "yMax"),
     }),
   });
-};
+});
 
 /**
  * Parse the first page of `pdftotext -bbox-layout` output into text blocks,
@@ -87,14 +63,18 @@ const blockOf = (match: RegExpExecArray | RegExpMatchArray): TextBlock => {
  *
  * @internal
  */
-export const parseBboxLayout = (xhtml: string): ReadonlyArray<TextBlock> => {
-  const page = PAGE.exec(xhtml);
-  if (page === null) {
-    throw parseError("pdftotext -bbox-layout output has no page.");
-  }
-  return pipe(
-    A.fromIterable(Str.matchAll(BLOCK)(page[1] ?? "")),
-    A.map(blockOf),
-    A.filter((block) => Str.isNonEmpty(block.text))
+export const parseBboxLayout = Effect.fnUntraced(function* (xhtml: string) {
+  const page = yield* Stream.make(withValidXmlCharacters(xhtml)).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString()),
+    Stream.pipeThroughChannel(
+      Xml.elements(["html", "body", "doc", "page"], { maxElementSize: Math.max(1, Str.length(xhtml)) })
+    ),
+    Stream.runHead,
+    Effect.mapError((cause) =>
+      PdfToolsError.fromUnknown("parse", "Could not parse the pdftotext -bbox-layout output.", cause)
+    ),
+    Effect.flatMap(Effect.fromOption(() => parseError("pdftotext -bbox-layout output has no page.")))
   );
-};
+  const blocks = yield* Effect.forEach(descendantsNamed(page, "block"), blockOf, { concurrency: 1 });
+  return A.filter(blocks, (block) => Str.isNonEmpty(block.text));
+});
