@@ -1,4 +1,5 @@
 import { it } from "@beep/test-runner";
+import { throwInTest } from "@beep/test-throw";
 import { P } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 
@@ -59,9 +60,7 @@ describe("Predicate utilities", () => {
     const blocked = new Proxy(
       {},
       {
-        ownKeys: () => {
-          throw new Error("blocked");
-        },
+        ownKeys: () => throwInTest(new Error("blocked")),
       }
     );
 

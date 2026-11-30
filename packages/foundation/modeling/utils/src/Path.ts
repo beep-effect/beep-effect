@@ -15,8 +15,10 @@
  * @since 0.0.0
  */
 
+import { defect } from "@beep/identity/Defect";
 import { $UtilsId } from "@beep/identity/packages";
-import { dual } from "effect/Function";
+import { dual, identity } from "effect/Function";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import type * as PlatformPath from "effect/Path";
 
@@ -30,7 +32,7 @@ class NodePathUnavailableError extends S.TaggedError<NodePathUnavailableError, {
     module: S.tag("node:path"),
   },
   $I.annoteError<NodePathUnavailableError>("NodePathUnavailableError", {
-    description: "Thrown when node:path is unavailable to path helpers.",
+    description: "A path helper was called in a runtime without node:path: a Node-only module imported elsewhere.",
   })
 ) {}
 
@@ -41,16 +43,21 @@ class NodePathUnavailableError extends S.TaggedError<NodePathUnavailableError, {
  * without evaluating Node builtins. Only invoking a helper requires a
  * Node-compatible runtime.
  */
-let nodePathHandle: typeof import("node:path") | undefined;
-const NPath = (): typeof import("node:path") => {
-  if (nodePathHandle === undefined) {
-    nodePathHandle = globalThis.process?.getBuiltinModule?.("node:path");
-    if (nodePathHandle === undefined) {
-      throw NodePathUnavailableError.make({ module: "node:path" });
-    }
+type NodePath = typeof import("node:path");
+
+let nodePathHandle: O.Option<NodePath> = O.none();
+const loadNodePath = (): O.Option<NodePath> => {
+  if (O.isNone(nodePathHandle)) {
+    nodePathHandle = O.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:path"));
   }
   return nodePathHandle;
 };
+
+const NPath = (): NodePath =>
+  O.match(loadNodePath(), {
+    onNone: () => defect(NodePathUnavailableError.make({ module: "node:path" })),
+    onSome: identity,
+  });
 
 /**
  * `file:` URL conversions re-exported from the sibling `NodeUrl` module:

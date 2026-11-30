@@ -20,8 +20,6 @@ import {
 } from "@beep/schema/SecureHeaderError";
 import { it } from "@beep/test-runner";
 import { describe, expect, vi } from "@effect/vitest";
-import * as Arbitrary from "effect/Arbitrary";
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as O from "effect/Option";
@@ -47,12 +45,6 @@ const capture = (evaluate: () => unknown): unknown =>
     onFailure: identity,
     onSuccess: identity,
   });
-
-const makePrivateError = (schema: S.Top, fields: Readonly<Record<string, unknown>>): unknown => {
-  const make = Reflect.get(schema, "make");
-  expect(P.isFunction(make)).toBe(true);
-  return P.isFunction(make) ? Reflect.apply(make, schema, [fields]) : fields;
-};
 
 describe("@beep/schema tagged-error declared equivalence", { concurrent: false }, () => {
   it("compares LiteralKit and MappedLiteralKit errors by declared fields", () => {
@@ -217,7 +209,7 @@ describe("@beep/schema tagged-error declared equivalence", { concurrent: false }
     }
   });
 
-  it.effect("compares the private unsupported-Float16 runtime error by declared message", () => {
+  it.effect("refuses a Float16 decode in a runtime without Float16Array as a typed schema issue", () => {
     const descriptor = Reflect.getOwnPropertyDescriptor(globalThis, "Float16Array");
     const restore = Effect.sync(() => {
       if (P.isNotUndefined(descriptor)) {
@@ -232,25 +224,11 @@ describe("@beep/schema tagged-error declared equivalence", { concurrent: false }
       Reflect.deleteProperty(globalThis, "Float16Array");
       vi.resetModules();
 
-      const { Float16Arr } = yield* Effect.promise(() => import("@beep/schema/Float16Array"));
-      const arbitrary = Arbitrary.schema(Float16Arr);
-      const first = yield* Arbitrary.sampleEffect(arbitrary, { count: 1 }).pipe(
-        Effect.catchCause((cause) => cause.pipe(Cause.squash, Effect.succeed))
-      );
-      const second = yield* Arbitrary.sampleEffect(arbitrary, { count: 1 }).pipe(
-        Effect.catchCause((cause) => cause.pipe(Cause.squash, Effect.succeed))
-      );
-      const schema = P.isObject(first) ? Reflect.get(first, "constructor") : first;
+      const { Float16ArrayFromArray } = yield* Effect.promise(() => import("@beep/schema/Float16Array"));
+      const refusal = yield* S.decodeEffect(Float16ArrayFromArray)([0.5, 1.25]).pipe(Effect.flip);
 
-      expect(S.isSchema(schema)).toBe(true);
-      if (S.isSchema(schema)) {
-        const different = makePrivateError(schema, {
-          message: "Float16Array failed for a different diagnostic reason.",
-        });
-        const same = S.toEquivalence(schema);
-        expect(same(first, second)).toBe(true);
-        expect(same(first, different)).toBe(false);
-      }
+      expect(S.isSchemaError(refusal)).toBe(true);
+      expect(refusal.message).toContain("Float16Array is not available in this runtime");
     }).pipe(Effect.ensuring(restore));
   });
 });

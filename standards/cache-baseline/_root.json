@@ -9,7 +9,7 @@
   ],
   "review": {
     "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
-    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs. The policy-fingerprint inputs grow by the @beep/toml and @beep/yaml sources the policy tools now reach.",
+    "reason": "Re-record the root policy-fingerprint inputs after merging origin/main 98253509b4f: lane A adds the @beep/toml and @beep/yaml sources the policy tools reach through @beep/repo-cli-kit on top of main's inputs. Preserve commands, cache flags, outputs, environment, epoch and qualification scope; inputs only grow; no qualification or exception.",
     "basis": {
       "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
       "sha256": "8b59ba1fd7dc9b50defd5eee3d546c7a420762e486d5a1ed2721c979d0e5c7dc"
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "e7b06ef0d9c40d46da150a44a47d5b5048757f791c75c759b2658fe75fb92f2d"
+      "sha256": "8a746af8aa043aea42480f82c2bf8f3436ac47c78e555ef9d5820090b81c818c"
     }
   ],
   "nodes": [
@@ -2371,6 +2371,7 @@
           "packages/tooling/test-kit/memfs/package.json",
           "packages/tooling/test-kit/repo-gate-vitest/package.json",
           "packages/tooling/test-kit/test-runner/package.json",
+          "packages/tooling/test-kit/test-throw/package.json",
           "packages/tooling/test-kit/test-utils/package.json",
           "packages/tooling/test-kit/test-utils/src/**",
           "packages/tooling/tool/cli/package.json",

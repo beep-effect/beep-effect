@@ -7,7 +7,6 @@
 
 import { Fibered } from "@beep/identity/Fibered";
 import { $RepoUtilsId } from "@beep/identity/packages";
-import { compileAssertion } from "@beep/utils/Schema";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as R from "effect/Record";
@@ -190,12 +189,13 @@ export declare namespace JSDocTagDefinition {
 }
 
 /**
- * Asserts that a value matches the encoded JSDoc tag definition shape.
+ * Whether a value matches the encoded JSDoc tag definition shape, as a guard: it replaces `assertJsDoc`, an assertion
+ * that could only fail by throwing (2026-11-29).
  *
- * **Example** (Assert encoded tag shape)
+ * **Example** (Check encoded tag shape)
  *
  * ```ts
- * import { JSDocTagDefinition, assertJsDoc } from "@beep/repo-utils/JSDoc/models/JSDocTagDefinition.model"
+ * import { JSDocTagDefinition, isJsDoc } from "@beep/repo-utils/JSDoc/models/JSDocTagDefinition.model"
  *
  * const encoded: JSDocTagDefinition.Encoded = {
  *   _tag: "param",
@@ -215,16 +215,13 @@ export declare namespace JSDocTagDefinition {
  *   relatedTags: ["typeParam"],
  *   example: "@param input - Raw input value."
  * }
- * assertJsDoc(encoded)
- * console.log(encoded._tag)
+ * console.log(isJsDoc(encoded)) // true
  * ```
  *
- * @param input - Encoded JSDoc tag definition candidate to refine.
  * @category models
  * @since 0.0.0
  */
-export const assertJsDoc: <const Def extends JSDocTagDefinition.Encoded>(input: Def) => asserts input is Def =
-  compileAssertion(S.toEncoded(JSDocTagDefinition));
+export const isJsDoc: (input: unknown) => input is JSDocTagDefinition.Encoded = S.is(S.toEncoded(JSDocTagDefinition));
 
 /**
  * Builds a JSDoc tag definition schema for a concrete tag payload.

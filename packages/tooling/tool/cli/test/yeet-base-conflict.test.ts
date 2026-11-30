@@ -15,6 +15,7 @@ import {
   readYeetAckState,
   renderYeetAckResolution,
   runYeetMonitorUntilMerged,
+  SquashCommitlintPass,
   writeYeetAckReceipt,
   YeetAckClearedResolution,
   YeetAckEnvironmentOnlyResolution,
@@ -203,6 +204,7 @@ const platform = Layer.provideMerge(
 );
 
 const loopOptions = {
+  squashCommitlint: () => Effect.succeed(SquashCommitlintPass.make({})),
   rulesetRead: () =>
     Effect.succeedSome(
       YeetRulesetRequiredContexts.make({ base: "main", readAt: at, contexts: ["Check"], rulesetIds: [1] })

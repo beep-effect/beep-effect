@@ -1,0 +1,20 @@
+{
+  "previous": {
+    "//": "7b06a53a21e657163db0aa695516a439dd1361e3e7b1ac45f9384e8db76d532c",
+    "@beep/schema": "ce7105e4fef7e568af59c2dc9112cbff3e911bf6ce4131342d7331eb59c8a2cf",
+    "@beep/test-throw": "99e179619a14b625fc8afc271ab5a69bd08596f8182d1cf863958a4fc212c67a",
+    "@beep/utils": "030dcb6e5fa5091b6cf2ffa14177a54ed52bfe4c42ee6e9fbfc6dcfdcecae2b6"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5 (kit-no-throw lane)",
+    "reason": "Re-record @beep/schema and @beep/utils, whose dependency-bound tasks gained edges to the new @beep/test-throw dev dependency, record the new @beep/test-throw subject, and re-record the root, whose policy-fingerprint inputs name the new package and the Defect module. Configuration review only; no qualification is granted.",
+    "basis": {
+      "path": "docs/reports/kit-no-throw-cache-review-2026-11-29.md",
+      "sha256": "bbabf5c74b781647edb02f2616194550ff9a77de2b009f77e42c87685f5e112c"
+    }
+  },
+  "subjects": ["//", "@beep/schema", "@beep/test-throw", "@beep/utils"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}
