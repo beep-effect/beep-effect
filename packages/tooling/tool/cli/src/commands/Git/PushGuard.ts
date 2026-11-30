@@ -86,6 +86,8 @@ const opensQuote = (character: string): character is "'" | '"' => character === 
 const unquoted = (state: Lexing, character: string): Lexing => {
   if (character === "\\") return { ...state, escaped: true };
   if (opensQuote(character)) return { ...state, quote: O.some(character), word: append(state.word, "") };
+  if (character === "&" && O.exists(state.word, (word) => Str.endsWith(">")(word) || Str.endsWith("<")(word)))
+    return { ...state, word: append(state.word, character) };
   if (Str.includes(character)(separators)) return endCommand(state);
   if (character === " " || character === "\t") return endWord(state);
   return { ...state, word: append(state.word, character) };
@@ -101,6 +103,17 @@ const step = (state: Lexing, character: string): Lexing =>
 
 const simpleCommands = (command: string): ReadonlyArray<Words> =>
   endCommand(A.reduce(A.fromIterable(command), started, step)).commands;
+
+const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
+
+const withoutRedirections = (words: Words): Words =>
+  A.reduce(words, { kept: A.empty<string>(), target: false }, (state, word) => {
+    if (state.target) return { ...state, target: false };
+    return O.match(Str.match(redirection)(word), {
+      onNone: () => ({ ...state, kept: A.append(state.kept, word) }),
+      onSome: (operator) => ({ ...state, target: Str.length(operator[0]) === Str.length(word) }),
+    });
+  }).kept;
 
 const wrappers = ["env", "command", "exec", "time", "nohup"];
 
@@ -142,7 +155,7 @@ const isGit = (word: string) => word === "git" || Str.endsWith("/git")(word);
 
 const pushesOf = (command: string, cwd: O.Option<string>, home: O.Option<string>): ReadonlyArray<GitPush> =>
   A.reduce(simpleCommands(command), { directory: cwd, pushes: A.empty<GitPush>() }, (state, words) => {
-    const run = program(words);
+    const run = program(withoutRedirections(words));
     return O.match(A.head(run), {
       onNone: () => state,
       onSome: (first) => {

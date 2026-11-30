@@ -87,13 +87,24 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       })
     );
 
-    it.effect.each(["git push", "git push origin", "git push -u origin HEAD", "git push origin @"])(
-      "refuses %s from a checkout of main",
-      (command) =>
-        Effect.gen(function* () {
-          const refusal = yield* onMain(command);
-          assertTrue(O.isSome(refusal));
-        })
+    it.effect.each([
+      "git push",
+      "git push origin",
+      "git push -u origin HEAD",
+      "git push origin @",
+      "git push origin 2>&1 | tail -5",
+      "git push origin > /dev/null",
+      "git push origin >/dev/null 2>&1",
+      "git push 2>&1",
+      "git push origin >&2",
+      "git push origin 2> push.log",
+      "git push origin &> push.log",
+      "> push.log git push origin",
+    ])("refuses %s from a checkout of main", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onMain(command);
+        assertTrue(O.isSome(refusal));
+      })
     );
 
     it.effect.each([
@@ -112,11 +123,22 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "rg 'git push origin main' docs",
       "git log --oneline -1 && git status",
       "git stash push -u -m tag",
+      "git push origin 2>&1 | tail -5",
+      "git push -u origin feat/x > /dev/null 2>&1",
     ])("lets %s through", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
         assertNone(refusal);
       })
+    );
+
+    it.effect.each(["git push -u origin feat/x 2>&1 | tail -5", "git push origin feat/x > /dev/null"])(
+      "lets %s through from a checkout of main, since it names its branch",
+      (command) =>
+        Effect.gen(function* () {
+          const refusal = yield* onMain(command);
+          assertNone(refusal);
+        })
     );
 
     it.effect("refuses a push naming no destination when the branch cannot be named, and asks for it", () =>
