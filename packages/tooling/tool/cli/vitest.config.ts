@@ -78,6 +78,7 @@ const isolatedSuites = [
   "test/frozen-grant-set.test.ts",
   "test/gate-query.test.ts",
   "test/gate-task-path.test.ts",
+  "test/git-push-guard-hook-entry.test.ts",
   "test/github-app-mint-serve.test.ts",
   "test/goals-bootstrap-plan.test.ts",
   "test/goals-closeout-check.test.ts",

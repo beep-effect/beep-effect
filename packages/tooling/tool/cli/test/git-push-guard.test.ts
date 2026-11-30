@@ -1,22 +1,29 @@
 import * as NodeURL from "node:url";
-import { Git } from "@beep/git/Git";
-import { pushGuardOutput } from "@beep/repo-cli/commands/Git";
+import { Git, NotARepositoryError } from "@beep/git/Git";
+import { gitCommand, pushGuardMain, pushGuardOutput } from "@beep/repo-cli/commands/Git";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
+import * as A from "effect/Array";
+import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
+import * as Sink from "effect/Sink";
+import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
 const HOME = O.some("/home/someone");
 const ON_FEATURE = "/work/repo";
 const UNNAMED = "/work/unnamed";
+const BROKEN = "/work/broken";
 
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 
@@ -33,9 +40,11 @@ const refusalText = (refusal: O.Option<string>) => O.getOrElse(refusal, () => ""
 
 const GitByFolder = Git.layerTest({
   currentBranch: (directory) =>
-    Effect.succeed(
-      directory === UNNAMED ? O.none() : Str.endsWith("/on-main")(directory) ? O.some("main") : O.some("feat/x")
-    ),
+    directory === BROKEN
+      ? Effect.fail(NotARepositoryError.make({ cwd: directory }))
+      : Effect.succeed(
+          directory === UNNAMED ? O.none() : Str.endsWith("/on-main")(directory) ? O.some("main") : O.some("feat/x")
+        ),
 });
 
 it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
@@ -65,6 +74,12 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "cd /work/repo && git add -A && git commit -m x && git push origin main",
       "git commit -m 'fix: x'; git push origin main",
       "echo $(git push origin main)",
+      'git push origin "ma\\in"',
+      "git push origin ma\\in",
+      "git --no-pager push origin main",
+      "git push -- origin main",
+      "git push origin main:",
+      "FOO=1; git push origin main",
     ])("refuses %s", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -109,8 +124,10 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
         const bare = yield* refusalIn(UNNAMED, "git push");
         const head = yield* refusalIn(UNNAMED, "git push origin HEAD");
         const named = yield* refusalIn(UNNAMED, "git push -u origin feat/x");
+        const unreadable = yield* refusalIn(BROKEN, "git push");
         expect(refusalText(bare)).toContain("Name the branch: `git push origin <branch>`");
         assertTrue(O.isSome(head));
+        assertTrue(O.isSome(unreadable));
         assertNone(named);
       })
     );
@@ -157,10 +174,21 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       })
     );
 
+    it.effect.each(["cd - && git push", "cd $OLDPWD && git push", "cd ~someone && git push"])(
+      "refuses %s, whose folder it cannot follow, and asks for the branch",
+      (command) =>
+        Effect.gen(function* () {
+          const refusal = yield* onFeature(command);
+          expect(refusalText(refusal)).toContain("Name the branch: `git push origin <branch>`");
+        })
+    );
+
     it.effect.each([
       ["/x/on-main", "cd /work/repo && git push"],
       [ON_FEATURE, "cd /other/on-main/sub && git push"],
       [ON_FEATURE, "git -C /other/on-main push -u origin feat/x"],
+      ["/x/on-main", "cd ~ && git push"],
+      ["/x/on-main", "cd && git push"],
     ] as const)("from %s, lets %s through", ([cwd, command]) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn(cwd, command);
@@ -168,6 +196,39 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       })
     );
   });
+});
+
+const runGit = Command.runWith(gitCommand, { version: "0.0.0" });
+
+const printed = Effect.fn("test.printed")(function* <E, R>(program: Effect.Effect<unknown, E, R>, command: string) {
+  const stdin = yield* payload(command, ON_FEATURE);
+  const written = yield* Ref.make(A.empty<string | Uint8Array>());
+  const stdio = Stdio.layerTest({
+    stdin: Stream.make(stdin).pipe(Stream.encodeText),
+    stdout: () => Sink.forEach((chunk: string | Uint8Array) => Ref.update(written, A.append(chunk))),
+  });
+  yield* program.pipe(Effect.provide(stdio));
+  return yield* Ref.get(written);
+});
+
+it.layer(Layer.merge(NodeServices.layer, GitByFolder), { timeout: "30 seconds" })("the guard program", (it) => {
+  it.effect("prints the refusal for a refused push and nothing for anything else", () =>
+    Effect.gen(function* () {
+      const refused = yield* printed(pushGuardMain, "git push origin main");
+      const allowed = yield* printed(pushGuardMain, "git status");
+      expect(A.map(refused, (chunk) => `${chunk}`)).toEqual([
+        expect.stringMatching(/^Refused: a push to `main`\..*\n$/s),
+      ]);
+      expect(allowed).toEqual([]);
+    })
+  );
+
+  it.effect("runs as bun run beep git guard", () =>
+    Effect.gen(function* () {
+      const refused = yield* printed(runGit(["guard"]), "git push --force");
+      expect(A.map(refused, (chunk) => `${chunk}`)).toEqual([expect.stringContaining("a force push")]);
+    })
+  );
 });
 
 const SCRIPT = NodeURL.fileURLToPath(new URL("../../../../../.claude/hooks/push-guard.sh", import.meta.url));
