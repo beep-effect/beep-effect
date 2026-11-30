@@ -7,10 +7,10 @@
 
 import { $AiSyncId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
+import { Toml } from "@beep/toml/Toml";
 import { O, Str } from "@beep/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Toml from "effect/encoding/Toml";
 import * as FileSystem from "effect/FileSystem";
 import * as Match from "effect/Match";
 import * as Path from "effect/Path";
@@ -25,7 +25,7 @@ const $I = $AiSyncId.create("validation");
 const decodeJsonTextAs = <Schema extends S.Top>(schema: Schema) => S.decodeUnknownEffect(S.fromJsonString(schema));
 
 const parseTomlWithoutSchemaCodec = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Effect.fromResult(Toml.parse(text)).pipe(
+  Toml.parse(text).pipe(
     Effect.mapError(
       (cause) => new S.SchemaError(new SchemaIssue.InvalidValue({ message: `Invalid TOML input (${cause.message}).` }))
     )

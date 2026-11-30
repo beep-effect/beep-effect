@@ -14,6 +14,7 @@ import { A } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node-shared/NodeCrypto";
 import { expect, layer } from "@effect/vitest";
+import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
@@ -35,10 +36,13 @@ const decodeManifest = S.decodeEffect(ModelsManifest);
 const encodeManifest = S.encodeEffect(S.fromJsonString(ModelsManifest));
 const native = '# synthetic native state\nmodel = "old"\n[projects.synthetic]\ntrust_level = "trusted"\n';
 
-const fixture = Effect.fnUntraced(function* () {
+const fixture = Effect.fnUntraced(function* (directory?: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const home = yield* fs.makeTempDirectoryScoped({ prefix: "models-command-" });
+  const home = yield* fs.makeTempDirectoryScoped({
+    prefix: "models-command-",
+    ...(directory === undefined ? {} : { directory }),
+  });
   const file = path.join(home, "config.toml");
   const manifestFile = path.join(home, "manifest.yaml");
   const manifest = yield* decodeManifest({
@@ -100,6 +104,80 @@ const commandServices = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, Fet
 layer(ModelsApplyLive.pipe(Layer.provideMerge(modelsTestExchangeLayer), Layer.provideMerge(commandServices)), {
   timeout: "30 seconds",
 })((it) => {
+  it.effect("checks existing R14 projections with a legacy manifest and repairs only the owned bytes", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const [home, , manifestFile] = yield* fixture(process.cwd());
+      const packet = path.join(home, "goals", "agent-pool-doctrine");
+      const source = path.join(packet, "asking-benjamin.block.md");
+      const claude = path.join(home, ".claude", "CLAUDE.md");
+      const junie = path.join(home, ".junie", "AGENTS.md");
+      const agents = path.join(home, "AGENTS.md");
+      const block =
+        "<!-- BEGIN asking-benjamin (ruling R14).\n     Owned by beep. -->\n## Asking Benjamin\n<!-- END asking-benjamin -->";
+      const oldBlock = Str.replace("## Asking Benjamin", "## Stale instructions")(block);
+      const prefix = "Global instructions\n";
+      const suffix = "\n<!-- Junie mirror of ~/.claude/CLAUDE.md, fixture. -->\n\nJunie-only text\n";
+      const claudeCurrent = `${prefix}\n${block}\n`;
+      const juniePreimage = `${prefix}${suffix}`;
+
+      yield* Effect.forEach(
+        [packet, path.dirname(claude), path.dirname(junie)],
+        (dir) => fs.makeDirectory(dir, { recursive: true }),
+        { concurrency: 1 }
+      );
+      yield* fs.writeFileString(source, `${block}\n`);
+      yield* fs.writeFileString(claude, `${prefix}\n${oldBlock}\n`);
+      yield* fs.writeFileString(junie, juniePreimage);
+      yield* fs.writeFileString(agents, `# Repo\n\n${block}\n\nRepo-only text\n`);
+      const args = ["--home", home, "--repo", home, "--manifest", manifestFile];
+      const check = run(["check", ...args, "--offline"]).pipe(Effect.result);
+      yield* check;
+      const initialLines = yield* TestConsole.logLines;
+      const initial = A.join(A.filter(initialLines, P.isString), "\n");
+      expect(initial).toContain("stale asking-benjamin.claude");
+      expect(initial).toContain("missing-locator asking-benjamin.junie");
+      expect(initial).toContain("current Asking Benjamin block AGENTS.md");
+      yield* run(["apply", ...args, "--target", "asking-benjamin", "--dry-run"]);
+      const afterPreview = yield* fs.readFileString(junie);
+      expect(afterPreview).toBe(juniePreimage);
+
+      const writer = yield* ModelsApply;
+      const backupDirectory = path.join(home, ".config-backups");
+      const write = (junieMirror: boolean) => [
+        ModelsLocatorWrite.make({ locator: { _tag: "asking-benjamin-block", junieMirror }, expected: block }),
+      ];
+      const claudeJournal = yield* writer.apply(claude, write(false), "write", backupDirectory);
+      const junieJournal = yield* writer.apply(junie, write(true), "write", backupDirectory);
+      assertTrue(O.isSome(claudeJournal));
+      const projectedClaude = yield* fs.readFileString(claude);
+      const projectedJunie = yield* fs.readFileString(junie);
+      const repeatedWrite = yield* writer.apply(junie, write(true), "write", backupDirectory);
+      expect(projectedClaude).toBe(claudeCurrent);
+      expect(projectedJunie).toBe(`${claudeCurrent}${suffix}`);
+      assertNone(repeatedWrite);
+
+      yield* check;
+      const currentLines = yield* TestConsole.logLines;
+      const current = A.join(A.filter(currentLines, P.isString), "\n");
+      expect(current).toContain("current Asking Benjamin block $HOME/.claude/CLAUDE.md");
+      expect(current).toContain("current Asking Benjamin block $HOME/.junie/AGENTS.md");
+
+      const journal = O.getOrThrow(junieJournal);
+      yield* writer.restore(path.join(backupDirectory, `${journal.id}.json`), backupDirectory);
+      const restoredJunie = yield* fs.readFileString(junie);
+      expect(restoredJunie).toBe(juniePreimage);
+
+      const ambiguous = `${claudeCurrent}\n${block}\n${suffix}`;
+      yield* fs.writeFileString(junie, ambiguous);
+      const refused = yield* Effect.flip(writer.apply(junie, write(true), "write", backupDirectory));
+      expect(refused.message).toContain("Expected one complete Asking Benjamin block");
+      const afterRefusal = yield* fs.readFileString(junie);
+      expect(afterRefusal).toBe(ambiguous);
+    })
+  );
+
   it.effect("reports tagged native eligibility through offline JSON checks", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

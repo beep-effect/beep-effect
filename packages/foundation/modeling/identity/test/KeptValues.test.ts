@@ -12,6 +12,7 @@ import {
 import { iri, mint, mintEncoded, namespace } from "@beep/identity/Registry";
 import { it } from "@beep/test-runner";
 import { describe, expect, expectTypeOf } from "@effect/vitest";
+import { assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -36,7 +37,8 @@ describe("kept internal values preserve stored composer bytes and stable instanc
     );
     expect(iri("epistemic:hasEvidenceQuote")).toBe($EpistemicId.create("hasEvidenceQuote").iri);
     expect(iri("epistemic:claim")).toBe($EpistemicId.create("claim").iri);
-    expect(mintEncoded("epistemic:claim", "fixture key/1")).toBe(
+    assertSuccess(
+      mintEncoded("epistemic:claim", "fixture key/1"),
       `${$EpistemicId.create("claim").iri}/${encodeURIComponent("fixture key/1")}`
     );
   });

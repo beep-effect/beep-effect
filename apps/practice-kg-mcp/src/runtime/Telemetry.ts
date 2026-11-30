@@ -31,6 +31,7 @@ import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Hex from "effect/encoding/Hex";
 import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
@@ -114,7 +115,7 @@ const makePracticeKgStrictGateConfig = (keyEpoch: string): StrictGateConfig =>
 export const PracticeKgStrictGateConfig: StrictGateConfig = makePracticeKgStrictGateConfig("memory");
 
 const bunHmacSha256Hex = (key: Uint8Array, value: string): string =>
-  new Bun.CryptoHasher("sha256", key).update(value).digest("hex");
+  Hex.encode(new Bun.CryptoHasher("sha256", key).update(value).digest());
 
 /**
  * Salt drawn fresh for each process and held only in memory; ids are keyed

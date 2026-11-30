@@ -10,6 +10,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Config from "effect/Config";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
+import * as Base64 from "effect/encoding/Base64";
 import { pipe } from "effect/Function";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as O from "effect/Option";
@@ -65,7 +66,7 @@ const proxyRuntime = ManagedRuntime.make(NodeCrypto.layer);
 const nextNonce = Effect.gen(function* () {
   const crypto = yield* SecureRandom.SecureRandom;
   const uuidV41 = yield* crypto.uuidV4();
-  return btoa(uuidV41);
+  return Base64.encode(uuidV41);
 });
 
 const respondWithNonce = (request: NextRequest, nonce: string): NextResponse => {

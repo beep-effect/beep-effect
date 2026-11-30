@@ -85,6 +85,52 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 superseded: gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end volume-pools -->
 
+<!-- BEGIN asking-benjamin (ruling R14, 2026-11-29). Projected by beep; edit the source in beep-effect
+     goals/agent-pool-doctrine, not this copy. -->
+## Asking Benjamin (every harness)
+
+When work needs Benjamin (a decision, an open question, an approval, a sign-in), ask him with your harness's ask
+tool in that same turn. Never end a turn with his decision left in prose ("Decision for you: ...", "let me know if
+...", "want me to ...?").
+
+| Harness | Ask tool |
+| --- | --- |
+| Claude Code | `AskUserQuestion` |
+| Codex | `request_user_input` (Default mode needs `[features] default_mode_request_user_input = true`) |
+| Grok CLI | `ask_user_question` |
+| Cursor agent | `AskQuestion` |
+| Junie | `ask_user` |
+| Antigravity (`agy`) | `ask_question` |
+| Gemini CLI | `ask_user` |
+| OpenCode | `question` |
+| T3 Code | the provider's own tool above; T3 shows it as a pending request |
+
+- **Each question** has 2 to 4 options. Yours comes first, labelled "(Recommended)" (on Junie, first without the
+  suffix, as its tool asks). Each description gives the reason and what happens. Ask at most four in a round, the
+  most consequential first, and each question must stand on its own. Look in the files before asking anything they
+  answer, and do first all the work the answer does not change.
+- **For several decisions, or a plan to settle,** run the repo's `grill-with-docs` skill, or `grilling` where the
+  repo has none. Write each answer down at once where the repo keeps its decisions.
+- **When there is no ask tool** (headless runs: `codex exec`, `claude -p`, `grok -p`, `cursor-agent -p`, Junie
+  batch, Workflow children, sub-agents), stop and put the question in your hand-back under a heading
+  **Needs Benjamin**: the question, then 2 to 4 options, the recommended one first with its reason. The
+  orchestrator asks him with its own tool, in its next round. Never choose for him and carry on.
+- **A hand-back with nothing for him** says "Nothing needs Benjamin."
+
+### Sign-ins and credentials
+
+1. **First, the 1Password service account**: the `op` shim, plus Claude in Chrome for a sign-in in the browser.
+   Fill a password or one-time code from the clipboard, never by typing it: run `op-clip "op://<vault>/<item>/<field>"`
+   (it holds the value for one paste, and at most 45 s), then press Ctrl+V in the field. A secret value never
+   appears in a tool argument, a transcript or a log.
+2. **If the service account cannot do it** (the item is not in its vaults; a passkey, YubiKey or device approval is
+   needed; the site refuses automation), write a script that uses `op-human` to
+   `~/.local/share/agent-handoffs/<YYYY-MM-DD>-<task>.sh`. Make it mode 700 with `set -euo pipefail`, and never let it
+   echo a secret. It writes `ok` or `failed: <reason>` to the file of the same name ending `.status`, and nothing
+   secret. Ask Benjamin with your ask tool to run the one line `bash ~/.local/share/agent-handoffs/<name>.sh`, then
+   watch the `.status` file and carry on when it appears.
+<!-- END asking-benjamin -->
+
 ## 1Password
 
 - Agents resolve `op` from `PATH`, never the system binary by absolute path.
@@ -173,10 +219,11 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
 ## Autonomy
 
 Operator charter (2026-10-06): agents decide and keep moving; the operator is
-needed only for the escalation list below.
+needed for the escalation list below and for decisions or actions only he can
+provide, routed through Asking Benjamin.
 
 - Escalate only money: purchases, new paid services or endpoints, quota
-  top-ups, plan changes. Everything else is agent-decided: record the call,
+  top-ups, plan changes. Resolve in-scope implementation choices autonomously and record the call,
   its reason and how to reverse it as a decision file
   (`bun run beep goals decisions add <slug> --title "..." --reversal "..."`,
   one file per decision under `goals/<slug>/decisions/`; `--kind checkpoint`
@@ -482,10 +529,11 @@ If you touch this, load or run this first. Do not hand-author around it.
 
 - Every stopping point ends with a structured prompt, never a prose list of
   options: task done, blocked on the operator, PR merge-ready, post-merge
-  closeout, and before yielding on any question. Claude Code calls
-  `AskUserQuestion`; Codex calls `request_user_input`. Give 2-4 concrete next
-  steps, the recommended one first and labelled "(Recommended)", always
-  including a "stop here" option, with a one-line state summary (clone,
+  closeout, and before yielding on any question. Use the harness's ask tool
+  and apply the question and option limits in Asking Benjamin. Headless runs
+  and sub-agents hand decisions up under **Needs Benjamin**. Put the
+  recommended next step first and label it "(Recommended)" where supported,
+  and include a "stop here" option, with a one-line state summary (clone,
   lane, PR, what landed) in the question itself. Keep the prose recap above
   it short; the operator reads the prompt, not the essay. Workflow and
   option shapes: the `closeout` skill.
@@ -497,5 +545,5 @@ If you touch this, load or run this first. Do not hand-author around it.
   (`~/.local/state/beep/sessions/<repo>.jsonl`), shared by every clone and
   lane; a later note for the same checkout supersedes, and `yeet sweep` /
   `yeet sweep --retire` write the `done` row themselves. At session start,
-  read `bun run beep session open` (the Claude SessionStart hook prints it;
-  Codex runs it) and offer the live rows as resume options.
+  read `bun run beep session open` unless the harness's startup hook already
+  printed it, and offer the live rows as resume options.

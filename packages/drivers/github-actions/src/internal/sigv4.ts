@@ -1,6 +1,7 @@
 import { $GithubActionsId } from "@beep/identity/packages";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
+import * as Hex from "effect/encoding/Hex";
 import * as Function from "effect/Function";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
@@ -389,7 +390,7 @@ export const sign: {
   const scope = `${dateStamp}/${credentials.region}/${credentials.service}/aws4_request`;
   const stringToSign = A.join([ALGORITHM, amzDate, scope, sha256Hex(canonicalRequest)], "\n");
   const key = signingKey(credentials.secretAccessKey, dateStamp, credentials.region, credentials.service);
-  const signature = Buffer.from(hmac(key, stringToSign)).toString("hex");
+  const signature = Hex.encode(hmac(key, stringToSign));
 
   return {
     ...headers,

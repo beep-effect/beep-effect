@@ -1,6 +1,7 @@
 import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import { it } from "@beep/test-runner";
+import { throwInTest } from "@beep/test-throw";
 import { FileSystem, Path } from "@beep/utils";
 import { AppendFileSyncOptions, RmSyncOptions } from "@beep/utils/FileSystem";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -196,9 +197,7 @@ it.layer(NodeCrypto.layer, { timeout: "5 seconds" })("FileSystem sync wrappers",
     "maps failures without an errno code to Unknown and preserves their cause",
     Effect.fnUntraced(function* () {
       const cause = new Error("File-system backend unavailable");
-      const stat = vi.spyOn(NFS, "statSync").mockImplementation(() => {
-        throw cause;
-      });
+      const stat = vi.spyOn(NFS, "statSync").mockImplementation(() => throwInTest(cause));
       try {
         const error = yield* Effect.flip(FileSystem.statSync("unavailable.txt"));
         expect(error.reason._tag).toBe("Unknown");

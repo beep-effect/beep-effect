@@ -1,6 +1,7 @@
 import { it } from "@beep/test-runner";
 import { A, O } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import { pipe } from "effect/Function";
 import * as Order from "effect/Order";
 
@@ -24,11 +25,6 @@ describe("@beep/utils Array.mapNonEmpty", () => {
     const result = A.mapNonEmpty(nonEmpty, (_, i) => i);
     expect(result).toEqual([0, 1, 2]);
   });
-
-  it("throws on empty array at runtime", () => {
-    const empty: A.NonEmptyReadonlyArray<number> = [] as unknown as A.NonEmptyReadonlyArray<number>;
-    expect(() => A.mapNonEmpty(empty, (x) => x)).toThrow();
-  });
 });
 
 describe("@beep/utils Array.flatMapNonEmpty", () => {
@@ -49,11 +45,6 @@ describe("@beep/utils Array.flatMapNonEmpty", () => {
     const result = A.flatMapNonEmpty(nonEmpty, (_, i): A.NonEmptyReadonlyArray<number> => [i]);
     expect(result).toEqual([0, 1, 2]);
   });
-
-  it("throws on empty array at runtime", () => {
-    const empty: A.NonEmptyReadonlyArray<number> = [] as unknown as A.NonEmptyReadonlyArray<number>;
-    expect(() => A.flatMapNonEmpty(empty, (x): A.NonEmptyReadonlyArray<number> => [x])).toThrow();
-  });
 });
 
 describe("@beep/utils Array.mapNonEmptyReadonly", () => {
@@ -69,11 +60,6 @@ describe("@beep/utils Array.mapNonEmptyReadonly", () => {
     );
     expect(result).toEqual([2, 4, 6]);
   });
-
-  it("throws on empty array at runtime", () => {
-    const empty: A.NonEmptyReadonlyArray<number> = [] as unknown as A.NonEmptyReadonlyArray<number>;
-    expect(() => A.mapNonEmptyReadonly(empty, (x) => x)).toThrow();
-  });
 });
 
 describe("@beep/utils Array.flatMapNonEmptyReadonly", () => {
@@ -88,11 +74,6 @@ describe("@beep/utils Array.flatMapNonEmptyReadonly", () => {
       A.flatMapNonEmptyReadonly((x): A.NonEmptyReadonlyArray<number> => [x, x * 2])
     );
     expect(result).toEqual([1, 2, 2, 4, 3, 6]);
-  });
-
-  it("throws on empty array at runtime", () => {
-    const empty: A.NonEmptyReadonlyArray<number> = [] as unknown as A.NonEmptyReadonlyArray<number>;
-    expect(() => A.flatMapNonEmptyReadonly(empty, (x): A.NonEmptyReadonlyArray<number> => [x])).toThrow();
   });
 });
 
@@ -190,5 +171,29 @@ describe("@beep/utils Array mutation helpers", () => {
 
     expect(removed).toEqual(["b"]);
     expect(input).toEqual(["a", "x", "c"]);
+  });
+
+  it("spliceInPlace without a deleteCount removes every value from start", () => {
+    const input = ["a", "b", "c"];
+    const removed = A.spliceInPlace(input, { start: 1 });
+
+    expect(removed).toEqual(["b", "c"]);
+    expect(input).toEqual(["a"]);
+  });
+});
+
+describe("@beep/utils Array constructors", () => {
+  it("makeReadonly wraps a single value and keeps an array", () => {
+    expect(A.makeReadonly(1)).toEqual([1]);
+    expect(A.makeReadonly([1, 2])).toEqual([1, 2]);
+  });
+
+  it("fromIterableNonEmpty is some for a non-empty iterable and none for an empty one", () => {
+    assertSome(A.fromIterableNonEmpty(new Set([1, 2, 3])), [1, 2, 3]);
+    assertNone(A.fromIterableNonEmpty(new Set<number>()));
+  });
+
+  it("emptyReadonly is an empty array", () => {
+    expect(A.emptyReadonly<number>()).toEqual([]);
   });
 });

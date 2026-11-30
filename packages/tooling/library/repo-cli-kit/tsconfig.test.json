@@ -51,7 +51,13 @@
       "path": "../../../foundation/modeling/schema/tsconfig.json"
     },
     {
+      "path": "../../../foundation/modeling/toml/tsconfig.json"
+    },
+    {
       "path": "../../../foundation/modeling/utils/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/yaml/tsconfig.json"
     },
     {
       "path": "../repo-utils/tsconfig.json"

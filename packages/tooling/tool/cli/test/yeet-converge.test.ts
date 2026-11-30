@@ -12,6 +12,7 @@ import {
   PrCloseoutReport,
   RepoRunContext,
   runYeetMonitorUntilMerged,
+  SquashCommitlintPass,
   writeYeetAckReceipt,
   YeetAckFixResolution,
   YeetAckReceipt,
@@ -184,6 +185,7 @@ const platform = Layer.provideMerge(
 );
 
 const loopOptions = {
+  squashCommitlint: () => Effect.succeed(SquashCommitlintPass.make({})),
   rulesetRead: () =>
     Effect.succeedSome(
       YeetRulesetRequiredContexts.make({ base: "main", readAt: at, contexts: ["Check"], rulesetIds: [1] })

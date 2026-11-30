@@ -212,6 +212,8 @@ export class YeetStatusRemote extends S.Opaque<YeetStatusRemote, { readonly bran
     mergeStateStatus: S.optionalKey(S.String),
     mergeable: S.optionalKey(S.String),
     number: S.optionalKey(S.Finite),
+    title: S.optionalKey(S.String),
+    body: S.String.pipe(S.NullOr, S.optionalKey),
     pendingCheckCount: S.optionalKey(S.Finite),
     requiredCheckCount: S.optionalKey(S.Finite),
     failingRequiredCheckCount: S.optionalKey(S.Finite),

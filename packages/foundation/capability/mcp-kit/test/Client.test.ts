@@ -37,8 +37,10 @@ import { it } from "@beep/test-runner";
 import { assert, describe, expect } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import { identity } from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
@@ -243,6 +245,44 @@ describe("layerProtocolHttp", () => {
         "a typeless body falls back to JSON, and the host error frame is the failure, never an empty success"
       );
       assert.strictEqual(P.hasProperty(error, "message") ? error.message : undefined, "host said no");
+    })
+  );
+
+  it.effect("dies naming the request when an event stream carries no response for it", () =>
+    Effect.gen(function* () {
+      const silentClient = HttpClient.make(
+        Effect.fnUntraced(function* (request) {
+          const sent =
+            request.body._tag === "Uint8Array"
+              ? yield* decodeFrame(new TextDecoder().decode(request.body.body))
+              : JsonRpcMessage.make({});
+          if (sent.method === "server/discover") {
+            const discovered = yield* encodeTypelessFrameBody(
+              JsonRpcMessage.make({ id: sent.id ?? 1, result: { supportedVersions: ["2026-07-28"], capabilities: {} } })
+            );
+            return HttpClientResponse.fromWeb(request, new Response(discovered, { status: 200 }));
+          }
+          return HttpClientResponse.fromWeb(
+            request,
+            new Response(
+              'retry: 1000\n\n: keep-alive\n\ndata:\n\ndata: {"jsonrpc":"2.0","method":"notifications/progress"}\n\n',
+              { status: 200, headers: { "content-type": "text/event-stream" } }
+            )
+          );
+        })
+      );
+      const protocol = yield* Layer.build(
+        layerProtocolHttp(McpHttpProtocolOptions.make({ url: "http://stub/mcp" })).pipe(
+          Layer.provide(Layer.succeed(HttpClient.HttpClient, silentClient))
+        )
+      );
+      const { rpc } = yield* connect.pipe(Effect.provideContext(protocol));
+      const exit = yield* Effect.exit(rpc["tools/list"]({}));
+      assert.include(
+        String(Exit.isFailure(exit) ? Cause.squash(exit.cause) : undefined),
+        "MCP HTTP 200: no response for request",
+        "retry fields, comments and empty data events carry no payload, so the request has no response"
+      );
     })
   );
 

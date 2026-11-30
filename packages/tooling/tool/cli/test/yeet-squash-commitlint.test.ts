@@ -243,6 +243,7 @@ const contextAt = (repoRoot: string) =>
 interface GhScript {
   readonly commitlint?: { readonly exitCode: number; readonly output: string };
   readonly commits: ReadonlyArray<string>;
+  readonly prNumber?: number;
   readonly settings?: Record<string, unknown>;
   readonly settingsExit?: number;
 }
@@ -285,7 +286,9 @@ const githubRoutes =
   (script: GhScript): GithubRoutes =>
   (call) =>
     ({
-      "{repo}/pulls/1913/commits": { body: A.map(script.commits, (message) => ({ commit: { message } })) },
+      [`{repo}/pulls/${script.prNumber ?? pullFacts.number}/commits`]: {
+        body: A.map(script.commits, (message) => ({ commit: { message } })),
+      },
       "{repo}/pulls/1913": { body: pullRecord },
       "{repo}": repositorySettings(script),
     })[call.path];
@@ -342,6 +345,28 @@ const platform = Layer.mergeAll(
 );
 
 it.layer(platform, { timeout: "60 seconds" })("squash commitlint against the repo's commitlint", (it) => {
+  it.effect("rejects the exact squash header that made main red in #3687", () =>
+    withScripted(
+      {
+        prNumber: 3687,
+        commits: ["refactor(ci): project change-profile from the RoutePlan registry", "test(ci): cover lane patterns"],
+      },
+      (_calls, context) =>
+        Effect.gen(function* () {
+          const facts = SquashPullRequestFacts.make({
+            number: 3687,
+            title: "refactor(ci): RoutePlan registry consumed by change-profile, coverage and lint-policy scopes",
+            body: O.none(),
+          });
+          const report = yield* readSquashCommitlint(context, facts, "github-default");
+          expect(report.message.header).toBe(
+            "refactor(ci): RoutePlan registry consumed by change-profile, coverage and lint-policy scopes (#3687)"
+          );
+          expect(report.verdict).toMatchObject({ _tag: "fail", rules: ["subject-case"] });
+        })
+    )
+  );
+
   it.effect("a clean PR passes the real commitlint", () =>
     withScripted(
       { commits: [commit("docs(doctrine): admit Codex", "Why."), commit("chore(doctrine): re-request review")] },

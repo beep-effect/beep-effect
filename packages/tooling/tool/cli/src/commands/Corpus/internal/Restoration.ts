@@ -14,6 +14,7 @@ import * as Console from "effect/Console";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
@@ -212,7 +213,7 @@ const createStreamingSha256 = (): StreamingSha256 => {
       update: (chunk) => {
         native.update(chunk);
       },
-      digestHex: () => Sha256Hex.make(native.digest("hex")),
+      digestHex: () => Sha256Hex.make(Hex.encode(native.digest())),
     };
   }
   const portable = sha256.create();
