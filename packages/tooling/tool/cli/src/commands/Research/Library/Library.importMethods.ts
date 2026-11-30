@@ -5,12 +5,18 @@
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
+import { FrontmatterSource } from "@beep/markdown/FrontmatterSource";
+import { FrontmatterFormat } from "@beep/markdown/MarkdownNode";
+import { Yaml } from "@beep/yaml/Yaml";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { decodeLibraryJson, encodeLibraryJson, saveLibraryText } from "./Library.adapter.ts";
@@ -191,8 +197,11 @@ const findSource = Effect.fn("Library.importMethods.findSource")(function* (
   return source.value;
 });
 
+const isFrontmatterRecord = S.is(S.Record(S.String, S.Unknown));
+const isFrontmatterScalar = S.is(S.Union([S.String, S.Finite, S.Boolean]));
+
 /**
- * Parse `key: value` frontmatter from a Markdown document.
+ * Read the scalar entries of a Markdown document's YAML frontmatter.
  *
  * **Example** (Read FAQ frontmatter)
  *
@@ -203,21 +212,24 @@ const findSource = Effect.fn("Library.importMethods.findSource")(function* (
  * ```
  *
  * @param text - Markdown text.
- * @returns Frontmatter values with surrounding quotes removed; empty when there is no frontmatter.
+ * @returns Each top-level string, number or boolean entry as text; empty when there is no YAML frontmatter or it does not parse.
  * @category parsing
  * @since 0.0.0
  */
 export const libraryFrontmatter = (text: string): ReadonlyArray<readonly [string, string]> =>
-  O.match(Str.match(/^---\r?\n([\s\S]*?)\r?\n---/)(text), {
-    onNone: A.empty,
-    onSome: (match) =>
-      A.flatMap(Str.split(match[1] ?? "", /\r?\n/), (line) =>
-        O.match(Str.match(/^([A-Za-z_][\w-]*):\s*(.*)$/)(line), {
-          onNone: A.empty,
-          onSome: (pair) => [[pair[1] ?? "", Str.replace(/^"(.*)"$/, "$1")(Str.trim(pair[2] ?? ""))] as const],
-        })
+  pipe(
+    O.fromUndefinedOr(FrontmatterSource.split(text).frontmatter),
+    O.filter((block) => FrontmatterFormat.is.yaml(block.format)),
+    O.flatMap((block) => Result.getSuccess(Yaml.parseResult(block.value))),
+    O.filter(isFrontmatterRecord),
+    O.match({
+      onNone: A.empty,
+      onSome: flow(
+        R.toEntries,
+        A.flatMap(([key, value]) => (isFrontmatterScalar(value) ? [[key, String(value)] as const] : []))
       ),
-  });
+    })
+  );
 const frontmatterValue = (entries: ReadonlyArray<readonly [string, string]>, key: string) =>
   O.map(
     A.findFirst(entries, ([name]) => name === key),

@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/ai-sync",
   "review": {
-    "reviewer": "Claude Opus 5.5 (infra-alchemy-rebuild P6 retire lane)",
-    "reason": "Re-record the subjects whose Turbo inputs named the deleted infra/ workspace, and drop the @beep/infra subject; configuration review only, no qualification granted.",
+    "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
+    "reason": "Record the upstream tasks @beep/ai-sync gains from the @beep/toml dependency, and @beep/repo-cli-kit from @beep/toml and @beep/yaml, on build, check, lint:deprecated-apis and test (plus test:property for ai-sync), added when lane A of goals/effect-encoding-adoption moved their TOML and YAML parsing to the owning engines. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception. Root: record the biome.jsonc import-ban override, the bun.lock dependency lines and the regenerated standards files as root task inputs. The policy-fingerprint inputs grow by the @beep/toml and @beep/yaml sources the policy tools now reach.",
     "basis": {
-      "path": "docs/reports/infra-alchemy-p6-retire-cache-review-2026-11-25.md",
-      "sha256": "449a682ef1c70c6d316f5b30da98056bcfab1aad7ba0cd2f2987ed10acc9c466"
+      "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
+      "sha256": "8b59ba1fd7dc9b50defd5eee3d546c7a420762e486d5a1ed2721c979d0e5c7dc"
     }
   },
   "nodes": [
@@ -20,6 +20,7 @@
         "@beep/schema#build",
         "@beep/test-runner#build",
         "@beep/test-utils#build",
+        "@beep/toml#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -80,6 +81,7 @@
         "@beep/schema#build",
         "@beep/test-runner#build",
         "@beep/test-utils#build",
+        "@beep/toml#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -137,6 +139,7 @@
         "@beep/schema#build",
         "@beep/test-runner#build",
         "@beep/test-utils#build",
+        "@beep/toml#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -267,6 +270,7 @@
         "@beep/schema#transit",
         "@beep/test-runner#transit",
         "@beep/test-utils#transit",
+        "@beep/toml#transit",
         "@beep/utils#transit"
       ],
       "configuration": {
@@ -466,6 +470,7 @@
         "@beep/schema#transit",
         "@beep/test-runner#transit",
         "@beep/test-utils#transit",
+        "@beep/toml#transit",
         "@beep/utils#transit"
       ],
       "configuration": {
@@ -515,6 +520,7 @@
         "@beep/schema#transit",
         "@beep/test-runner#transit",
         "@beep/test-utils#transit",
+        "@beep/toml#transit",
         "@beep/utils#transit",
         "@beep/utils#transit"
       ],
@@ -574,6 +580,7 @@
         "@beep/schema#build",
         "@beep/test-runner#build",
         "@beep/test-utils#build",
+        "@beep/toml#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -619,6 +626,7 @@
         "@beep/schema#transit",
         "@beep/test-runner#transit",
         "@beep/test-utils#transit",
+        "@beep/toml#transit",
         "@beep/utils#transit",
         "@beep/utils#transit"
       ],

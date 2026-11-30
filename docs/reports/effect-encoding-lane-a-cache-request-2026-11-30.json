@@ -1,0 +1,17 @@
+{
+  "previous": {
+    "//": "b04195097c5cee292bdc3141f14134063f3276d45e7188eb7c84d36ebcfdd90f"
+  },
+  "review": {
+    "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
+    "reason": "Re-record the root policy-fingerprint inputs after merging origin/main 98253509b4f: lane A adds the @beep/toml and @beep/yaml sources the policy tools reach through @beep/repo-cli-kit on top of main's inputs. Preserve commands, cache flags, outputs, environment, epoch and qualification scope; inputs only grow; no qualification or exception.",
+    "basis": {
+      "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
+      "sha256": "8b59ba1fd7dc9b50defd5eee3d546c7a420762e486d5a1ed2721c979d0e5c7dc"
+    }
+  },
+  "subjects": ["//"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}

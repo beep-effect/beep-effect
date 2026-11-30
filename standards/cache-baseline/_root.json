@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Claude Opus 5.5 (kit-no-throw lane)",
-    "reason": "Re-record @beep/schema and @beep/utils, whose dependency-bound tasks gained edges to the new @beep/test-throw dev dependency, record the new @beep/test-throw subject, and re-record the root, whose policy-fingerprint inputs name the new package and the Defect module. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5, feat/encoding-lane-a-owned-formats",
+    "reason": "Re-record the root policy-fingerprint inputs after merging origin/main 98253509b4f: lane A adds the @beep/toml and @beep/yaml sources the policy tools reach through @beep/repo-cli-kit on top of main's inputs. Preserve commands, cache flags, outputs, environment, epoch and qualification scope; inputs only grow; no qualification or exception.",
     "basis": {
-      "path": "docs/reports/kit-no-throw-cache-review-2026-11-29.md",
-      "sha256": "bbabf5c74b781647edb02f2616194550ff9a77de2b009f77e42c87685f5e112c"
+      "path": "docs/reports/effect-encoding-lane-a-cache-review-2026-11-29.md",
+      "sha256": "8b59ba1fd7dc9b50defd5eee3d546c7a420762e486d5a1ed2721c979d0e5c7dc"
     }
   },
   "globalConfiguration": {
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "0d2e274d6b1c3c1ddeaee47d3d7b2b8dc59a87bb6ab6e634f41e3f48af5eb4b7"
+      "sha256": "8a746af8aa043aea42480f82c2bf8f3436ac47c78e555ef9d5820090b81c818c"
     }
   ],
   "nodes": [
@@ -2300,6 +2300,7 @@
           "packages/foundation/modeling/text/package.json",
           "packages/foundation/modeling/text/src/**",
           "packages/foundation/modeling/toml/package.json",
+          "packages/foundation/modeling/toml/src/**",
           "packages/foundation/modeling/tsconfig/package.json",
           "packages/foundation/modeling/tsconfig/src/**",
           "packages/foundation/modeling/utils/package.json",

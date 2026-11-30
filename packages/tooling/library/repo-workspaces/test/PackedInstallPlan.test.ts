@@ -58,8 +58,12 @@ const INPUT = {
   overrides: { "@x/lib": "/t/lib.tgz" },
   dependencies: { effect: "4.0.0-rc.117" },
 };
-const fileMap = (files: ReadonlyArray<{ readonly file: string; readonly content: string }>) =>
-  R.fromEntries(A.map(files, ({ file, content }) => [file, content]));
+const fileMap = (files: ReturnType<typeof consumerFiles>) =>
+  files.pipe(
+    Effect.runSync,
+    A.map(({ file, content }) => [file, content] as const),
+    R.fromEntries
+  );
 
 describe("scrubEnv", () => {
   it("keeps an own __proto__ environment variable while removing traps and undefined values", () => {

@@ -16,7 +16,7 @@ it.effect.prop(
     Effect.gen(function* () {
       const normalized = registrySettingsOf(config);
       assert.deepStrictEqual(registrySettingsOf(normalized), normalized);
-      const formatted = scratchWorkspaceYaml(name, version, normalized);
+      const formatted = yield* scratchWorkspaceYaml(name, version, normalized);
       const parsed = yield* Yaml.parse(formatted);
       assert.deepStrictEqual(parsed, {
         configDependencies: { [name]: version },
@@ -24,8 +24,9 @@ it.effect.prop(
         ...(R.keys(normalized.registries).length === 0 ? {} : { registries: normalized.registries }),
       });
       assert.deepStrictEqual(registrySettingsOf(parsed), normalized);
-      assert.strictEqual(scratchWorkspaceYaml(name, version, registrySettingsOf(parsed)), formatted);
-      const parsed1 = yield* Yaml.parse(scratchWorkspaceYaml(name, version, registrySettingsOf(parsed)));
+      const reformatted = yield* scratchWorkspaceYaml(name, version, registrySettingsOf(parsed));
+      assert.strictEqual(reformatted, formatted);
+      const parsed1 = yield* Yaml.parse(reformatted);
       assert.deepStrictEqual(parsed1, parsed);
     }),
   runs
