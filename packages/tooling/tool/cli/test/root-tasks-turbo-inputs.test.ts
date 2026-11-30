@@ -537,7 +537,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts",
-            "d14cf2a4839dc0863dc9ae177148933c313b2bc080c08ce62195ddc438211194"
+            "cce5dfcaa74d518d05d5365efe9d088f3e00980d2723b9204520ebe2db643551"
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
