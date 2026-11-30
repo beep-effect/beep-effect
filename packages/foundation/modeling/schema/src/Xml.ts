@@ -74,43 +74,65 @@ const whitespaceCharacter = /^\s$/u;
 
 const isNameCharacter = (character: string): boolean => character !== "=" && !whitespaceCharacter.test(character);
 
+const isWhitespaceCharacter = (character: string): boolean => whitespaceCharacter.test(character);
+
+const scanWhile = (characters: ReadonlyArray<string>, from: number, keep: (character: string) => boolean): number => {
+  let index = from;
+  while (index < A.length(characters) && keep(characters[index] ?? "")) index++;
+  return index;
+};
+
+const closingQuoteIndex = (
+  characters: ReadonlyArray<string>,
+  quote: string,
+  from: number,
+  absentQuotes: MutableHashSet.MutableHashSet<string>
+): number => {
+  if (MutableHashSet.has(absentQuotes, quote)) return -1;
+  const end = scanWhile(characters, from, (character) => character !== quote);
+  if (end < A.length(characters)) return end;
+  MutableHashSet.add(absentQuotes, quote);
+  return -1;
+};
+
+type PseudoAttributeScan = {
+  readonly attribute: O.Option<readonly [string, string]>;
+  readonly next: number;
+};
+
+const pseudoAttributeAt = (
+  data: string,
+  characters: ReadonlyArray<string>,
+  start: number,
+  absentQuotes: MutableHashSet.MutableHashSet<string>
+): PseudoAttributeScan => {
+  const nameEnd = scanWhile(characters, start, isNameCharacter);
+  const equals = scanWhile(characters, nameEnd, isWhitespaceCharacter);
+  const valueStart = scanWhile(characters, equals + 1, isWhitespaceCharacter);
+  const quote = characters[valueStart] ?? "";
+  const quoted = characters[equals] === "=" && (quote === '"' || quote === "'");
+  const valueEnd = quoted ? closingQuoteIndex(characters, quote, valueStart + 1, absentQuotes) : -1;
+  return valueEnd === -1
+    ? { attribute: O.none(), next: nameEnd }
+    : {
+        attribute: O.some([Str.slice(start, nameEnd)(data), Str.trim(Str.slice(valueStart + 1, valueEnd)(data))]),
+        next: valueEnd + 1,
+      };
+};
+
 const processingInstructionAttributes = (data: string): ReadonlyArray<readonly [string, string]> => {
   const characters = Str.split("")(data);
-  const size = A.length(characters);
-  const at = (index: number): string => characters[index] ?? "";
   const absentQuotes = MutableHashSet.empty<string>();
-  const closingQuote = (quote: string, from: number): number => {
-    if (MutableHashSet.has(absentQuotes, quote)) return -1;
-    let index = from;
-    while (index < size && at(index) !== quote) index++;
-    if (index < size) return index;
-    MutableHashSet.add(absentQuotes, quote);
-    return -1;
-  };
-  const skipWhitespace = (from: number): number => {
-    let index = from;
-    while (index < size && whitespaceCharacter.test(at(index))) index++;
-    return index;
-  };
   const attributes: Array<readonly [string, string]> = [];
   let index = 0;
-  while (index < size) {
-    if (!isNameCharacter(at(index))) {
+  while (index < A.length(characters)) {
+    if (isNameCharacter(characters[index] ?? "")) {
+      const scan = pseudoAttributeAt(data, characters, index, absentQuotes);
+      if (O.isSome(scan.attribute)) attributes.push(scan.attribute.value);
+      index = scan.next;
+    } else {
       index++;
-      continue;
     }
-    const nameStart = index;
-    while (index < size && isNameCharacter(at(index))) index++;
-    const nameEnd = index;
-    const equals = skipWhitespace(nameEnd);
-    if (at(equals) !== "=") continue;
-    const valueStart = skipWhitespace(equals + 1);
-    const quote = at(valueStart);
-    if (quote !== '"' && quote !== "'") continue;
-    const valueEnd = closingQuote(quote, valueStart + 1);
-    if (valueEnd === -1) continue;
-    attributes.push([Str.slice(nameStart, nameEnd)(data), Str.trim(Str.slice(valueStart + 1, valueEnd)(data))]);
-    index = valueEnd + 1;
   }
   return attributes;
 };
