@@ -70,18 +70,20 @@ interface Lexing {
   readonly heredocs: ReadonlyArray<Heredoc>;
   readonly literalFrom: O.Option<number>;
   readonly quote: O.Option<"'" | '"'>;
-  readonly substitution: O.Option<Substitution>;
+  readonly substitutions: ReadonlyArray<Substitution>;
   readonly word: O.Option<string>;
   readonly words: Words;
 }
 
 interface Substitution {
   readonly depth: number;
-  readonly text: string;
+  readonly literalFrom: O.Option<number>;
+  readonly word: O.Option<string>;
+  readonly words: Words;
 }
 
 const started: Lexing = {
-  substitution: O.none(),
+  substitutions: [],
   dollar: false,
   commands: [],
   words: [],
@@ -190,35 +192,54 @@ const endBodyLine = (state: Lexing): Lexing => {
 const inBody = (state: Lexing, character: string): Lexing =>
   character === "\n" ? endBodyLine(state) : { ...state, body: append(state.body, character) };
 
-const separators = ";&|()";
-
-const substituting = (state: Lexing, substitution: Substitution, character: string): Lexing => {
-  const word = append(state.word, character);
-  if (character === ")" && substitution.depth === 0)
-    return {
-      ...state,
-      word,
-      substitution: O.none(),
-      commands: A.appendAll(state.commands, simpleCommands(substitution.text)),
-    };
-  const depth = substitution.depth + (character === "(" ? 1 : character === ")" ? -1 : 0);
-  return { ...state, word, substitution: O.some({ depth, text: `${substitution.text}${character}` }) };
-};
+const separators = ";&|";
 
 const opensSubstitution = (state: Lexing, quote: "'" | '"', character: string): boolean =>
   quote === '"' && character === "(" && state.dollar;
 
+const substituted = (state: Lexing): Lexing => ({
+  ...state,
+  dollar: false,
+  quote: O.none(),
+  substitutions: A.append(state.substitutions, {
+    depth: 0,
+    literalFrom: state.literalFrom,
+    word: append(state.word, "("),
+    words: state.words,
+  }),
+  word: O.none(),
+  words: [],
+  literalFrom: O.none(),
+});
+
+const deeper = (state: Lexing, by: number): Lexing =>
+  O.match(A.last(state.substitutions), {
+    onNone: () => state,
+    onSome: (open) => ({
+      ...state,
+      substitutions: A.append(A.dropRight(state.substitutions, 1), { ...open, depth: open.depth + by }),
+    }),
+  });
+
+const resumed = (state: Lexing, open: Substitution): Lexing => ({
+  ...state,
+  substitutions: A.dropRight(state.substitutions, 1),
+  quote: O.some('"'),
+  word: append(open.word, ")"),
+  words: open.words,
+  literalFrom: open.literalFrom,
+});
+
+const closing = (state: Lexing): Lexing =>
+  O.match(A.last(state.substitutions), {
+    onNone: () => endCommand(state),
+    onSome: (open) => (open.depth === 0 ? resumed(endCommand(state), open) : endCommand(deeper(state, -1))),
+  });
+
 const quoted = (state: Lexing, quote: "'" | '"', character: string): Lexing => {
-  if (O.isSome(state.substitution)) return substituting(state, state.substitution.value, character);
   if (character === quote) return { ...state, quote: O.none(), dollar: false };
   if (character === "\\" && quote === '"') return { ...state, escaped: true };
-  if (opensSubstitution(state, quote, character))
-    return {
-      ...state,
-      word: append(state.word, character),
-      substitution: O.some({ depth: 0, text: "" }),
-      dollar: false,
-    };
+  if (opensSubstitution(state, quote, character)) return substituted(state);
   return { ...state, word: append(state.word, character), dollar: quote === '"' && character === "$" };
 };
 
@@ -247,6 +268,8 @@ const unquoted = (state: Lexing, character: string): Lexing => {
   if (opensQuote(character)) return { ...literally(state), quote: O.some(character), word: append(state.word, "") };
   if (character === "&") return ampersand(state);
   if (character === "\n") return endLine(state);
+  if (character === "(") return endCommand(deeper(state, 1));
+  if (character === ")") return closing(state);
   if (Str.includes(character)(separators)) return endCommand(state);
   if (isBlank(character)) return endWord(state);
   if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
