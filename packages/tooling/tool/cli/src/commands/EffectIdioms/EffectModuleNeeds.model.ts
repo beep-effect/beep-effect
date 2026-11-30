@@ -511,6 +511,13 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  * Import specifier to the `@beep/*` workspace package the repo chose for a
  * need that Effect module also answers; the index names it beside the module.
  *
+ * **Details**
+ *
+ * An entry names the one owner of the need: production code outside the
+ * named package imports the package, never the Effect module. A module with
+ * no entry is its own owner. The CSV, JSONC, TOML and YAML entries are
+ * enforced by the `owned-format-encoding` import ban in `biome.jsonc`.
+ *
  * **Example** (Find the repo's home for versions)
  *
  * ```ts import.meta.vitest name="Find the repo's home for versions"

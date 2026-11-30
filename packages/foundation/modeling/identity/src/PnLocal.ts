@@ -98,45 +98,29 @@ const isSafeMiddle = (character: string): boolean => isPnChars(character) || cha
 
 const isSafeFinal = (character: string): boolean => isPnChars(character) || character === ":";
 
-const isSafeLocalInternal = (local: string): boolean => {
-  const characters = [...local];
+const acceptsFirstMiddleFinal = <Unit>(
+  units: ReadonlyArray<Unit>,
+  isFirst: (unit: Unit) => boolean,
+  isMiddle: (unit: Unit) => boolean,
+  isFinal: (unit: Unit) => boolean
+): boolean =>
+  A.matchLeft(units, {
+    onEmpty: constant(false),
+    onNonEmpty: (first, rest) =>
+      isFirst(first) &&
+      A.matchRight(rest, {
+        onEmpty: constant(true),
+        onNonEmpty: (middle, final) => isFinal(final) && A.every(middle, isMiddle),
+      }),
+  });
 
-  if (characters.length === 0 || !isSafeFirst(characters[0] ?? "")) {
-    return false;
-  }
+const isSafePrefixMiddle = (character: string): boolean => isPnChars(character) || character === ".";
 
-  if (characters.length === 1) {
-    return true;
-  }
+const isSafeLocalInternal = (local: string): boolean =>
+  acceptsFirstMiddleFinal([...local], isSafeFirst, isSafeMiddle, isSafeFinal);
 
-  const final = characters.at(-1);
-
-  if (final === undefined || !isSafeFinal(final)) {
-    return false;
-  }
-
-  return A.every(characters.slice(1, -1), isSafeMiddle);
-};
-
-const isSafePrefixInternal = (prefix: string): boolean => {
-  const characters = [...prefix];
-
-  if (characters.length === 0 || !isPnCharsBase(characters[0] ?? "")) {
-    return false;
-  }
-
-  if (characters.length === 1) {
-    return true;
-  }
-
-  const final = characters.at(-1);
-
-  if (final === undefined || !isPnChars(final)) {
-    return false;
-  }
-
-  return A.every(characters.slice(1, -1), (character) => isPnChars(character) || character === ".");
-};
+const isSafePrefixInternal = (prefix: string): boolean =>
+  acceptsFirstMiddleFinal([...prefix], isPnCharsBase, isSafePrefixMiddle, isPnChars);
 
 const percentEncodeCharacter = (character: string): string => {
   const codePoint = O.getOrElse(constant(0))(Str.codePointAt(0)(character));
@@ -283,48 +267,44 @@ export const isSafePrefix = (prefix: string): boolean => isSafePnPrefix(prefix);
 
 type LocalUnit = { readonly kind: "plx" } | { readonly kind: "raw"; readonly character: string };
 
+type PendingPlx =
+  | { readonly kind: "none" }
+  | { readonly kind: "escape" }
+  | { readonly kind: "percent"; readonly hexDigitsRead: 0 | 1 };
+
+const noPendingPlx: PendingPlx = { kind: "none" };
+
 const tokenizeLocal = (local: string): O.Option<ReadonlyArray<LocalUnit>> => {
   const units: Array<LocalUnit> = [];
+  let pending: PendingPlx = noPendingPlx;
 
-  for (let index = 0; index < local.length; ) {
-    const character = local[index] ?? "";
-
-    if (character === "\\") {
-      const escaped = local[index + 1] ?? "";
-
-      if (!isEscapable(escaped)) {
+  for (const character of local) {
+    if (pending.kind === "escape") {
+      if (!isEscapable(character)) {
         return O.none();
       }
-
       units.push({ kind: "plx" });
-      index += 2;
-      continue;
-    }
-
-    if (character === "%") {
-      const first = local[index + 1] ?? "";
-      const second = local[index + 2] ?? "";
-
-      if (!isHex(first) || !isHex(second)) {
+      pending = noPendingPlx;
+    } else if (pending.kind === "percent") {
+      if (!isHex(character)) {
         return O.none();
       }
-
-      units.push({ kind: "plx" });
-      index += 3;
-      continue;
+      if (pending.hexDigitsRead === 1) {
+        units.push({ kind: "plx" });
+        pending = noPendingPlx;
+      } else {
+        pending = { kind: "percent", hexDigitsRead: 1 };
+      }
+    } else if (character === "\\") {
+      pending = { kind: "escape" };
+    } else if (character === "%") {
+      pending = { kind: "percent", hexDigitsRead: 0 };
+    } else {
+      units.push({ kind: "raw", character });
     }
-
-    const [raw] = [...Str.slice(index)(local)];
-
-    if (raw === undefined) {
-      return O.none();
-    }
-
-    units.push({ kind: "raw", character: raw });
-    index += raw.length;
   }
 
-  return O.some(units);
+  return pending.kind === "none" ? O.some(units) : O.none();
 };
 
 const isFirstUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafeFirst(unit.character);
@@ -333,23 +313,8 @@ const isMiddleUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafe
 
 const isFinalUnit = (unit: LocalUnit): boolean => unit.kind === "plx" || isSafeFinal(unit.character);
 
-const acceptsEscapedUnits = (units: ReadonlyArray<LocalUnit>): boolean => {
-  if (units.length === 0 || !isFirstUnit(units[0] ?? { kind: "raw", character: "" })) {
-    return false;
-  }
-
-  if (units.length === 1) {
-    return true;
-  }
-
-  const final = units.at(-1);
-
-  if (final === undefined || !isFinalUnit(final)) {
-    return false;
-  }
-
-  return A.every(units.slice(1, -1), isMiddleUnit);
-};
+const acceptsEscapedUnits = (units: ReadonlyArray<LocalUnit>): boolean =>
+  acceptsFirstMiddleFinal(units, isFirstUnit, isMiddleUnit, isFinalUnit);
 
 const acceptsEscapedLocalInternal = (local: string): boolean =>
   O.match(tokenizeLocal(local), {

@@ -46,7 +46,9 @@ a committed deny list, and a runbook every orchestrator can copy from.
 10. [`history/2026-11-29-gpt-6-2-generation.md`](./history/2026-11-29-gpt-6-2-generation.md) - the
     2026-11-29 amendment: Codex pins move to `gpt-6.2-sol` medium and the `review.panel` Codex
     seat to `gpt-6.2-astra` xhigh (R13).
-11. [`../../explorations/cursor-agent-pool/`](../../explorations/cursor-agent-pool/) - BRIEF, DECISIONS
+11. [`history/2026-11-29-asking-benjamin.md`](./history/2026-11-29-asking-benjamin.md) - the
+    2026-11-29 ruling on native ask tools, instruction projection, grilling, and sign-ins (R14).
+12. [`../../explorations/cursor-agent-pool/`](../../explorations/cursor-agent-pool/) - BRIEF, DECISIONS
    D1–D21, RESEARCH with the hooks smoke test and the Codex meter proof.
 
 ## Current Phase

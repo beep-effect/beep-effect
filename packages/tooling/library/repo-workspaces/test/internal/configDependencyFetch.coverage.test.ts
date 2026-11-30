@@ -100,7 +100,7 @@ it.effect("own __proto__ and normal registry scopes survive extraction and scrat
       ["__proto__", "https://proto.test"],
       ["@normal", "https://normal.test"],
     ]);
-    const yaml = scratchWorkspaceYaml("config", "1.0.0", settings);
+    const yaml = yield* scratchWorkspaceYaml("config", "1.0.0", settings);
     assert.strictEqual(
       yaml,
       'configDependencies:\n  "config": "1.0.0"\nregistry: "https://default.test"\nregistries:\n  "__proto__": "https://proto.test"\n  "@normal": "https://normal.test"\n'
@@ -113,18 +113,18 @@ it.effect("own __proto__ and normal registry scopes survive extraction and scrat
   })
 );
 
-it.effect("string JSON quoting preserves hostile YAML scalar text and the final newline", () =>
+it.effect("double quoting preserves hostile YAML scalar text, a line-broken key takes the explicit-key form", () =>
   Effect.gen(function* () {
     const name = 'config"\n: #';
     const version = "1.0.0\\\t";
-    const yaml = scratchWorkspaceYaml(
+    const yaml = yield* scratchWorkspaceYaml(
       name,
       version,
       RegistrySettings.make({ registry: 'https://r.test/"\n', registries: { '@x"\n': "https://s.test/\\" } })
     );
     assert.strictEqual(
       yaml,
-      'configDependencies:\n  "config\\"\\n: #": "1.0.0\\\\\\t"\nregistry: "https://r.test/\\"\\n"\nregistries:\n  "@x\\"\\n": "https://s.test/\\\\"\n'
+      'configDependencies:\n  ? "config\\"\\n: #"\n  : "1.0.0\\\\\\t"\nregistry: "https://r.test/\\"\\n"\nregistries:\n  ? "@x\\"\\n"\n  : "https://s.test/\\\\"\n'
     );
     const parsed2 = yield* Yaml.parse(yaml);
     assert.deepStrictEqual(parsed2, {

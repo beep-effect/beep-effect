@@ -30,6 +30,7 @@ import * as Match from "effect/Match";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { askingBenjaminTargets, readAskingBenjaminSource } from "./internal/AskingBenjamin.ts";
 import { ModelsApply, ModelsApplyLive } from "./Models.apply.service.ts";
 import { ModelsCatalogOptions } from "./Models.catalog.service.ts";
 import { ModelsCommandError } from "./Models.errors.ts";
@@ -181,6 +182,7 @@ const renderReportMarkdown = (report: ModelsCheckReport): string =>
       "",
       `Catalog: ${report.catalog.modelCount} model(s) from ${A.join(report.catalog.sources, ", ")}`,
       renderCatalogDiff(report),
+      ...A.map(report.currentInstructionTargets, (path) => `- Current Asking Benjamin block: \`${path}\``),
       `Unbound Codex candidates (propose only): ${A.join(report.candidates, ", ")}`,
       `Manual verification required: ${A.length(A.dedupe(A.map(report.manual, (entry) => entry.targetId)))} target(s)`,
       ...A.map(
@@ -254,6 +256,11 @@ const runCheck = Effect.fnUntraced(function* (flags: ModelsCommandFlags) {
       concurrency: 1,
       discard: true,
     });
+    yield* Effect.forEach(
+      report.currentInstructionTargets,
+      (path) => Console.log(`models: current Asking Benjamin block ${path}`),
+      { concurrency: 1, discard: true }
+    );
     yield* Effect.forEach(
       report.manual,
       (entry) =>
@@ -394,7 +401,15 @@ const resolveApplyFile = Effect.fnUntraced(function* (paths: ResolvedPaths, targ
   return O.some(file.value);
 });
 
-const renderModelWrite = Effect.fnUntraced(function* (manifest: ModelsManifest, locator: Locator) {
+const renderModelWrite = Effect.fnUntraced(function* (
+  manifest: ModelsManifest,
+  locator: Locator,
+  askingBenjamin: O.Option<string>
+) {
+  if (locator._tag === "asking-benjamin-block") {
+    if (O.isNone(askingBenjamin)) return yield* ModelsCommandError.make({ message: "Missing Asking Benjamin source." });
+    return ModelsLocatorWrite.make({ locator, expected: askingBenjamin.value });
+  }
   if (locator._tag === "md-generated-block")
     return ModelsLocatorWrite.make({
       locator,
@@ -485,7 +500,8 @@ const applyModelTarget = Effect.fnUntraced(function* (
   paths: ResolvedPaths,
   manifest: ModelsManifest,
   target: ModelSyncTarget,
-  mode: ModelsApplyMode
+  mode: ModelsApplyMode,
+  askingBenjamin: O.Option<string>
 ) {
   if (mode === "write")
     yield* modelsWritePreflight(target.path, target.locators).pipe(Effect.mapError(ModelsCommandError.fromInternal));
@@ -493,9 +509,13 @@ const applyModelTarget = Effect.fnUntraced(function* (
   if (O.isNone(file)) return;
   const path = yield* Path.Path;
   const writer = yield* ModelsApply;
-  const writes = yield* Effect.forEach(target.locators, (locator) => renderModelWrite(manifest, locator), {
-    concurrency: 1,
-  });
+  const writes = yield* Effect.forEach(
+    target.locators,
+    (locator) => renderModelWrite(manifest, locator, askingBenjamin),
+    {
+      concurrency: 1,
+    }
+  );
   if (mode === "dry-run" || mode === "check") yield* previewModelWrites(file.value, target, writes);
   const journal = yield* writer
     .apply(file.value, writes, mode, path.join(paths.home, ".config-backups"))
@@ -523,7 +543,15 @@ const applyCommand = Command.make(
     const paths = yield* resolvePaths(flags);
     const store = yield* ModelsManifestStore;
     const manifest = yield* store.load(paths.manifestPath).pipe(Effect.mapError(ModelsCommandError.fromInternal));
-    const targets = A.filter(manifest.targets, (target) => O.isNone(flags.target) || target.id === flags.target.value);
+    const askingBenjamin = yield* readAskingBenjaminSource(paths.repo);
+    const available = O.isSome(askingBenjamin) ? [...askingBenjaminTargets, ...manifest.targets] : manifest.targets;
+    const targets = A.filter(
+      available,
+      (target) =>
+        O.isNone(flags.target) ||
+        target.id === flags.target.value ||
+        (flags.target.value === "asking-benjamin" && A.contains(askingBenjaminTargets, target))
+    );
     if (A.isReadonlyArrayEmpty(targets))
       return yield* ModelsCommandError.make({
         message: "No manifest target matched.",
@@ -532,7 +560,7 @@ const applyCommand = Command.make(
     const results = yield* Effect.forEach(
       targets,
       (target) =>
-        applyModelTarget(paths, manifest, target, mode).pipe(
+        applyModelTarget(paths, manifest, target, mode, askingBenjamin).pipe(
           Effect.as(true),
           Effect.catchTag("ModelsCommandError", (error) =>
             Console.error(`models: refused ${target.id}: ${error.message}`).pipe(Effect.as(false))

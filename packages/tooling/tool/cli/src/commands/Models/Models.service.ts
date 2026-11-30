@@ -25,6 +25,7 @@ import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as S from "effect/Schema";
+import { askingBenjaminTargets, readAskingBenjaminSource } from "./internal/AskingBenjamin.ts";
 import {
   ModelsCatalog,
   ModelsCatalogLive,
@@ -306,6 +307,7 @@ const bindingProblem = (
 
 interface LocatorCheckInput {
   readonly answered: ReadonlyArray<CatalogSource>;
+  readonly askingBenjamin: O.Option<string>;
   readonly bindings: HashMap.HashMap<string, ModelBinding>;
   readonly file: ModelsTargetFile;
   readonly locator: Locator;
@@ -318,6 +320,7 @@ interface LocatorCheckInput {
 
 const expectedFor = (input: LocatorCheckInput): O.Option<string> => {
   const locator = input.locator;
+  if (locator._tag === "asking-benjamin-block") return input.askingBenjamin;
   if (locator._tag === "md-generated-block") {
     return O.some(
       renderGeneratedBlockBody(
@@ -336,7 +339,7 @@ const expectedFor = (input: LocatorCheckInput): O.Option<string> => {
 
 const bindingFinding = (input: LocatorCheckInput, expected: O.Option<string>): O.Option<DriftFinding> => {
   const locator = input.locator;
-  if (locator._tag === "md-generated-block") {
+  if (locator._tag === "md-generated-block" || locator._tag === "asking-benjamin-block") {
     return O.none<DriftFinding>();
   }
 
@@ -366,7 +369,7 @@ const bindingFinding = (input: LocatorCheckInput, expected: O.Option<string>): O
 };
 
 const boundLocator = (input: LocatorCheckInput): Locator =>
-  input.locator._tag === "md-generated-block"
+  input.locator._tag === "md-generated-block" || input.locator._tag === "asking-benjamin-block"
     ? input.locator
     : O.match(HashMap.get(input.bindings, bindingKey(input.locator.binding.role, input.locator.binding.surface)), {
         onNone: () => input.locator,
@@ -444,6 +447,8 @@ const makeCheck = (): ModelsCheckShape => ({
       const fs = yield* FileSystem.FileSystem;
 
       const manifest = yield* store.load(options.manifestPath);
+      const askingBenjamin = yield* readAskingBenjaminSource(options.repo);
+      const targets = O.isSome(askingBenjamin) ? [...manifest.targets, ...askingBenjaminTargets] : manifest.targets;
       const snapshot = yield* catalog.snapshot(
         ModelsCatalogOptions.make({ home: options.home, offline: options.offline })
       );
@@ -464,8 +469,9 @@ const makeCheck = (): ModelsCheckShape => ({
       const supersededModels = HashSet.fromIterable(A.map(manifest.superseded, (entry) => entry.id));
 
       const manual: Array<ManualVerification> = [];
+      const currentInstructionTargets: Array<string> = [];
       const findings = yield* Effect.forEach(
-        manifest.targets,
+        targets,
         Effect.fnUntraced(function* (target: ModelSyncTarget) {
           const resolved = resolveTargetPath(
             ModelsTargetLocation.make({
@@ -496,11 +502,26 @@ const makeCheck = (): ModelsCheckShape => ({
             : "";
           const file = ModelsTargetFile.make({ root: target.root, absolutePath, content });
 
-          return yield* Effect.forEach(
+          const drift = yield* Effect.forEach(
             target.locators,
-            (locator) => checkLocator({ manual, answered, bindings, file, locator, manifest, models, reader, target }),
+            (locator) =>
+              checkLocator({
+                askingBenjamin,
+                manual,
+                answered,
+                bindings,
+                file,
+                locator,
+                manifest,
+                models,
+                reader,
+                target,
+              }),
             { concurrency: 1 }
           ).pipe(Effect.map(A.getSomes));
+          if (A.isReadonlyArrayEmpty(drift) && A.contains(askingBenjaminTargets, target))
+            currentInstructionTargets.push(target.path);
+          return drift;
         }),
         { concurrency: 1 }
       ).pipe(Effect.map(A.flatten));
@@ -510,6 +531,7 @@ const makeCheck = (): ModelsCheckShape => ({
         diff,
         diffScope: options.offline ? "suppressed-offline" : "full",
         findings,
+        currentInstructionTargets,
         manual,
         candidates: pipe(
           snapshot.models,

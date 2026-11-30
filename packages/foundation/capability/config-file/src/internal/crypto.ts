@@ -1,11 +1,10 @@
 import { $ConfigFileId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Base64 from "effect/encoding/Base64";
 import { dual } from "effect/Function";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
 
 const $I = $ConfigFileId.create("internal/crypto");
 
@@ -211,15 +210,9 @@ export const PassphraseKeyDerivation = Context.Reference<
  * @since 0.0.0
  */
 export const fromBase64 = (raw: string): Effect.Effect<Uint8Array<ArrayBuffer>, CryptoFailure> =>
-  Effect.try({
-    try: () => {
-      const binary = atob(raw);
-      const bytes = new Uint8Array(new ArrayBuffer(binary.length));
-      bytes.set(A.getSomes(A.map(A.fromIterable(binary), (char) => Str.charCodeAt(char, 0))));
-      return bytes;
-    },
-    catch: fail("encoding"),
-  });
+  Effect.fromResult(Base64.decode(raw)).pipe(
+    Effect.mapBoth({ onSuccess: (bytes) => new Uint8Array(bytes), onFailure: fail("encoding") })
+  );
 
 /**
  * Prepend the IV to the ciphertext and base64-encode the envelope.
@@ -252,12 +245,7 @@ export const toBase64: {
         const result = new Uint8Array(resultBuf);
         result.set(iv, 0);
         result.set(ciphertextBytes, IV_LENGTH);
-        return btoa(
-          A.join(
-            A.map(A.fromIterable(result), (b) => String.fromCharCode(b)),
-            ""
-          )
-        );
+        return Base64.encode(result);
       },
       catch: fail("encoding"),
     })

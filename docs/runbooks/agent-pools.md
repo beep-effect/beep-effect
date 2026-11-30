@@ -771,16 +771,21 @@ last observation. Use a maintenance boundary excluding those clients when strict
 mutual exclusion is required. The writer detects observed races and preserves
 recovery artifacts; it does not lock native clients out.
 
-ModelsApply `apply --write` and `restore` support only TOML and JSON locators,
-whose parsed non-owned fields are independently compared. Under
+ModelsApply `apply --write` and `restore` support TOML and JSON locators,
+whose parsed non-owned fields are independently compared, and the owned
+[Asking Benjamin block](../../goals/agent-pool-doctrine/asking-benjamin.block.md)
+under R14. The block projector compares the complete marked range and
+preserves all surrounding bytes. `models apply --target asking-benjamin`
+selects the repo and workstation projections together, including the Claude
+and Junie copies. Under
 RSC-F-WRITE-SCOPE-TOML-JSON, YAML, XML and shell targets are check-only.
 `models check` and `models apply --check` detect drift; default apply and
 `--dry-run` preview the expected value without creating backups or stages.
 Write and restore requests return a typed `<format> targets are check-only;
 edit by hand.` refusal. This includes equal values, YAML manifest targets,
 XML escaped-JSON attributes and historical recovery journals. Repository
-Markdown and TypeScript projection owners retain their separate generation
-commands; ModelsApply does not write those formats either.
+Markdown model tables and TypeScript projection owners retain their separate
+generation commands.
 
 Shell, YAML and XML readers return extracted values only as hints. Both
 `models check` and `models apply --check` always report `manual verification
@@ -788,9 +793,10 @@ required` for these targets; equality of a hint never certifies clean. The JSON
 report carries a separate `manual` array with that status and the extracted
 `current` hint. The summary counts distinct manual targets separately from drift
 findings. Manual status alone exits zero; recognized drift and unsupported forms
-exit non-zero. Only TOML and JSON can be certified clean. Re-enabling another
-format requires a full-fidelity parser, parsed non-owned-field equality and its
-own independent panel (RSC-F-NO-CLEAN-WITHOUT-FULL-PARSER).
+exit non-zero. TOML, JSON, and the R14 marked range can be certified clean.
+Re-enabling a native configuration format requires a full-fidelity parser,
+parsed non-owned-field equality and its own independent panel
+(RSC-F-NO-CLEAN-WITHOUT-FULL-PARSER).
 
 YAML reads simple block-mapping scalars and accounts for plain keys; anchors,
 aliases, tags, flow collections, complex keys, multiline scalars and multiple

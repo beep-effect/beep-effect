@@ -27,6 +27,7 @@ import * as Stream from "effect/Stream";
 import * as Tuple from "effect/Tuple";
 import { SyntaxValidator } from "fast-xml-validator";
 import { xmlParserValue } from "../../internal/xml/XmlValue.ts";
+import { readAskingBenjaminBlock } from "./internal/AskingBenjamin.ts";
 import { ModelsLocatorError } from "./Models.errors.ts";
 import { extractGeneratedBlock } from "./Models.render.ts";
 import {
@@ -612,6 +613,7 @@ export const bindLocatorModel: {
  */
 export const modelsReadLocator = Effect.fn("Models.readLocator")(function* (file: ModelsTargetFile, locator: Locator) {
   return yield* Match.value(locator).pipe(
+    Match.tag("asking-benjamin-block", ({ junieMirror }) => readAskingBenjaminBlock(file.content, junieMirror)),
     Match.tag("md-generated-block", ({ blockId }) => Effect.succeed(extractGeneratedBlock(file.content, blockId))),
     Match.tag("toml-top-level-key", ({ key }) => readTomlPath(file.content, [key])),
     Match.tag("toml-table-key", ({ table, key }) => readTomlPath(file.content, [...Str.split(table, "."), key])),

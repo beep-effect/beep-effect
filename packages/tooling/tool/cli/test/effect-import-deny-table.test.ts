@@ -46,11 +46,31 @@ const NESTED_CONFIGS = [
   "packages/foundation/modeling/toml/biome.jsonc",
 ];
 
+const OWNED_FORMAT_MODULES = [
+  "effect/encoding/Csv",
+  "effect/encoding/Jsonc",
+  "effect/encoding/Toml",
+  "effect/encoding/Yaml",
+] as const;
+
 const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   readonly config: string;
   readonly includes: ReadonlyArray<string>;
   readonly allowed: ReadonlyArray<string>;
 }> = [
+  {
+    config: "biome.jsonc",
+    includes: [
+      "**/test/**",
+      "**/dtslint/**",
+      "goals/**",
+      "packages/foundation/modeling/csv/**",
+      "packages/foundation/modeling/jsonc/**",
+      "packages/foundation/modeling/toml/**",
+      "packages/foundation/modeling/yaml/**",
+    ],
+    allowed: OWNED_FORMAT_MODULES,
+  },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/yaml/test/**"], allowed: ["yaml"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/toml/test/**"], allowed: ["smol-toml"] },
   { config: "biome.jsonc", includes: ["packages/foundation/modeling/jsonc/test/**"], allowed: ["jsonc-parser"] },
@@ -152,6 +172,20 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
           for (const name of expected.allowed) expect(R.has(table.options.paths, name), name).toBe(true);
         }
       })
+    );
+
+    it.effect(
+      "bans every owned-format Effect module in the root table and points it at the format's one @beep owner",
+      () =>
+        Effect.gen(function* () {
+          const root = yield* readConfig("biome.jsonc");
+          const table = yield* Effect.fromOption(tableOf(root.linter));
+          for (const module of OWNED_FORMAT_MODULES) {
+            const home = BEEP_MODULE_OVERLAY[module];
+            expect(home, module).toBeDefined();
+            expect(namedModules(table.options.paths[module] ?? ""), module).toEqual([home, module]);
+          }
+        })
     );
   });
 });

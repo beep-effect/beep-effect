@@ -3,6 +3,7 @@ import { Double } from "@beep/schema/Double";
 import { Fixed64 } from "@beep/schema/Fixed64";
 import { Float } from "@beep/schema/Float";
 import { it } from "@beep/test-runner";
+import { throwInTest } from "@beep/test-throw";
 import { describe, expect, vi } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -170,6 +171,29 @@ describe("protobuf scalar schemas, run serially around the global BigInt coercio
         pipe(exit25, Exit.isFailure, assertTrue);
         expect(coerceDecimal).not.toHaveBeenCalled();
         expect(bigIntSpy).not.toHaveBeenCalled();
+      })
+    );
+
+    it.effect(
+      "fails a Long-like input whose toString throws as an invalid 64-bit value",
+      Effect.fnUntraced(function* () {
+        const throwingLongLike = {
+          high: 0,
+          low: 1,
+          toString: (): string => throwInTest(new Error("toString failed")),
+          unsigned: true,
+        };
+
+        const exit = yield* Effect.exit(decodeUnknownFixed64(throwingLongLike));
+        pipe(exit, Exit.isFailure, assertTrue);
+      })
+    );
+
+    it.effect(
+      "encodes a decoded unsigned 64-bit value back to its bigint input",
+      Effect.fnUntraced(function* () {
+        const encoded = yield* S.encodeUnknownEffect(Fixed64)(uint64Maximum);
+        expect(encoded).toBe(uint64Maximum);
       })
     );
 
