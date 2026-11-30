@@ -1,5 +1,8 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { readAskingBenjaminSource } from "@beep/repo-cli/commands/Models/internal/AskingBenjamin";
+import {
+  readAskingBenjaminBlock,
+  readAskingBenjaminSource,
+} from "@beep/repo-cli/commands/Models/internal/AskingBenjamin";
 import { ModelsLocatorWrite } from "@beep/repo-cli/commands/Models/Models.manifest.schemas";
 import { modelsApplySpans, modelsWriteSpans } from "@beep/repo-cli/commands/Models/Models.spans";
 import { describe, it, layer } from "@effect/vitest";
@@ -8,6 +11,7 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
 
@@ -102,6 +106,26 @@ describe("Asking Benjamin block projection", () => {
         "Expected one Junie mirror marker.",
         "Asking Benjamin must precede the Junie mirror marker.",
       ]);
+    })
+  );
+
+  it.effect("reads a projected block, and yields none for an absent block or a malformed or misplaced one", () =>
+    Effect.gen(function* () {
+      const projected = yield* readAskingBenjaminBlock(`Intro\n\n${block}\n`, false);
+      assertSome(projected, block);
+      const beforeMirror = yield* readAskingBenjaminBlock(true)(`Global\n\n${block}\n\n${mirror}`);
+      assertSome(beforeMirror, block);
+      const unread = yield* Effect.forEach(
+        [
+          readAskingBenjaminBlock("Global\n", false),
+          readAskingBenjaminBlock(`${block}\n\n${block}\n`, false),
+          readAskingBenjaminBlock(reversed, false),
+          readAskingBenjaminBlock(`Global\n\n${mirror}\n${block}\n`, true),
+        ],
+        Effect.map(O.isNone),
+        { concurrency: 1 }
+      );
+      deepStrictEqual(unread, A.replicate(true, 4));
     })
   );
 });
