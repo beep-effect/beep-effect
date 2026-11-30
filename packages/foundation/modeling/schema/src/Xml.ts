@@ -9,6 +9,7 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Xml from "effect/encoding/Xml";
 import { flow } from "effect/Function";
+import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
@@ -93,38 +94,35 @@ const makeDocumentBuilder = () => {
     node.pending = "";
     return node;
   };
-  const push = (event: Xml.Event): void => {
-    switch (event._tag) {
-      case "Declaration":
-        current().children.push(["?xml", declarationValue(event)]);
-        return;
-      case "ProcessingInstruction":
-        flushText(current()).children.push([`?${event.target}`, processingInstructionValue(event.data)]);
-        return;
-      case "StartElement":
+  const ignore = (): void => undefined;
+  const push = (event: Xml.Event): void =>
+    Match.valueTags(event, {
+      Declaration: (declaration) => {
+        current().children.push(["?xml", declarationValue(declaration)]);
+      },
+      ProcessingInstruction: (instruction) => {
+        flushText(current()).children.push([`?${instruction.target}`, processingInstructionValue(instruction.data)]);
+      },
+      StartElement: (start) => {
         flushText(current());
         open.push({
-          name: event.name,
-          attributes: trimmedAttributes(event.attributes),
+          name: start.name,
+          attributes: trimmedAttributes(start.attributes),
           children: [],
           pending: "",
           text: "",
         });
-        return;
-      case "Text": {
-        current().pending += event.text;
-        return;
-      }
-      case "EndElement": {
+      },
+      Text: (text) => {
+        current().pending += text.text;
+      },
+      EndElement: () => {
         const node = flushText(open.pop() ?? document);
         current().children.push([node.name, nodeValue(node)]);
-        return;
-      }
-      case "Doctype":
-      case "Comment":
-        return;
-    }
-  };
+      },
+      Doctype: ignore,
+      Comment: ignore,
+    });
   return {
     push: (events: ReadonlyArray<Xml.Event>): void => {
       for (const event of events) push(event);

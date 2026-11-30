@@ -1,6 +1,7 @@
 import { XmlTextToUnknown } from "@beep/schema/Xml";
 import { it } from "@beep/test-runner";
-import { describe, expect } from "@effect/vitest";
+import { describe } from "@effect/vitest";
+import { assertExitSuccess, assertTrue, deepStrictEqual } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as S from "effect/Schema";
@@ -114,36 +115,36 @@ describe("Xml differential against fast-xml-parser", () => {
     "decodes %# to the fast-xml-parser document",
     Effect.fnUntraced(function* (content) {
       const expected = decodeWithFastXmlParser(content);
-      expect(Exit.isSuccess(expected)).toBe(true);
+      assertTrue(Exit.isSuccess(expected));
       const actual = yield* decodeWithEffectXml(content);
-      expect(actual).toStrictEqual(Exit.isSuccess(expected) ? expected.value : undefined);
+      deepStrictEqual(actual, expected.value);
     })
   );
 
   it.effect.each(rejectedByBoth)(
     "rejects %j like fast-xml-validator",
     Effect.fnUntraced(function* (content) {
-      expect(Exit.isFailure(decodeWithFastXmlParser(content))).toBe(true);
+      assertTrue(Exit.isFailure(decodeWithFastXmlParser(content)));
       const actual = yield* Effect.exit(decodeWithEffectXml(content));
-      expect(Exit.isFailure(actual)).toBe(true);
+      assertTrue(Exit.isFailure(actual));
     })
   );
 
   it.effect.each(effectXmlDivergence)(
     "decodes %j as XML 1.0 requires where fast-xml-parser kept the raw text",
     Effect.fnUntraced(function* ([content, legacy, decoded]) {
-      expect(decodeWithFastXmlParser(content)).toStrictEqual(Exit.succeed(legacy));
+      assertExitSuccess(decodeWithFastXmlParser(content), legacy);
       const actual = yield* decodeWithEffectXml(content);
-      expect(actual).toStrictEqual(decoded);
+      deepStrictEqual(actual, decoded);
     })
   );
 
   it.effect.each([`<r>&nbsp;</r>`, `<!DOCTYPE r [ <!ENTITY foo "bar"> ]><r>&foo;</r>`])(
     "rejects the entity in %j that fast-xml-parser passed through or expanded",
     Effect.fnUntraced(function* (content) {
-      expect(Exit.isSuccess(decodeWithFastXmlParser(content))).toBe(true);
+      assertTrue(Exit.isSuccess(decodeWithFastXmlParser(content)));
       const exit = yield* Effect.exit(decodeWithEffectXml(content));
-      expect(Exit.isFailure(exit)).toBe(true);
+      assertTrue(Exit.isFailure(exit));
     })
   );
 });

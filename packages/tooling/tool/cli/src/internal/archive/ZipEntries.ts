@@ -39,15 +39,16 @@ const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0));
  * @category models
  * @since 0.0.0
  */
-export class ZipEntryRead extends S.Class<ZipEntryRead, { readonly brand: unique symbol }>($I`ZipEntryRead`)(
-  {
+export class ZipEntryRead extends S.Opaque<ZipEntryRead, { readonly brand: unique symbol }>()(
+  S.Struct({
     path: S.String,
     size: ByteCount,
     content: S.UndefinedOr(S.Uint8Array),
-  },
-  $I.annote("ZipEntryRead", {
-    description: "One zip entry as read: its path, its inflated size and, when kept, its content.",
-  })
+  }).pipe(
+    $I.annoteSchema("ZipEntryRead", {
+      description: "One zip entry as read: its path, its inflated size and, when kept, its content.",
+    })
+  )
 ) {}
 
 /**
@@ -67,18 +68,11 @@ export class ZipInflateLimit extends S.TaggedError<ZipInflateLimit, { readonly b
   })
 ) {}
 
-/**
- * Which entries a read keeps, and how many bytes it may inflate.
- *
- * @internal
- * @category models
- * @since 0.0.0
- */
-export interface ZipReadOptions {
+type ZipReadOptions = {
   readonly keep: (path: string) => boolean;
   readonly maxKeptEntryBytes: number;
   readonly maxTotalBytes: number;
-}
+};
 
 /**
  * Read every entry of a zip archive, keeping the content of the files `keep`
