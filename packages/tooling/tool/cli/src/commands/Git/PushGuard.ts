@@ -20,8 +20,9 @@
  * refused. The body of a here-document whose delimiter is quoted
  * (`<<'EOF'`) is literal text and is skipped; an unquoted body is read as
  * commands, since its `$(…)` runs. A simple command is a push when its
- * program (after `!`, `VAR=value` assignments and `env`, `command`, `exec`,
- * `time` or `nohup`) is `git` or a path ending in `/git`, read past
+ * program (after the shell words `!`, `if`, `then`, `elif`, `else`, `do`,
+ * `while`, `until` and `{`, `VAR=value` assignments, and `env`, `command`,
+ * `exec`, `time` or `nohup`) is `git` or a path ending in `/git`, read past
  * `-C <dir>`, `-c <key=value>` and other global flags, and its verb is
  * `push`. The folder starts as the payload's `cwd` and follows `cd` and
  * `git -C` in order; the checked-out branch is asked of the `Git` driver.
@@ -258,6 +259,8 @@ const withoutRedirections = (words: Words): Words =>
     });
   }).kept;
 
+const keywords = ["!", "if", "then", "elif", "else", "do", "while", "until", "{"];
+
 const wrappers = ["env", "command", "exec", "time", "nohup"];
 
 const wrapperValued = ["-u", "--unset", "-C", "--chdir", "-a"];
@@ -284,7 +287,7 @@ const unwrap = (program: Program, wrapped: boolean): Program =>
   O.match(A.head(program.words), {
     onNone: () => program,
     onSome: (word) => {
-      if (word === "!") return unwrap(past(program, 1, word), wrapped);
+      if (A.contains(keywords, word)) return unwrap(past(program, 1, word), wrapped);
       if (A.contains(wrappers, word)) return unwrap(past(program, 1, word), true);
       if (isAssignment(word)) return unwrap(past(program, 1, word), wrapped);
       if (wrapped && A.contains(wrapperValued, word)) return unwrap(past(program, 2, word), true);
