@@ -41,6 +41,8 @@ import {
   CoverageSourceIdentity,
   CoverageUnsealedRun,
 } from "./CoverageArtifacts.schemas.ts";
+import { CoverageDiagnostic } from "./CoverageDiagnostic.schemas.ts";
+import { reportCoverageDiagnostics } from "./CoverageDiagnostics.service.ts";
 import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
 import {
   CoverageSnapshotEntry,
@@ -978,11 +980,20 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
     )
   );
   if (A.isReadonlyArrayNonEmpty(missing)) {
+    yield* reportCoverageDiagnostics(() =>
+      A.map(missing, (partitionId) => CoverageDiagnostic.cases["missing-producer-artifact"].make({ partitionId }))
+    );
+
     return yield* configurationError(`missing producer partitions: ${A.join(missing, ", ")}.`);
   }
   const unsealedRuns = A.flatMap(selected, ([manifest]) => manifest.unsealedRuns);
   const plannedUnsealed = A.filter(unsealedRuns, (run) => A.contains(expectedNames, run.selection.packageName));
   if (A.isReadonlyArrayNonEmpty(plannedUnsealed)) {
+    yield* reportCoverageDiagnostics(() =>
+      A.map(plannedUnsealed, ({ selection: { packageName, packagePath } }) =>
+        CoverageDiagnostic.cases["failed-producer-artifact"].make({ packageName, packagePath })
+      )
+    );
     return yield* configurationError(
       `unsealed run of planned package ${plannedUnsealed[0].selection.packageName}; planned packages must be sealed.`
     );

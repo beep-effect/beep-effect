@@ -10,16 +10,22 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { COMMON_HTML, CURRENCY, ENTITY_ACTION, EntityDecoder } from "@nodable/entities";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Xml from "effect/encoding/Xml";
 import * as FileSystem from "effect/FileSystem";
+import { pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
+import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { XMLParser } from "fast-xml-parser";
 import { SyntaxValidator } from "fast-xml-validator";
 import { HTML as HTML_CONTEXT, isUnsafe, XML as XML_CONTEXT } from "is-unsafe";
+import { xmlLiteralValue } from "../../../internal/xml/XmlValue.ts";
 import { decodeLibraryJson, encodeLibraryJson, runLibraryCommand } from "./Library.adapter.ts";
 import { LibraryError } from "./Library.errors.ts";
 import { readLibraryProviderEvents } from "./Library.events.ts";
@@ -355,49 +361,60 @@ const XmlCaptionTranscript = S.Struct({
   transcript: S.Struct({ text: S.Union([XmlCaptionCue, XmlCaptionCues]) }),
 });
 const CaptionTextNode = S.Struct({ r: S.String });
-const makeCaptionXmlParser = () =>
-  new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: "",
-    parseAttributeValue: false,
-    parseTagValue: false,
-    textNodeName: "#text",
-    trimValues: false,
+const captionXmlDecodeOptions: Xml.DecodeOptions = { maxTokenSize: Number.POSITIVE_INFINITY, maxDepth: 101 };
+const makeCaptionEntityDecoder = () =>
+  new EntityDecoder({
     // Preserve fast-xml-parser 5.11.2's htmlEntities maps, expansion limit and DOCTYPE filtering.
-    entityDecoder: new EntityDecoder({
-      namedEntities: { ...COMMON_HTML, ...CURRENCY },
-      numericAllowed: true,
-      limit: {
-        maxTotalExpansions: Number.POSITIVE_INFINITY,
-        maxExpandedLength: 100_000,
-        applyLimitsTo: "all",
-      },
-      onInputEntity: (_name, value) =>
-        isUnsafe(value, [HTML_CONTEXT, XML_CONTEXT]) ? ENTITY_ACTION.BLOCK : ENTITY_ACTION.ALLOW,
-    }),
+    namedEntities: { ...COMMON_HTML, ...CURRENCY },
+    numericAllowed: true,
+    limit: {
+      maxTotalExpansions: Number.POSITIVE_INFINITY,
+      maxExpandedLength: 100_000,
+      applyLimitsTo: "all",
+    },
+    onInputEntity: (_name, value) =>
+      isUnsafe(value, [HTML_CONTEXT, XML_CONTEXT]) ? ENTITY_ACTION.BLOCK : ENTITY_ACTION.ALLOW,
+  });
+const isCaptionXmlDeclaration = (event: Xml.Event): event is Xml.Declaration => event._tag === "Declaration";
+const malformedCaptionXml = (cause: unknown) =>
+  LibraryError.make({
+    message: "Malformed retained caption XML.",
+    cause,
   });
 const parseCaptionXml = Effect.fn("Library.parseCaptionXml")(function* (text: string) {
   const validation = yield* Effect.try({
     try: () => SyntaxValidator.validate(text),
-    catch: (cause) =>
-      LibraryError.make({
-        message: "Malformed retained caption XML.",
-        cause,
-      }),
+    catch: malformedCaptionXml,
   });
   if (validation !== true) {
-    return yield* LibraryError.make({
-      message: "Malformed retained caption XML.",
-      cause: validation.err,
-    });
+    return yield* malformedCaptionXml(validation.err);
   }
+  const events = yield* Stream.make(Str.replaceAll("&", "&amp;")(text)).pipe(
+    Stream.pipeThroughChannel(Xml.decodeString(captionXmlDecodeOptions)),
+    Stream.runCollect,
+    Effect.mapError(malformedCaptionXml)
+  );
+  const doctype = A.findFirst(events, P.isTagged("Doctype"));
+  if (O.isSome(doctype)) {
+    return yield* malformedCaptionXml(doctype.value);
+  }
+  const roots = yield* Stream.fromIterable(events).pipe(
+    Stream.pipeThroughChannel(Xml.elements(["*"], { maxElementSize: Number.POSITIVE_INFINITY })),
+    Stream.runCollect,
+    Effect.mapError(malformedCaptionXml)
+  );
+  const decoder = makeCaptionEntityDecoder();
+  const xmlVersion = pipe(
+    A.findFirst(events, isCaptionXmlDeclaration),
+    O.flatMap((declaration) => Num.parse(declaration.version)),
+    O.getOrElse(() => 1.0)
+  );
   return yield* Effect.try({
-    try: () => makeCaptionXmlParser().parse(text),
-    catch: (cause) =>
-      LibraryError.make({
-        message: "Malformed retained caption XML.",
-        cause,
-      }),
+    try: () => {
+      decoder.setXmlVersion(xmlVersion);
+      return R.fromEntries(A.map(roots, (root) => [root.name, xmlLiteralValue(root, (raw) => decoder.decode(raw))]));
+    },
+    catch: malformedCaptionXml,
   });
 });
 const TranscriptProvenance = S.Array(

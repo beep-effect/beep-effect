@@ -19,6 +19,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { CiGoalDocument, ciGoalDataConsumers } from "../../Ci/CiOperational.schemas.ts";
+import { routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
 import type { LenientManifest } from "@beep/package-json/LenientManifest";
@@ -26,48 +27,7 @@ import type * as FileSystem from "effect/FileSystem";
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope");
 
-// Mirrors `coverageRegressionBaselinePath` in CoverageRegression.ts, which
-// imports this module; the literal stays here to keep the dependency one-way.
-const COVERAGE_BASELINE_PATH = "standards/coverage.regression-baseline.jsonc";
-
-const COVERAGE_FULL_INPUT_FILES = [
-  ".bun-version",
-  "bun.lock",
-  "package.json",
-  COVERAGE_BASELINE_PATH,
-  "packages/tooling/library/repo-cli-kit/src/cli/EnvConfig.ts",
-  "packages/tooling/tool/cli/src/commands/Quality/Quality.errors.ts",
-  "packages/tooling/tool/cli/src/commands/Quality/Quality.schemas.ts",
-  "packages/tooling/tool/cli/src/commands/Quality/Tasks.ts",
-  "packages/tooling/tool/cli/src/commands/Quality/internal/QualityArtifactSupport.ts",
-  "packages/tooling/tool/cli/src/internal/repo-run/ChangedFiles.ts",
-  "turbo.json",
-  "tsconfig.base.json",
-  "tsconfig.json",
-  "tsconfig.packages.json",
-  "vitest.config.ts",
-] as const;
-
-const COVERAGE_FULL_INPUT_PREFIXES = [
-  ".github/",
-  "packages/tooling/library/repo-cli-kit/src/artifacts/",
-  "packages/tooling/library/repo-cli-kit/src/process/",
-  "packages/tooling/test-kit/",
-  "packages/tooling/tool/cli/src/commands/Ci/",
-  "packages/tooling/tool/cli/src/commands/Quality/internal/Coverage",
-  "packages/tooling/tool/cli/src/internal/ratchet/",
-] as const;
-
-const COVERAGE_NOOP_FILES = [
-  "AGENTS.md",
-  "CLAUDE.md",
-  "CONTRIBUTING.md",
-  "LICENSE",
-  "README.md",
-  "SECURITY.md",
-] as const;
-
-const COVERAGE_NOOP_PREFIXES = [".changeset/", "docs/", "explorations/", "goals/", "research/"] as const;
+const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
 
 /**
  * Owner rows for generated standards files, derived from a reader scan.
@@ -451,12 +411,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
 
 const DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS = 15;
 
-const isExactFile = (candidates: ReadonlyArray<string>, filePath: string): boolean =>
-  A.some(candidates, (candidate) => candidate === filePath);
-
-const hasPrefix = (prefixes: ReadonlyArray<string>, filePath: string): boolean =>
-  A.some(prefixes, (prefix) => Str.startsWith(prefix)(filePath));
-
 /**
  * Workspace metadata needed to map a changed file to a coverage owner.
  *
@@ -809,17 +763,6 @@ const ownerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: strin
     (owner) => filePath === owner.packagePath || Str.startsWith(`${owner.packagePath}/`)(filePath)
   );
 
-const isGlobalCoverageInput = (filePath: string): boolean =>
-  isExactFile(COVERAGE_FULL_INPUT_FILES, filePath) || hasPrefix(COVERAGE_FULL_INPUT_PREFIXES, filePath);
-
-const isStandardsDocument = (filePath: string): boolean =>
-  Str.startsWith("standards/")(filePath) && Str.endsWith(".md")(filePath);
-
-const isCoverageNoopInput = (filePath: string): boolean =>
-  isExactFile(COVERAGE_NOOP_FILES, filePath) ||
-  hasPrefix(COVERAGE_NOOP_PREFIXES, filePath) ||
-  isStandardsDocument(filePath);
-
 const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<string> =>
   pipe(
     A.appendAll(
@@ -842,7 +785,7 @@ const repositoryFixtureCoverageOwnersForFile = (
 const packageJsonPath = (owner: CoverageScopeOwner): string => `${owner.packagePath}/package.json`;
 
 const fullReasonForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> => {
-  if (isGlobalCoverageInput(filePath)) {
+  if (routePlanRegistry.isGlobalCoverageInput(filePath)) {
     return O.some(`${filePath}: global coverage input changed`);
   }
 
@@ -859,7 +802,7 @@ const fullReasonForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: 
       : O.some(`${filePath}: configured repository fixture coverage owner is unavailable`);
   }
 
-  if (isCoverageNoopInput(filePath)) {
+  if (routePlanRegistry.isCoverageNoopInput(filePath)) {
     return O.none();
   }
 

@@ -30,3 +30,4 @@ export * from "../internal/repo-run/ChangedFiles.ts";
 export * from "../internal/repo-run/GhSpawnSink.ts";
 export * from "../internal/state/JsonLinesStore.ts";
 export * from "../internal/state/WorkstationState.ts";
+export * from "../internal/xml/XmlValue.ts";

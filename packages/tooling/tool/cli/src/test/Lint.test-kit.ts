@@ -52,12 +52,13 @@ export {
  */
 export { SchemaFirstDetectors } from "../commands/Lint/internal/SchemaFirstDetectors.ts";
 /**
- * Schema-first inventory merge, exposed so tests can drive `--write` regeneration on fixture documents.
+ * Schema-first inventory merge and semantic chunk release, exposed so tests can drive `--write`
+ * regeneration on fixture documents and the release with a recording heap.
  *
  * @category testing
  * @since 0.0.0
  */
-export { mergeSchemaFirstInventory } from "../commands/Lint/internal/SchemaFirstScan.ts";
+export { mergeSchemaFirstInventory, releaseRetiredSemanticChunk } from "../commands/Lint/internal/SchemaFirstScan.ts";
 /**
  * Schema-class shape detectors (brand and plain-data kinds), exposed so tests can drive them on fixtures.
  *

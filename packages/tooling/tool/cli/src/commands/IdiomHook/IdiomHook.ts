@@ -57,7 +57,9 @@ const STATE_FILE_MODE = 0o600;
  * hint uniquely within one file. A scanner added after the first one leads its
  * key parts with its own `id`, so its keys cannot collide with another
  * scanner's. `render` receives only the hints that are new to the session, in
- * the order `hints` returned them.
+ * the order `hints` returned them, and lists at most `detailLimit` of them; the
+ * hook remembers only those, so a hint folded into a count is shown on a later
+ * edit that writes it.
  *
  * **Example** (Declare a scanner that hints nothing)
  *
@@ -71,6 +73,7 @@ const STATE_FILE_MODE = 0o600;
  *   accepts: Str.endsWith(".ts"),
  *   hints: () => A.empty(),
  *   keyParts: (hint) => ["silent", hint],
+ *   detailLimit: 8,
  *   render: (hints) => A.join(hints, "\n"),
  * }
  * console.log(silent.accepts("src/a.ts")) // true
@@ -81,6 +84,7 @@ const STATE_FILE_MODE = 0o600;
  */
 export interface IdiomScanner<H = unknown> {
   accepts(file: string): boolean;
+  readonly detailLimit: number;
   hints(source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<H>;
   readonly id: string;
   keyParts(hint: H): A.NonEmptyReadonlyArray<string>;
@@ -235,6 +239,17 @@ const renderFresh = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray
     "\n"
   );
 
+const listedKeys = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<KeyedHint>): ReadonlyArray<string> =>
+  A.flatMap(scanners, (scanner) =>
+    A.map(
+      A.take(
+        A.filter(fresh, (keyed) => keyed.scanner === scanner),
+        scanner.detailLimit
+      ),
+      (keyed) => keyed.key
+    )
+  );
+
 /**
  * Compute the hook's stdout for one `PostToolUse` payload and a list of
  * scanners.
@@ -244,7 +259,7 @@ const renderFresh = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray
  * Runs only the scanners whose `accepts` takes the edited file, and reads and
  * parses that file once for all of them. With a state file, each hint is shown
  * once per `(session, file, ...key parts)` key, remembered there as a SHA-256
- * digest; a hint that is not shown consumes no key. A state path that is a
+ * digest; a hint that is not listed in detail consumes no key. A state path that is a
  * symbolic link is refused: nothing is printed and its target is not written.
  * Each scanner with new hints contributes one message, in scanner order,
  * joined by newlines.
@@ -297,13 +312,7 @@ export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
         hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: renderFresh(accepting, fresh) },
       })
     );
-    yield* writeSeen(
-      statePath,
-      A.appendAll(
-        seen,
-        A.map(fresh, (entry) => entry.key)
-      )
-    );
+    yield* writeSeen(statePath, A.appendAll(seen, listedKeys(accepting, fresh)));
     return O.some(output);
   },
   Effect.catchCause(() => Effect.succeed(O.none<string>()))

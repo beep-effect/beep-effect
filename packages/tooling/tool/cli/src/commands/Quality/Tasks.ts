@@ -69,6 +69,8 @@ import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
 import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "../Laws/EffectImports.ts";
+import { CoverageDiagnostic } from "./internal/CoverageDiagnostic.schemas.ts";
+import { reportCoverageDiagnostics } from "./internal/CoverageDiagnostics.service.ts";
 import { coverageEnvironment, coverageNodeVersion } from "./internal/CoverageEnvironment.ts";
 import { defaultJSDocTotalsBaselinePath } from "./internal/JSDocRatchet.ts";
 import { readJsonc } from "./internal/QualityArtifactSupport.ts";
@@ -5045,9 +5047,19 @@ const requireCoverageNode = Effect.fn("QualityTasks.requireCoverageNode")(functi
     source: "stdout",
     trim: true,
   }).pipe(QualityTaskConfigurationError.mapError(instruction));
+
   if (version.exitCode !== 0 || version.truncated || version.output !== coverageNodeVersion) {
+    const observed = version.exitCode === 0 && !version.truncated && Str.isNonEmpty(version.output);
+    if (observed) {
+      yield* reportCoverageDiagnostics(() => [
+        CoverageDiagnostic.cases["wrong-runtime"].make({
+          expectedVersion: coverageNodeVersion,
+          actualVersion: version.output,
+        }),
+      ]);
+    }
     return yield* QualityTaskConfigurationError.new(
-      `${instruction} Detected: ${version.exitCode === 0 && !version.truncated && Str.isNonEmpty(version.output) ? version.output : "unavailable"}.`
+      `${instruction} Detected: ${observed ? version.output : "unavailable"}.`
     );
   }
 });
