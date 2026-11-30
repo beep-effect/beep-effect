@@ -431,11 +431,11 @@ Reverse: Delete this decision and read the cap-2 heavy-wait delta as a plain per
 
 ### Commitlint red on b914202e3033 (#3687 squash subject), 2026-11-29
 
-The required Commitlint job in main Check run 46322348827 rejected the sentence-case squash subject of #3687. The readiness monitor omitted squash commitlint from its verdict. This PR adds the missing hold.
+The required Commitlint job in main Check run 46322348827 rejected the sentence-case squash subject of #3687. The readiness monitor omitted squash commitlint from its verdict. PR #3698 adds the missing hold.
 
 The historical commit stays red and main history is preserved without a force push. The next main Check range starts at the push’s before-SHA, so the red does not carry to later commits.
 
-Reverse: revert this PR's MonitorPolicy hold
+Reverse: Revert the checkMonitorSquashCommitlint hold in packages/tooling/tool/cli/src/commands/Yeet/internal/MonitorLoop.ts added by PR #3698.
 
 ### Raise the heavy fleet cap to 5, 2026-11-29
 

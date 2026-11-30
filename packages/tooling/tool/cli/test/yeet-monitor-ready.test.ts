@@ -9,9 +9,7 @@ import {
   RepoRunContext,
   readYeetAckState,
   runYeetMonitorUntilMerged,
-  SquashCommitlintFail,
   SquashCommitlintPass,
-  SquashCommitlintUnavailable,
   writeYeetAckReceipt,
   YEET_MONITOR_POLL_ERROR_BUDGET,
   YEET_MONITOR_RATE_LIMIT_BUDGET,
@@ -69,7 +67,7 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
-import { monitorGithubLayer, provideMonitorGh } from "./support/YeetGithub.ts";
+import { monitorGithubLayer, provideMonitorGh, recordedGithub } from "./support/YeetGithub.ts";
 import type { ScriptResult } from "@beep/commands/ScriptedSpawner";
 import type { YeetPrCommentWindow, YeetReviewWindow } from "@beep/repo-cli/test/Yeet";
 
@@ -230,7 +228,20 @@ it.layer(platform, { timeout: "30 seconds" })("squash commitlint readiness", (te
     fixture((root) =>
       Effect.gen(function* () {
         const polls = yield* Ref.make(0);
-        const lintedTitles = yield* Ref.make(A.empty<string>());
+        const commitsRoute = "{repo}/pulls/3687/commits";
+        const github = recordedGithub(({ path }) =>
+          path === commitsRoute
+            ? { body: [{ commit: { message: "fix(ci): one" } }, { commit: { message: "test(ci): two" } }] }
+            : path === "{repo}"
+              ? { body: {} }
+              : undefined
+        );
+        const commitsReads = () => A.filter(github.calls, (call) => call.path === commitsRoute).length;
+        const spawner = ScriptedSpawner.make((command) =>
+          command === "bunx" && commitsReads() === 1
+            ? { exit: 1, stdout: "✖   subject must not be sentence-case [subject-case]" }
+            : {}
+        );
         const badTitle = "refactor(ci): RoutePlan registry consumed by change-profile, coverage and lint-policy scopes";
         const goodTitle = "refactor(ci): use the route plan registry for change profile, coverage and lint policy";
         const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
@@ -250,17 +261,10 @@ it.layer(platform, { timeout: "30 seconds" })("squash commitlint readiness", (te
                 });
               })
             ),
-          squashCommitlint: Effect.fn("readyTest.squashCommitlint")(function* (_context, facts) {
-            const { title } = O.getOrThrow(facts);
-            yield* Ref.update(lintedTitles, A.append(title));
-            return title === badTitle
-              ? SquashCommitlintFail.make({ rules: ["subject-case"], offendingLines: [] })
-              : SquashCommitlintPass.make({});
-          }),
-        });
+          squashCommitlint: undefined,
+        }).pipe(github.provide, provideSpawner(spawner));
         expect(terminal).toBe("ready");
-        const titles = yield* Ref.get(lintedTitles);
-        expect(titles).toEqual([badTitle, goodTitle]);
+        expect(commitsReads()).toBe(2);
         const printed = yield* lines;
         expect(printed).toContain("not merge-ready: blocked on squash-commitlint");
         expect(printed).toContain("subject-case; shorten or reword the PR title");
@@ -278,20 +282,29 @@ it.layer(platform, { timeout: "30 seconds" })("squash commitlint readiness", (te
       Effect.gen(function* () {
         const priorLogs = yield* lines;
         const polls = yield* Ref.make(0);
+        const github = recordedGithub(({ path }) => (path === "{repo}" ? { body: {} } : undefined));
         const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
           ...options,
           collectStatus: () =>
             Ref.getAndUpdate(polls, (n) => n + 1).pipe(
-              Effect.map((n) => snapshot(root, [check()], true, head, n === 0 ? "OPEN" : "CLOSED"))
+              Effect.map((n) => {
+                const value = snapshot(root, [check()], true, head, n < 2 ? "OPEN" : "CLOSED");
+                return n === 1
+                  ? YeetStatusSnapshot.make({
+                      ...value,
+                      remote: YeetStatusRemote.make({ ...value.remote, title: "fix(ci): read commits", body: null }),
+                    })
+                  : value;
+              })
             ),
-          squashCommitlint: () =>
-            Effect.succeed(SquashCommitlintUnavailable.make({ detail: "pull request commits could not be read" })),
-        });
+          squashCommitlint: undefined,
+        }).pipe(github.provide);
         expect(terminal).toBe("closed");
         const allLogs = yield* lines;
         const printed = Str.slice(priorLogs.length)(allLogs);
         expect(printed).toContain("not merge-ready: blocked on squash-commitlint");
-        expect(printed).toContain("pull request commits could not be read");
+        expect(printed).toContain("the pull request title or description could not be read");
+        expect(printed).toContain("gh api pulls/7/commits failed");
         expect(printed).not.toContain("merge-ready: yes");
       })
     )
