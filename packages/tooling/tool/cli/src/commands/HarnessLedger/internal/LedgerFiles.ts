@@ -6,6 +6,7 @@
  * @since 0.0.0
  */
 
+import { Line } from "@beep/jsonl/Line";
 import { HarnessLedgerRow } from "@beep/repo-ai-metrics";
 import { A, pipe, Str } from "@beep/utils";
 import * as DateTime from "effect/DateTime";
@@ -84,7 +85,7 @@ export const readLedgerRows = Effect.fn("HarnessLedger.readLedgerRows")(function
       const text = yield* fs
         .readFileString(file)
         .pipe(Effect.mapError(HarnessLedgerIoError.wrap(`Failed to read ${file}.`)));
-      const lines = pipe(text, Str.split("\n"), A.map(Str.trim), A.filter(Str.isNonEmpty));
+      const lines = pipe(Line.records(text), A.map(Str.trim), A.filter(Str.isNonEmpty));
       return yield* Effect.forEach(
         lines,
         (line, index) =>
@@ -146,8 +147,8 @@ export const appendLedgerRows = Effect.fn("HarnessLedger.appendLedgerRows")(func
       const text = pipe(
         encoded,
         A.filter(([rowMonth]) => rowMonth === month),
-        A.map(([, line]) => `${line}\n`),
-        A.join("")
+        A.map(([, line]) => line),
+        Line.frame
       );
       return fs
         .writeFileString(file, text, { flag: "a" })

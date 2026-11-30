@@ -13,6 +13,7 @@
  */
 
 import { $QaCaptureId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { A, O, Str } from "@beep/utils";
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import * as Clock from "effect/Clock";
@@ -355,7 +356,7 @@ const makeService = Effect.fnUntraced(function* () {
         Effect.flatMap(decodeEventLine),
         Effect.map((fields) => ({ ...fields, seq })),
         Effect.flatMap(encodeEventLine),
-        Effect.flatMap((line) => fs.writeFileString(options.eventsPath, `${line}\n`, { flag: "a" })),
+        Effect.flatMap((line) => fs.writeFileString(options.eventsPath, Line.frame([line]), { flag: "a" })),
         Effect.catchCause((cause) => Effect.logWarning("qa collector failed to append an event", cause))
       );
 
@@ -381,7 +382,7 @@ const makeService = Effect.fnUntraced(function* () {
       );
 
     const ingestBatch = Effect.fnUntraced(function* (payload: string) {
-      const lines = pipe(payload, Str.split("\n"), A.map(Str.trim), A.filter(Str.isNonEmpty));
+      const lines = pipe(Line.records(payload), A.map(Str.trim), A.filter(Str.isNonEmpty));
       const before = { accepted: yield* Ref.get(acceptedRef), rejected: yield* Ref.get(rejectedRef) };
       yield* Effect.forEach(lines, ingestLine, { concurrency: 1, discard: true });
       const accepted = (yield* Ref.get(acceptedRef)) - before.accepted;

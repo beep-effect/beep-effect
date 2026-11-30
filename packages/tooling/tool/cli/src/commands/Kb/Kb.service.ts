@@ -354,9 +354,8 @@ export const makeKbLedger = Effect.gen(function* () {
     const assertions = (yield* inspect(path.join(root, "assertions.jsonl"))) ? yield* readAssertions(root) : [];
     const broken = evidenceLinkViolations(events, assertions);
     if (A.isReadonlyArrayNonEmpty(broken)) return yield* KbError.make({ message: A.join(broken, "; ") });
-    const separator = Str.isEmpty(text) || Str.endsWith("\n")(text) ? "" : "\n";
     yield* fs
-      .writeFileString(file, `${separator}${A.join(lines, "\n")}\n`, { flag: "a" })
+      .writeFileString(file, Line.frameAppend(text, lines), { flag: "a" })
       .pipe(Effect.mapError(() => KbError.make({ message: "Cannot append to claims.jsonl" })));
   });
   return KbLedger.of({

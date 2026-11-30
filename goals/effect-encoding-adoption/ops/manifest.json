@@ -4,13 +4,13 @@
     "id": "effect-encoding-adoption",
     "packetId": "goal-packet/v1:02f7eb1f8d1635591c403619b6803333bb840a08f78fa235515204f93e5011fc",
     "title": "Effect encoding adoption",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-29",
-    "updated": "2026-11-29",
+    "updated": "2026-11-30",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/effect-encoding-adoption",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Replace hand-written and third-party format code in production source with effect/encoding modules or the owning @beep format package",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -19,7 +19,13 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's final PR, driven to mergeable via /yeet (bun run beep yeet: repair -> publish -> final-check -> ready -> monitor), merges and goals completion refresh verifies it from hosted facts.",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3704,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -55,22 +61,22 @@
     {
       "id": "P1",
       "name": "Implement",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P2",
       "name": "Verify",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -84,5 +90,10 @@
     "Required source files are missing or materially contradictory.",
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3704
+  },
+  "retentionReason": "Documents live surfaces: the effect/encoding routing rule for production source (owned formats through @beep/csv, @beep/jsonc, @beep/toml and @beep/yaml; archives and XML through effect/encoding with the import bans), the @beep/jsonl Line framing helpers every journal uses, and the decision files naming each site left on its old code."
 }

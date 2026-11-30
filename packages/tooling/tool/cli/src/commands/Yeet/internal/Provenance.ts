@@ -14,6 +14,7 @@
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { renderPrettyCommandJson } from "@beep/repo-cli-kit/cli/Json";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
@@ -1371,7 +1372,7 @@ const findCodexSession = Effect.fn("PrProvenance.findCodexSession")(function* (h
     Effect.fnUntraced(function* (found, name) {
       if (O.isSome(found)) return found;
       const content = yield* fs.readFileString(path.join(root, name));
-      const lines = pipe(Str.split("\n")(content), A.filter(Str.isNonEmpty));
+      const lines = Line.records(content);
       const header = pipe(
         lines,
         A.map((line) => decodeCodexHeader(line)),

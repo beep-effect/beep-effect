@@ -2,17 +2,17 @@
 
 ## Status
 
-Status: `pending`
+Status: `complete`
 
 ## Phases
 
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Census and engine comparison; ten operator rulings recorded. | `research/` and `decisions/` hold the facts and rulings. |
-| P1 Implement | in-progress | Three lanes: A owned formats and small encodings (direct Effect Yaml and Toml callers, gap sites, Hex, Base64, SSE, TSV, `EffectModuleNeeds`); B archives and XML (Zip, Tar, Xml, dependency removal, import bans); C NDJSON. | Acceptance criteria are met. |
-| P2 Verify | pending | Run required checks and capture evidence. | Verification is green or blockers are documented. |
-| P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
-| P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
+| P1 Implement | complete | Three lanes: A owned formats and small encodings (direct Effect Yaml and Toml callers, gap sites, Hex, Base64, SSE, TSV, `EffectModuleNeeds`); B archives and XML (Zip, Tar, Xml, dependency removal, import bans); C NDJSON. | Acceptance criteria are met. |
+| P2 Verify | complete | Run required checks and capture evidence. | Verification is green or blockers are documented. |
+| P3 Yeet: PR to mergeable | complete | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
+| P4 Close | complete | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
 ## Closeout Checklist
 

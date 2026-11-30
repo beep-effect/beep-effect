@@ -3,6 +3,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { Line } from "@beep/jsonl/Line";
 import {
   ContactCardSourceFile,
   ContactFilesConfig,
@@ -200,7 +201,7 @@ export const makeIdentificationStages = <E>(lookups: Layer.Layer<UsptoRecordLook
         shape: kind === "application" ? "application-number" : "patent-number",
         count: 1,
       }).pipe(Effect.mapError(() => failure("ledger-encode", "invalid-input")));
-      yield* sanitise(fs.writeFileString(target, `${text}\n`, { flag: "a", mode: 0o600 }), "ledger-append");
+      yield* sanitise(fs.writeFileString(target, Line.frame([text]), { flag: "a", mode: 0o600 }), "ledger-append");
     });
     const uspto = Effect.fn("PracticeIdentify.uspto")(function* (input: UsptoInput) {
       if (

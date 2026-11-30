@@ -284,6 +284,32 @@ Lane feat/encoding-lane-b-archives-xml
 
 Reverse: Restore the fflate unzipSync and Unzip readers in CiFeedArtifact, RouteCorpus and MatchPerson.model-store and move fflate back to @beep/repo-cli dependencies.
 
+### Lane C first PR merged over an inherited Coverage Regression red, 2026-11-30
+
+#3696 (head 00de976) merged as dfd4b46 with Heavy / Coverage Regression red (run 46326242474, job 141548918139). Every regression row was in @beep/repo-cli, which the coverage lane selected only as a dependent of @beep/jsonl; #3696 changed no repo-cli file. SchemaFirstScan.ts lost function, line and statement floors after #3685's chunked semantic pass; EffectIdiomHints.ts and IdiomSource.ts arrived uncovered with #3681. #3697 (e812d75ea3) covers both idiom hint files and restores the SchemaFirstScan.ts floors.
+
+Attributed reds for #3696: Heavy / Coverage Regression (inherited, fix #3697)
+
+Lane feat/encoding-lane-c-ndjson · PR #3696
+
+Reverse: Delete this file; the red attribution for #3696 then has no record and goal closeout refresh reports it unverified.
+
+### Census line splits that are not NDJSON framing stay, 2026-11-30
+
+apps/practice-kg-mcp/src/smoke.ts:365,465,517 index a smoke run's few response lines by position. packages/tooling/tool/cli/src/commands/Yeet/internal/Handler.ts:1485 finds the last job record in mixed child output. packages/tooling/tool/cli/src/commands/Identity/Registry.ts:332 collapses pretty-printed JSON arrays. packages/tooling/tool/cli/src/commands/Worktree/internal/ResidueReapDrain.ts:200 splits git output. None of them reads or writes a JSON Lines journal or stream.
+
+Lane feat/encoding-lane-c-ndjson
+
+Reverse: Move a site to @beep/jsonl Line.records or Ndjson if it becomes a journal or a JSON line stream.
+
+### Tolerant line streams stay off Effect Ndjson, 2026-11-30
+
+packages/foundation/modeling/utils/src/Stream.ts:64 (streamFilterJson) and packages/foundation/capability/mcp-kit/src/client.ts:998 (decodeLines feeding layerProtocolNdjson) drop lines that do not decode: streamFilterJson by its documented contract, the MCP client so stray stdout from a host does not end the transport. effect/encoding/Ndjson fails the whole stream at the first line that is not JSON, so moving either site changes behaviour. Both already frame with Stream.splitLines, which is the Channel.splitLines that Ndjson.decodeString uses.
+
+Lane feat/encoding-lane-c-ndjson
+
+Reverse: Move the two sites to Ndjson.decodeString once it offers a mode that skips undecodable lines, or accept that one bad line ends the stream.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger

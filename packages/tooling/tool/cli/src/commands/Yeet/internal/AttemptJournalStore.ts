@@ -21,6 +21,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { yeetStateRootEnvVar } from "@beep/repo-cli-kit/cli/Flags";
 import { ContainedFileRead, readContainedFileStringNoFollow } from "@beep/repo-cli-kit/cli/FsGuards";
 import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
@@ -72,7 +73,7 @@ const storeError =
 
 // Non-empty lines, verbatim: the store keeps the checkout's bytes, a torn tail included.
 const journalLines: (text: string) => ReadonlyArray<string> = flow(
-  Str.split("\n"),
+  Line.records,
   A.filter(flow(Str.trim, Str.isNonEmpty))
 );
 
@@ -145,7 +146,7 @@ const fileJournal = Effect.fnUntraced(function* (storeRunsDirectory: string, jou
   yield* A.isReadonlyArrayEmpty(appended)
     ? Effect.void
     : fs
-        .writeFileString(target, `\n${A.join(appended, "\n")}\n`, { flag: "a", mode: 0o600 })
+        .writeFileString(target, Line.frameAfterBreak(appended), { flag: "a", mode: 0o600 })
         .pipe(Effect.mapError(storeError(`Could not append to the retained journal ${target}.`, target)));
   return { appendedRows: A.length(appended), retainedRows: A.length(journal.lines) - A.length(appended) };
 });

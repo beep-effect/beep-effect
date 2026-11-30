@@ -9,7 +9,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
@@ -22,7 +24,6 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
-import * as Str from "effect/String";
 import {
   emptyWhenNotFound,
   repositoryJsonLinesFileName,
@@ -183,16 +184,12 @@ export class PrSessionRegistryRead extends S.Opaque<PrSessionRegistryRead, { rea
  */
 export const decodePrSessionRegistry = (content: string): PrSessionRegistryRead =>
   PrSessionRegistryRead.make(
-    A.reduce(
-      A.filter(Str.split("\n")(content), Str.isNonEmpty),
-      { records: A.empty<PrSessionRecord>(), corruptLineCount: 0 },
-      (result, line) => {
-        const decoded = decodeRecord(line);
-        return O.isSome(decoded)
-          ? { records: A.append(result.records, decoded.value), corruptLineCount: result.corruptLineCount }
-          : { records: result.records, corruptLineCount: result.corruptLineCount + 1 };
-      }
-    )
+    A.reduce(Line.records(content), { records: A.empty<PrSessionRecord>(), corruptLineCount: 0 }, (result, line) => {
+      const decoded = decodeRecord(line);
+      return O.isSome(decoded)
+        ? { records: A.append(result.records, decoded.value), corruptLineCount: result.corruptLineCount }
+        : { records: result.records, corruptLineCount: result.corruptLineCount + 1 };
+    })
   );
 const mapPlatformError = (cause: PlatformError.PlatformError): PrSessionRegistryError =>
   PrSessionRegistryError.make({
@@ -263,7 +260,7 @@ export const makePrSessionRegistryLive = Effect.fn("PrSessionRegistry.makeLive")
             .pipe(
               Effect.andThen(fs.chmod(directory, 0o700)),
               Effect.andThen(
-                fs.writeFileString(fileFor(record.repository), `${encoded}\n`, { flag: "a", mode: 0o600 })
+                fs.writeFileString(fileFor(record.repository), Line.frame([encoded]), { flag: "a", mode: 0o600 })
               ),
               Effect.andThen(fs.chmod(fileFor(record.repository), 0o600)),
               Effect.mapError(mapPlatformError)

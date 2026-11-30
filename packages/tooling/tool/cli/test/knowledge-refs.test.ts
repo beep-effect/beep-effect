@@ -298,6 +298,19 @@ describe("knowledge refs golden fixture matrix", () => {
     })
   );
 
+  it.effect("the R14 agent-handoffs folder is a portable home convention", () =>
+    Effect.gen(function* () {
+      const report = yield* scanFixture({
+        ".claude/skills/demo/SKILL.md":
+          "Write the script to ~/.local/share/agent-handoffs/<YYYY-MM-DD>-<task>.sh and never to ~/.local/share/other.\n",
+      });
+      expect(verdicts(report.observations)).toEqual([
+        "portable-home-convention/not-applicable",
+        "external-mirror-reference/not-applicable",
+      ]);
+    })
+  );
+
   it.effect("a shell assignment carries the convention of the path it assigns", () =>
     Effect.gen(function* () {
       const report = yield* scanFixture({

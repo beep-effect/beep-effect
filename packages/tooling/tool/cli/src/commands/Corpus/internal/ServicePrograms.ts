@@ -38,6 +38,7 @@ import {
   UnsupportedSelectedStrategy,
 } from "@beep/file-processing/Strategy";
 import { $RepoCliId } from "@beep/identity/packages";
+import { Line } from "@beep/jsonl/Line";
 import { makePffexportFileProcessingEngine, PffexportEngineConfig } from "@beep/libpff";
 import { makePopplerRasterizer, PopplerConfig, tiffFrameCount } from "@beep/poppler";
 import { hashFileSha256 as sharedHashFileSha256 } from "@beep/repo-cli-kit/cli/FsGuards";
@@ -995,8 +996,7 @@ const failedOutcome = (
   }),
 });
 
-const jsonlContent = (lines: ReadonlyArray<string>): string =>
-  A.length(lines) === 0 ? "" : `${A.join(lines, "\n")}\n`;
+const jsonlContent: (lines: ReadonlyArray<string>) => string = Line.frame;
 
 const appendCorpusJsonLines = Effect.fn("CorpusCommandService.appendCorpusJsonLines")(function* (
   manifestPath: string,
@@ -1017,7 +1017,7 @@ const appendCorpusJsonLines = Effect.fn("CorpusCommandService.appendCorpusJsonLi
         lines,
         (line) =>
           file
-            .writeAll(jsonlTextEncoder.encode(`${line}\n`))
+            .writeAll(jsonlTextEncoder.encode(Line.frame([line])))
             .pipe(CorpusCommandError.mapError(`Failed appending manifest record to "${manifestPath}".`)),
         { discard: true, concurrency: 1 }
       );

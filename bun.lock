@@ -435,6 +435,7 @@
       },
       "dependencies": {
         "@beep/identity": "workspace:^",
+        "@beep/jsonl": "workspace:^",
         "@beep/law-practice-server": "workspace:^",
         "@beep/law-practice-use-cases": "workspace:^",
         "@beep/schema": "workspace:^",
@@ -1638,6 +1639,7 @@
       "dependencies": {
         "@beep/data": "workspace:^",
         "@beep/identity": "workspace:^",
+        "@beep/jsonl": "workspace:^",
         "@beep/m365": "workspace:^",
         "@beep/mcp-kit": "workspace:^",
         "@beep/schema": "workspace:^",
@@ -1681,6 +1683,7 @@
       "dependencies": {
         "@beep/file-processing": "workspace:^",
         "@beep/identity": "workspace:^",
+        "@beep/jsonl": "workspace:^",
         "@beep/mcp-kit": "workspace:^",
         "@beep/nlp-processing": "workspace:^",
         "@beep/schema": "workspace:^",
@@ -3691,6 +3694,7 @@
         "@beep/file-processing": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/jsonc": "workspace:^",
+        "@beep/jsonl": "workspace:^",
         "@beep/langextract": "workspace:^",
         "@beep/law-practice-domain": "workspace:^",
         "@beep/law-practice-tables": "workspace:^",
@@ -4329,6 +4333,7 @@
       "dependencies": {
         "@beep/ffmpeg": "workspace:^",
         "@beep/identity": "workspace:^",
+        "@beep/jsonl": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "@effect/platform-bun": "catalog:",
