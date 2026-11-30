@@ -13,6 +13,7 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
+import * as A from "effect/Array";
 import * as Bytes from "effect/Bytes";
 import * as Effect from "effect/Effect";
 import * as Zip from "effect/encoding/Zip";
@@ -142,3 +143,25 @@ export const readZipEntries = Effect.fnUntraced(function* (
   );
   return entries;
 });
+
+/**
+ * The `[path, content]` pairs of the entries a read kept, in archive order.
+ *
+ * **Example** (Pair kept entries with their paths)
+ *
+ * ```ts
+ * import { keptEntries, ZipEntryRead } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const read = [
+ *   ZipEntryRead.make({ path: "a.json", size: 2, content: new Uint8Array([123, 125]) }),
+ *   ZipEntryRead.make({ path: "b.log", size: 3, content: undefined }),
+ * ]
+ * console.log(keptEntries(read).map(([path]) => path)) // ["a.json"]
+ * ```
+ *
+ * @internal
+ * @category utilities
+ * @since 0.0.0
+ */
+export const keptEntries = (entries: ReadonlyArray<ZipEntryRead>): ReadonlyArray<readonly [string, Uint8Array]> =>
+  A.flatMap(entries, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const]));

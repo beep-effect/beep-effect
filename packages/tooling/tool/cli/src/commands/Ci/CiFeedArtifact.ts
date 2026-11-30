@@ -32,7 +32,7 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { readZipEntries } from "../../internal/archive/ZipEntries.ts";
+import { keptEntries, readZipEntries } from "../../internal/archive/ZipEntries.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { AnyTaskOutcomeRecord, GateFeedEntry } from "./CiTaskOutcomes.ts";
 
@@ -266,9 +266,7 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
       message: `Artifact ${name} declares more than ${ARCHIVE_INFLATE_BYTES_MAX} bytes of JSON entries; none past the limit was read.`,
     });
   }
-  const entries = R.fromEntries(
-    A.flatMap(archive, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const]))
-  );
+  const entries = R.fromEntries(keptEntries(archive));
   const record = yield* Effect.fromOption(
     pipe(
       A.sort(R.toEntries(entries), byName),

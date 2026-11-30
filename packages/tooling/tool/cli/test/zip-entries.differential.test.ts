@@ -1,4 +1,4 @@
-import { readZipEntries, ZipInflateLimit } from "@beep/repo-cli/test/SharedInternals";
+import { keptEntries, readZipEntries, ZipInflateLimit } from "@beep/repo-cli/test/SharedInternals";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -37,9 +37,7 @@ describe("readZipEntries differential against fflate", () => {
     Effect.fnUntraced(function* ([, files]) {
       const zip = zipSync(files);
       const read = yield* readZipEntries(zip, { keep, maxKeptEntryBytes, maxTotalBytes: 1_000_000 });
-      const kept = R.fromEntries(
-        A.flatMap(read, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const]))
-      );
+      const kept = R.fromEntries(keptEntries(read));
       expect(kept).toStrictEqual(R.filter(readWithFflate(zip), (_, path) => !Str.endsWith("/")(path)));
       const sizes = R.fromEntries(A.map(read, (entry) => [entry.path, entry.size] as const));
       expect(sizes).toStrictEqual(R.map(unzipSync(zip), (content) => content.length));

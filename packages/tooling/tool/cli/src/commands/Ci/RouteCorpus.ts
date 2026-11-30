@@ -50,7 +50,7 @@ import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { readZipEntries } from "../../internal/archive/ZipEntries.ts";
+import { keptEntries, readZipEntries } from "../../internal/archive/ZipEntries.ts";
 import {
   GithubClientRequest,
   GithubIdentity,
@@ -432,18 +432,16 @@ const archiveRecords = Effect.fnUntraced(function* (bytes: ArrayBuffer, name: st
     maxKeptEntryBytes: ENTRY_INFLATE_BYTES_MAX,
     maxTotalBytes: ARCHIVE_INFLATE_BYTES_MAX,
   }).pipe(
-    Effect.mapError((cause) =>
+    Effect.mapError(
       RouteError.mapError(
         "corpus-fetch",
-        cause._tag === "ZipInflateLimit"
-          ? `Artifact ${name} inflates past ${ARCHIVE_INFLATE_BYTES_MAX} bytes.`
-          : `Artifact ${name} is not a zip archive.`
-      )(cause)
+        `Artifact ${name} is not a zip archive that inflates to at most ${ARCHIVE_INFLATE_BYTES_MAX} bytes.`
+      )
     )
   );
   return yield* Effect.forEach(
     A.sort(
-      A.flatMap(read, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const])),
+      keptEntries(read),
       Order.mapInput(Order.String, ([file]: readonly [string, Uint8Array]) => file)
     ),
     ([file, content]) =>
