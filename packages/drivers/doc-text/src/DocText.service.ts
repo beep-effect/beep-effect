@@ -309,33 +309,45 @@ const boundedDocx = Effect.fn("DocTextFileProcessingEngine.boundDocx")(function*
       const resolved = joinPathLikeMammoth(name, target);
       if (MutableHashSet.has(names, resolved)) targets = R.set(targets, type, resolved);
     };
-    const visit = (events: ReadonlyArray<Xml.Event>): Effect.Effect<void, DocTextError> => {
-      for (const event of events) {
-        if (event._tag === "Doctype") return Effect.fail(inputLimit());
-        if (event._tag === "Declaration") continue;
-        if (event._tag === "EndElement") {
-          --depth;
-          scopes.pop();
-          continue;
-        }
-        nodes += event._tag === "StartElement" ? 1 + R.size(event.attributes) : 1;
-        if (nodes > maxNodes) return Effect.fail(inputLimit());
-        if (event._tag !== "StartElement") continue;
-        if (++depth > DOCX_MAX_XML_DEPTH) return Effect.fail(inputLimit());
-        const scope = MutableHashMap.empty<string, string>();
-        for (const [attribute, uri] of R.toEntries(event.attributes)) {
-          if (attribute === "xmlns") MutableHashMap.set(scope, "", uri);
-          else if (Str.startsWith("xmlns:")(attribute)) MutableHashMap.set(scope, Str.slice(6)(attribute), uri);
-        }
-        scopes.push(scope);
-        const type = event.attributes.Type;
-        const target = event.attributes.Target;
-        if (depth === 2 && type !== undefined && target !== undefined && isRelationshipElement(event.name)) {
-          rememberFirstTarget(type, target);
-        }
+    const namespaceScope = (attributes: Readonly<Record<string, string>>) => {
+      const scope = MutableHashMap.empty<string, string>();
+      for (const [attribute, uri] of R.toEntries(attributes)) {
+        if (attribute === "xmlns") MutableHashMap.set(scope, "", uri);
+        else if (Str.startsWith("xmlns:")(attribute)) MutableHashMap.set(scope, Str.slice(6)(attribute), uri);
       }
-      return Effect.void;
+      return scope;
     };
+    const openElement = (event: Xml.StartElement): boolean => {
+      if (++depth > DOCX_MAX_XML_DEPTH) return false;
+      scopes.push(namespaceScope(event.attributes));
+      const type = event.attributes.Type;
+      const target = event.attributes.Target;
+      if (depth === 2 && type !== undefined && target !== undefined && isRelationshipElement(event.name)) {
+        rememberFirstTarget(type, target);
+      }
+      return true;
+    };
+    const closeElement = (): boolean => {
+      --depth;
+      scopes.pop();
+      return true;
+    };
+    const chargeNodes = (count: number): boolean => {
+      nodes += count;
+      return nodes <= maxNodes;
+    };
+    const withinLimits = (event: Xml.Event): boolean =>
+      Match.valueTags(event, {
+        Doctype: () => false,
+        Declaration: () => true,
+        EndElement: closeElement,
+        StartElement: (start) => chargeNodes(1 + R.size(start.attributes)) && openElement(start),
+        Text: () => chargeNodes(1),
+        Comment: () => chargeNodes(1),
+        ProcessingInstruction: () => chargeNodes(1),
+      });
+    const visit = (events: ReadonlyArray<Xml.Event>): Effect.Effect<void, DocTextError> =>
+      A.every(events, withinLimits) ? Effect.void : Effect.fail(inputLimit());
     yield* Stream.make(text).pipe(
       Stream.pipeThroughChannel(Xml.decodeString()),
       Stream.mapError(xmlFailure),
