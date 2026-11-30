@@ -1526,6 +1526,7 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
+          "@beep/toml",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -1535,6 +1536,7 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
+          "@beep/toml",
           "@beep/utils"
         ]
       },
@@ -5242,8 +5244,10 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
+          "@beep/toml",
           "@beep/utils",
-          "@beep/walker"
+          "@beep/walker",
+          "@beep/yaml"
         ],
         "allowTypeOnly": [
           "@beep/cli-kit",
@@ -5263,8 +5267,10 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
+          "@beep/toml",
           "@beep/utils",
-          "@beep/walker"
+          "@beep/walker",
+          "@beep/yaml"
         ]
       },
       {

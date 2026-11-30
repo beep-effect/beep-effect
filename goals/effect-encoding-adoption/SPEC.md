@@ -168,6 +168,64 @@ Lane feat/effect-encoding-adoption
 
 Reverse: Open a deletion PR for the recorded surface under a new decision.
 
+### Laws/CommentStrip.ts keeps its TSV split, 2026-11-30
+
+Lane A. `Laws/CommentStrip.ts` splits git's tab-separated output, which is unquoted. `@beep/csv` would treat a `"` in a path or line as a quote and formula-guard on write, so the result is not byte-identical and the site stays. Rejected: switching git to a quoted output format.
+
+Lane feat/encoding-lane-a-owned-formats
+
+Reverse: Move the site to @beep/csv once it has an unquoted TSV mode.
+
+### Goals/Decisions.ts keeps its YAML frontmatter template, 2026-11-30
+
+Lane A. A styled `YamlDocument` reproduces every frontmatter line `Goals/Decisions.ts` writes except the `redAttribution` entries: the stringifier writes `{context: …}` where existing decision files carry `{ context: … }` (for example `goals/citation-extraction-engine/decisions/2026-11-13-final-2966-attributed-reds.md`), and it has no brace-padding option. New files would differ from every committed attributed-red decision, so the site stays. Rejected: re-rendering committed decision files, or a flow-map post-processing regex.
+
+Lane feat/encoding-lane-a-owned-formats
+
+Reverse: Move the site to @beep/yaml stringify once the stringifier can pad flow-map braces.
+
+### Lane A final #3700 attributes its Coverage Regression red to #3691, 2026-11-30
+
+Run 46340125364 on head cada66d957b reds Heavy / Coverage Regression on five rows, all in files #3691 (kit-no-throw) changed on main: `@beep/identity` totals branches 98.99 < 99, `schema/src/internal/ProtobufInt64Input.ts` functions 80 < 87.5, and `utils/src/Array.ts` functions 82.6 < 88.46, lines 92.68 < 96.36 and statements 90 < 93.65. #3700 changes no file in `@beep/identity`, `@beep/schema` or `@beep/utils` (`git diff --name-only origin/main...HEAD` lists none), and its own rows (`GitHubContent.ts`, mcp-kit `client.ts`) pass on this run. The fix is #3706 (fix/kit-no-throw-coverage-floors); this lane does not copy it.
+
+Attributed reds for #3700: Heavy / Coverage Regression (inherited, fix #3706)
+
+Lane feat/encoding-lane-a-owned-formats · PR #3700
+
+Reverse: Delete this file once #3706 lands and Coverage Regression is green on #3700's head.
+
+### Ci/LaneTimings.ts keeps its hand-written TSV, 2026-11-30
+
+Lane A. With a tab delimiter, `@beep/csv` quotes any cell holding a double quote and formula-guards cells such as `-1`; on read, a stray `"` swallows the following lines. The lane-timing TSV is unquoted, so the engine output is not byte-identical and the site stays. Rejected: changing the TSV format consumers read.
+
+Lane feat/encoding-lane-a-owned-formats
+
+Reverse: Move the site to @beep/csv once it has a no-quote, no-formula-guard TSV mode.
+
+### Skills.command.ts keeps its TOML string edits, 2026-11-30
+
+Lane A. `packages/tooling/tool/cli/src/commands/Skills/Skills.command.ts` edits `.codex/config.toml`. `TomlFormat.modify` rewrites `enabled = true` in place byte for byte, but it cannot append a `[[skills.config]]` entry (array-of-tables index out of bounds), and it creates a missing `[skills]` table only as an inline table. The indented block layout of the existing file cannot be reproduced, so the edit is not byte-identical and the site stays on its string edits. Changing the engine is outside lane A (engine internals are fixed). Rejected: accepting an inline-table rewrite of the operator's Codex config.
+
+Lane feat/encoding-lane-a-owned-formats
+
+Reverse: Move the site to @beep/toml once TomlFormat.modify can append array-of-tables entries and create an indented block table.
+
+### Tesseract.schema.ts keeps its TSV row parsing, 2026-11-30
+
+Lane A. `packages/drivers/tesseract/src/Tesseract.schema.ts` reads Tesseract's TSV output, which is unquoted. Under `@beep/csv` with a tab delimiter, a `"` inside recognised text opens a quoted field and swallows later rows, so the parse is not equivalent and the site stays. Rejected: pre-escaping Tesseract output to fit CSV quoting.
+
+Lane feat/encoding-lane-a-owned-formats
+
+Reverse: Move the site to @beep/csv once it has an unquoted TSV mode.
+
+### pnpm-workspace templates accept the engine's form for control-character keys, 2026-11-30
+
+Lane A. The repo-workspaces `pnpm-workspace.yaml` templates now go through `@beep/yaml` (`internal/workspaceYamlText.ts`). A property test proves the bytes match the old JSON-quoted template for every string without C0/C1 controls, U+2028/2029 or a BOM. That covers every valid package name, version, URL and path. For text holding those characters, the engine writes a line-break key as an explicit `? key` / `: value` pair and escapes C0 controls YAML-style (`\x01`). Both forms parse to the same value, so two hostile-input tests now pin the engine form. Rejected: keeping a string template beside the engine for inputs no package manager accepts.
+
+Lane feat/encoding-lane-a-owned-formats
+
+Reverse: Restore the JSON-quoted string templates in packedInstallPlan.ts and configDependencyFetch.ts.
+
 ### Lane C first PR merged over an inherited Coverage Regression red, 2026-11-30
 
 #3696 (head 00de976) merged as dfd4b46 with Heavy / Coverage Regression red (run 46326242474, job 141548918139). Every regression row was in @beep/repo-cli, which the coverage lane selected only as a dependent of @beep/jsonl; #3696 changed no repo-cli file. SchemaFirstScan.ts lost function, line and statement floors after #3685's chunked semantic pass; EffectIdiomHints.ts and IdiomSource.ts arrived uncovered with #3681. #3697 (e812d75ea3) covers both idiom hint files and restores the SchemaFirstScan.ts floors.

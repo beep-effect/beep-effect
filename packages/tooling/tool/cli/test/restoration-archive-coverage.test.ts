@@ -1241,8 +1241,8 @@ describe("streaming hasher", () => {
           seen.push(chunk.length);
           return this;
         }
-        digest(_encoding: "hex"): string {
-          return Str.repeat(32)("ab");
+        digest(): Uint8Array {
+          return new Uint8Array(32).fill(0xab);
         }
       }
       Reflect.set(bun, "CryptoHasher", FakeCryptoHasher);

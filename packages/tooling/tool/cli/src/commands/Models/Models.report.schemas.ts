@@ -331,6 +331,10 @@ export class ModelsCheckReport extends S.Opaque<ModelsCheckReport, { readonly br
     diff: CatalogDiff,
     diffScope: CatalogDiffScope.pipe(S.withDecodingDefaultKey(Effect.succeed<CatalogDiffScope>("full"))),
     findings: S.Array(DriftFinding),
+    currentInstructionTargets: S.Array(S.NonEmptyString).pipe(
+      S.withDecodingDefaultKey(Effect.succeed([])),
+      S.withConstructorDefault(Effect.succeed([]))
+    ),
     manual: S.Array(ManualVerification).pipe(
       S.withDecodingDefaultKey(Effect.succeed([])),
       S.withConstructorDefault(Effect.succeed([]))

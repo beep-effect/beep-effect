@@ -9,10 +9,10 @@
   ],
   "review": {
     "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
-    "reason": "Re-record five packages whose dependency-bound tasks gained an edge to the new @beep/jsonl dependency, and the root, whose policy-fingerprint inputs name the @beep/jsonl sources. Configuration review only; no qualification is granted.",
+    "reason": "Re-record the root after merging origin/main 7f4101df35f: the policy-fingerprint inputs keep lane A's @beep/toml and @beep/yaml sources and add the @beep/jsonl sources lane C's policy tools import. Configuration review only; no qualification is granted.",
     "basis": {
       "path": "docs/reports/encoding-lane-c-cache-review-2026-11-30.md",
-      "sha256": "f4c5598c4bef25f625c060607c7bc3ceb2cfe08f7c72afd33df0d098c185b8cb"
+      "sha256": "9f93d182a45dc90d9ae5b31c50f0930dccc02f8c5196aa06c91772b0f4c53916"
     }
   },
   "globalConfiguration": {
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "7af082069772371804b657253d2da5bb5731307bd99beb7e8d9f4427d51d7245"
+      "sha256": "2492ba783437cb4f33a76447a670b9f7823d836ac320f3899029232dff4db3b8"
     }
   ],
   "nodes": [
@@ -2301,6 +2301,7 @@
           "packages/foundation/modeling/text/package.json",
           "packages/foundation/modeling/text/src/**",
           "packages/foundation/modeling/toml/package.json",
+          "packages/foundation/modeling/toml/src/**",
           "packages/foundation/modeling/tsconfig/package.json",
           "packages/foundation/modeling/tsconfig/src/**",
           "packages/foundation/modeling/utils/package.json",

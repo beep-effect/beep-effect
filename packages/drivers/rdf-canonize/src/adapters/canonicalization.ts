@@ -21,6 +21,7 @@ import {
 import { A, O, Str } from "@beep/utils";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as Hex from "effect/encoding/Hex";
 import { flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
@@ -38,13 +39,7 @@ const hashCanonicalText = Effect.fn("SemanticWeb.hashCanonicalText")(function* (
   const hex = yield* Effect.tryPromise({
     try: () => {
       const bytes = new TextEncoder().encode(canonicalText);
-      return crypto.subtle.digest("SHA-256", bytes).then((digest) =>
-        pipe(
-          A.fromIterable(new Uint8Array(digest)),
-          A.map((value) => Str.padStart(2, "0")(value.toString(16))),
-          A.join("")
-        )
-      );
+      return crypto.subtle.digest("SHA-256", bytes).then((digest) => Hex.encode(new Uint8Array(digest)));
     },
     catch: () =>
       CanonicalizationError.make({

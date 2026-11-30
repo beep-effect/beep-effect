@@ -25,6 +25,7 @@ import * as R from "effect/Record";
 import { HookReplayContext } from "../ConfigDependencyReplay.ts";
 import { carries, manifestVersion, messageOf, sideLabel } from "./configDependencyShared.ts";
 import { splitConfigDependencySpec } from "./configDependencySpecGrammar.ts";
+import { workspaceYamlText } from "./workspaceYamlText.ts";
 import type { ConfigDependencyLock, LockfileFramingError, LockfileParseError } from "@beep/lockfiles";
 import type * as PlatformError from "effect/PlatformError";
 
@@ -408,16 +409,17 @@ export const registrySettingsOf = (document: unknown): RegistrySettings => {
 
 /**
  * The scratch workspace's `pnpm-workspace.yaml`: the one config dependency,
- * plus the declaring workspace's registry settings. Every key and scalar is a
- * JSON-quoted string, which YAML reads verbatim, so no declared text can
- * change the document's structure.
+ * plus the declaring workspace's registry settings, written by the `@beep/yaml`
+ * engine. Every name, version and registry scalar is double-quoted, so no
+ * declared text can change the document's structure.
  *
  * **Example** (Quote a config dependency in workspace YAML)
  *
  * ```ts
  * import { scratchWorkspaceYaml } from "@beep/repo-workspaces/internal/configDependencyFetch"
+ * import * as Effect from "effect/Effect"
  *
- * const yaml = scratchWorkspaceYaml("workspace-config", "1.0.0")
+ * const yaml = Effect.runSync(scratchWorkspaceYaml("workspace-config", "1.0.0"))
  *
  * console.log(yaml.split("\n")[1]) //   "workspace-config": "1.0.0"
  * ```
@@ -426,20 +428,16 @@ export const registrySettingsOf = (document: unknown): RegistrySettings => {
  * @since 0.0.0
  */
 export const scratchWorkspaceYaml: {
-  (version: string, settings?: RegistrySettings): (name: string) => string;
-  (name: string, version: string, settings?: RegistrySettings): string;
+  (version: string, settings?: RegistrySettings): (name: string) => Effect.Effect<string>;
+  (name: string, version: string, settings?: RegistrySettings): Effect.Effect<string>;
 } = dual(
   (args) => P.isString(args[1]),
-  (name: string, version: string, settings: RegistrySettings.Encoded = { registries: {} }): string => {
-    const lines = ["configDependencies:", `  ${quote(name)}: ${quote(version)}`];
-    if (settings.registry !== undefined) lines.push(`registry: ${quote(settings.registry)}`);
-    const scopes = R.toEntries(settings.registries);
-    if (scopes.length > 0) {
-      lines.push("registries:");
-      for (const [scope, url] of scopes) lines.push(`  ${quote(scope)}: ${quote(url)}`);
-    }
-    return `${A.join(lines, "\n")}\n`;
-  }
+  (name: string, version: string, settings: RegistrySettings.Encoded = { registries: {} }): Effect.Effect<string> =>
+    workspaceYamlText([
+      ["configDependencies", { [name]: version }],
+      ...(settings.registry === undefined ? [] : [["registry", settings.registry] as const]),
+      ...(R.isEmptyRecord(settings.registries) ? [] : [["registries", settings.registries] as const]),
+    ])
 );
 
 const orAbsent = <A, R>(
@@ -611,15 +609,13 @@ export const makeFetchConfigDependency =
           (dir) => Effect.ignore(fs.remove(dir, { recursive: true, force: true }))
         );
         const lockfile = scratchLockfile(name, version, integrity);
+        const workspaceYaml = yield* scratchWorkspaceYaml(name, version, settings);
         yield* io(
           "writing the scratch workspace",
           Effect.andThen(
             Effect.all(
               [
-                fs.writeFileString(
-                  path.join(scratch, "pnpm-workspace.yaml"),
-                  scratchWorkspaceYaml(name, version, settings)
-                ),
+                fs.writeFileString(path.join(scratch, "pnpm-workspace.yaml"), workspaceYaml),
                 fs.writeFileString(path.join(scratch, "pnpm-lock.yaml"), lockfile),
               ],
               { concurrency: 1 }

@@ -167,8 +167,9 @@ it.effect.prop(
         overrides: { member: tarball },
         dependencies: { member: "^1", carrier: "^9", external: "^2" },
       };
-      const files = consumerFiles(input);
-      assert.deepStrictEqual(consumerFiles(input), files);
+      const files = yield* consumerFiles(input);
+      const again = yield* consumerFiles(input);
+      assert.deepStrictEqual(again, files);
       for (const file of files) {
         if (file.file === "package.json") {
           const argument3 = S.decodeUnknownEffect(ConsumerDocument);
