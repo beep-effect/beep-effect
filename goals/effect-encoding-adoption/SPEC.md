@@ -184,6 +184,16 @@ Lane feat/encoding-lane-a-owned-formats
 
 Reverse: Move the site to @beep/yaml stringify once the stringifier can pad flow-map braces.
 
+### Lane A final #3700 attributes its Coverage Regression red to #3691, 2026-11-30
+
+Run 46340125364 on head cada66d957b reds Heavy / Coverage Regression on five rows, all in files #3691 (kit-no-throw) changed on main: `@beep/identity` totals branches 98.99 < 99, `schema/src/internal/ProtobufInt64Input.ts` functions 80 < 87.5, and `utils/src/Array.ts` functions 82.6 < 88.46, lines 92.68 < 96.36 and statements 90 < 93.65. #3700 changes no file in `@beep/identity`, `@beep/schema` or `@beep/utils` (`git diff --name-only origin/main...HEAD` lists none), and its own rows (`GitHubContent.ts`, mcp-kit `client.ts`) pass on this run. The fix is #3706 (fix/kit-no-throw-coverage-floors); this lane does not copy it.
+
+Attributed reds for #3700: Heavy / Coverage Regression (inherited, fix #3706)
+
+Lane feat/encoding-lane-a-owned-formats · PR #3700
+
+Reverse: Delete this file once #3706 lands and Coverage Regression is green on #3700's head.
+
 ### Ci/LaneTimings.ts keeps its hand-written TSV, 2026-11-30
 
 Lane A. With a tab delimiter, `@beep/csv` quotes any cell holding a double quote and formula-guards cells such as `-1`; on read, a stray `"` swallows the following lines. The lane-timing TSV is unquoted, so the engine output is not byte-identical and the site stays. Rejected: changing the TSV format consumers read.
