@@ -35,13 +35,3 @@ scope. The record grants no qualification and adds no exception row.
 
 `//`, `@beep/law-practice-server`, `@beep/m365-mcp`, `@beep/nlp-mcp`, `@beep/practice-identify`,
 `@beep/qa-capture`.
-
-## Re-record after merging origin/main 7f4101df35f
-
-The merge brings lane A's (#3700) root record, whose policy-fingerprint inputs name the `@beep/toml`
-and `@beep/yaml` sources. `bun run beep lint policy-fingerprint --write` on the merged tree keeps
-both lanes' inputs, so `bun run beep quality cache-policy` reports one blocking finding,
-`configuration-drift` on `//#lint:policy-fingerprint`, and one review finding,
-`configuration-source-drift` on `turbo.json`. The package subjects above merged cleanly and report
-no drift. Only the root is re-recorded, on the same profile, epoch and scope; no qualification and
-no exception row.
