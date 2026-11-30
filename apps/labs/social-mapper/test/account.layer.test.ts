@@ -1,13 +1,13 @@
 import * as Identifier from "@beep/party-domain/Identifier";
 import * as Ids from "@beep/party-domain/Ids";
 import { describe, expect, it } from "@effect/vitest";
-import { assertNone, assertSome, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { Account, AccountQuery, Accounts } from "@/core/account";
+import { Account, AccountQuery, Accounts, HandleTaken } from "@/core/account";
 import { AccountsLayer } from "@/core/account.layer";
 import { Account as Seen } from "@/core/content";
 import { decodeRows, LibraryDatabase } from "@/core/database";
@@ -15,6 +15,8 @@ import { CollectionLocator, CollectionLocatorFromUrl } from "@/core/locator";
 import { DatabaseMemory } from "./store.layer.ts";
 
 const handle = Identifier.NormalizedHandle.make;
+
+const isHandleTaken = S.is(HandleTaken);
 
 const byId = (id: string, name?: string, seenHandle?: string) =>
   Seen.cases.id.make({ id, handle: O.fromUndefinedOr(seenHandle), name: O.fromUndefinedOr(name) });
@@ -98,8 +100,8 @@ describe("Accounts.observe", () => {
         const renamed = yield* accounts.observe("instagram", byId("1", undefined, "new"));
         deepStrictEqual(renamed.id, known.id);
         assertSome(Account.handle(renamed), handle("new"));
-        const gone = yield* Effect.flip(accounts.get(mentioned.id));
-        strictEqual(gone._tag, "AccountNotFound");
+        const aliased = yield* accounts.get(mentioned.id);
+        deepStrictEqual(aliased.id, known.id);
         const again = yield* accounts.observe("instagram", byHandle("new"));
         deepStrictEqual(again.id, known.id);
         const tags = yield* decodeRows(S.Struct({ account: S.String }))(sql`SELECT account FROM slot_tags`);
@@ -122,6 +124,68 @@ describe("Accounts.observe", () => {
           sql`SELECT account, confirmed, body FROM links`
         );
         deepStrictEqual(links, [{ account: known.id, confirmed: 1, body: "declared" }]);
+      })
+    );
+
+    it.effect("never hands out the id of an account a fold removed", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const known = yield* accounts.observe("instagram", byId("1", undefined, "old"));
+        const mentioned = yield* accounts.observe("instagram", byHandle("new"));
+        yield* accounts.observe("instagram", byId("1", undefined, "new"));
+        const later = yield* accounts.observe("instagram", byHandle("later"));
+        strictEqual(known.id, "party-acct:instagram:1");
+        strictEqual(mentioned.id, "party-acct:instagram:2");
+        strictEqual(later.id, "party-acct:instagram:3");
+        const aliased = yield* accounts.get(mentioned.id);
+        deepStrictEqual(aliased.id, known.id);
+      })
+    );
+
+    it.effect("keeps the absorbed account's claim on another party as displaced, and the survivor's link", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const { sql } = yield* LibraryDatabase;
+        const known = yield* accounts.observe("instagram", byId("1", undefined, "old"));
+        const mentioned = yield* accounts.observe("instagram", byHandle("new"));
+        yield* sql`INSERT INTO links (party, account, confirmed, body) VALUES (7, ${known.id}, 1, ${"survivor"})`;
+        yield* sql`INSERT INTO links (party, account, confirmed, body) VALUES (8, ${mentioned.id}, 1, ${"absorbed"})`;
+        yield* accounts.observe("instagram", byId("1", undefined, "new"));
+        const links = yield* decodeRows(S.Struct({ party: S.Finite, account: S.String, body: S.String }))(
+          sql`SELECT party, account, body FROM links`
+        );
+        deepStrictEqual(links, [{ party: 7, account: known.id, body: "survivor" }]);
+        const displaced = yield* decodeRows(
+          S.Struct({ party: S.Finite, account: S.String, absorbed: S.String, body: S.String })
+        )(sql`SELECT party, account, absorbed, body FROM displaced_links`);
+        deepStrictEqual(displaced, [{ party: 8, account: known.id, absorbed: mentioned.id, body: "absorbed" }]);
+      })
+    );
+
+    it.effect("points suggestions and surfaces of a folded account at the survivor", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const { sql } = yield* LibraryDatabase;
+        const known = yield* accounts.observe("instagram", byId("1", undefined, "old"));
+        const mentioned = yield* accounts.observe("instagram", byHandle("new"));
+        const target = yield* accounts.observe("instagram", byHandle("target"));
+        const basis = `{"basis":"suggested","from":{"account":"${mentioned.id}","url":"https://x.com/a"},"at":0,"standing":{"standing":"proposed"}}`;
+        yield* sql`INSERT INTO links (party, account, confirmed, body) VALUES (7, ${target.id}, 0, ${basis})`;
+        const listing = `{"platform":"instagram","listing":{"kind":"grid","tab":"posts"}}`;
+        const surface = `{"key":{"account":"${mentioned.id}","listing":${listing}},"cursor":"c1","pages":3}`;
+        yield* sql`INSERT INTO surfaces (account, listing, body) VALUES (${mentioned.id}, ${listing}, ${surface})`;
+        yield* accounts.observe("instagram", byId("1", undefined, "new"));
+        const suggested = yield* decodeRows(S.Struct({ source: S.String, url: S.String }))(
+          sql`SELECT json_extract(body, '$.from.account') AS source, json_extract(body, '$.from.url') AS url FROM links`
+        );
+        deepStrictEqual(suggested, [{ source: known.id, url: "https://x.com/a" }]);
+        const surfaces = yield* decodeRows(
+          S.Struct({ account: S.String, key: S.String, cursor: S.String, pages: S.Finite })
+        )(
+          sql`SELECT account, json_extract(body, '$.key.account') AS key, json_extract(body, '$.cursor') AS cursor,
+            json_extract(body, '$.pages') AS pages FROM surfaces`
+        );
+        deepStrictEqual(surfaces, [{ account: known.id, key: known.id, cursor: "c1", pages: 3 }]);
       })
     );
 
@@ -179,6 +243,33 @@ describe("Accounts.recordHandleChange", () => {
           accounts.recordHandleChange(Ids.AccountId.make("party-acct:x:99"), handle("a"))
         );
         strictEqual(missing._tag, "AccountNotFound");
+      })
+    );
+
+    it.effect("refuses to rename a handle-only account onto a handle another account holds", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const renamed = yield* accounts.observe("tiktok", byHandle("first"));
+        const holder = yield* accounts.observe("tiktok", byHandle("taken"));
+        const refused = yield* Effect.flip(accounts.recordHandleChange(renamed.id, handle("taken")));
+        assertTrue(isHandleTaken(refused));
+        deepStrictEqual([refused.account, refused.handle, refused.holder], [renamed.id, handle("taken"), holder.id]);
+        const kept = yield* accounts.get(holder.id);
+        deepStrictEqual(kept.id, holder.id);
+        const unchanged = yield* accounts.get(renamed.id);
+        assertSome(Account.handle(unchanged), handle("first"));
+      })
+    );
+
+    it.effect("lets an account keyed by its id take a handle a handle-only account holds", () =>
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        const keyed = yield* accounts.observe("tiktok", byId("5", undefined, "before"));
+        const holder = yield* accounts.observe("tiktok", byHandle("after"));
+        const renamed = yield* accounts.recordHandleChange(keyed.id, handle("after"));
+        assertSome(Account.handle(renamed), handle("after"));
+        const folded = yield* accounts.get(holder.id);
+        deepStrictEqual(folded.id, keyed.id);
       })
     );
   });

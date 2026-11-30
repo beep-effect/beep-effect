@@ -15,16 +15,16 @@ import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Accounts } from "./account.ts";
+import { Accounts, AccountUnresolved } from "./account.ts";
 import { reread } from "./fetch.ts";
 import { Standing } from "./inventory.ts";
-import { MapperFailed } from "./locator.ts";
+import { MapperFailed, Unavailable } from "./locator.ts";
 import { pages } from "./mapper.ts";
 import { Posts } from "./post.ts";
 import { Limits, ledger } from "./runs.ts";
-import { Surface, SurfaceKey } from "./surface.ts";
+import { SkippedPost, Surface, SurfaceKey } from "./surface.ts";
 import type * as DateTime from "effect/DateTime";
-import type { AccountNotFound, AccountUnresolved } from "./account.ts";
+import type { AccountNotFound } from "./account.ts";
 import type { MapFailure, Page, Platform, PostLocator } from "./locator.ts";
 import type { Mappers } from "./mapper.ts";
 import type { Readers } from "./reader.ts";
@@ -133,6 +133,7 @@ const begin = (surface: Surface, startedAt: DateTime.Utc, resumed: boolean): Sur
     standing: Standing.cases.mapping.make({ startedAt, resumed }),
     cursor: resumed ? surface.cursor : O.none(),
     pages: resumed ? surface.pages : 0,
+    skipped: resumed ? surface.skipped : [],
   });
 
 const settle = (surface: Surface, standing: Standing): Surface =>
@@ -141,17 +142,26 @@ const settle = (surface: Surface, standing: Standing): Surface =>
     standing,
     cursor: Standing.guards.complete(standing) ? O.none() : surface.cursor,
     pages: surface.pages,
+    skipped: surface.skipped,
   });
 
-const absorb = (surface: Surface, page: Page): Surface =>
+const absorb = (surface: Surface, page: Page, skipped: ReadonlyArray<SkippedPost>): Surface =>
   Surface.make({
     key: surface.key,
     standing: surface.standing,
     cursor: page.aside ? surface.cursor : page.next,
     pages: surface.pages + 1,
+    skipped: A.appendAll(surface.skipped, skipped),
   });
 
 type StepFailure = MapFailure | StorageFailed | AccountNotFound | AccountUnresolved;
+
+const isUnavailable = S.is(Unavailable);
+
+const isUnresolved = S.is(AccountUnresolved);
+
+const passable = (failure: StepFailure): failure is Unavailable | AccountUnresolved =>
+  isUnresolved(failure) || (isUnavailable(failure) && failure.reason !== "challenged");
 
 const classify = (platform: Platform): ((error: StepFailure) => MapFailure) =>
   Match.type<StepFailure>().pipe(
@@ -174,8 +184,12 @@ const classify = (platform: Platform): ((error: StepFailure) => MapFailure) =>
  * holds it when the run starts, so a renamed account is read under its new
  * handle. Each item a page lists is read through its platform's reader and
  * recorded with {@link Posts}; an incremental or resumed run skips the posts
- * the surface already held when it began. A run's standing, cursor and page
- * count are stored on the surface after every page.
+ * the surface already held when it began. A post that is gone, private, or
+ * names an account the lab cannot key is passed over and listed in the
+ * surface's `skipped`, so it cannot hold a run back for good; any other
+ * failure ends the run. A run's standing, cursor, page count and skipped
+ * posts are stored on the surface after every page. A key naming an account
+ * that was folded into another one acts on the account that absorbed it.
  *
  * **Gotchas**
  *
@@ -248,27 +262,49 @@ export class SurfaceRuns extends Context.Service<
             prepare: (key, page, skip) =>
               Effect.forEach(
                 A.filter(page.items, ({ source }) => !HashSet.has(skip, source)),
-                ({ source }) => reread(source).pipe(Effect.flatMap((post) => posts.record(key, post))),
-                { concurrency: 1, discard: true }
-              ).pipe(Effect.provide(readers)),
+                ({ source }) =>
+                  reread(source).pipe(
+                    Effect.flatMap((post) => posts.record(key, post)),
+                    Effect.as(O.none<SkippedPost>()),
+                    Effect.catchIf(passable, (failure) =>
+                      Effect.logWarning("passed over a post that cannot be kept", failure).pipe(
+                        Effect.as(SkippedPost.makeOption({ source, failure }))
+                      )
+                    )
+                  ),
+                { concurrency: 1 }
+              ).pipe(Effect.map(A.getSomes), Effect.provide(readers)),
             classify: (key, error: StepFailure) => classify(key.listing.platform)(error),
             busy: (key) => SurfaceBusy.make({ key }),
           },
           limits
         );
 
+        const canonical = (key: SurfaceKey) =>
+          accounts.get(key.account).pipe(
+            Effect.map(({ id }) => SurfaceKey.make({ account: id, listing: key.listing })),
+            Effect.catchTag("AccountNotFound", () => Effect.succeed(key))
+          );
+
         return {
-          get: runs.get,
-          map: Effect.fn("SurfaceRuns.map")(function* (key: SurfaceKey, mode: MapMode) {
-            const account = yield* accounts.get(key.account);
+          get: Effect.fn("SurfaceRuns.get")(function* (asked: SurfaceKey) {
+            const key = yield* canonical(asked);
+            return yield* runs.get(key);
+          }),
+          map: Effect.fn("SurfaceRuns.map")(function* (asked: SurfaceKey, mode: MapMode) {
+            const account = yield* accounts.get(asked.account);
+            const key = SurfaceKey.make({ account: account.id, listing: asked.listing });
             const locator = yield* Effect.mapError(
               Effect.fromOption(Surface.address(Surface.empty(key), account)),
               () => SurfaceUnaddressable.make({ key })
             );
             return yield* runs.map(key, mode, (from) => Stream.provideContext(pages(locator, from), mappers));
           }),
-          watch: runs.watch,
-          stop: runs.stop,
+          watch: (key: SurfaceKey) => Stream.unwrap(Effect.map(canonical(key), runs.watch)),
+          stop: Effect.fn("SurfaceRuns.stop")(function* (asked: SurfaceKey) {
+            const key = yield* canonical(asked);
+            return yield* runs.stop(key);
+          }),
         };
       })
     );

@@ -18,6 +18,7 @@
     {"name":"Accounts.renamed","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Accounts.resolve","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Accounts.retire","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"Accounts.vacant","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Accounts.write","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Assets.described","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Assets.find","owner":"@beep/social-mapper","family":"lab","conforms":true},
@@ -69,8 +70,10 @@
     {"name":"Links.confirm","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.declare","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.dismiss","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"Links.displaced","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.find","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.held","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"Links.partyOf","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.requireAccount","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.requireParty","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Links.suggest","owner":"@beep/social-mapper","family":"lab","conforms":true},
@@ -109,6 +112,7 @@
     {"name":"PartyRpcs.SurfaceMapRun","owner":"@beep/social-mapper","family":"lab","conforms":false},
     {"name":"PartyRpcs.SurfaceMapStop","owner":"@beep/social-mapper","family":"lab","conforms":false},
     {"name":"PartyRpcs.upload","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"Posts.allocate","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Posts.bySource","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Posts.hydrate","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Posts.involving","owner":"@beep/social-mapper","family":"lab","conforms":true},
@@ -119,6 +123,7 @@
     {"name":"Posts.requireAccount","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Posts.surface","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Posts.surfaces","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"Posts.survivors","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"Posts.write","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"ReaderRpcs.Profile","owner":"@beep/social-mapper","family":"lab","conforms":false},
     {"name":"Runs.commit","owner":"@beep/social-mapper","family":"lab","conforms":true},
@@ -137,6 +142,8 @@
     {"name":"Sessions.tab","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"SlotDownloads.post","owner":"@beep/social-mapper","family":"lab","conforms":true},
     {"name":"SlotDownloads.surface","owner":"@beep/social-mapper","family":"lab","conforms":true},
-    {"name":"SurfaceRuns.map","owner":"@beep/social-mapper","family":"lab","conforms":true}
+    {"name":"SurfaceRuns.get","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"SurfaceRuns.map","owner":"@beep/social-mapper","family":"lab","conforms":true},
+    {"name":"SurfaceRuns.stop","owner":"@beep/social-mapper","family":"lab","conforms":true}
   ]
 }

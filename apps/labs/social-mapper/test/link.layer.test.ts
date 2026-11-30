@@ -4,10 +4,11 @@ import { describe, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as O from "effect/Option";
 import { Accounts } from "@/core/account";
 import { AssetOrigin, Assets } from "@/core/asset";
 import { Account as Seen } from "@/core/content";
-import { AccountLink, Links, OutboundLink } from "@/core/link";
+import { AccountLink, LinkBasis, Links, OutboundLink } from "@/core/link";
 import { Parties, PartyDraft, PartyProfile } from "@/core/party";
 import { looks, png, TempStore } from "./store.layer.ts";
 
@@ -105,6 +106,42 @@ describe("Links", () => {
         strictEqual((yield* Effect.flip(links.suggest(PartyId.make(9), held, from)))._tag, "PartyNotFound");
         strictEqual((yield* Effect.flip(links.suggest(dana, missingAccount, from)))._tag, "AccountNotFound");
         strictEqual((yield* Effect.flip(links.accountsOf(PartyId.make(9))))._tag, "PartyNotFound");
+      })
+    );
+
+    it.effect("lists the claim a fold displaced and answers for the absorbed id through the survivor", () =>
+      Effect.gen(function* () {
+        const links = yield* Links;
+        const accounts = yield* Accounts;
+        const dana = yield* party("Dana");
+        const lee = yield* party("Lee");
+        const known = yield* accounts.observe("instagram", Seen.cases.id.make({ id: "1", handle: O.some("old") }));
+        const absorbed = yield* account("new");
+        const target = yield* account("target");
+        yield* links.declare(dana, known.id);
+        yield* links.declare(lee, absorbed);
+        const cited = OutboundLink.make({ account: absorbed, url: new URL("https://example.com/bio") });
+        yield* links.suggest(lee, target, cited);
+        yield* accounts.observe("instagram", Seen.cases.id.make({ id: "1", handle: O.some("new") }));
+        const displaced = yield* links.displaced(absorbed);
+        deepStrictEqual(
+          A.map(displaced, ({ party: holder, account: survivor, absorbed: was, basis }) => [
+            holder,
+            survivor,
+            was,
+            basis.basis,
+          ]),
+          [[lee, known.id, absorbed, "declared"]]
+        );
+        const owner = yield* links.partyOf(absorbed);
+        assertSome(owner, dana);
+        const suggestion = yield* links.suggest(lee, target, cited);
+        deepStrictEqual(
+          LinkBasis.guards.suggested(suggestion.basis) ? O.some(suggestion.basis.from.account) : O.none(),
+          O.some(known.id)
+        );
+        const none = yield* links.displaced(target);
+        deepStrictEqual(none, []);
       })
     );
   });

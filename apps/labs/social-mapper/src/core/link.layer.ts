@@ -13,24 +13,33 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { Account, AccountNotFound } from "./account.ts";
-import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored, survivor } from "./database.ts";
 import {
   AccountClaimed,
   AccountLink,
+  DisplacedLink,
   LinkBasis,
   LinkNotFound,
   LinkSettled,
   Links,
+  OutboundLink,
   SuggestionStanding,
 } from "./link.ts";
 import { PartyNotFound } from "./party.ts";
-import type { OutboundLink } from "./link.ts";
 
 const LinkRow = S.Struct({ party: PartyId, account: Ids.AccountId, basis: S.fromJsonString(LinkBasis) });
 
 const AccountRow = S.Struct({ body: S.fromJsonString(Account) });
 
 const HolderRow = S.Struct({ party: PartyId });
+
+const DisplacedRow = S.Struct({
+  party: PartyId,
+  account: Ids.AccountId,
+  absorbed: Ids.AccountId,
+  basis: S.fromJsonString(LinkBasis),
+  at: S.DateTimeUtcFromMillis,
+});
 
 const encodeBasis = S.encodeEffect(S.fromJsonString(LinkBasis));
 
@@ -42,7 +51,10 @@ const encodeBasis = S.encodeEffect(S.fromJsonString(LinkBasis));
  * reads: an account is confirmed for at most one party, and a second claim
  * fails with `AccountClaimed` before it reaches the index. A suggestion for a
  * pair that is already linked, whatever the basis or answer, returns the
- * existing link, so a dismissed suggestion is never raised again.
+ * existing link, so a dismissed suggestion is never raised again. Every
+ * account id is first followed through `account_aliases`, so an id a fold
+ * absorbed acts on the account that survived it. Claims a fold displaced are
+ * rows of `displaced_links`.
  *
  * **Example** (Provide the link store)
  *
@@ -62,6 +74,7 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
     const { sql, transaction } = yield* LibraryDatabase;
     const linkRows = decodeRows(LinkRow);
     const holders = decodeRows(HolderRow);
+    const current = survivor(sql);
 
     const requireParty = Effect.fn("Links.requireParty")(function* (party: PartyId) {
       const rows = yield* holders(sql`SELECT id AS party FROM parties WHERE id = ${party}`);
@@ -91,8 +104,8 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
     });
 
     const unclaimed = Effect.fn("Links.unclaimed")(function* (party: PartyId, account: Ids.AccountId) {
-      const current = yield* claimant(account);
-      const holder = O.filter(current, (other) => !PartyId.equivalence(other, party));
+      const claim = yield* claimant(account);
+      const holder = O.filter(claim, (other) => !PartyId.equivalence(other, party));
       return yield* O.match(holder, {
         onNone: () => Effect.void,
         onSome: (other) => Effect.fail(AccountClaimed.make({ account, holder: other })),
@@ -109,9 +122,10 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       return link;
     });
 
-    const declare = Effect.fn("Links.declare")(function* (party: PartyId, account: Ids.AccountId) {
+    const declare = Effect.fn("Links.declare")(function* (party: PartyId, asked: Ids.AccountId) {
       return yield* transaction(
         Effect.gen(function* () {
+          const account = yield* current(asked);
           yield* requireParty(party);
           yield* requireAccount(account);
           yield* unclaimed(party, account);
@@ -121,9 +135,12 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       );
     });
 
-    const suggest = Effect.fn("Links.suggest")(function* (party: PartyId, account: Ids.AccountId, from: OutboundLink) {
+    const suggest = Effect.fn("Links.suggest")(function* (party: PartyId, asked: Ids.AccountId, cited: OutboundLink) {
       return yield* transaction(
         Effect.gen(function* () {
+          const account = yield* current(asked);
+          const source = yield* current(cited.account);
+          const from = OutboundLink.make({ account: source, url: cited.url });
           yield* requireParty(party);
           yield* requireAccount(account);
           const existing = yield* find(party, account);
@@ -149,9 +166,10 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
 
     const answer = Effect.fn("Links.answer")(function* (
       party: PartyId,
-      account: Ids.AccountId,
+      asked: Ids.AccountId,
       settle: (link: AccountLink, at: DateTime.Utc) => O.Option<AccountLink>
     ) {
+      const account = yield* current(asked);
       const link = yield* held(party, account);
       const at = yield* DateTime.now;
       return yield* Effect.fromOption(settle(link, at)).pipe(
@@ -163,7 +181,7 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       return yield* transaction(
         Effect.gen(function* () {
           const link = yield* answer(party, account, AccountLink.confirm);
-          yield* unclaimed(party, account);
+          yield* unclaimed(party, link.account);
           return yield* write(link);
         })
       );
@@ -173,9 +191,10 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       return yield* transaction(Effect.flatMap(answer(party, account, AccountLink.dismiss), write));
     });
 
-    const unlink = Effect.fn("Links.unlink")(function* (party: PartyId, account: Ids.AccountId) {
+    const unlink = Effect.fn("Links.unlink")(function* (party: PartyId, asked: Ids.AccountId) {
       yield* transaction(
         Effect.gen(function* () {
+          const account = yield* current(asked);
           yield* held(party, account);
           yield* stored(sql`DELETE FROM links WHERE party = ${party} AND account = ${account}`);
         })
@@ -191,8 +210,20 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       return A.map(rows, ({ body }) => body);
     });
 
-    const partyOf = (account: Ids.AccountId) => claimant(account);
+    const partyOf = Effect.fn("Links.partyOf")(function* (asked: Ids.AccountId) {
+      const account = yield* current(asked);
+      return yield* claimant(account);
+    });
 
-    return { declare, suggest, confirm, dismiss, unlink, accountsOf, partyOf };
+    const displaced = Effect.fn("Links.displaced")(function* (asked: Ids.AccountId) {
+      const account = yield* current(asked);
+      const rows = yield* decodeRows(DisplacedRow)(
+        sql`SELECT party, account, absorbed, body AS basis, at FROM displaced_links
+          WHERE account = ${account} ORDER BY rowid`
+      );
+      return A.map(rows, (row) => DisplacedLink.make(row));
+    });
+
+    return { declare, suggest, confirm, dismiss, unlink, accountsOf, partyOf, displaced };
   })
 );

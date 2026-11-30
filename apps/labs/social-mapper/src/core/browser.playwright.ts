@@ -9,7 +9,6 @@ import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Deferred from "effect/Deferred";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constVoid } from "effect/Function";
@@ -25,7 +24,7 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { Browser, BrowserFailed } from "./browser.ts";
-import { RetryWait } from "./locator.ts";
+import { RetryWaitFromSeconds } from "./locator.ts";
 import type { ResponseShape } from "@beep/playwright/Common";
 import type { PlaywrightError } from "@beep/playwright/PlaywrightError";
 import type { Exchange, Placement } from "./browser.ts";
@@ -33,9 +32,7 @@ import type { Exchange, Placement } from "./browser.ts";
 const failed = ({ cause }: PlaywrightError): BrowserFailed =>
   BrowserFailed.make({ detail: P.isError(cause) ? cause.message : "the browser gave no reason" });
 
-const seconds = S.decodeUnknownOption(S.FiniteFromString);
-
-const storableWait = S.is(RetryWait);
+const waitOf = S.decodeUnknownOption(RetryWaitFromSeconds);
 
 const exchange = (response: ResponseShape): O.Option<Exchange> => {
   const headers = response.headers();
@@ -51,11 +48,7 @@ const exchange = (response: ResponseShape): O.Option<Exchange> => {
     (body) => ({
       url: new URL(response.url()),
       status,
-      retryAfter: R.get(headers, "retry-after").pipe(
-        O.flatMap(seconds),
-        O.map(Duration.seconds),
-        O.filter(storableWait)
-      ),
+      retryAfter: O.flatMap(R.get(headers, "retry-after"), waitOf),
       body: Effect.mapError(body, failed),
     })
   );

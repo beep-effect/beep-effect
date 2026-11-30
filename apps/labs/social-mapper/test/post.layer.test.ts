@@ -77,6 +77,30 @@ describe("Posts surfaces", () => {
         strictEqual((yield* Effect.flip(posts.putSurface(Surface.empty(missing))))._tag, "AccountNotFound");
       })
     );
+
+    it.effect("stores a surface kept under a folded account's id under the survivor's key", () =>
+      Effect.gen(function* () {
+        const posts = yield* Posts;
+        const accounts = yield* Accounts;
+        const known = yield* accounts.observe("instagram", Seen.cases.id.make({ id: "9", handle: O.some("before") }));
+        const named = yield* accounts.observe("instagram", Seen.cases.handle.make({ handle: "after" }));
+        const stale = SurfaceKey.make({ account: named.id, listing: grid("posts") });
+        yield* posts.putSurface(Surface.make({ key: stale, pages: 2 }));
+        yield* accounts.observe("instagram", Seen.cases.id.make({ id: "9", handle: O.some("after") }));
+        const survivor = SurfaceKey.make({ account: known.id, listing: grid("posts") });
+        const moved = yield* posts.surface(survivor);
+        assertSome(
+          O.map(moved, ({ key: held, pages }) => [held.account, pages]),
+          [known.id, 2]
+        );
+        yield* posts.putSurface(Surface.make({ key: stale, pages: 5 }));
+        const listed = yield* posts.surfaces(known.id);
+        deepStrictEqual(
+          A.map(listed, ({ key: held, pages }) => [held.account, pages]),
+          [[known.id, 5]]
+        );
+      })
+    );
   });
 });
 
@@ -148,6 +172,74 @@ describe("Posts.record", () => {
         deepStrictEqual(again.publishedAt, first.publishedAt);
         const twice = yield* posts.record(reels, shorter);
         deepStrictEqual(twice.discoveredOn, [tagged, reels]);
+      })
+    );
+
+    it.effect("keeps a saved asset with its media item and never gives it to a different one", () =>
+      Effect.gen(function* () {
+        const posts = yield* Posts;
+        const assets = yield* Assets;
+        const account = yield* owner;
+        const key = SurfaceKey.make({ account: account.id, listing: grid("posts") });
+        const source = "https://www.instagram.com/p/CxYz_12-dd";
+        const author = { by: "id", id: "1", handle: "owner" };
+        const first = yield* posts.record(key, readPost({ source, author, media: [{ kind: "image", id: "a" }] }));
+        const { asset } = yield* assets.ingest(
+          png(8, looks.flat),
+          AssetOrigin.cases.slot.make({ post: first.id, ordinal: 0 })
+        );
+        const replaced = yield* posts.record(key, readPost({ source, author, media: [{ kind: "image", id: "b" }] }));
+        assertNone(O.flatMap(A.get(replaced.slots, 0), ({ asset: held }) => held));
+        yield* assets.ingest(png(8, looks.flat), AssetOrigin.cases.slot.make({ post: first.id, ordinal: 0 }));
+        const reordered = yield* posts.record(
+          key,
+          readPost({
+            source,
+            author,
+            media: [
+              { kind: "image", id: "c" },
+              { kind: "image", id: "b" },
+            ],
+          })
+        );
+        deepStrictEqual(
+          A.map(reordered.slots, ({ asset: held }) => held),
+          [O.none(), O.some(asset.id)]
+        );
+      })
+    );
+
+    it.effect("writes the surviving account when observing a post folds one it already named", () =>
+      Effect.gen(function* () {
+        const posts = yield* Posts;
+        const accounts = yield* Accounts;
+        const known = yield* accounts.observe("instagram", Seen.cases.id.make({ id: "9", handle: O.some("before") }));
+        const named = yield* accounts.observe("instagram", Seen.cases.handle.make({ handle: "after" }));
+        const on = SurfaceKey.make({ account: named.id, listing: grid("posts") });
+        const stored = yield* posts.record(
+          on,
+          readPost({
+            source: "https://www.instagram.com/p/CxYz_12-ee",
+            author: { by: "handle", handle: "after" },
+            collaborators: [{ by: "id", id: "9", handle: "after" }],
+            media: [{ kind: "image", tags: [{ account: { by: "handle", handle: "after" } }] }],
+          })
+        );
+        const survivor = SurfaceKey.make({ account: known.id, listing: grid("posts") });
+        strictEqual(stored.author, known.id);
+        deepStrictEqual(stored.collaborators, [known.id]);
+        deepStrictEqual(stored.discoveredOn, [survivor]);
+        deepStrictEqual(
+          A.flatMap(stored.slots, ({ tags }) => A.map(tags, ({ account: tagged }) => tagged)),
+          [known.id]
+        );
+        const listed = yield* Stream.runCollect(posts.postsOn(survivor));
+        deepStrictEqual(
+          A.map(listed, ({ id }) => id),
+          [stored.id]
+        );
+        const throughAlias = yield* Stream.runCollect(posts.postsOn(on));
+        strictEqual(A.length(throughAlias), 1);
       })
     );
 

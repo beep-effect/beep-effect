@@ -8,6 +8,7 @@ import { $SocialMapperId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import { MappedLiteralKit } from "@beep/schema/MappedLiteralKit";
 import * as A from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { dual, flow, pipe } from "effect/Function";
@@ -4704,6 +4705,43 @@ export const RetryWait = S.Natural.pipe(
   $I.annoteSchema("RetryWait", {
     description: "A wait a site asked for, carried as a whole number of milliseconds.",
     toCodecArbitrary: (): SchemaAST.Link => S.link<Duration.Duration>()(S.Natural, T.durationFromMillis),
+  })
+);
+
+const thousand = BigDecimal.fromNumberUnsafe(1000);
+
+/**
+ * **Details**
+ *
+ * A `Retry-After` header names seconds and may carry a fraction. The wait is
+ * rounded up to the next whole millisecond, so it is never shorter than the
+ * site asked for, and the arithmetic is decimal, so `1.1` stays 1100 ms.
+ *
+ * **Example** (Read a fractional Retry-After header)
+ *
+ * ```ts import.meta.vitest name="Read a fractional Retry-After header"
+ * import { RetryWaitFromSeconds } from "@/core/locator"
+ * import * as Duration from "effect/Duration"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const wait = S.decodeUnknownOption(RetryWaitFromSeconds)("1.0005")
+ * O.map(wait, Duration.toMillis) // => O.some(1001)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const RetryWaitFromSeconds = S.BigDecimalFromString.pipe(
+  S.decodeTo(
+    RetryWait,
+    T.transform({
+      decode: flow(BigDecimal.multiply(thousand), BigDecimal.ceil(0), BigDecimal.toNumberUnsafe),
+      encode: flow(BigDecimal.fromNumberUnsafe, BigDecimal.divideUnsafe(thousand)),
+    })
+  ),
+  $I.annoteSchema("RetryWaitFromSeconds", {
+    description: "The seconds of a Retry-After header, as a wait rounded up to whole milliseconds.",
   })
 );
 

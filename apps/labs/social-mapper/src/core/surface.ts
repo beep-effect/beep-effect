@@ -13,7 +13,7 @@ import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Tuple from "effect/Tuple";
-import { Account } from "./account.ts";
+import { Account, AccountUnresolved } from "./account.ts";
 import { Standing } from "./inventory.ts";
 import {
   Cursor,
@@ -27,11 +27,13 @@ import {
   OnlyFansCollection,
   PinterestCollection,
   Platform,
+  PostLocatorFromUrl,
   RedditCollection,
   RedGifsCollection,
   SnapchatCollection,
   ThreadsCollection,
   TikTokCollection,
+  Unavailable,
   VscoCollection,
   XCollection,
   YouTubeCollection,
@@ -427,6 +429,58 @@ export declare namespace SurfaceKey {
   }
 }
 
+/**
+ * **Details**
+ *
+ * A post the site no longer shows or keeps private, or one naming an account
+ * the lab cannot key, fails the same way on every read, so a run passes over
+ * it and keeps going instead of ending there. A throttled or challenged site,
+ * a lost browser or a failed write still end the run.
+ *
+ * **Example** (Note a post a run passed over)
+ *
+ * ```ts import.meta.vitest name="Note a post a run passed over"
+ * import { Locator, PostLocator, RedGifsTarget, Unavailable } from "@/core/locator"
+ * import { SkippedPost } from "@/core/surface"
+ *
+ * const skipped = SkippedPost.make({
+ *   source: PostLocator.make(Locator.cases.redgifs.make({ target: RedGifsTarget.cases.post.make({ id: "gone" }) })),
+ *   failure: Unavailable.make({ platform: "redgifs", reason: "missing" }),
+ * })
+ * skipped.failure._tag // => "Unavailable"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class SkippedPost extends S.Opaque<SkippedPost, { readonly brand: unique symbol }>()(
+  S.Struct({
+    source: PostLocatorFromUrl.pipe(S.annotateKey({ description: "The post the run could not keep." })),
+    failure: S.Union([Unavailable, AccountUnresolved]).pipe(
+      S.annotateKey({ description: "Why reading or recording the post failed." })
+    ),
+  }).pipe(
+    $I.annoteSchema("SkippedPost", {
+      description: "A post a run passed over because reading or recording it fails the same way every time.",
+    })
+  )
+) {}
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace SkippedPost {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export interface Encoded {
+    readonly failure: Unavailable.Encoded | AccountUnresolved.Encoded;
+    readonly source: PostLocatorFromUrl.Encoded;
+  }
+}
+
 const unmapped = Effect.sync(() => Standing.cases.unmapped.make({}));
 
 const instagramTarget = (listing: InstagramListing, handle: O.Option<Identifier.NormalizedHandle>) =>
@@ -472,11 +526,13 @@ const locatorOf = (listing: SurfaceListing, account: Account): O.Option<Locator>
       ),
     facebook: ({ tab }) =>
       pipe(
-        nativeOr(
-          account,
-          (id) => `/profile.php?id=${id}`,
-          (value) => `/${value}`
-        ),
+        tab === "posts"
+          ? nativeOr(
+              account,
+              (id) => `/profile.php?id=${id}`,
+              (value) => `/${value}`
+            )
+          : O.map(handle, (value) => `/${value}`),
         O.flatMap(facebookPage),
         O.flatMap((page) => FacebookCollection.makeOption({ page, tab })),
         O.flatMap((target) => Locator.cases.facebook.makeOption({ target }))
@@ -592,9 +648,23 @@ export class Surface extends S.Opaque<Surface, { readonly brand: unique symbol }
       S.withDecodingDefaultTypeKey(Effect.succeed(0)),
       S.withConstructorDefault(Effect.succeed(0))
     ),
+    skipped: S.Array(SkippedPost).pipe(
+      S.annotateKey({ description: "Posts the runs since the last fresh start passed over, in the order met." }),
+      S.withDecodingDefaultTypeKey(Effect.succeed([])),
+      S.withConstructorDefault(Effect.succeed([]))
+    ),
   }).pipe($I.annoteSchema("Surface", { description: "One listing of one account and the state of its crawl." }))
 ) {
   static readonly empty = (key: SurfaceKey): Surface => Surface.make({ key });
+
+  static readonly rekey = (surface: Surface, key: SurfaceKey): Surface =>
+    Surface.make({
+      key,
+      standing: surface.standing,
+      cursor: surface.cursor,
+      pages: surface.pages,
+      skipped: surface.skipped,
+    });
 
   static readonly address = ({ key }: Surface, account: Account): O.Option<Locator> =>
     pipe(
@@ -619,6 +689,7 @@ export declare namespace Surface {
     readonly cursor?: string;
     readonly key: SurfaceKey.Encoded;
     readonly pages?: number;
+    readonly skipped?: ReadonlyArray<SkippedPost.Encoded>;
     readonly standing?: Standing.Encoded;
   }
 }

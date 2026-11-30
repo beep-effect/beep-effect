@@ -3,7 +3,7 @@ import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import {
@@ -16,6 +16,7 @@ import {
   MapFailure,
   PostLocator,
   RateLimited,
+  RetryWaitFromSeconds,
   XTarget,
 } from "@/core/locator";
 
@@ -238,6 +239,16 @@ describe("MapFailure", () => {
       ),
       { _tag: "RateLimited", platform: "x", retryAfter: 30_000 }
     );
+  });
+
+  it("reads a Retry-After header in seconds, rounding a fraction up to whole milliseconds", () => {
+    const waitOf = flow(S.decodeUnknownOption(RetryWaitFromSeconds), O.map(Duration.toMillis));
+    assertSome(waitOf("30"), 30_000);
+    assertSome(waitOf("1.0005"), 1001);
+    assertSome(waitOf("1.1"), 1100);
+    assertSome(waitOf("0.0001"), 1);
+    assertNone(waitOf("-1"));
+    assertNone(waitOf("soon"));
   });
 
   it("refuses a wait the stored milliseconds cannot carry", () => {

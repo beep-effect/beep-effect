@@ -146,7 +146,8 @@ export declare namespace Limits {
  * **Details**
  *
  * `prepare` does the effectful work of a page before the page is folded into
- * the record under the ledger's lock; `skip` holds the posts the record knew
+ * the record under the ledger's lock, and what it returns is handed to `fold`
+ * with the page; `skip` holds the posts the record knew
  * when an incremental or resumed run began, and is empty for a fresh run.
  * `classify` turns every failure that is not already a {@link MapFailure}
  * into one, so it can be stored as the record's standing. `busy` is the error
@@ -158,22 +159,23 @@ export declare namespace Limits {
  * @typeParam PutE - How writing a record fails.
  * @typeParam StepE - How the effectful part of a page fails.
  * @typeParam Busy - The error of a run that is in the way.
+ * @typeParam Prepared - What `prepare` hands `fold` about the page it worked on.
  * @category ports
  * @since 0.0.0
  */
-export interface RunBook<Key, Run, LoadE, PutE, StepE, Busy> {
+export interface RunBook<Key, Run, LoadE, PutE, StepE, Busy, Prepared = void> {
   readonly begin: (run: Run, startedAt: DateTime.Utc, resumed: boolean) => Run;
   readonly busy: (key: Key) => Busy;
   readonly classify: (key: Key, error: MapFailure | LoadE | PutE | StepE) => MapFailure;
   readonly cursor: (run: Run) => O.Option<Cursor>;
   readonly empty: (key: Key) => Run;
   readonly fetch: (key: Key) => Effect.Effect<O.Option<Run>, LoadE>;
-  readonly fold: (run: Run, page: Page) => Run;
+  readonly fold: (run: Run, page: Page, prepared: Prepared) => Run;
   readonly keyOf: (run: Run) => Key;
   readonly known: (run: Run) => Effect.Effect<HashSet.HashSet<PostLocator>, LoadE>;
   readonly name: string;
   readonly platform: (key: Key) => Platform;
-  readonly prepare: (key: Key, page: Page, skip: HashSet.HashSet<PostLocator>) => Effect.Effect<void, StepE>;
+  readonly prepare: (key: Key, page: Page, skip: HashSet.HashSet<PostLocator>) => Effect.Effect<Prepared, StepE>;
   readonly put: (run: Run) => Effect.Effect<void, PutE>;
   readonly same: Equivalence.Equivalence<Key>;
   readonly settle: (run: Run, standing: Standing) => Run;
@@ -231,7 +233,10 @@ export interface RunLedger<Key, Run, LoadE, PutE, StepE, Busy> {
  *
  * The ledger keeps loaded records in memory, writes each change through
  * `book.put` and publishes it to `watch`. Its locks are its own: two ledgers
- * built from two books never wait for each other, even on one platform.
+ * built from two books never wait for each other, even on one platform. When
+ * the write of how a run ended fails, the failure is logged and the ended run
+ * is still kept in memory and published, so `watch` ends and the key can be
+ * mapped again.
  *
  * **Example** (Keep counters that a run fills page by page)
  *
@@ -283,8 +288,8 @@ export interface RunLedger<Key, Run, LoadE, PutE, StepE, Busy> {
  * @category constructors
  * @since 0.0.0
  */
-export const ledger = Effect.fn("Runs.ledger")(function* <Key, Run, LoadE, PutE, StepE, Busy>(
-  book: RunBook<Key, Run, LoadE, PutE, StepE, Busy>,
+export const ledger = Effect.fn("Runs.ledger")(function* <Key, Run, LoadE, PutE, StepE, Busy, Prepared = void>(
+  book: RunBook<Key, Run, LoadE, PutE, StepE, Busy, Prepared>,
   limits: Limits
 ) {
   const runs = yield* FiberMap.make<Key, void>();
@@ -311,11 +316,15 @@ export const ledger = Effect.fn("Runs.ledger")(function* <Key, Run, LoadE, PutE,
     return run;
   });
 
-  const commit = Effect.fn("Runs.commit", { attributes: { "runs.book": book.name } })(function* (run: Run) {
-    yield* book.put(run);
+  const remember = Effect.fnUntraced(function* (run: Run) {
     MutableHashMap.set(loaded, book.keyOf(run), run);
     yield* PubSub.publish(changes, run);
     return run;
+  });
+
+  const commit = Effect.fn("Runs.commit", { attributes: { "runs.book": book.name } })(function* (run: Run) {
+    yield* book.put(run);
+    return yield* remember(run);
   });
 
   const exclusive = Semaphore.withPermit(turn);
@@ -323,17 +332,22 @@ export const ledger = Effect.fn("Runs.ledger")(function* <Key, Run, LoadE, PutE,
   const amend = (key: Key, change: (run: Run) => Run) =>
     load(key).pipe(Effect.map(change), Effect.flatMap(commit), exclusive);
 
-  const settle = (key: Key, standing: (finishedAt: DateTime.Utc) => Standing) =>
-    DateTime.now.pipe(
-      Effect.flatMap((finishedAt) => amend(key, (run) => book.settle(run, standing(finishedAt)))),
+  const unstored = (run: Run) => (error: PutE) =>
+    Effect.logWarning(`${book.name} could not store how a run ended`, error).pipe(Effect.andThen(remember(run)));
+
+  const finish = (key: Key, change: (run: Run) => Run) =>
+    load(key).pipe(
+      Effect.map(change),
+      Effect.flatMap((run) => commit(run).pipe(Effect.catch(unstored(run)))),
+      exclusive,
       Effect.ignore
     );
 
+  const settle = (key: Key, standing: (finishedAt: DateTime.Utc) => Standing) =>
+    Effect.flatMap(DateTime.now, (finishedAt) => finish(key, (run) => book.settle(run, standing(finishedAt))));
+
   const halt = (key: Key) =>
-    DateTime.now.pipe(
-      Effect.flatMap((finishedAt) => amend(key, (run) => stopped(run, finishedAt))),
-      Effect.ignore
-    );
+    Effect.flatMap(DateTime.now, (finishedAt) => finish(key, (run) => stopped(run, finishedAt)));
 
   const idle = Effect.fn("Runs.idle", { attributes: { "runs.book": book.name } })(function* (key: Key) {
     const run = yield* FiberMap.get(runs, key);
@@ -366,9 +380,10 @@ export const ledger = Effect.fn("Runs.ledger")(function* <Key, Run, LoadE, PutE,
         orElse: () => Stream.fail(Halted.make({ halt: "idle" })),
       }),
       Stream.runForEach(([page, done]) =>
-        book
-          .prepare(key, page, skip)
-          .pipe(Effect.andThen(amend(key, (run) => book.fold(run, page))), Effect.andThen(Ref.set(caughtUp, done)))
+        book.prepare(key, page, skip).pipe(
+          Effect.flatMap((prepared) => amend(key, (run) => book.fold(run, page, prepared))),
+          Effect.andThen(Ref.set(caughtUp, done))
+        )
       ),
       Effect.timeoutOrElse({
         duration: limits.deadline,

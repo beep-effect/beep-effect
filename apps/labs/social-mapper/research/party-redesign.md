@@ -169,17 +169,50 @@ Rejected: one pull request for everything; schemas only, then stop.
   party's set covers pictures in posts its confirmed accounts published, its
   references and pictures judged `depicted`. Reversal: a `near_groups` table
   filled on ingest.
-- The party view is built in `parties.next/` and swapped in whole, so a
-  rebuild never leaves a stale link. Two parties with one label get
-  `<label> (<id>)` folders.
+- The party view is built in `parties.next/` and swapped in whole. The
+  previous view is set aside as `parties.previous/` and put back if the swap
+  fails, so a rebuild never leaves a stale link or no view at all. A party
+  whose label clashes with another party's folder gets `<label> (<id>)`, and
+  the suffixing repeats until every folder name is unique. A link name longer
+  than 100 characters keeps a readable head and ends in a 16-character digest
+  of the post key.
 - An asset row keeps the file extension the sniffer found, because no
   media-type-to-extension map exists in the repo.
 - Re-recording a post keeps every slot's saved asset, including slots past
-  the end of a shorter gallery the site now shows.
+  the end of a shorter gallery the site now shows. When the site names a
+  media id for both the saved item and the fresh one, the asset follows the
+  media id, so a reordered gallery keeps each picture with its item; without
+  ids it stays with its position.
 - `Accounts` gained `get`, and `Assets` gained `locate` (the file of a held
   asset, for serving bytes); both were missing from the phase 1a contracts.
 - Instagram tags carry no position: gallery-dl 1.32.17 emits `tagged_users`
   as `{id, username, full_name}` only.
+
+- Account and post ids are never reused: `accounts.seq` and `posts.seq` are
+  `AUTOINCREMENT`, so a deleted row's number is not handed out again and an
+  id kept elsewhere cannot come to mean a different account or post.
+  Reversal: drop `AUTOINCREMENT` from migration 1, or a later migration that
+  rebuilds the two tables without it.
+- A fold records the absorbed account id in `account_aliases` against the
+  survivor. `Accounts.get`, the link and post stores and `SurfaceRuns`
+  resolve ids through it, `Posts.record` resolves every id it collected and
+  drops duplicates, and the fold rewrites the absorbed id inside stored
+  suggestion bases and surface keys. Reversal: drop the table and the
+  lookups, and treat an absorbed id as not found again.
+- When a fold would leave two confirmed claims on one account, the survivor's
+  link wins and the absorbed account's confirmed claim on another party is
+  kept in `displaced_links` (party, survivor, absorbed id, basis, time),
+  readable through `Links.displaced`. Reversal: drop the table and the read,
+  and let the fold discard the losing claim as before.
+- Renaming a handle-only account onto a handle another account holds fails
+  with `HandleTaken`; only an account with a native id may take the handle,
+  and then the holder is folded into it. Reversal: drop the `vacant` check
+  in `recordHandleChange` so the rename folds in either direction.
+- A surface run skips a post that fails for a reason a retry will not change
+  (`Unavailable` as missing or private, `AccountUnresolved`) and lists it in
+  `Surface.skipped`; a challenge, a mapper failure or a storage failure still
+  stops the run. Reversal: remove the `passable` catch in
+  `surface.runs.ts` so every failure stops the run again.
 
 ## Gaps this exposes in the current code
 

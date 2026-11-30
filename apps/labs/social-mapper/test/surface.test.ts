@@ -49,6 +49,31 @@ describe("Surface.address", () => {
     );
   });
 
+  it("addresses Facebook posts by the page id and every other tab by the page name", () => {
+    const account = Account.make({
+      id: Ids.AccountId.make("party-acct:facebook"),
+      platform: "facebook",
+      identity: AccountIdentity.cases.native.make({
+        native: Identifier.IdentifierValue.make("100"),
+        handle: Identifier.NormalizedHandle.makeOption("example.page"),
+      }),
+    });
+    assertSome(
+      addressOf(account, SurfaceListing.cases.facebook.make({ tab: "posts" })),
+      "https://www.facebook.com/profile.php?id=100"
+    );
+    assertSome(
+      addressOf(account, SurfaceListing.cases.facebook.make({ tab: "photos" })),
+      "https://www.facebook.com/example.page/photos"
+    );
+    const unnamed = Account.make({
+      id: Ids.AccountId.make("party-acct:facebook"),
+      platform: "facebook",
+      identity: AccountIdentity.cases.native.make({ native: Identifier.IdentifierValue.make("100") }),
+    });
+    assertNone(addressOf(unnamed, SurfaceListing.cases.facebook.make({ tab: "reels" })));
+  });
+
   it("addresses a highlight reel without a handle", () => {
     const account = Account.make({
       id: Ids.AccountId.make("party-acct:instagram"),

@@ -19,12 +19,15 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { flow, pipe } from "effect/Function";
 import * as Graph from "effect/Graph";
+import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Tuple from "effect/Tuple";
 import { Account } from "./account.ts";
 import {
   Asset,
@@ -77,16 +80,40 @@ const unrecognised = UnsupportedMedia.make({ detail: "The bytes are not a pictur
 
 const segmentLimit = 100;
 
+const digestLength = 16;
+
+const utf8 = new TextEncoder();
+
+const clean = flow(Str.replace(/[/\\\p{Cc}]/gu, "_"), Str.trim, Str.replace(/^\.+/, "_"));
+
 const sanitise = (segment: string): string =>
   pipe(
-    segment,
-    Str.replace(/[/\\\p{Cc}]/gu, "_"),
-    Str.trim,
-    Str.replace(/^\.+/, "_"),
+    clean(segment),
     Str.slice(0, segmentLimit),
     O.liftPredicate(Str.isNonEmpty),
     O.getOrElse(() => "_")
   );
+
+const folderNames = (
+  parties: ReadonlyArray<{ readonly id: PartyId; readonly body: Party.Party }>
+): HashMap.HashMap<PartyId, string> => {
+  const labelled = A.map(parties, ({ id, body }) => Tuple.make(id, sanitise(body.label)));
+  const settle = (suffixed: HashSet.HashSet<PartyId>): ReadonlyArray<readonly [PartyId, string]> => {
+    const named = A.map(labelled, ([id, label]) =>
+      Tuple.make(id, HashSet.has(suffixed, id) ? `${label} (${id})` : label)
+    );
+    const clashing = A.filter(
+      named,
+      ([id, name], index) =>
+        !HashSet.has(suffixed, id) && A.some(named, ([, other], at) => at !== index && other === name)
+    );
+    return A.match(clashing, {
+      onEmpty: () => named,
+      onNonEmpty: (more) => settle(HashSet.union(suffixed, HashSet.fromIterable(A.map(more, ([id]) => id)))),
+    });
+  };
+  return HashSet.empty<PartyId>().pipe(settle, HashMap.fromIterable);
+};
 
 const viewFailed = ({ message }: { readonly message: string }) => ViewFailed.make({ detail: message });
 
@@ -128,7 +155,11 @@ const grouped = (images: ReadonlyArray<ImageAsset>): ReadonlyArray<NearGroup> =>
  * party's pictures: those in posts its confirmed accounts published, its
  * reference images and any it was judged `depicted` in. The view under
  * `<root>/parties/` is built in a sibling folder and swapped in whole, so
- * stale links never survive a rebuild.
+ * stale links never survive a rebuild; the previous view is set aside first
+ * and put back if the swap fails. A party's folder is its label, or
+ * `<label> (<id>)` whenever that name would be shared with another party's
+ * folder. A link name too long for one path segment keeps its date, the
+ * start of its post key, a digest of the whole key and its ordinal.
  *
  * **Example** (Provide the asset store under a library folder)
  *
@@ -278,6 +309,19 @@ export const AssetsLayer = (
         );
       });
 
+      const linkName = Effect.fnUntraced(function* (day: string, postKey: string, ordinal: Ordinal, extension: string) {
+        const whole = clean(`${day}_${postKey}_${ordinal + 1}.${extension}`);
+        if (Str.length(whole) <= segmentLimit) {
+          return whole;
+        }
+        const digest = yield* Effect.provide(hashBytes(utf8.encode(postKey)), context).pipe(
+          Effect.mapError(viewFailed)
+        );
+        const tail = clean(`~${Str.slice(0, digestLength)(digest)}_${ordinal + 1}.${extension}`);
+        const room = Num.max(segmentLimit - Str.length(tail), 0);
+        return `${Str.slice(0, room)(clean(`${day}_${postKey}`))}${tail}`;
+      });
+
       const rebuildView = Effect.gen(function* () {
         const parties = yield* decodeRows(PartyRow)(sql`SELECT id, body FROM parties ORDER BY id`);
         const rows = yield* decodeRows(ViewRow)(
@@ -292,21 +336,11 @@ export const AssetsLayer = (
             WHERE links.confirmed = 1
             ORDER BY links.party, accounts.seq, posts.seq, slots.ordinal`
         );
-        const labels = A.map(parties, ({ body }) => sanitise(body.label));
-        const shared = HashSet.fromIterable(
-          A.filter(labels, (label, index) => A.some(labels, (other, at) => at !== index && other === label))
-        );
-        const folderOf = (party: PartyId) =>
-          pipe(
-            A.findFirst(parties, ({ id }) => PartyId.equivalence(id, party)),
-            O.map(({ id, body }) => {
-              const label = sanitise(body.label);
-              return HashSet.has(shared, label) ? `${label} (${id})` : label;
-            }),
-            O.getOrElse(() => `${party}`)
-          );
+        const folders = folderNames(parties);
+        const folderOf = (party: PartyId) => O.getOrElse(HashMap.get(folders, party), () => `${party}`);
         const next = path.join(root, "parties.next");
         const view = path.join(root, "parties");
+        const previous = path.join(root, "parties.previous");
         yield* fs.remove(next, { recursive: true, force: true });
         yield* fs.makeDirectory(next, { recursive: true });
         yield* Effect.forEach(
@@ -323,15 +357,20 @@ export const AssetsLayer = (
             const postKey = O.getOrElse(row.native, () => Str.replace("post:", "")(row.post));
             const folder = path.join(next, folderOf(row.party), sanitise(row.account.platform), sanitise(owner));
             yield* fs.makeDirectory(folder, { recursive: true });
-            yield* fs.link(
-              fileOf(row.asset, row.extension),
-              path.join(folder, sanitise(`${day}_${postKey}_${row.ordinal + 1}.${row.extension}`))
-            );
+            const name = yield* linkName(day, postKey, row.ordinal, row.extension);
+            yield* fs.link(fileOf(row.asset, row.extension), path.join(folder, name));
           }),
           { concurrency: 1, discard: true }
         );
-        yield* fs.remove(view, { recursive: true, force: true });
-        yield* fs.rename(next, view);
+        yield* fs.remove(previous, { recursive: true, force: true });
+        const published = yield* fs.exists(view);
+        yield* Effect.when(fs.rename(view, previous), Effect.succeed(published));
+        yield* fs
+          .rename(next, view)
+          .pipe(
+            Effect.tapError(() => Effect.ignore(Effect.when(fs.rename(previous, view), Effect.succeed(published))))
+          );
+        yield* fs.remove(previous, { recursive: true, force: true });
       }).pipe(Effect.catchTag("PlatformError", flow(viewFailed, Effect.fail)), Effect.withSpan("Assets.rebuildView"));
 
       return { ingest, nearGroups, rebuildView, locate };

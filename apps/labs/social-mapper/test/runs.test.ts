@@ -35,7 +35,10 @@ const counter = (key: string, standing: Standing, pages: number) => ({ key, stan
 
 type Counter = ReturnType<typeof counter>;
 
-const counters = Effect.fn("counters")(function* (fetched: Ref.Ref<number>) {
+const counters = Effect.fn("counters")(function* (
+  fetched: Ref.Ref<number>,
+  put: (run: Counter) => Effect.Effect<void, MapFailure> = () => Effect.void
+) {
   return yield* ledger(
     {
       name: "Counters",
@@ -54,7 +57,7 @@ const counters = Effect.fn("counters")(function* (fetched: Ref.Ref<number>) {
           Ref.update(fetched, (count) => count + 1),
           O.none()
         ),
-      put: () => Effect.void,
+      put,
       known: () => Effect.succeed(HashSet.empty()),
       prepare: () => Effect.void,
       classify: (_, error: MapFailure) => error,
@@ -80,6 +83,27 @@ describe("run ledger", () => {
       );
       expect(Standing.guards.unmapped(reloaded.standing)).toBe(true);
       expect(reads).toBe(2);
+    })
+  );
+
+  it.effect("ends a run in memory when storing how it ended fails, so it can be mapped again", () =>
+    Effect.gen(function* () {
+      const fetched = yield* Ref.make(0);
+      const runs = yield* counters(fetched, ({ standing }) =>
+        Standing.guards.mapping(standing)
+          ? Effect.void
+          : Effect.fail(MapperFailed.make({ platform: "redgifs", detail: "database is locked" }))
+      );
+      yield* runs.map("example", "fresh", () => Stream.make(Page.make({})));
+      const ended = yield* Stream.runLast(runs.watch("example"));
+      const current = yield* runs.get("example");
+      assertSome(
+        O.map(ended, ({ standing }) => Standing.guards.complete(standing)),
+        true
+      );
+      expect(Standing.guards.complete(current.standing)).toBe(true);
+      const again = yield* runs.map("example", "fresh", () => Stream.make(Page.make({})));
+      expect(Standing.guards.mapping(again.standing)).toBe(true);
     })
   );
 });

@@ -29,10 +29,12 @@ describe("LibraryDatabase", () => {
         deepStrictEqual(
           A.map(tables, ({ name }) => name),
           [
+            "account_aliases",
             "account_handles",
             "accounts",
             "assets",
             "depictions",
+            "displaced_links",
             "links",
             "parties",
             "party_references",

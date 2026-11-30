@@ -6,11 +6,13 @@
  * @since 0.0.0
  */
 import { $SocialMapperId } from "@beep/identity/packages";
+import * as Ids from "@beep/party-domain/Ids";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -19,81 +21,91 @@ import { StorageFailed } from "./storage.ts";
 
 const $I = $SocialMapperId.create("core/database");
 
-const firstSchema = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient;
-  yield* sql`CREATE TABLE parties (id INTEGER PRIMARY KEY, body TEXT NOT NULL)`;
-  yield* sql`
+const firstSchema = [
+  `CREATE TABLE parties (id INTEGER PRIMARY KEY, body TEXT NOT NULL)`,
+  `
     CREATE TABLE party_references (
       party INTEGER NOT NULL,
       asset TEXT NOT NULL,
       canonical INTEGER NOT NULL,
       position INTEGER NOT NULL,
       PRIMARY KEY (party, asset)
-    )`;
-  yield* sql`
+    )`,
+  `
     CREATE TABLE accounts (
-      seq INTEGER PRIMARY KEY,
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
       id TEXT NOT NULL UNIQUE,
       platform TEXT NOT NULL,
       native TEXT,
       handle TEXT,
       body TEXT NOT NULL
-    )`;
-  yield* sql`CREATE UNIQUE INDEX accounts_native ON accounts (platform, native) WHERE native IS NOT NULL`;
-  yield* sql`CREATE UNIQUE INDEX accounts_handle ON accounts (platform, handle) WHERE handle IS NOT NULL`;
-  yield* sql`
+    )`,
+  `CREATE UNIQUE INDEX accounts_native ON accounts (platform, native) WHERE native IS NOT NULL`,
+  `CREATE UNIQUE INDEX accounts_handle ON accounts (platform, handle) WHERE handle IS NOT NULL`,
+  `
     CREATE TABLE account_handles (
       account TEXT NOT NULL,
       handle TEXT NOT NULL,
       until INTEGER NOT NULL
-    )`;
-  yield* sql`CREATE INDEX account_handles_account ON account_handles (account)`;
-  yield* sql`
+    )`,
+  `CREATE INDEX account_handles_account ON account_handles (account)`,
+  `CREATE TABLE account_aliases (alias TEXT PRIMARY KEY, account TEXT NOT NULL)`,
+  `CREATE INDEX account_aliases_account ON account_aliases (account)`,
+  `
     CREATE TABLE links (
       party INTEGER NOT NULL,
       account TEXT NOT NULL,
       confirmed INTEGER NOT NULL,
       body TEXT NOT NULL,
       PRIMARY KEY (party, account)
-    )`;
-  yield* sql`CREATE UNIQUE INDEX links_claim ON links (account) WHERE confirmed = 1`;
-  yield* sql`
+    )`,
+  `CREATE UNIQUE INDEX links_claim ON links (account) WHERE confirmed = 1`,
+  `
+    CREATE TABLE displaced_links (
+      party INTEGER NOT NULL,
+      account TEXT NOT NULL,
+      absorbed TEXT NOT NULL,
+      body TEXT NOT NULL,
+      at INTEGER NOT NULL
+    )`,
+  `CREATE INDEX displaced_links_account ON displaced_links (account)`,
+  `
     CREATE TABLE surfaces (
       account TEXT NOT NULL,
       listing TEXT NOT NULL,
       body TEXT NOT NULL,
       PRIMARY KEY (account, listing)
-    )`;
-  yield* sql`
+    )`,
+  `
     CREATE TABLE posts (
-      seq INTEGER PRIMARY KEY,
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
       id TEXT NOT NULL UNIQUE,
       source TEXT NOT NULL UNIQUE,
       author TEXT NOT NULL,
       native TEXT,
       published_at INTEGER,
       observed_at INTEGER NOT NULL
-    )`;
-  yield* sql`CREATE INDEX posts_author ON posts (author)`;
-  yield* sql`
+    )`,
+  `CREATE INDEX posts_author ON posts (author)`,
+  `
     CREATE TABLE post_accounts (
       post TEXT NOT NULL,
       role TEXT NOT NULL,
       position INTEGER NOT NULL,
       account TEXT NOT NULL,
       PRIMARY KEY (post, role, position)
-    )`;
-  yield* sql`CREATE INDEX post_accounts_account ON post_accounts (account, role)`;
-  yield* sql`
+    )`,
+  `CREATE INDEX post_accounts_account ON post_accounts (account, role)`,
+  `
     CREATE TABLE post_surfaces (
       post TEXT NOT NULL,
       account TEXT NOT NULL,
       listing TEXT NOT NULL,
       position INTEGER NOT NULL,
       PRIMARY KEY (post, account, listing)
-    )`;
-  yield* sql`CREATE INDEX post_surfaces_surface ON post_surfaces (account, listing)`;
-  yield* sql`
+    )`,
+  `CREATE INDEX post_surfaces_surface ON post_surfaces (account, listing)`,
+  `
     CREATE TABLE slots (
       post TEXT NOT NULL,
       ordinal INTEGER NOT NULL,
@@ -101,9 +113,9 @@ const firstSchema = Effect.gen(function* () {
       media TEXT,
       asset TEXT,
       PRIMARY KEY (post, ordinal)
-    )`;
-  yield* sql`CREATE INDEX slots_asset ON slots (asset)`;
-  yield* sql`
+    )`,
+  `CREATE INDEX slots_asset ON slots (asset)`,
+  `
     CREATE TABLE slot_tags (
       post TEXT NOT NULL,
       ordinal INTEGER NOT NULL,
@@ -111,21 +123,26 @@ const firstSchema = Effect.gen(function* () {
       account TEXT NOT NULL,
       point TEXT,
       PRIMARY KEY (post, ordinal, position)
-    )`;
-  yield* sql`CREATE INDEX slot_tags_account ON slot_tags (account)`;
-  yield* sql`CREATE TABLE assets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, extension TEXT NOT NULL, body TEXT NOT NULL)`;
-  yield* sql`
+    )`,
+  `CREATE INDEX slot_tags_account ON slot_tags (account)`,
+  `CREATE TABLE assets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, extension TEXT NOT NULL, body TEXT NOT NULL)`,
+  `
     CREATE TABLE depictions (
       party INTEGER NOT NULL,
       asset TEXT NOT NULL,
       verdict TEXT NOT NULL,
       body TEXT NOT NULL,
       PRIMARY KEY (party, asset)
-    )`;
+    )`,
+];
+
+const createTables = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* Effect.forEach(firstSchema, (statement) => sql.unsafe(statement), { concurrency: 1, discard: true });
 });
 
 const migrate = Migrator.make({})({
-  loader: Migrator.fromRecord({ "1_party_model": firstSchema }),
+  loader: Migrator.fromRecord({ "1_party_model": createTables }),
   table: "social_mapper_migrations",
 });
 
@@ -198,6 +215,51 @@ export const firstRow =
   <E>(absent: () => E) =>
   <Row>(rows: ReadonlyArray<Row>): Effect.Effect<Row, E> =>
     Effect.mapError(Effect.fromOption(A.head(rows)), absent);
+
+const Survivor = S.Struct({ id: Ids.AccountId });
+
+/**
+ * Follows the alias an account folded into another one left behind, so an id
+ * a caller kept from before the fold still reaches the account that absorbed
+ * it.
+ *
+ * **Details**
+ *
+ * A fold records every absorbed id in `account_aliases` against the account
+ * that survived, and moves the aliases of the absorbed account along, so one
+ * step always reaches the survivor. An id that was never folded comes back
+ * unchanged, whether or not an account holds it.
+ *
+ * **Example** (Resolve an id that may have been folded)
+ *
+ * ```ts import.meta.vitest name="Resolve an id that may have been folded"
+ * import { LibraryDatabase, survivor } from "@/core/database"
+ * import * as Ids from "@beep/party-domain/Ids"
+ * import * as Effect from "effect/Effect"
+ *
+ * const current = Effect.gen(function* () {
+ *   const { sql } = yield* LibraryDatabase
+ *   return yield* survivor(sql)(Ids.AccountId.make("party-acct:instagram:2"))
+ * })
+ * ```
+ *
+ * @category combinators
+ * @since 0.0.0
+ */
+export const survivor =
+  (sql: SqlClient.SqlClient) =>
+  (account: Ids.AccountId): Effect.Effect<Ids.AccountId, StorageFailed> =>
+    decodeRows(Survivor)(
+      sql`SELECT COALESCE((SELECT account FROM account_aliases WHERE alias = ${account}), ${account}) AS id`
+    ).pipe(
+      Effect.map(
+        flow(
+          A.head,
+          O.map(({ id }) => id),
+          O.getOrElse(() => account)
+        )
+      )
+    );
 
 /**
  * **Details**

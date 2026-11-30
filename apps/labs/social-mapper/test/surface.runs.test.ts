@@ -82,6 +82,11 @@ const stranger = SurfaceKey.make({
   listing: SurfaceListing.cases.redgifs.make({}),
 });
 
+const absorbed = SurfaceKey.make({
+  account: Ids.AccountId.make("party-acct:absorbed"),
+  listing: SurfaceListing.cases.redgifs.make({}),
+});
+
 const sameKey = S.toEquivalence(SurfaceKey);
 
 const isMapperFailed = S.is(MapperFailed);
@@ -159,15 +164,15 @@ const MemoryPosts = Layer.effect(
   })
 ).pipe(Layer.provideMerge(Layer.effect(Recorded, Ref.make<ReadonlyArray<string>>([]))));
 
+const ownerAccount = Account.make({
+  id: owner,
+  platform: "redgifs",
+  identity: AccountIdentity.cases.handle.make({ handle: Identifier.NormalizedHandle.make("example") }),
+});
+
 const held = HashMap.make(
-  [
-    owner,
-    Account.make({
-      id: owner,
-      platform: "redgifs",
-      identity: AccountIdentity.cases.handle.make({ handle: Identifier.NormalizedHandle.make("example") }),
-    }),
-  ],
+  [owner, ownerAccount],
+  [absorbed.account, ownerAccount],
   [
     nameless.account,
     Account.make({
@@ -409,9 +414,7 @@ scenario(
 A.forEach(
   [
     ["dbdown", "MapperFailed", "database is locked"],
-    ["unkeyed", "MapperFailed", "no handle"],
     ["orphan", "MapperFailed", "account party-acct:orphan is not held"],
-    ["gone", "Unavailable", ""],
   ] as const,
   ([id, tag, detail]) =>
     scenario(
@@ -428,6 +431,44 @@ A.forEach(
         expect(held).toEqual(["clipa"]);
       })
     )
+);
+
+scenario(
+  "passes over posts that fail the same way every time, lists them and ends complete",
+  runs(() => Stream.make(page(["clipa", "unkeyed"]), page(["gone", "clipb"]))),
+  Effect.gen(function* () {
+    const service = yield* SurfaceRuns;
+    yield* service.map(key, "fresh");
+    const ended = yield* finished(key);
+    expect(Standing.guards.complete(ended.standing)).toBe(true);
+    expect(ended.pages).toBe(2);
+    expect(A.map(ended.skipped, ({ source, failure: cause }) => [idOf(source), cause._tag])).toEqual([
+      ["unkeyed", "AccountUnresolved"],
+      ["gone", "Unavailable"],
+    ]);
+    const held = yield* kept(key);
+    expect(held).toEqual(["clipa", "clipb"]);
+    const stored = yield* Posts.use((posts) => posts.surface(key));
+    expect(O.map(stored, ({ skipped }) => A.length(skipped))).toEqual(O.some(2));
+    yield* service.map(key, "fresh");
+    const again = yield* finished(key);
+    expect(A.length(again.skipped)).toBe(2);
+  })
+);
+
+scenario(
+  "runs and follows a surface named by a folded account under the account that absorbed it",
+  runs(() => Stream.make(page(["clipa"]))),
+  Effect.gen(function* () {
+    const service = yield* SurfaceRuns;
+    const begun = yield* service.map(absorbed, "fresh");
+    const ended = yield* finished(absorbed);
+    expect(begun.key).toEqual(key);
+    expect(ended.key).toEqual(key);
+    expect(Standing.guards.complete(ended.standing)).toBe(true);
+    const held = yield* kept(key);
+    expect(held).toEqual(["clipa"]);
+  })
 );
 
 scenario(

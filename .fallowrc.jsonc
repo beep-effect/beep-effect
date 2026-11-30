@@ -422,7 +422,7 @@
     },
     {
       "file": "apps/labs/social-mapper/src/core/account.ts",
-      "exports": ["ByUrl", "ByPlatformHandle"]
+      "exports": ["ByUrl", "ByPlatformHandle", "HandleTaken"]
     },
     {
       "file": "apps/labs/social-mapper/src/core/asset.ts",
@@ -451,7 +451,8 @@
         "LinkBasis",
         "LinkNotFound",
         "LinkSettled",
-        "AccountClaimed"
+        "AccountClaimed",
+        "DisplacedLink"
       ]
     },
     {

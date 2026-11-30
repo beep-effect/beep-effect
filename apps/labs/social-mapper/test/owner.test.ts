@@ -1,11 +1,9 @@
 import { describe, it } from "@effect/vitest";
-import { deepStrictEqual } from "@effect/vitest/utils";
+import { assertTrue, deepStrictEqual } from "@effect/vitest/utils";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { LocatorFromUrl, owner } from "@/core/locator";
 import type { Account as Seen } from "@/core/content";
-
-const ownerOf = (url: string) => O.flatMap(S.decodeOption(LocatorFromUrl)(url), owner);
 
 const handle = (value: string): O.Option<Seen.Encoded> => O.some({ by: "handle", handle: value });
 
@@ -39,6 +37,8 @@ describe("owner", () => {
     ["https://dzen.ru/id/5a3def60e86a9e50b401ab4a", id("5a3def60e86a9e50b401ab4a")],
     ["https://dzen.ru/example", handle("example")],
   ])("finds the account behind %s", (url, expected) => {
-    deepStrictEqual(ownerOf(url), expected);
+    const locator = S.decodeOption(LocatorFromUrl)(url);
+    assertTrue(O.isSome(locator));
+    deepStrictEqual(O.flatMap(locator, owner), expected);
   });
 });

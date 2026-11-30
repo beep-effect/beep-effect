@@ -14,15 +14,26 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { Account, AccountIdentity, AccountNotFound, AccountQuery, Accounts, AccountUnresolved } from "./account.ts";
+import {
+  Account,
+  AccountIdentity,
+  AccountNotFound,
+  AccountQuery,
+  Accounts,
+  AccountUnresolved,
+  HandleTaken,
+} from "./account.ts";
 import { Account as SeenAccount } from "./content.ts";
-import { decodeRows, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
 import { owner } from "./locator.ts";
+import { StorageFailed } from "./storage.ts";
 import type { Platform } from "./locator.ts";
 
 const Body = S.Struct({ body: S.fromJsonString(Account) });
 
-const Next = S.Struct({ next: S.Int });
+const Seq = S.Struct({ seq: S.Int });
+
+const pending = "party-acct:pending";
 
 const encodeBody = S.encodeEffect(S.fromJsonString(Account));
 
@@ -65,6 +76,15 @@ const withName = (account: Account, displayName: O.Option<string>): Account =>
  * `account_handles` with the instant it stopped applying. Each call runs in
  * one transaction.
  *
+ * The number in an id comes from an `AUTOINCREMENT` sequence, so an id is
+ * never handed out again after its account is folded away. A fold leaves the
+ * absorbed id in `account_aliases`, which `get` follows; rewrites the id
+ * inside suggestion bases and stored surface keys; and, where the survivor is
+ * confirmed for another party, keeps the absorbed account's confirmed claim
+ * in `displaced_links` while the survivor's link stands. A handle-only
+ * account renamed onto a handle another account holds fails with
+ * `HandleTaken`.
+ *
  * **Example** (Provide the account store)
  *
  * ```ts import.meta.vitest name="Provide the account store"
@@ -91,7 +111,11 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
         )
       );
 
-    const byId = (id: Ids.AccountId) => first(sql`SELECT body FROM accounts WHERE id = ${id}`);
+    const byId = (id: Ids.AccountId) =>
+      first(
+        sql`SELECT body FROM accounts
+          WHERE id = COALESCE((SELECT account FROM account_aliases WHERE alias = ${id}), ${id})`
+      );
     const byNative = (platform: Platform, native: Identifier.IdentifierValue) =>
       first(sql`SELECT body FROM accounts WHERE platform = ${platform} AND native = ${native}`);
     const byHandle = (platform: Platform, handle: Identifier.NormalizedHandle) =>
@@ -108,15 +132,18 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
     });
 
     const create = Effect.fn("Accounts.create")(function* (platform: Platform, identity: AccountIdentity) {
-      const next = yield* decodeRows(Next)(sql`SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM accounts`).pipe(
-        Effect.map(flow(A.head, O.match({ onNone: () => 1, onSome: ({ next }) => next })))
+      const allocated = yield* decodeRows(Seq)(
+        sql`INSERT INTO accounts (id, platform, body) VALUES (${pending}, ${platform}, ${pending}) RETURNING seq`
       );
-      const account = Account.make({ id: Ids.AccountId.make(`party-acct:${platform}:${next}`), platform, identity });
+      const { seq } = yield* firstRow(() => StorageFailed.make({ detail: "No account sequence was allocated." }))(
+        allocated
+      );
+      const account = Account.make({ id: Ids.AccountId.make(`party-acct:${platform}:${seq}`), platform, identity });
       const body = yield* stored(encodeBody(account));
       yield* stored(
-        sql`INSERT INTO accounts (seq, id, platform, native, handle, body) VALUES (${next}, ${account.id}, ${platform}, ${O.getOrNull(
-          Account.native(account)
-        )}, ${O.getOrNull(Account.handle(account))}, ${body})`
+        sql`UPDATE accounts SET id = ${account.id}, native = ${O.getOrNull(Account.native(account))},
+            handle = ${O.getOrNull(Account.handle(account))}, body = ${body}
+          WHERE seq = ${seq}`
       );
       return account;
     });
@@ -130,6 +157,21 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
     });
 
     const absorb = Effect.fn("Accounts.absorb")(function* (from: Ids.AccountId, into: Ids.AccountId) {
+      const at = yield* Clock.currentTimeMillis;
+      yield* stored(
+        sql`INSERT INTO account_aliases (alias, account) VALUES (${from}, ${into})
+          ON CONFLICT (alias) DO UPDATE SET account = excluded.account`
+      );
+      yield* stored(sql`UPDATE account_aliases SET account = ${into} WHERE account = ${from}`);
+      yield* stored(
+        sql`UPDATE links SET body = json_set(body, '$.from.account', ${into})
+          WHERE CASE WHEN json_valid(body) THEN json_extract(body, '$.from.account') = ${from} ELSE 0 END`
+      );
+      yield* stored(
+        sql`UPDATE displaced_links SET body = json_set(body, '$.from.account', ${into})
+          WHERE CASE WHEN json_valid(body) THEN json_extract(body, '$.from.account') = ${from} ELSE 0 END`
+      );
+      yield* stored(sql`UPDATE displaced_links SET account = ${into} WHERE account = ${from}`);
       yield* stored(sql`UPDATE account_handles SET account = ${into} WHERE account = ${from}`);
       yield* stored(sql`UPDATE posts SET author = ${into} WHERE author = ${from}`);
       yield* stored(sql`UPDATE post_accounts SET account = ${into} WHERE account = ${from}`);
@@ -142,7 +184,20 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
               AND NOT EXISTS (SELECT 1 FROM links claim WHERE claim.account = ${into} AND claim.confirmed = 1)`
       );
       yield* stored(sql`UPDATE OR IGNORE links SET account = ${into} WHERE account = ${from}`);
+      yield* stored(
+        sql`INSERT INTO displaced_links (party, account, absorbed, body, at)
+          SELECT party, ${into}, ${from}, body, ${at} FROM links
+          WHERE account = ${from} AND confirmed = 1
+            AND NOT EXISTS (
+              SELECT 1 FROM links kept WHERE kept.account = ${into} AND kept.party = links.party AND kept.confirmed = 1
+            )
+          ORDER BY rowid`
+      );
       yield* stored(sql`UPDATE OR IGNORE surfaces SET account = ${into} WHERE account = ${from}`);
+      yield* stored(
+        sql`UPDATE surfaces SET body = json_set(body, '$.key.account', ${into})
+          WHERE account = ${into} AND json_extract(body, '$.key.account') = ${from}`
+      );
       yield* stored(sql`UPDATE OR IGNORE post_surfaces SET account = ${into} WHERE account = ${from}`);
       yield* stored(sql`DELETE FROM links WHERE account = ${from}`);
       yield* stored(sql`DELETE FROM surfaces WHERE account = ${from}`);
@@ -276,11 +331,29 @@ export const AccountsLayer: Layer.Layer<Accounts, never, LibraryDatabase> = Laye
       });
     });
 
+    const vacant = Effect.fn("Accounts.vacant")(function* (account: Account, handle: Identifier.NormalizedHandle) {
+      const found = yield* byHandle(account.platform, handle);
+      const blocking = O.filter(
+        found,
+        ({ id }) => !Str.Equivalence(id, account.id) && O.isNone(Account.native(account))
+      );
+      return yield* O.match(blocking, {
+        onNone: () => Effect.void,
+        onSome: (holder) => Effect.fail(HandleTaken.make({ account: account.id, handle, holder: holder.id })),
+      });
+    });
+
     const recordHandleChange = Effect.fn("Accounts.recordHandleChange")(function* (
       account: Ids.AccountId,
       handle: Identifier.NormalizedHandle
     ) {
-      return yield* transaction(Effect.flatMap(get(account), (held) => renamed(held, handle)));
+      return yield* transaction(
+        Effect.gen(function* () {
+          const held = yield* get(account);
+          yield* vacant(held, handle);
+          return yield* renamed(held, handle);
+        })
+      );
     });
 
     return { observe, resolve, get, recordHandleChange };

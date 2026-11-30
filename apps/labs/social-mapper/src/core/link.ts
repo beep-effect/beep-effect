@@ -311,6 +311,67 @@ export declare namespace AccountLink {
 }
 
 /**
+ * **Details**
+ *
+ * When an account known only by its handle is folded into the account that
+ * takes that handle, and each was confirmed for a different party, the
+ * survivor's link stands and the absorbed account's claim is kept here
+ * instead of being dropped, for the operator to settle.
+ *
+ * **Example** (Read whose claim a fold displaced)
+ *
+ * ```ts import.meta.vitest name="Read whose claim a fold displaced"
+ * import { DisplacedLink, LinkBasis } from "@/core/link"
+ * import * as Ids from "@beep/party-domain/Ids"
+ * import { PartyId } from "@beep/shared-domain/identity/Party"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const displaced = DisplacedLink.make({
+ *   party: PartyId.make(2),
+ *   account: Ids.AccountId.make("party-acct:instagram:1"),
+ *   absorbed: Ids.AccountId.make("party-acct:instagram:2"),
+ *   basis: LinkBasis.cases.declared.make({ at: DateTime.makeUnsafe(0) }),
+ *   at: DateTime.makeUnsafe(1),
+ * })
+ * displaced.absorbed // => "party-acct:instagram:2"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class DisplacedLink extends S.Opaque<DisplacedLink, { readonly brand: unique symbol }>()(
+  S.Struct({
+    party: PartyId,
+    account: Ids.AccountId.pipe(S.annotateKey({ description: "Account that survived the fold and is claimed." })),
+    absorbed: Ids.AccountId.pipe(S.annotateKey({ description: "Account the claim was made on before the fold." })),
+    basis: LinkBasis.pipe(S.annotateKey({ description: "Why the displaced link existed." })),
+    at: S.DateTimeUtcFromMillis.pipe(S.annotateKey({ description: "Instant the fold displaced the claim." })),
+  }).pipe(
+    $I.annoteSchema("DisplacedLink", {
+      description: "A confirmed link a fold could not keep because the survivor is confirmed for another party.",
+    })
+  )
+) {}
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace DisplacedLink {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export interface Encoded {
+    readonly absorbed: string;
+    readonly account: string;
+    readonly at: number;
+    readonly basis: LinkBasis.Encoded;
+    readonly party: number;
+  }
+}
+
+/**
  * **Example** (Report a link that does not exist)
  *
  * ```ts import.meta.vitest name="Report a link that does not exist"
@@ -436,6 +497,9 @@ export declare namespace AccountClaimed {
  * `accountsOf` and `partyOf` read confirmed links only: a declared link, or a
  * suggestion the operator kept. A dismissed suggestion stays stored so the
  * app does not suggest it again; `unlink` removes a link of any basis.
+ * `displaced` lists the confirmed claims a fold of accounts could not keep
+ * on the account. An id an account fold absorbed reaches the account that
+ * survived it.
  *
  * **Example** (Declare an account as a party's)
  *
@@ -477,5 +541,6 @@ export class Links extends Context.Service<
     readonly unlink: (party: PartyId, account: Ids.AccountId) => Effect.Effect<void, LinkNotFound | StorageFailed>;
     readonly accountsOf: (party: PartyId) => Effect.Effect<ReadonlyArray<Account>, PartyNotFound | StorageFailed>;
     readonly partyOf: (account: Ids.AccountId) => Effect.Effect<O.Option<PartyId>, StorageFailed>;
+    readonly displaced: (account: Ids.AccountId) => Effect.Effect<ReadonlyArray<DisplacedLink>, StorageFailed>;
   }
 >()($I`Links`) {}

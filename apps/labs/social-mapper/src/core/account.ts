@@ -366,12 +366,66 @@ export declare namespace AccountUnresolved {
 /**
  * **Details**
  *
+ * An account known only by its handle carries no evidence that it is the
+ * account another one already holds that handle for, so renaming it onto that
+ * handle is refused rather than folding the two together. An account keyed by
+ * the site's own id may take the handle, since the id shows which account it
+ * is.
+ *
+ * **Example** (Refuse a rename onto a handle another account holds)
+ *
+ * ```ts import.meta.vitest name="Refuse a rename onto a handle another account holds"
+ * import { HandleTaken } from "@/core/account"
+ * import * as Identifier from "@beep/party-domain/Identifier"
+ * import * as Ids from "@beep/party-domain/Ids"
+ *
+ * const error = HandleTaken.make({
+ *   account: Ids.AccountId.make("party-acct:tiktok:1"),
+ *   handle: Identifier.NormalizedHandle.make("taken"),
+ *   holder: Ids.AccountId.make("party-acct:tiktok:2"),
+ * })
+ * error.holder // => "party-acct:tiktok:2"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class HandleTaken extends S.TaggedError<HandleTaken, { readonly brand: unique symbol }>($I`HandleTaken`)(
+  "HandleTaken",
+  { account: Ids.AccountId, handle: Identifier.NormalizedHandle, holder: Ids.AccountId },
+  $I.annoteError<HandleTaken>("HandleTaken", {
+    description: "An account known only by its handle cannot be renamed onto a handle another account holds.",
+  })
+) {}
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace HandleTaken {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export interface Encoded {
+    readonly _tag: "HandleTaken";
+    readonly account: string;
+    readonly handle: string;
+    readonly holder: string;
+  }
+}
+
+/**
+ * **Details**
+ *
  * `observe` is how fetched data reaches the store: every author, tag,
  * mention and co-author a reader decodes is upserted here, with no party.
  * An observation carrying an id upgrades an account held by the same handle
  * to `native`, and carries its newer handle and display name. `resolve` finds
  * or adds the account the operator asked for, keyed by handle until a fetch
- * shows its id.
+ * shows its id. An account folded into another one leaves its id behind as an
+ * alias, so `get` and `recordHandleChange` given that id reach the account
+ * that absorbed it; ids are never handed out twice.
  *
  * **Example** (Record a handle change)
  *
@@ -402,6 +456,6 @@ export class Accounts extends Context.Service<
     readonly recordHandleChange: (
       account: Ids.AccountId,
       handle: Identifier.NormalizedHandle
-    ) => Effect.Effect<Account, AccountNotFound | StorageFailed>;
+    ) => Effect.Effect<Account, AccountNotFound | HandleTaken | StorageFailed>;
   }
 >()($I`Accounts`) {}

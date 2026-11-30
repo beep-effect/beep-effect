@@ -11,16 +11,20 @@ import * as Sha256 from "@beep/schema/Sha256";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
+import { flow } from "effect/Function";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Tuple from "effect/Tuple";
 import { AccountNotFound, Accounts } from "./account.ts";
 import { MediaKind, Point, RichText } from "./content.ts";
-import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored, survivor } from "./database.ts";
 import { PostLocatorFromUrl } from "./locator.ts";
 import { MediaSlot, Ordinal, PostId, Posts, SlotTag, StoredPost } from "./post.ts";
+import { StorageFailed } from "./storage.ts";
 import { Surface, SurfaceKey, SurfaceListing } from "./surface.ts";
 import type { Post } from "./content.ts";
 import type { Platform } from "./locator.ts";
@@ -59,9 +63,13 @@ const SurfaceRow = S.Struct({ body: S.fromJsonString(Surface) });
 
 const IdRow = S.Struct({ id: PostId });
 
-const Next = S.Struct({ next: S.Int });
+const Seq = S.Struct({ seq: S.Int });
 
 const Held = S.Struct({ id: Ids.AccountId });
+
+const AliasRow = S.Struct({ alias: Ids.AccountId, account: Ids.AccountId });
+
+const pending = "post:pending";
 
 const encodeListing = S.encodeEffect(S.fromJsonString(SurfaceListing));
 
@@ -75,14 +83,32 @@ const mediaId = S.decodeUnknownOption(Identifier.IdentifierValue);
 
 const sameAccount = S.toEquivalence(Ids.AccountId);
 
-const samePost = S.toEquivalence(PostId);
-
 const sameKey = S.toEquivalence(SurfaceKey);
 
-const forPost =
-  (post: PostId) =>
-  <Row extends { readonly post: PostId }>(rows: ReadonlyArray<Row>): ReadonlyArray<Row> =>
-    A.filter(rows, (row) => samePost(row.post, post));
+const sameMedia = S.toEquivalence(Identifier.IdentifierValue);
+
+const sameTagged = (left: SlotTag, right: SlotTag) => sameAccount(left.account, right.account);
+
+const byPost = <Row extends { readonly post: PostId }>(rows: ReadonlyArray<Row>) => {
+  const groups = A.groupBy(rows, ({ post }) => post);
+  return (post: PostId): ReadonlyArray<Row> => O.getOrElse(R.get(groups, post), A.empty);
+};
+
+const byOrdinal = <Row extends { readonly ordinal: Ordinal }>(rows: ReadonlyArray<Row>) => {
+  const groups = A.groupBy(rows, ({ ordinal }) => `${ordinal}`);
+  return (ordinal: Ordinal): ReadonlyArray<Row> => O.getOrElse(R.get(groups, `${ordinal}`), A.empty);
+};
+
+const savedFor = (existing: ReadonlyArray<MediaSlot>, slot: MediaSlot): O.Option<Sha256.Sha256Hex> => {
+  const sameItem = O.flatMap(slot.media, (media) =>
+    A.findFirst(existing, (held) => O.exists(held.media, (other) => sameMedia(other, media)))
+  );
+  const samePlace = O.filter(A.get(existing, slot.ordinal), (held) => O.isNone(held.media) || O.isNone(slot.media));
+  return O.flatMap(
+    O.orElse(sameItem, () => samePlace),
+    ({ asset }) => asset
+  );
+};
 
 const merged = (existing: ReadonlyArray<MediaSlot>, fresh: ReadonlyArray<MediaSlot>): ReadonlyArray<MediaSlot> =>
   A.appendAll(
@@ -92,10 +118,7 @@ const merged = (existing: ReadonlyArray<MediaSlot>, fresh: ReadonlyArray<MediaSl
         media: slot.media,
         kind: slot.kind,
         tags: slot.tags,
-        asset: O.orElse(
-          O.flatMap(A.get(existing, slot.ordinal), ({ asset }) => asset),
-          () => slot.asset
-        ),
+        asset: O.orElse(savedFor(existing, slot), () => slot.asset),
       })
     ),
     A.drop(existing, A.length(fresh))
@@ -106,10 +129,16 @@ const merged = (existing: ReadonlyArray<MediaSlot>, fresh: ReadonlyArray<MediaSl
  *
  * A stored post is spread over `posts`, `post_accounts` (co-authors and
  * mentions in order), `post_surfaces` (the surfaces it was found on), `slots`
- * and `slot_tags`, and reassembled through the `StoredPost` schemas on read.
- * `record` keys a post by its source URL, so recording it again from another
- * surface merges `discoveredOn`, replaces what the site now shows, and keeps
- * every slot's saved asset, including slots the site no longer lists.
+ * and `slot_tags`, and reassembled through the `StoredPost` schemas on read,
+ * from one snapshot of the database. `record` keys a post by its source URL,
+ * so recording it again from another surface merges `discoveredOn` and
+ * replaces what the site now shows. A saved asset stays with its media item:
+ * when both reads give the item's id it follows that id, so a slot whose item
+ * changed starts unsaved, and otherwise it stays at its ordinal; slots past
+ * the end of a shorter gallery keep theirs. Every account id `record` writes
+ * is followed to the account that survived any fold made while observing the
+ * post, and each lookup by account follows the same aliases. A new post's
+ * number comes from an `AUTOINCREMENT` sequence and is never reused.
  * `postsOn` lists newest first, posts with no date last. `edges` yields the
  * tagged, mentioned and collaborated edges of every post the account
  * published or appears in, in both directions.
@@ -133,57 +162,83 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
     const accounts = yield* Accounts;
     const surfaceRows = decodeRows(SurfaceRow);
     const idRows = decodeRows(IdRow);
+    const current = survivor(sql);
 
-    const requireAccount = Effect.fn("Posts.requireAccount")(function* (account: Ids.AccountId) {
+    const requireAccount = Effect.fn("Posts.requireAccount")(function* (asked: Ids.AccountId) {
+      const account = yield* current(asked);
       const rows = yield* decodeRows(Held)(sql`SELECT id FROM accounts WHERE id = ${account}`);
-      return yield* firstRow(() => AccountNotFound.make({ account }))(rows);
+      return yield* firstRow(() => AccountNotFound.make({ account: asked }))(rows);
     });
 
-    const surfaces = Effect.fn("Posts.surfaces")(function* (account: Ids.AccountId) {
+    const survivors = Effect.fn("Posts.survivors")(function* (ids: ReadonlyArray<Ids.AccountId>) {
+      const rows = yield* decodeRows(AliasRow)(
+        sql`SELECT alias, account FROM account_aliases WHERE alias IN ${sql.in(ids)}`
+      );
+      const table = HashMap.fromIterable(A.map(rows, ({ alias, account }) => Tuple.make(alias, account)));
+      return (id: Ids.AccountId): Ids.AccountId => O.getOrElse(HashMap.get(table, id), () => id);
+    });
+
+    const surfaces = Effect.fn("Posts.surfaces")(function* (asked: Ids.AccountId) {
+      const account = yield* current(asked);
       const rows = yield* surfaceRows(sql`SELECT body FROM surfaces WHERE account = ${account} ORDER BY rowid`);
       return A.map(rows, ({ body }) => body);
     });
 
     const surface = Effect.fn("Posts.surface")(function* (key: SurfaceKey) {
+      const account = yield* current(key.account);
       const listing = yield* stored(encodeListing(key.listing));
       const rows = yield* surfaceRows(
-        sql`SELECT body FROM surfaces WHERE account = ${key.account} AND listing = ${listing}`
+        sql`SELECT body FROM surfaces WHERE account = ${account} AND listing = ${listing}`
       );
       return O.map(A.head(rows), ({ body }) => body);
     });
 
     const putSurface = Effect.fn("Posts.putSurface")(function* (next: Surface) {
-      yield* requireAccount(next.key.account);
-      const listing = yield* stored(encodeListing(next.key.listing));
-      const body = yield* stored(encodeSurface(next));
+      const { id: account } = yield* requireAccount(next.key.account);
+      const kept = Surface.rekey(next, SurfaceKey.make({ account, listing: next.key.listing }));
+      const listing = yield* stored(encodeListing(kept.key.listing));
+      const body = yield* stored(encodeSurface(kept));
       yield* stored(
-        sql`INSERT INTO surfaces (account, listing, body) VALUES (${next.key.account}, ${listing}, ${body})
+        sql`INSERT INTO surfaces (account, listing, body) VALUES (${account}, ${listing}, ${body})
           ON CONFLICT (account, listing) DO UPDATE SET body = excluded.body`
       );
     });
 
     const hydrate = Effect.fn("Posts.hydrate")(function* (ids: ReadonlyArray<PostId>) {
-      const posts = yield* decodeRows(PostRow)(
-        sql`SELECT id, source, author, native, published_at, observed_at FROM posts WHERE id IN ${sql.in(ids)}
-          ORDER BY published_at IS NULL, published_at DESC, seq DESC`
+      const [posts, roles, found, slots, tags] = yield* transaction(
+        Effect.all(
+          [
+            decodeRows(PostRow)(
+              sql`SELECT id, source, author, native, published_at, observed_at FROM posts WHERE id IN ${sql.in(ids)}
+                ORDER BY published_at IS NULL, published_at DESC, seq DESC`
+            ),
+            decodeRows(RoleRow)(
+              sql`SELECT post, role, account FROM post_accounts WHERE post IN ${sql.in(ids)}
+                ORDER BY post, role, position`
+            ),
+            decodeRows(SurfaceKeyRow)(
+              sql`SELECT post, account, listing FROM post_surfaces WHERE post IN ${sql.in(ids)}
+                ORDER BY post, position`
+            ),
+            decodeRows(SlotRow)(
+              sql`SELECT post, ordinal, kind, media, asset FROM slots WHERE post IN ${sql.in(ids)}
+                ORDER BY post, ordinal`
+            ),
+            decodeRows(TagRow)(
+              sql`SELECT post, ordinal, account, point FROM slot_tags WHERE post IN ${sql.in(ids)}
+                ORDER BY post, ordinal, position`
+            ),
+          ],
+          { concurrency: 1 }
+        )
       );
-      const roles = yield* decodeRows(RoleRow)(
-        sql`SELECT post, role, account FROM post_accounts WHERE post IN ${sql.in(ids)} ORDER BY post, role, position`
-      );
-      const found = yield* decodeRows(SurfaceKeyRow)(
-        sql`SELECT post, account, listing FROM post_surfaces WHERE post IN ${sql.in(ids)} ORDER BY post, position`
-      );
-      const slots = yield* decodeRows(SlotRow)(
-        sql`SELECT post, ordinal, kind, media, asset FROM slots WHERE post IN ${sql.in(ids)} ORDER BY post, ordinal`
-      );
-      const tags = yield* decodeRows(TagRow)(
-        sql`SELECT post, ordinal, account, point FROM slot_tags WHERE post IN ${sql.in(ids)}
-          ORDER BY post, ordinal, position`
-      );
+      const rolesOf = byPost(roles);
+      const foundOf = byPost(found);
+      const slotsOf = byPost(slots);
+      const tagsOf = byPost(tags);
       return A.map(posts, (row) => {
-        const own = forPost(row.id);
-        const ownRoles = own(roles);
-        const ownTags = own(tags);
+        const ownRoles = rolesOf(row.id);
+        const ownTags = byOrdinal(tagsOf(row.id));
         const accountsIn = (role: typeof Role.Type) =>
           A.map(
             A.filter(ownRoles, (entry) => entry.role === role),
@@ -196,19 +251,16 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
           author: row.author,
           collaborators: accountsIn("collaborator"),
           mentions: accountsIn("mention"),
-          discoveredOn: A.map(own(found), ({ account, listing }) => SurfaceKey.make({ account, listing })),
+          discoveredOn: A.map(foundOf(row.id), ({ account, listing }) => SurfaceKey.make({ account, listing })),
           publishedAt: row.published_at,
           observedAt: row.observed_at,
-          slots: A.map(own(slots), (slot) =>
+          slots: A.map(slotsOf(row.id), (slot) =>
             MediaSlot.make({
               ordinal: slot.ordinal,
               media: slot.media,
               kind: slot.kind,
               asset: slot.asset,
-              tags: A.map(
-                A.filter(ownTags, ({ ordinal }) => ordinal === slot.ordinal),
-                ({ account, point }) => SlotTag.make({ account, position: point })
-              ),
+              tags: A.map(ownTags(slot.ordinal), ({ account, point }) => SlotTag.make({ account, position: point })),
             })
           ),
         });
@@ -227,24 +279,31 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
 
     const observeAll = (platform: Platform, seen: ReadonlyArray<Post["author"]>) =>
       Effect.forEach(seen, (account) => accounts.observe(platform, account), { concurrency: 1 }).pipe(
-        Effect.map(
-          flow(
-            A.map(({ id }) => id),
-            A.dedupeWith(sameAccount)
-          )
-        )
+        Effect.map(A.map(({ id }) => id))
       );
 
-    const write = Effect.fn("Posts.write")(function* (next: StoredPost, source: string) {
-      const seqRows = yield* decodeRows(Next)(sql`SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM posts`);
-      const seq = pipe(A.head(seqRows), O.match({ onNone: () => 1, onSome: ({ next: value }) => value }));
+    const allocate = Effect.fn("Posts.allocate")(function* (
+      source: string,
+      author: Ids.AccountId,
+      observedAt: DateTime.Utc
+    ) {
+      const rows = yield* decodeRows(Seq)(
+        sql`INSERT INTO posts (id, source, author, observed_at)
+          VALUES (${pending}, ${source}, ${author}, ${DateTime.toEpochMillis(observedAt)}) RETURNING seq`
+      );
+      const { seq } = yield* firstRow(() => StorageFailed.make({ detail: "No post sequence was allocated." }))(rows);
+      const id = PostId.make(`post:${seq}`);
+      yield* stored(sql`UPDATE posts SET id = ${id} WHERE seq = ${seq}`);
+      return id;
+    });
+
+    const write = Effect.fn("Posts.write")(function* (next: StoredPost) {
       const published = O.getOrNull(O.map(next.publishedAt, DateTime.toEpochMillis));
       const observed = DateTime.toEpochMillis(next.observedAt);
       yield* stored(
-        sql`INSERT INTO posts (seq, id, source, author, native, published_at, observed_at)
-          VALUES (${seq}, ${next.id}, ${source}, ${next.author}, ${O.getOrNull(next.native)}, ${published}, ${observed})
-          ON CONFLICT (id) DO UPDATE SET author = excluded.author, native = excluded.native,
-            published_at = excluded.published_at, observed_at = excluded.observed_at`
+        sql`UPDATE posts SET author = ${next.author}, native = ${O.getOrNull(next.native)},
+            published_at = ${published}, observed_at = ${observed}
+          WHERE id = ${next.id}`
       );
       yield* stored(sql`DELETE FROM post_accounts WHERE post = ${next.id}`);
       yield* stored(sql`DELETE FROM post_surfaces WHERE post = ${next.id}`);
@@ -320,33 +379,52 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
                 ordinal,
                 media: O.flatMap(item.id, mediaId),
                 kind: item.kind,
-                tags: A.dedupeWith(tagged, (left, right) => sameAccount(left.account, right.account)),
+                tags: tagged,
               });
             }),
             { concurrency: 1 }
           );
           const existing = yield* bySource(source);
+          const before = O.getOrElse(
+            O.map(existing, ({ discoveredOn }) => discoveredOn),
+            A.empty
+          );
+          const resolve = yield* survivors(
+            A.flatten([
+              [on.account, author.id],
+              collaborators,
+              mentions,
+              A.flatMap(slots, ({ tags }) => A.map(tags, ({ account }) => account)),
+              A.map(before, ({ account }) => account),
+            ])
+          );
+          const resolveAll = flow(A.map(resolve), A.dedupeWith(sameAccount));
+          const resolveKey = (key: SurfaceKey) =>
+            SurfaceKey.make({ account: resolve(key.account), listing: key.listing });
+          const resolved = A.map(slots, (slot) =>
+            MediaSlot.make({
+              ordinal: slot.ordinal,
+              media: slot.media,
+              kind: slot.kind,
+              tags: A.dedupeWith(
+                A.map(slot.tags, ({ account, position }) => SlotTag.make({ account: resolve(account), position })),
+                sameTagged
+              ),
+            })
+          );
+          const observedAt = yield* DateTime.now;
           const id = yield* O.match(existing, {
             onSome: ({ id: held }) => Effect.succeed(held),
-            onNone: () =>
-              decodeRows(Next)(sql`SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM posts`).pipe(
-                Effect.map(
-                  flow(A.head, O.match({ onNone: () => 1, onSome: ({ next }) => next }), (next) =>
-                    PostId.make(`post:${next}`)
-                  )
-                )
-              ),
+            onNone: () => allocate(source, resolve(author.id), observedAt),
           });
-          const observedAt = yield* DateTime.now;
-          const before = O.map(existing, ({ discoveredOn }) => discoveredOn);
           const next = StoredPost.make({
             id,
             source: seen.source,
             native: O.flatMap(seen.id, mediaId),
-            author: author.id,
-            collaborators,
-            mentions,
-            discoveredOn: A.dedupeWith(A.append(O.getOrElse(before, A.empty), on), sameKey),
+            author: resolve(author.id),
+            collaborators: resolveAll(collaborators),
+            mentions: resolveAll(mentions),
+            discoveredOn: A.dedupeWith(A.map(A.append(before, on), resolveKey), sameKey),
             publishedAt: O.orElse(seen.publishedAt, () => O.flatMap(existing, ({ publishedAt }) => publishedAt)),
             observedAt,
             slots: merged(
@@ -354,25 +432,27 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
                 O.map(existing, ({ slots: held }) => held),
                 A.empty
               ),
-              slots
+              resolved
             ),
           });
-          return yield* write(next, source);
+          return yield* write(next);
         })
       );
     });
 
     const onSurface = Effect.fn("Posts.onSurface")(function* (key: SurfaceKey) {
+      const account = yield* current(key.account);
       const listing = yield* stored(encodeListing(key.listing));
       const rows = yield* idRows(
-        sql`SELECT post AS id FROM post_surfaces WHERE account = ${key.account} AND listing = ${listing}`
+        sql`SELECT post AS id FROM post_surfaces WHERE account = ${account} AND listing = ${listing}`
       );
       return yield* hydrate(A.map(rows, ({ id }) => id));
     });
 
     const postsOn = (key: SurfaceKey) => Stream.fromIterableEffect(onSurface(key));
 
-    const involving = Effect.fn("Posts.involving")(function* (account: Ids.AccountId) {
+    const involving = Effect.fn("Posts.involving")(function* (asked: Ids.AccountId) {
+      const account = yield* current(asked);
       const rows = yield* idRows(
         sql`SELECT id FROM posts WHERE author = ${account}
           UNION SELECT post AS id FROM post_accounts WHERE account = ${account}
