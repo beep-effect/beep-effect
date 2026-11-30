@@ -11,7 +11,7 @@ import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equivalence from "effect/Equivalence";
-import { pipe } from "effect/Function";
+import { dual, pipe } from "effect/Function";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -36,12 +36,33 @@ const $I = $SocialMapperId.create("core/content");
 const absent = <Schema extends S.Top>(schema: Schema, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.annotateKey({ description }), S.withConstructorDefault(Effect.succeedNone));
 
-const listed = <Schema extends S.Top>(schema: Schema, description: string) =>
+const listedField = <Schema extends S.Top>(schema: Schema, description: string) =>
   S.Array(schema).pipe(
     S.annotateKey({ description }),
     S.withDecodingDefaultTypeKey(Effect.succeed([])),
     S.withConstructorDefault(Effect.succeed([]))
   );
+
+/**
+ * A list field that reads as empty when the key is absent.
+ *
+ * **Example** (Read an absent list as empty)
+ *
+ * ```ts import.meta.vitest name="Read an absent list as empty"
+ * import { listed } from "@/core/content"
+ * import * as S from "effect/Schema"
+ *
+ * const Tags = S.Struct({ tags: listed(S.String, "The tags on a picture.") })
+ * S.decodeUnknownSync(Tags)({}).tags // => []
+ * ```
+ *
+ * @category combinators
+ * @since 0.0.0
+ */
+export const listed: {
+  (description: string): <Schema extends S.Top>(schema: Schema) => ReturnType<typeof listedField<Schema>>;
+  <Schema extends S.Top>(schema: Schema, description: string): ReturnType<typeof listedField<Schema>>;
+} = dual(2, listedField);
 
 const SiteId = S.NonEmptyString.pipe(
   $I.annoteSchema("SiteId", {

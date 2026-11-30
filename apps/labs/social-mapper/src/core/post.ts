@@ -13,9 +13,9 @@ import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { MediaKind, Point } from "./content.ts";
+import { listed, MediaKind, Point } from "./content.ts";
 import { AccountEdge } from "./edge.ts";
-import { PostLocatorFromUrl } from "./locator.ts";
+import { absentKey, PostLocatorFromUrl } from "./locator.ts";
 import { SurfaceKey } from "./surface.ts";
 import type * as O from "effect/Option";
 import type * as Stream from "effect/Stream";
@@ -26,16 +26,6 @@ import type { StorageFailed } from "./storage.ts";
 import type { Surface } from "./surface.ts";
 
 const $I = $SocialMapperId.create("core/post");
-
-const absent = <Schema extends S.Top>(schema: Schema, description: string) =>
-  schema.pipe(S.annotateKey({ description }), S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone));
-
-const listed = <Schema extends S.Top>(schema: Schema, description: string) =>
-  S.Array(schema).pipe(
-    S.annotateKey({ description }),
-    S.withDecodingDefaultTypeKey(Effect.succeed([])),
-    S.withConstructorDefault(Effect.succeed([]))
-  );
 
 /**
  * **Example** (Accept a stored post id)
@@ -172,10 +162,10 @@ export declare namespace SlotTag {
 export class MediaSlot extends S.Opaque<MediaSlot, { readonly brand: unique symbol }>()(
   S.Struct({
     ordinal: Ordinal,
-    media: absent(Identifier.IdentifierValue, "Identifier the site gives the media item, when it gives one."),
+    media: absentKey(Identifier.IdentifierValue, "Identifier the site gives the media item, when it gives one."),
     kind: MediaKind,
     tags: listed(SlotTag, "Accounts tagged on this slot."),
-    asset: absent(Sha256.Sha256Hex, "SHA-256 of the saved file, once it is saved."),
+    asset: absentKey(Sha256.Sha256Hex, "SHA-256 of the saved file, once it is saved."),
   }).pipe($I.annoteSchema("MediaSlot", { description: "One place in a post's gallery." }))
 ) {}
 
@@ -244,12 +234,12 @@ export class StoredPost extends S.Opaque<StoredPost, { readonly brand: unique sy
   S.Struct({
     id: PostId,
     source: PostLocatorFromUrl.pipe(S.annotateKey({ description: "Where the post is fetched from again." })),
-    native: absent(Identifier.IdentifierValue, "Identifier the site gives the post, where it differs from its URL."),
+    native: absentKey(Identifier.IdentifierValue, "Identifier the site gives the post, where it differs from its URL."),
     author: Ids.AccountId.pipe(S.annotateKey({ description: "Account that published the post." })),
     collaborators: listed(Ids.AccountId, "Accounts credited as co-authors."),
     mentions: listed(Ids.AccountId, "Accounts named in the caption."),
     discoveredOn: listed(SurfaceKey, "Surfaces a crawl found the post on."),
-    publishedAt: absent(S.DateTimeUtcFromMillis, "Publication instant."),
+    publishedAt: absentKey(S.DateTimeUtcFromMillis, "Publication instant."),
     observedAt: S.DateTimeUtcFromMillis.pipe(S.annotateKey({ description: "Instant the post was last read." })),
     slots: S.Array(MediaSlot).pipe(
       S.check(inGalleryOrder),

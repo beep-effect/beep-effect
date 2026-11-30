@@ -96,7 +96,7 @@ const far = Uint8Array.from(flat, (_, index) => 200 - (index % 13) * 10);
 
 export const looks = { flat: 1, near: 2, far: 3, broken: 255 } as const;
 
-export const StubImages: Layer.Layer<Images> = Layer.succeed(ImagesService, {
+const StubImages: Layer.Layer<Images> = Layer.succeed(ImagesService, {
   decode: Effect.fn("StubImages.decode")(function* (bytes: Uint8Array) {
     return yield* Match.value(bytes[bytes.length - 1] ?? 0).pipe(
       Match.when(looks.broken, () => Effect.fail(UnsupportedMedia.make({ detail: "unreadable picture" }))),

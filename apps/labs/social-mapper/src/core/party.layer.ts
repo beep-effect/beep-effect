@@ -13,7 +13,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { decodeRows, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
 import {
   CanonicalRemoval,
   NotAReference,
@@ -119,7 +119,7 @@ export const PartiesLayer: Layer.Layer<Parties, never, LibraryDatabase> = Layer.
 
     const requireAsset = Effect.fn("Parties.requireAsset")(function* (asset: Sha256.Sha256Hex) {
       const rows = yield* decodeRows(Held)(sql`SELECT id FROM assets WHERE id = ${asset}`);
-      return yield* Effect.fromOption(A.head(rows)).pipe(Effect.mapError(() => ReferenceNotHeld.make({ asset })));
+      return yield* firstRow(() => ReferenceNotHeld.make({ asset }))(rows);
     });
 
     const requireReference = (profile: PartyProfile, asset: Sha256.Sha256Hex) =>

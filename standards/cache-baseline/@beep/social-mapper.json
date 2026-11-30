@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/social-mapper",
   "review": {
-    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
-    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Fable 5.2 (social-mapper party redesign, phase 1)",
+    "reason": "Re-record @beep/social-mapper after it gained the @beep/epistemics, @beep/party-domain, @beep/shared-domain and @beep/sqlite workspace dependencies, which add upstream edges to its build, check, doctest, lint:deprecated-apis and test tasks. Configuration review only; no qualification is granted.",
     "basis": {
-      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
-      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
+      "path": "docs/reports/social-mapper-party-model-cache-review-2026-11-30.md",
+      "sha256": "52cfdc110845470c17403ed02da5a330703a626e513602741ad0bda36515e2d7"
     }
   },
   "nodes": [
@@ -16,10 +16,14 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
+        "@beep/epistemics#build",
         "@beep/identity#build",
         "@beep/memfs#build",
+        "@beep/party-domain#build",
         "@beep/playwright#build",
         "@beep/schema#build",
+        "@beep/shared-domain#build",
+        "@beep/sqlite#build",
         "@beep/ui#build",
         "@beep/utils#build"
       ],
@@ -75,10 +79,14 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
+        "@beep/epistemics#build",
         "@beep/identity#build",
         "@beep/memfs#build",
+        "@beep/party-domain#build",
         "@beep/playwright#build",
         "@beep/schema#build",
+        "@beep/shared-domain#build",
+        "@beep/sqlite#build",
         "@beep/ui#build",
         "@beep/utils#build"
       ],
@@ -129,10 +137,14 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
+        "@beep/epistemics#build",
         "@beep/identity#build",
         "@beep/memfs#build",
+        "@beep/party-domain#build",
         "@beep/playwright#build",
         "@beep/schema#build",
+        "@beep/shared-domain#build",
+        "@beep/sqlite#build",
         "@beep/ui#build",
         "@beep/utils#build"
       ],
@@ -185,10 +197,14 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#build",
+        "@beep/epistemics#build",
         "@beep/identity#build",
         "@beep/memfs#build",
+        "@beep/party-domain#build",
         "@beep/playwright#build",
         "@beep/schema#build",
+        "@beep/shared-domain#build",
+        "@beep/sqlite#build",
         "@beep/ui#build",
         "@beep/utils#build"
       ],
@@ -221,10 +237,14 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
+        "@beep/epistemics#transit",
         "@beep/identity#transit",
         "@beep/memfs#transit",
+        "@beep/party-domain#transit",
         "@beep/playwright#transit",
         "@beep/schema#transit",
+        "@beep/shared-domain#transit",
+        "@beep/sqlite#transit",
         "@beep/ui#transit",
         "@beep/utils#transit",
         "@beep/utils#transit"
@@ -310,11 +330,15 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
+        "@beep/epistemics#transit",
         "@beep/identity#transit",
         "@beep/memfs#transit",
+        "@beep/party-domain#transit",
         "@beep/playwright#transit",
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis",
         "@beep/schema#transit",
+        "@beep/shared-domain#transit",
+        "@beep/sqlite#transit",
         "@beep/ui#transit",
         "@beep/utils#transit"
       ],
@@ -455,10 +479,14 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
+        "@beep/epistemics#transit",
         "@beep/identity#transit",
         "@beep/memfs#transit",
+        "@beep/party-domain#transit",
         "@beep/playwright#transit",
         "@beep/schema#transit",
+        "@beep/shared-domain#transit",
+        "@beep/sqlite#transit",
         "@beep/ui#transit",
         "@beep/utils#transit"
       ],
@@ -504,11 +532,15 @@
       "commandDigest": "5750c5f1c24f14fbc455a269e31fe8b8cccf7a9719f25dacedff7ea99245fc51",
       "dependencies": [
         "@beep/brand#transit",
+        "@beep/epistemics#transit",
         "@beep/identity#transit",
         "@beep/memfs#transit",
+        "@beep/party-domain#transit",
         "@beep/playwright#transit",
         "@beep/repo-gate-vitest#transit",
         "@beep/schema#transit",
+        "@beep/shared-domain#transit",
+        "@beep/sqlite#transit",
         "@beep/ui#transit",
         "@beep/utils#transit",
         "@beep/utils#transit"

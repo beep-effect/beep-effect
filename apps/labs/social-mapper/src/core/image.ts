@@ -93,7 +93,7 @@ export declare namespace Decoded {
  * @since 0.0.0
  */
 export const perceptualHashFromGray = (gray: Uint8Array): PerceptualHash => {
-  const bytes = Array.from(gray);
+  const bytes = A.fromIterable(gray);
   return pipe(
     A.flatMap(A.makeBy(gridHeight, Number), (y) =>
       A.map(

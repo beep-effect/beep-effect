@@ -38,7 +38,7 @@ import {
   UnsupportedMedia,
   ViewFailed,
 } from "./asset.ts";
-import { decodeRows, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
 import { Images, perceptualHashFromGray } from "./image.ts";
 import { PartyNotFound } from "./party.ts";
 import { Ordinal, PostId, SlotNotFound } from "./post.ts";
@@ -167,7 +167,7 @@ export const AssetsLayer = (
         const rows = yield* decodeRows(SlotRow)(
           sql`SELECT post FROM slots WHERE post = ${post} AND ordinal = ${ordinal}`
         );
-        return yield* Effect.fromOption(A.head(rows)).pipe(Effect.mapError(() => SlotNotFound.make({ post, ordinal })));
+        return yield* firstRow(() => SlotNotFound.make({ post, ordinal }))(rows);
       });
 
       const writeOnce = Effect.fn("Assets.writeOnce")(function* (target: string, bytes: Uint8Array) {
@@ -192,7 +192,7 @@ export const AssetsLayer = (
         detected: DetectedFileInfo
       ) {
         const savedAt = yield* DateTime.now;
-        const size = ByteSize.bytes(A.length(Array.from(bytes)));
+        const size = ByteSize.bytes(bytes.byteLength);
         const asImage = O.map(imageType(detected.mimeType), (mediaType) =>
           images.decode(bytes).pipe(
             Effect.map(({ dimensions, gray }) =>
@@ -258,7 +258,7 @@ export const AssetsLayer = (
 
       const nearGroups = Effect.fn("Assets.nearGroups")(function* (party: PartyId) {
         const parties = yield* decodeRows(PartyRow)(sql`SELECT id, body FROM parties WHERE id = ${party}`);
-        yield* Effect.fromOption(A.head(parties)).pipe(Effect.mapError(() => PartyNotFound.make({ party })));
+        yield* firstRow(() => PartyNotFound.make({ party }))(parties);
         const ids = yield* decodeRows(IdRow)(
           sql`SELECT slots.asset AS id FROM slots
               JOIN posts ON posts.id = slots.post

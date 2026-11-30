@@ -10,7 +10,7 @@ import { MappedLiteralKit } from "@beep/schema/MappedLiteralKit";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
+import { dual, flow, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as UrlParams from "effect/http/UrlParams";
@@ -4319,6 +4319,13 @@ const keyedOwner = (id: string): O.Option<AccountReference.Encoded> => O.some({ 
 
 const userOwner = ({ user }: { readonly user: string }): O.Option<AccountReference.Encoded> => namedOwner(user);
 
+const nameOrIdOwner = Match.type<typeof FacebookPageFromPath.Type | typeof DzenChannelFromPath.Type>().pipe(
+  Match.discriminatorsExhaustive("by")({
+    name: ({ name }) => namedOwner(name),
+    id: ({ id }) => keyedOwner(id),
+  })
+);
+
 /**
  * The account a listing or post URL belongs to, as the encoded reference a
  * payload would carry: by id where the URL keys the account by id, by handle
@@ -4365,17 +4372,7 @@ export const owner: (locator: Locator) => O.Option<AccountReference.Encoded> = f
         ),
       redgifs: ({ target }) => O.flatMap(O.liftPredicate(target, RedGifsTarget.guards.collection), userOwner),
       facebook: ({ target }) =>
-        pipe(
-          O.liftPredicate(target, FacebookTarget.guards.collection),
-          O.flatMap(({ page }) =>
-            Match.value(page).pipe(
-              Match.discriminatorsExhaustive("by")({
-                name: ({ name }) => namedOwner(name),
-                id: ({ id }) => keyedOwner(id),
-              })
-            )
-          )
-        ),
+        O.flatMap(O.liftPredicate(target, FacebookTarget.guards.collection), ({ page }) => nameOrIdOwner(page)),
       fansly: ({ target }) => O.flatMap(O.liftPredicate(target, FanslyTarget.guards.collection), userOwner),
       instagram: ({ target }) => O.flatMap(O.liftPredicate(target, InstagramTarget.guards.collection), userOwner),
       onlyfans: ({ target }) => namedOwner(target.user),
@@ -4385,13 +4382,7 @@ export const owner: (locator: Locator) => O.Option<AccountReference.Encoded> = f
       tiktok: ({ target }) => namedOwner(target.user),
       vsco: ({ target }) => namedOwner(target.user),
       reddit: ({ target }) => O.flatMap(O.liftPredicate(target, RedditTarget.guards.collection), userOwner),
-      dzen: ({ target }) =>
-        Match.value(target.channel).pipe(
-          Match.discriminatorsExhaustive("by")({
-            name: ({ name }) => namedOwner(name),
-            id: ({ id }) => keyedOwner(id),
-          })
-        ),
+      dzen: ({ target }) => nameOrIdOwner(target.channel),
     })
   )
 );
@@ -4404,8 +4395,30 @@ declare namespace MediaCount {
   export type Encoded = number;
 }
 
-const absentKey = <Schema extends S.Top>(schema: Schema, description: string) =>
+const absentField = <Schema extends S.Top>(schema: Schema, description: string) =>
   schema.pipe(S.annotateKey({ description }), S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone));
+
+/**
+ * A described key that reads as `None` when the key is missing or not given.
+ *
+ * **Example** (Read a missing key as none)
+ *
+ * ```ts import.meta.vitest name="Read a missing key as none"
+ * import { absentKey } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const Shown = S.Struct({ caption: absentKey(S.String, "The text under the picture.") })
+ * O.isNone(S.decodeUnknownSync(Shown)({}).caption) // => true
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const absentKey: {
+  (description: string): <Schema extends S.Top>(schema: Schema) => ReturnType<typeof absentField<Schema>>;
+  <Schema extends S.Top>(schema: Schema, description: string): ReturnType<typeof absentField<Schema>>;
+} = dual(2, absentField);
 
 /**
  * A described boolean key that is `false` when the key is missing or not given.

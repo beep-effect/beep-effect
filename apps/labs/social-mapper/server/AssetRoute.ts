@@ -57,13 +57,7 @@ const notFound = () => Effect.succeed(HttpServerResponse.empty({ status: 404 }))
 
 const unreadable = () => Effect.succeed(HttpServerResponse.empty({ status: 500 }));
 
-/**
- * The path the route answers on.
- *
- * @category constants
- * @since 0.0.0
- */
-export const path = "/assets/:sha256";
+const path = "/assets/:sha256";
 
 /**
  * Adds `GET /assets/:sha256` to the router.

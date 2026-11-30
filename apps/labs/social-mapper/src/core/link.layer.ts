@@ -13,7 +13,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { Account, AccountNotFound } from "./account.ts";
-import { decodeRows, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
 import {
   AccountClaimed,
   AccountLink,
@@ -65,12 +65,12 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
 
     const requireParty = Effect.fn("Links.requireParty")(function* (party: PartyId) {
       const rows = yield* holders(sql`SELECT id AS party FROM parties WHERE id = ${party}`);
-      return yield* Effect.fromOption(A.head(rows)).pipe(Effect.mapError(() => PartyNotFound.make({ party })));
+      return yield* firstRow(() => PartyNotFound.make({ party }))(rows);
     });
 
     const requireAccount = Effect.fn("Links.requireAccount")(function* (account: Ids.AccountId) {
       const rows = yield* decodeRows(AccountRow)(sql`SELECT body FROM accounts WHERE id = ${account}`);
-      return yield* Effect.fromOption(A.head(rows)).pipe(Effect.mapError(() => AccountNotFound.make({ account })));
+      return yield* firstRow(() => AccountNotFound.make({ account }))(rows);
     });
 
     const find = Effect.fn("Links.find")(function* (party: PartyId, account: Ids.AccountId) {

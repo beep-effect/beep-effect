@@ -17,7 +17,7 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { AssetNotFound } from "./asset.ts";
-import { decodeRows, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
 import { Depictions, Judgement, ReviewItem } from "./depiction.ts";
 import { Links } from "./link.ts";
 import { PartyNotFound } from "./party.ts";
@@ -111,9 +111,9 @@ export const DepictionsLayer: Layer.Layer<Depictions, never, LibraryDatabase | L
       yield* transaction(
         Effect.gen(function* () {
           const parties = yield* decodeRows(PartyRow)(sql`SELECT id FROM parties WHERE id = ${party}`);
-          yield* Effect.fromOption(A.head(parties)).pipe(Effect.mapError(() => PartyNotFound.make({ party })));
+          yield* firstRow(() => PartyNotFound.make({ party }))(parties);
           const assets = yield* decodeRows(AssetRow)(sql`SELECT id FROM assets WHERE id = ${asset}`);
-          yield* Effect.fromOption(A.head(assets)).pipe(Effect.mapError(() => AssetNotFound.make({ asset })));
+          yield* firstRow(() => AssetNotFound.make({ asset }))(assets);
           const body = yield* stored(encodeJudgement(judgement));
           yield* stored(
             sql`INSERT INTO depictions (party, asset, verdict, body) VALUES (${party}, ${asset}, ${judgement.verdict}, ${body})

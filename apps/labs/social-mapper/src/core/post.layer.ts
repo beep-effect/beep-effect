@@ -18,7 +18,7 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { AccountNotFound, Accounts } from "./account.ts";
 import { MediaKind, Point, RichText } from "./content.ts";
-import { decodeRows, LibraryDatabase, stored } from "./database.ts";
+import { decodeRows, firstRow, LibraryDatabase, stored } from "./database.ts";
 import { PostLocatorFromUrl } from "./locator.ts";
 import { MediaSlot, Ordinal, PostId, Posts, SlotTag, StoredPost } from "./post.ts";
 import { Surface, SurfaceKey, SurfaceListing } from "./surface.ts";
@@ -136,7 +136,7 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
 
     const requireAccount = Effect.fn("Posts.requireAccount")(function* (account: Ids.AccountId) {
       const rows = yield* decodeRows(Held)(sql`SELECT id FROM accounts WHERE id = ${account}`);
-      return yield* Effect.fromOption(A.head(rows)).pipe(Effect.mapError(() => AccountNotFound.make({ account })));
+      return yield* firstRow(() => AccountNotFound.make({ account }))(rows);
     });
 
     const surfaces = Effect.fn("Posts.surfaces")(function* (account: Ids.AccountId) {

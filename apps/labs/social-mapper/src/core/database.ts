@@ -6,6 +6,7 @@
  * @since 0.0.0
  */
 import { $SocialMapperId } from "@beep/identity/packages";
+import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
@@ -175,6 +176,28 @@ export const decodeRows = <A, I>(schema: S.Codec<A, I>) => {
     rows: Effect.Effect<ReadonlyArray<unknown>, { readonly message: string }, R>
   ): Effect.Effect<ReadonlyArray<A>, StorageFailed, R> => stored(Effect.flatMap(rows, decode));
 };
+
+/**
+ * Takes the first row of a result, or fails with the error the caller names
+ * for a record that is not held.
+ *
+ * **Example** (Fail when no row came back)
+ *
+ * ```ts import.meta.vitest name="Fail when no row came back"
+ * import { firstRow } from "@/core/database"
+ * import * as Effect from "effect/Effect"
+ *
+ * const found = firstRow(() => "absent" as const)([{ id: 1 }])
+ * Effect.runSync(found) // => { id: 1 }
+ * ```
+ *
+ * @category combinators
+ * @since 0.0.0
+ */
+export const firstRow =
+  <E>(absent: () => E) =>
+  <Row>(rows: ReadonlyArray<Row>): Effect.Effect<Row, E> =>
+    Effect.mapError(Effect.fromOption(A.head(rows)), absent);
 
 /**
  * **Details**
