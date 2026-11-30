@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoCliId } from "@beep/identity/packages";
 import { boundedText, firstLine } from "@beep/repo-cli-kit/cli/Timing";
 import { parseComment } from "@beep/repo-docgen/Parser";
@@ -16,6 +15,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, flow, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -23,7 +23,6 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Regex from "effect/RegExp";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { Node, Project } from "ts-morph";
 import { DocgenConfigDocument } from "../../Docgen.schemas.ts";
@@ -74,7 +73,7 @@ const EXCLUDED_SOURCE_SUFFIXES = [".stories.ts", ".stories.tsx"] as const;
 
 const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value);
 
-const excludeGlob = GlobPatternOptions.make({ dot: true, nonegate: true, nocomment: true });
+const excludeGlob = { dot: true } as const;
 
 /**
  * **Example** (Collect docgen quality subjects)
@@ -223,10 +222,8 @@ const sourceFileMatchesExclude = (
   const srcRelative = Str.startsWith(`${srcDir}/`)(normalized) ? Str.slice(srcDir.length + 1)(normalized) : normalized;
 
   return A.some(exclude, (pattern) => {
-    const compiled = Result.getOrThrow(
-      GlobPattern.compileResult(normalizeSlashes(Str.replace(/^\.\//, "")(pattern)), excludeGlob)
-    );
-    return A.some([normalized, srcRelative], (candidate) => compiled.matches(candidate));
+    const compiled = Glob.make(normalizeSlashes(Str.replace(/^\.\//, "")(pattern)), excludeGlob);
+    return A.some([normalized, srcRelative], (candidate) => Glob.match(compiled, candidate));
   });
 };
 
