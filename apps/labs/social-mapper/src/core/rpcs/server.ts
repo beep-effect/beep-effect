@@ -18,6 +18,7 @@ export * as PlatformList from "./PlatformList/server.ts";
 export * as ReferenceAdd from "./ReferenceAdd/server.ts";
 export * as ReferenceCanonical from "./ReferenceCanonical/server.ts";
 export * as ReferenceRemove from "./ReferenceRemove/server.ts";
+export * as ReviewCounts from "./ReviewCounts/server.ts";
 export * as ReviewQueue from "./ReviewQueue/server.ts";
 export * as SessionList from "./SessionList/server.ts";
 export * as SessionOpen from "./SessionOpen/server.ts";

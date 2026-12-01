@@ -28,6 +28,7 @@ import {
   ReferenceAdd,
   ReferenceCanonical,
   ReferenceRemove,
+  ReviewCounts,
   ReviewQueue,
   SessionList,
   SessionOpen,
@@ -109,6 +110,7 @@ export const PartyHandlers = PartyRpcs.toLayer(
     DepictionJudge,
     DepictionClear,
     ReviewQueue,
+    ReviewCounts,
     NearGroups,
   })
 );

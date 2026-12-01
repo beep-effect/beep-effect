@@ -1,11 +1,11 @@
 /**
- * Serves the `NearGroups` operation from the asset store.
+ * Serves the `NearGroups` operation from the duplicates reader.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 import * as Effect from "effect/Effect";
-import { Assets } from "../../asset.ts";
+import { Duplicates } from "../../duplicate.ts";
 import type * as Rpc from "effect/rpc/Rpc";
 import type { Contract, Payload } from "./NearGroups.contract.ts";
 
@@ -28,5 +28,5 @@ import type { Contract, Payload } from "./NearGroups.contract.ts";
  * @since 0.0.0
  */
 export const Handler = Effect.fn("PartyRpcs.NearGroups")(({ party }: Payload) =>
-  Assets.use((assets) => assets.nearGroups(party))
+  Duplicates.use((duplicates) => duplicates.groups(party))
 ) satisfies Rpc.ToHandlerFn<typeof Contract>;

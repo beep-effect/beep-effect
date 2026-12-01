@@ -8,7 +8,7 @@ import { $SocialMapperId } from "@beep/identity/packages";
 import { PartyId } from "@beep/shared-domain/identity/Party";
 import * as Rpc from "effect/rpc/Rpc";
 import * as S from "effect/Schema";
-import { NearGroup } from "../../asset.ts";
+import { DuplicateGroup } from "../../duplicate.ts";
 import { PartyNotFound } from "../../party.ts";
 import { StorageFailed } from "../../storage.ts";
 
@@ -46,9 +46,10 @@ export class Payload extends S.Opaque<Payload, { readonly brand: unique symbol }
  * @category models
  * @since 0.0.0
  */
-export const Success = S.Array(NearGroup).pipe(
+export const Success = S.Array(DuplicateGroup).pipe(
   $I.annoteSchema("Success", {
-    description: "Each group of the party's pictures judged to be the same picture, led by its best copy.",
+    description:
+      "Each group of the party's pictures judged to be the same picture, led by its best copy, with every copy's uses and verdict.",
   })
 );
 
@@ -84,7 +85,7 @@ export const Failure = S.Union([PartyNotFound, StorageFailed]).pipe(
 export type Failure = typeof Failure.Type;
 
 /**
- * Groups the pictures of the party's confirmed accounts, references and depictions by perceptual hash.
+ * Groups the party's reviewed pictures, references and depictions by perceptual hash, each copy with its posts and verdict.
  *
  * **Example** (Read the operation's tag)
  *

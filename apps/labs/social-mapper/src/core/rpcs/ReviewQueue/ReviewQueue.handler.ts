@@ -4,10 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Stream from "effect/Stream";
+import * as Effect from "effect/Effect";
 import { Depictions } from "../../depiction.ts";
 import type * as Rpc from "effect/rpc/Rpc";
-import type { Contract } from "./ReviewQueue.contract.ts";
+import type { Contract, Payload } from "./ReviewQueue.contract.ts";
 
 /**
  * **Details**
@@ -27,7 +27,6 @@ import type { Contract } from "./ReviewQueue.contract.ts";
  * @category layers
  * @since 0.0.0
  */
-export const Handler = (({ party }) =>
-  Stream.unwrap(Depictions.useSync((depictions) => depictions.queue(party)))) satisfies Rpc.ToHandlerFn<
-  typeof Contract
->;
+export const Handler = Effect.fn("PartyRpcs.ReviewQueue")(({ party, window }: Payload) =>
+  Depictions.use((depictions) => depictions.queue(party, window))
+) satisfies Rpc.ToHandlerFn<typeof Contract>;

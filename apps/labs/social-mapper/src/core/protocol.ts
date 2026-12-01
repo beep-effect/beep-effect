@@ -27,6 +27,7 @@ import {
   ReferenceAdd,
   ReferenceCanonical,
   ReferenceRemove,
+  ReviewCounts,
   ReviewQueue,
   SessionList,
   SessionOpen,
@@ -67,19 +68,20 @@ export const SessionRpcs = RpcGroup.make(...Operation.contracts({ SessionList, S
  * **Details**
  *
  * These operations act on the party model kept in the library database.
- * Pictures travel as base64 on the wire. `SurfacePosts`, `SurfaceMapWatch`
- * and `ReviewQueue` are streams, so their failures travel in the stream and
- * keep their tags. `SurfaceMapRun` answers at once and the run goes on.
+ * Pictures travel as base64 on the wire. `SurfacePosts` and
+ * `SurfaceMapWatch` are streams, so their failures travel in the stream and
+ * keep their tags. `ReviewQueue` answers one page at a time.
+ * `SurfaceMapRun` answers at once and the run goes on.
  *
- * **Example** (Find the operation that streams the review)
+ * **Example** (Find the operation that streams a surface's posts)
  *
- * ```ts import.meta.vitest name="Find the operation that streams the review"
+ * ```ts import.meta.vitest name="Find the operation that streams a surface's posts"
  * import { PartyRpcs } from "@/core/protocol"
  * import * as O from "effect/Option"
  * import * as RpcSchema from "effect/rpc/RpcSchema"
  *
- * const review = O.fromNullishOr(PartyRpcs.requests.get("ReviewQueue"))
- * O.map(review, ({ successSchema }) => RpcSchema.isStreamSchema(successSchema)) // => O.some(true)
+ * const posts = O.fromNullishOr(PartyRpcs.requests.get("SurfacePosts"))
+ * O.map(posts, ({ successSchema }) => RpcSchema.isStreamSchema(successSchema)) // => O.some(true)
  * ```
  *
  * @category protocols
@@ -111,6 +113,7 @@ export const PartyRpcs = RpcGroup.make(
     DepictionJudge,
     DepictionClear,
     ReviewQueue,
+    ReviewCounts,
     NearGroups,
   })
 );

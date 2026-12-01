@@ -404,6 +404,76 @@ Rejected: one pull request for everything; schemas only, then stop.
   - The claimed-account link opens the holder in place only on an unmodified
     primary click; a modified click opens it as the browser would.
 
+## Calls made while building phase 3 (agent-decided, reversible)
+
+- The library database runs with `PRAGMA synchronous = NORMAL`. SQLite's
+  default in write-ahead mode syncs the file at every commit; with other work
+  writing to the same disk, one judgement then took 0.4 to 6 seconds
+  (measured through the browser, QA round 118) while reads took 10 to 20
+  ms, and a tile sat on "Saving". `NORMAL` syncs at checkpoints: a commit
+  survives the process ending, and a power cut can lose the last commits but
+  cannot corrupt the file. Reversal: delete the pragma line in
+  `LibraryDatabase.layer`.
+- A stored change waits at most five seconds (`rereadWait`) for the read
+  that follows it, so a read that never settles cannot hold a control busy.
+  Reversal: drop the timeout in `Review.atoms.ts` and `Party.atoms.ts`.
+- The review is one unit per held file, not per slot. A file posted in
+  several places is one tile listing every source, the strongest first, and
+  the tile shows the lead source with "+N more". Pictures in the party's own
+  posts are included, so the reasons run from a tag on the picture through
+  a tag elsewhere in the post, a co-author credit, the tagged tab, its own
+  post, to another listing of its own (`ReviewHint`). Items sort by their
+  strongest reason, then newest, then undated. Reversal: one item per slot
+  and only posts with a tag, which drops `ReviewHint` back to the tag hint.
+- `ReviewQueue` answers one page (`ReviewWindow`: state, offset, limit up
+  to 200) with the total for that state, instead of a stream of every item.
+  The new `ReviewCounts` answers how many items stand in each state. The
+  window reads 48 at a time and "Load more" reads deeper, in requests of at
+  most 192. Reversal: stream the queue again and count on the client.
+- A judgement does not re-read the review. The tile shows the stored call
+  through a per-window overlay (`rulings`), so a picture judged out of the
+  shown state stays where it was until another state is chosen. A later
+  read ("Load more") keeps the shown order and keeps a picture judged away
+  in place (`keptInPlace`). The counts are re-read before the judgement
+  finishes, and the tile's buttons stay disabled until then. Judging a
+  picture to the state it already has does nothing, so no change applies
+  twice. Reversal: re-read the page after each judgement and let it reorder.
+- The keys on a focused tile are the arrows, Home and End to move, K for
+  depicted, X for absent and C to clear. A key with Ctrl, Alt or Meta held
+  is left to the browser. Reversal: rebind in `Review.tsx` (`keyed`).
+- "Use as reference image" sends the existing `ReferenceAdd` with a held
+  source (`ReferenceEdit.promote`), so no new operation was needed. It shows
+  only for still pictures, and a picture already in the reference set shows
+  a "Reference" badge instead. Reversal: drop the button.
+- A `Duplicates` service turns `Assets.nearGroups` into groups of held
+  copies, each with its size, every stored post that uses it and the party's
+  verdict. `NearGroups` now answers these groups instead of bare hashes.
+  Reversal: answer the hash groups and have the window read each copy.
+- `Assets.nearGroups` now covers the same pictures as the review: posts the
+  party's confirmed accounts published, co-authored, are tagged in or were
+  found on, plus its references and anything judged depicted. Before, it
+  only covered posts they published. Reversal: restore the narrower
+  `touched` set in `asset.layer.ts`.
+- "Apply to group" shows only when the judged copies of a group agree and
+  at least one copy is unjudged. The window then judges the unjudged copies
+  one by one with `DepictionJudge`; there is no group operation on the
+  server. Each copy shows its verdict once it is stored. A failure partway
+  keeps the copies already judged, shows the failure, and reads the groups
+  and counts again, so the offer then covers only the copies still unjudged.
+  Reversal: add a server-side group judgement in one transaction.
+- `AssetNotFound` reaching the window reads "That picture is no longer held
+  by the lab." Reversal: let it fall back to the generic words.
+- `postAddress` moved from a private helper of the post grid to an export of
+  `View.ts`, so the review and the duplicates link the same way. Reversal:
+  inline it again.
+- `ReviewSource.author`, `AssetUse.author`, `DuplicateGroup.lead` and the
+  `foundOn` key carry their schema class directly, without `annotateKey`:
+  piping an annotation onto an opaque class field lost the class type.
+  Reversal: none needed; the field descriptions live on the classes.
+- No migration: the review, the counts and the groups are computed from the
+  tables phase 1 made. Reversal: none needed.
+- Displaced claims keep the phase 2 notice. There is no follower view.
+
 ## Gaps this exposes in the current code
 
 - `PersonTag` exists in `content.ts` but nothing fills it. The Instagram reader's

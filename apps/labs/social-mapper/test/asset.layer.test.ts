@@ -146,6 +146,17 @@ describe("Assets.ingest", () => {
         strictEqual(error._tag, "AssetNotFound");
       })
     );
+
+    it.effect("describes a held asset and refuses one it does not hold", () =>
+      Effect.gen(function* () {
+        const assets = yield* Assets;
+        const held = yield* ingested(png(6, looks.near));
+        const described = yield* assets.describe(held.id);
+        deepStrictEqual(described, held);
+        const error = yield* Effect.flip(assets.describe(Sha256.Sha256Hex.make(Str.repeat(64)("0"))));
+        strictEqual(error._tag, "AssetNotFound");
+      })
+    );
   });
 });
 
@@ -202,6 +213,33 @@ describe("Assets.nearGroups", () => {
         );
         strictEqual(A.length(widened), 2);
         strictEqual((yield* Effect.flip(assets.nearGroups(PartyId.make(9))))._tag, "PartyNotFound");
+      })
+    );
+
+    it.effect("groups the pictures of other people's posts that tag the party's account", () =>
+      Effect.gen(function* () {
+        const assets = yield* Assets;
+        const accounts = yield* Accounts;
+        const posts = yield* Posts;
+        const { dana, reference, near } = yield* world;
+        const poster = yield* accounts.observe("instagram", Seen.cases.id.make({ id: "2", handle: O.some("poster") }));
+        const theirs = yield* posts.record(
+          SurfaceKey.make({ account: poster.id, listing: grid("posts") }),
+          readPost({
+            source: "https://www.instagram.com/p/CxYz_12-zz",
+            author: { by: "id", id: "2", handle: "poster" },
+            media: [{ kind: "image", tags: [{ account: { by: "id", id: "1", handle: "dana" } }] }],
+          })
+        );
+        const repost = yield* assets.ingest(
+          png(8, looks.flat),
+          AssetOrigin.cases.slot.make({ post: theirs.id, ordinal: 0 })
+        );
+        const groups = yield* assets.nearGroups(dana);
+        deepStrictEqual(
+          A.map(groups, (group) => A.sort(NearGroup.all(group), Order.String)),
+          [A.sort([near.id, reference.id, repost.asset.id], Order.String)]
+        );
       })
     );
   });

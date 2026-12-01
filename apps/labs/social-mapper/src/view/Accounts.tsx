@@ -171,7 +171,7 @@ function Displaced({ party }: { readonly party: PartyId }) {
  *
  * **Example** (Place a party's accounts)
  *
- * ```ts import.meta.vitest name="Place a party's accounts"
+ * ```ts
  * import { Accounts } from "@/view/Accounts"
  * import { PartyId } from "@beep/shared-domain/identity/Party"
  * import { createElement } from "react"

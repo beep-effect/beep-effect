@@ -160,6 +160,8 @@ const MemoryPosts = Layer.effect(
       post: constant(Effect.succeedNone),
       postsOn: on,
       edges: constant(Stream.empty),
+      touching: constant(Effect.succeed([])),
+      holding: constant(Effect.succeed([])),
     };
   })
 ).pipe(Layer.provideMerge(Layer.effect(Recorded, Ref.make<ReadonlyArray<string>>([]))));

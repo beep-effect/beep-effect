@@ -152,6 +152,8 @@ const Shelf = Layer.succeed(Posts, {
   post: constant(Effect.succeedNone),
   postsOn: (target) => Stream.fromIterable(O.getOrElse(HashMap.get(listed, target), A.empty)),
   edges: constant(Stream.empty),
+  touching: constant(Effect.succeed([])),
+  holding: constant(Effect.succeed([])),
 });
 
 const asset = ImageAsset.make({
@@ -192,6 +194,9 @@ const Store = Layer.effect(
     }),
     nearGroups: constant(Effect.succeed([])),
     rebuildView: Effect.void,
+    describe: Effect.fn("Assets.describe")(function* (held: Sha256.Sha256Hex) {
+      return yield* AssetNotFound.make({ asset: held });
+    }),
   }))
 ).pipe(Layer.provideMerge(Layer.effect(Origins, Ref.make<ReadonlyArray<string>>([]))));
 

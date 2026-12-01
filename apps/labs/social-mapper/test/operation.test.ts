@@ -34,6 +34,7 @@ describe("operation modules", () => {
       "ReferenceAdd",
       "ReferenceCanonical",
       "ReferenceRemove",
+      "ReviewCounts",
       "ReviewQueue",
       "SessionList",
       "SessionOpen",

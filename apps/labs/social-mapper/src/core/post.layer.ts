@@ -467,6 +467,24 @@ export const PostsLayer: Layer.Layer<Posts, never, LibraryDatabase | Accounts> =
 
     const edges = (account: Ids.AccountId) => Stream.fromIterableEffect(involving(account));
 
-    return { surfaces, surface, putSurface, record, post, postsOn, edges };
+    const hydrated = (ids: ReadonlyArray<{ readonly id: PostId }>) => hydrate(A.map(ids, ({ id }) => id));
+
+    const touching = Effect.fn("Posts.touching")(function* (accounts: ReadonlyArray<Ids.AccountId>) {
+      const survivors = yield* Effect.forEach(accounts, current, { concurrency: 1 });
+      const rows = yield* idRows(
+        sql`SELECT id FROM posts WHERE author IN ${sql.in(survivors)}
+          UNION SELECT post AS id FROM post_accounts WHERE role = 'collaborator' AND account IN ${sql.in(survivors)}
+          UNION SELECT post AS id FROM slot_tags WHERE account IN ${sql.in(survivors)}
+          UNION SELECT post AS id FROM post_surfaces WHERE account IN ${sql.in(survivors)}`
+      );
+      return yield* hydrated(rows);
+    });
+
+    const holding = Effect.fn("Posts.holding")(function* (asset: Sha256.Sha256Hex) {
+      const rows = yield* idRows(sql`SELECT DISTINCT post AS id FROM slots WHERE asset = ${asset}`);
+      return yield* hydrated(rows);
+    });
+
+    return { surfaces, surface, putSurface, record, post, postsOn, edges, touching, holding };
   })
 );

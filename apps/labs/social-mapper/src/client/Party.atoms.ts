@@ -12,7 +12,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as S from "effect/Schema";
 import { ReferenceSet } from "@/core/party";
-import { booted, LabClient, library, runtime } from "./Client.ts";
+import { booted, LabClient, library, rereadWait, runtime } from "./Client.ts";
 import { AccountEntry, queryOf, ReferenceEdit } from "./Forms.ts";
 import { parties, profile } from "./Profiles.atoms.ts";
 import { readPicture } from "./Upload.ts";
@@ -156,7 +156,7 @@ export const relabel = runtime.fn<PartyId>()(
     const label = yield* get.some(renaming);
     const renamed = yield* LabClient.use((client) => client("PartyRelabel", { party, label }));
     get.refresh(parties);
-    yield* Effect.ignore(get.result(parties, { suspendOnWaiting: true }));
+    yield* Effect.timeoutOption(Effect.ignore(get.result(parties, { suspendOnWaiting: true })), rereadWait);
     get.set(renaming, O.none());
     return renamed;
   }),
@@ -192,12 +192,14 @@ const applied = (party: PartyId, get: Atom.FnContext) =>
         Effect.tap(() => Effect.sync(() => get.set(uploads(party), get(uploads(party)) + 1)))
       ),
     canonical: ({ asset }) => LabClient.use((client) => client("ReferenceCanonical", { party, asset })),
+    promote: ({ asset }) =>
+      LabClient.use((client) => client("ReferenceAdd", { party, source: { from: "held", asset } })),
     remove: ({ asset }) => LabClient.use((client) => client("ReferenceRemove", { party, asset })),
   });
 
 /**
- * Changes a party's reference images: adds a chosen picture, makes one image
- * canonical or drops one.
+ * Changes a party's reference images: adds a chosen picture or one the lab
+ * already holds, makes one image canonical or drops one.
  *
  * **Details**
  *
@@ -229,7 +231,7 @@ export const editReferences = Atom.family((party: PartyId) =>
     Effect.fn("Party.editReferences")(function* (edit: ReferenceEdit, get: Atom.FnContext) {
       const changed = yield* applied(party, get)(edit);
       get.refresh(parties);
-      yield* Effect.ignore(get.result(parties, { suspendOnWaiting: true }));
+      yield* Effect.timeoutOption(Effect.ignore(get.result(parties, { suspendOnWaiting: true })), rereadWait);
       return changed;
     }),
     { reactivityKeys: ["parties"] }

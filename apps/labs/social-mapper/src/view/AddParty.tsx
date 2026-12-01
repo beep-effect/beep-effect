@@ -120,7 +120,7 @@ function FormRefusal() {
  *
  * **Example** (Place the add-party dialog)
  *
- * ```ts import.meta.vitest name="Place the add-party dialog"
+ * ```ts
  * import { AddParty } from "@/view/AddParty"
  * import { createElement } from "react"
  *

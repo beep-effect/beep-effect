@@ -14,6 +14,7 @@ import * as Stream from "effect/Stream";
 import { Account, AccountQuery, Accounts } from "@/core/account";
 import { AssetOrigin, Assets } from "@/core/asset";
 import { Account as Seen } from "@/core/content";
+import { ReviewItem, ReviewWindow } from "@/core/depiction";
 import { AccountLink, LinkBasis, Links, OutboundLink, SuggestionStanding } from "@/core/link";
 import { CollectionLocatorFromUrl } from "@/core/locator";
 import { PartyDraft, PartyProfile, ReferenceSet } from "@/core/party";
@@ -27,6 +28,7 @@ import { Surface, SurfaceKey, SurfaceListing } from "@/core/surface";
 import { SlotDownloads, SlotReport } from "@/core/surface.download";
 import { SurfaceBusy, SurfaceRuns } from "@/core/surface.runs";
 import { grid, looks, png, readPost, TempStore } from "./store.layer.ts";
+import type { ReviewState } from "@/core/depiction";
 
 const RunsStub = Layer.succeed(SurfaceRuns, {
   get: Effect.fn("SurfaceRuns.get")((key: SurfaceKey) => Effect.succeed(Surface.empty(key))),
@@ -343,25 +345,28 @@ describe("the party protocol", () => {
           assets.ingest(png(9, looks.flat), AssetOrigin.cases.slot.make({ post: post.id, ordinal: 0 }))
         );
         const asset = saved.asset.id;
-        const review = collected(client.ReviewQueue({ party }));
-        const before = yield* review;
+        const review = (state: ReviewState) =>
+          client.ReviewQueue({ party, window: ReviewWindow.make({ state, offset: 0, limit: 48 }) });
+        const before = yield* review("unjudged");
         deepStrictEqual(
-          A.map(before, (item) => [item.asset, item.taggedHere, O.isNone(item.judgement)]),
-          [[asset, true, true]]
+          A.map(before.items, (item) => [item.asset, ReviewItem.lead(item).hint, O.isNone(item.judgement)]),
+          [[asset, "taggedHere", true]]
         );
         yield* client.DepictionJudge({ party, asset, verdict: "depicted" });
-        const after = yield* review;
+        const after = yield* review("depicted");
         deepStrictEqual(
           A.map(
-            A.flatMap(after, ({ judgement }) => A.fromOption(judgement)),
+            A.flatMap(after.items, ({ judgement }) => A.fromOption(judgement)),
             ({ verdict, producer }) => [verdict, producer.by]
           ),
           [["depicted", "human"]]
         );
+        const counted = yield* client.ReviewCounts({ party });
+        deepStrictEqual([counted.unjudged, counted.depicted, counted.absent], [0, 1, 0]);
         yield* client.DepictionClear({ party, asset });
-        const cleared = yield* review;
+        const cleared = yield* review("unjudged");
         deepStrictEqual(
-          A.map(cleared, ({ judgement }) => O.isNone(judgement)),
+          A.map(cleared.items, ({ judgement }) => O.isNone(judgement)),
           [true]
         );
       })
@@ -376,7 +381,11 @@ describe("the party protocol", () => {
           client.DepictionJudge({ party: missing, asset: canonical, verdict: "absent" }),
           "PartyNotFound"
         );
-        yield* failsWith(Stream.runDrain(client.ReviewQueue({ party: missing })), "PartyNotFound");
+        yield* failsWith(
+          client.ReviewQueue({ party: missing, window: ReviewWindow.make({ state: "absent", offset: 0, limit: 1 }) }),
+          "PartyNotFound"
+        );
+        yield* failsWith(client.ReviewCounts({ party: missing }), "PartyNotFound");
       })
     );
 
@@ -390,8 +399,8 @@ describe("the party protocol", () => {
         const lead = yield* firstOther(larger);
         const groups = yield* client.NearGroups({ party });
         deepStrictEqual(
-          A.map(groups, (group) => group.lead),
-          [lead]
+          A.map(groups, (group) => [group.lead.asset.id, A.length(group.members), group.lead.uses]),
+          [[lead, 1, []]]
         );
         yield* failsWith(client.NearGroups({ party: missing }), "PartyNotFound");
       })

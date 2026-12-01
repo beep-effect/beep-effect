@@ -27,7 +27,6 @@ function Claimed({ claimed, id }: Said & { readonly claimed: AccountClaimed }) {
   const open = useAtomSet(selected);
   return (
     <div role="alert" id={id} className="text-destructive text-sm">
-      That account is already linked to{" "}
       <a
         href={`?party=${claimed.holder}`}
         className="text-primary underline-offset-4 hover:underline"
@@ -39,8 +38,8 @@ function Claimed({ claimed, id }: Said & { readonly claimed: AccountClaimed }) {
         }}
       >
         {partyName(kept, claimed.holder)}
-      </a>
-      . Remove it there first.
+      </a>{" "}
+      already has that account linked. Remove it there first.
     </div>
   );
 }
@@ -73,7 +72,7 @@ function Unreachable({ id, waiting }: Said & { readonly waiting: boolean }) {
  *
  * **Example** (Show the failure of a call)
  *
- * ```ts import.meta.vitest name="Show the failure of a call"
+ * ```ts
  * import { Trouble } from "@/view/Trouble"
  * import * as AsyncResult from "effect/reactivity/AsyncResult"
  * import { createElement } from "react"

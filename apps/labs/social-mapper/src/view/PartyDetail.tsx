@@ -15,6 +15,8 @@ import { profile } from "@/client/Profiles.atoms";
 import { firstFile } from "@/client/Upload";
 import { assetPath, partyKind } from "@/client/View";
 import { Accounts } from "./Accounts.tsx";
+import { Duplicates } from "./Duplicates.tsx";
+import { Review } from "./Review.tsx";
 import { Trouble } from "./Trouble.tsx";
 import type * as Sha256 from "@beep/schema/Sha256";
 import type { PartyId } from "@beep/shared-domain/identity/Party";
@@ -123,7 +125,11 @@ function Reference({
   const [editing, edit] = useAtom(editReferences(party));
   const busy = editing.waiting;
   return (
-    <li className="flex w-40 flex-col gap-2" aria-busy={busy || undefined}>
+    <li
+      tabIndex={-1}
+      className="flex w-40 flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-busy={busy || undefined}
+    >
       <img src={assetPath(asset)} alt="Reference" className="aspect-square w-40 rounded-md object-cover" />
       <div className="flex h-7 items-center">
         {canonical ? (
@@ -135,7 +141,10 @@ function Reference({
               variant="outline"
               className="w-full"
               disabled={busy}
-              onClick={() => edit(ReferenceEdit.cases.canonical.make({ asset }))}
+              onClick={(event) => {
+                event.currentTarget.closest("li")?.focus();
+                edit(ReferenceEdit.cases.canonical.make({ asset }));
+              }}
             >
               Make canonical
             </Button>
@@ -150,7 +159,10 @@ function Reference({
           className="w-full"
           disabled={canonical || busy}
           aria-describedby={canonical ? keptNote(asset) : undefined}
-          onClick={() => edit(ReferenceEdit.cases.remove.make({ asset }))}
+          onClick={(event) => {
+            event.currentTarget.closest("ul")?.focus();
+            edit(ReferenceEdit.cases.remove.make({ asset }));
+          }}
         >
           Remove
         </Button>
@@ -176,7 +188,11 @@ function References({ held }: { readonly held: PartyProfile }) {
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-wrap items-start gap-3">
+          <ul
+            tabIndex={-1}
+            aria-label="Reference images"
+            className="flex flex-wrap items-start gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {A.map(order, (asset) => (
               <Reference
                 key={asset}
@@ -207,12 +223,12 @@ function References({ held }: { readonly held: PartyProfile }) {
 }
 
 /**
- * One party in full: its name and kind, its reference images, and its
- * accounts with their listings.
+ * One party in full: its name and kind, its reference images, its accounts
+ * with their listings, its tagged review and its duplicates.
  *
  * **Example** (Place a party's detail)
  *
- * ```ts import.meta.vitest name="Place a party's detail"
+ * ```ts
  * import { PartyDetail } from "@/view/PartyDetail"
  * import { PartyId } from "@beep/shared-domain/identity/Party"
  * import { createElement } from "react"
@@ -235,6 +251,8 @@ export function PartyDetail({ party }: { readonly party: PartyId }) {
             <Header held={held} />
             <References held={held} />
             <Accounts party={party} />
+            <Review party={party} />
+            <Duplicates party={party} />
           </>
         ),
       })}

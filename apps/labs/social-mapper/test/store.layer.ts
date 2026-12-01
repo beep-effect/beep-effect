@@ -15,6 +15,7 @@ import { AssetsLayer } from "@/core/asset.layer";
 import { Post } from "@/core/content";
 import { LibraryDatabase } from "@/core/database";
 import { DepictionsLayer } from "@/core/depiction.layer";
+import { DuplicatesLayer } from "@/core/duplicate.layer";
 import { Decoded, Images as ImagesService } from "@/core/image";
 import { LinksLayer } from "@/core/link.layer";
 import { PartiesLayer } from "@/core/party.layer";
@@ -47,9 +48,9 @@ const storeLayer = (root: string, images: Layer.Layer<Images>) => {
     Layer.provide(Layer.mergeAll(images, NodeFileSystem.layer, NodePath.layer, Digest.layerWebCrypto))
   );
   const posts = Layer.mergeAll(Posts, Links);
-  return Layer.mergeAll(PartiesLayer, posts, assets, DepictionsLayer.pipe(Layer.provide(posts))).pipe(
-    Layer.provideMerge(DatabaseMemory)
-  );
+  const depictions = DepictionsLayer.pipe(Layer.provide(posts));
+  const duplicates = DuplicatesLayer.pipe(Layer.provide(Layer.mergeAll(posts, assets, depictions)));
+  return Layer.mergeAll(PartiesLayer, posts, assets, depictions, duplicates).pipe(Layer.provideMerge(DatabaseMemory));
 };
 
 const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
