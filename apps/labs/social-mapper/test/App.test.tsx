@@ -508,7 +508,7 @@ describe("the window opened before the library server listens", { concurrent: fa
         yield* found("vsco");
         strictEqual(screen.queryAllByText("Waiting for the library server").length, 0);
         strictEqual(screen.queryAllByRole("alert").length, 0);
-      }).pipe(Effect.scoped),
+      }),
     10_000
   );
 
@@ -536,7 +536,7 @@ describe("the window opened before the library server listens", { concurrent: fa
         yield* found("No parties yet");
         yield* found("vsco");
         strictEqual(screen.queryAllByRole("button", { name: "Try again" }).length, 0);
-      }).pipe(Effect.scoped),
+      }),
     10_000
   );
 });
