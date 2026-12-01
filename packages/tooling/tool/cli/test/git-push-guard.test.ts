@@ -107,6 +107,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin '*:*'",
       "git push origin 'refs/*'",
       "! git push origin main",
+      `cat <<EOF\n'$(git push origin main)'\nEOF`,
+      `cat <<EOF\nx $(\n  git push origin main\n) y\nEOF`,
+      `cat <<EOF\n$(echo ok) then $(git push origin main)\nEOF`,
       `cat <<'EOF' "$(\n  git push origin main\n)"\ntext\nEOF`,
       `cat <<'EOF' $(\n  git push origin main\n)\ntext\nEOF`,
       "false || git push origin main",
@@ -202,6 +205,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -n --force origin feat/x",
       "git push --dry-run --tags",
       "! git status",
+      `cat <<EOF\ngit push origin main\nEOF`,
+      `cat <<EOF\ndon't git push origin main\nEOF\ngit push -u origin feat/x`,
+      `cat <<EOF\n\\$(git push origin main)\nEOF`,
       `(cat <<'EOF'\ngit push origin main\nEOF\n)`,
       `cat <<'EOF' "$(echo x)"\ngit push origin main\nEOF`,
       "git status || git push -u origin feat/x",
@@ -254,6 +260,7 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "if cd /work/repo; then cd /x/on-main; else cd /work/repo; fi; git push",
       "while cd /work/repo; do break; done; git push",
       "cd /x/on-main || cd /work/repo; git push",
+      "cd /x/on-main |\\\n| cd /work/repo; git push origin HEAD",
       "cd /x/on-main || cd /work/repo && git push origin HEAD",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
@@ -328,6 +335,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
 
     it.effect.each([
       "cd /work/repo | cat; git push",
+      "(cd /work/repo); git push origin HEAD",
+      "echo $(cd /work/repo) && git push",
       "cd /work/repo & git push",
       "true | cd /work/repo; git push",
       "cd /work/repo || true && cd /work/repo & git push",
@@ -425,16 +434,19 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a r
       const barePush = yield* payload("git push", repo);
       const namedPush = yield* payload("git push -u origin feat/x", repo);
       const splitPush = yield* payload("git pu''sh origin main", repo);
+      const continuedPush = yield* payload("git pu\\\nsh origin main", repo);
       yield* run("git", ["init", "-q", "-b", "main", repo]);
       const bare = yield* run("bash", [SCRIPT], barePush);
       const named = yield* run("bash", [SCRIPT], namedPush);
       const split = yield* run("bash", [SCRIPT], splitPush);
+      const continued = yield* run("bash", [SCRIPT], continuedPush);
       yield* run("git", ["-C", repo, "switch", "-q", "-c", "feat/x"]);
       const onBranch = yield* run("bash", [SCRIPT], barePush);
       expect(bare.code).toBe(2);
       expect(bare.stderr).toContain("Refused: a push to the checked-out branch, `main`.");
       expect([named.code, named.stderr]).toEqual([0, ""]);
       expect(split.code).toBe(2);
+      expect(continued.code).toBe(2);
       expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
     })
   );

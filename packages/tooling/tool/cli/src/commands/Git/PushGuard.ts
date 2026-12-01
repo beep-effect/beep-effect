@@ -18,8 +18,8 @@
  * `&&`, `||`, `|`, `&`, a line break and parentheses, and each into words with
  * its quotes taken off, so `git commit -m "git push origin main"` is not
  * refused. The body of a here-document whose delimiter is quoted
- * (`<<'EOF'`) is literal text and is skipped; an unquoted body is read as
- * commands, since its `$(…)` runs. A simple command is a push when its
+ * (`<<'EOF'`) is literal text and is skipped; in an unquoted body only the
+ * `$(…)` substitutions are read, since they run. A simple command is a push when its
  * program (after the shell words `!`, `if`, `then`, `elif`, `else`, `do`,
  * `while`, `until` and `{`, `VAR=value` assignments, and `env`, `command`,
  * `exec`, `time` or `nohup`) is `git` or a path ending in `/git`, read past
@@ -65,6 +65,7 @@ interface Lexing {
   readonly ampersand: boolean;
   readonly awaiting: O.Option<boolean>;
   readonly body: O.Option<string>;
+  readonly bodyText: string;
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
   readonly conditional: boolean;
@@ -103,6 +104,7 @@ const started: Lexing = {
   ampersand: false,
   awaiting: O.none(),
   body: O.none(),
+  bodyText: "",
   heredocs: [],
   literalFrom: O.none(),
 };
@@ -168,12 +170,14 @@ const endWord = (state: Lexing): Lexing =>
 
 const conditionalMarker = "||";
 
+const inSubshell = (state: Lexing): boolean => state.conditional || A.isReadonlyArrayNonEmpty(state.openings);
+
 const endCommand = (state: Lexing): Lexing => {
   const ended = endWord(state);
   return A.isReadonlyArrayNonEmpty(ended.words)
     ? {
         ...ended,
-        commands: A.append(ended.commands, ended.conditional ? A.prepend(ended.words, conditionalMarker) : ended.words),
+        commands: A.append(ended.commands, inSubshell(ended) ? A.prepend(ended.words, conditionalMarker) : ended.words),
         words: [],
         conditional: false,
       }
@@ -190,6 +194,12 @@ const endLine = (state: Lexing): Lexing => {
 
 const stripTabs = Str.replace(/^\t+/, "");
 
+const flushedBody = (state: Lexing): Lexing => ({
+  ...state,
+  bodyText: "",
+  commands: A.appendAll(state.commands, substitutionsIn(state.bodyText)),
+});
+
 const endBodyLine = (state: Lexing): Lexing => {
   const line = O.getOrElse(state.body, () => "");
   return O.match(A.head(state.heredocs), {
@@ -197,12 +207,16 @@ const endBodyLine = (state: Lexing): Lexing => {
     onSome: (heredoc) => {
       if ((heredoc.strip ? stripTabs(line) : line) === heredoc.delimiter) {
         const heredocs = A.drop(state.heredocs, 1);
-        return { ...state, heredocs, body: A.isReadonlyArrayNonEmpty(heredocs) ? O.some("") : O.none() };
+        return {
+          ...flushedBody(state),
+          heredocs,
+          body: A.isReadonlyArrayNonEmpty(heredocs) ? O.some("") : O.none(),
+        };
       }
       return {
         ...state,
         body: O.some(""),
-        commands: heredoc.literal ? state.commands : A.appendAll(state.commands, simpleCommands(line)),
+        bodyText: heredoc.literal ? state.bodyText : `${state.bodyText}${line}\n`,
       };
     },
   });
@@ -344,15 +358,51 @@ const pipelined = (state: Lexing): Lexing => ({
   commands: markedLast(state.commands),
 });
 
+const endsPipe = (state: Lexing, character: string): boolean =>
+  state.piped && character !== "|" && character !== "\\" && !(state.escaped && character === "\n");
+
 const step = (state: Lexing, character: string): Lexing => {
-  const next = stepped(state.piped && character !== "|" ? pipelined(state) : state, character);
+  const next = stepped(endsPipe(state, character) ? pipelined(state) : state, character);
   return character === "$" ? next : { ...next, dollar: false };
 };
 
-const lexed = (state: Lexing): Lexing => (O.isSome(state.body) ? endBodyLine(state) : endCommand(state));
+const lexed = (state: Lexing): Lexing => endCommand(O.isSome(state.body) ? flushedBody(endBodyLine(state)) : state);
 
 function simpleCommands(command: string): ReadonlyArray<Words> {
   return lexed(A.reduce(A.fromIterable(command), started, step)).commands;
+}
+
+interface Scan {
+  readonly closedAt: O.Option<number>;
+  readonly lexing: Lexing;
+}
+
+const substitutionStart = /(?<!\\)\$\(/;
+
+const scanned = (characters: ReadonlyArray<string>): Scan =>
+  A.reduce(
+    characters,
+    { closedAt: O.none(), lexing: opened({ ...started, dollar: true }, false) } satisfies Scan,
+    (scan: Scan, character, index): Scan => {
+      if (O.isSome(scan.closedAt)) return scan;
+      const lexing = step(scan.lexing, character);
+      return { lexing, closedAt: A.isReadonlyArrayEmpty(lexing.openings) ? O.some(index + 1) : O.none() };
+    }
+  );
+
+function substitutionsIn(text: string): ReadonlyArray<Words> {
+  return O.match(Str.search(substitutionStart)(text), {
+    onNone: () => [],
+    onSome: (at) => {
+      const rest = A.fromIterable(Str.slice(at + 2)(text));
+      const scan = scanned(rest);
+      const commands = lexed(scan.lexing).commands;
+      return O.match(scan.closedAt, {
+        onNone: () => commands,
+        onSome: (end) => A.appendAll(commands, substitutionsIn(A.join(A.drop(rest, end), ""))),
+      });
+    },
+  });
 }
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
