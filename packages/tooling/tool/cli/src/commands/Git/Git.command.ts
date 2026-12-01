@@ -12,6 +12,7 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import { MergeDriverProjectionPath } from "./Git.schemas.ts";
+import { pushGuardMain } from "./PushGuard.ts";
 
 const isProjectionPath = S.is(MergeDriverProjectionPath);
 
@@ -72,6 +73,12 @@ const mergeDriverCommand = Command.make("merge-driver", {}, () =>
   Command.withSubcommands([regenerateCommand])
 );
 
+const guardCommand = Command.make("guard", {}, () => pushGuardMain).pipe(
+  Command.withDescription(
+    "Read a Claude Code PreToolUse payload for Bash on stdin and print the push guard's refusal for its command, if any (the hook .claude/hooks/push-guard.sh runs the same program)"
+  )
+);
+
 /**
  * Git integration command group.
  *
@@ -86,7 +93,7 @@ const mergeDriverCommand = Command.make("merge-driver", {}, () =>
  * @category cli-commands
  * @since 0.0.0
  */
-export const gitCommand = Command.make("git", {}, () => Console.log("git commands: merge-driver")).pipe(
+export const gitCommand = Command.make("git", {}, () => Console.log("git commands: guard, merge-driver")).pipe(
   Command.withDescription("Repository Git integration commands"),
-  Command.withSubcommands([mergeDriverCommand])
+  Command.withSubcommands([guardCommand, mergeDriverCommand])
 );

@@ -12228,6 +12228,27 @@
       "reason": "The gate runtime cases spawn a real shell through the process spawner and write and stat real record files under a scoped temporary repository, so the native filesystem and spawner are the subject. Owner: @beep/repo-cli. Exit: retire when captureRun takes a recorded spawner and the record store cases move to the store's memory layer."
     },
     {
+      "id": "EV010:packages/tooling/tool/cli/test/git-push-guard.test.ts:4:@effect/platform-node@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/git-push-guard.test.ts",
+      "line": 4,
+      "endLine": 4,
+      "symbol": "@effect/platform-node",
+      "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import { NodeServices } from \"@effect/platform-node\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "open"
+    },
+    {
       "id": "EV010:packages/tooling/tool/cli/test/github-app-mint-outcomes.test.ts:10:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
@@ -13085,13 +13106,13 @@
       "reason": "runGit and NodeChildProcessSpawner run git and the quality task steps against real temp repositories. A live child process sees only the real filesystem (#1875 wave 7 trial: posix_spawn or ChildProcessSpawner failures on a memory directory). Owner: @beep/repo-cli. Exit: retire when the task runner takes a scripted spawner."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/repo-maintenance-commands.test.ts:4:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/repo-maintenance-commands.test.ts:5:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/repo-maintenance-commands.test.ts",
-      "line": 4,
-      "endLine": 4,
+      "line": 5,
+      "endLine": 5,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",
