@@ -424,6 +424,7 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "cd /work/repo && (true; true) & git push",
       "cd /work/repo && { { true; }; } & git push",
       "cd /work/repo && if { true; }; then true; fi & git push",
+      "cd /work/repo && { '}'; true; } & git push",
       "cd /work/repo && true &\ngit push",
     ])("from a checkout of main, refuses %s, whose cd runs in a subshell, and asks for the branch", (command) =>
       Effect.gen(function* () {
@@ -441,8 +442,6 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       ["/x/on-main", "cd && git push"],
       ["/x/on-main", "cd /work/repo && true; git push"],
       ["/x/on-main", "cd /work/repo; sleep 1 & git push"],
-      ["/x/on-main", "cd /work/repo; { { echo; }; }; sleep 1 & git push"],
-      ["/x/on-main", "cd /work/repo; { { echo; } }; sleep 1 & git push"],
       ["/x/on-main", "cd /work/repo\nsleep 1 &\ngit push"],
     ] as const)("from %s, lets %s through", ([cwd, command]) =>
       Effect.gen(function* () {

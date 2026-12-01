@@ -38,8 +38,10 @@
  * and follows `cd` and `git -C` in order; the checked-out branch is asked of
  * the `Git` driver. A `cd` that may not run, or runs in a subshell (after
  * `||`, an earlier command, a conditional word, inside `(…)`, beside a `|`, or
- * in a list or group that a `&` puts in the background), leaves the folder
- * unknown. After `--git-dir`, `--work-tree`, or a `GIT_DIR` or
+ * in a list that a `&` puts in the background), leaves the folder unknown.
+ * Once a command opens a group (`{`, `if`, `while`, `until`, `for`, `case`,
+ * `select`), a `&` is read as backgrounding every command since the last
+ * list began outside it. After `--git-dir`, `--work-tree`, or a `GIT_DIR` or
  * `GIT_WORK_TREE` assignment or `export`, the branch cannot be named, whatever
  * `-C` follows.
  *
@@ -71,8 +73,8 @@ interface Lexing {
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
   readonly conditional: boolean;
-  readonly depth: number;
   readonly escaped: boolean;
+  readonly grouped: boolean;
   readonly listStart: number;
   readonly openings: number;
   readonly piped: boolean;
@@ -86,8 +88,8 @@ const started: Lexing = {
   commands: [],
   comment: false,
   conditional: false,
-  depth: 0,
   escaped: false,
+  grouped: false,
   listStart: 0,
   openings: 0,
   piped: false,
@@ -111,20 +113,12 @@ const inSubshell = (state: Lexing): boolean => state.conditional || state.openin
 
 const groupOpeners = ["{", "if", "while", "until", "for", "case", "select"];
 
-const groupClosers = ["}", "fi", "done", "esac"];
+const leadingWords = [...groupOpeners, "!", "then", "do", "else", "elif"];
 
-const groupWords = [...groupOpeners, ...groupClosers, "!", "then", "do", "else", "elif"];
-
-const boundary = (word: string): number => {
-  if (A.contains(groupOpeners, word)) return 1;
-  return A.contains(groupClosers, word) ? -1 : 0;
-};
-
-const nesting = (words: Words): number =>
-  A.reduce(
-    A.takeWhile(words, (word) => A.contains(groupWords, word)),
-    0,
-    (depth, word) => depth + boundary(word)
+const opensGroup = (words: Words): boolean =>
+  A.some(
+    A.takeWhile(words, (word) => A.contains(leadingWords, word)),
+    (word) => A.contains(groupOpeners, word)
   );
 
 const endCommand = (state: Lexing): Lexing => {
@@ -133,7 +127,7 @@ const endCommand = (state: Lexing): Lexing => {
     ? {
         ...ended,
         commands: A.append(ended.commands, inSubshell(ended) ? A.prepend(ended.words, conditionalMarker) : ended.words),
-        depth: ended.depth + nesting(ended.words),
+        grouped: ended.grouped || opensGroup(ended.words),
         words: [],
         conditional: false,
       }
@@ -141,7 +135,7 @@ const endCommand = (state: Lexing): Lexing => {
 };
 
 const newList = (state: Lexing): Lexing =>
-  state.depth <= 0 && state.openings === 0 ? { ...state, listStart: A.length(state.commands) } : state;
+  !state.grouped && state.openings === 0 ? { ...state, listStart: A.length(state.commands) } : state;
 
 const endList = (state: Lexing): Lexing => newList(endCommand(state));
 
