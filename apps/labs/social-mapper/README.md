@@ -43,6 +43,22 @@ listings: **Map** reads one afresh, **Update** catches a complete one up,
 the files of its posts not saved yet. Open a listing to see its posts; a slot
 whose tags name one of the party's accounts is marked **Tagged here**, which is
 a hint, not a verdict.
+
+**Tagged review** in the party lists each picture its accounts were tagged in,
+co-authored, found on or posted, one tile per file, with where it came from
+and why it is there. The filter shows the unjudged, depicted or absent
+pictures with a count for each; **Load more** reads the next 48. Judge a
+picture with **Depicted**, **Absent** or **Clear judgement**, or from the
+keyboard: the arrows, Home and End move between tiles, K marks depicted, X
+absent and C clears. A judged picture stays where it is until another state is
+chosen. **Use as reference image** adds a still picture to the party's
+reference images.
+
+**Duplicates** shows near-identical copies among the party's pictures side
+by side, with each copy's size, how many posts use it and its verdict. When a
+group's judged copies agree and some are unjudged, **Apply to group** gives
+the unjudged ones the same verdict; nothing is applied until it is pressed.
+
 The open party is kept in the page address as `?party=<id>`, so a reload
 reopens it.
 
@@ -121,8 +137,7 @@ and `/assets` requests, so the page never holds it.
 
 - A packaged build: the shell does not start the server outside `tauri dev`.
 - Removing a listing, a party or a sign-in from the window.
-- The tagged review, near-duplicate and depiction screens (phase 3); their
-  operations exist.
+- A view of who follows whom; a displaced claim shows only as a notice.
 - The other platforms the address model knows (X, YouTube, Reddit and the rest).
 - Instagram stories and highlights.
 

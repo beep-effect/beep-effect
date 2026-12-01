@@ -13,28 +13,39 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as RpcTest from "effect/rpc/RpcTest";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import { StrictMode } from "react";
 import { App } from "@/App";
 import { LabClient, Patience, transport } from "@/client/Client";
-import { Parties } from "@/core/party";
-import { PostId, SlotNotFound } from "@/core/post";
+import { pageSize } from "@/client/Review.atoms";
+import { Accounts } from "@/core/account";
+import { AssetOrigin, Assets } from "@/core/asset";
+import { Account as Seen } from "@/core/content";
+import { Depictions } from "@/core/depiction";
+import { Duplicates } from "@/core/duplicate";
+import { Links } from "@/core/link";
+import { Parties, PartyDraft, PartyProfile } from "@/core/party";
+import { PostId, Posts, SlotNotFound } from "@/core/post";
 import { LabRpcs, SessionRpcs } from "@/core/protocol";
 import { PartyHandlers } from "@/core/protocol.layer";
 import { MapMode } from "@/core/runs";
 import * as Vsco from "@/core/sites/vsco";
-import { Surface } from "@/core/surface";
+import { StorageFailed } from "@/core/storage";
+import { Surface, SurfaceKey } from "@/core/surface";
 import { FetchFailed, SlotDownloads, SlotFailure, SlotReport } from "@/core/surface.download";
 import { SurfaceBusy, SurfaceRuns } from "@/core/surface.runs";
-import { looks, png, TempStore } from "./store.layer.ts";
+import { grid, looks, mp4, png, readPost, TempStore } from "./store.layer.ts";
 import type * as Sha256 from "@beep/schema/Sha256";
 import type { PartyId } from "@beep/shared-domain/identity/Party";
-import type { SurfaceKey } from "@/core/surface";
+import type { Depiction, ReviewWindow } from "@/core/depiction";
 
 const RunsStub = Layer.succeed(SurfaceRuns, {
   get: Effect.fn("SurfaceRuns.get")((key: SurfaceKey) => Effect.succeed(Surface.empty(key))),
@@ -188,8 +199,8 @@ describe("the party window", { concurrent: false }, () => {
           screen.findByRole("button", { name: /Dana, canonical reference/ }, { timeout: 5_000 })
         );
         strictEqual(within(listed).getByText("Person").textContent, "Person");
-        strictEqual(screen.queryByText("No parties yet"), null);
-        strictEqual(screen.queryByRole("dialog"), null);
+        strictEqual(screen.queryAllByText("No parties yet").length, 0);
+        strictEqual(screen.queryAllByRole("dialog").length, 0);
       }),
     10_000
   );
@@ -258,7 +269,9 @@ describe("the party window", { concurrent: false }, () => {
         strictEqual(alert.closest("ul"), null);
         fireEvent.click(screen.getByRole("button", { name: "Make canonical" }));
         yield* Effect.promise(() =>
-          waitFor(() => strictEqual(screen.queryByText(/not a picture the lab can keep/), null), { timeout: 5_000 })
+          waitFor(() => strictEqual(screen.queryAllByText(/not a picture the lab can keep/).length, 0), {
+            timeout: 5_000,
+          })
         );
         strictEqual(screen.getAllByRole("button", { name: "Make canonical" }).length, 1);
       }),
@@ -328,7 +341,7 @@ describe("the party window", { concurrent: false }, () => {
         strictEqual(describedBy(name), "Type a name for the party.");
         strictEqual(chooser.hasAttribute("aria-invalid"), false);
         fireEvent.change(name, { target: { value: "Dana" } });
-        strictEqual(within(dialog).queryByRole("alert"), null);
+        strictEqual(within(dialog).queryAllByRole("alert").length, 0);
         strictEqual(name.hasAttribute("aria-invalid"), false);
         fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
         const pictureAlert = yield* Effect.promise(() => within(dialog).findByRole("alert"));
@@ -337,7 +350,7 @@ describe("the party window", { concurrent: false }, () => {
         strictEqual(describedBy(chooser), "Choose a picture of the party.");
         strictEqual(name.hasAttribute("aria-invalid"), false);
         fireEvent.change(chooser, { target: { files: [picture] } });
-        strictEqual(within(dialog).queryByRole("alert"), null);
+        strictEqual(within(dialog).queryAllByRole("alert").length, 0);
         strictEqual(chooser.hasAttribute("aria-invalid"), false);
       }),
     10_000
@@ -356,7 +369,7 @@ describe("the party window", { concurrent: false }, () => {
         strictEqual(address.getAttribute("aria-invalid"), "true");
         strictEqual(describedBy(address), alert.textContent);
         fireEvent.change(address, { target: { value: "https://www.instagram.com/dana" } });
-        strictEqual(screen.queryByRole("alert"), null);
+        strictEqual(screen.queryAllByRole("alert").length, 0);
         strictEqual(address.hasAttribute("aria-invalid"), false);
         strictEqual(address.hasAttribute("aria-describedby"), false);
       }),
@@ -469,8 +482,11 @@ describe("the party window", { concurrent: false }, () => {
         fireEvent.change(name, { target: { value: "Dana Reyes" } });
         fireEvent.change(screen.getByLabelText("Profile address"), { target: { value: "https://vsco.co/dana" } });
         fireEvent.click(screen.getByRole("button", { name: /Dana, canonical reference/ }));
-        strictEqual(screen.getByLabelText("New name"), screen.getByDisplayValue("Dana Reyes"));
-        strictEqual(screen.getByLabelText("Profile address"), screen.getByDisplayValue("https://vsco.co/dana"));
+        strictEqual(screen.getByLabelText("New name") === screen.getByDisplayValue("Dana Reyes"), true);
+        strictEqual(
+          screen.getByLabelText("Profile address") === screen.getByDisplayValue("https://vsco.co/dana"),
+          true
+        );
       }),
     10_000
   );
@@ -493,6 +509,468 @@ describe("the party window", { concurrent: false }, () => {
         strictEqual(screen.getAllByRole("button", { name: "Download" }).length, save.length);
       }),
     10_000
+  );
+});
+
+const ownHandle = { by: "id", id: "1", handle: "dana" } as const;
+
+const reviewWorld = Effect.fn("reviewWorld")(function* (videos: number) {
+  const parties = yield* Parties;
+  const accounts = yield* Accounts;
+  const links = yield* Links;
+  const posts = yield* Posts;
+  const assets = yield* Assets;
+  const slot = (post: PostId, ordinal: number, bytes: Uint8Array) =>
+    assets.ingest(bytes, AssetOrigin.cases.slot.make({ post, ordinal }));
+  const reference = yield* assets.ingest(png(1, looks.flat), AssetOrigin.cases.upload.make({}));
+  const created = yield* parties.create(PartyDraft.cases.Person.make({ label: "Dana" }), reference.asset.id);
+  const party = PartyProfile.id(created);
+  const own = yield* accounts.observe("instagram", Seen.cases.id.make({ id: "1", handle: O.some("dana") }));
+  yield* links.declare(party, own.id);
+  const tagged = SurfaceKey.make({ account: own.id, listing: grid("tagged") });
+  const mine = SurfaceKey.make({ account: own.id, listing: grid("posts") });
+  const gallery = yield* posts.record(
+    tagged,
+    readPost({
+      source: "https://www.instagram.com/p/CxYz_12-aa",
+      author: { by: "id", id: "2", handle: "poster" },
+      media: [{ kind: "image" }, { kind: "image", tags: [{ account: ownHandle }] }, { kind: "video" }],
+      publishedAt: 1_000,
+    })
+  );
+  const ownPost = yield* posts.record(
+    mine,
+    readPost({
+      source: "https://www.instagram.com/p/CxYz_12-cc",
+      author: ownHandle,
+      media: [
+        { kind: "image" },
+        { kind: "image" },
+        ...A.map(A.take(A.range(0, videos), videos), () => ({ kind: "video" })),
+      ],
+    })
+  );
+  yield* slot(gallery.id, 0, png(12, looks.far));
+  yield* slot(gallery.id, 1, png(13, looks.near));
+  yield* slot(gallery.id, 2, mp4(14));
+  yield* slot(ownPost.id, 0, png(13, looks.near));
+  yield* slot(ownPost.id, 1, png(15, looks.far));
+  yield* Effect.forEach(A.take(A.range(0, videos), videos), (at) => slot(ownPost.id, 2 + at, mp4(100 + at)), {
+    concurrency: 1,
+    discard: true,
+  });
+});
+
+const seededStores = (videos: number) =>
+  Layer.effectDiscard(reviewWorld(videos).pipe(Effect.orDie)).pipe(Layer.provideMerge(stores));
+
+const Reviewing = served.pipe(Layer.provide(seededStores(0)));
+
+const reviewHeldUntil = (gate: Deferred.Deferred<void>) =>
+  served.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.effect(
+          Depictions,
+          Effect.gen(function* () {
+            const depictions = yield* Depictions;
+            return {
+              ...depictions,
+              queue: Effect.fn("Depictions.queue")(function* () {
+                yield* Deferred.await(gate);
+                return yield* StorageFailed.make({ detail: "disk full" });
+              }),
+            };
+          })
+        ),
+        Layer.effect(
+          Duplicates,
+          Effect.succeed({
+            groups: Effect.fn("Duplicates.groups")(function* () {
+              yield* Deferred.await(gate);
+              return yield* StorageFailed.make({ detail: "disk full" });
+            }),
+          })
+        )
+      )
+    ),
+    Layer.provide(seededStores(0))
+  );
+
+const laterPagesHeldUntil = (gate: Deferred.Deferred<void>) =>
+  served.pipe(
+    Layer.provide(
+      Layer.effect(
+        Depictions,
+        Effect.gen(function* () {
+          const depictions = yield* Depictions;
+          return {
+            ...depictions,
+            queue: Effect.fn("Depictions.queue")(function* (party: PartyId, window: ReviewWindow) {
+              yield* Effect.when(Deferred.await(gate), Effect.succeed(window.limit > pageSize));
+              return yield* depictions.queue(party, window);
+            }),
+          };
+        })
+      )
+    ),
+    Layer.provide(seededStores(50))
+  );
+
+const countingWrites = (written: MutableRef.MutableRef<ReadonlyArray<string>>) =>
+  served.pipe(
+    Layer.provide(
+      Layer.effect(
+        Depictions,
+        Effect.gen(function* () {
+          const depictions = yield* Depictions;
+          const note = (entry: string) => Effect.sync(() => MutableRef.update(written, A.append(entry)));
+          return {
+            ...depictions,
+            judge: Effect.fn("Depictions.judge")(function* (depiction: Depiction) {
+              yield* note(`${depiction.asset}:${depiction.judgement.verdict}`);
+              return yield* depictions.judge(depiction);
+            }),
+            clear: Effect.fn("Depictions.clear")(function* (party: PartyId, asset: Sha256.Sha256Hex) {
+              yield* note(`${asset}:clear`);
+              return yield* depictions.clear(party, asset);
+            }),
+          };
+        })
+      )
+    ),
+    Layer.provide(seededStores(0))
+  );
+
+const judgingOnce = (grouped: MutableRef.MutableRef<number>) =>
+  served.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.effect(
+          Depictions,
+          Effect.gen(function* () {
+            const depictions = yield* Depictions;
+            const judged = yield* Ref.make(0);
+            return {
+              ...depictions,
+              judge: Effect.fn("Depictions.judge")(function* (depiction: Depiction) {
+                const before = yield* Ref.getAndUpdate(judged, Num.increment);
+                yield* Effect.when(
+                  Effect.fail(StorageFailed.make({ detail: "disk full" })),
+                  Effect.succeed(before > 0)
+                );
+                return yield* depictions.judge(depiction);
+              }),
+            };
+          })
+        ),
+        Layer.effect(
+          Duplicates,
+          Effect.gen(function* () {
+            const duplicates = yield* Duplicates;
+            return {
+              groups: Effect.fn("Duplicates.groups")(function* (party: PartyId) {
+                MutableRef.increment(grouped);
+                return yield* duplicates.groups(party);
+              }),
+            };
+          })
+        )
+      )
+    ),
+    Layer.provide(seededStores(0))
+  );
+
+const openDana = Effect.fn("openDana")(function* (client: typeof InMemory) {
+  render(
+    <StrictMode>
+      <RegistryProvider initialValues={[[transport, client]]}>
+        <App />
+      </RegistryProvider>
+    </StrictMode>
+  );
+  const listed = yield* Effect.promise(() =>
+    screen.findByRole("button", { name: /Dana, canonical reference/ }, { timeout: 5_000 })
+  );
+  fireEvent.click(listed);
+  return yield* Effect.promise(() => screen.findByRole("region", { name: "Tagged review" }, { timeout: 5_000 }));
+});
+
+const pictures = (region: HTMLElement) =>
+  Effect.promise(() => within(region).findAllByRole("listitem", { name: /^Picture / }, { timeout: 5_000 }));
+
+const labelOf = (element: Element | null) => element?.getAttribute("aria-label") ?? "";
+
+const labelsOf = (region: HTMLElement) =>
+  A.map(within(region).getAllByRole("listitem", { name: /^Picture / }), labelOf);
+
+const settle = (check: () => void) => Effect.promise(() => waitFor(check, { timeout: 5_000 }));
+
+describe("a party's tagged review", { concurrent: false }, () => {
+  it.effect(
+    "lists each picture once with where it came from, a tag on the picture first",
+    () =>
+      Effect.gen(function* () {
+        const region = yield* openDana(Reviewing);
+        const tiles = yield* pictures(region);
+        strictEqual(tiles.length, 4);
+        const [first] = tiles;
+        const lead = first === undefined ? region : first;
+        strictEqual(within(lead).getByText("Tagged here").textContent, "Tagged here");
+        strictEqual(within(lead).getByText("+1 more").textContent, "+1 more");
+        strictEqual(within(lead).getByText("@poster").textContent, "@poster");
+        strictEqual(within(lead).getByText(/found on tagged/).textContent, "1970-01-01 · found on tagged");
+        strictEqual(
+          within(lead).getByRole("link", { name: "Post" }).getAttribute("href"),
+          "https://www.instagram.com/p/CxYz_12-aa"
+        );
+        const filter = within(region).getByRole("group", { name: "Review filter" });
+        yield* settle(() =>
+          strictEqual(within(filter).getByRole("button", { name: "Unjudged 4" }).getAttribute("aria-pressed"), "true")
+        );
+        strictEqual(within(region).getAllByRole("button", { name: "Use as reference image" }).length, 3);
+        strictEqual(within(region).getAllByText(/^Undated/).length, 1);
+        deepStrictEqual(labelsOf(region), [
+          "Picture 1, Unjudged",
+          "Picture 2, Unjudged",
+          "Picture 3, Unjudged",
+          "Picture 4, Unjudged",
+        ]);
+      }),
+    15_000
+  );
+
+  it.effect(
+    "judges a picture in place with its buttons and the keys, and counts each state",
+    () =>
+      Effect.gen(function* () {
+        const region = yield* openDana(Reviewing);
+        const tiles = yield* pictures(region);
+        const sources = A.map(tiles, (tile) => tile.querySelector("img, video")?.getAttribute("src"));
+        const at = (index: number) => within(region).getAllByRole("listitem", { name: /^Picture / })[index] ?? region;
+        fireEvent.click(within(at(0)).getByRole("button", { name: "Depicted" }));
+        yield* settle(() => strictEqual(labelOf(at(0)), "Picture 1, Depicted"));
+        strictEqual(within(at(0)).getByRole("button", { name: "Depicted" }).getAttribute("aria-pressed"), "true");
+        yield* settle(() => within(region).getByRole("button", { name: "Depicted 1" }));
+        fireEvent.click(within(at(0)).getByRole("button", { name: "Depicted" }));
+        fireEvent.keyDown(at(1), { key: "x" });
+        yield* settle(() => strictEqual(labelOf(at(1)), "Picture 2, Absent"));
+        yield* settle(() => within(region).getByRole("button", { name: "Absent 1" }));
+        within(region).getByRole("button", { name: "Unjudged 2" });
+        at(1).focus();
+        fireEvent.keyDown(at(1), { key: "ArrowRight" });
+        strictEqual(labelOf(document.activeElement), "Picture 3, Unjudged");
+        strictEqual(at(2).getAttribute("tabindex"), "0");
+        fireEvent.keyDown(at(2), { key: "End" });
+        strictEqual(labelOf(document.activeElement), "Picture 4, Unjudged");
+        fireEvent.keyDown(at(3), { key: "ArrowDown" });
+        strictEqual(labelOf(document.activeElement), "Picture 4, Unjudged");
+        fireEvent.keyDown(at(3), { key: "Home" });
+        strictEqual(labelOf(document.activeElement), "Picture 1, Depicted");
+        fireEvent.keyDown(at(0), { key: "ArrowUp" });
+        fireEvent.keyDown(at(0), { key: "ArrowLeft" });
+        strictEqual(labelOf(document.activeElement), "Picture 1, Depicted");
+        fireEvent.keyDown(at(0), { key: "k", ctrlKey: true });
+        fireEvent.keyDown(at(0), { key: "q" });
+        fireEvent.keyDown(at(0), { key: "c" });
+        yield* settle(() => strictEqual(labelOf(at(0)), "Picture 1, Unjudged"));
+        yield* settle(() => within(region).getByRole("button", { name: "Unjudged 3" }));
+        fireEvent.keyDown(at(2), { key: "K" });
+        yield* settle(() => strictEqual(labelOf(at(2)), "Picture 3, Depicted"));
+        fireEvent.keyDown(at(2), { key: "X" });
+        yield* settle(() => strictEqual(labelOf(at(2)), "Picture 3, Absent"));
+        fireEvent.keyDown(at(2), { key: "C" });
+        yield* settle(() => strictEqual(labelOf(at(2)), "Picture 3, Unjudged"));
+        fireEvent.click(within(at(1)).getByRole("button", { name: "Clear judgement" }));
+        yield* settle(() => strictEqual(labelOf(at(1)), "Picture 2, Unjudged"));
+        deepStrictEqual(
+          A.map(within(region).getAllByRole("listitem", { name: /^Picture / }), (tile) =>
+            tile.querySelector("img, video")?.getAttribute("src")
+          ),
+          sources
+        );
+      }),
+    15_000
+  );
+
+  it.effect(
+    "shows one state at a time and keeps a picture judged away in place until the state changes",
+    () =>
+      Effect.gen(function* () {
+        const region = yield* openDana(Reviewing);
+        const tiles = yield* pictures(region);
+        fireEvent.click(within(tiles[0] ?? region).getByRole("button", { name: "Absent" }));
+        yield* settle(() => within(region).getByRole("button", { name: "Absent 1" }));
+        strictEqual(labelsOf(region).length, 4);
+        fireEvent.click(within(region).getByRole("button", { name: "Absent 1" }));
+        yield* settle(() => deepStrictEqual(labelsOf(region), ["Picture 1, Absent"]));
+        fireEvent.click(within(region).getByRole("button", { name: "Absent 1" }));
+        strictEqual(within(region).getByRole("button", { name: "Absent 1" }).getAttribute("aria-pressed"), "true");
+        fireEvent.click(within(region).getByRole("button", { name: "Depicted 0" }));
+        yield* Effect.promise(() => within(region).findByText("No depicted pictures.", {}, { timeout: 5_000 }));
+        fireEvent.click(within(region).getByRole("button", { name: "Unjudged 3" }));
+        yield* settle(() => strictEqual(labelsOf(region).length, 3));
+      }),
+    15_000
+  );
+
+  it.effect(
+    "reads a further page only when asked",
+    () =>
+      Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        const region = yield* gate.pipe(laterPagesHeldUntil, openDana);
+        yield* settle(() => strictEqual(labelsOf(region).length, 48));
+        fireEvent.click(within(region).getByRole("button", { name: "Load more" }));
+        yield* Effect.promise(() => within(region).findByRole("button", { name: "Loading" }));
+        yield* Deferred.succeed(gate, undefined);
+        yield* settle(() => strictEqual(labelsOf(region).length, 54));
+        strictEqual(within(region).queryAllByRole("button", { name: "Load more" }).length, 0);
+      }),
+    20_000
+  );
+
+  it.effect(
+    "adds a reviewed picture to the reference images",
+    () =>
+      Effect.gen(function* () {
+        const region = yield* openDana(Reviewing);
+        yield* pictures(region);
+        strictEqual(screen.getAllByAltText("Reference").length, 1);
+        const [promote] = within(region).getAllByRole("button", { name: "Use as reference image" });
+        fireEvent.click(promote ?? region);
+        yield* settle(() => strictEqual(screen.getAllByAltText("Reference").length, 2));
+        yield* settle(() => strictEqual(within(region).getAllByText("Reference").length, 1));
+        strictEqual(within(region).getAllByRole("button", { name: "Use as reference image" }).length, 2);
+      }),
+    15_000
+  );
+
+  it.effect(
+    "groups near-identical copies and carries an agreed verdict to the rest only when asked",
+    () =>
+      Effect.gen(function* () {
+        const review = yield* openDana(Reviewing);
+        const copies = yield* Effect.promise(() => screen.findByRole("region", { name: "Duplicates" }));
+        const groups = yield* Effect.promise(() =>
+          within(copies).findAllByRole("listitem", { name: /^Group of / }, { timeout: 5_000 })
+        );
+        deepStrictEqual(A.map(groups, labelOf), ["Group of 2 copies", "Group of 2 copies"]);
+        strictEqual(within(copies).getAllByText("2 posts").length, 1);
+        strictEqual(within(copies).getAllByText("Uploaded").length, 1);
+        strictEqual(within(copies).queryAllByRole("button", { name: "Apply to group" }).length, 0);
+        const [first] = yield* pictures(review);
+        fireEvent.click(within(first ?? review).getByRole("button", { name: "Depicted" }));
+        const apply = yield* Effect.promise(() =>
+          within(copies).findByRole("button", { name: "Apply to group" }, { timeout: 5_000 })
+        );
+        strictEqual(describedBy(apply), "Marks 1 unjudged copy depicted.");
+        fireEvent.click(apply);
+        yield* settle(() => strictEqual(within(copies).queryAllByRole("button", { name: "Apply to group" }).length, 0));
+        yield* settle(() => strictEqual(within(copies).getAllByText("Depicted").length, 2));
+      }),
+    15_000
+  );
+
+  it.effect(
+    "ZZ qa115 replay",
+    () =>
+      Effect.gen(function* () {
+        const written = MutableRef.make<ReadonlyArray<string>>([]);
+        const region = yield* written.pipe(countingWrites, openDana);
+        const at = (index: number) => within(region).getAllByRole("listitem", { name: /^Picture / })[index] ?? region;
+        const show = (label: string) =>
+          console.log(
+            label,
+            A.map(
+              within(region).getAllByRole("listitem", { name: /^Picture / }),
+              (el) => el.getAttribute("data-state") + (el.getAttribute("aria-busy") ? "*" : "")
+            ).join(","),
+            A.map(MutableRef.get(written), Str.slice(60)).join(" ")
+          );
+        const pause = (ms: number) => Effect.promise(() => new Promise((r) => setTimeout(r, ms)));
+        yield* pictures(region);
+        fireEvent.click(within(at(0)).getByRole("button", { name: "Depicted" }));
+        yield* pause(300);
+        show("after pointer");
+        at(0).focus();
+        fireEvent.keyDown(at(0), { key: "ArrowRight" });
+        yield* pause(100);
+        fireEvent.keyDown(document.activeElement ?? region, { key: "x" });
+        yield* pause(300);
+        show("after x");
+        fireEvent.keyDown(document.activeElement ?? region, { key: "ArrowRight" });
+        yield* pause(100);
+        fireEvent.keyDown(document.activeElement ?? region, { key: "k" });
+        yield* pause(300);
+        show("after k");
+        fireEvent.keyDown(document.activeElement ?? region, { key: "c" });
+        yield* pause(300);
+        show("after c");
+        yield* pause(1500);
+        show("end");
+      }),
+    15_000
+  );
+
+  it.effect(
+    "sends each judgement once, without sending earlier pictures' judgements again",
+    () =>
+      Effect.gen(function* () {
+        const written = MutableRef.make<ReadonlyArray<string>>([]);
+        const region = yield* written.pipe(countingWrites, openDana);
+        const at = (index: number) => within(region).getAllByRole("listitem", { name: /^Picture / })[index] ?? region;
+        yield* pictures(region);
+        fireEvent.click(within(at(0)).getByRole("button", { name: "Depicted" }));
+        yield* settle(() => strictEqual(at(0).getAttribute("aria-busy"), null));
+        fireEvent.click(within(at(1)).getByRole("button", { name: "Absent" }));
+        yield* settle(() => strictEqual(at(1).getAttribute("data-state"), "absent"));
+        yield* settle(() => strictEqual(at(1).getAttribute("aria-busy"), null));
+        fireEvent.click(within(at(1)).getByRole("button", { name: "Clear judgement" }));
+        yield* settle(() => strictEqual(at(1).getAttribute("data-state"), "unjudged"));
+        yield* settle(() => strictEqual(at(1).getAttribute("aria-busy"), null));
+        deepStrictEqual(A.map(MutableRef.get(written), Str.slice(64)), [":depicted", ":absent", ":clear"]);
+      }),
+    15_000
+  );
+
+  it.effect(
+    "keeps a group's offer when its verdict could not be carried to the rest",
+    () =>
+      Effect.gen(function* () {
+        const grouped = MutableRef.make(0);
+        const review = yield* grouped.pipe(judgingOnce, openDana);
+        const copies = yield* Effect.promise(() => screen.findByRole("region", { name: "Duplicates" }));
+        const [first] = yield* pictures(review);
+        fireEvent.click(within(first ?? review).getByRole("button", { name: "Depicted" }));
+        const apply = yield* Effect.promise(() =>
+          within(copies).findByRole("button", { name: "Apply to group" }, { timeout: 5_000 })
+        );
+        const before = MutableRef.get(grouped);
+        fireEvent.click(apply);
+        yield* Effect.promise(() => within(copies).findByText("The library could not be written: disk full"));
+        yield* settle(() => strictEqual(MutableRef.get(grouped), before + 1));
+        yield* settle(() => strictEqual(within(copies).getAllByRole("button", { name: "Apply to group" }).length, 1));
+      }),
+    15_000
+  );
+
+  it.effect(
+    "says the review and the duplicates are being read, then why they could not be",
+    () =>
+      Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        const region = yield* gate.pipe(reviewHeldUntil, openDana);
+        yield* Effect.promise(() => within(region).findByText("Reading the review"));
+        const copies = screen.getByRole("region", { name: "Duplicates" });
+        yield* Effect.promise(() => within(copies).findByText("Reading the duplicates"));
+        yield* Deferred.succeed(gate, undefined);
+        yield* Effect.promise(() => within(region).findByText("The library could not be written: disk full"));
+        yield* Effect.promise(() => within(copies).findByText("The library could not be written: disk full"));
+        strictEqual(within(region).queryAllByText("Reading the review").length, 0);
+        strictEqual(within(copies).queryAllByText("Reading the duplicates").length, 0);
+      }),
+    15_000
   );
 });
 
@@ -605,7 +1083,7 @@ describe("the window over the library server's HTTP route", { concurrent: false 
         );
         strictEqual(screen.getAllByText("The library server did not answer.").length, 2);
         strictEqual(screen.queryAllByText("Waiting for the library server").length, 0);
-        strictEqual(screen.queryByText("No parties yet"), null);
+        strictEqual(screen.queryAllByText("No parties yet").length, 0);
         MutableRef.set(down, false);
         A.map(A.take(again, 1), (button) => fireEvent.click(button));
         yield* found("No parties yet");
@@ -653,8 +1131,8 @@ describe("the window over the library server's HTTP route", { concurrent: false 
         const again = yield* Effect.promise(() =>
           screen.findAllByRole("button", { name: "Try again" }, { timeout: 5_000 })
         );
-        strictEqual(screen.queryByRole("dialog"), null);
-        strictEqual(screen.queryByRole("button", { name: "Add" }), null);
+        strictEqual(screen.queryAllByRole("dialog").length, 0);
+        strictEqual(screen.queryAllByRole("button", { name: "Add" }).length, 0);
         strictEqual(sentTimes(sent, "PartyCreate"), 1);
         MutableRef.set(down, false);
         A.map(A.take(again, 1), (button) => fireEvent.click(button));

@@ -28,6 +28,7 @@ import { Placement } from "../src/core/browser.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { LibraryDatabase } from "../src/core/database.ts";
 import { DepictionsLayer } from "../src/core/depiction.layer.ts";
+import { DuplicatesLayer } from "../src/core/duplicate.layer.ts";
 import { Options } from "../src/core/feed.ts";
 import { GalleryDl } from "../src/core/gallery.ts";
 import { ImagesSharp } from "../src/core/image.sharp.ts";
@@ -79,7 +80,9 @@ const partyStore = (library: string, database: string) => {
   const Posts = PostsLayer.pipe(Layer.provideMerge(AccountsLayer));
   const Linked = Layer.mergeAll(Posts, LinksLayer);
   const Assets = AssetsLayer(library).pipe(Layer.provide(Layer.merge(ImagesSharp, Digest.layerWebCrypto)));
-  return Layer.mergeAll(PartiesLayer, Linked, Assets, DepictionsLayer.pipe(Layer.provide(Linked))).pipe(
+  const Depictions = DepictionsLayer.pipe(Layer.provide(Linked));
+  const Duplicates = DuplicatesLayer.pipe(Layer.provide(Layer.mergeAll(Linked, Assets, Depictions)));
+  return Layer.mergeAll(PartiesLayer, Linked, Assets, Depictions, Duplicates).pipe(
     Layer.provideMerge(LibraryDatabase.layer.pipe(Layer.provide(sqlite({ filename: database }))))
   );
 };

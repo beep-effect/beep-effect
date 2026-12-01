@@ -335,7 +335,9 @@ export declare namespace SlotNotFound {
  * `record` is where a crawl writes what a reader decoded: it observes the
  * author, co-authors, mentions and tags as accounts, adds the surface to the
  * post's `discoveredOn`, and keeps the assets of slots already saved. Edges
- * are read from stored posts and are never written.
+ * are read from stored posts and are never written. `touching` reads every
+ * post a set of accounts published, is credited on, is tagged in or was found
+ * on; `holding` reads every post with a slot that holds an asset.
  *
  * **Example** (Read the surfaces of an account)
  *
@@ -366,5 +368,9 @@ export class Posts extends Context.Service<
     readonly post: (id: PostId) => Effect.Effect<O.Option<StoredPost>, StorageFailed>;
     readonly postsOn: (key: SurfaceKey) => Stream.Stream<StoredPost, StorageFailed>;
     readonly edges: (account: Ids.AccountId) => Stream.Stream<AccountEdge, StorageFailed>;
+    readonly touching: (
+      accounts: ReadonlyArray<Ids.AccountId>
+    ) => Effect.Effect<ReadonlyArray<StoredPost>, StorageFailed>;
+    readonly holding: (asset: Sha256.Sha256Hex) => Effect.Effect<ReadonlyArray<StoredPost>, StorageFailed>;
   }
 >()($I`Posts`) {}

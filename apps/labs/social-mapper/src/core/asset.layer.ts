@@ -152,8 +152,9 @@ const grouped = (images: ReadonlyArray<ImageAsset>): ReadonlyArray<NearGroup> =>
  * under a hash. Pictures go through the `Images` port for their pixel size
  * and the 144-bit perceptual hash; a picture the port cannot read is
  * refused. Near groups are computed on read from the perceptual hashes of a
- * party's pictures: those in posts its confirmed accounts published, its
- * reference images and any it was judged `depicted` in. The view under
+ * party's pictures: those in posts its confirmed accounts published,
+ * co-authored, are tagged in or were found on, its reference images and any
+ * it was judged `depicted` in. The view under
  * `<root>/parties/` is built in a sibling folder and swapped in whole, so
  * stale links never survive a rebuild; the previous view is set aside first
  * and put back if the swap fails. A party's folder is its label, or
@@ -279,22 +280,33 @@ export const AssetsLayer = (
         );
       });
 
+      const held = Effect.fn("Assets.held")(function* (asset: Sha256.Sha256Hex) {
+        const found = yield* find(asset);
+        return yield* Effect.fromOption(found).pipe(Effect.mapError(() => AssetNotFound.make({ asset })));
+      });
+
       const locate = Effect.fn("Assets.locate")(function* (asset: Sha256.Sha256Hex) {
-        const held = yield* find(asset);
-        const { body, extension } = yield* Effect.fromOption(held).pipe(
-          Effect.mapError(() => AssetNotFound.make({ asset }))
-        );
+        const { body, extension } = yield* held(asset);
         return HeldFile.make({ asset: body, path: fileOf(asset, extension) });
+      });
+
+      const describe = Effect.fn("Assets.describe")(function* (asset: Sha256.Sha256Hex) {
+        const { body } = yield* held(asset);
+        return body;
       });
 
       const nearGroups = Effect.fn("Assets.nearGroups")(function* (party: PartyId) {
         const parties = yield* decodeRows(PartyRow)(sql`SELECT id, body FROM parties WHERE id = ${party}`);
         yield* firstRow(() => PartyNotFound.make({ party }))(parties);
         const ids = yield* decodeRows(IdRow)(
-          sql`SELECT slots.asset AS id FROM slots
-              JOIN posts ON posts.id = slots.post
-              JOIN links ON links.account = posts.author
-              WHERE links.party = ${party} AND links.confirmed = 1 AND slots.asset IS NOT NULL
+          sql`WITH mine AS (SELECT account FROM links WHERE party = ${party} AND confirmed = 1),
+              touched AS (
+                SELECT id AS post FROM posts WHERE author IN (SELECT account FROM mine)
+                UNION SELECT post FROM post_accounts WHERE role = 'collaborator' AND account IN (SELECT account FROM mine)
+                UNION SELECT post FROM slot_tags WHERE account IN (SELECT account FROM mine)
+                UNION SELECT post FROM post_surfaces WHERE account IN (SELECT account FROM mine)
+              )
+            SELECT asset AS id FROM slots WHERE post IN (SELECT post FROM touched) AND asset IS NOT NULL
             UNION SELECT asset AS id FROM party_references WHERE party = ${party}
             UNION SELECT asset AS id FROM depictions WHERE party = ${party} AND verdict = 'depicted'`
         );
@@ -373,6 +385,6 @@ export const AssetsLayer = (
         yield* fs.remove(previous, { recursive: true, force: true });
       }).pipe(Effect.catchTag("PlatformError", flow(viewFailed, Effect.fail)), Effect.withSpan("Assets.rebuildView"));
 
-      return { ingest, nearGroups, rebuildView, locate };
+      return { ingest, nearGroups, rebuildView, locate, describe };
     })
   );

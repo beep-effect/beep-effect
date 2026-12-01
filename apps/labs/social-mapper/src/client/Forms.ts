@@ -10,6 +10,7 @@ import { $SocialMapperId } from "@beep/identity/packages";
 import * as Identifier from "@beep/party-domain/Identifier";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as Sha256 from "@beep/schema/Sha256";
+import { PartyId } from "@beep/shared-domain/identity/Party";
 import * as Effect from "effect/Effect";
 import { dual, flow } from "effect/Function";
 import * as Match from "effect/Match";
@@ -17,6 +18,7 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { AccountQuery } from "@/core/account";
+import { ReviewState } from "@/core/depiction";
 import { CollectionLocatorFromUrl, Platform } from "@/core/locator";
 import { PartyDraft } from "@/core/party";
 import { PictureUnreadable } from "./Upload.ts";
@@ -303,6 +305,14 @@ const ReferenceCanonical = S.TaggedStruct("canonical", {
   $I.annoteSchema("ReferenceCanonical", { description: "Make one reference image the canonical one of a party." })
 );
 
+const ReferencePromote = S.TaggedStruct("promote", {
+  asset: Sha256.Sha256Hex.pipe(S.annotateKey({ description: "The held picture to add as a reference image." })),
+}).pipe(
+  $I.annoteSchema("ReferencePromote", {
+    description: "Add a picture the lab already holds to a party's reference images.",
+  })
+);
+
 const ReferenceDrop = S.TaggedStruct("remove", {
   asset: Sha256.Sha256Hex.pipe(S.annotateKey({ description: "The reference image to drop." })),
 }).pipe($I.annoteSchema("ReferenceDrop", { description: "Drop one reference image of a party." }));
@@ -321,7 +331,7 @@ const ReferenceDrop = S.TaggedStruct("remove", {
  * @category models
  * @since 0.0.0
  */
-export const ReferenceEdit = S.Union([ReferenceAdd, ReferenceCanonical, ReferenceDrop]).pipe(
+export const ReferenceEdit = S.Union([ReferenceAdd, ReferenceCanonical, ReferencePromote, ReferenceDrop]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("ReferenceEdit", {
     description: "One change to a party's reference images, discriminated by `_tag`.",
@@ -333,3 +343,28 @@ export const ReferenceEdit = S.Union([ReferenceAdd, ReferenceCanonical, Referenc
  * @since 0.0.0
  */
 export type ReferenceEdit = typeof ReferenceEdit.Type;
+
+/**
+ * **Details**
+ *
+ * `unjudged` asks to clear the verdict; `depicted` and `absent` ask to
+ * store that verdict by hand.
+ *
+ * **Example** (Ask to mark a picture as showing the party)
+ *
+ * ```ts import.meta.vitest name="Ask to mark a picture as showing the party"
+ * import { Ruling } from "@/client/Forms"
+ * import { PartyId } from "@beep/shared-domain/identity/Party"
+ *
+ * Ruling.make({ party: PartyId.make(1), state: "depicted" }).state // => "depicted"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Ruling extends S.Opaque<Ruling, { readonly brand: unique symbol }>()(
+  S.Struct({
+    party: PartyId,
+    state: ReviewState.pipe(S.annotateKey({ description: "Where the operator puts the picture." })),
+  }).pipe($I.annoteSchema("Ruling", { description: "The operator's call on one picture of a party's review." }))
+) {}

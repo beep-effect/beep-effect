@@ -20,7 +20,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RpcClientError } from "effect/rpc/RpcClientError";
 import * as S from "effect/Schema";
 import { Account, AccountNotFound, AccountUnresolved } from "@/core/account";
-import { UnsupportedMedia } from "@/core/asset";
+import { AssetNotFound, UnsupportedMedia } from "@/core/asset";
 import { BrowserFailed } from "@/core/browser";
 import { MediaKind } from "@/core/content";
 import { AccountClaimed, AccountLink, LinkBasis, LinkNotFound, LinkSettled, SuggestionStanding } from "@/core/link";
@@ -37,7 +37,7 @@ import { PictureUnreadable } from "./Upload.ts";
 import type * as Party from "@beep/party-domain/Party";
 import type { PartyId } from "@beep/shared-domain/identity/Party";
 import type { LinkedAccount } from "@/core/link";
-import type { MapFailure } from "@/core/locator";
+import type { MapFailure, PostLocator } from "@/core/locator";
 import type { StoredPost } from "@/core/post";
 import type { SlotFailure, SlotReport } from "@/core/surface.download";
 
@@ -186,6 +186,7 @@ const Explained = S.Union([
   AccountClaimed,
   AccountNotFound,
   AccountUnresolved,
+  AssetNotFound,
   BrowserFailed,
   CanonicalRemoval,
   EntryUnreadable,
@@ -214,6 +215,7 @@ const words = Match.type<Explained>().pipe(
     AccountClaimed: () => "That account already belongs to another party. Remove it there first.",
     AccountNotFound: () => "That account is no longer kept.",
     AccountUnresolved: ({ detail, platform }) => `No ${platform} account could be found from that: ${detail}`,
+    AssetNotFound: () => "That picture is no longer held by the lab.",
     BrowserFailed: ({ detail }) => detail,
     CanonicalRemoval: () => "The canonical image cannot be removed. Make another image canonical first.",
     EntryUnreadable: ({ text }) => `"${text}" is not the address of a profile or a handle the lab knows.`,
@@ -587,6 +589,26 @@ const sameAccount = S.toEquivalence(Ids.AccountId);
 const addressOf = S.encodeOption(PostLocatorFromUrl);
 
 /**
+ * The address a post opens at on its site, or nothing when it has none.
+ *
+ * **Example** (Open an Instagram post)
+ *
+ * ```ts import.meta.vitest name="Open an Instagram post"
+ * import { postAddress } from "@/client/View"
+ * import { PostLocatorFromUrl } from "@/core/locator"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const locator = S.decodeOption(PostLocatorFromUrl)("https://www.instagram.com/p/CxYz_12-aa")
+ * O.map(locator, postAddress) // => O.some("https://www.instagram.com/p/CxYz_12-aa")
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const postAddress = (source: PostLocator): string => O.getOrElse(addressOf(source), () => "");
+
+/**
  * The tiles of a surface's posts, in the order the surface lists them and
  * each post's gallery order.
  *
@@ -620,7 +642,7 @@ export const tilesOf: {
           ordinal: slot.ordinal,
           kind: slot.kind,
           asset: slot.asset,
-          address: O.getOrElse(addressOf(post.source), () => ""),
+          address: postAddress(post.source),
           publishedAt: post.publishedAt,
           taggedHere: A.some(slot.tags, ({ account }) => A.containsWith(sameAccount)(own, account)),
         })

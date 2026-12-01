@@ -192,12 +192,14 @@ const applied = (party: PartyId, get: Atom.FnContext) =>
         Effect.tap(() => Effect.sync(() => get.set(uploads(party), get(uploads(party)) + 1)))
       ),
     canonical: ({ asset }) => LabClient.use((client) => client("ReferenceCanonical", { party, asset })),
+    promote: ({ asset }) =>
+      LabClient.use((client) => client("ReferenceAdd", { party, source: { from: "held", asset } })),
     remove: ({ asset }) => LabClient.use((client) => client("ReferenceRemove", { party, asset })),
   });
 
 /**
- * Changes a party's reference images: adds a chosen picture, makes one image
- * canonical or drops one.
+ * Changes a party's reference images: adds a chosen picture or one the lab
+ * already holds, makes one image canonical or drops one.
  *
  * **Details**
  *

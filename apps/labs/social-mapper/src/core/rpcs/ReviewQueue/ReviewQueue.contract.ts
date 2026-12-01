@@ -1,5 +1,5 @@
 /**
- * The `ReviewQueue` operation of the party contract: stream the images of a party's tagged review.
+ * The `ReviewQueue` operation of the party contract: read one page of a party's review.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -8,20 +8,22 @@ import { $SocialMapperId } from "@beep/identity/packages";
 import { PartyId } from "@beep/shared-domain/identity/Party";
 import * as Rpc from "effect/rpc/Rpc";
 import * as S from "effect/Schema";
-import { ReviewItem } from "../../depiction.ts";
+import { ReviewPage, ReviewWindow } from "../../depiction.ts";
 import { PartyNotFound } from "../../party.ts";
 import { StorageFailed } from "../../storage.ts";
 
 const $I = $SocialMapperId.create("core/rpcs/ReviewQueue");
 
 /**
- * **Example** (Name the party under review)
+ * **Example** (Ask for the first page of a party's unjudged pictures)
  *
- * ```ts import.meta.vitest name="Name the party under review (ReviewQueue)"
+ * ```ts import.meta.vitest name="Ask for the first page of a party's unjudged pictures (ReviewQueue)"
  * import { Payload } from "@/core/rpcs/ReviewQueue/ReviewQueue.contract"
+ * import { ReviewWindow } from "@/core/depiction"
  * import { PartyId } from "@beep/shared-domain/identity/Party"
  *
- * Payload.make({ party: PartyId.make(1) }).party // => PartyId.make(1)
+ * const window = ReviewWindow.make({ state: "unjudged", offset: 0, limit: 48 })
+ * Payload.make({ party: PartyId.make(1), window }).window.state // => "unjudged"
  * ```
  *
  * @category models
@@ -30,7 +32,8 @@ const $I = $SocialMapperId.create("core/rpcs/ReviewQueue");
 export class Payload extends S.Opaque<Payload, { readonly brand: unique symbol }>()(
   S.Struct({
     party: PartyId,
-  }).pipe($I.annoteSchema("Payload", { description: "The party whose review is streamed." }))
+    window: ReviewWindow,
+  }).pipe($I.annoteSchema("Payload", { description: "The party under review and the page to read." }))
 ) {}
 
 /**
@@ -59,7 +62,7 @@ export const Failure = S.Union([PartyNotFound, StorageFailed]).pipe(
 export type Failure = typeof Failure.Type;
 
 /**
- * Streams the images to review for the party, tagged ones first and then newest first.
+ * Reads one page of the party's pictures of one state, strongest reason first and then newest first.
  *
  * **Example** (Read the operation's tag)
  *
@@ -74,9 +77,8 @@ export type Failure = typeof Failure.Type;
  */
 export const Contract = Rpc.make("ReviewQueue", {
   payload: Payload,
-  success: ReviewItem,
+  success: ReviewPage,
   error: Failure,
-  stream: true,
 });
 
-export { ReviewItem as Success } from "../../depiction.ts";
+export { ReviewPage as Success } from "../../depiction.ts";

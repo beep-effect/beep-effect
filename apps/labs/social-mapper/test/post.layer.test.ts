@@ -290,5 +290,47 @@ describe("Posts reads", () => {
         deepStrictEqual(StoredPost.edges(stored), fromPoster);
       })
     );
+
+    it.effect("finds the posts an account published, co-authored, is tagged in or was found on, newest first", () =>
+      Effect.gen(function* () {
+        const posts = yield* Posts;
+        const account = yield* owner;
+        const tagged = yield* posts.record(SurfaceKey.make({ account: account.id, listing: grid("tagged") }), gallery);
+        const own = SurfaceKey.make({ account: account.id, listing: grid("posts") });
+        const newer = yield* posts.record(own, later);
+        const dateless = yield* posts.record(own, undated);
+        const touched = yield* posts.touching([account.id]);
+        deepStrictEqual(
+          A.map(touched, ({ id }) => id),
+          [newer.id, tagged.id, dateless.id]
+        );
+        const partner = yield* posts.touching(tagged.collaborators);
+        deepStrictEqual(
+          A.map(partner, ({ id }) => id),
+          [tagged.id]
+        );
+        const nobody = yield* posts.touching([]);
+        deepStrictEqual(nobody, []);
+      })
+    );
+
+    it.effect("finds every post holding a saved file, newest first", () =>
+      Effect.gen(function* () {
+        const posts = yield* Posts;
+        const assets = yield* Assets;
+        const account = yield* owner;
+        const key = SurfaceKey.make({ account: account.id, listing: grid("posts") });
+        const a = yield* posts.record(key, gallery);
+        const b = yield* posts.record(key, later);
+        const bytes = png(7, looks.flat);
+        const { asset } = yield* assets.ingest(bytes, AssetOrigin.cases.slot.make({ post: a.id, ordinal: 0 }));
+        yield* assets.ingest(bytes, AssetOrigin.cases.slot.make({ post: b.id, ordinal: 0 }));
+        const holding = yield* posts.holding(asset.id);
+        deepStrictEqual(
+          A.map(holding, ({ id }) => id),
+          [b.id, a.id]
+        );
+      })
+    );
   });
 });

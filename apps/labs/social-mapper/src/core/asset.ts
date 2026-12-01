@@ -673,7 +673,10 @@ export declare namespace HeldFile {
  *
  * `ingest` stores bytes once under their SHA-256 and, for a slot, points the
  * slot at the asset; bytes already held return the held asset. `nearGroups`
- * groups the pictures of a party's linked accounts by perceptual hash.
+ * groups by perceptual hash the pictures of every post a party's confirmed
+ * accounts published, co-authored, are tagged in or were found on, with its
+ * references and the pictures judged to show it. `describe` reads what is
+ * held about one asset.
  * `rebuildView` rewrites `parties/<party>/<platform>/<handle>/` from the
  * database; the tree is never read back. `locate` finds the file of a held
  * asset, for serving its bytes.
@@ -703,5 +706,6 @@ export class Assets extends Context.Service<
     readonly nearGroups: (party: PartyId) => Effect.Effect<ReadonlyArray<NearGroup>, PartyNotFound | StorageFailed>;
     readonly rebuildView: Effect.Effect<void, ViewFailed | StorageFailed>;
     readonly locate: (asset: Sha256.Sha256Hex) => Effect.Effect<HeldFile, AssetNotFound | StorageFailed>;
+    readonly describe: (asset: Sha256.Sha256Hex) => Effect.Effect<Asset, AssetNotFound | StorageFailed>;
   }
 >()($I`Assets`) {}

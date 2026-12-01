@@ -18,6 +18,7 @@ export * as PlatformList from "./PlatformList/index.ts";
 export * as ReferenceAdd from "./ReferenceAdd/index.ts";
 export * as ReferenceCanonical from "./ReferenceCanonical/index.ts";
 export * as ReferenceRemove from "./ReferenceRemove/index.ts";
+export * as ReviewCounts from "./ReviewCounts/index.ts";
 export * as ReviewQueue from "./ReviewQueue/index.ts";
 export * as SessionList from "./SessionList/index.ts";
 export * as SessionOpen from "./SessionOpen/index.ts";

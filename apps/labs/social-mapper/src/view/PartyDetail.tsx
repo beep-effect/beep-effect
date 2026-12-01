@@ -15,6 +15,8 @@ import { profile } from "@/client/Profiles.atoms";
 import { firstFile } from "@/client/Upload";
 import { assetPath, partyKind } from "@/client/View";
 import { Accounts } from "./Accounts.tsx";
+import { Duplicates } from "./Duplicates.tsx";
+import { Review } from "./Review.tsx";
 import { Trouble } from "./Trouble.tsx";
 import type * as Sha256 from "@beep/schema/Sha256";
 import type { PartyId } from "@beep/shared-domain/identity/Party";
@@ -207,8 +209,8 @@ function References({ held }: { readonly held: PartyProfile }) {
 }
 
 /**
- * One party in full: its name and kind, its reference images, and its
- * accounts with their listings.
+ * One party in full: its name and kind, its reference images, its accounts
+ * with their listings, its tagged review and its duplicates.
  *
  * **Example** (Place a party's detail)
  *
@@ -235,6 +237,8 @@ export function PartyDetail({ party }: { readonly party: PartyId }) {
             <Header held={held} />
             <References held={held} />
             <Accounts party={party} />
+            <Review party={party} />
+            <Duplicates party={party} />
           </>
         ),
       })}
