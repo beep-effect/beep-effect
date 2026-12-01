@@ -11,7 +11,8 @@ import { runOwned } from "../../plasma-sensitive-entry/scripts/prompt.ts";
 
 const bin = `${Os.homedir()}/.local/bin`;
 export const HELPER = new URL("../../plasma-sensitive-entry/scripts/prompt.ts", import.meta.url).pathname;
-export const REMOTE_PATH = "env PATH=$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:$PATH";
+/** `BROWSER=true` keeps xdg-open from starting a terminal browser that would capture the pasted code. */
+export const REMOTE_PATH = "env BROWSER=true PATH=$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:$PATH";
 export const HOSTS: Record<string, readonly [string, boolean, string | undefined]> = {
   "grok-bot": ["ssh-grok-bot", false, undefined],
   "beep-worker": ["ssh-beep-worker-yubi", true, "dankserver-agent"],
@@ -47,11 +48,8 @@ export function sshArgv(host: string) {
     `ControlPath=${Os.homedir()}/.ssh/cm-auth-${host}`,
   ];
 }
-/** Keeps xdg-open from starting a terminal browser that would capture the pasted code. */
-export const NO_REMOTE_BROWSER = "BROWSER=true";
 /** Quote email only; HOME and PATH expand on the remote host. */
-export const loginCommand = (email: string) =>
-  `${REMOTE_PATH} ${NO_REMOTE_BROWSER} claude auth login --claudeai --email ${quote(email)}`;
+export const loginCommand = (email: string) => `${REMOTE_PATH} claude auth login --claudeai --email ${quote(email)}`;
 
 const remote = Effect.fn("Auth.remote")(function* (host: string, argv: readonly string[], timeout: number) {
   const result = yield* runOwned(argv, process.env, timeout).pipe(
