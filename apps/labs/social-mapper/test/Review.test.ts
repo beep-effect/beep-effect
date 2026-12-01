@@ -9,7 +9,17 @@ import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { groupNote, hintName, keptInPlace, postedWhere, standing, stateName } from "@/client/Review";
+import {
+  appliedNote,
+  groupNote,
+  hintName,
+  keptInPlace,
+  lingering,
+  postedWhere,
+  ReviewPane,
+  standing,
+  stateName,
+} from "@/client/Review";
 import { ReviewHint, ReviewItem, ReviewSource, ReviewState } from "@/core/depiction";
 import { SurfaceKey } from "@/core/surface";
 import { grid } from "./store.layer.ts";
@@ -54,6 +64,22 @@ describe("standing", () => {
   it("reads the operator's call before the stored judgement", () => {
     strictEqual(standing(item("a"), HashMap.make([file("a"), ReviewState.Enum.depicted])), "depicted");
     strictEqual(standing(HashMap.empty<Sha256.Sha256Hex, ReviewState>())(item("a")), "unjudged");
+  });
+});
+
+describe("lingering", () => {
+  it("counts the pictures judged out of the shown state", () => {
+    const pane = ReviewPane.make({ state: "unjudged", items: [item("a"), item("b"), item("c")], more: false });
+    const ruled = HashMap.make([file("a"), ReviewState.Enum.absent], [file("c"), ReviewState.Enum.unjudged]);
+    strictEqual(lingering(pane, ruled), 1);
+    strictEqual(lingering(HashMap.empty<Sha256.Sha256Hex, ReviewState>())(pane), 0);
+  });
+});
+
+describe("appliedNote", () => {
+  it("counts one copy and several", () => {
+    strictEqual(appliedNote(1), "Applied to 1 copy");
+    strictEqual(appliedNote(3), "Applied to 3 copies");
   });
 });
 

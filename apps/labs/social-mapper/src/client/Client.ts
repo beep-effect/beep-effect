@@ -164,6 +164,24 @@ export const Patience = Context.Reference<Schedule.Schedule<unknown>>($I`Patienc
  */
 export const library = "library";
 
+/**
+ * How long a stored change stays pending for the read that follows it, so a
+ * read that never settles cannot hold a control busy.
+ *
+ * **Example** (Wait five seconds for the read after a change)
+ *
+ * ```ts import.meta.vitest name="Wait five seconds for the read after a change"
+ * import { rereadWait } from "@/client/Client"
+ * import * as Duration from "effect/Duration"
+ *
+ * Duration.toSeconds(rereadWait) // => 5
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const rereadWait = Duration.seconds(5);
+
 const isTransport = S.is(RpcClientError);
 
 const unreachable = Cause.fail(LibraryUnreachable.make({}));

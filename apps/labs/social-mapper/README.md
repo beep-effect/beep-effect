@@ -50,14 +50,17 @@ and why it is there. The filter shows the unjudged, depicted or absent
 pictures with a count for each; **Load more** reads the next 48. Judge a
 picture with **Depicted**, **Absent** or **Clear judgement**, or from the
 keyboard: the arrows, Home and End move between tiles, K marks depicted, X
-absent and C clears. A judged picture stays where it is until another state is
-chosen. **Use as reference image** adds a still picture to the party's
-reference images.
+absent and C clears. A tile says **Saving** while its verdict is stored. A
+judged picture stays where it is, its image dimmed, until another state is
+chosen, and a line under the filter counts them. **Use as reference image**
+adds a still picture to the party's reference images; it is held back, with
+the reason, on a picture judged absent.
 
 **Duplicates** shows near-identical copies among the party's pictures side
 by side, with each copy's size, how many posts use it and its verdict. When a
 group's judged copies agree and some are unjudged, **Apply to group** gives
-the unjudged ones the same verdict; nothing is applied until it is pressed.
+the unjudged ones the same verdict; nothing is applied until it is pressed,
+and the group then says how many copies took it.
 
 The open party is kept in the page address as `?party=<id>`, so a reload
 reopens it.

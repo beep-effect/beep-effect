@@ -79,6 +79,29 @@ export const standing: {
 );
 
 /**
+ * Counts the pictures of a shown state that the operator has since judged
+ * out of it and that stay in place until another state is chosen.
+ *
+ * **Example** (Count no pictures judged away in an empty review)
+ *
+ * ```ts import.meta.vitest name="Count no pictures judged away in an empty review"
+ * import { lingering, ReviewPane } from "@/client/Review"
+ * import * as HashMap from "effect/HashMap"
+ *
+ * lingering(ReviewPane.make({ state: "unjudged", items: [], more: false }), HashMap.empty()) // => 0
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const lingering: {
+  (ruled: HashMap.HashMap<Sha256.Sha256Hex, ReviewState>): (pane: ReviewPane) => number;
+  (pane: ReviewPane, ruled: HashMap.HashMap<Sha256.Sha256Hex, ReviewState>): number;
+} = dual(2, (pane: ReviewPane, ruled: HashMap.HashMap<Sha256.Sha256Hex, ReviewState>): number =>
+  A.length(A.filter(pane.items, (item) => standing(item, ruled) !== pane.state))
+);
+
+/**
  * The pictures to show after a fresh read, without moving any already shown.
  *
  * **Details**
@@ -215,3 +238,20 @@ export const postedWhere = ({ publishedAt, foundOn }: Pick<ReviewSource, "publis
  */
 export const groupNote = ({ verdict, assets }: Pick<GroupVerdict, "verdict" | "assets">): string =>
   `Marks ${A.length(assets)} unjudged ${A.length(assets) === 1 ? "copy" : "copies"} ${Str.toLowerCase(stateName(verdict))}.`;
+
+/**
+ * Says how many copies of a group took the group's verdict when the operator
+ * applied it.
+ *
+ * **Example** (Report one copy carried)
+ *
+ * ```ts import.meta.vitest name="Report one copy carried"
+ * import { appliedNote } from "@/client/Review"
+ *
+ * appliedNote(1) // => "Applied to 1 copy"
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const appliedNote = (copies: number): string => `Applied to ${copies} ${copies === 1 ? "copy" : "copies"}`;

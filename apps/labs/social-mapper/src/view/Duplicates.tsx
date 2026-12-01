@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@beep/ui/components/ca
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import * as A from "effect/Array";
 import * as ByteSize from "effect/ByteSize";
+import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { groupNote, stateName } from "@/client/Review";
-import { applyToGroup, duplicates } from "@/client/Review.atoms";
+import { appliedNote, groupNote, stateName } from "@/client/Review";
+import { applyToGroup, carried, duplicates } from "@/client/Review.atoms";
 import { accountName, assetPath, postAddress } from "@/client/View";
 import { ReviewItem } from "@/core/depiction";
 import { DuplicateGroup, HeldCopy } from "@/core/duplicate";
@@ -51,9 +52,17 @@ function Copy({ copy, lead }: { readonly copy: HeldCopy; readonly lead: boolean 
 function Group({ at, group, party }: { readonly at: number; readonly group: DuplicateGroup; readonly party: PartyId }) {
   const [applying, apply] = useAtom(applyToGroup(party));
   const read = useAtomValue(duplicates(party));
+  const taken = useAtomValue(carried(party));
   const note = `group-${party}-${at}`;
+  const copies = DuplicateGroup.copies(group);
+  const applied = A.length(A.filter(copies, (copy) => HashSet.has(taken, copy.asset.id)));
+  const held = applying.waiting || read.waiting;
   return (
-    <li className="flex flex-col gap-2" aria-label={`Group of ${A.length(DuplicateGroup.copies(group))} copies`}>
+    <li
+      tabIndex={-1}
+      className="flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={`Group of ${A.length(copies)} copies`}
+    >
       <ul className="flex flex-wrap items-start gap-3">
         <Copy copy={group.lead} lead />
         {A.map(group.members, (copy) => (
@@ -61,18 +70,30 @@ function Group({ at, group, party }: { readonly at: number; readonly group: Dupl
         ))}
       </ul>
       {O.match(DuplicateGroup.agreed(group), {
-        onNone: () => null,
+        onNone: () =>
+          applied === 0 ? null : (
+            <p role="status" className="flex min-h-8 items-center text-muted-foreground text-xs">
+              {appliedNote(applied)}
+            </p>
+          ),
         onSome: (agreed) => (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              aria-describedby={note}
-              disabled={applying.waiting || read.waiting}
-              onClick={() => apply(agreed)}
-            >
-              Apply to group
-            </Button>
+          <div className="flex min-h-8 flex-wrap items-center gap-2">
+            <span className={held ? "inline-flex opacity-50" : "inline-flex"}>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-describedby={note}
+                aria-disabled={held || undefined}
+                onClick={(event) => {
+                  if (!held) {
+                    event.currentTarget.closest<HTMLElement>("li[tabindex]")?.focus();
+                    apply(agreed);
+                  }
+                }}
+              >
+                Apply to group
+              </Button>
+            </span>
             <span id={note} className="text-muted-foreground text-xs">
               {groupNote(agreed)}
             </span>
@@ -107,7 +128,8 @@ function Empty({ party }: { readonly party: PartyId }) {
  * The card is labelled by its heading "Duplicates". When every judged copy
  * of a group agrees and some copy is unjudged, the group offers "Apply to
  * group", which carries the verdict to the unjudged copies only when
- * pressed.
+ * pressed; the group then takes the keyboard and says how many copies took
+ * the verdict.
  *
  * **Example** (Place a party's duplicates)
  *

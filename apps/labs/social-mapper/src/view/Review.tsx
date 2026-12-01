@@ -2,19 +2,18 @@ import { Badge } from "@beep/ui/components/badge";
 import { Button } from "@beep/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@beep/ui/components/card";
 import { Kbd } from "@beep/ui/components/kbd";
-import { ToggleGroup, ToggleGroupItem } from "@beep/ui/components/toggle-group";
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as A from "effect/Array";
 import * as Match from "effect/Match";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { useRef } from "react";
 import { ReferenceEdit, Ruling } from "@/client/Forms";
 import { editReferences } from "@/client/Party.atoms";
 import { profile } from "@/client/Profiles.atoms";
-import { hintName, postedWhere, standing, stateName } from "@/client/Review";
+import { hintName, lingering, postedWhere, standing, stateName } from "@/client/Review";
 import {
   loadMore,
   reviewCounts,
@@ -31,10 +30,8 @@ import { ReviewItem, ReviewState } from "@/core/depiction";
 import { ReferenceSet } from "@/core/party";
 import { Trouble } from "./Trouble.tsx";
 import type { PartyId } from "@beep/shared-domain/identity/Party";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { ReviewPane } from "@/client/Review";
-
-const isState = S.is(ReviewState);
 
 const isTile = (element: Element): element is HTMLElement => element instanceof HTMLElement;
 
@@ -54,27 +51,36 @@ const keyed = (key: string, at: number, last: number): O.Option<Key> =>
     Match.orElse(O.none<Key>)
   );
 
-function Filter({ party }: { readonly party: PartyId }) {
+function Filter({ party, mark }: { readonly party: PartyId; readonly mark: () => void }) {
   const [state, choose] = useAtom(reviewFilter(party));
   const counts = AsyncResult.value(useAtomValue(reviewCounts(party)));
   return (
-    <ToggleGroup
-      aria-label="Review filter"
-      variant="outline"
-      size="sm"
-      value={[state]}
-      onValueChange={(values) => O.map(O.filter(A.head(values), isState), choose)}
-    >
+    <div role="group" aria-label="Review filter" className="flex flex-wrap items-center gap-1">
       {A.map(ReviewState.literals, (each) => (
-        <ToggleGroupItem key={each} value={each}>
+        <Button
+          key={each}
+          size="sm"
+          variant={each === state ? "default" : "outline"}
+          aria-pressed={each === state}
+          onClick={() => {
+            if (each !== state) {
+              mark();
+              choose(each);
+            }
+          }}
+        >
           {stateName(each)}{" "}
-          <span className="text-muted-foreground tabular-nums">
+          <span className="tabular-nums opacity-70">
             {O.match(counts, { onNone: () => "…", onSome: (tally) => `${tally[each]}` })}
           </span>
-        </ToggleGroupItem>
+        </Button>
       ))}
-    </ToggleGroup>
+    </div>
   );
+}
+
+function Held({ on, children }: { readonly on: boolean; readonly children: ReactNode }) {
+  return <span className={on ? "inline-flex opacity-50" : "inline-flex"}>{children}</span>;
 }
 
 function Keys() {
@@ -119,27 +125,45 @@ function Source({ item }: { readonly item: ReviewItem }) {
   );
 }
 
+const toOwnItem = (event: MouseEvent<HTMLElement>) => event.currentTarget.closest("li")?.focus();
+
 function Promote({
   item,
   party,
   held,
+  state,
 }: {
   readonly item: ReviewItem;
   readonly party: PartyId;
   readonly held: boolean;
+  readonly state: ReviewState;
 }) {
   const [editing, edit] = useAtom(editReferences(party));
-  return held ? (
-    <Badge variant="outline">Reference</Badge>
-  ) : (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={editing.waiting}
-      onClick={() => edit(ReferenceEdit.cases.promote.make({ asset: item.asset }))}
-    >
-      Use as reference image
-    </Button>
+  const absent = state === "absent";
+  const reason = `held-${party}-${item.asset}`;
+  return (
+    <div className="flex min-h-7 items-center">
+      {held ? (
+        <Badge variant="outline">Reference</Badge>
+      ) : (
+        <Held on={absent || editing.waiting}>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-disabled={absent || editing.waiting || undefined}
+            aria-describedby={absent ? reason : undefined}
+            onClick={(event) => {
+              if (!absent && !editing.waiting) {
+                toOwnItem(event);
+                edit(ReferenceEdit.cases.promote.make({ asset: item.asset }));
+              }
+            }}
+          >
+            Use as reference image
+          </Button>
+        </Held>
+      )}
+    </div>
   );
 }
 
@@ -177,15 +201,17 @@ function Verdict({
   readonly put: (state: ReviewState) => void;
 }) {
   return (
-    <Button
-      size="sm"
-      variant={current === state ? "default" : "outline"}
-      aria-pressed={current === state}
-      disabled={busy}
-      onClick={() => put(state)}
-    >
-      {label}
-    </Button>
+    <Held on={busy}>
+      <Button
+        size="sm"
+        variant={current === state ? "default" : "outline"}
+        aria-pressed={current === state}
+        aria-disabled={busy || undefined}
+        onClick={() => put(state)}
+      >
+        {label}
+      </Button>
+    </Held>
   );
 }
 
@@ -202,9 +228,16 @@ function Judgement({
     <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Judgement">
       <Verdict label="Depicted" state="depicted" current={state} busy={busy} put={put} />
       <Verdict label="Absent" state="absent" current={state} busy={busy} put={put} />
-      <Button size="sm" variant="ghost" disabled={busy || state === "unjudged"} onClick={() => put("unjudged")}>
-        Clear judgement
-      </Button>
+      <Held on={busy || state === "unjudged"}>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-disabled={busy || state === "unjudged" || undefined}
+          onClick={() => put("unjudged")}
+        >
+          Clear judgement
+        </Button>
+      </Held>
     </div>
   );
 }
@@ -216,6 +249,7 @@ function Picture({
   last,
   party,
   references,
+  shown,
 }: {
   readonly at: number;
   readonly focused: boolean;
@@ -223,6 +257,7 @@ function Picture({
   readonly last: number;
   readonly party: PartyId;
   readonly references: ReadonlyArray<string>;
+  readonly shown: ReviewState;
 }) {
   const ruled = useAtomValue(rulings(party));
   const [ruling, decide] = useAtom(rule(item.asset));
@@ -244,12 +279,22 @@ function Picture({
       onFocus={() => setFocus(at)}
       onKeyDown={onTileKey(at, last, put)}
     >
-      <Media item={item} />
-      <Source item={item} />
+      <div className={state === shown ? "flex flex-col gap-2" : "flex flex-col gap-2 opacity-60"}>
+        <Media item={item} />
+        <Source item={item} />
+      </div>
       <Judgement state={state} busy={busy} put={put} />
       {MediaKind.is.image(item.kind) ? (
-        <Promote item={item} party={party} held={A.contains(references, item.asset)} />
+        <Promote item={item} party={party} held={A.contains(references, item.asset)} state={state} />
       ) : null}
+      <div className="relative min-h-8 text-muted-foreground text-xs">
+        <span className={`absolute top-0 left-0${busy ? "" : " invisible"}`}>Saving</span>
+        {state === "absent" && MediaKind.is.image(item.kind) ? (
+          <span id={`held-${party}-${item.asset}`} className={busy ? "invisible" : undefined}>
+            Judged absent. Clear the judgement to use it.
+          </span>
+        ) : null}
+      </div>
       <Trouble result={ruling} />
     </li>
   );
@@ -277,9 +322,19 @@ function Pictures({ pane, party }: { readonly pane: ReviewPane; readonly party: 
           last={last}
           party={party}
           references={references}
+          shown={pane.state}
         />
       ))}
     </ul>
+  );
+}
+
+function Lingering({ pane, party }: { readonly pane: ReviewPane; readonly party: PartyId }) {
+  const judged = lingering(pane, useAtomValue(rulings(party)));
+  return (
+    <p className="min-h-4 text-muted-foreground text-xs">
+      {judged === 0 ? null : `${judged} judged here ${judged === 1 ? "stays" : "stay"} until you change the filter.`}
+    </p>
   );
 }
 
@@ -314,8 +369,13 @@ function Unread({ party }: { readonly party: PartyId }) {
  * picture depicted, X absent and C clears it. The buttons "Depicted" and
  * "Absent" show the verdict with `aria-pressed`; "Clear judgement" returns
  * it to unjudged; "Use as reference image" adds a still picture to the
- * party's reference images. A judged picture stays in place until another
- * state is chosen.
+ * party's reference images, and is held back with its reason while the
+ * picture is judged absent. A control that cannot act says so with
+ * `aria-disabled` and keeps the keyboard. A judged picture stays in place,
+ * its image and source dimmed, until another state is chosen, and a line under the filter counts
+ * them. Choosing a state holds the card's height until the page next
+ * scrolls, so a shorter list does not move the filter. A party with nothing
+ * to review shows one line in place of the filter.
  *
  * **Example** (Place a party's review)
  *
@@ -334,30 +394,50 @@ export function Review({ party }: { readonly party: PartyId }) {
   const shown = useAtomValue(reviewShown(party));
   const read = useAtomValue(reviewRead(party));
   const counts = useAtomValue(reviewCounts(party));
+  const body = useRef<HTMLDivElement>(null);
+  const holdHeight = () =>
+    O.map(O.fromNullishOr(body.current), (held) => {
+      held.style.minHeight = `${held.getBoundingClientRect().height}px`;
+      window.addEventListener("scroll", () => held.style.removeProperty("min-height"), { once: true });
+    });
   const heading = `review-${party}`;
+  const none = O.exists(AsyncResult.value(counts), (tally) =>
+    A.every(ReviewState.literals, (each) => tally[each] === 0)
+  );
   return (
     <Card role="region" aria-labelledby={heading}>
       <CardHeader>
         <CardTitle id={heading}>Tagged review</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Filter party={party} />
-            <Keys />
+        {AsyncResult.isInitial(counts) ? (
+          <p role="status" className="text-muted-foreground text-sm">
+            Reading the review
+          </p>
+        ) : none ? (
+          <p className="text-muted-foreground text-sm">
+            No pictures to review yet. Map and download a listing to find some.
+          </p>
+        ) : (
+          <div ref={body} className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Filter party={party} mark={holdHeight} />
+              <Keys />
+            </div>
+            <Trouble result={counts} />
+            <Trouble result={read} />
+            {O.match(shown, {
+              onNone: () => <Unread party={party} />,
+              onSome: (pane) => (
+                <>
+                  <Lingering pane={pane} party={party} />
+                  <Pictures pane={pane} party={party} />
+                  {pane.more ? <More party={party} /> : null}
+                </>
+              ),
+            })}
           </div>
-          <Trouble result={counts} />
-          <Trouble result={read} />
-          {O.match(shown, {
-            onNone: () => <Unread party={party} />,
-            onSome: (pane) => (
-              <>
-                <Pictures pane={pane} party={party} />
-                {pane.more ? <More party={party} /> : null}
-              </>
-            ),
-          })}
-        </div>
+        )}
       </CardContent>
     </Card>
   );

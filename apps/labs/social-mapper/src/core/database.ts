@@ -271,6 +271,11 @@ export const survivor =
  * model takes the client from here, which is how they share one file and its
  * transactions.
  *
+ * The connection is set to `synchronous = NORMAL`. In write-ahead mode that
+ * syncs the file at each checkpoint, not at every commit, so a judgement is
+ * stored in milliseconds on a busy disk; a commit survives the process
+ * ending, and a power cut can lose only the last commits, never the file.
+ *
  * **Example** (Open the database in memory)
  *
  * ```ts import.meta.vitest name="Open the database in memory"
@@ -294,6 +299,7 @@ export class LibraryDatabase extends Context.Service<
     LibraryDatabase,
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+      yield* sql.unsafe("PRAGMA synchronous = NORMAL").pipe(Effect.mapError(StorageFailed.of));
       yield* migrate.pipe(Effect.mapError(StorageFailed.of));
       return {
         sql,

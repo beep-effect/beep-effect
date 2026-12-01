@@ -406,6 +406,17 @@ Rejected: one pull request for everything; schemas only, then stop.
 
 ## Calls made while building phase 3 (agent-decided, reversible)
 
+- The library database runs with `PRAGMA synchronous = NORMAL`. SQLite's
+  default in write-ahead mode syncs the file at every commit; with other work
+  writing to the same disk, one judgement then took 0.4 to 6 seconds
+  (measured through the browser, QA round 118) while reads took 10 to 20
+  ms, and a tile sat on "Saving". `NORMAL` syncs at checkpoints: a commit
+  survives the process ending, and a power cut can lose the last commits but
+  cannot corrupt the file. Reversal: delete the pragma line in
+  `LibraryDatabase.layer`.
+- A stored change waits at most five seconds (`rereadWait`) for the read
+  that follows it, so a read that never settles cannot hold a control busy.
+  Reversal: drop the timeout in `Review.atoms.ts` and `Party.atoms.ts`.
 - The review is one unit per held file, not per slot. A file posted in
   several places is one tile listing every source, the strongest first, and
   the tile shows the lead source with "+N more". Pictures in the party's own

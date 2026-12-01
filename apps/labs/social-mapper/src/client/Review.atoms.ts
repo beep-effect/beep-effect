@@ -9,12 +9,13 @@
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { ReviewState } from "@/core/depiction";
-import { booted, LabClient, library, runtime } from "./Client.ts";
+import { booted, LabClient, library, rereadWait, runtime } from "./Client.ts";
 import { keptInPlace, ReviewPane } from "./Review.ts";
 import type * as Sha256 from "@beep/schema/Sha256";
 import type { PartyId } from "@beep/shared-domain/identity/Party";
@@ -87,6 +88,26 @@ export const reviewFocus = Atom.family((_: PartyId) => Atom.make(0).pipe(Atom.ke
 export const rulings = Atom.family((_: PartyId) =>
   Atom.make(HashMap.empty<Sha256.Sha256Hex, ReviewState>()).pipe(Atom.keepAlive)
 );
+
+/**
+ * The copies that took a group's verdict when the operator applied it in
+ * this window, by file.
+ *
+ * **Example** (Start with no copies carried)
+ *
+ * ```ts import.meta.vitest name="Start with no copies carried"
+ * import { carried } from "@/client/Review.atoms"
+ * import { PartyId } from "@beep/shared-domain/identity/Party"
+ * import * as AtomRegistry from "effect/reactivity/AtomRegistry"
+ * import * as HashSet from "effect/HashSet"
+ *
+ * HashSet.size(AtomRegistry.make().get(carried(PartyId.make(1)))) // => 0
+ * ```
+ *
+ * @category atoms
+ * @since 0.0.0
+ */
+export const carried = Atom.family((_: PartyId) => Atom.make(HashSet.empty<Sha256.Sha256Hex>()).pipe(Atom.keepAlive));
 
 /**
  * The state of a party's review shown: unjudged, depicted or absent.
@@ -284,7 +305,7 @@ const stored = (party: PartyId, asset: Sha256.Sha256Hex, state: ReviewState, get
 
 const settled = Effect.fn("Review.settled")(function* (party: PartyId, get: Atom.FnContext) {
   get.refresh(reviewCounts(party));
-  yield* Effect.ignore(get.result(reviewCounts(party), { suspendOnWaiting: true }));
+  yield* Effect.timeoutOption(Effect.ignore(get.result(reviewCounts(party), { suspendOnWaiting: true })), rereadWait);
 });
 
 /**
@@ -294,7 +315,8 @@ const settled = Effect.fn("Review.settled")(function* (party: PartyId, get: Atom
  * **Details**
  *
  * The picture shows the call as soon as the server stores it and does not
- * move. The call stays pending until the counts have been read again; the
+ * move. The call stays pending until the counts have been read again, for
+ * at most {@link rereadWait}; the
  * duplicate groups are read again after it.
  *
  * **Example** (Mark a picture as showing the party)
@@ -355,10 +377,17 @@ export const rule = Atom.family((asset: Sha256.Sha256Hex) =>
 export const applyToGroup = Atom.family((party: PartyId) =>
   runtime.fn<GroupVerdict>()(
     Effect.fn("Review.applyToGroup")(function* ({ assets, verdict }: GroupVerdict, get: Atom.FnContext) {
-      yield* Effect.forEach(assets, (asset) => stored(party, asset, verdict, get), {
-        concurrency: 1,
-        discard: true,
-      }).pipe(
+      yield* Effect.forEach(
+        assets,
+        (asset) =>
+          stored(party, asset, verdict, get).pipe(
+            Effect.tap(() => Effect.sync(() => get.set(carried(party), HashSet.add(get(carried(party)), asset))))
+          ),
+        {
+          concurrency: 1,
+          discard: true,
+        }
+      ).pipe(
         Effect.onError(() =>
           Effect.sync(() => {
             get.refresh(duplicates(party));

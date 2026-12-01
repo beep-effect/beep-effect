@@ -15,6 +15,14 @@ const database = LibraryDatabase.layer.pipe(Layer.provideMerge(SqliteMemory));
 
 describe("LibraryDatabase", () => {
   it.layer(database, { timeout: "10 seconds", buildPerTest: true })((it) => {
+    it.effect("syncs the file at checkpoints, not at every commit", () =>
+      Effect.gen(function* () {
+        const { sql } = yield* LibraryDatabase;
+        const mode = yield* sql.unsafe("PRAGMA synchronous");
+        deepStrictEqual(mode, [{ synchronous: 1 }]);
+      })
+    );
+
     it.effect("creates every table once and records the migration, however often it is opened", () =>
       Effect.gen(function* () {
         yield* LibraryDatabase.layer.pipe(Layer.build, Effect.scoped);

@@ -125,7 +125,11 @@ function Reference({
   const [editing, edit] = useAtom(editReferences(party));
   const busy = editing.waiting;
   return (
-    <li className="flex w-40 flex-col gap-2" aria-busy={busy || undefined}>
+    <li
+      tabIndex={-1}
+      className="flex w-40 flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-busy={busy || undefined}
+    >
       <img src={assetPath(asset)} alt="Reference" className="aspect-square w-40 rounded-md object-cover" />
       <div className="flex h-7 items-center">
         {canonical ? (
@@ -137,7 +141,10 @@ function Reference({
               variant="outline"
               className="w-full"
               disabled={busy}
-              onClick={() => edit(ReferenceEdit.cases.canonical.make({ asset }))}
+              onClick={(event) => {
+                event.currentTarget.closest("li")?.focus();
+                edit(ReferenceEdit.cases.canonical.make({ asset }));
+              }}
             >
               Make canonical
             </Button>
@@ -152,7 +159,10 @@ function Reference({
           className="w-full"
           disabled={canonical || busy}
           aria-describedby={canonical ? keptNote(asset) : undefined}
-          onClick={() => edit(ReferenceEdit.cases.remove.make({ asset }))}
+          onClick={(event) => {
+            event.currentTarget.closest("ul")?.focus();
+            edit(ReferenceEdit.cases.remove.make({ asset }));
+          }}
         >
           Remove
         </Button>
@@ -178,7 +188,11 @@ function References({ held }: { readonly held: PartyProfile }) {
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-wrap items-start gap-3">
+          <ul
+            tabIndex={-1}
+            aria-label="Reference images"
+            className="flex flex-wrap items-start gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {A.map(order, (asset) => (
               <Reference
                 key={asset}
