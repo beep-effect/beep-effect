@@ -115,6 +115,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       `cat <<EOF\n$(echo ok) then $(git push origin main)\nEOF`,
       `cat <<EOF\n\\\\$(git push origin main)\nEOF`,
       `cat <<EOF\n$\\\n(git push origin main)\nEOF`,
+      `cat <<EOF\nx\\\nEOF\ndon't\nEOF\ngit push origin main`,
+      `cat <<EOF\n$(git push origin main)\\`,
+      "git push $(echo origin) main",
       `cat <<EOF\n\\\\\\\\$(git push origin main)\nEOF`,
       `cat <<EOF\n\\\\\\\n$(git push origin main)\nEOF`,
       `cat <<'EOF' "$(\n  git push origin main\n)"\ntext\nEOF`,
@@ -169,6 +172,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push 2>/dev/null",
       "git push # publish the lane",
       "git \\\npush",
+      'git push origin "$(git branch --show-current)"',
+      "git push -u origin $BRANCH",
     ])("refuses %s from a checkout of main", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onMain(command);
@@ -217,6 +222,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       `cat <<EOF\n\\$(git push origin main)\nEOF`,
       `cat <<EOF\n\\\\\\$(git push origin main)\nEOF`,
       `cat <<EOF\n$\\\\\n(git push origin main)\nEOF`,
+      `cat <<EOF\nx\\\nEOF\ngit push origin main\nEOF`,
+      "printf '%s\\n' $(printf x) git push origin main",
+      'git push -u origin "$(git branch --show-current)"',
       `(cat <<'EOF'\ngit push origin main\nEOF\n)`,
       `cat <<'EOF' "$(echo x)"\ngit push origin main\nEOF`,
       "git status || git push -u origin feat/x",
@@ -349,6 +357,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "cd /work/repo & git push",
       "true | cd /work/repo; git push",
       "cd /work/repo || true && cd /work/repo & git push",
+      "cd /work/repo && true & git push",
+      "cd /work/repo; sleep 1 & git push",
     ])("from a checkout of main, refuses %s, whose cd runs in a subshell, and asks for the branch", (command) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn("/x/on-main", command);
@@ -363,6 +373,7 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       [ON_FEATURE, "git -C /other/on-main push -u origin feat/x"],
       ["/x/on-main", "cd ~ && git push"],
       ["/x/on-main", "cd && git push"],
+      ["/x/on-main", "cd /work/repo && true; git push"],
     ] as const)("from %s, lets %s through", ([cwd, command]) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn(cwd, command);

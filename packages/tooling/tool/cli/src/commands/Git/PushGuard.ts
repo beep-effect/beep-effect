@@ -19,23 +19,28 @@
  * its quotes taken off, so `git commit -m "git push origin main"` is not
  * refused. The body of a here-document whose delimiter is quoted
  * (`<<'EOF'`) is literal text and is skipped; in an unquoted body only the
- * `$(…)` substitutions are read, since they run, after its line continuations
- * are joined and with `\\` read as one backslash, so `\\$(…)` runs and `\$(…)`
- * does not. A simple command is a push when its
+ * `$(…)` substitutions are read, since they run. There a line ending in an
+ * unescaped `\` runs on into the next, so the delimiter after it does not
+ * end the body, and `\\` is one backslash, so `\\$(…)` runs and `\$(…)` does
+ * not. A substitution stays a word of the command around it, and a
+ * destination built by an expansion is read as the checked-out branch. A
+ * simple command is a push when its
  * program (after the shell words `!`, `if`, `then`, `elif`, `else`, `do`,
  * `while`, `until` and `{`, `VAR=value` assignments, and `env`, `command`,
  * `exec`, `time` or `nohup`) is `git` or a path ending in `/git`, read past
  * `-C <dir>`, `-c <key=value>` and other global flags, and its verb is
  * `push`. The folder starts as the payload's `cwd` and follows `cd` and
  * `git -C` in order; the checked-out branch is asked of the `Git` driver. A
- * `cd` that may not run (after `||`, an earlier command, or a conditional
- * word) leaves the folder unknown.
+ * `cd` that may not run, or runs in a subshell (after `||`, an earlier
+ * command, a conditional word, inside `(…)` or `$(…)`, beside a `|`, or
+ * anywhere before a `&` that puts a list in the background), leaves the
+ * folder unknown.
  * After `--git-dir`, `--work-tree`, or a `GIT_DIR` or `GIT_WORK_TREE`
  * assignment or `export`, the branch cannot be named, whatever `-C` follows.
  *
  * Not caught: a command inside a string another program runs (`bash -c`,
  * `eval`, `ssh`), backticks, aliases, functions, scripts, `xargs`, a variable
- * holding `git`, a subshell's `cd` read as lasting, a remote's configured push
+ * holding `git`, a remote's configured push
  * refspecs or `push.default=matching`, and a tag pushed by its bare name.
  * Pushes made by Yeet run inside its own process, not through Bash, and are
  * not seen.
@@ -210,14 +215,23 @@ const flushedBody = (state: Lexing): Lexing => ({
   commands: A.appendAll(state.commands, substitutionsIn(state.bodyText)),
 });
 
-const endBodyLine = (state: Lexing, { heredoc, line }: Body): Lexing =>
-  (heredoc.strip ? stripTabs(line) : line) === heredoc.delimiter
+const withLine = (state: Lexing, { heredoc, line }: Body): Lexing => ({
+  ...state,
+  body: O.some({ heredoc, line: "" }),
+  bodyText: heredoc.literal ? state.bodyText : `${state.bodyText}${line}\n`,
+});
+
+const continuedLine = /(?<=(?:^|[^\\])(?:\\\\)*)\\$/;
+
+const continues = ({ heredoc, line }: Body): boolean => !heredoc.literal && O.isSome(Str.match(continuedLine)(line));
+
+const endBodyLine = (state: Lexing, body: Body): Lexing => {
+  if (continues(body)) return { ...state, body: O.some({ ...body, line: Str.slice(0, -1)(body.line) }) };
+  const { heredoc, line } = body;
+  return (heredoc.strip ? stripTabs(line) : line) === heredoc.delimiter
     ? nextBody(flushedBody(state))
-    : {
-        ...state,
-        body: O.some({ heredoc, line: "" }),
-        bodyText: heredoc.literal ? state.bodyText : `${state.bodyText}${line}\n`,
-      };
+    : withLine(state, body);
+};
 
 const inBody = (state: Lexing, body: Body, character: string): Lexing =>
   character === "\n"
@@ -253,15 +267,16 @@ const opened = (state: Lexing, quoted: boolean): Lexing => {
 };
 
 const reopened = (state: Lexing, opening: Opening): Lexing => {
-  const restored = opening.substitution ? { heredocs: opening.heredocs, awaiting: opening.awaiting } : {};
-  const popped = { ...state, ...restored, openings: A.dropRight(state.openings, 1) };
-  return opening.quoted
+  const popped = { ...state, openings: A.dropRight(state.openings, 1) };
+  return opening.substitution
     ? {
         ...popped,
-        quote: O.some('"'),
+        awaiting: opening.awaiting,
+        heredocs: opening.heredocs,
+        literalFrom: opening.literalFrom,
+        quote: opening.quoted ? O.some('"') : O.none(),
         word: append(opening.word, ")"),
         words: opening.words,
-        literalFrom: opening.literalFrom,
       }
     : popped;
 };
@@ -302,7 +317,7 @@ const separated = (state: Lexing, character: string): O.Option<Lexing> => {
   if (character === "&") return O.some(ampersand(state));
   if (character === "|") return O.some(pipe(state));
   if (character === "\n") return O.some(endLine(state));
-  if (character === "(") return O.some(opened({ ...endCommand(state), dollar: state.dollar }, false));
+  if (character === "(") return O.some(opened(state.dollar ? state : endCommand(state), false));
   if (character === ")") return O.some(closing(state));
   return Str.includes(character)(separators) ? O.some(endCommand(state)) : O.none();
 };
@@ -325,10 +340,19 @@ const escapedBy = (state: Lexing, character: string): Lexing =>
     ? { ...state, escaped: false }
     : { ...literally(state), word: append(state.word, character), escaped: false, dollar: false };
 
-const afterAmpersand = (state: Lexing, character: string): Lexing =>
-  character === ">"
-    ? { ...state, ampersand: false, word: O.some("&>") }
-    : endCommand({ ...state, ampersand: false, conditional: state.conditional || character !== "&" });
+const marked = (words: Words): Words =>
+  A.head(words).pipe(O.contains(conditionalMarker)) ? words : A.prepend(words, conditionalMarker);
+
+const backgrounded = (state: Lexing): Lexing => {
+  const ended = endCommand({ ...state, conditional: true });
+  return { ...ended, commands: A.map(ended.commands, marked) };
+};
+
+const afterAmpersand = (state: Lexing, character: string): Lexing => {
+  if (character === ">") return { ...state, ampersand: false, word: O.some("&>") };
+  const next = { ...state, ampersand: false };
+  return character === "&" ? endCommand(next) : backgrounded(next);
+};
 
 const consumesAmpersand = (character: string): boolean => character === ">" || character === "&";
 
@@ -366,7 +390,7 @@ const step = (state: Lexing, character: string): Lexing => {
 };
 
 const lexed = (state: Lexing): Lexing =>
-  endCommand(O.isSome(state.body) ? flushedBody(endBodyLine(state, state.body.value)) : state);
+  endCommand(O.isSome(state.body) ? flushedBody(withLine(state, state.body.value)) : state);
 
 function simpleCommands(command: string): ReadonlyArray<Words> {
   return lexed(A.reduce(A.fromIterable(command), started, step)).commands;
@@ -379,8 +403,6 @@ interface Scan {
 
 const substitutionStart = /(?<=(?:^|[^\\])(?:\\\\)*)\$\(/;
 
-const lineContinuation = /(?<!\\)((?:\\\\)*)\\\n/g;
-
 const scanned = (characters: ReadonlyArray<string>): Scan =>
   A.reduce(
     characters,
@@ -392,7 +414,7 @@ const scanned = (characters: ReadonlyArray<string>): Scan =>
     }
   );
 
-function substitutionsAfter(text: string): ReadonlyArray<Words> {
+function substitutionsIn(text: string): ReadonlyArray<Words> {
   return O.match(Str.search(substitutionStart)(text), {
     onNone: () => [],
     onSome: (at) => {
@@ -401,14 +423,10 @@ function substitutionsAfter(text: string): ReadonlyArray<Words> {
       const commands = lexed(scan.lexing).commands;
       return O.match(scan.closedAt, {
         onNone: () => commands,
-        onSome: (end) => A.appendAll(commands, substitutionsAfter(A.join(A.drop(rest, end), ""))),
+        onSome: (end) => A.appendAll(commands, substitutionsIn(A.join(A.drop(rest, end), ""))),
       });
     },
   });
-}
-
-function substitutionsIn(text: string): ReadonlyArray<Words> {
-  return substitutionsAfter(Str.replace(lineContinuation, "$1")(text));
 }
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
@@ -642,7 +660,7 @@ const destination = (refspec: string): O.Option<string> => {
     onNone: () => plain,
     onSome: (at) => (at === Str.length(plain) - 1 ? Str.slice(0, at)(plain) : Str.slice(at + 1)(plain)),
   });
-  return isHead(name) ? O.none() : O.some(name);
+  return isHead(name) || Str.includes("$")(name) ? O.none() : O.some(name);
 };
 
 const tagShorthand = (words: Words): Words =>
