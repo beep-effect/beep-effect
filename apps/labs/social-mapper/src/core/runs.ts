@@ -26,8 +26,8 @@ import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as Tuple from "effect/Tuple";
-import { Halt, knownRun, Standing } from "./inventory.ts";
 import { MapperFailed, Platform } from "./locator.ts";
+import { Halt, knownRun, Standing } from "./standing.ts";
 import type * as Equivalence from "effect/Equivalence";
 import type { Cursor, MapFailure, Page, PostLocator } from "./locator.ts";
 
@@ -241,7 +241,7 @@ export interface RunLedger<Key, Run, LoadE, PutE, StepE, Busy> {
  * **Example** (Keep counters that a run fills page by page)
  *
  * ```ts import.meta.vitest name="Keep counters that a run fills page by page"
- * import { Standing } from "@/core/inventory"
+ * import { Standing } from "@/core/standing"
  * import { MapperFailed, Page } from "@/core/locator"
  * import type { MapFailure } from "@/core/locator"
  * import { ledger, Limits } from "@/core/runs"

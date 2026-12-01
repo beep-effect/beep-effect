@@ -13,9 +13,10 @@ import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Tuple from "effect/Tuple";
+import { Account } from "./account.ts";
 import type * as DateTime from "effect/DateTime";
 import type * as Effect from "effect/Effect";
-import type { Account, AccountNotFound } from "./account.ts";
+import type { AccountNotFound } from "./account.ts";
 import type { PartyNotFound } from "./party.ts";
 import type { StorageFailed } from "./storage.ts";
 
@@ -372,6 +373,69 @@ export declare namespace DisplacedLink {
 }
 
 /**
+ * **Details**
+ *
+ * One row of a party's links as the window lists it: the link with its basis
+ * and the account it names, so a suggestion can be answered and a declared
+ * link removed without a second read per account.
+ *
+ * **Example** (Pair a declared link with its account)
+ *
+ * ```ts import.meta.vitest name="Pair a declared link with its account"
+ * import { Account, AccountIdentity } from "@/core/account"
+ * import { AccountLink, LinkBasis, LinkedAccount } from "@/core/link"
+ * import * as Identifier from "@beep/party-domain/Identifier"
+ * import * as Ids from "@beep/party-domain/Ids"
+ * import { PartyId } from "@beep/shared-domain/identity/Party"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const id = Ids.AccountId.make("party-acct:instagram:1")
+ * const linked = LinkedAccount.make({
+ *   link: AccountLink.make({
+ *     party: PartyId.make(1),
+ *     account: id,
+ *     basis: LinkBasis.cases.declared.make({ at: DateTime.makeUnsafe(0) }),
+ *   }),
+ *   account: Account.make({
+ *     id,
+ *     platform: "instagram",
+ *     identity: AccountIdentity.cases.handle.make({ handle: Identifier.NormalizedHandle.make("dana") }),
+ *   }),
+ * })
+ * AccountLink.confirmed(linked.link) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class LinkedAccount extends S.Opaque<LinkedAccount, { readonly brand: unique symbol }>()(
+  S.Struct({
+    link: AccountLink,
+    account: Account,
+  }).pipe(
+    $I.annoteSchema("LinkedAccount", {
+      description:
+        "One link of a party, with why it exists and how it was answered, together with the account it names.",
+    })
+  )
+) {}
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export declare namespace LinkedAccount {
+  /**
+   * @category type-level
+   * @since 0.0.0
+   */
+  export interface Encoded {
+    readonly account: Account.Encoded;
+    readonly link: AccountLink.Encoded;
+  }
+}
+
+/**
  * **Example** (Report a link that does not exist)
  *
  * ```ts import.meta.vitest name="Report a link that does not exist"
@@ -495,7 +559,9 @@ export declare namespace AccountClaimed {
  * **Details**
  *
  * `accountsOf` and `partyOf` read confirmed links only: a declared link, or a
- * suggestion the operator kept. A dismissed suggestion stays stored so the
+ * suggestion the operator kept. `linksOf` reads every link of the party,
+ * proposed and dismissed suggestions included, each with its account, in the
+ * order the accounts were first seen. A dismissed suggestion stays stored so the
  * app does not suggest it again; `unlink` removes a link of any basis.
  * `displaced` lists the confirmed claims a fold of accounts could not keep
  * on the account. An id an account fold absorbed reaches the account that
@@ -540,6 +606,7 @@ export class Links extends Context.Service<
     ) => Effect.Effect<AccountLink, LinkNotFound | LinkSettled | StorageFailed>;
     readonly unlink: (party: PartyId, account: Ids.AccountId) => Effect.Effect<void, LinkNotFound | StorageFailed>;
     readonly accountsOf: (party: PartyId) => Effect.Effect<ReadonlyArray<Account>, PartyNotFound | StorageFailed>;
+    readonly linksOf: (party: PartyId) => Effect.Effect<ReadonlyArray<LinkedAccount>, PartyNotFound | StorageFailed>;
     readonly partyOf: (account: Ids.AccountId) => Effect.Effect<O.Option<PartyId>, StorageFailed>;
     readonly displaced: (account: Ids.AccountId) => Effect.Effect<ReadonlyArray<DisplacedLink>, StorageFailed>;
   }

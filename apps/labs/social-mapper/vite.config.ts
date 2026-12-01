@@ -7,6 +7,11 @@ import { appViteConfig } from "../../../vite.shared.ts";
 
 const shared = appViteConfig(import.meta.url);
 
+const forwarded = (target: string, token: Redacted.Redacted<string>) => ({
+  target,
+  headers: { authorization: `Bearer ${Redacted.value(token)}` },
+});
+
 const library = Effect.runSync(
   Config.all({
     port: Config.Port("SOCIAL_MAPPER_PORT").pipe(Config.withDefault(3941)),
@@ -21,10 +26,8 @@ export default defineConfig({
   server: {
     ...shared.server,
     proxy: {
-      "/rpc": {
-        target: `http://127.0.0.1:${library.port}`,
-        headers: { authorization: `Bearer ${Redacted.value(library.token)}` },
-      },
+      "/rpc": forwarded(`http://127.0.0.1:${library.port}`, library.token),
+      "/assets": forwarded(`http://127.0.0.1:${library.port}`, library.token),
     },
   },
 });

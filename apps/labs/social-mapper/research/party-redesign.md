@@ -159,8 +159,8 @@ Rejected: one pull request for everything; schemas only, then stop.
 - The perceptual hash is the CLI's 144-bit hash with a 12-bit near threshold,
   ported into the lab because the CLI's copy is not importable. Promote one
   copy to a shared package when the face matcher is lifted out of the CLI.
-- Phase 1 adds the new store and mapping path beside the old `Inventory` path;
-  phase 2 switches the interface over and deletes the old path.
+- Phase 1 added the new store and mapping path beside the old `Inventory`
+  path; phase 2 switched the interface over and deleted the old path.
 - The schema is versioned through `effect/sql/Migrator` with its own
   `social_mapper_migrations` table; phase 1b ships migration 1. Reversal: a
   numbered migration that drops or reshapes the tables.
@@ -213,6 +213,170 @@ Rejected: one pull request for everything; schemas only, then stop.
   `Surface.skipped`; a challenge, a mapper failure or a storage failure still
   stops the run. Reversal: remove the `passable` catch in
   `surface.runs.ts` so every failure stops the run again.
+
+## Calls made while building phase 2 (agent-decided, reversible)
+
+- `PartyAccounts` lists confirmed accounts only and drops the basis, which
+  the accounts list needs, so `PartyLinks` (backed by `Links.linksOf`) lists
+  every link of a party with its account and basis, proposed and dismissed
+  suggestions included. `PartyAccounts` stays for callers that want kept
+  accounts only. Reversal: delete `rpcs/PartyLinks` and `Links.linksOf`, and
+  have the window read `PartyAccounts` without suggestions.
+- `LinkDisplaced` serves `Links.displaced` keyed by account. The window asks
+  it for each account linked to the open party and lists the answers as
+  notices. Reversal: delete `rpcs/LinkDisplaced` and the notice list.
+- The old path is gone: the `InventoryList`, `MapRun`, `MapStop`,
+  `MapWatch`, `Download`, `Posts`, `Items`, `Profile` and `Connections`
+  operations, `library.ts`, `store.ts`, `download.ts`, the inventory model
+  and `MappedItem.fetchable`, with their tests. The readers, `runs.ts`,
+  `surface.runs.ts` and `surface.download.ts` stay. Reversal: restore the
+  files from the commit before phase 2.
+- `inventory.ts` kept only the standing of a crawl and became `standing.ts`
+  (identity `core/standing`). Reversal: rename it back.
+- `LibraryRpcs` became `SessionRpcs` (sign-in, sessions and platforms), and
+  `LabRpcs` merges it with `PartyRpcs` as the one group the window calls.
+  Reversal: rename the group and its span names back.
+- A browser profile now opens one shared window, and every tab of a session
+  is a page of it: tabs share the session (a lock of 64 permits, one per
+  tab), and a sign-in or a forget waits for all of them. Before, a session
+  held one tab at a time, and a surface run deadlocked when it reread a post
+  through the reader while its own mapper still held the tab. Reversal:
+  restore the one-permit lock and a window per tab, and make `SurfaceRuns`
+  reread posts after the page is released.
+- The stand-in serves real PNG and MP4 bytes, and post 301, so a download
+  through it is kept by the asset store. Reversal: none needed; the old bytes
+  only passed because nothing checked them.
+- A listing the window offers for an account shows as not mapped until it is
+  mapped; mapping creates its surface. Offered listings: Instagram posts,
+  reels, tagged and stories; X tweets and media; YouTube videos and shorts;
+  Facebook posts and photos; Snapchat profile and spotlight; Threads posts;
+  Reddit submitted; one listing for every other site. Reversal: change
+  `offeredListings` in `src/client/View.ts`.
+- Live progress is polling: while any listing of an account is mapping, the
+  window reads its surfaces every second and its open posts with them, and
+  stops once none is. `SurfaceMapWatch` stays for other callers. Reversal:
+  follow `SurfaceMapWatch` from the run atom instead.
+- The add-party dialog asks for a kind, a name and one picture; an
+  organisation starts with no organisation kind and a collective as
+  `other`. Reversal: add the two fields to the dialog.
+- The window follows the shared design-system lint: the party list takes one
+  of four columns rather than a fixed 18rem, and card spacing sits on a plain
+  wrapper inside each card. A listing's Stop, map and Download buttons are
+  separate components, each showing its own error, so the complexity audit
+  passes; a Stop error now goes away once the run stops. Reversal: restore the
+  arbitrary column width and one `Actions` component, and exempt them from
+  `lint:shadcn` and the fallow audit.
+- Browser QA round 107 fixes:
+  - One mutation (`editReferences`) carries every change to a party's
+    reference images. A refusal shows once, under the image row, and the next
+    successful change replaces it. Reversal: go back to one mutation per image
+    and action.
+  - The canonical image's Remove is disabled, with a note saying why, rather
+    than offered and refused; the server still refuses it with
+    `CanonicalRemoval`. This replaces the brief's "removing the canonical one
+    shows the error". Reversal: enable the button again.
+  - Opening another party forgets the rename and the account form, along with
+    their results (`forgetDrafts`, written by `selected`). Reversal: drop that
+    write.
+  - A refusal in the add-party dialog shows under its field (`aria-invalid`,
+    `aria-describedby`) and clears when that field changes. The form starts
+    over when the dialog opens, not when it closes. The detail panel keeps the
+    previous party until the new one's profile has been read (`shown`).
+    Reversal: show the refusal under the form again, clear the fields in
+    `create`, and render from `selected`.
+  - A rename keeps its input, read-only and "Saving", until the profile shows
+    the new name. Reversal: close the rename as soon as `PartyRelabel`
+    returns.
+  - The file chooser starts empty after each upload: it is keyed on the
+    party's upload count. Reversal: drop the key.
+  - The dialog is capped at `max-w-md`. A scrim of `bg-background/70` with a
+    blur sits under it, because the shared overlay (`bg-black/50`) barely
+    shows on the dark theme and `@beep/ui` takes no overlay class. Reversal:
+    remove the scrim, or give the shared dialog an overlay variant.
+  - Map is the primary listing action until the listing is complete or
+    partial; after that Download is. Make canonical sits in a wrapper that
+    takes `bg-muted` on hover, since the outline variant barely changes in
+    dark mode. Long party names truncate, and "Add another" sits above its
+    input. Reversal: the variant props and wrapper in `Surfaces.tsx`,
+    `PartyDetail.tsx` and `PartyList.tsx`.
+- Browser QA round 109 fixes:
+  - Editing the account form clears a settled refusal of it (`entry` is a
+    writable over a private atom, which `addAccount` writes so it never resets
+    itself). The refusal is tied to the input with `aria-invalid` and
+    `aria-describedby`. Reversal: make `entry` a plain atom again.
+  - Reference tiles keep their order while they are held (`tiles`, through
+    `steadyOrder`), so Make canonical moves only the badge. The canonical
+    tile's Remove is remounted disabled (keyed on canonical), so it never
+    fades from enabled. Reversal: map `ReferenceSet.all` and drop the key.
+  - Tile buttons sit in a wrapper that takes `bg-accent` and a
+    `foreground/30` ring on hover. Reversal: the `Lift` wrapper in
+    `PartyDetail.tsx`.
+  - The party list shows the kind under the name in small muted text, and
+    long names truncate with a title. The detail header is a fixed `h-9` row
+    in both modes. Reversal: put the badge back beside the name and drop the
+    fixed height.
+  - The open party is kept in the address as `?party=<id>`, written with
+    `history.replaceState` on every choice and read when the window starts.
+    `Atom.searchParam` was not used: it writes after a 500 ms debounce and
+    replays through `pushstate` events, which a reload inside that window
+    loses and which leak between tests. `index.html` paints the dark
+    background (`#09090b`, the brand's dark surface-0) with
+    `color-scheme: dark` before any CSS loads. Reversal: drop the address
+    write and the inline style.
+  - `AccountClaimed` already carried the owning party (`holder`), so no
+    contract change was needed: `Trouble` names the holder from the party list
+    and makes the name a button that opens it. Reversal: return the generic
+    sentence from `trouble`.
+  - Account rows give the site badge a fixed `w-20` column, and listing
+    tables are `table-fixed` with shared column widths, so handles and columns
+    line up across rows and tables. Reversal: drop the wrapper and the
+    `colgroup`.
+- Browser QA round 111 fixes:
+  - The detail no longer calls `PartyGet`. `profile(party)` is taken from the
+    `PartyList` read (`src/client/Profiles.atoms.ts`), so the party-list
+    thumbnail and the tiles always change in the same render. Reference
+    changes, renames and adds stay pending until that list has been read
+    again. While a change is pending each tile is `aria-busy` and its buttons
+    are disabled, with no hover. Reversal: read `profile` from `PartyGet`
+    again and return from the mutations as soon as the server answers.
+  - Rename focuses and selects the name; Save, Cancel and Escape give focus
+    back to Rename. Save keeps a fixed `min-w-16`, so Cancel does not move.
+    Reversal: the `grab` and `backToRename` refs in `PartyDetail.tsx` and the
+    width.
+  - The claimed-account refusal names its holder as an inline
+    `<a href="?party=<id>">`, which opens the party in place. It inherits the
+    sentence's size, has no padding, is underlined on hover, and the period
+    follows it directly. Reversal: the link-variant `Button`.
+  - On wide screens the Parties aside is sticky with its own scroll
+    (`md:sticky md:top-0 md:max-h-screen md:overflow-y-auto`, with
+    `md:-mt-4 md:py-4` keeping it level with the detail and 16px from the
+    top once stuck). Reversal: drop those classes.
+
+- A window opened before the library server listens heals by itself
+  (browser finding after round 111: `bun run dev:all` starts Vite and the
+  server together, and the Vite proxy answers `/rpc` with 502 for about a
+  second).
+  - Every read the window opens with (`parties`, `platforms`, `links`,
+    `displaced`, `surfaces`, `posts`) runs through `booted` in
+    `client/Client.ts`. It retries only `RpcClientError`, the client's own
+    "could not reach the server" failure; a refusal from the server stands at
+    once. The wait is the `Patience` reference: from a quarter second,
+    doubling, six times (about sixteen seconds), which a test overrides
+    through the transport layer. `platforms` had an unbounded two-second
+    retry of every failure; it now uses `booted` like the rest.
+  - While it waits the atom holds a waiting `LibraryUnreachable` with its
+    last answer, which `Trouble` shows as a muted `role="status"` line,
+    "Waiting for the library server". Once `Patience` runs out it shows "The
+    library server did not answer." with a "Try again" button. The button
+    runs `reconnect`, which invalidates the `library` reactivity key that
+    every booted read carries, so all of them read again. The sign-in row
+    shows the same lines, where it used to show nothing.
+  - The header's "Add party" button shows only once the list holds a party,
+    so a window waiting for the server offers no button that cannot work.
+  - Reversal: drop `booted`, `Patience`, `library`, `reconnect` and
+    `LibraryUnreachable` from `Client.ts`, the `Unreachable` branch of
+    `Trouble`, and the `library` keys, and restore the two-second retry on
+    `platforms`.
 
 ## Gaps this exposes in the current code
 

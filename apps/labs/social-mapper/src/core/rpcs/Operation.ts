@@ -34,10 +34,10 @@ type ContractOf<M> = M extends { readonly Contract: infer Contract extends Rpc.A
  *
  * ```ts import.meta.vitest name="Check one module against the shape"
  * import type * as Operation from "@/core/rpcs/Operation"
- * import { Posts } from "@/core/rpcs/index"
+ * import { SurfacePosts } from "@/core/rpcs/index"
  *
- * const checked: Operation.Module<"Posts", typeof Posts.Contract> = Posts
- * checked.Contract._tag // => "Posts"
+ * const checked: Operation.Module<"SurfacePosts", typeof SurfacePosts.Contract> = SurfacePosts
+ * checked.Contract._tag // => "SurfacePosts"
  * ```
  *
  * @category models
@@ -58,10 +58,10 @@ export interface Module<Tag extends string = string, Contract extends Rpc.AnyWit
  *
  * ```ts import.meta.vitest name="Check a served module against the shape"
  * import type * as Operation from "@/core/rpcs/Operation"
- * import { Posts } from "@/core/rpcs/server"
+ * import { SurfacePosts } from "@/core/rpcs/server"
  * import * as P from "effect/Predicate"
  *
- * const checked: Operation.Served<"Posts", typeof Posts.Contract> = Posts
+ * const checked: Operation.Served<"SurfacePosts", typeof SurfacePosts.Contract> = SurfacePosts
  * P.isFunction(checked.Handler) // => true
  * ```
  *
@@ -109,10 +109,10 @@ const handlerOf = Struct.lambda<HandlerOf>((module) => module.Handler);
  *
  * ```ts import.meta.vitest name="List the tags of a record of modules"
  * import * as Operation from "@/core/rpcs/Operation"
- * import { Posts, Profile } from "@/core/rpcs/index"
+ * import { PartyList, PartyGet } from "@/core/rpcs/index"
  * import * as A from "effect/Array"
  *
- * A.map(Operation.contracts({ Posts, Profile }), ({ _tag }) => _tag) // => ["Posts", "Profile"]
+ * A.map(Operation.contracts({ PartyList, PartyGet }), ({ _tag }) => _tag) // => ["PartyList", "PartyGet"]
  * ```
  *
  * @category constructors
@@ -129,10 +129,10 @@ export const contracts = <const T extends Modules<T>>(modules: T): Array<T[keyof
  *
  * ```ts import.meta.vitest name="Key each handler by its operation"
  * import * as Operation from "@/core/rpcs/Operation"
- * import { Posts, Profile } from "@/core/rpcs/server"
+ * import { PartyList, PartyGet } from "@/core/rpcs/server"
  * import * as R from "effect/Record"
  *
- * R.keys(Operation.handlers({ Posts, Profile })) // => ["Posts", "Profile"]
+ * R.keys(Operation.handlers({ PartyList, PartyGet })) // => ["PartyList", "PartyGet"]
  * ```
  *
  * @category constructors

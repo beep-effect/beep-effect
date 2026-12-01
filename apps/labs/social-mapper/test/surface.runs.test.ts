@@ -18,7 +18,6 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import { Account, AccountIdentity, AccountNotFound, Accounts, AccountUnresolved } from "@/core/account";
 import { Access, Media, Post, Rendition, Account as SiteAccount } from "@/core/content";
-import { Standing } from "@/core/inventory";
 import {
   AuthRequired,
   Cursor,
@@ -63,6 +62,7 @@ import {
   YouTubeReader,
 } from "@/core/reader";
 import { Limits } from "@/core/runs";
+import { Standing } from "@/core/standing";
 import { StorageFailed } from "@/core/storage";
 import { Surface, SurfaceKey, SurfaceListing } from "@/core/surface";
 import { SurfaceRuns } from "@/core/surface.runs";

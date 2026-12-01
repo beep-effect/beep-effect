@@ -6,13 +6,30 @@
  */
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Base64 from "effect/encoding/Base64";
 import * as Headers from "effect/http/Headers";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+
+const picture = Result.getOrElse(
+  Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="),
+  () => new Uint8Array()
+);
+
+const clip = new Uint8Array([
+  0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 2, 0, 0x69, 0x73, 0x6f, 0x6d, 0x69, 0x73, 0x6f,
+  0x32,
+]);
+
+const file = (pathname: string) =>
+  Str.endsWith(".mp4")(pathname)
+    ? HttpServerResponse.uint8Array(clip, { contentType: "video/mp4" })
+    : HttpServerResponse.uint8Array(picture, { contentType: "image/png" });
 
 const html = (script: string, text = "", embedded = "") =>
   HttpServerResponse.html(
@@ -218,6 +235,7 @@ export const site = Effect.gen(function* () {
     "/api2/v2/session/ds_user_id": () => cookie("ds_user_id"),
     "/example": () => html(profilePage),
     "/example/media": () => html(profilePage),
+    "/301/example": () => html("fetch('/api2/v2/posts/301')"),
     "/302/example": () => html("fetch('/api2/v2/posts/302')"),
     "/303/example": () => html("fetch('/api2/v2/posts/303')"),
     "/api2/v2/users/example": () =>
@@ -232,14 +250,12 @@ export const site = Effect.gen(function* () {
             ? { list: [posts[303], posts[302]], hasMore: true }
             : { list: [posts[301]], hasMore: false }
       ),
+    "/api2/v2/posts/301": () => HttpServerResponse.jsonUnsafe(posts[301]),
     "/api2/v2/posts/302": () => HttpServerResponse.jsonUnsafe(posts[302]),
     "/api2/v2/posts/303": () => HttpServerResponse.jsonUnsafe(posts[303]),
   };
   return O.match(R.get(routes, pathname), {
-    onNone: () =>
-      Str.startsWith("/files/")(pathname)
-        ? HttpServerResponse.text("not really a jpeg", { contentType: "image/jpeg" })
-        : HttpServerResponse.empty({ status: 404 }),
+    onNone: () => (Str.startsWith("/files/")(pathname) ? file(pathname) : HttpServerResponse.empty({ status: 404 })),
     onSome: (respond) => respond(),
   });
 });

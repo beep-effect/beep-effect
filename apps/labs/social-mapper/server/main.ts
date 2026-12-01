@@ -18,7 +18,6 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as KeyValueStore from "effect/persistence/KeyValueStore";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as S from "effect/Schema";
@@ -29,23 +28,20 @@ import { Placement } from "../src/core/browser.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { LibraryDatabase } from "../src/core/database.ts";
 import { DepictionsLayer } from "../src/core/depiction.layer.ts";
-import { Downloads } from "../src/core/download.ts";
 import { Options } from "../src/core/feed.ts";
 import { GalleryDl } from "../src/core/gallery.ts";
 import { ImagesSharp } from "../src/core/image.sharp.ts";
-import { Library } from "../src/core/library.ts";
 import { LinksLayer } from "../src/core/link.layer.ts";
 import { PartiesLayer } from "../src/core/party.layer.ts";
 import { PostsLayer } from "../src/core/post.layer.ts";
-import { LibraryHandlers, PartyHandlers, ReaderHandlers } from "../src/core/protocol.layer.ts";
-import { LibraryRpcs, PartyRpcs, ReaderRpcs } from "../src/core/protocol.ts";
+import { PartyHandlers, SessionHandlers } from "../src/core/protocol.layer.ts";
+import { LabRpcs } from "../src/core/protocol.ts";
 import { Sessions } from "../src/core/session.ts";
 import * as Instagram from "../src/core/sites/instagram.ts";
 import * as OnlyFans from "../src/core/sites/onlyfans.ts";
 import * as TikTok from "../src/core/sites/tiktok.ts";
 import { layer as unmapped } from "../src/core/sites/unmapped.ts";
 import * as Vsco from "../src/core/sites/vsco.ts";
-import { Inventories } from "../src/core/store.ts";
 import { SlotDownloads } from "../src/core/surface.download.ts";
 import { SurfaceRuns } from "../src/core/surface.runs.ts";
 import * as AssetRoute from "./AssetRoute.ts";
@@ -96,20 +92,13 @@ const Main = Layer.unwrap(
     const library = path.join(root, "library");
     yield* FileSystem.FileSystem.use((fs) => fs.makeDirectory(library, { recursive: true }));
     const Store = partyStore(library, path.join(library, "library.db"));
-    const Services = Downloads.layer(path.join(root, "files")).pipe(
-      Layer.provide(FetchHttpClient.layer),
-      Layer.provideMerge(Library.layer()),
-      Layer.provideMerge(Inventories.layer),
-      Layer.provide(KeyValueStore.layerFileSystem(path.join(root, "store"))),
-      Layer.provideMerge(
-        Layer.mergeAll(
-          Instagram.layer(settings.instagram),
-          OnlyFans.layer(settings.onlyfans),
-          TikTok.layer(settings.tiktok),
-          Vsco.layer(settings.vsco),
-          unmapped
-        )
-      ),
+    const Services = Layer.mergeAll(
+      Instagram.layer(settings.instagram),
+      OnlyFans.layer(settings.onlyfans),
+      TikTok.layer(settings.tiktok),
+      Vsco.layer(settings.vsco),
+      unmapped
+    ).pipe(
       Layer.provideMerge(Sessions.layer(path.join(root, "sessions"), settings.window)),
       Layer.provide(chromium),
       Layer.provide(GalleryDl.layer),
@@ -127,8 +116,8 @@ const Main = Layer.unwrap(
     const Runs = Layer.merge(SurfaceRuns.layer(), SlotDownloads.layer).pipe(
       Layer.provide(Layer.mergeAll(Services, Store, FetchHttpClient.layer))
     );
-    const Served = RpcServer.layer(LibraryRpcs.merge(ReaderRpcs, PartyRpcs)).pipe(
-      Layer.provide(Layer.mergeAll(LibraryHandlers, ReaderHandlers, PartyHandlers)),
+    const Served = RpcServer.layer(LabRpcs).pipe(
+      Layer.provide(Layer.merge(SessionHandlers, PartyHandlers)),
       Layer.provide(Layer.mergeAll(Services, Store, Runs))
     );
     const Routes = Layer.mergeAll(

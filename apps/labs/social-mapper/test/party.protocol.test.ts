@@ -231,6 +231,49 @@ describe("the party protocol", () => {
       })
     );
 
+    it.effect("lists a party's links with their accounts and the claims a fold displaced", () =>
+      Effect.gen(function* () {
+        const { client, party } = yield* added("Dana", 1);
+        const other = yield* added("Lee", 2);
+        const known = yield* account("1", "old");
+        const suggested = yield* account("2", "maybe");
+        const absorbed = yield* Accounts.use((accounts) =>
+          accounts.resolve(
+            AccountQuery.cases.handle.make({ platform: "instagram", handle: Identifier.NormalizedHandle.make("new") })
+          )
+        );
+        yield* client.LinkDeclare({ party, account: known.id });
+        yield* client.LinkDeclare({ party: other.party, account: absorbed.id });
+        const links = yield* Links;
+        yield* links.suggest(
+          party,
+          suggested.id,
+          OutboundLink.make({ account: known.id, url: new URL("https://example.com") })
+        );
+        const listed = yield* client.PartyLinks({ party });
+        deepStrictEqual(
+          A.map(listed, ({ account: held, link }) => [
+            held.id,
+            AccountLink.confirmed(link),
+            AccountLink.proposed(link),
+          ]),
+          [
+            [known.id, true, false],
+            [suggested.id, false, true],
+          ]
+        );
+        yield* failsWith(client.PartyLinks({ party: missing }), "PartyNotFound");
+        const before = yield* client.LinkDisplaced({ account: known.id });
+        deepStrictEqual(before, []);
+        yield* account("1", "new");
+        const displaced = yield* client.LinkDisplaced({ account: known.id });
+        deepStrictEqual(
+          A.map(displaced, ({ absorbed: was, party: holder }) => [holder, was]),
+          [[other.party, absorbed.id]]
+        );
+      })
+    );
+
     it.effect("lists an account's surfaces and streams the posts stored on one", () =>
       Effect.gen(function* () {
         const client = yield* RpcTest.makeClient(PartyRpcs);

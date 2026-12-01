@@ -4,6 +4,7 @@ import { describe, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as O from "effect/Option";
 import { Accounts } from "@/core/account";
 import { AssetOrigin, Assets } from "@/core/asset";
@@ -106,6 +107,40 @@ describe("Links", () => {
         strictEqual((yield* Effect.flip(links.suggest(PartyId.make(9), held, from)))._tag, "PartyNotFound");
         strictEqual((yield* Effect.flip(links.suggest(dana, missingAccount, from)))._tag, "AccountNotFound");
         strictEqual((yield* Effect.flip(links.accountsOf(PartyId.make(9))))._tag, "PartyNotFound");
+      })
+    );
+
+    it.effect("lists every link of a party with its account, suggestions in every standing included", () =>
+      Effect.gen(function* () {
+        const links = yield* Links;
+        const dana = yield* party("Dana");
+        const declared = yield* account("dana");
+        const proposed = yield* account("maybe");
+        const dismissed = yield* account("nope");
+        yield* links.declare(dana, declared);
+        const from = OutboundLink.make({ account: declared, url: new URL("https://example.com/bio") });
+        yield* links.suggest(dana, proposed, from);
+        yield* links.suggest(dana, dismissed, from);
+        yield* links.dismiss(dana, dismissed);
+        const listed = yield* links.linksOf(dana);
+        deepStrictEqual(
+          A.map(listed, ({ account: held, link }) => [
+            held.id,
+            AccountLink.confirmed(link),
+            AccountLink.proposed(link),
+            link.basis.basis,
+          ]),
+          [
+            [declared, true, false, "declared"],
+            [proposed, false, true, "suggested"],
+            [dismissed, false, false, "suggested"],
+          ]
+        );
+        assertTrue(A.every(listed, ({ link }) => Equal.equals(link.party, dana)));
+        strictEqual((yield* Effect.flip(links.linksOf(PartyId.make(9))))._tag, "PartyNotFound");
+        const lee = yield* party("Lee");
+        const none = yield* links.linksOf(lee);
+        deepStrictEqual(none, []);
       })
     );
 

@@ -19,6 +19,7 @@ import {
   AccountLink,
   DisplacedLink,
   LinkBasis,
+  LinkedAccount,
   LinkNotFound,
   LinkSettled,
   Links,
@@ -30,6 +31,13 @@ import { PartyNotFound } from "./party.ts";
 const LinkRow = S.Struct({ party: PartyId, account: Ids.AccountId, basis: S.fromJsonString(LinkBasis) });
 
 const AccountRow = S.Struct({ body: S.fromJsonString(Account) });
+
+const LinkedRow = S.Struct({
+  party: PartyId,
+  account: Ids.AccountId,
+  basis: S.fromJsonString(LinkBasis),
+  body: S.fromJsonString(Account),
+});
 
 const HolderRow = S.Struct({ party: PartyId });
 
@@ -210,6 +218,18 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       return A.map(rows, ({ body }) => body);
     });
 
+    const linksOf = Effect.fn("Links.linksOf")(function* (party: PartyId) {
+      yield* requireParty(party);
+      const rows = yield* decodeRows(LinkedRow)(
+        sql`SELECT links.party AS party, links.account AS account, links.body AS basis, accounts.body AS body
+          FROM links JOIN accounts ON accounts.id = links.account
+          WHERE links.party = ${party} ORDER BY accounts.seq`
+      );
+      return A.map(rows, ({ account, basis, body }) =>
+        LinkedAccount.make({ link: AccountLink.make({ party, account, basis }), account: body })
+      );
+    });
+
     const partyOf = Effect.fn("Links.partyOf")(function* (asked: Ids.AccountId) {
       const account = yield* current(asked);
       return yield* claimant(account);
@@ -224,6 +244,6 @@ export const LinksLayer: Layer.Layer<Links, never, LibraryDatabase> = Layer.effe
       return A.map(rows, (row) => DisplacedLink.make(row));
     });
 
-    return { declare, suggest, confirm, dismiss, unlink, accountsOf, partyOf, displaced };
+    return { declare, suggest, confirm, dismiss, unlink, accountsOf, linksOf, partyOf, displaced };
   })
 );
