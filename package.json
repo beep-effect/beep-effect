@@ -305,7 +305,7 @@
     }
   },
   "overrides": {
-    "glob": "14.0.3",
+    "glob": "14.0.6",
     "minimatch": "11.0.3",
     "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
     "basic-ftp": "6.2.4",
