@@ -113,10 +113,19 @@ const groupOpeners = ["{", "if", "while", "until", "for", "case", "select"];
 
 const groupClosers = ["}", "fi", "done", "esac"];
 
-const nesting = (words: Words): number => {
-  if (A.some(A.take(words, 1), (word) => A.contains(groupOpeners, word))) return 1;
-  return A.some(A.take(words, 1), (word) => A.contains(groupClosers, word)) ? -1 : 0;
+const groupWords = [...groupOpeners, ...groupClosers, "!", "then", "do", "else", "elif"];
+
+const boundary = (word: string): number => {
+  if (A.contains(groupOpeners, word)) return 1;
+  return A.contains(groupClosers, word) ? -1 : 0;
 };
+
+const nesting = (words: Words): number =>
+  A.reduce(
+    A.takeWhile(words, (word) => A.contains(groupWords, word)),
+    0,
+    (depth, word) => depth + boundary(word)
+  );
 
 const endCommand = (state: Lexing): Lexing => {
   const ended = endWord(state);
