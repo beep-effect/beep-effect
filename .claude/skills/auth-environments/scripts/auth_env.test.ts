@@ -42,6 +42,9 @@ test("recorded hostile email remains one remote shell word", () => {
   expect(cmd.startsWith(REMOTE_PATH + " claude auth login")).toBe(true);
   expect(cmd.endsWith(`--email 'a'"'"'b;touch x@example.invalid'`)).toBe(true);
 });
+test("remote login opens no browser that could capture the pasted code", () => {
+  expect(loginCommand("someone@example.invalid")).toMatch(/^env BROWSER=true PATH=\S+ claude auth login /);
+});
 test("every ssh route bounds the connect phase", () => {
   for (const host of Object.keys(HOSTS)) expect(sshArgv(host)).toContain(`ConnectTimeout=${CONNECT_TIMEOUT_SECONDS}`);
   expect(CONNECT_TIMEOUT_SECONDS).toBeLessThanOrEqual(15);

@@ -11,7 +11,8 @@ import { runOwned } from "../../plasma-sensitive-entry/scripts/prompt.ts";
 
 const bin = `${Os.homedir()}/.local/bin`;
 export const HELPER = new URL("../../plasma-sensitive-entry/scripts/prompt.ts", import.meta.url).pathname;
-export const REMOTE_PATH = "env PATH=$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:$PATH";
+/** `BROWSER=true` keeps xdg-open from starting a terminal browser that would capture the pasted code. */
+export const REMOTE_PATH = "env BROWSER=true PATH=$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:$PATH";
 export const HOSTS: Record<string, readonly [string, boolean, string | undefined]> = {
   "grok-bot": ["ssh-grok-bot", false, undefined],
   "beep-worker": ["ssh-beep-worker-yubi", true, "dankserver-agent"],
