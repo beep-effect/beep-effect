@@ -72,22 +72,25 @@ interface Lexing {
   readonly fallback: boolean;
   readonly heredocs: ReadonlyArray<Heredoc>;
   readonly literalFrom: O.Option<number>;
+  readonly openings: ReadonlyArray<Opening>;
   readonly piped: boolean;
   readonly quote: O.Option<"'" | '"'>;
-  readonly substitutions: ReadonlyArray<Substitution>;
   readonly word: O.Option<string>;
   readonly words: Words;
 }
 
-interface Substitution {
-  readonly depth: number;
+interface Opening {
+  readonly awaiting: O.Option<boolean>;
+  readonly heredocs: ReadonlyArray<Heredoc>;
   readonly literalFrom: O.Option<number>;
+  readonly quoted: boolean;
+  readonly substitution: boolean;
   readonly word: O.Option<string>;
   readonly words: Words;
 }
 
 const started: Lexing = {
-  substitutions: [],
+  openings: [],
   dollar: false,
   commands: [],
   words: [],
@@ -213,49 +216,53 @@ const separators = ";&|";
 const opensSubstitution = (state: Lexing, quote: "'" | '"', character: string): boolean =>
   quote === '"' && character === "(" && state.dollar;
 
-const substituted = (state: Lexing): Lexing => ({
-  ...state,
-  dollar: false,
-  quote: O.none(),
-  substitutions: A.append(state.substitutions, {
-    depth: 0,
+const opened = (state: Lexing, quoted: boolean): Lexing => {
+  const opening: Opening = {
+    awaiting: state.awaiting,
+    heredocs: state.heredocs,
     literalFrom: state.literalFrom,
+    quoted,
+    substitution: state.dollar,
     word: append(state.word, "("),
     words: state.words,
-  }),
-  word: O.none(),
-  words: [],
-  literalFrom: O.none(),
-});
+  };
+  const deferred = state.dollar ? { heredocs: [], awaiting: O.none<boolean>() } : {};
+  return {
+    ...state,
+    ...deferred,
+    openings: A.append(state.openings, opening),
+    dollar: false,
+    quote: O.none(),
+    word: O.none(),
+    words: [],
+    literalFrom: O.none(),
+  };
+};
 
-const deeper = (state: Lexing, by: number): Lexing =>
-  O.match(A.last(state.substitutions), {
-    onNone: () => state,
-    onSome: (open) => ({
-      ...state,
-      substitutions: A.append(A.dropRight(state.substitutions, 1), { ...open, depth: open.depth + by }),
-    }),
-  });
-
-const resumed = (state: Lexing, open: Substitution): Lexing => ({
-  ...state,
-  substitutions: A.dropRight(state.substitutions, 1),
-  quote: O.some('"'),
-  word: append(open.word, ")"),
-  words: open.words,
-  literalFrom: open.literalFrom,
-});
+const reopened = (state: Lexing, opening: Opening): Lexing => {
+  const restored = opening.substitution ? { heredocs: opening.heredocs, awaiting: opening.awaiting } : {};
+  const popped = { ...state, ...restored, openings: A.dropRight(state.openings, 1) };
+  return opening.quoted
+    ? {
+        ...popped,
+        quote: O.some('"'),
+        word: append(opening.word, ")"),
+        words: opening.words,
+        literalFrom: opening.literalFrom,
+      }
+    : popped;
+};
 
 const closing = (state: Lexing): Lexing =>
-  O.match(A.last(state.substitutions), {
+  O.match(A.last(state.openings), {
     onNone: () => endCommand(state),
-    onSome: (open) => (open.depth === 0 ? resumed(endCommand(state), open) : endCommand(deeper(state, -1))),
+    onSome: (opening) => reopened(endCommand(state), opening),
   });
 
 const quoted = (state: Lexing, quote: "'" | '"', character: string): Lexing => {
-  if (character === quote) return { ...state, quote: O.none(), dollar: false };
+  if (character === quote) return { ...state, quote: O.none() };
   if (character === "\\" && quote === '"') return { ...state, escaped: true };
-  if (opensSubstitution(state, quote, character)) return substituted(state);
+  if (opensSubstitution(state, quote, character)) return opened(state, true);
   return { ...state, word: append(state.word, character), dollar: quote === '"' && character === "$" };
 };
 
@@ -282,7 +289,7 @@ const separated = (state: Lexing, character: string): O.Option<Lexing> => {
   if (character === "&") return O.some(ampersand(state));
   if (character === "|") return O.some(pipe(state));
   if (character === "\n") return O.some(endLine(state));
-  if (character === "(") return O.some(endCommand(deeper(state, 1)));
+  if (character === "(") return O.some(opened({ ...endCommand(state), dollar: state.dollar }, false));
   if (character === ")") return O.some(closing(state));
   return Str.includes(character)(separators) ? O.some(endCommand(state)) : O.none();
 };
@@ -290,7 +297,7 @@ const separated = (state: Lexing, character: string): O.Option<Lexing> => {
 const inWord = (state: Lexing, character: string): Lexing => {
   if (isBlank(character)) return endWord(state);
   if (startsRedirection(state, character)) return { ...endWord(state), word: O.some(character) };
-  return { ...state, word: append(state.word, character) };
+  return { ...state, word: append(state.word, character), dollar: character === "$" };
 };
 
 const unquoted = (state: Lexing, character: string): Lexing => {
@@ -324,7 +331,8 @@ const stepped = (state: Lexing, character: string): Lexing => {
 
 const step = (state: Lexing, character: string): Lexing => {
   const next = stepped(state, character);
-  return character === "|" || !next.piped ? next : { ...next, piped: false };
+  const settled = character === "$" ? next : { ...next, dollar: false };
+  return character === "|" ? settled : { ...settled, piped: false };
 };
 
 const lexed = (state: Lexing): Lexing => (O.isSome(state.body) ? endBodyLine(state) : endCommand(state));
