@@ -23,7 +23,8 @@
  * unescaped `\` runs on into the next, so the delimiter after it does not
  * end the body, and `\\` is one backslash, so `\\$(…)` runs and `\$(…)` does
  * not. A substitution stays a word of the command around it, and a
- * destination built by an expansion is read as the checked-out branch. A
+ * destination built by an expansion is read as the checked-out branch,
+ * unless it is a tag path. A
  * simple command is a push when its
  * program (after the shell words `!`, `if`, `then`, `elif`, `else`, `do`,
  * `while`, `until` and `{`, `VAR=value` assignments, and `env`, `command`,
@@ -33,8 +34,8 @@
  * `git -C` in order; the checked-out branch is asked of the `Git` driver. A
  * `cd` that may not run, or runs in a subshell (after `||`, an earlier
  * command, a conditional word, inside `(…)` or `$(…)`, beside a `|`, or
- * anywhere before a `&` that puts a list in the background), leaves the
- * folder unknown.
+ * in a list or group that a `&` puts in the background), leaves the folder
+ * unknown.
  * After `--git-dir`, `--work-tree`, or a `GIT_DIR` or `GIT_WORK_TREE`
  * assignment or `export`, the branch cannot be named, whatever `-C` follows.
  *
@@ -81,9 +82,11 @@ interface Lexing {
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
   readonly conditional: boolean;
+  readonly depth: number;
   readonly dollar: boolean;
   readonly escaped: boolean;
   readonly heredocs: ReadonlyArray<Heredoc>;
+  readonly listStart: number;
   readonly literalFrom: O.Option<number>;
   readonly openings: ReadonlyArray<Opening>;
   readonly piped: boolean;
@@ -103,6 +106,8 @@ interface Opening {
 }
 
 const started: Lexing = {
+  depth: 0,
+  listStart: 0,
   openings: [],
   dollar: false,
   commands: [],
@@ -184,17 +189,34 @@ const conditionalMarker = "||";
 
 const inSubshell = (state: Lexing): boolean => state.conditional || A.isReadonlyArrayNonEmpty(state.openings);
 
+const groupOpeners = ["{", "if", "while", "until", "for", "case", "select"];
+
+const groupClosers = ["}", "fi", "done", "esac"];
+
+const nesting = (words: Words): number => {
+  if (A.some(A.take(words, 1), (word) => A.contains(groupOpeners, word))) return 1;
+  return A.some(A.take(words, 1), (word) => A.contains(groupClosers, word)) ? -1 : 0;
+};
+
 const endCommand = (state: Lexing): Lexing => {
   const ended = endWord(state);
   return A.isReadonlyArrayNonEmpty(ended.words)
     ? {
         ...ended,
         commands: A.append(ended.commands, inSubshell(ended) ? A.prepend(ended.words, conditionalMarker) : ended.words),
+        depth: ended.depth + nesting(ended.words),
         words: [],
         conditional: false,
       }
     : ended;
 };
+
+const newList = (state: Lexing): Lexing =>
+  state.depth <= 0 && A.isReadonlyArrayEmpty(state.openings)
+    ? { ...state, listStart: A.length(state.commands) }
+    : state;
+
+const endList = (state: Lexing): Lexing => newList(endCommand(state));
 
 const pipe = (state: Lexing): Lexing =>
   state.piped ? { ...state, piped: false, conditional: true } : { ...endCommand(state), piped: true };
@@ -205,7 +227,7 @@ const nextBody = (state: Lexing): Lexing =>
     onSome: (heredoc) => ({ ...state, heredocs: A.drop(state.heredocs, 1), body: O.some({ heredoc, line: "" }) }),
   });
 
-const endLine = (state: Lexing): Lexing => nextBody(endCommand(state));
+const endLine = (state: Lexing): Lexing => nextBody(endList(state));
 
 const stripTabs = Str.replace(/^\t+/, "");
 
@@ -319,7 +341,7 @@ const separated = (state: Lexing, character: string): O.Option<Lexing> => {
   if (character === "\n") return O.some(endLine(state));
   if (character === "(") return O.some(opened(state.dollar ? state : endCommand(state), false));
   if (character === ")") return O.some(closing(state));
-  return Str.includes(character)(separators) ? O.some(endCommand(state)) : O.none();
+  return Str.includes(character)(separators) ? O.some(endList(state)) : O.none();
 };
 
 const inWord = (state: Lexing, character: string): Lexing => {
@@ -345,7 +367,8 @@ const marked = (words: Words): Words =>
 
 const backgrounded = (state: Lexing): Lexing => {
   const ended = endCommand({ ...state, conditional: true });
-  return { ...ended, commands: A.map(ended.commands, marked) };
+  const [before, list] = A.splitAt(ended.commands, ended.listStart);
+  return newList({ ...ended, commands: A.appendAll(before, A.map(list, marked)) });
 };
 
 const afterAmpersand = (state: Lexing, character: string): Lexing => {
@@ -660,7 +683,8 @@ const destination = (refspec: string): O.Option<string> => {
     onNone: () => plain,
     onSome: (at) => (at === Str.length(plain) - 1 ? Str.slice(0, at)(plain) : Str.slice(at + 1)(plain)),
   });
-  return isHead(name) || Str.includes("$")(name) ? O.none() : O.some(name);
+  const expanded = Str.includes("$")(name) && O.isNone(tagOf(name));
+  return isHead(name) || expanded ? O.none() : O.some(name);
 };
 
 const tagShorthand = (words: Words): Words =>

@@ -147,6 +147,9 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "cat > notes <<'EOF'\nnotes\nEOF\ngit push origin main",
       "cat <<'A' <<'B'\none\nA\ngit status\nB\ngit push origin main",
       "cat <<EOF\n$(git push origin main)\nEOF",
+      "TAG=v1 git push origin HEAD:refs/tags/$TAG",
+      "git push origin tag $TAG",
+      "git push origin :tags/$TAG",
     ])("refuses %s", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -358,7 +361,10 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "true | cd /work/repo; git push",
       "cd /work/repo || true && cd /work/repo & git push",
       "cd /work/repo && true & git push",
-      "cd /work/repo; sleep 1 & git push",
+      "{ cd /work/repo; } & git push",
+      "if true; then cd /work/repo; fi & git push",
+      "cd /work/repo && (true; true) & git push",
+      "cd /work/repo && true &\ngit push",
     ])("from a checkout of main, refuses %s, whose cd runs in a subshell, and asks for the branch", (command) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn("/x/on-main", command);
@@ -374,6 +380,8 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       ["/x/on-main", "cd ~ && git push"],
       ["/x/on-main", "cd && git push"],
       ["/x/on-main", "cd /work/repo && true; git push"],
+      ["/x/on-main", "cd /work/repo; sleep 1 & git push"],
+      ["/x/on-main", "cd /work/repo\nsleep 1 &\ngit push"],
     ] as const)("from %s, lets %s through", ([cwd, command]) =>
       Effect.gen(function* () {
         const refusal = yield* refusalIn(cwd, command);
