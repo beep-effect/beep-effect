@@ -242,6 +242,44 @@ function Judgement({
   );
 }
 
+function Seen({ item, lingering }: { readonly item: ReviewItem; readonly lingering: boolean }) {
+  return (
+    <div className={lingering ? "flex flex-col gap-2 opacity-60" : "flex flex-col gap-2"}>
+      <Media item={item} />
+      <Source item={item} />
+    </div>
+  );
+}
+
+function Still({
+  busy,
+  item,
+  party,
+  references,
+  state,
+}: {
+  readonly busy: boolean;
+  readonly item: ReviewItem;
+  readonly party: PartyId;
+  readonly references: ReadonlyArray<string>;
+  readonly state: ReviewState;
+}) {
+  const image = MediaKind.is.image(item.kind);
+  return (
+    <>
+      {image ? <Promote item={item} party={party} held={A.contains(references, item.asset)} state={state} /> : null}
+      <div className="relative min-h-8 text-muted-foreground text-xs">
+        <span className={busy ? "absolute top-0 left-0" : "invisible absolute top-0 left-0"}>Saving</span>
+        {image && state === "absent" ? (
+          <span id={`held-${party}-${item.asset}`} className={busy ? "invisible" : undefined}>
+            Judged absent. Clear the judgement to use it.
+          </span>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 function Picture({
   at,
   focused,
@@ -279,22 +317,9 @@ function Picture({
       onFocus={() => setFocus(at)}
       onKeyDown={onTileKey(at, last, put)}
     >
-      <div className={state === shown ? "flex flex-col gap-2" : "flex flex-col gap-2 opacity-60"}>
-        <Media item={item} />
-        <Source item={item} />
-      </div>
+      <Seen item={item} lingering={state !== shown} />
       <Judgement state={state} busy={busy} put={put} />
-      {MediaKind.is.image(item.kind) ? (
-        <Promote item={item} party={party} held={A.contains(references, item.asset)} state={state} />
-      ) : null}
-      <div className="relative min-h-8 text-muted-foreground text-xs">
-        <span className={`absolute top-0 left-0${busy ? "" : " invisible"}`}>Saving</span>
-        {state === "absent" && MediaKind.is.image(item.kind) ? (
-          <span id={`held-${party}-${item.asset}`} className={busy ? "invisible" : undefined}>
-            Judged absent. Clear the judgement to use it.
-          </span>
-        ) : null}
-      </div>
+      <Still busy={busy} item={item} party={party} references={references} state={state} />
       <Trouble result={ruling} />
     </li>
   );

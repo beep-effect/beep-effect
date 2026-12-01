@@ -2,6 +2,7 @@ import * as Sha256 from "@beep/schema/Sha256";
 import { PartyId } from "@beep/shared-domain/identity/Party";
 import { describe, it } from "@effect/vitest";
 import { assertNone, assertSome, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as O from "effect/Option";
@@ -134,6 +135,22 @@ describe("ReviewItem", () => {
       [3, 1, 4, 0, 5, 2]
     );
   });
+});
+
+describe("every value the depiction schemas admit", () => {
+  const sameDepiction = S.toEquivalence(Depiction);
+
+  it.prop(
+    "stores a depiction in a form that reads back as the same depiction",
+    [Arbitrary.schema(Depiction)],
+    ([held]) => {
+      const reread = O.flatMap(S.encodeOption(Depiction)(held), S.decodeOption(Depiction));
+      assertSome(
+        O.map(reread, (again) => sameDepiction(again, held)),
+        true
+      );
+    }
+  );
 });
 
 describe("ReviewTally", () => {
