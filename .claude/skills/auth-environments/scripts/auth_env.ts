@@ -47,8 +47,11 @@ export function sshArgv(host: string) {
     `ControlPath=${Os.homedir()}/.ssh/cm-auth-${host}`,
   ];
 }
+/** Keeps xdg-open from starting a terminal browser that would capture the pasted code. */
+export const NO_REMOTE_BROWSER = "BROWSER=true";
 /** Quote email only; HOME and PATH expand on the remote host. */
-export const loginCommand = (email: string) => `${REMOTE_PATH} claude auth login --claudeai --email ${quote(email)}`;
+export const loginCommand = (email: string) =>
+  `${REMOTE_PATH} ${NO_REMOTE_BROWSER} claude auth login --claudeai --email ${quote(email)}`;
 
 const remote = Effect.fn("Auth.remote")(function* (host: string, argv: readonly string[], timeout: number) {
   const result = yield* runOwned(argv, process.env, timeout).pipe(

@@ -12,6 +12,7 @@ import {
   HOSTS,
   sshArgv,
   loginCommand,
+  NO_REMOTE_BROWSER,
   REMOTE_PATH,
   CONNECT_TIMEOUT_SECONDS,
   HostUnreachable,
@@ -39,8 +40,12 @@ test("hosts use canonical wrappers and dedicated control paths", () => {
 });
 test("recorded hostile email remains one remote shell word", () => {
   const cmd = loginCommand("a'b;touch x@example.invalid");
-  expect(cmd.startsWith(REMOTE_PATH + " claude auth login")).toBe(true);
+  expect(cmd.startsWith(`${REMOTE_PATH} ${NO_REMOTE_BROWSER} claude auth login`)).toBe(true);
   expect(cmd.endsWith(`--email 'a'"'"'b;touch x@example.invalid'`)).toBe(true);
+});
+test("remote login opens no browser that could capture the pasted code", () => {
+  expect(NO_REMOTE_BROWSER).toBe("BROWSER=true");
+  expect(loginCommand("someone@example.invalid")).toContain(` ${NO_REMOTE_BROWSER} claude auth login`);
 });
 test("every ssh route bounds the connect phase", () => {
   for (const host of Object.keys(HOSTS)) expect(sshArgv(host)).toContain(`ConnectTimeout=${CONNECT_TIMEOUT_SECONDS}`);
