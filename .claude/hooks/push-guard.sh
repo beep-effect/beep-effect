@@ -4,15 +4,18 @@
 # branch or tag, a push to or deletion of `main`, a push of `refs/tags/...`, and
 # a push naming no destination when the checkout is on `main` or its branch
 # cannot be named. Exit 2 hands the refusal back to the agent and the command
-# does not run. A command that does not name both `git` and `push`, once quotes,
-# backslashes and escaped line breaks are taken out (`pu''sh` is `push`), never starts
-# Bun; a checkout without the program, or without Bun, lets every command run.
+# does not run. The guard fails closed: a command that mentions `push` and holds
+# a here-document, a substitution, `eval`, `sh -c`, a line continuation, an alias
+# or `xargs` is refused. A payload that never spells `push`, once quotes,
+# backslashes, `$`, brackets, separators, blanks and escaped line breaks are taken
+# out (`pu''sh` and `$(echo pu)sh` are `push`), never starts Bun; a checkout
+# without the program, or without Bun, lets every command run.
 # Rules and what they do not catch: packages/tooling/tool/cli/src/commands/Git/PushGuard.ts
 set -u
 payload="$(cat 2>/dev/null || true)"
-squeezed="$(printf '%s' "$payload" | sed 's/\\n//g' | tr -d "'\"\\\\")"
+squeezed="$(printf '%s' "$payload" | sed 's/\\[nt]//g' | tr -d "'\"\\\\\$(){}\`;&| \t")"
 case "$squeezed" in
-  *git*push*) ;;
+  *push*) ;;
   *) exit 0 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0

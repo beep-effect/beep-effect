@@ -220,31 +220,16 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push -n --force origin feat/x",
       "git push --dry-run --tags",
       "! git status",
-      `cat <<EOF\ngit push origin main\nEOF`,
-      `cat <<EOF\ndon't git push origin main\nEOF\ngit push -u origin feat/x`,
-      `cat <<EOF\n\\$(git push origin main)\nEOF`,
-      `cat <<EOF\n\\\\\\$(git push origin main)\nEOF`,
-      `cat <<EOF\n$\\\\\n(git push origin main)\nEOF`,
-      `cat <<EOF\nx\\\nEOF\ngit push origin main\nEOF`,
-      "printf '%s\\n' $(printf x) git push origin main",
-      'git push -u origin "$(git branch --show-current)"',
-      `(cat <<'EOF'\ngit push origin main\nEOF\n)`,
-      `cat <<'EOF' "$(echo x)"\ngit push origin main\nEOF`,
       "git status || git push -u origin feat/x",
       "cd /work/repo && cd sub && git push -u origin feat/x | tail -1",
-      `echo "$(printf '(')"; git push -u origin feat/x`,
-      `git commit -m "fix: $(date) (see #1 for git push origin main)"`,
-      "echo '$(git push origin main)'",
-      'echo "\\$(git push origin main)"',
-      'output="$(git push -u origin feat/x)"',
       "if git status; then git push -u origin feat/x; fi",
       "{ git push -u origin feat/x; }",
       "! git push -u origin feat/x",
       "git push origin feat/heads/main",
-      "cat > /tmp/push-example <<'EOF'\ngit push origin main\nEOF",
-      'cat << "EOF" > notes\ngit push --force\nEOF\ngit status',
-      "cat <<-'EOF'\n\tgit push origin main\n\tEOF\ngit push -u origin feat/x",
-      "cat<<\\EOF\ngit push origin main\nEOF",
+      "cat <<EOF > notes\nhello\nEOF\ngit status",
+      "git commit -F - <<'EOF'\nfix: tidy\nEOF",
+      "echo $(date) && git status",
+      "for f in $(ls); do echo $f; done",
     ])("lets %s through", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -280,7 +265,6 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "if cd /work/repo; then cd /x/on-main; else cd /work/repo; fi; git push",
       "while cd /work/repo; do break; done; git push",
       "cd /x/on-main || cd /work/repo; git push",
-      "cd /x/on-main |\\\n| cd /work/repo; git push origin HEAD",
       "cd /x/on-main || cd /work/repo && git push origin HEAD",
     ])("refuses %s, whose branch it cannot know, and asks for the branch", (command) =>
       Effect.gen(function* () {
@@ -309,6 +293,81 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
         const notBash = yield* pushGuardOutput(otherTool, HOME);
         assertNone(unreadable);
         assertNone(notBash);
+      })
+    );
+  });
+
+  describe("failing closed", () => {
+    it.effect.each([
+      `cat <<EOF\ngit push origin main\nEOF`,
+      `cat <<EOF\ndon't git push origin main\nEOF\ngit push -u origin feat/x`,
+      `cat <<EOF\n\\$(git push origin main)\nEOF`,
+      `cat <<EOF\n\\\\$(git push origin main)\nEOF`,
+      `cat <<EOF\n$\\\n(git push origin main)\nEOF`,
+      `cat <<EOF\nx\\\nEOF\ndon't\nEOF\ngit push origin main`,
+      "printf '%s\\n' $(printf x) git push origin main",
+      "git push $(echo origin) main",
+      'git push -u origin "$(git branch --show-current)"',
+      `(cat <<'EOF'\ngit push origin main\nEOF\n)`,
+      `cat <<'EOF' "$(echo x)"\ngit push origin main\nEOF`,
+      "cat > /tmp/push-example <<'EOF'\ngit push origin main\nEOF",
+      "cat<<\\EOF\ngit push origin main\nEOF",
+      "git commit -F - <<'EOF'\nfix: x\nEOF\ngit push -u origin feat/x",
+      `echo "$(printf '(')"; git push -u origin feat/x`,
+      `git commit -m "fix: $(date) (see #1 for git push origin main)"`,
+      "echo '$(git push origin main)'",
+      'output="$(git push -u origin feat/x)"',
+      "echo $(cd /work/repo) && git push",
+      "git $(echo pu)sh origin main",
+      "git `echo push` origin main",
+      "echo `git push origin main`",
+      "diff <(git push origin main) x",
+      "tee >(git push origin main)",
+      "git pu\\\nsh origin main",
+      "cd /x/on-main |\\\n| cd /work/repo; git push origin HEAD",
+      "eval git push origin main",
+      "eval 'git push origin main'",
+      'bash -c "git push origin main"',
+      "sh -c 'git push origin main'",
+      "/bin/bash -lc 'git push origin main'",
+      "zsh -ec 'git push origin main'",
+      "alias p='git push origin main'; p",
+      "git -c alias.p=push p origin main",
+      "echo main | xargs git push origin",
+      "xargs -I{} git push origin {} < branches",
+    ])("refuses %s, which it cannot read, and asks for a plain push", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("fails closed");
+        expect(refusalText(refusal)).toContain("Run the push as its own plain command");
+      })
+    );
+
+    it.effect.each([
+      ["nice -n 19 git push origin main", "nice"],
+      ["sudo git push origin main", "sudo"],
+      ["timeout 60 git push -u origin feat/x", "timeout"],
+      ["ssh host git push origin main", "ssh"],
+      ["$GIT push origin main", "$GIT"],
+      ["${GIT:-git} push -u origin feat/x", "${GIT:-git}"],
+    ] as const)("refuses %s, a push run through another program", ([command, program]) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain(`run through \`${program}\``);
+      })
+    );
+
+    it.effect.each([
+      "cat <<EOF > notes\nhello\nEOF",
+      'cat << "EOF" > notes\ngit status\nEOF\ngit status',
+      "echo $(git rev-parse HEAD)",
+      "eval echo hi",
+      "echo push",
+      "rg push docs",
+    ])("lets %s through, since it never mentions a git push", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        assertNone(refusal);
       })
     );
   });
@@ -356,7 +415,6 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
     it.effect.each([
       "cd /work/repo | cat; git push",
       "(cd /work/repo); git push origin HEAD",
-      "echo $(cd /work/repo) && git push",
       "cd /work/repo & git push",
       "true | cd /work/repo; git push",
       "cd /work/repo || true && cd /work/repo & git push",
