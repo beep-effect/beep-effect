@@ -378,6 +378,32 @@ Rejected: one pull request for everything; schemas only, then stop.
     `Trouble`, and the `library` keys, and restore the two-second retry on
     `platforms`.
 
+- PR #3715 review, round 1:
+  - A party is chosen and the add-party dialog closes as soon as
+    `PartyCreate` returns, before the list is read again, so a list that
+    cannot be read cannot lead to the same draft being sent twice; the
+    failure shows in the Parties panel. `profile` treats a party missing from
+    a list that is being read again as still loading, so the new party does
+    not flash "no longer kept". The dialog's fields are not cleared on
+    success (they would visibly clear while it fades); opening it again
+    starts them over. Reversal: wait for the list before choosing and
+    closing, as before.
+  - Rename and reference changes still wait for the list before they finish,
+    but ignore a list that cannot be read: the change stands and the failure
+    shows in the Parties panel. Neither can apply twice: a rename to the same
+    name is a no-op and the server adds a held picture only once.
+  - Adding an account clears the address only if the form still holds what
+    was submitted, so text typed while the add was pending stays.
+  - Choosing the party that is already open keeps its rename and account
+    drafts.
+  - A download shows what it came to: how many files it saved, how many were
+    already held, and each slot it could not save with the reason.
+  - The post grid says "Reading the posts" before the first read, "No posts
+    kept" only after a successful empty read, and keeps its tiles while it
+    reads again.
+  - The claimed-account link opens the holder in place only on an unmodified
+    primary click; a modified click opens it as the browser would.
+
 ## Gaps this exposes in the current code
 
 - `PersonTag` exists in `content.ts` but nothing fills it. The Instagram reader's

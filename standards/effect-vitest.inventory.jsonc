@@ -5987,15 +5987,15 @@
       "status": "open"
     },
     {
-      "id": "EV008:apps/labs/social-mapper/test/App.test.tsx:485:spaced@28#1",
+      "id": "EV008:apps/labs/social-mapper/test/App.test.tsx:550:spaced@36#1",
       "lens": "resource",
       "ruleId": "EV008",
       "package": "@beep/social-mapper",
       "file": "apps/labs/social-mapper/test/App.test.tsx",
-      "line": 485,
-      "endLine": 485,
+      "line": 550,
+      "endLine": 550,
       "symbol": "spaced",
-      "occurrence": "v2:82d1d755e925b334307194643ca57a16a459c6a1f399b36db3508e95dc5b00d2",
+      "occurrence": "v2:bf98190d16075a8419c2af773f96a6f227fd098be64db990d263d204edaa1677",
       "class": "deferred-clock-wait-review",
       "evidence": "Schedule.spaced(Duration.millis(100))",
       "replacement": {
@@ -6006,7 +6006,7 @@
       "confidence": 0.55,
       "mechanization": "judgment",
       "status": "exception",
-      "reason": "The 100 ms spacing is the Patience schedule handed to the window's own AtomRegistry runtime through the transport layer, so the retry it paces runs on that runtime's live clock, not on the test's TestClock; the test awaits the rendered result with Testing Library and both cases complete without advancing TestClock. Owner: @beep/social-mapper. Exit: retire when EV008 recognises a schedule consumed inside a separately built runtime."
+      "reason": "The 100 ms spacing is the Patience schedule handed to the window's own AtomRegistry runtime through the transport layer, so the retry it paces runs on that runtime's live clock, not on the test's TestClock; each test awaits the rendered result with Testing Library and completes without advancing TestClock. Owner: @beep/social-mapper. Exit: retire when EV008 recognises a schedule consumed inside a separately built runtime."
     },
     {
       "id": "EV008:apps/professional-desktop/test/browser-failure-atoms.test.ts:26:sleep@76#1",

@@ -9,7 +9,7 @@ import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as S from "effect/Schema";
 import { chosen, download, run, stop, surfaces } from "@/client/Surface.atoms";
-import { accountName, listingName, status, surfacesOf } from "@/client/View";
+import { accountName, downloaded, listingName, slotTrouble, status, surfacesOf } from "@/client/View";
 import { Standing } from "@/core/standing";
 import { SurfaceKey } from "@/core/surface";
 import { PostGrid } from "./PostGrid.tsx";
@@ -17,6 +17,7 @@ import { Trouble } from "./Trouble.tsx";
 import type * as Ids from "@beep/party-domain/Ids";
 import type { Account } from "@/core/account";
 import type { Surface } from "@/core/surface";
+import type { SlotReport } from "@/core/surface.download";
 
 const sameKey = S.toEquivalence(SurfaceKey);
 
@@ -66,6 +67,21 @@ function Mapper({ surface }: Acting) {
   );
 }
 
+function Report({ report }: { readonly report: SlotReport }) {
+  return (
+    <div role="status" className="flex flex-col items-end gap-1 text-right text-sm">
+      <p className="text-muted-foreground">{downloaded(report)}</p>
+      {A.isReadonlyArrayNonEmpty(report.failures) ? (
+        <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-destructive">
+          {A.map(report.failures, (failure) => (
+            <li key={`${failure.post}:${failure.ordinal}`}>{slotTrouble(failure)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function Saver({ surface }: Acting) {
   const [saving, save] = useAtom(download(surface.key));
   return (
@@ -78,6 +94,10 @@ function Saver({ surface }: Acting) {
       >
         {saving.waiting ? "Downloading" : "Download"}
       </Button>
+      {O.match(AsyncResult.value(saving), {
+        onNone: () => null,
+        onSome: (report) => <Report report={report} />,
+      })}
       <Trouble result={saving} />
     </div>
   );

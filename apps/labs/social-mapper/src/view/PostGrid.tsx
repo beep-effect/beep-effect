@@ -44,6 +44,18 @@ function Slot({ tile }: { readonly tile: Tile }) {
   );
 }
 
+function NoTiles({ result }: { readonly result: AsyncResult.AsyncResult<unknown, unknown> }) {
+  return AsyncResult.match(result, {
+    onInitial: () => (
+      <p role="status" className="text-muted-foreground text-sm">
+        Reading the posts
+      </p>
+    ),
+    onFailure: () => null,
+    onSuccess: () => <p className="text-muted-foreground text-sm">No posts kept for this listing yet.</p>,
+  });
+}
+
 /**
  * The media slots of a surface's posts as a grid: a thumbnail where the file
  * is saved, a placeholder where it is not, each with its date, a link to its
@@ -80,7 +92,7 @@ export function PostGrid({
     <div className="flex flex-col gap-2">
       <Trouble result={result} />
       {A.isReadonlyArrayEmpty(tiles) ? (
-        <p className="text-muted-foreground text-sm">No posts kept for this listing yet.</p>
+        <NoTiles result={result} />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {A.map(tiles, (tile) => (

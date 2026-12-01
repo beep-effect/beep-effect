@@ -48,10 +48,13 @@ reopens it.
 
 | Platform | Address to add an account by | Reads |
 | --- | --- | --- |
-| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/`, or one `/p/` or `/reel/` post | grid posts, carousels, reels |
-| OnlyFans | `https://onlyfans.com/name` | media posts |
+| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/` | grid posts, carousels, reels |
+| OnlyFans | `https://onlyfans.com/name`, also `/media` | media posts |
 | TikTok | `https://www.tiktok.com/@name` | videos and photo posts |
-| VSCO | `https://vsco.co/name/gallery` | images; videos are listed but not saved |
+| VSCO | `https://vsco.co/name`, also `/gallery` | images; videos are listed but not saved |
+
+The address has to name a profile: the form refuses the address of a single
+post (`/p/`, `/reel/`, a TikTok `/video/` or a VSCO `/media/` page).
 
 Instagram is not read through a driven browser. The window you sign in with
 only keeps the sign-in; mapping runs [gallery-dl](https://github.com/mikf/gallery-dl)

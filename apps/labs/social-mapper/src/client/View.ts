@@ -39,6 +39,7 @@ import type { PartyId } from "@beep/shared-domain/identity/Party";
 import type { LinkedAccount } from "@/core/link";
 import type { MapFailure } from "@/core/locator";
 import type { StoredPost } from "@/core/post";
+import type { SlotFailure, SlotReport } from "@/core/surface.download";
 
 const $I = $SocialMapperId.create("client/View");
 
@@ -105,6 +106,58 @@ export const reason = Match.type<MapFailure>().pipe(
     MapperFailed: ({ detail }) => detail,
   })
 );
+
+const problem = Match.type<SlotFailure["problem"]>().pipe(
+  Match.tags({
+    FetchFailed: ({ detail }) => `the file could not be fetched (${detail})`,
+    SlotNotFound: () => "the post no longer holds it",
+    Unavailable: ({ reason: why }) => `the post is ${why}`,
+    UnsupportedMedia: ({ detail }) => `the lab cannot keep that kind of file (${detail})`,
+  }),
+  Match.orElse(reason)
+);
+
+/**
+ * Says which slot of a download was not saved, and why.
+ *
+ * **Example** (Explain a slot that would not fetch)
+ *
+ * ```ts import.meta.vitest name="Explain a slot that would not fetch"
+ * import { slotTrouble } from "@/client/View"
+ * import { PostId } from "@/core/post"
+ * import { FetchFailed, SlotFailure } from "@/core/surface.download"
+ *
+ * const failure = SlotFailure.make({ post: PostId.make("post:1"), ordinal: 0, problem: FetchFailed.make({ detail: "404" }) })
+ * slotTrouble(failure) // => "post:1, file 1: the file could not be fetched (404)"
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const slotTrouble = ({ ordinal, post, problem: why }: SlotFailure): string =>
+  `${post}, file ${ordinal + 1}: ${problem(why)}`;
+
+/**
+ * Sums up what a download came to: the files it saved, those already held
+ * and those it could not save.
+ *
+ * **Example** (Sum up a download with one failure)
+ *
+ * ```ts import.meta.vitest name="Sum up a download with one failure"
+ * import { downloaded } from "@/client/View"
+ * import { PostId } from "@/core/post"
+ * import { FetchFailed, SlotFailure, SlotReport } from "@/core/surface.download"
+ *
+ * const failure = SlotFailure.make({ post: PostId.make("post:1"), ordinal: 0, problem: FetchFailed.make({ detail: "404" }) })
+ * const report = SlotReport.make({ saved: 2, held: 1, failures: [failure] })
+ * downloaded(report) // => "Saved 2 new files, 1 already held, 1 not saved."
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const downloaded = ({ failures, held, saved }: SlotReport): string =>
+  `Saved ${saved} new ${saved === 1 ? "file" : "files"}, ${held} already held, ${A.length(failures)} not saved.`;
 
 /**
  * Words a surface's standing for the window.

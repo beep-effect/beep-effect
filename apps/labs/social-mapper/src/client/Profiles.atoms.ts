@@ -43,6 +43,11 @@ export const parties = runtime
  * One party's profile: the party and its reference images, taken from the
  * list of parties, or `PartyNotFound` when the list does not hold it.
  *
+ * **Details**
+ *
+ * A party missing from a list that is being read again is still loading,
+ * not gone: it may have just been added.
+ *
  * **Example** (Read a party's profile)
  *
  * ```ts import.meta.vitest name="Read a party's profile"
@@ -57,15 +62,19 @@ export const parties = runtime
  * @since 0.0.0
  */
 export const profile = Atom.family((party: PartyId) =>
-  Atom.make((get) =>
-    AsyncResult.flatMap(get(parties), (kept) =>
+  Atom.make((get) => {
+    const listed = get(parties);
+    return AsyncResult.flatMap(listed, (kept) =>
       O.match(
         A.findFirst(kept, (held) => Equal.equals(PartyProfile.id(held), party)),
         {
-          onNone: () => AsyncResult.fail(PartyNotFound.make({ party })),
+          onNone: () =>
+            listed.waiting
+              ? AsyncResult.initial<PartyProfile, PartyNotFound>(true)
+              : AsyncResult.fail(PartyNotFound.make({ party })),
           onSome: AsyncResult.success,
         }
       )
-    )
-  )
+    );
+  })
 );

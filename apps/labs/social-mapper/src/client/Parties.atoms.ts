@@ -8,6 +8,7 @@
 
 import { PartyId } from "@beep/shared-domain/identity/Party";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -45,8 +46,8 @@ const choice = Atom.writable(inAddress, (ctx, party: O.Option<PartyId>) => ctx.s
  *
  * **Details**
  *
- * Choosing a party forgets the drafts typed for the one open before. The
- * choice is kept in the page address as `?party=<id>`, so a reload opens the
+ * Choosing another party forgets the drafts typed for the one open before;
+ * choosing the open one again keeps them. The choice is kept in the page address as `?party=<id>`, so a reload opens the
  * same party.
  *
  * **Example** (Open no party at first)
@@ -65,9 +66,11 @@ const choice = Atom.writable(inAddress, (ctx, party: O.Option<PartyId>) => ctx.s
 export const selected = Atom.writable(
   (get) => get(choice),
   (ctx, party: O.Option<PartyId>) => {
-    ctx.set(forgetDrafts, undefined);
-    ctx.set(choice, party);
-    toAddress(party);
+    if (!Equal.equals(ctx.get(choice), party)) {
+      ctx.set(forgetDrafts, undefined);
+      ctx.set(choice, party);
+      toAddress(party);
+    }
   }
 ).pipe(Atom.keepAlive);
 
@@ -218,9 +221,12 @@ export const picture = Atom.writable(
  *
  * **Details**
  *
- * The party and its canonical reference image are made in one call. On
- * success the dialog closes with its fields as they were, so they do not
- * clear while it fades; on failure the failure is the atom's result.
+ * The party and its canonical reference image are made in one call. Once
+ * it is made the party is chosen and the dialog closes, before the list is
+ * read again, so the draft cannot be sent twice; a list that cannot be read
+ * shows in the party list. The fields stay as they were so they do not
+ * clear while the dialog fades, and opening it again starts them over. On a
+ * refusal the failure is the atom's result.
  *
  * **Example** (Submit the dialog)
  *
@@ -241,10 +247,8 @@ export const create = runtime.fn<void>()(
     const image = yield* readPicture(file);
     const made = yield* LabClient.use((client) => client("PartyCreate", { draft, image }));
     get.refresh(parties);
-    yield* get.result(parties, { suspendOnWaiting: true });
     get.set(selected, O.some(PartyProfile.id(made)));
     get.set(adding, false);
     return made;
-  }),
-  { reactivityKeys: ["parties"] }
+  })
 );

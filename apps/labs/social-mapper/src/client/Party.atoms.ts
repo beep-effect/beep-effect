@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import * as S from "effect/Schema";
 import { ReferenceSet } from "@/core/party";
 import { booted, LabClient, library, runtime } from "./Client.ts";
 import { AccountEntry, queryOf, ReferenceEdit } from "./Forms.ts";
@@ -131,6 +132,12 @@ export const renaming = Atom.make(O.none<string>()).pipe(Atom.keepAlive);
 /**
  * Renames a party to the name being typed, then ends the renaming.
  *
+ * **Details**
+ *
+ * The renaming ends once the party list has been read again, so the old name
+ * does not show in between. A list that cannot be read shows in the party
+ * list; the rename itself stands.
+ *
  * **Example** (Rename a party)
  *
  * ```ts import.meta.vitest name="Rename a party"
@@ -149,7 +156,7 @@ export const relabel = runtime.fn<PartyId>()(
     const label = yield* get.some(renaming);
     const renamed = yield* LabClient.use((client) => client("PartyRelabel", { party, label }));
     get.refresh(parties);
-    yield* get.result(parties, { suspendOnWaiting: true });
+    yield* Effect.ignore(get.result(parties, { suspendOnWaiting: true }));
     get.set(renaming, O.none());
     return renamed;
   }),
@@ -197,7 +204,8 @@ const applied = (party: PartyId, get: Atom.FnContext) =>
  * Every change of one party's images shares this one result, so a refusal
  * stays only until the next change succeeds. A change stays pending until the
  * party list has been read again, so the tiles and the list's thumbnail change
- * together.
+ * together; a list that cannot be read shows in the party list and the change
+ * itself stands.
  *
  * **Example** (Make a reference image canonical)
  *
@@ -221,7 +229,7 @@ export const editReferences = Atom.family((party: PartyId) =>
     Effect.fn("Party.editReferences")(function* (edit: ReferenceEdit, get: Atom.FnContext) {
       const changed = yield* applied(party, get)(edit);
       get.refresh(parties);
-      yield* get.result(parties, { suspendOnWaiting: true });
+      yield* Effect.ignore(get.result(parties, { suspendOnWaiting: true }));
       return changed;
     }),
     { reactivityKeys: ["parties"] }
@@ -232,6 +240,8 @@ const settledFailure = <A, E>(result: AsyncResult.AsyncResult<A, E>) =>
   AsyncResult.isFailure(result) && !result.waiting;
 
 const unwritten = AccountEntry.make({ by: "url", text: "", platform: "instagram" });
+
+const sameEntry = S.toEquivalence(AccountEntry);
 
 const typedEntry = Atom.make(unwritten).pipe(Atom.keepAlive);
 
@@ -270,7 +280,8 @@ export const entry = Atom.writable(
  * **Details**
  *
  * The account is resolved first, which keys it if the lab has not seen it,
- * then declared. On success the typed text is cleared.
+ * then declared. On success the typed text is cleared, unless the form was
+ * changed while the account was being added.
  *
  * **Example** (Link the account the form names)
  *
@@ -292,7 +303,10 @@ export const addAccount = runtime.fn<PartyId>()(
     const client = yield* LabClient;
     const account = yield* client("AccountResolve", { query });
     const link = yield* client("LinkDeclare", { party, account: account.id });
-    get.set(typedEntry, AccountEntry.make({ ...typed, text: "" }));
+    yield* Effect.when(
+      Effect.sync(() => get.set(typedEntry, AccountEntry.make({ ...typed, text: "" }))),
+      Effect.sync(() => sameEntry(get(typedEntry), typed))
+    );
     return link;
   }),
   { reactivityKeys: ["links"] }

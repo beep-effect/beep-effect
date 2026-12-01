@@ -10,6 +10,7 @@ import { selected } from "@/client/Parties.atoms";
 import { parties } from "@/client/Profiles.atoms";
 import { partyName, trouble } from "@/client/View";
 import { AccountClaimed } from "@/core/link";
+import type { MouseEvent } from "react";
 import type { PartyProfile } from "@/core/party";
 
 const isClaimed = S.is(AccountClaimed);
@@ -17,6 +18,9 @@ const isClaimed = S.is(AccountClaimed);
 const isUnreachable = S.is(LibraryUnreachable);
 
 type Said = { readonly id?: string | undefined };
+
+const inPlace = (event: MouseEvent<HTMLAnchorElement>) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 function Claimed({ claimed, id }: Said & { readonly claimed: AccountClaimed }) {
   const kept = AsyncResult.getOrElse(useAtomValue(parties), A.empty<PartyProfile>);
@@ -28,8 +32,10 @@ function Claimed({ claimed, id }: Said & { readonly claimed: AccountClaimed }) {
         href={`?party=${claimed.holder}`}
         className="text-primary underline-offset-4 hover:underline"
         onClick={(event) => {
-          event.preventDefault();
-          open(O.some(claimed.holder));
+          if (inPlace(event)) {
+            event.preventDefault();
+            open(O.some(claimed.holder));
+          }
         }}
       >
         {partyName(kept, claimed.holder)}
@@ -62,7 +68,7 @@ function Unreachable({ id, waiting }: Said & { readonly waiting: boolean }) {
  *
  * A refusal because another party already holds the account names that
  * party as an inline link to `?party=<id>`; following it opens that party in
- * place. A read still waiting for the library server says so quietly; once it
+ * place unless the click asks for a new tab or window. A read still waiting for the library server says so quietly; once it
  * gives up, it offers to try again.
  *
  * **Example** (Show the failure of a call)
