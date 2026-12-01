@@ -19,7 +19,9 @@
  * its quotes taken off, so `git commit -m "git push origin main"` is not
  * refused. The body of a here-document whose delimiter is quoted
  * (`<<'EOF'`) is literal text and is skipped; in an unquoted body only the
- * `$(…)` substitutions are read, since they run. A simple command is a push when its
+ * `$(…)` substitutions are read, since they run, after its line continuations
+ * are joined and with `\\` read as one backslash, so `\\$(…)` runs and `\$(…)`
+ * does not. A simple command is a push when its
  * program (after the shell words `!`, `if`, `then`, `elif`, `else`, `do`,
  * `while`, `until` and `{`, `VAR=value` assignments, and `env`, `command`,
  * `exec`, `time` or `nohup`) is `git` or a path ending in `/git`, read past
@@ -375,7 +377,9 @@ interface Scan {
   readonly lexing: Lexing;
 }
 
-const substitutionStart = /(?<!\\)\$\(/;
+const substitutionStart = /(?<=(?:^|[^\\])(?:\\\\)*)\$\(/;
+
+const lineContinuation = /(?<!\\)((?:\\\\)*)\\\n/g;
 
 const scanned = (characters: ReadonlyArray<string>): Scan =>
   A.reduce(
@@ -388,7 +392,7 @@ const scanned = (characters: ReadonlyArray<string>): Scan =>
     }
   );
 
-function substitutionsIn(text: string): ReadonlyArray<Words> {
+function substitutionsAfter(text: string): ReadonlyArray<Words> {
   return O.match(Str.search(substitutionStart)(text), {
     onNone: () => [],
     onSome: (at) => {
@@ -397,10 +401,14 @@ function substitutionsIn(text: string): ReadonlyArray<Words> {
       const commands = lexed(scan.lexing).commands;
       return O.match(scan.closedAt, {
         onNone: () => commands,
-        onSome: (end) => A.appendAll(commands, substitutionsIn(A.join(A.drop(rest, end), ""))),
+        onSome: (end) => A.appendAll(commands, substitutionsAfter(A.join(A.drop(rest, end), ""))),
       });
     },
   });
+}
+
+function substitutionsIn(text: string): ReadonlyArray<Words> {
+  return substitutionsAfter(Str.replace(lineContinuation, "$1")(text));
 }
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
