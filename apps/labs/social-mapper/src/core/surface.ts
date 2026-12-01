@@ -14,7 +14,6 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Tuple from "effect/Tuple";
 import { Account, AccountUnresolved } from "./account.ts";
-import { Standing } from "./inventory.ts";
 import {
   Cursor,
   DzenCollection,
@@ -38,6 +37,7 @@ import {
   XCollection,
   YouTubeCollection,
 } from "./locator.ts";
+import { Standing } from "./standing.ts";
 import type * as Identifier from "@beep/party-domain/Identifier";
 
 const $I = $SocialMapperId.create("core/surface");

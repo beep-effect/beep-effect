@@ -27,6 +27,6 @@ import type { Contract, Payload } from "./SessionList.contract.ts";
  * @category layers
  * @since 0.0.0
  */
-export const Handler = Effect.fn("LibraryRpcs.SessionList")((_: Payload) =>
+export const Handler = Effect.fn("SessionRpcs.SessionList")((_: Payload) =>
   Sessions.use((sessions) => sessions.list)
 ) satisfies Rpc.ToHandlerFn<typeof Contract>;

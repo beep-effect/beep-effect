@@ -22,6 +22,6 @@ import type { Contract, Payload } from "./PlatformList.contract.ts";
  * @category layers
  * @since 0.0.0
  */
-export const Handler = Effect.fn("LibraryRpcs.PlatformList")((_: Payload) =>
+export const Handler = Effect.fn("SessionRpcs.PlatformList")((_: Payload) =>
   Catalog.useSync(({ installed }) => installed)
 ) satisfies Rpc.ToHandlerFn<typeof Contract>;

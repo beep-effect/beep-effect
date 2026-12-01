@@ -118,7 +118,8 @@ export interface Exchange {
 }
 
 /**
- * One open page of a signed-in browser window.
+ * One open page of a signed-in browser window, beside any other page of the
+ * same window.
  *
  * **Details**
  *
@@ -126,7 +127,7 @@ export interface Exchange {
  * fetches while loading are part of the stream. The stream stays open for
  * as long as it is consumed; what the page fetches later, after `scroll`,
  * arrives on it too. `scroll` reports whether the page moved. `closed` ends
- * when the window is gone, whoever closed it.
+ * when the page or its window is gone, whoever closed it.
  *
  * @category models
  * @since 0.0.0
@@ -143,9 +144,11 @@ export interface Tab {
  *
  * **Details**
  *
- * The window lives as long as the scope it was opened in. A profile
- * directory serves one window at a time; `Sessions` is the service that
- * hands directories out and enforces that.
+ * Each `open` is one page of the profile's window, and lives as long as the
+ * scope it was opened in. Opens of one directory share that window, which
+ * lives while any of its pages does, so a reader can open a post while a
+ * mapper holds the listing. `Sessions` is the service that hands directories
+ * out and keeps a sign-in apart from the pages.
  *
  * `signIn` shows the user an ordinary browser window on the profile, with
  * nothing driving it, and ends when they close it. Sites that refuse a

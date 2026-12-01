@@ -16,7 +16,6 @@ import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as UrlParams from "effect/http/UrlParams";
 import * as Match from "effect/Match";
-import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -4456,8 +4455,7 @@ const counter = (description: string) =>
  *
  * `source` is the item's identity: its encoded form is the canonical post URL,
  * which also carries the platform, the post identifier and, where the site
- * prints one, the author. `locked` counts the media a paywall withholds, so
- * `images + videos - locked` is what a download can fetch. A stored item
+ * prints one, the author. `locked` counts the media a paywall withholds. A stored item
  * holds no media URL, because sites sign those and they expire.
  *
  * **Example** (Record a mapped video)
@@ -4475,7 +4473,6 @@ const counter = (description: string) =>
  * })
  * const stored = O.map(S.encodeOption(MappedItem)(item), ({ source }) => source)
  * stored // => O.some("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
- * MappedItem.fetchable(item) // => 1
  * ```
  *
  * @category models
@@ -4495,9 +4492,7 @@ export class MappedItem extends S.Opaque<
     pinned: flag("Whether the listing shows the post out of order, above newer ones."),
     publishedAt: absentKey(S.DateTimeUtcFromMillis, "Publication instant, when the site reports one."),
   }).pipe($I.annoteSchema("MappedItem", { description: "One post discovered while traversing a listing." }))
-) {
-  static readonly fetchable = ({ images, videos, locked }: MappedItem): number => Num.max(0, images + videos - locked);
-}
+) {}
 
 /**
  * @category type-level

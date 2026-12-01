@@ -409,7 +409,7 @@
       ]
     },
     {
-      "file": "apps/labs/social-mapper/src/core/inventory.ts",
+      "file": "apps/labs/social-mapper/src/core/standing.ts",
       "exports": ["Unmapped", "Mapping", "Complete", "Partial", "Failed"]
     },
     // @beep/social-mapper party model: schema classes, their type companions and
@@ -486,6 +486,18 @@
     {
       "file": "apps/labs/social-mapper/src/core/surface.ts",
       "exports": ["InstagramListing"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/core/content.ts",
+      "exports": ["Connection"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/client/Forms.ts",
+      "exports": ["EntryKind"]
+    },
+    {
+      "file": "apps/labs/social-mapper/src/client/View.ts",
+      "exports": ["Tone", "Status"]
     },
     // App schema and error classes exported only so the apps declaration check
     // (`beep:check`, tsconfig.json with declarations) can name their unique-symbol
