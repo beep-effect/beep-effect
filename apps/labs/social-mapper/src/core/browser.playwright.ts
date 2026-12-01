@@ -39,11 +39,14 @@ const exchange = (response: ResponseShape): O.Option<Exchange> => {
   const headers = response.headers();
   const status = response.status();
   const kind = O.getOrElse(R.get(headers, "content-type"), () => "");
-  const read: O.Option<Effect.Effect<unknown, PlaywrightError>> = Str.includes("json")(kind)
-    ? O.some(response.json)
-    : Str.includes("html")(kind) && response.request().isNavigationRequest()
-      ? O.some(response.text)
-      : O.none();
+  const read: O.Option<Effect.Effect<unknown, PlaywrightError>> =
+    status >= 400
+      ? O.some(Effect.void)
+      : Str.includes("json")(kind)
+        ? O.some(response.json)
+        : Str.includes("html")(kind) && response.request().isNavigationRequest()
+          ? O.some(response.text)
+          : O.none();
   return O.map(
     O.filter(read, () => status < 300 || status >= 400),
     (body) => ({

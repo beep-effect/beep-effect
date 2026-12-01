@@ -192,8 +192,12 @@ const rule = (options: Options = Options.make({})): FeedRule<VscoTarget> => {
     ),
     page: dual(2, (body, target) =>
       VscoTarget.match(target, {
-        collection: ({ user }) =>
-          S.decodeUnknownEffect(FeedPage)({ posts: encoded(user, body), more: continued(body) }).pipe(Effect.asSome),
+        collection: ({ user }) => {
+          const found = encoded(user, body);
+          return P.isString(body) && A.isReadonlyArrayEmpty(found)
+            ? Effect.succeedNone
+            : S.decodeUnknownEffect(FeedPage)({ posts: found, more: continued(body) }).pipe(Effect.asSome);
+        },
         post: ({ id, user }) =>
           lone(A.findFirst(encoded(user, body), (post) => Str.toLowerCase(post.id) === Str.toLowerCase(id))),
       })

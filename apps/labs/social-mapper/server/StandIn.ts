@@ -10,6 +10,7 @@ import * as Base64 from "effect/encoding/Base64";
 import * as Headers from "effect/http/Headers";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -73,7 +74,12 @@ const vsco = (origin: string) => {
     playback_url: `${origin}/hls/v.m3u8`,
     created_date: dated(1),
   };
+  const late = { ...image("9999aaaa8888bbbb7777cccc", 4), perma_subdomain: "vscolate" };
+  const bare = (user: string, id: number) =>
+    `<script>window.__PRELOADED_STATE__ = {"sites":{"siteByUsername":{"${user}":{"site":{"id":${id},"name":"Vsco Late","description":undefined}}}},"medias":{"byId":{},"bySiteId":{"${id}":{"reqStatus":2,"nextCursor":"","errorMsg":undefined}}}}</script>`;
   return {
+    bare,
+    late: { media: [{ type: "image", image: late }] },
     gallery: state({
       sites: { siteByUsername: { vscoexample: { site } } },
       entities: { images: { [first._id]: first } },
@@ -219,7 +225,18 @@ export const site = Effect.gen(function* () {
         gallery.gallery
       ),
     "/api/2.0/sites": () => HttpServerResponse.jsonUnsafe({ sites: [] }),
-    "/api/3.0/medias/profile": () => HttpServerResponse.jsonUnsafe(gallery.more),
+    "/vscolate/media/9999aaaa8888bbbb7777cccc": () =>
+      html("", "", state({ medias: { byId: { late: { media: gallery.late.media[0]?.image } } } })),
+    "/vscolate/gallery": () => html("fetch('/api/3.0/medias/profile?site_id=78')", "", gallery.bare("vscolate", 78)),
+    "/vscoshut/gallery": () => html("fetch('/api/3.0/medias/profile?site_id=79')", "", gallery.bare("vscoshut", 79)),
+    "/api/3.0/medias/profile": () =>
+      Match.value(searchParams.get("site_id")).pipe(
+        Match.when("78", () => HttpServerResponse.jsonUnsafe(gallery.late)),
+        Match.when("79", () =>
+          HttpServerResponse.text("<title>Just a moment...</title>", { status: 403, contentType: "text/html" })
+        ),
+        Match.orElse(() => HttpServerResponse.jsonUnsafe(gallery.more))
+      ),
     "/@ttexample": () =>
       html(scrolled("/api/post/item_list/?cursor=0", "/api/post/item_list/?cursor=1"), "", clips.owner),
     "/api/post/item_list/": () =>

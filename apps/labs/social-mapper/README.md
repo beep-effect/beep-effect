@@ -32,7 +32,8 @@ That starts the server, the window's dev server and the desktop window.
 `http://social-mapper.labs.beep.localhost:1355` in a browser.
 
 Press **Sign in** beside a platform, sign in to the site in the window that
-opens, then close it or press **Finish sign-in**. VSCO needs no sign-in.
+opens, then close it or press **Finish sign-in**. VSCO asks for no sign-in
+cookie, so its listings can be mapped straight away.
 
 Press **Add party**, choose a kind, type a name and choose one picture of them;
 the picture becomes the party's canonical reference image. In the party, add
@@ -81,7 +82,10 @@ over that profile's cookies, so gallery-dl must be installed
 (`SOCIAL_MAPPER_GALLERY_DL` names it when it is not on the path). gallery-dl
 waits several seconds between requests, so a long profile maps slowly.
 
-Known limits: Instagram stories and highlights are not read. TikTok hands a
+Known limits: Instagram stories and highlights are not read. VSCO's own
+site answered a driven browser's listing request with a Cloudflare challenge
+(403) on 2026-12-01; the lab reports that as **Sign in to vsco, then map
+again**, and whether a sign-in clears it is not yet known. TikTok hands a
 video's address to the browser session that asked for it, so saving one from
 outside the browser can be refused. A VSCO video is a stream of segments and
 has no single file to save.

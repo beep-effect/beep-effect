@@ -193,6 +193,10 @@ const assigned = Str.match(/^\s*[\w$.]+\s*=\s*([\s\S]+?);?\s*$/);
 
 const parsed = S.decodeUnknownOption(S.fromJsonString(S.Unknown));
 
+const unset = /([:,[]\s*)undefined(?=\s*[,}\]])/g;
+
+const literal = (text: string) => O.orElse(parsed(text), () => parsed(Str.replaceAll(unset, "$1null")(text)));
+
 const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1));
 
 /**
@@ -202,7 +206,9 @@ const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1
  *
  * A page hands its first screen of data to its own scripts inside the HTML,
  * as a script element that is JSON or one that assigns JSON to a name. Both
- * forms are read; a script that is neither is passed over.
+ * forms are read; a script that is neither is passed over. A site that prints
+ * the value as a script literal leaves `undefined` where JSON has `null`
+ * (VSCO does), and that is read as `null`.
  *
  * **Example** (Read the data a page embeds)
  *
@@ -221,7 +227,7 @@ export const trees = (body: unknown): ReadonlyArray<unknown> =>
     ? A.getSomes(
         A.map(A.fromIterable(scripted(body)), (found) =>
           O.flatMap(A.get(found, 1), (text) =>
-            O.orElse(parsed(text), () => O.flatMap(captured(assigned(text)), parsed))
+            O.orElse(literal(text), () => O.flatMap(captured(assigned(text)), literal))
           )
         )
       )
