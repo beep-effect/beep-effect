@@ -67,9 +67,9 @@ interface Lexing {
   readonly body: O.Option<string>;
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
+  readonly conditional: boolean;
   readonly dollar: boolean;
   readonly escaped: boolean;
-  readonly fallback: boolean;
   readonly heredocs: ReadonlyArray<Heredoc>;
   readonly literalFrom: O.Option<number>;
   readonly openings: ReadonlyArray<Opening>;
@@ -97,7 +97,7 @@ const started: Lexing = {
   word: O.none(),
   quote: O.none(),
   escaped: false,
-  fallback: false,
+  conditional: false,
   piped: false,
   comment: false,
   ampersand: false,
@@ -166,22 +166,22 @@ const endWord = (state: Lexing): Lexing =>
       ),
   });
 
-const fallbackMarker = "||";
+const conditionalMarker = "||";
 
 const endCommand = (state: Lexing): Lexing => {
   const ended = endWord(state);
   return A.isReadonlyArrayNonEmpty(ended.words)
     ? {
         ...ended,
-        commands: A.append(ended.commands, ended.fallback ? A.prepend(ended.words, fallbackMarker) : ended.words),
+        commands: A.append(ended.commands, ended.conditional ? A.prepend(ended.words, conditionalMarker) : ended.words),
         words: [],
-        fallback: false,
+        conditional: false,
       }
     : ended;
 };
 
 const pipe = (state: Lexing): Lexing =>
-  state.piped ? { ...state, piped: false, fallback: true } : { ...endCommand(state), piped: true };
+  state.piped ? { ...state, piped: false, conditional: true } : { ...endCommand(state), piped: true };
 
 const endLine = (state: Lexing): Lexing => {
   const ended = endCommand(state);
@@ -315,11 +315,13 @@ const escapedBy = (state: Lexing, character: string): Lexing =>
 const afterAmpersand = (state: Lexing, character: string): Lexing =>
   character === ">"
     ? { ...state, ampersand: false, word: O.some("&>") }
-    : { ...endCommand({ ...state, ampersand: false }), ampersand: false };
+    : endCommand({ ...state, ampersand: false, conditional: state.conditional || character !== "&" });
+
+const consumesAmpersand = (character: string): boolean => character === ">" || character === "&";
 
 const stepped = (state: Lexing, character: string): Lexing => {
   if (O.isSome(state.body)) return inBody(state, character);
-  if (state.ampersand && character === ">") return afterAmpersand(state, character);
+  if (state.ampersand && consumesAmpersand(character)) return afterAmpersand(state, character);
   if (state.ampersand) return stepped(afterAmpersand(state, character), character);
   if (state.comment) return character === "\n" ? endLine({ ...state, comment: false }) : state;
   if (state.escaped) return escapedBy(state, character);
@@ -329,10 +331,22 @@ const stepped = (state: Lexing, character: string): Lexing => {
   });
 };
 
+const markedLast = (commands: ReadonlyArray<Words>): ReadonlyArray<Words> =>
+  O.match(A.last(commands), {
+    onNone: () => commands,
+    onSome: (last) => A.append(A.dropRight(commands, 1), A.prepend(last, conditionalMarker)),
+  });
+
+const pipelined = (state: Lexing): Lexing => ({
+  ...state,
+  piped: false,
+  conditional: true,
+  commands: markedLast(state.commands),
+});
+
 const step = (state: Lexing, character: string): Lexing => {
-  const next = stepped(state, character);
-  const settled = character === "$" ? next : { ...next, dollar: false };
-  return character === "|" ? settled : { ...settled, piped: false };
+  const next = stepped(state.piped && character !== "|" ? pipelined(state) : state, character);
+  return character === "$" ? next : { ...next, dollar: false };
 };
 
 const lexed = (state: Lexing): Lexing => (O.isSome(state.body) ? endBodyLine(state) : endCommand(state));
@@ -352,7 +366,7 @@ const withoutRedirections = (words: Words): Words =>
     });
   }).kept;
 
-const conditionals = [fallbackMarker, "if", "then", "elif", "else", "do", "while", "until"];
+const conditionals = [conditionalMarker, "if", "then", "elif", "else", "do", "while", "until"];
 
 const keywords = ["!", "{", ...conditionals];
 

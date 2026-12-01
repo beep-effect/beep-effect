@@ -327,7 +327,20 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
     );
 
     it.effect.each([
+      "cd /work/repo | cat; git push",
+      "cd /work/repo & git push",
+      "true | cd /work/repo; git push",
+      "cd /work/repo || true && cd /work/repo & git push",
+    ])("from a checkout of main, refuses %s, whose cd runs in a subshell, and asks for the branch", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalIn("/x/on-main", command);
+        expect(refusalText(refusal)).toContain("Name the branch: `git push origin <branch>`");
+      })
+    );
+
+    it.effect.each([
       ["/x/on-main", "cd /work/repo && git push"],
+      ["/x/on-main", "cd /work/repo && cd sub && git push origin HEAD"],
       [ON_FEATURE, "cd /other/on-main/sub && git push"],
       [ON_FEATURE, "git -C /other/on-main push -u origin feat/x"],
       ["/x/on-main", "cd ~ && git push"],
