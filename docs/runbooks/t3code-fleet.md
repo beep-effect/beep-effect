@@ -187,8 +187,8 @@ then `apt-get install ./*.deb`. Vendor repositories (Anthropic, OpenAI,
 1Password, GitHub, the hub mirror) work directly.
 
 Projects: the T3 projects live under `/workspace/YeeBois/`, laid out like
-DankStation, with `~/YeeBois` a symlink to it so `~/YeeBois/...` paths match
-the hub while staying on the durable disk. `beep-effect` is at
+DankStation, with a `YeeBois` symlink in the box user's home pointing at it,
+so hub-style project paths resolve there while staying on the durable disk. `beep-effect` is at
 `/workspace/YeeBois/projects/beep-effect` and `inventory-import` at
 `/workspace/YeeBois/opportunities/inventory-import`; both are blobless clones
 with dependencies installed through each repo's `mise` pins. The older
