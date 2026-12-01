@@ -193,6 +193,18 @@ const assigned = Str.match(/^\s*[\w$.]+\s*=\s*([\s\S]+?);?\s*$/);
 
 const parsed = S.decodeUnknownOption(S.fromJsonString(S.Unknown));
 
+const quoted = /("(?:[^"\\]|\\.)*")/;
+
+const unset = Str.replaceAll(/\bundefined\b/g, "null");
+
+const nulled = (text: string) =>
+  A.join(
+    A.map(Str.split(quoted)(text), (piece, at) => (at % 2 === 0 ? unset(piece) : piece)),
+    ""
+  );
+
+const literal = (text: string) => O.orElse(parsed(text), () => parsed(nulled(text)));
+
 const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1));
 
 /**
@@ -202,7 +214,9 @@ const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1
  *
  * A page hands its first screen of data to its own scripts inside the HTML,
  * as a script element that is JSON or one that assigns JSON to a name. Both
- * forms are read; a script that is neither is passed over.
+ * forms are read; a script that is neither is passed over. A site that prints
+ * the value as a script literal leaves `undefined` where JSON has `null`
+ * (VSCO does), and that is read as `null`.
  *
  * **Example** (Read the data a page embeds)
  *
@@ -213,6 +227,15 @@ const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1
  * trees(page) // => [{ a: 1 }, { b: 2 }]
  * ```
  *
+ * **Example** (Read a script literal that leaves a value undefined)
+ *
+ * ```ts import.meta.vitest name="Read a script literal that leaves a value undefined"
+ * import { trees } from "@/core/feed"
+ *
+ * const page = '<script>window.s = {"unused":undefined,"caption":"[undefined]"}</script>'
+ * trees(page) // => [{ unused: null, caption: "[undefined]" }]
+ * ```
+ *
  * @category getters
  * @since 0.0.0
  */
@@ -221,7 +244,7 @@ export const trees = (body: unknown): ReadonlyArray<unknown> =>
     ? A.getSomes(
         A.map(A.fromIterable(scripted(body)), (found) =>
           O.flatMap(A.get(found, 1), (text) =>
-            O.orElse(parsed(text), () => O.flatMap(captured(assigned(text)), parsed))
+            O.orElse(literal(text), () => O.flatMap(captured(assigned(text)), literal))
           )
         )
       )

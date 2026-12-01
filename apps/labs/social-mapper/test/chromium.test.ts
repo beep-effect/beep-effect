@@ -198,6 +198,34 @@ it.layer(Served, { timeout: "180 seconds", excludeTestServices: true })((it) => 
       })
     );
 
+    it.effect("maps a VSCO gallery whose page embeds no posts from the listing the page fetches", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        if (!(yield* fs.exists(chromium))) {
+          return;
+        }
+        const { owner, posts, surface } = yield* walked(
+          "https://vsco.co/vscolate/gallery",
+          SurfaceListing.cases.vsco.make({})
+        );
+        expect(Standing.guards.complete(surface.standing)).toBe(true);
+        expect(kinds(posts)).toEqual({ posts: 1, images: 1, videos: 0 });
+        expect(O.getOrElse(owner.account.name, () => "")).toBe("Vsco Late");
+      })
+    );
+
+    it.effect("reports a VSCO gallery whose listing the site refuses as needing a sign-in, not as complete", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        if (!(yield* fs.exists(chromium))) {
+          return;
+        }
+        const { key } = yield* surfaceOf("https://vsco.co/vscoshut/gallery", SurfaceListing.cases.vsco.make({}));
+        const refused = yield* mapped(key);
+        expect(Standing.guards.failed(refused.standing) && refused.standing.failure._tag).toBe("AuthRequired");
+      })
+    );
+
     it.effect("maps a TikTok profile, photo posts included, once signed in", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
