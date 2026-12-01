@@ -187,7 +187,7 @@ then `apt-get install ./*.deb`. Vendor repositories (Anthropic, OpenAI,
 1Password, GitHub, the hub mirror) work directly.
 
 Projects: the T3 projects live under `/workspace/YeeBois/`, laid out like
-DankStation, with a `YeeBois` symlink in the box user's home pointing at it,
+DankStation, with a same-named symlink in the box user's home pointing at it,
 so hub-style project paths resolve there while staying on the durable disk. `beep-effect` is at
 `/workspace/YeeBois/projects/beep-effect` and `inventory-import` at
 `/workspace/YeeBois/opportunities/inventory-import`; both are blobless clones
@@ -197,8 +197,8 @@ with dependencies installed through each repo's `mise` pins. The older
 After a box reinstall: the node rejoined the tailnet on 2026-12-01 as
 `grok-bot-box` (it had been `grok-bot-vm-<id>`) with a new SSH host key. A
 renamed node breaks three DankStation touch points: the host in
-`~/.local/bin/ssh-grok-bot`, `node=` in `~/.local/bin/grok-bot-ensure`, and the
-pinned key in `~/.ssh/known_hosts_grok-bot` (re-pin with `ssh-keyscan` only
+`$HOME/.local/bin/ssh-grok-bot`, `node=` in `$HOME/.local/bin/grok-bot-ensure`, and the
+pinned key in `$HOME/.ssh/known_hosts_grok-bot` (re-pin with `ssh-keyscan` only
 over the tailnet). Then check the T3 link's URL with `t3_environment_links`; the
 existing link kept working once its URL named the new node, so no re-pairing was
 needed.
