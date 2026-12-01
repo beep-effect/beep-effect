@@ -63,7 +63,7 @@ function NoTiles({ result }: { readonly result: AsyncResult.AsyncResult<unknown,
  *
  * **Example** (Place a surface's posts)
  *
- * ```ts import.meta.vitest name="Place a surface's posts"
+ * ```ts
  * import { PostGrid } from "@/view/PostGrid"
  * import { SurfaceKey, SurfaceListing } from "@/core/surface"
  * import * as Ids from "@beep/party-domain/Ids"

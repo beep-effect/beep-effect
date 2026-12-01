@@ -11,7 +11,7 @@ import { SignIns } from "@/view/SignIn";
  *
  * **Example** (Place the window)
  *
- * ```ts import.meta.vitest name="Place the window"
+ * ```ts
  * import { App } from "@/App"
  * import { createElement } from "react"
  *

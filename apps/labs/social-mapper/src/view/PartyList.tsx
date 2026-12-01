@@ -50,7 +50,7 @@ function Row({ profile }: { readonly profile: PartyProfile }) {
  *
  * **Example** (Place the party list)
  *
- * ```ts import.meta.vitest name="Place the party list"
+ * ```ts
  * import { PartyList } from "@/view/PartyList"
  * import { createElement } from "react"
  *

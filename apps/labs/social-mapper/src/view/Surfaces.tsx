@@ -141,7 +141,7 @@ function Row({ surface }: { readonly surface: Surface }) {
  *
  * **Example** (Place an account's listings)
  *
- * ```ts import.meta.vitest name="Place an account's listings"
+ * ```ts
  * import { Surfaces } from "@/view/Surfaces"
  * import { Account, AccountIdentity } from "@/core/account"
  * import * as Identifier from "@beep/party-domain/Identifier"

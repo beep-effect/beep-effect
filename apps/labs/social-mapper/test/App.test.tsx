@@ -639,6 +639,26 @@ const laterPagesHeldUntil = (gate: Deferred.Deferred<void>) =>
     Layer.provide(seededStores(50))
   );
 
+const countingTallies = (tallies: MutableRef.MutableRef<number>) =>
+  served.pipe(
+    Layer.provide(
+      Layer.effect(
+        Depictions,
+        Effect.gen(function* () {
+          const depictions = yield* Depictions;
+          return {
+            ...depictions,
+            tally: Effect.fn("Depictions.tally")(function* (party: PartyId) {
+              MutableRef.update(tallies, (count) => count + 1);
+              return yield* depictions.tally(party);
+            }),
+          };
+        })
+      )
+    ),
+    Layer.provide(seededStores(0))
+  );
+
 const countingWrites = (
   written: MutableRef.MutableRef<ReadonlyArray<string>>,
   hold: Effect.Effect<void> = Effect.void
@@ -977,6 +997,83 @@ describe("a party's tagged review", { concurrent: false }, () => {
         );
         strictEqual(within(region).queryAllByRole("group", { name: "Review filter" }).length, 0);
         strictEqual(region.querySelectorAll("kbd").length, 0);
+      }),
+    15_000
+  );
+
+  it.effect(
+    "counts the review again when the party's reference images change",
+    () =>
+      Effect.gen(function* () {
+        const tallies = MutableRef.make(0);
+        const region = yield* tallies.pipe(countingTallies, openDana);
+        const [first] = yield* pictures(region);
+        const before = MutableRef.get(tallies);
+        fireEvent.click(within(first ?? region).getByRole("button", { name: "Use as reference image" }));
+        yield* settle(() => strictEqual(MutableRef.get(tallies) > before, true));
+      }),
+    15_000
+  );
+
+  it.effect(
+    "leaves a video's own keys to the video",
+    () =>
+      Effect.gen(function* () {
+        const written = MutableRef.make<ReadonlyArray<string>>([]);
+        const region = yield* written.pipe(countingWrites, openDana);
+        const [first] = yield* pictures(region);
+        const tile = first ?? region;
+        const video = document.createElement("video");
+        tile.append(video);
+        fireEvent.keyDown(video, { key: "k" });
+        fireEvent.keyDown(video, { key: "ArrowRight" });
+        strictEqual(tile.getAttribute("aria-busy"), null);
+        deepStrictEqual(MutableRef.get(written), []);
+        video.remove();
+      }),
+    15_000
+  );
+
+  it.effect(
+    "keeps a copy's fresh verdict when the group's verdict reaches it afterwards",
+    () =>
+      Effect.gen(function* () {
+        const gate = yield* Deferred.make<void>();
+        const hold = MutableRef.make<Effect.Effect<void>>(Effect.void);
+        const written = MutableRef.make<ReadonlyArray<string>>([]);
+        const review = yield* openDana(
+          countingWrites(
+            written,
+            Effect.suspend(() => MutableRef.get(hold))
+          )
+        );
+        const copies = yield* Effect.promise(() => screen.findByRole("region", { name: "Duplicates" }));
+        const tiles = yield* pictures(review);
+        const groups = yield* Effect.promise(() =>
+          within(copies).findAllByRole("listitem", { name: /^Group of / }, { timeout: 5_000 })
+        );
+        const shownIn = (group: HTMLElement) => {
+          const held = A.map(A.fromIterable(group.querySelectorAll("img")), (image) => image.getAttribute("src"));
+          return A.filter(tiles, (each) => A.contains(held, each.querySelector("img")?.getAttribute("src")));
+        };
+        const [first, tile] = O.getOrThrow(
+          A.findFirst(A.map(groups, shownIn), (both): both is [HTMLElement, HTMLElement] => both.length === 2)
+        );
+        fireEvent.click(within(first).getByRole("button", { name: "Depicted" }));
+        const apply = yield* Effect.promise(() =>
+          within(copies).findByRole("button", { name: "Apply to group" }, { timeout: 5_000 })
+        );
+        yield* settle(() => strictEqual(first.getAttribute("aria-busy"), null));
+        MutableRef.set(hold, Deferred.await(gate));
+        fireEvent.click(within(tile).getByRole("button", { name: "Absent" }));
+        yield* settle(() => strictEqual(tile.getAttribute("aria-busy"), "true"));
+        fireEvent.click(apply);
+        yield* Deferred.succeed(gate, undefined);
+        yield* settle(() => strictEqual(tile.getAttribute("data-state"), "absent"));
+        yield* settle(() => strictEqual(within(copies).queryAllByRole("button", { name: "Apply to group" }).length, 0));
+        yield* settle(() => strictEqual(tile.getAttribute("aria-busy"), null));
+        strictEqual(tile.getAttribute("data-state"), "absent");
+        deepStrictEqual(A.map(MutableRef.get(written), Str.slice(64)), [":depicted", ":absent"]);
       }),
     15_000
   );

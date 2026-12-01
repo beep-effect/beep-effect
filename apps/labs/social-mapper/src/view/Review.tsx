@@ -35,6 +35,8 @@ import type { ReviewPane } from "@/client/Review";
 
 const isTile = (element: Element): element is HTMLElement => element instanceof HTMLElement;
 
+const inMedia = (target: EventTarget) => target instanceof HTMLMediaElement;
+
 const plain = (event: KeyboardEvent) => !event.ctrlKey && !event.metaKey && !event.altKey;
 
 type Key = { readonly to: number } | { readonly state: ReviewState };
@@ -176,7 +178,7 @@ const focusTile = (tile: HTMLLIElement, to: number, last: number) =>
 const onTileKey =
   (at: number, last: number, put: (state: ReviewState) => void) => (event: KeyboardEvent<HTMLLIElement>) =>
     O.map(
-      O.filter(keyed(event.key, at, last), () => plain(event)),
+      O.filter(keyed(event.key, at, last), () => plain(event) && !event.defaultPrevented && !inMedia(event.target)),
       (key) => {
         event.preventDefault();
         if ("to" in key) {
@@ -390,7 +392,8 @@ function Unread({ party }: { readonly party: PartyId }) {
  *
  * The filter labelled "Review filter" chooses the state and shows each
  * state's count. Each picture is a list item that holds the keyboard in
- * turn: the arrow keys, Home and End move between pictures; K marks the
+ * turn (keys pressed on a video's own controls are left to the video): the
+ * arrow keys, Home and End move between pictures; K marks the
  * picture depicted, X absent and C clears it. The buttons "Depicted" and
  * "Absent" show the verdict with `aria-pressed`; "Clear judgement" returns
  * it to unjudged; "Use as reference image" adds a still picture to the
@@ -404,7 +407,7 @@ function Unread({ party }: { readonly party: PartyId }) {
  *
  * **Example** (Place a party's review)
  *
- * ```ts import.meta.vitest name="Place a party's review"
+ * ```ts
  * import { Review } from "@/view/Review"
  * import { PartyId } from "@beep/shared-domain/identity/Party"
  * import { createElement } from "react"

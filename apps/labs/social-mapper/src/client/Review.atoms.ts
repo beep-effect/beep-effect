@@ -14,6 +14,7 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import * as Semaphore from "effect/Semaphore";
 import { ReviewState } from "@/core/depiction";
 import { booted, LabClient, library, rereadWait, runtime } from "./Client.ts";
 import { keptInPlace, ReviewPane } from "./Review.ts";
@@ -40,6 +41,10 @@ import type { Ruling } from "./Forms.ts";
 export const pageSize = 48;
 
 const chunk = pageSize * 4;
+
+const supplied = ["links", "posts", "parties", library];
+
+const turn = Semaphore.makeUnsafe(1);
 
 const chosen = Atom.family((_: PartyId) => Atom.make<ReviewState>("unjudged").pipe(Atom.keepAlive));
 
@@ -196,7 +201,7 @@ const readReview = Effect.fn("Review.read")(function* (party: PartyId, state: Re
 export const reviewRead = Atom.family((party: PartyId) =>
   runtime
     .atom((get) => booted(readReview(party, get(chosen(party)), get(depth(party))))(get))
-    .pipe(Atom.withReactivity(["review", library]))
+    .pipe(Atom.withReactivity(supplied))
 );
 
 /**
@@ -260,9 +265,7 @@ export const reviewShown = Atom.family((party: PartyId) =>
  * @since 0.0.0
  */
 export const reviewCounts = Atom.family((party: PartyId) =>
-  runtime
-    .atom(booted(LabClient.use((client) => client("ReviewCounts", { party }))))
-    .pipe(Atom.withReactivity(["review", library]))
+  runtime.atom(booted(LabClient.use((client) => client("ReviewCounts", { party })))).pipe(Atom.withReactivity(supplied))
 );
 
 /**
@@ -285,7 +288,7 @@ export const reviewCounts = Atom.family((party: PartyId) =>
 export const duplicates = Atom.family((party: PartyId) =>
   runtime
     .atom(booted(LabClient.use((client) => client("NearGroups", { party }))))
-    .pipe(Atom.withReactivity(["duplicates", library]))
+    .pipe(Atom.withReactivity(["duplicates", ...supplied]))
 );
 
 const store = (party: PartyId, asset: Sha256.Sha256Hex) =>
@@ -303,6 +306,15 @@ const stored = (party: PartyId, asset: Sha256.Sha256Hex, state: ReviewState, get
     Effect.tap(() => Effect.sync(() => get.set(rulings(party), HashMap.set(get(rulings(party)), asset, state))))
   );
 
+const carry = (party: PartyId, asset: Sha256.Sha256Hex, verdict: GroupVerdict["verdict"], get: Atom.FnContext) =>
+  Effect.suspend(() =>
+    O.exists(HashMap.get(get(rulings(party)), asset), (called) => called !== "unjudged")
+      ? Effect.void
+      : stored(party, asset, verdict, get).pipe(
+          Effect.tap(() => Effect.sync(() => get.set(carried(party), HashSet.add(get(carried(party)), asset))))
+        )
+  );
+
 const settled = Effect.fn("Review.settled")(function* (party: PartyId, get: Atom.FnContext) {
   get.refresh(reviewCounts(party));
   yield* Effect.timeoutOption(Effect.ignore(get.result(reviewCounts(party), { suspendOnWaiting: true })), rereadWait);
@@ -315,7 +327,7 @@ const settled = Effect.fn("Review.settled")(function* (party: PartyId, get: Atom
  * **Details**
  *
  * The picture shows the call as soon as the server stores it and does not
- * move. The call stays pending until the counts have been read again, for
+ * move. Calls and group verdicts are stored one at a time. The call stays pending until the counts have been read again, for
  * at most {@link rereadWait}; the
  * duplicate groups are read again after it.
  *
@@ -339,7 +351,7 @@ const settled = Effect.fn("Review.settled")(function* (party: PartyId, get: Atom
 export const rule = Atom.family((asset: Sha256.Sha256Hex) =>
   runtime.fn<Ruling>()(
     Effect.fn("Review.rule")(function* ({ party, state }: Ruling, get: Atom.FnContext) {
-      yield* stored(party, asset, state, get);
+      yield* turn.withPermits(1)(stored(party, asset, state, get));
       yield* settled(party, get);
     }),
     { reactivityKeys: ["duplicates"] }
@@ -352,7 +364,8 @@ export const rule = Atom.family((asset: Sha256.Sha256Hex) =>
  *
  * **Details**
  *
- * Each copy shows its verdict as soon as the server stores it. When a copy
+ * Each copy shows its verdict as soon as the server stores it. A copy the
+ * operator judged in this window, before its turn came, keeps that call. When a copy
  * cannot be stored, the copies before it keep theirs and the groups and the
  * counts are read again, so the group then offers only the copies still
  * unjudged.
@@ -377,17 +390,10 @@ export const rule = Atom.family((asset: Sha256.Sha256Hex) =>
 export const applyToGroup = Atom.family((party: PartyId) =>
   runtime.fn<GroupVerdict>()(
     Effect.fn("Review.applyToGroup")(function* ({ assets, verdict }: GroupVerdict, get: Atom.FnContext) {
-      yield* Effect.forEach(
-        assets,
-        (asset) =>
-          stored(party, asset, verdict, get).pipe(
-            Effect.tap(() => Effect.sync(() => get.set(carried(party), HashSet.add(get(carried(party)), asset))))
-          ),
-        {
-          concurrency: 1,
-          discard: true,
-        }
-      ).pipe(
+      yield* Effect.forEach(assets, (asset) => turn.withPermits(1)(carry(party, asset, verdict, get)), {
+        concurrency: 1,
+        discard: true,
+      }).pipe(
         Effect.onError(() =>
           Effect.sync(() => {
             get.refresh(duplicates(party));

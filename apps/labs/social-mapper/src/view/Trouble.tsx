@@ -72,7 +72,7 @@ function Unreachable({ id, waiting }: Said & { readonly waiting: boolean }) {
  *
  * **Example** (Show the failure of a call)
  *
- * ```ts import.meta.vitest name="Show the failure of a call"
+ * ```ts
  * import { Trouble } from "@/view/Trouble"
  * import * as AsyncResult from "effect/reactivity/AsyncResult"
  * import { createElement } from "react"

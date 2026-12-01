@@ -11,6 +11,8 @@ const Migration = S.Struct({ migration_id: S.Int, name: S.String });
 
 const Table = S.Struct({ name: S.String });
 
+const Sync = S.Struct({ synchronous: S.Finite });
+
 const database = LibraryDatabase.layer.pipe(Layer.provideMerge(SqliteMemory));
 
 describe("LibraryDatabase", () => {
@@ -18,7 +20,7 @@ describe("LibraryDatabase", () => {
     it.effect("syncs the file at checkpoints, not at every commit", () =>
       Effect.gen(function* () {
         const { sql } = yield* LibraryDatabase;
-        const mode = yield* sql.unsafe("PRAGMA synchronous");
+        const mode = yield* decodeRows(Sync)(sql.unsafe("PRAGMA synchronous"));
         deepStrictEqual(mode, [{ synchronous: 1 }]);
       })
     );

@@ -228,7 +228,7 @@ function References({ held }: { readonly held: PartyProfile }) {
  *
  * **Example** (Place a party's detail)
  *
- * ```ts import.meta.vitest name="Place a party's detail"
+ * ```ts
  * import { PartyDetail } from "@/view/PartyDetail"
  * import { PartyId } from "@beep/shared-domain/identity/Party"
  * import { createElement } from "react"

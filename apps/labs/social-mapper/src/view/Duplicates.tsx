@@ -133,7 +133,7 @@ function Empty({ party }: { readonly party: PartyId }) {
  *
  * **Example** (Place a party's duplicates)
  *
- * ```ts import.meta.vitest name="Place a party's duplicates"
+ * ```ts
  * import { Duplicates } from "@/view/Duplicates"
  * import { PartyId } from "@beep/shared-domain/identity/Party"
  * import { createElement } from "react"

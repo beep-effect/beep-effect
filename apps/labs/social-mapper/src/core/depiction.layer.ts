@@ -69,6 +69,13 @@ const hintOf = (own: (account: Ids.AccountId) => boolean, post: StoredPost) => {
   });
 };
 
+const heldIn =
+  (own: (account: Ids.AccountId) => boolean) =>
+  (post: StoredPost): ReadonlyArray<Sha256.Sha256Hex> => {
+    const why = hintOf(own, post);
+    return A.getSomes(A.map(post.slots, (slot) => O.flatMap(why(slot).hint, () => slot.asset)));
+  };
+
 const placedIn = (
   own: (account: Ids.AccountId) => boolean,
   author: Account,
@@ -211,8 +218,17 @@ export const DepictionsLayer: Layer.Layer<Depictions, never, LibraryDatabase | L
     });
 
     const tally = Effect.fn("Depictions.tally")(function* (party: PartyId) {
-      const items = yield* review(party);
-      return ReviewTally.of(items);
+      const confirmed = yield* links.accountsOf(party);
+      const mine = HashSet.fromIterable(A.map(confirmed, ({ id }) => id));
+      const found = yield* posts.touching(A.fromIterable(mine));
+      const judged = yield* judgements(party);
+      const held = A.dedupe(
+        A.flatMap(
+          found,
+          heldIn((account) => HashSet.has(mine, account))
+        )
+      );
+      return ReviewTally.of(A.map(held, (asset) => ({ judgement: HashMap.get(judged, asset) })));
     });
 
     return { judge, clear, queue, tally, judgements };

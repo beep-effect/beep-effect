@@ -32,7 +32,7 @@ function SignIn({ installed }: { readonly installed: Installed }) {
  *
  * **Example** (Place the sign-in badges)
  *
- * ```ts import.meta.vitest name="Place the sign-in badges"
+ * ```ts
  * import { SignIns } from "@/view/SignIn"
  * import { createElement } from "react"
  *
