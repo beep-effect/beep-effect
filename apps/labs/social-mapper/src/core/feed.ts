@@ -193,9 +193,17 @@ const assigned = Str.match(/^\s*[\w$.]+\s*=\s*([\s\S]+?);?\s*$/);
 
 const parsed = S.decodeUnknownOption(S.fromJsonString(S.Unknown));
 
-const unset = /([:,[]\s*)undefined(?=\s*[,}\]])/g;
+const quoted = /("(?:[^"\\]|\\.)*")/;
 
-const literal = (text: string) => O.orElse(parsed(text), () => parsed(Str.replaceAll(unset, "$1null")(text)));
+const unset = Str.replaceAll(/\bundefined\b/g, "null");
+
+const nulled = (text: string) =>
+  A.join(
+    A.map(Str.split(quoted)(text), (piece, at) => (at % 2 === 0 ? unset(piece) : piece)),
+    ""
+  );
+
+const literal = (text: string) => O.orElse(parsed(text), () => parsed(nulled(text)));
 
 const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1));
 
@@ -217,6 +225,15 @@ const captured = (match: O.Option<RegExpMatchArray>) => O.flatMap(match, A.get(1
  *
  * const page = '<script type="application/json">{"a":1}</script><script>window.s = {"b":2}</script>'
  * trees(page) // => [{ a: 1 }, { b: 2 }]
+ * ```
+ *
+ * **Example** (Read a script literal that leaves a value undefined)
+ *
+ * ```ts import.meta.vitest name="Read a script literal that leaves a value undefined"
+ * import { trees } from "@/core/feed"
+ *
+ * const page = '<script>window.s = {"unused":undefined,"caption":"[undefined]"}</script>'
+ * trees(page) // => [{ unused: null, caption: "[undefined]" }]
  * ```
  *
  * @category getters
