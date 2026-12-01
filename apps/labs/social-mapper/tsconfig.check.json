@@ -6,6 +6,12 @@
       "path": "../../../packages/drivers/playwright/tsconfig.json"
     },
     {
+      "path": "../../../packages/drivers/sqlite/tsconfig.json"
+    },
+    {
+      "path": "../../../packages/foundation/modeling/epistemics/tsconfig.json"
+    },
+    {
       "path": "../../../packages/foundation/modeling/identity/tsconfig.json"
     },
     {
@@ -19,6 +25,12 @@
     },
     {
       "path": "../../../packages/foundation/ui-system/ui/tsconfig.json"
+    },
+    {
+      "path": "../../../packages/party/domain/tsconfig.json"
+    },
+    {
+      "path": "../../../packages/shared/domain/tsconfig.json"
     },
     {
       "path": "../../../packages/tooling/test-kit/memfs/tsconfig.json"

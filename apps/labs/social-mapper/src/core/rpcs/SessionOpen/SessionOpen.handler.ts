@@ -27,6 +27,6 @@ import type { Contract, Payload } from "./SessionOpen.contract.ts";
  * @category layers
  * @since 0.0.0
  */
-export const Handler = Effect.fn("LibraryRpcs.SessionOpen")(({ entry, session }: Payload) =>
+export const Handler = Effect.fn("SessionRpcs.SessionOpen")(({ entry, session }: Payload) =>
   Sessions.use((sessions) => sessions.signIn(session, entry))
 ) satisfies Rpc.ToHandlerFn<typeof Contract>;

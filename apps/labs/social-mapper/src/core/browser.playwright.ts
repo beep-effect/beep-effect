@@ -9,7 +9,6 @@ import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Deferred from "effect/Deferred";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constVoid } from "effect/Function";
@@ -19,12 +18,14 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as RcMap from "effect/RcMap";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { Browser, BrowserFailed } from "./browser.ts";
+import { RetryWaitFromSeconds } from "./locator.ts";
 import type { ResponseShape } from "@beep/playwright/Common";
 import type { PlaywrightError } from "@beep/playwright/PlaywrightError";
 import type { Exchange, Placement } from "./browser.ts";
@@ -32,7 +33,7 @@ import type { Exchange, Placement } from "./browser.ts";
 const failed = ({ cause }: PlaywrightError): BrowserFailed =>
   BrowserFailed.make({ detail: P.isError(cause) ? cause.message : "the browser gave no reason" });
 
-const seconds = S.decodeUnknownOption(S.FiniteFromString);
+const waitOf = S.decodeUnknownOption(RetryWaitFromSeconds);
 
 const exchange = (response: ResponseShape): O.Option<Exchange> => {
   const headers = response.headers();
@@ -48,11 +49,16 @@ const exchange = (response: ResponseShape): O.Option<Exchange> => {
     (body) => ({
       url: new URL(response.url()),
       status,
-      retryAfter: R.get(headers, "retry-after").pipe(O.flatMap(seconds), O.map(Duration.seconds)),
+      retryAfter: O.flatMap(R.get(headers, "retry-after"), waitOf),
       body: Effect.mapError(body, failed),
     })
   );
 };
+
+interface Launch {
+  readonly directory: string;
+  readonly window: Placement;
+}
 
 const unusable = ({ message }: { readonly message: string }) => BrowserFailed.make({ detail: message });
 
@@ -88,7 +94,9 @@ const drawn = (wayland: boolean) => ({
  *
  * Every window is a persistent context over the directory it is given, so
  * cookies and local storage written while a window is open are there the
- * next time the same directory is opened. An `offscreen` window is drawn
+ * next time the same directory is opened. Opens of one directory share its
+ * window, each on a page of its own that closes with its scope, and the
+ * window closes with its last page. An `offscreen` window is drawn
  * on the X display of the process; `wayland` says the user's own screen is
  * a Wayland one, so a `screen` window is sent there and not to that display.
  * Windows run inside Chromium's sandbox unless `sandbox` is false, which
@@ -151,6 +159,19 @@ export const layerWith = ({
         return command;
       });
 
+      const windows = yield* RcMap.make({
+        lookup: Effect.fn("Browser.window")(function* ({ directory, window }: Launch) {
+          const kept = yield* remembered(directory);
+          return yield* playwright
+            .launchPersistentContextScoped(chromium, directory, {
+              ...drawn(wayland)[window],
+              chromiumSandbox: sandbox,
+              ...O.getSomesStruct({ executablePath: O.orElse(kept, () => executable) }),
+            })
+            .pipe(Effect.mapError(failed));
+        }),
+      });
+
       return {
         signIn: Effect.fn("Browser.signIn")(function* ({
           directory,
@@ -189,18 +210,10 @@ export const layerWith = ({
           readonly directory: string;
           readonly window: Placement;
         }) {
-          const kept = yield* remembered(directory);
-          const context = yield* playwright
-            .launchPersistentContextScoped(chromium, directory, {
-              ...drawn(wayland)[window],
-              chromiumSandbox: sandbox,
-              ...O.getSomesStruct({ executablePath: O.orElse(kept, () => executable) }),
-            })
-            .pipe(Effect.mapError(failed));
-          const page = yield* O.match(A.head(context.pages()), {
-            onNone: () => Effect.mapError(context.newPage, failed),
-            onSome: Effect.succeed,
-          });
+          const context = yield* RcMap.get(windows, { directory, window });
+          const page = yield* Effect.acquireRelease(Effect.mapError(context.newPage, failed), (opened) =>
+            Effect.ignore(opened.close)
+          );
           const gone = yield* Deferred.make<void>();
           yield* Stream.merge(context.eventStream("close"), page.eventStream("close")).pipe(
             Stream.take(1),

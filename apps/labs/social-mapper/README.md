@@ -4,15 +4,20 @@ Maps, keeps and downloads social profiles through a signed-in browser.
 
 A desktop window (Tauri, React) drives a local server (Bun, Effect RPC over
 loopback HTTP). The server owns one Chromium profile for each account, reads a
-profile's listing by watching what the site's own pages fetch, keeps the result
-on disk and saves the media of mapped posts.
+profile's listing by watching what the site's own pages fetch, and keeps what it
+finds around parties: the people, organisations and collectives the operator
+adds, each with reference images and the accounts that are theirs.
 
 ## Layout
 
-- `src/core`: the data model, the mapper and reader contracts, the library,
-  sessions, downloads and the RPC protocol. `src/core/sites` holds one rule for
-  each platform: Instagram, OnlyFans, TikTok and VSCO so far.
-- `src/client`: the window's atoms and view model.
+- `src/core`: the data model (parties, accounts, links, surfaces, posts,
+  assets), the SQLite library, the mapper and reader contracts, sessions and
+  the RPC protocol, one folder per operation under `src/core/rpcs`.
+  `src/core/sites` holds one rule for each platform: Instagram, OnlyFans,
+  TikTok and VSCO so far.
+- `src/client`: the window's RPC client, its atoms (one module per concern)
+  and the view model the components read.
+- `src/view`: the window's components.
 - `server`: the RPC server, its loopback guard, and a stand-in site.
 - `src-tauri`: the desktop shell.
 
@@ -27,15 +32,29 @@ That starts the server, the window's dev server and the desktop window.
 `http://social-mapper.labs.beep.localhost:1355` in a browser.
 
 Press **Sign in** beside a platform, sign in to the site in the window that
-opens, then close it or press **Finish sign-in**. Paste a profile address and
-press **Map profile**. VSCO needs no sign-in.
+opens, then close it or press **Finish sign-in**. VSCO needs no sign-in.
 
-| Platform | Address to paste | Reads |
+Press **Add party**, choose a kind, type a name and choose one picture of them;
+the picture becomes the party's canonical reference image. In the party, add
+more reference images, add its accounts by a profile address or by a site and
+handle, and answer the links the lab suggests. Each confirmed account lists its
+listings: **Map** reads one afresh, **Update** catches a complete one up,
+**Resume** carries on a partial one, **Stop** ends a run and **Download** saves
+the files of its posts not saved yet. Open a listing to see its posts; a slot
+whose tags name one of the party's accounts is marked **Tagged here**, which is
+a hint, not a verdict.
+The open party is kept in the page address as `?party=<id>`, so a reload
+reopens it.
+
+| Platform | Address to add an account by | Reads |
 | --- | --- | --- |
-| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/`, or one `/p/` or `/reel/` post | grid posts, carousels, reels |
-| OnlyFans | `https://onlyfans.com/name` | media posts |
+| Instagram | `https://www.instagram.com/name/`, also `/reels/` and `/tagged/` | grid posts, carousels, reels |
+| OnlyFans | `https://onlyfans.com/name`, also `/media` | media posts |
 | TikTok | `https://www.tiktok.com/@name` | videos and photo posts |
-| VSCO | `https://vsco.co/name/gallery` | images; videos are listed but not saved |
+| VSCO | `https://vsco.co/name`, also `/gallery` | images; videos are listed but not saved |
+
+The address has to name a profile: the form refuses the address of a single
+post (`/p/`, `/reel/`, a TikTok `/video/` or a VSCO `/media/` page).
 
 Instagram is not read through a driven browser. The window you sign in with
 only keeps the sign-in; mapping runs [gallery-dl](https://github.com/mikf/gallery-dl)
@@ -50,7 +69,10 @@ has no single file to save.
 
 Data lives in `~/.local/share/beep-social-mapper` (`SOCIAL_MAPPER_DATA`
 overrides it): `sessions` holds the browser profiles, with their sign-in
-cookies, `store` the mapped listings and `files` the downloads.
+cookies, and `library` the party library: `library.db` (SQLite) with the
+parties, accounts, links, surfaces and posts, `assets` the files kept once
+under their SHA-256, and `parties` a generated view of them by party. The
+window reads a file through `/assets/<sha256>`.
 
 A sign-in window is an ordinary Brave, Chrome or Chromium window on the
 account's own profile folder, with nothing driving it, so a site that refuses
@@ -68,8 +90,8 @@ only the sign-in window does. `SOCIAL_MAPPER_WINDOW=screen` puts them on your
 screen to watch, and `headless` runs them with no window at all. A mapping
 run gives up after 45 seconds without a posts answer.
 
-**Download** saves a listing's files one at a time; **Stop saving** ends it
-after the files already written, and **Download** carries on from there.
+**Download** saves the slots of a listing's posts that have no file yet; a file
+the lab already holds is not fetched again.
 
 ## Try it without an account
 
@@ -82,7 +104,8 @@ SOCIAL_MAPPER_ONLYFANS_ORIGIN=http://127.0.0.1:3942 SOCIAL_MAPPER_ONLYFANS_ENTRY
 ```
 
 The stand-in serves three posts for each browser-read platform behind a cookie
-sign-in. Map `https://onlyfans.com/example`. TikTok and VSCO take the same three
+sign-in. Add a party with the account `https://onlyfans.com/example` and map
+its posts. TikTok and VSCO take the same three
 settings under `TIKTOK` and `VSCO`, and their stand-in profiles are
 `https://www.tiktok.com/@ttexample` and `https://vsco.co/vscoexample/gallery`.
 Instagram has no stand-in: gallery-dl always asks the real site.
@@ -92,12 +115,14 @@ Instagram has no stand-in: gallery-dl always asks the real site.
 The server opens browser windows and writes files, so it answers only requests
 that carry the token made for the launch and that no page of another site
 sent. `dev:all` makes the token; the window's dev server adds it to `/rpc`
-requests, so the page never holds it.
+and `/assets` requests, so the page never holds it.
 
 ## Not built yet
 
 - A packaged build: the shell does not start the server outside `tauri dev`.
-- Removing a listing or a sign-in from the window.
+- Removing a listing, a party or a sign-in from the window.
+- The tagged review, near-duplicate and depiction screens (phase 3); their
+  operations exist.
 - The other platforms the address model knows (X, YouTube, Reddit and the rest).
 - Instagram stories and highlights.
 

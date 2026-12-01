@@ -74,6 +74,8 @@ export declare namespace Session {
   }
 }
 
+const sharedTabs = 64;
+
 const unreadable = ({ message }: { readonly message: string }) => BrowserFailed.make({ detail: message });
 
 /**
@@ -84,8 +86,9 @@ const unreadable = ({ message }: { readonly message: string }) => BrowserFailed.
  * `signIn` opens a visible window at the address given and returns once the
  * user closes it; whatever they signed in to stays in the profile. `tab`
  * opens the same profile for a mapper, drawn where the layer's `mapping`
- * placement says. A profile serves one window at a time, so a second `tab` of one session waits for the
- * first scope to close. While a sign-in window is open, `tab` and a second
+ * placement says. Tabs of one session share its window, each on a page of
+ * its own, so a reader can open a post while a mapper holds the listing; a
+ * sign-in waits until every tab has closed. While a sign-in window is open, `tab` and a second
  * `signIn` of that session fail at once: the user decides when a sign-in
  * ends, so nothing may wait on it. `directory` names the kept profile of a
  * session, for a program that reads its cookies without opening a window,
@@ -135,7 +138,7 @@ export class Sessions extends Context.Service<
 
         const lock = (session: Session) =>
           O.getOrElse(MutableHashMap.get(locks, key(session)), () => {
-            const made = Semaphore.makeUnsafe(1);
+            const made = Semaphore.makeUnsafe(sharedTabs);
             MutableHashMap.set(locks, key(session), made);
             return made;
           });
@@ -148,16 +151,16 @@ export class Sessions extends Context.Service<
           }
         });
 
-        const claimed = Effect.fn("Sessions.claimed")(function* (session: Session) {
+        const claimed = Effect.fn("Sessions.claimed")(function* (session: Session, permits: number) {
           const held = lock(session);
-          yield* Effect.acquireRelease(Semaphore.take(held, 1), () => Semaphore.release(held, 1));
+          yield* Effect.acquireRelease(Semaphore.take(held, permits), () => Semaphore.release(held, permits));
           const directory = path.join(root, session.platform, session.name);
           yield* Effect.mapError(fs.makeDirectory(directory, { recursive: true }), unreadable);
           return directory;
         });
 
         const open = Effect.fn("Sessions.open")(function* (session: Session, window: Placement) {
-          const directory = yield* claimed(session);
+          const directory = yield* claimed(session, 1);
           return yield* browser.open({ directory, window });
         });
 
@@ -196,7 +199,7 @@ export class Sessions extends Context.Service<
               Effect.sync(() => MutableHashSet.add(signing, key(session))),
               () => Effect.sync(() => MutableHashSet.remove(signing, key(session)))
             );
-            const directory = yield* claimed(session);
+            const directory = yield* claimed(session, sharedTabs);
             yield* browser.signIn({ directory, entry });
           }, Effect.scoped)
         );
@@ -218,7 +221,7 @@ export class Sessions extends Context.Service<
               recursive: true,
               force: true,
             })
-            .pipe(Semaphore.withPermit(lock(session)));
+            .pipe(Semaphore.withPermits(lock(session), sharedTabs));
         }, Effect.mapError(unreadable));
 
         return {
