@@ -6,7 +6,7 @@
 # cannot be named. Exit 2 hands the refusal back to the agent and the command
 # does not run. The guard fails closed: a command that mentions `push` and holds
 # a here-document, a substitution, `eval`, `sh -c`, a line continuation, an alias
-# or `xargs` is refused. A payload that never spells `push`, once quotes,
+# or `xargs` is refused. A payload that spells neither `push` nor `git`, once quotes,
 # backslashes, `$`, brackets, separators, blanks and escaped line breaks are taken
 # out (`pu''sh` and `$(echo pu)sh` are `push`), never starts Bun; a checkout
 # without the program, or without Bun, lets every command run.
@@ -15,7 +15,7 @@ set -u
 payload="$(cat 2>/dev/null || true)"
 squeezed="$(printf '%s' "$payload" | sed 's/\\[nt]//g' | tr -d "'\"\\\\\$(){}\`;&| \t")"
 case "$squeezed" in
-  *push*) ;;
+  *push* | *git*) ;;
   *) exit 0 ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0

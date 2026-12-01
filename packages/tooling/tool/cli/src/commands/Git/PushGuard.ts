@@ -18,12 +18,17 @@
  * backslashes, `$`, brackets, separators and blanks taken out) is refused
  * outright when it holds anything the guard cannot read: a here-document or
  * here-string, a command or process substitution, backticks, a backslash line
- * continuation, `eval`, a shell run on a string (`sh -c`), an alias, or
- * `xargs`. So is a simple command whose words hold `push` behind a program
- * other than `git` that also names `git` or is itself an expansion
- * (`nice git push`, `ssh host git push`, `$GIT push`). The refusal names the
- * construct and asks for the push as its own plain command. A command that
- * never mentions `push` is let through unread.
+ * continuation, `eval`, a shell run on a string (`sh -c`), an alias, `xargs`,
+ * or ANSI-C or locale quoting (`$'…'`); such a construct is refused even
+ * without `push` when the command spells text with escape codes (`\x70`).
+ * A command that mentions `push` or `git` is then read: a simple command whose
+ * program is an expansion (`$GIT push`), or whose words hold `push` behind a
+ * program other than `git` that also names `git` (`nice git push`,
+ * `ssh host git push`), is refused, and so is a git subcommand built by an
+ * expansion (`git $verb`). The refusal names the construct and asks for the
+ * push as its own plain command. Any other command is let through unread.
+ * Long push options are matched in any abbreviation Git accepts
+ * (`--force-with-leas`, `--mirr`).
  *
  * Otherwise the command is a flat list, split into simple commands the way a
  * shell would at `;`, `&&`, `||`, `|`, `&`, a line break, parentheses and
@@ -45,8 +50,8 @@
  * `GIT_WORK_TREE` assignment or `export`, the branch cannot be named, whatever
  * `-C` follows.
  *
- * Not caught: a push that never spells `push` in the command (a variable
- * holding the verb, a script, a function, a Git alias defined earlier), a
+ * Not caught: a push whose words a program builds at run time without escape
+ * codes (`base64 -d`), a script, a function, a Git alias defined earlier, a
  * remote's configured push refspecs or `push.default=matching`, and a tag
  * pushed by its bare name. Pushes made by Yeet run inside its own process,
  * not through Bash, and are not seen.
@@ -249,7 +254,18 @@ function simpleCommands(command: string): ReadonlyArray<Words> {
   return endCommand(A.reduce(A.fromIterable(command), started, step)).commands;
 }
 
-const mentionsPush = (command: string): boolean => Str.includes("push")(Str.replace(/['"\\$(){}`;&|\s]/g, "")(command));
+const squeezed = Str.replace(/['"\\$(){}`;&|\s]/g, "");
+
+const mentions =
+  (word: string) =>
+  (command: string): boolean =>
+    Str.includes(word)(squeezed(command));
+
+const mentionsPush = mentions("push");
+
+const mentionsGit = mentions("git");
+
+const escapeCode = /\\(?:[xuU][0-9A-Fa-f]|[0-7])/;
 
 interface Construct {
   readonly name: string;
@@ -270,6 +286,7 @@ const unreadable: ReadonlyArray<Construct> = [
   },
   { name: "an alias (`alias` or `alias.<name>`)", pattern: /\balias\b/ },
   { name: "`xargs`", pattern: /\bxargs\b/ },
+  { name: "ANSI-C or locale quoting (`$'…'` or `$\"…\"`)", pattern: /\$['"]/ },
 ];
 
 const unreadableIn = (command: string): O.Option<string> =>
@@ -407,14 +424,18 @@ const changedFolder = (state: Reading, args: Words, home: O.Option<string>): Rea
 });
 
 const hides = (first: string, words: Words): boolean =>
-  A.contains(words, "push") && (Str.includes("$")(first) || A.some(words, isGit));
+  Str.includes("$")(first) || (A.contains(words, "push") && A.some(words, isGit));
 
-const ranOther = (state: Reading, first: string, words: Words): Reading => ({
+const hidden = (state: Reading, refusal: string): Reading => ({
   ...state,
-  hidden: O.orElse(state.hidden, () => (hides(first, words) ? O.some(first) : O.none())),
+  hidden: O.orElse(state.hidden, () => O.some(refusal)),
 });
 
+const ranOther = (state: Reading, first: string, words: Words): Reading =>
+  hides(first, words) ? hidden(state, hiddenRefusal(first)) : state;
+
 const readRun = (state: Reading, run: GitRun): Reading => {
+  if (Str.includes("$")(run.subcommand)) return hidden(state, expandedVerbRefusal(run.subcommand));
   if (A.contains(switches, run.subcommand)) return { ...state, switched: true };
   if (run.subcommand !== "push") return state;
   const directory = state.switched ? O.none<string>() : run.directory;
@@ -452,9 +473,19 @@ const readingOf = (command: string, cwd: O.Option<string>, home: O.Option<string
     }
   );
 
-const valued = ["--repo", "--receive-pack", "--exec", "-o", "--push-option"];
+const abbreviates =
+  (word: string) =>
+  (full: string): boolean => {
+    const name = Str.replace(/=.*$/s, "")(word);
+    return Str.length(name) > 2 && Str.startsWith("--")(name) && Str.startsWith(name)(full);
+  };
 
-const takesNext = (word: string): boolean => A.contains(valued, word) || O.isSome(Str.match(/^-[A-Za-np-z]*o$/)(word));
+const spells = (word: string, flags: Words): boolean => A.some(flags, abbreviates(word));
+
+const valued = ["--repo", "--receive-pack", "--exec", "--push-option"];
+
+const takesNext = (word: string): boolean =>
+  (spells(word, valued) && !Str.includes("=")(word)) || O.isSome(Str.match(/^-[A-Za-np-z]*o$/)(word));
 
 const parts = (args: Words): { readonly options: Words; readonly positionals: Words } =>
   A.reduce(
@@ -477,15 +508,13 @@ const shortFlags = (word: string): string =>
 
 const holds = (word: string, letter: string): boolean => Str.includes(letter)(shortFlags(word));
 
-const forces = (word: string): boolean =>
-  word === "--force" ||
-  Str.startsWith("--force-with-lease")(word) ||
-  word === "--force-if-includes" ||
-  holds(word, "f");
+const forceFlags = ["--force", "--force-with-lease", "--force-if-includes"];
+
+const forces = (word: string): boolean => spells(word, forceFlags) || holds(word, "f");
 
 const wholesale = ["--mirror", "--all", "--branches", "--tags", "--follow-tags", "--prune"];
 
-const deletes = (word: string): boolean => word === "--delete" || holds(word, "d");
+const deletes = (word: string): boolean => spells(word, ["--delete"]) || holds(word, "d");
 
 const reaches = (pattern: string, name: string): boolean =>
   O.match(Str.indexOf("*")(pattern), {
@@ -584,7 +613,7 @@ const pushRefusal = (push: GitPush, branch: O.Option<string>): O.Option<string> 
     O.map(A.findFirst(options, forces), (flag) => `a force push (\`${flag}\`)`),
     O.map(A.findFirst(refspecs, Str.startsWith("+")), (refspec) => `a force push (\`${refspec}\`)`),
     O.map(
-      A.findFirst(options, (word) => A.contains(wholesale, word)),
+      A.findFirst(options, (word) => spells(word, wholesale)),
       (flag) => `a push of every branch or tag (\`${flag}\`)`
     ),
     O.map(A.findFirst(refspecs, matching), (refspec) => `a push of every matching branch (\`${refspec}\`)`),
@@ -600,10 +629,13 @@ const plainly =
   "Run the push as its own plain command (`git push -u origin <branch>`), with no here-document, substitution, `eval`, `sh -c`, line continuation, alias or wrapper program around it.";
 
 const unreadableRefusal = (construct: string): string =>
-  `Refused: ${construct} in a command that mentions \`push\`. The push guard cannot see what it runs, so it fails closed. ${plainly}`;
+  `Refused: ${construct} in a command that mentions \`push\` or spells text with escape codes. The push guard cannot see what it runs, so it fails closed. ${plainly}`;
+
+const expandedVerbRefusal = (verb: string): string =>
+  `Refused: the git subcommand \`${verb}\` is built by an expansion, which the push guard cannot read, so it fails closed. Name the subcommand plainly. ${plainly}`;
 
 const hiddenRefusal = (program: string): string =>
-  `Refused: a \`git push\` run through \`${program}\`, which the push guard cannot read, so it fails closed. ${plainly}`;
+  `Refused: a git command run through \`${program}\`, which the push guard cannot read, so it fails closed. ${plainly}`;
 
 const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
 
@@ -641,11 +673,14 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
   const input = decodeInput(stdin);
   if (O.isNone(input)) return O.none<string>();
   const { command } = input.value.tool_input;
-  if (!mentionsPush(command)) return O.none<string>();
-  const construct = unreadableIn(command);
+  const construct = O.filter(
+    unreadableIn(command),
+    () => mentionsPush(command) || O.isSome(Str.match(escapeCode)(command))
+  );
   if (O.isSome(construct)) return O.some(unreadableRefusal(construct.value));
+  if (!mentionsPush(command) && !mentionsGit(command)) return O.none<string>();
   const reading = readingOf(command, input.value.cwd, home);
-  if (O.isSome(reading.hidden)) return O.some(hiddenRefusal(reading.hidden.value));
+  if (O.isSome(reading.hidden)) return reading.hidden;
   const git = yield* Git;
   const refusals = yield* Effect.forEach(
     reading.pushes,

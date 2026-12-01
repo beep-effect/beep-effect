@@ -6,6 +6,8 @@ governs:
   - src/commands/Git/PushGuard.ts#unreadable
   - src/commands/Git/PushGuard.ts#mentionsPush
   - src/commands/Git/PushGuard.ts#hides
+  - src/commands/Git/PushGuard.ts#escapeCode
+  - src/commands/Git/PushGuard.ts#abbreviates
   - src/commands/Git/PushGuard.ts#pushGuardOutput
 enforcedBy:
   - test/git-push-guard.test.ts#failing closed
@@ -15,6 +17,8 @@ A command whose text mentions `push` is refused, without being parsed, when it h
 
 Reason: operator ruling, 2026-11-30, relayed by the orchestrator on PR #3693. Seven review rounds each found another shell construct that hid a protected push from an exact parser: paired backslashes and split `$(` in here-document bodies, continued body lines, unquoted substitutions, and background lists. The open review threads grew from 21 to 41. An agent seldom needs a push inside any of these constructs, and a refusal costs one rewrite, so refusing all of them beats chasing each edge.
 
-The hook's shell prefilter applies the same squeeze and matches on `push` alone, so `$GIT push` reaches the guard.
+ANSI-C and locale quoting (`$'…'`, `$"…"`) count as unreadable too. Since escape codes (`\x70`, `\u…`, octal) can spell `push` or `git` without either word appearing, an unreadable construct is also refused, with or without `push`, whenever the command holds one. A command that mentions `git` is read as well as one that mentions `push`, and a git subcommand or program built by an expansion (`git $verb`, `$G …`) is refused. Long push options are matched in any abbreviation Git accepts.
+
+The hook's shell prefilter applies the same squeeze and matches on `push` or `git`, so `$GIT push` and `git ${V}sh` reach the guard.
 
 Cost: commands such as `git commit -F - <<'EOF' … EOF && git push -u origin feat/x` are now refused, and the push has to run on its own.

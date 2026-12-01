@@ -148,6 +148,14 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "cat <<'A' <<'B'\none\nA\ngit status\nB\ngit push origin main",
       "cat <<EOF\n$(git push origin main)\nEOF",
       "TAG=v1 git push origin HEAD:refs/tags/$TAG",
+      "git push --force-with-leas origin feat/x",
+      "git push --force-with=feat/x origin feat/x",
+      "git push --forc origin feat/x",
+      "git push --force-if origin feat/x",
+      "git push --mirr origin",
+      "git push --al origin",
+      "git push --follow origin feat/x",
+      "git push --dele origin main",
       "git push origin tag $TAG",
       "git push origin :tags/$TAG",
     ])("refuses %s", (command) =>
@@ -192,6 +200,11 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git push origin feat/x:feat/x",
       "git push origin --delete feat/old",
       "git push -o ci.skip origin feat/x",
+      "git push --set-up origin feat/x",
+      "git push --push-opt ci.skip origin feat/x",
+      "git push --push-option=ci.skip origin feat/x",
+      "git push --porcelain origin feat/x",
+      "git push --dele origin feat/old",
       "git push --repo origin feat/x",
       "git push origin feat/main-screen",
       "git push --dry-run origin feat/x",
@@ -335,6 +348,11 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       "git -c alias.p=push p origin main",
       "echo main | xargs git push origin",
       "xargs -I{} git push origin {} < branches",
+      "git $'push' origin main",
+      'git $"push" origin main',
+      "git $'\\x70ush' origin main",
+      "git $(printf '\\x70ush') origin main",
+      "$'\\x67it' $'\\x70\\x75\\x73\\x68' origin main",
     ])("refuses %s, which it cannot read, and asks for a plain push", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -350,6 +368,7 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       ["ssh host git push origin main", "ssh"],
       ["$GIT push origin main", "$GIT"],
       ["${GIT:-git} push -u origin feat/x", "${GIT:-git}"],
+      ["G=git; $G status", "$G"],
     ] as const)("refuses %s, a push run through another program", ([command, program]) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
@@ -357,11 +376,22 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
       })
     );
 
+    it.effect.each(["p=push; git $p origin main", "V=pu; git ${V}sh origin main", "git ${VERB} origin main"])(
+      "refuses %s, whose git subcommand an expansion builds",
+      (command) =>
+        Effect.gen(function* () {
+          const refusal = yield* onFeature(command);
+          expect(refusalText(refusal)).toContain("is built by an expansion");
+        })
+    );
+
     it.effect.each([
       "cat <<EOF > notes\nhello\nEOF",
       'cat << "EOF" > notes\ngit status\nEOF\ngit status',
       "echo $(git rev-parse HEAD)",
       "eval echo hi",
+      "echo $'a\\tb'",
+      "IFS=$'\\n' read -r line",
       "echo push",
       "rg push docs",
     ])("lets %s through, since it never mentions a git push", (command) =>
