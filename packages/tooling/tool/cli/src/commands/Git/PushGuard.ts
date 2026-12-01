@@ -61,10 +61,15 @@ interface Heredoc {
   readonly strip: boolean;
 }
 
+interface Body {
+  readonly heredoc: Heredoc;
+  readonly line: string;
+}
+
 interface Lexing {
   readonly ampersand: boolean;
   readonly awaiting: O.Option<boolean>;
-  readonly body: O.Option<string>;
+  readonly body: O.Option<Body>;
   readonly bodyText: string;
   readonly commands: ReadonlyArray<Words>;
   readonly comment: boolean;
@@ -187,10 +192,13 @@ const endCommand = (state: Lexing): Lexing => {
 const pipe = (state: Lexing): Lexing =>
   state.piped ? { ...state, piped: false, conditional: true } : { ...endCommand(state), piped: true };
 
-const endLine = (state: Lexing): Lexing => {
-  const ended = endCommand(state);
-  return A.isReadonlyArrayNonEmpty(ended.heredocs) ? { ...ended, body: O.some("") } : ended;
-};
+const nextBody = (state: Lexing): Lexing =>
+  O.match(A.head(state.heredocs), {
+    onNone: () => ({ ...state, body: O.none() }),
+    onSome: (heredoc) => ({ ...state, heredocs: A.drop(state.heredocs, 1), body: O.some({ heredoc, line: "" }) }),
+  });
+
+const endLine = (state: Lexing): Lexing => nextBody(endCommand(state));
 
 const stripTabs = Str.replace(/^\t+/, "");
 
@@ -200,30 +208,19 @@ const flushedBody = (state: Lexing): Lexing => ({
   commands: A.appendAll(state.commands, substitutionsIn(state.bodyText)),
 });
 
-const endBodyLine = (state: Lexing): Lexing => {
-  const line = O.getOrElse(state.body, () => "");
-  return O.match(A.head(state.heredocs), {
-    onNone: () => ({ ...state, body: O.none() }),
-    onSome: (heredoc) => {
-      if ((heredoc.strip ? stripTabs(line) : line) === heredoc.delimiter) {
-        const heredocs = A.drop(state.heredocs, 1);
-        return {
-          ...flushedBody(state),
-          heredocs,
-          body: A.isReadonlyArrayNonEmpty(heredocs) ? O.some("") : O.none(),
-        };
-      }
-      return {
+const endBodyLine = (state: Lexing, { heredoc, line }: Body): Lexing =>
+  (heredoc.strip ? stripTabs(line) : line) === heredoc.delimiter
+    ? nextBody(flushedBody(state))
+    : {
         ...state,
-        body: O.some(""),
+        body: O.some({ heredoc, line: "" }),
         bodyText: heredoc.literal ? state.bodyText : `${state.bodyText}${line}\n`,
       };
-    },
-  });
-};
 
-const inBody = (state: Lexing, character: string): Lexing =>
-  character === "\n" ? endBodyLine(state) : { ...state, body: append(state.body, character) };
+const inBody = (state: Lexing, body: Body, character: string): Lexing =>
+  character === "\n"
+    ? endBodyLine(state, body)
+    : { ...state, body: O.some({ ...body, line: `${body.line}${character}` }) };
 
 const separators = ";&|";
 
@@ -334,7 +331,7 @@ const afterAmpersand = (state: Lexing, character: string): Lexing =>
 const consumesAmpersand = (character: string): boolean => character === ">" || character === "&";
 
 const stepped = (state: Lexing, character: string): Lexing => {
-  if (O.isSome(state.body)) return inBody(state, character);
+  if (O.isSome(state.body)) return inBody(state, state.body.value, character);
   if (state.ampersand && consumesAmpersand(character)) return afterAmpersand(state, character);
   if (state.ampersand) return stepped(afterAmpersand(state, character), character);
   if (state.comment) return character === "\n" ? endLine({ ...state, comment: false }) : state;
@@ -366,7 +363,8 @@ const step = (state: Lexing, character: string): Lexing => {
   return character === "$" ? next : { ...next, dollar: false };
 };
 
-const lexed = (state: Lexing): Lexing => endCommand(O.isSome(state.body) ? flushedBody(endBodyLine(state)) : state);
+const lexed = (state: Lexing): Lexing =>
+  endCommand(O.isSome(state.body) ? flushedBody(endBodyLine(state, state.body.value)) : state);
 
 function simpleCommands(command: string): ReadonlyArray<Words> {
   return lexed(A.reduce(A.fromIterable(command), started, step)).commands;
