@@ -109,7 +109,7 @@ const matchedExportTarget = (target: unknown): O.Option<string | null> =>
       ? A.findFirst(R.toEntries(target), ([condition, nested]) =>
           A.contains(RUNTIME_EXPORT_CONDITIONS, condition) ? matchedExportTarget(nested) : O.none()
         )
-      : O.none();
+      : O.some(null);
 
 const runtimeExportTarget = (target: unknown): string | null => O.getOrNull(matchedExportTarget(target));
 
@@ -119,8 +119,11 @@ const runtimeExportTarget = (target: unknown): string | null => O.getOrNull(matc
  * A conditional entry resolves through its first `node`, `import` or `default`
  * condition, in key order, the way Node resolves an ESM import: a `null` under
  * the first matching condition blocks the subpath, and a nested object with no
- * matching condition falls through to the next key. An entry that only names
- * `types` has no runtime target and decodes to `null`, like a blocked subpath.
+ * matching condition falls through to the next key. Any other value under a
+ * matching condition is an invalid target that Node refuses with
+ * `ERR_INVALID_PACKAGE_TARGET`, so it also decodes to `null`. An entry that only
+ * names `types` has no runtime target and decodes to `null`, like a blocked
+ * subpath.
  *
  * **Example** (Resolve conditional exports to runtime targets)
  *
