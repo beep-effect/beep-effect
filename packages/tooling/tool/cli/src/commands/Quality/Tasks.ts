@@ -1510,11 +1510,16 @@ const boundedRootTurboArgs = (
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ): ReadonlyArray<string> => (A.some(args, isTurboConcurrencyArg) ? args : [`--concurrency=${plan.rootTurbo}`, ...args]);
 
+const VITEST_MAX_WORKERS_PLANNED_ENV = "BEEP_VITEST_MAX_WORKERS_PLANNED";
+
 const withHostBudgetEnv = (step: QualityTaskStep, plan: QualityConcurrencyPlan): QualityTaskStep =>
   O.match(plan.vitestMaxWorkers, {
     onNone: () => step,
     onSome: (workers) =>
-      QualityTaskStep.make({ ...step, env: { ...step.env, [VITEST_MAX_WORKERS_ENV]: `${workers}` } }),
+      QualityTaskStep.make({
+        ...step,
+        env: { ...step.env, [VITEST_MAX_WORKERS_ENV]: `${workers}`, [VITEST_MAX_WORKERS_PLANNED_ENV]: "1" },
+      }),
   });
 
 const includesTurboCoverageTask = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): boolean =>

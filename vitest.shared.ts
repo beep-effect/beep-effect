@@ -152,9 +152,12 @@ const stashVitestMaxWorkersForReload = (value: string): boolean =>
 if (O.isSome(capturedVitestMaxWorkers)) {
   stashVitestMaxWorkersForReload(capturedVitestMaxWorkers.value);
 }
-const hostBudgetVitestMaxWorkers: O.Option<number> = ciActive
-  ? O.none()
-  : capturedVitestMaxWorkers.pipe(O.map(Number), O.filter(isPositiveWorkerCount));
+const VITEST_MAX_WORKERS_PLANNED_ENV = "BEEP_VITEST_MAX_WORKERS_PLANNED";
+const vitestMaxWorkersPlannedLocally = configStringEqualsSync(VITEST_MAX_WORKERS_PLANNED_ENV, "1");
+const hostBudgetVitestMaxWorkers: O.Option<number> =
+  ciActive && !vitestMaxWorkersPlannedLocally
+    ? O.none()
+    : capturedVitestMaxWorkers.pipe(O.map(Number), O.filter(isPositiveWorkerCount));
 const releaseNativeVitestMaxWorkersOverride = (): boolean =>
   Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV);
 releaseNativeVitestMaxWorkersOverride();
@@ -167,7 +170,10 @@ releaseNativeVitestMaxWorkersOverride();
  * task. This module reads it once; it becomes the default `maxWorkers`, a package or doctest cap
  * stays a cap through this function, and a `--maxWorkers` argument still wins. Under CI (the
  * `GITHUB_ACTIONS`, `CI` and `CONTINUOUS_INTEGRATION` signals that `@beep/runtime-env` reads) an
- * inherited value is ignored, so hosted worker counts stay as configured.
+ * inherited value is ignored, so hosted worker counts stay as configured, unless
+ * `BEEP_VITEST_MAX_WORKERS_PLANNED=1` marks it as planned by a local `beep` run: local coverage
+ * pins `CI` and `GITHUB_ACTIONS` for its own reasons and still carries the local plan's count.
+ * Only local plans set that marker; a hosted plan sets no worker count and no marker.
  *
  * **Gotchas**
  *

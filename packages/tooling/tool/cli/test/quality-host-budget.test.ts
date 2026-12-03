@@ -253,6 +253,7 @@ describe("quality host budget", () => {
         const coverage = coverageStepForTesting("/repo", []);
         expect(A.filter(coverage.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
         expect(coverage.env?.VITEST_MAX_WORKERS).toBe("1");
+        expect([coverage.env?.CI, coverage.env?.BEEP_VITEST_MAX_WORKERS_PLANNED]).toEqual(["true", "1"]);
         const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], []);
         expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
         A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBe("1"));
@@ -275,6 +276,7 @@ describe("quality host budget", () => {
         const coverage = coverageStepForTesting("/repo", []);
         expect(A.filter(coverage.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
         expect(coverage.env?.VITEST_MAX_WORKERS).toBeUndefined();
+        expect(coverage.env?.BEEP_VITEST_MAX_WORKERS_PLANNED).toBeUndefined();
         const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], []);
         expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
         A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBeUndefined());
@@ -285,7 +287,14 @@ describe("quality host budget", () => {
 
   describe("the shared Vitest configuration", () => {
     const SHARED = new URL("../../../../../vitest.shared.ts", import.meta.url);
-    const CI_SIGNALS = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION", "BEEP_VITEST_DOCTEST", "VITEST_MAX_WORKERS"];
+    const CI_SIGNALS = [
+      "CI",
+      "GITHUB_ACTIONS",
+      "CONTINUOUS_INTEGRATION",
+      "BEEP_VITEST_DOCTEST",
+      "VITEST_MAX_WORKERS",
+      "BEEP_VITEST_MAX_WORKERS_PLANNED",
+    ];
     const decodeSharedProbe = S.decodeUnknownEffect(
       S.fromJsonString(
         S.Struct({
@@ -327,6 +336,21 @@ describe("quality host budget", () => {
         Effect.gen(function* () {
           const local = yield* readShared({ VITEST_MAX_WORKERS: "2" });
           expect(local).toEqual({ maxWorkers: 2, bounded: 2, reloadedMaxWorkers: 2, reloadedBounded: 2, env: null });
+        }),
+      { timeout: 60_000 }
+    );
+
+    it.effect(
+      "keeps a planned VITEST_MAX_WORKERS under the CI signals local coverage pins, on a reload too",
+      () =>
+        Effect.gen(function* () {
+          const coverage = yield* readShared({
+            CI: "true",
+            GITHUB_ACTIONS: "true",
+            VITEST_MAX_WORKERS: "2",
+            BEEP_VITEST_MAX_WORKERS_PLANNED: "1",
+          });
+          expect(coverage).toEqual({ maxWorkers: 2, bounded: 2, reloadedMaxWorkers: 2, reloadedBounded: 2, env: null });
         }),
       { timeout: 60_000 }
     );

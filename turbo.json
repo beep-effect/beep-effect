@@ -6153,7 +6153,10 @@
         "VITEST_COVERAGE_REPORT_ONLY",
         "VITEST_COVERAGE_RATCHET"
       ],
-      "passThroughEnv": ["VITEST_MAX_WORKERS"],
+      "passThroughEnv": [
+        "VITEST_MAX_WORKERS",
+        "BEEP_VITEST_MAX_WORKERS_PLANNED"
+      ],
       "inputs": [
         "package.json",
         "server/**",
