@@ -9,6 +9,22 @@ import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import type { EngineOptions } from "./types.ts";
 
+const backslashMode = {
+  withBraces: /[?*()[\]\\{}]/g,
+  withoutBraces: /[?*()[\]\\]/g,
+  replacement: "\\$&",
+  comment: "\\#",
+  negation: "\\!",
+};
+
+const bracketMode = {
+  withBraces: /[?*()[\]{}]/g,
+  withoutBraces: /[?*()[\]]/g,
+  replacement: "[$&]",
+  comment: "[#]",
+  negation: "@(!)",
+};
+
 /**
  * Escape all magic characters in a glob pattern.
  *
@@ -52,20 +68,10 @@ const escapeWithoutShadowingGlobalEscape: {
       magicalBraces = false,
     }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
   ): string => {
-    const escaped = magicalBraces
-      ? windowsPathsNoEscape
-        ? Str.replace(/[?*()[\]{}]/g, "[$&]")(s)
-        : Str.replace(/[?*()[\]\\{}]/g, "\\$&")(s)
-      : windowsPathsNoEscape
-        ? Str.replace(/[?*()[\]]/g, "[$&]")(s)
-        : Str.replace(/[?*()[\]\\]/g, "\\$&")(s);
-    if (Str.startsWith("#")(escaped)) {
-      return `${windowsPathsNoEscape ? "[#]" : "\\#"}${Str.slice(1)(escaped)}`;
-    }
-    if (Str.startsWith("!")(escaped)) {
-      return `${windowsPathsNoEscape ? "@(!)" : "\\!"}${Str.slice(1)(escaped)}`;
-    }
-    return escaped;
+    const mode = windowsPathsNoEscape ? bracketMode : backslashMode;
+    const escaped = Str.replace(magicalBraces ? mode.withBraces : mode.withoutBraces, mode.replacement)(s);
+    const leading = Str.startsWith("#")(escaped) ? mode.comment : Str.startsWith("!")(escaped) ? mode.negation : "";
+    return leading === "" ? escaped : `${leading}${Str.slice(1)(escaped)}`;
   }
 );
 

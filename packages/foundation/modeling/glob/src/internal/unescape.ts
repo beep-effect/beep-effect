@@ -5,20 +5,14 @@
 // types leaf.
 
 import { dual } from "effect/Function";
+import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import type { EngineOptions } from "./types.ts";
 
-const unescapeEscaped = (
-  s: string,
-  {
-    windowsPathsNoEscape = false,
-    magicalBraces = true,
-  }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
-): string => {
-  if (windowsPathsNoEscape && Str.startsWith("@(!)")(s)) {
-    return `!${unescapeEscaped(Str.slice(4)(s), { windowsPathsNoEscape, magicalBraces })}`;
-  }
+const leadingNegations = /^(?:@\(!\))+/;
+
+const removeEscapes = (s: string, windowsPathsNoEscape: boolean, magicalBraces: boolean): string => {
   if (magicalBraces) {
     return windowsPathsNoEscape
       ? Str.replace(/\[([^/\\])]/g, "$1")(s)
@@ -27,6 +21,19 @@ const unescapeEscaped = (
   return windowsPathsNoEscape
     ? Str.replace(/\[([^/\\{}])]/g, "$1")(s)
     : Str.replace(/\\([^/{}])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\{}])]/g, "$1$2")(s));
+};
+
+const unescapeEscaped = (
+  s: string,
+  {
+    windowsPathsNoEscape = false,
+    magicalBraces = true,
+  }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
+): string => {
+  const prefixLength = windowsPathsNoEscape
+    ? O.match(Str.match(leadingNegations)(s), { onNone: () => 0, onSome: (found) => found[0].length })
+    : 0;
+  return `${Str.repeat(prefixLength / 4)("!")}${removeEscapes(Str.slice(prefixLength)(s), windowsPathsNoEscape, magicalBraces)}`;
 };
 
 /**
