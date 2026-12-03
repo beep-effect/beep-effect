@@ -448,11 +448,11 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) =>
         );
         yield* Effect.forEach(
           [
-            { created: "0000-01-01", message: "Expected string" },
-            { created: "10000-01-01", message: "Expected a valid value" },
-            { created: "1900-02-29", message: "Expected string" },
-            { created: "2024-02-30", message: "Expected string" },
-            { created: "2024-04-31", message: "Expected string" },
+            { created: "0000-01-01", message: "Expected a day on the calendar, written year-month-day" },
+            { created: "10000-01-01", message: "Expected a day on the calendar, written year-month-day" },
+            { created: "1900-02-29", message: "Expected a day on the calendar, written year-month-day" },
+            { created: "2024-02-30", message: "Expected a day on the calendar, written year-month-day" },
+            { created: "2024-04-31", message: "Expected a day on the calendar, written year-month-day" },
           ],
           Effect.fnUntraced(function* ({ created, message }) {
             const encodedPrettyJson4 = yield* encodePrettyJson({
