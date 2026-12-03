@@ -112,9 +112,17 @@ const refusedExportTarget: ExportTargetResolution = O.some(O.none());
 
 const isConditionalExportTarget = S.is(S.Record(S.String, S.Unknown));
 
+const PERCENT_ESCAPE_OR_CHARACTER = /%[0-9a-f]{2}|[\s\S]/gi;
+
+const decodePercentEscape = ([token]: RegExpMatchArray): string =>
+  Str.length(token) === 3 ? String.fromCharCode(Number.parseInt(Str.slice(1)(token), 16)) : token;
+
+const decodePercentEscapes = (segment: string): string =>
+  pipe(segment, Str.matchAll(PERCENT_ESCAPE_OR_CHARACTER), A.fromIterable, A.map(decodePercentEscape), A.join(""));
+
 const hasNoInvalidTargetSegment = (target: string): boolean =>
   !A.some(pipe(target, Str.slice(2), Str.split(/[\\/]/)), (segment) =>
-    A.contains(INVALID_TARGET_SEGMENTS, Str.toLowerCase(segment))
+    A.contains(INVALID_TARGET_SEGMENTS, Str.toLowerCase(decodePercentEscapes(segment)))
   );
 
 const RuntimeExportTarget = S.TemplateLiteral(["./", S.String]).check(
@@ -162,10 +170,10 @@ const runtimeExportTarget = (target: unknown): typeof RuntimeExportTarget.Type |
  * order, and a nested object with no matching condition falls through to the
  * next key. An array takes its first element that resolves, skipping invalid
  * and `null` elements. A string target must start with `./` and contain no
- * `.`, `..` or `node_modules` segment. A subpath decodes to `null` when Node
- * would not import it: a `null` target blocks it, an invalid target is refused
- * with `ERR_INVALID_PACKAGE_TARGET`, and an entry that only names `types` has
- * no runtime target.
+ * `.`, `..` or `node_modules` segment, percent-encoded or not. A subpath
+ * decodes to `null` when Node would not import it: a `null` target blocks it,
+ * an invalid target is refused with `ERR_INVALID_PACKAGE_TARGET`, and an entry
+ * that only names `types` has no runtime target.
  *
  * **Example** (Resolve conditional exports to runtime targets)
  *

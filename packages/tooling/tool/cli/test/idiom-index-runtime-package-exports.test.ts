@@ -34,6 +34,8 @@ describe("RuntimePackageExports", () => {
         "./Escaping": { node: "../Escaping.js", default: "./dist/Escaping.js" },
         "./Bare": "dist/Bare.js",
         "./Vendored": "./node_modules/dep/index.js",
+        "./EncodedDots": { node: "./dist/%2e%2E/Escape.js", default: "./dist/EncodedDots.js" },
+        "./Percent": "./dist/100%25.js",
         "./Wildcard/*": "./dist/Wildcard/*.js",
       });
       assert.deepStrictEqual(exports, {
@@ -42,6 +44,8 @@ describe("RuntimePackageExports", () => {
         "./Escaping": null,
         "./Bare": null,
         "./Vendored": null,
+        "./EncodedDots": null,
+        "./Percent": "./dist/100%25.js",
         "./Wildcard/*": "./dist/Wildcard/*.js",
       });
     })
@@ -62,6 +66,7 @@ describe("RuntimePackageExports", () => {
       const exports = yield* S.decodeEffect(RuntimePackageExports)({
         "./Single": { node: ["./dist/Single.js"] },
         "./Fallback": ["../invalid.js", null, { browser: "./browser.js" }, "./dist/Fallback.js"],
+        "./Encoded": ["./%6eode_modules/dep.js", "./dist/Encoded.js"],
         "./Empty": { node: [], default: "./dist/Empty.js" },
         "./Refused": { node: ["../invalid.js", null], default: "./dist/Refused.js" },
         "./Unmatched": { node: [{ browser: "./browser.js" }], default: "./dist/Unmatched.js" },
@@ -69,6 +74,7 @@ describe("RuntimePackageExports", () => {
       assert.deepStrictEqual(exports, {
         "./Single": "./dist/Single.js",
         "./Fallback": "./dist/Fallback.js",
+        "./Encoded": "./dist/Encoded.js",
         "./Empty": null,
         "./Refused": null,
         "./Unmatched": "./dist/Unmatched.js",
