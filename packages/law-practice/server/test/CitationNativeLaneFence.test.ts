@@ -25,6 +25,7 @@ import * as Scheduler from "effect/Scheduler";
 import * as Scope from "effect/Scope";
 import * as Tracer from "effect/Tracer";
 import {
+  CitationNativeExitCounts,
   citationNativeNodeTestPlatform,
   makeCitationNativeAcknowledgementSpawner,
   makeCitationNativeManualClock,
@@ -318,7 +319,10 @@ it.layer(process.versions.bun === undefined ? citationNativeNodeTestPlatform : c
         Effect.gen(function* () {
           if (stage === "snapshot") {
             const refused = yield* exerciseFence(kind, stage, 10, true);
-            deepStrictEqual(refused, { handoff: O.none(), after: { spawned: 0, confirmed: 0 } });
+            deepStrictEqual(refused, {
+              handoff: O.none(),
+              after: CitationNativeExitCounts.make({ spawned: 0, confirmed: 0 }),
+            });
           } else {
             const firstAfterFence = yield* exerciseOwnerFence(kind);
             expect(firstAfterFence.pauseAt).toBeGreaterThan(1);
@@ -330,7 +334,10 @@ it.layer(process.versions.bun === undefined ? citationNativeNodeTestPlatform : c
       it.effect(`refuses a ${kind} hand-off when its call is revoked before drain expiry at ${stage}`, () =>
         Effect.gen(function* () {
           const refused = yield* exerciseFence(kind, stage, 10, false);
-          deepStrictEqual(refused, { handoff: O.none(), after: { spawned: 0, confirmed: 0 } });
+          deepStrictEqual(refused, {
+            handoff: O.none(),
+            after: CitationNativeExitCounts.make({ spawned: 0, confirmed: 0 }),
+          });
         })
       );
     }
