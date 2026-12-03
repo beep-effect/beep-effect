@@ -131,6 +131,65 @@ const parsedFcNumRuns = readEnv("BEEP_FC_NUM_RUNS").pipe(
  */
 export const fcDeepSweepActive = Number.isInteger(parsedFcNumRuns) && parsedFcNumRuns > 0;
 
+const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
+const isPositiveWorkerCount = (workers: number): boolean => Number.isInteger(workers) && workers > 0;
+/**
+ * The host budget's Vitest worker count, read from `VITEST_MAX_WORKERS` when vitest boots.
+ *
+ * **Details**
+ *
+ * The fleet host budget and `beep` quality runs export `VITEST_MAX_WORKERS` to every Vitest task.
+ * This module reads it once and becomes the default `maxWorkers`; a package cap or a doctest cap
+ * stays a cap through {@link boundVitestMaxWorkers}, and a `--maxWorkers` argument still wins.
+ *
+ * **Gotchas**
+ *
+ * Vitest applies `VITEST_MAX_WORKERS` after the config and the command line, so it would overrule
+ * an explicit `--maxWorkers=1` or a package's single-worker config. Reading this module therefore
+ * removes the variable from `process.env` once its value is captured here.
+ *
+ * **Example** (Read the budget)
+ *
+ * ```ts
+ * import { hostBudgetVitestMaxWorkers } from "./vitest.shared.ts"
+ * console.log(hostBudgetVitestMaxWorkers._tag)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const hostBudgetVitestMaxWorkers: O.Option<number> = readEnv(VITEST_MAX_WORKERS_ENV).pipe(
+  O.map(Number),
+  O.filter(isPositiveWorkerCount)
+);
+const releaseNativeVitestMaxWorkersOverride = (): boolean =>
+  Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV);
+releaseNativeVitestMaxWorkersOverride();
+/**
+ * Bound a package or mode worker cap by the host budget's Vitest worker count.
+ *
+ * **Example** (Cap a package at eight workers)
+ *
+ * ```ts
+ * import { boundVitestMaxWorkers } from "./vitest.shared.ts"
+ * const maxWorkers = boundVitestMaxWorkers(8)
+ * ```
+ *
+ * @param cap - The package or mode cap.
+ * @returns The cap, lowered to the host budget when one is set.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const boundVitestMaxWorkers = (cap: number): number =>
+  O.match(hostBudgetVitestMaxWorkers, {
+    onNone: () => cap,
+    onSome: (workers) => Math.min(cap, workers),
+  });
+const hostBudgetMaxWorkersConfig = O.match(hostBudgetVitestMaxWorkers, {
+  onNone: () => ({}),
+  onSome: (maxWorkers) => ({ maxWorkers }),
+});
+
 const COVERAGE_PROPERTY_SEED = 20260708;
 const parsedFcSeed = readEnv("BEEP_FC_SEED").pipe(O.getOrUndefined, parseFcSeed);
 const propertySeedEnvironment = pipe(
@@ -377,7 +436,7 @@ const config: ViteUserConfig = {
     sequence: {
       concurrent: !vitestDoctestActive,
     },
-    ...(vitestDoctestActive ? { maxWorkers: 2 } : {}),
+    ...(vitestDoctestActive ? { maxWorkers: boundVitestMaxWorkers(2) } : hostBudgetMaxWorkersConfig),
     ...(fcDeepSweepActive && !vitestDoctestActive
       ? {
           runner: modulePath(propertySweepRunner),
