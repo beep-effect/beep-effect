@@ -1,5 +1,5 @@
 /**
- * Vendored from Effect, tag effect@4.1.4, packages/effect/test/persistence/PersistedQueueSqlTest.ts.
+ * Vendored from Effect, tag effect@4.2.0, packages/effect/test/persistence/PersistedQueueSqlTest.ts.
  * MIT License, Copyright (c) Effectful Technologies Inc. Adaptations carry // beep: markers.
  */
 // beep: The DuckDB queue uses Effect Crypto for claim UUIDs.
@@ -30,11 +30,18 @@ import type * as Duration from "effect/Duration";
 
 const makeQueue = Effect.fnUntraced(function* (
   tableName: string,
-  pollInterval: Duration.Input = "10 millis",
-  // beep: `unknown` output replaces upstream's `any`; the queue only feeds attempt numbers in.
-  retrySchedule?: Schedule.Schedule<unknown, number>
+  {
+    lockRefreshInterval,
+    pollInterval = "10 millis",
+    retrySchedule,
+  }: {
+    readonly pollInterval?: Duration.Input;
+    readonly lockRefreshInterval?: Duration.Input;
+    // beep: `unknown` output replaces upstream's `any`; the queue only feeds attempt numbers in.
+    readonly retrySchedule?: Schedule.Schedule<unknown, number>;
+  } = {}
 ) {
-  const store = yield* DuckDbPersistedQueue.makeStoreSql({ tableName, pollInterval });
+  const store = yield* DuckDbPersistedQueue.makeStoreSql({ tableName, pollInterval, lockRefreshInterval });
   const factory = yield* PersistedQueue.makeFactory.pipe(
     Effect.provideService(PersistedQueue.PersistedQueueStore, store)
   );
@@ -51,6 +58,7 @@ const awaitMidSecond = Effect.gen(function* () {
 
 const databaseClockLagMillis = 100;
 
+// beep: no `concurrentClaims` option: it exists for SQL Server catalog deadlocks, and DuckDB claims run concurrently.
 export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | SecureRandom.SecureRandom>) => {
   testApi.layer(Layer.empty, { concurrent: false, timeout: "90 seconds" })("PersistedQueue SQL delays", (it) => {
     it.effect(
@@ -77,7 +85,7 @@ export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | S
       "never retries a failed job early at a second boundary",
       () =>
         Effect.gen(function* () {
-          const queue = yield* makeQueue("effect_queue_retry_boundary", "10 millis", Schedule.spaced("1 second"));
+          const queue = yield* makeQueue("effect_queue_retry_boundary", { retrySchedule: Schedule.spaced("1 second") });
           yield* queue.offer("job");
 
           const failedAt = yield* queue
@@ -123,7 +131,7 @@ export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | S
       () =>
         Effect.gen(function* () {
           const sql = yield* SqlClient.SqlClient;
-          const queue = yield* makeQueue("effect_queue_commit_wake", "1 hour");
+          const queue = yield* makeQueue("effect_queue_commit_wake", { pollInterval: "1 hour" });
           const taken = yield* queue.take(Effect.succeed).pipe(Effect.forkScoped);
 
           yield* queue.offer("committed").pipe(Effect.andThen(Effect.sleep("500 millis")), sql.withTransaction);
@@ -191,19 +199,14 @@ export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | S
     );
   });
 
-  testApi.layer(Layer.empty, { concurrent: false, timeout: "90 seconds" })("PersistedQueue SQL claims", (it) => {
-    const makeOwnershipQueue = Effect.fnUntraced(function* (tableName: string) {
-      const store = yield* DuckDbPersistedQueue.makeStoreSql({
-        tableName,
-        pollInterval: "100 millis",
-        lockRefreshInterval: "100 millis",
-        lockExpiration: "1 second",
-      });
-      const factory = yield* PersistedQueue.makeFactory.pipe(
-        Effect.provideService(PersistedQueue.PersistedQueueStore, store)
-      );
-      return yield* factory.make({ name: tableName, schema: Schema.String, retrySchedule: Schedule.spaced(0) });
-    });
+  // beep: a per-test TestClock layer replaces upstream's per-test Effect.provide, which strictEffectProvide refuses.
+  testApi.layer(TestClock.layer(), {
+    concurrent: true,
+    timeout: "90 seconds",
+    buildPerTest: true,
+  })("PersistedQueue SQL claims", (it) => {
+    const makeOwnershipQueue = (tableName: string) =>
+      makeQueue(tableName, { lockRefreshInterval: "100 millis", retrySchedule: Schedule.spaced(0) });
 
     for (const [settlement, sameStore] of [
       ["failure", true],
@@ -214,9 +217,13 @@ export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | S
         `a stale ${settlement} preserves a newer claim from ${sameStore ? "the same" : "another"} store`,
         () =>
           Effect.gen(function* () {
+            const sql = (yield* SqlClient.SqlClient).withoutTransforms();
             const tableName = `effect_queue_stale_${settlement}_${sameStore ? "same" : "other"}`;
+            const table = sql(tableName);
             const stale = yield* makeOwnershipQueue(tableName);
             const queue = sameStore ? stale : yield* makeOwnershipQueue(tableName);
+            const expireLock = sql`UPDATE ${table} SET acquired_at = '2000-01-01 00:00:00'`;
+            const liveLocks = sql`SELECT id FROM ${table} WHERE acquired_at > '2000-01-01 00:00:00'`;
             yield* stale.offer("job", { id: "job-1" });
 
             const aTaken = Latch.makeUnsafe();
@@ -230,47 +237,44 @@ export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | S
               )
               .pipe(Effect.forkScoped);
             yield* aTaken.await.pipe(Effect.timeout("5 seconds"), TestClock.withLive);
-
-            yield* Effect.sleep("2500 millis").pipe(TestClock.withLive);
+            yield* expireLock;
 
             const bTaken = Latch.makeUnsafe();
             const replacement = yield* queue
-              .take((value, { attempts }) =>
-                Effect.gen(function* () {
-                  assert.strictEqual(value, "job");
-                  assert.strictEqual(
-                    attempts,
-                    2,
-                    "refreshes stayed paused on TestClock while the live database clock expired the first claim"
-                  );
-                  yield* bTaken.open;
-                  return yield* Effect.never;
-                })
-              )
+              .take(() => Effect.andThen(bTaken.open, Effect.never))
               .pipe(Effect.forkScoped);
             yield* bTaken.await.pipe(Effect.timeout("5 seconds"), TestClock.withLive);
 
-            yield* Effect.sleep("100 millis").pipe(
-              TestClock.withLive,
-              Effect.andThen(TestClock.adjust("100 millis")),
-              Effect.forever,
-              Effect.forkScoped
-            );
             yield* aRelease.open;
             yield* Fiber.await(aFiber);
 
-            const duplicate = yield* queue
-              .take((value, metadata) => Effect.succeed({ value, ...metadata }))
-              .pipe(Effect.forkScoped);
-            yield* Effect.sleep("1500 millis").pipe(TestClock.withLive);
-            assert.isUndefined(
-              duplicate.pollUnsafe(),
-              "refreshes resumed for the replacement before stale settlement; past lockExpiration it neither released the replacement nor unregistered its refresh"
+            assert.strictEqual(
+              (yield* liveLocks).length,
+              1,
+              "the stale settlement keeps the replacement's acquired_at; a cleared one would allow another take despite acquired_by"
             );
 
+            yield* expireLock;
+            let rounds = 0;
+            while ((yield* liveLocks).length === 0) {
+              assert.isBelow(
+                rounds++,
+                100,
+                "the replacement's backdated lock was not refreshed, so its refresh is no longer registered"
+              );
+              yield* TestClock.adjust("100 millis");
+              yield* Effect.sleep("50 millis").pipe(TestClock.withLive);
+            }
+
             yield* Fiber.interrupt(replacement);
-            const redelivered = yield* Fiber.join(duplicate).pipe(Effect.timeout("5 seconds"), TestClock.withLive);
-            assert.deepStrictEqual(redelivered, { value: "job", id: "job-1", attempts: 2 });
+            const redelivered = yield* queue
+              .take((value, metadata) => Effect.succeed({ value, ...metadata }))
+              .pipe(Effect.timeout("5 seconds"), TestClock.withLive);
+            assert.deepStrictEqual(
+              redelivered,
+              { value: "job", id: "job-1", attempts: 2 },
+              "interrupting the replacement returns the job without consuming an attempt"
+            );
           }),
         { timeout: 30000 }
       );

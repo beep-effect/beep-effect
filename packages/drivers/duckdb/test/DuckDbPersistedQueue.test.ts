@@ -4,12 +4,14 @@ import { it } from "@beep/test-runner";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
+import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as PersistedQueue from "effect/persistence/PersistedQueue";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Scope from "effect/Scope";
@@ -96,5 +98,39 @@ it.layer(Layer.mergeAll(DuckDbTestLayer, NodeCrypto.layer), { timeout: "30 secon
         yield* Scope.close(takeScope, Exit.void);
       })
     )
+  );
+  testApi.effect("serves a table migrated by layerMigrationsSql through layerStorageSql and shares its history", () =>
+    Effect.gen(function* () {
+      const options = { tableName: "effect_queue_split" };
+      yield* Layer.build(DuckDbPersistedQueue.layerMigrationsSql(options));
+      const services = yield* Layer.build(
+        PersistedQueue.layer.pipe(
+          Layer.provide(DuckDbPersistedQueue.layerStorageSql({ ...options, pollInterval: "10 millis" }))
+        )
+      );
+      const queue = yield* Context.get(services, PersistedQueue.PersistedQueueFactory).make({
+        name: "split",
+        schema: S.String,
+      });
+      yield* queue.offer("job");
+      const taken = yield* queue.take(Effect.succeed);
+      assert.strictEqual(taken, "job");
+
+      yield* DuckDbPersistedQueue.makeStoreSql(options);
+      const sql = yield* SqlClient.SqlClient;
+      const history = yield* sql`SELECT migration_id FROM effect_queue_split_migrations`;
+      assert.deepStrictEqual(
+        history,
+        [{ migration_id: 1 }],
+        "makeStoreSql reads the history layerMigrationsSql wrote and applies nothing twice"
+      );
+    }).pipe(TestClock.withLive)
+  );
+  testApi.effect("fails an offer to a store whose table was never migrated with PersistedQueueError", () =>
+    Effect.gen(function* () {
+      const store = yield* DuckDbPersistedQueue.makeStorageSql({ tableName: "effect_queue_unmigrated" });
+      const error = yield* Effect.flip(store.offer({ name: "unmigrated", id: "1", isCustomId: true, element: "job" }));
+      assert.strictEqual(error.message, "Failed to offer element to persisted queue");
+    })
   );
 });

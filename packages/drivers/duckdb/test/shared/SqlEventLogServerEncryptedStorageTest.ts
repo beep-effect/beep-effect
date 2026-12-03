@@ -1,5 +1,5 @@
 import * as SqlEventLogServerEncrypted from "@beep/duckdb/DuckDbEventLogServerEncrypted";
-// Ported from effect@4.0.6 (MIT, Effectful Technologies Inc.).
+// Ported from effect@4.0.6, with the effect@4.2.0 sequential suite option (MIT, Effectful Technologies Inc.).
 // beep: public leaf imports, repo test runner, native storage and Effect helpers satisfy repo laws.
 import { it } from "@beep/test-runner";
 import { assert } from "@effect/vitest";
@@ -97,6 +97,7 @@ export const suite: {
   <E>(name: string, layer: Layer.Layer<SqlClient.SqlClient, E>): void;
 } = dual(2, <E>(name: string, layer: Layer.Layer<SqlClient.SqlClient, E>) =>
   it.layer(Layer.mergeAll(Reactivity.layer, Digest.layerWebCrypto, layer), {
+    concurrent: false,
     timeout: "60 seconds",
     excludeTestServices: true,
   })(`SqlEventLogServerEncrypted storage (${name})`, (it) => {
