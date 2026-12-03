@@ -1,8 +1,8 @@
 # Schema inventory index
 
-Pin: `a941c311b27b97c58ab30cfa0eb8774f2da1baa8` (inventoryPin: root package.json catalog `effect` or `config.effectSource`; sources read with `git -C .repos/effect show <pin>:<file>`). TypeScript parser: `6.0.2`. Counts include direct public members at one level; barrel namespace re-exports are one row each and are not expanded. Module list: `packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryModules.ts`.
+Pin: `b16fde22dd9ade441a56c0b05006b171cf3a31a8` (inventoryPin: root package.json catalog `effect` or `config.effectSource`; sources read with `git -C .repos/effect show <pin>:<file>`). TypeScript parser: `6.0.2`. Counts include direct public members at one level; barrel namespace re-exports are one row each and are not expanded. Module list: `packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryModules.ts`.
 
-Row digest: `a6405c2e322b3c1db2a82193413885b98a606f80716e9fcf91c9a0929145ff67` (SHA-256 over the module JSONL files concatenated byte for byte in Module totals order).
+Row digest: `304105602d752477669a1c373c417770810983330119833ed97ebb52393703e3` (SHA-256 over the module JSONL files concatenated byte for byte in Module totals order).
 
 Regenerate from repo root (offline):
 
@@ -18,7 +18,7 @@ Importable `no` marks provenance-only modules whose path effect's exports map nu
 
 | Module | Importable | Rows | Bytes |
 | --- | --- | ---: | ---: |
-| [effect/Schema](effect-Schema.jsonl) | yes | 1274 | 566540 |
+| [effect/Schema](effect-Schema.jsonl) | yes | 1274 | 566605 |
 | [effect/SchemaAST](effect-SchemaAST.jsonl) | yes | 317 | 128147 |
 | [effect/SchemaParser](effect-SchemaParser.jsonl) | yes | 38 | 20820 |
 | [effect/SchemaIssue](effect-SchemaIssue.jsonl) | yes | 65 | 28818 |
@@ -26,7 +26,7 @@ Importable `no` marks provenance-only modules whose path effect's exports map nu
 | [effect/SchemaTransformation](effect-SchemaTransformation.jsonl) | yes | 62 | 32559 |
 | [effect/SchemaRepresentation](effect-SchemaRepresentation.jsonl) | yes | 222 | 99274 |
 | [effect/Arbitrary](effect-Arbitrary.jsonl) | yes | 86 | 34709 |
-| [effect/JsonSchema](effect-JsonSchema.jsonl) | yes | 29 | 13235 |
+| [effect/JsonSchema](effect-JsonSchema.jsonl) | yes | 31 | 14141 |
 | [effect/Equivalence](effect-Equivalence.jsonl) | yes | 20 | 9322 |
 | [effect/StandardSchema](effect-StandardSchema.jsonl) | yes | 30 | 13265 |
 | [effect/ChannelSchema](effect-ChannelSchema.jsonl) | yes | 8 | 5135 |
@@ -40,9 +40,9 @@ Importable `no` marks provenance-only modules whose path effect's exports map nu
 | [effect/schema/SchemaAOTCompiler](effect-schema-SchemaAOTCompiler.jsonl) | yes | 5 | 2269 |
 | [effect/schema/SchemaAOTCompiler/Build](effect-schema-SchemaAOTCompiler-Build.jsonl) | yes | 14 | 6744 |
 | [effect/internal/schema/codegen](effect-internal-schema-codegen.jsonl) | no | 11 | 4352 |
-| [effect/internal/schema/compilerRegistry](effect-internal-schema-compilerRegistry.jsonl) | no | 26 | 10888 |
+| [effect/internal/schema/compilerRegistry](effect-internal-schema-compilerRegistry.jsonl) | no | 27 | 11343 |
 | [effect/internal/schema/interpreter](effect-internal-schema-interpreter.jsonl) | no | 3 | 1487 |
-| **Total** | | **2412** | **1077951** |
+| **Total** | | **2415** | **1079377** |
 
 ## Per-module kinds and categories
 
@@ -58,7 +58,7 @@ Every cell verified with `rg --no-ignore --no-heading -F -c '"kind":"<kind>"' <m
 | effect/SchemaTransformation | call: 1; const: 30; function: 20; interface: 2; method: 2; property: 7 | (untagged): 12; combining: 1; constructors: 6; converting: 4; decoding: 3; encoding: 5; guards: 1; models: 2; transforming: 28 |
 | effect/SchemaRepresentation | const: 87; function: 13; interface: 44; namespace: 2; property: 66; type: 10 | (untagged): 68; annotations: 2; configuration: 1; constructors: 7; decoding: 2; encoding: 2; models: 51; schemas: 33; transforming: 5; validation: 51 |
 | effect/Arbitrary | call: 4; const: 8; function: 6; interface: 14; property: 49; type: 5 | (untagged): 53; configuration: 1; constructors: 4; converting: 1; errors: 1; filtering: 2; guards: 1; mapping: 1; models: 17; running: 2; sequencing: 1; type IDs: 2 |
-| effect/JsonSchema | const: 4; function: 12; interface: 4; property: 7; type: 2 | (untagged): 13; constants: 3; decoding: 4; encoding: 3; models: 6 |
+| effect/JsonSchema | const: 4; function: 12; interface: 5; property: 8; type: 2 | (untagged): 14; constants: 3; decoding: 4; encoding: 3; models: 7 |
 | effect/Equivalence | call: 2; const: 10; function: 5; interface: 1; property: 1; type: 1 | (untagged): 3; combinators: 4; combining: 2; constructors: 3; instances: 5; mapping: 1; models: 1; utility types: 1 |
 | effect/StandardSchema | interface: 16; namespace: 3; property: 3; type: 8 | (untagged): 30 |
 | effect/ChannelSchema | call: 2; const: 6 | (untagged): 2; combinators: 2; constructors: 4 |
@@ -72,7 +72,7 @@ Every cell verified with `rg --no-ignore --no-heading -F -c '"kind":"<kind>"' <m
 | effect/schema/SchemaAOTCompiler | const: 1; interface: 1; property: 2; type: 1 | (untagged): 2; compilation: 1; models: 2 |
 | effect/schema/SchemaAOTCompiler/Build | call: 1; class: 1; const: 1; interface: 3; property: 7; type: 1 | (untagged): 8; compilation: 1; errors: 1; models: 4 |
 | effect/internal/schema/codegen | const: 3; function: 1; interface: 2; property: 4; type: 1 | (untagged): 11 |
-| effect/internal/schema/compilerRegistry | const: 2; function: 7; interface: 1; property: 10; type: 6 | (untagged): 26 |
+| effect/internal/schema/compilerRegistry | const: 2; function: 8; interface: 1; property: 10; type: 6 | (untagged): 27 |
 | effect/internal/schema/interpreter | const: 1; function: 2 | (untagged): 3 |
 
 ## Largest Schema.ts category groups
