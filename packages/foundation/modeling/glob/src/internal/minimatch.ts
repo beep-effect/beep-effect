@@ -317,6 +317,22 @@ interface SplitCellBudget {
   copiedCells: number;
 }
 
+const reserveSplitRow = (
+  parts: Array<string>,
+  globParts: Array<Array<string>>,
+  max: number,
+  budget: SplitCellBudget
+): void => {
+  if (globParts.length >= max) {
+    throw GuardExceeded.fromReason("ExpansionBudgetExceeded", max, globParts.length + 1);
+  }
+  const copiedCells = budget.copiedCells + parts.length - 1;
+  if (copiedCells > MAX_SPLIT_CELLS) {
+    throw GuardExceeded.fromReason("ExpansionBudgetExceeded", MAX_SPLIT_CELLS, copiedCells);
+  }
+  budget.copiedCells = copiedCells;
+};
+
 const splitGlobstarParents = (
   parts: Array<string>,
   globParts: Array<Array<string>>,
@@ -328,18 +344,11 @@ const splitGlobstarParents = (
   while (gs !== -1) {
     dedupeGlobstarRun(parts, gs);
     if (parts[gs + 1] === ".." && isNamedSegment(parts[gs + 2]) && isNamedSegment(parts[gs + 3])) {
-      if (globParts.length >= max) {
-        throw GuardExceeded.fromReason("ExpansionBudgetExceeded", max, globParts.length + 1);
-      }
-      const addedCells = parts.length - 1;
-      if (budget.copiedCells + addedCells > MAX_SPLIT_CELLS) {
-        throw GuardExceeded.fromReason("ExpansionBudgetExceeded", MAX_SPLIT_CELLS, budget.copiedCells + addedCells);
-      }
+      reserveSplitRow(parts, globParts, max, budget);
       didSomething = true;
       parts.splice(gs, 1);
       const other = parts.slice(0);
       other[gs] = "**";
-      budget.copiedCells += addedCells;
       globParts.push(other);
       gs--;
     }
