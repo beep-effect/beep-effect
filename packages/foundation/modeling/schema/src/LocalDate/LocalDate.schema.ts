@@ -12,7 +12,6 @@
  */
 
 import { Str } from "@beep/utils";
-import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -24,9 +23,9 @@ import * as O from "effect/Option";
 import * as Order_ from "effect/Order";
 import * as S from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
-import * as SchemaIssue from "effect/SchemaIssue";
 import { $SchemaId } from "../internal/SchemaId.ts";
 import * as SchemaUtils from "../SchemaUtils/index.ts";
+import { CalendarDay, calendarDayFromParts } from "./LocalDate.calendarDay.ts";
 import type * as Ordering from "effect/Ordering";
 import type * as AST from "effect/SchemaAST";
 
@@ -37,7 +36,9 @@ const $I = $SchemaId.create("LocalDate");
  *
  * **Details**
  *
- * Stores year (1-9999), month (1-12), and day (1-31) as integers.
+ * Stores year (1-9999), month (1-12), and day as integers. The day must exist
+ * in its month, so `LocalDate.make({ year: 2024, month: 2, day: 31 })` throws
+ * and `LocalDate.makeOption` gives none.
  *
  * **Example** (Make and convert LocalDate)
  *
@@ -54,15 +55,24 @@ const $I = $SchemaId.create("LocalDate");
  * @since 0.0.0
  */
 export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbol }>($I`LocalDate`)(
-  {
+  S.Struct({
     year: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(9999)])),
     month: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(12)])),
     day: S.Int.check(S.makeFilterGroup([S.isGreaterThanOrEqualTo(1), S.isLessThanOrEqualTo(31)])),
-  },
+  }).check(
+    S.makeFilter(
+      flow(calendarDayFromParts, O.isSome),
+      $I.annote("LocalDateOnTheCalendarCheck", {
+        title: "LocalDate On The Calendar",
+        description: "A year, month and day that name a day the calendar has, so February 31 is refused.",
+        expected: "a day on the calendar",
+      })
+    )
+  ),
   $I.annote("LocalDate", {
     description: "LocalDate - A S.Class representing a calendar date without time",
     documentation:
-      "Stores year, month (1-12), and day (1-31) as numbers.\nEncoded as ISO 8601 date string (YYYY-MM-DD).",
+      "Stores year (1-9999), month (1-12), and a day that exists in that month as numbers.\nEncoded as ISO 8601 date string (YYYY-MM-DD).",
   })
 ) {
   static readonly is = S.is(LocalDate);
@@ -157,20 +167,6 @@ const localDateToDateTime = (self: LocalDate): DateTime.Utc =>
 
 const localDateToDate = (self: LocalDate): Date => DateTime.toDateUtc(localDateToDateTime(self));
 
-const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-// ISO_DATE_PATTERN captures exactly three digit groups, so the matched groups are always present.
-const parseIsoDateParts = (
-  match: RegExpMatchArray
-): { readonly year: number; readonly month: number; readonly day: number } => {
-  const [yearStr, monthStr, dayStr] = O.getOrThrow(O.all([A.get(match, 1), A.get(match, 2), A.get(match, 3)]));
-  return {
-    year: Number.parseInt(yearStr, 10),
-    month: Number.parseInt(monthStr, 10),
-    day: Number.parseInt(dayStr, 10),
-  };
-};
-
 const isLeapYearInternal = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
 const daysInNonFebruaryMonth: (month: number) => number = Match.type<number>().pipe(
@@ -181,42 +177,12 @@ const daysInNonFebruaryMonth: (month: number) => number = Match.type<number>().p
 const getDaysInMonth = (year: number, month: number): number =>
   month === 2 ? (isLeapYearInternal(year) ? 29 : 28) : daysInNonFebruaryMonth(month);
 
-const isValidCalendarDate = ({ year, month, day }: { year: number; month: number; day: number }): boolean =>
-  month >= 1 && month <= 12 && day >= 1 && day <= getDaysInMonth(year, month);
-
-const decodeLocalDateFromString: (
-  dateString: string,
-  options: AST.ParseOptions
-) => Effect.Effect<LocalDate, SchemaIssue.Issue> = Effect.fn("LocalDateFromString.decode")(function* (
-  dateString: string,
-  _options: AST.ParseOptions
-) {
-  const match = Str.match(ISO_DATE_PATTERN)(dateString);
-  if (O.isNone(match)) {
-    return yield* Effect.fail(new SchemaIssue.InvalidValue());
-  }
-  const { year, month, day } = parseIsoDateParts(match.value);
-
-  if (year < 1 || year > 9999) {
-    return yield* Effect.fail(new SchemaIssue.InvalidType(S.String.ast));
-  }
-
-  // Validate month range
-  if (month < 1 || month > 12) {
-    return yield* Effect.fail(new SchemaIssue.InvalidType(S.String.ast));
-  }
-
-  // Validate day range for the given month
-  const maxDays = daysInMonth(year, month);
-  if (day < 1 || day > maxDays) {
-    return yield* Effect.fail(new SchemaIssue.InvalidType(S.String.ast));
-  }
-
-  return LocalDate.make({
-    year,
-    month,
-    day,
-  });
+const calendarDayToParts = (
+  day: CalendarDay
+): { readonly year: number; readonly month: number; readonly day: number } => ({
+  year: Number.parseInt(Str.slice(0, 4)(day), 10),
+  month: Number.parseInt(Str.slice(5, 7)(day), 10),
+  day: Number.parseInt(Str.slice(8, 10)(day), 10),
 });
 
 const encodeLocalDateFromString = (localDate: {
@@ -250,20 +216,7 @@ const encodeLocalDateFromString = (localDate: {
  * @since 0.0.0
  */
 export const fromString = (dateString: string): Effect.Effect<LocalDate, S.SchemaError> =>
-  O.match(Str.match(ISO_DATE_PATTERN)(dateString), {
-    onNone: () =>
-      Effect.fail(
-        new S.SchemaError(
-          new SchemaIssue.InvalidValue({ message: "Expected an ISO 8601 local date in YYYY-MM-DD format" })
-        )
-      ),
-    onSome: (match) => {
-      const parts = parseIsoDateParts(match);
-      return isValidCalendarDate(parts)
-        ? LocalDate.decodeEffect(parts)
-        : Effect.fail(new S.SchemaError(new SchemaIssue.InvalidValue({ message: "Invalid calendar date" })));
-    },
-  });
+  S.decodeEffect(LocalDateFromString)(dateString);
 
 /**
  * Create a `LocalDate` from a JavaScript `Date` using its UTC components.
@@ -677,7 +630,9 @@ export const daysInMonth: {
  * **Details**
  *
  * This schema can be used directly in API URL params, request bodies, and database columns
- * to automatically parse date strings into LocalDate instances.
+ * to automatically parse date strings into LocalDate instances. Its encoded side is
+ * {@link CalendarDay}, so a string that names no day on the calendar, such as
+ * `2024-02-30`, fails with "Expected a day on the calendar, written year-month-day".
  *
  * **Example** (Decode and encode date strings)
  *
@@ -698,9 +653,9 @@ export const daysInMonth: {
  * @since 0.0.0
  */
 
-export const LocalDateFromString = S.String.pipe(
+export const LocalDateFromString = CalendarDay.pipe(
   S.decodeTo(LocalDate, {
-    decode: SchemaGetter.transformEffect(decodeLocalDateFromString),
+    decode: SchemaGetter.transform(calendarDayToParts),
     encode: SchemaGetter.transform(encodeLocalDateFromString),
   }),
   $I.annoteSchema("LocalDateFromString", {

@@ -1684,9 +1684,12 @@ describe("Model.filter constructors", () => {
       Model.ne(Employee.property("clearance"), MarkingId.make("", { disableChecks: true }))
     );
     deepStrictEqual(emptyMarking.path, ["clearance"]);
-    // A calendar date type admits a 30th of February; the date property's codec does not.
+    // A 30th of February built past `LocalDate`'s own check is still refused by the date property's codec.
     const impossibleDay = refusal(() =>
-      Model.lt(Employee.property("startDate"), LocalDate.make({ year: 2021, month: 2, day: 30 }))
+      Model.lt(
+        Employee.property("startDate"),
+        LocalDate.make({ year: 2021, month: 2, day: 30 }, { disableChecks: true })
+      )
     );
     deepStrictEqual(impossibleDay.path, ["startDate"]);
     assertInclude(impossibleDay.message, '["startDate"]');

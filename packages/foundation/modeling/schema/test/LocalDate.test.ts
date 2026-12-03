@@ -3,6 +3,7 @@ import {
   addDays,
   addMonths,
   addYears,
+  calendarDayFromParts,
   daysInMonth,
   diffInDays,
   endOfMonth,
@@ -33,6 +34,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import { pipe } from "effect/Function";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -45,6 +47,8 @@ const encodeLocalDateFromString = S.encodeEffect(LocalDateFromString);
 const encodeLocalDateEffect = S.encodeEffect(LocalDate);
 
 const LocalDateArbitrary = Arbitrary.schema(LocalDate);
+const refusalMessage = <A>(decoded: Effect.Effect<A, S.SchemaError>): Effect.Effect<string> =>
+  Effect.match(decoded, { onFailure: (error) => error.message, onSuccess: (value) => `decoded ${String(value)}` });
 const TestParams = S.Struct({
   startDate: LocalDateFromString,
   endDate: LocalDateFromString,
@@ -159,6 +163,41 @@ describe("LocalDate", () => {
 
         const result10000 = yield* Effect.exit(decode({ year: 10000, month: 6, day: 15 }));
         pipe(result10000, Exit.isFailure, assertTrue);
+      })
+    );
+
+    it("make refuses a day its month does not have, and makeOption gives none", () => {
+      for (const parts of [
+        { year: 2024, month: 2, day: 31 },
+        { year: 2024, month: 2, day: 30 },
+        { year: 2023, month: 2, day: 29 },
+        { year: 1900, month: 2, day: 29 },
+        { year: 2024, month: 4, day: 31 },
+      ]) {
+        expect(() => LocalDate.make(parts)).toThrow();
+        expect(O.isNone(LocalDate.makeOption(parts))).toBe(true);
+      }
+      expect(LocalDate.make({ year: 2024, month: 2, day: 29 }).toISOString()).toBe("2024-02-29");
+      expect(LocalDate.make({ year: 400, month: 2, day: 29 }).toISOString()).toBe("0400-02-29");
+    });
+
+    it.effect(
+      "decoding refuses a day its month does not have",
+      Effect.fnUntraced(function* (): Effect.fn.Return<void> {
+        const message = yield* refusalMessage(decodeUnknownLocalDate({ year: 2024, month: 2, day: 31 }));
+        expect(message).toContain("a day on the calendar");
+      })
+    );
+
+    it.effect(
+      "the class arbitrary draws only days their month has",
+      Effect.fnUntraced(function* (): Effect.fn.Return<void, Arbitrary.SampleError> {
+        const drawn = yield* Arbitrary.sampleEffect(LocalDateArbitrary, { count: 1000 });
+        expect(drawn.length).toBe(1000);
+        for (const date of drawn) {
+          expect(date.day, date.toISOString()).toBeLessThanOrEqual(daysInMonth(date.year, date.month));
+          expect(O.isSome(calendarDayFromParts(date)), date.toISOString()).toBe(true);
+        }
       })
     );
   });
@@ -768,6 +807,28 @@ describe("LocalDate", () => {
         Effect.fnUntraced(function* () {
           const result = yield* Effect.exit(decodeLocalDateFromString("2024-02-30"));
           pipe(result, Exit.isFailure, assertTrue);
+        })
+      );
+
+      it.effect(
+        "a refused string fails with the words a day on the calendar, written year-month-day",
+        Effect.fnUntraced(function* (): Effect.fn.Return<void> {
+          for (const written of ["2024-02-30", "2023-02-29", "2024-2-3", "0000-01-01"]) {
+            const message = yield* refusalMessage(decodeLocalDateFromString(written));
+            expect(message, written).toContain("a day on the calendar, written year-month-day");
+          }
+          const fromStringMessage = yield* refusalMessage(fromString("2024-04-31"));
+          expect(fromStringMessage).toContain("a day on the calendar, written year-month-day");
+        })
+      );
+
+      it.effect(
+        "reads the leap days of small years and of centuries that divide by 400",
+        Effect.fnUntraced(function* (): Effect.fn.Return<void, S.SchemaError> {
+          for (const written of ["0004-02-29", "0400-02-29", "2000-02-29", "0001-01-01", "9999-12-31"]) {
+            const date = yield* decodeLocalDateFromString(written);
+            expect(date.toISOString()).toBe(written);
+          }
         })
       );
     });
