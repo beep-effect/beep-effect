@@ -184,18 +184,18 @@ describe("quality host budget", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const file = path.join("/home/agent", QUALITY_HOST_BUDGET_FILE);
-        const missing = yield* readQualityHostBudgetFile("/home/agent");
+        const file = path.join("/home/ada", QUALITY_HOST_BUDGET_FILE);
+        const missing = yield* readQualityHostBudgetFile("/home/ada");
         assertNone(missing);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "{not json");
-        const malformed = yield* readQualityHostBudgetFile("/home/agent");
+        const malformed = yield* readQualityHostBudgetFile("/home/ada");
         assertNone(malformed);
         yield* fs.writeFileString(file, '{"schema":"fleet-host-budget/v1","budget":{"turbo_concurrency":0}}');
-        const invalid = yield* readQualityHostBudgetFile("/home/agent");
+        const invalid = yield* readQualityHostBudgetFile("/home/ada");
         assertNone(invalid);
         yield* fs.writeFileString(file, fleetFileText);
-        const decoded = yield* readQualityHostBudgetFile("/home/agent");
+        const decoded = yield* readQualityHostBudgetFile("/home/ada");
         expect(O.map(decoded, (value) => value.budget.turbo_concurrency)).toEqual(O.some(3));
       })
     );
