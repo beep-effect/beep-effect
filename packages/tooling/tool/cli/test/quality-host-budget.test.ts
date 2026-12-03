@@ -21,6 +21,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -28,6 +29,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
 
 const GIB = 1024 * 1024 * 1024;
 const idle = O.none<QualityAdmissionLoad>();
@@ -317,6 +319,23 @@ describe("quality host budget", () => {
         const remaining = yield* fs.readDirectory(registry);
         expect(runs).toBe(2);
         expect(remaining).toEqual([peer]);
+      })
+    );
+
+    it.effect("takes one run and still exits when the registry folder stops answering", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const stalled: FileSystem.FileSystem = {
+          ...fs,
+          makeDirectory: () => Effect.never,
+          remove: () => Effect.never,
+        };
+        const joining = yield* Effect.forkChild(
+          Effect.scoped(joinQualityHostRuns("/home/alice")).pipe(Effect.provideService(FileSystem.FileSystem, stalled))
+        );
+        yield* TestClock.adjust("5 seconds");
+        const runs = yield* Fiber.join(joining);
+        expect(runs).toBe(1);
       })
     );
 

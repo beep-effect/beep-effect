@@ -18,6 +18,8 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type * as Scope from "effect/Scope";
 
+const registryDeadline = Duration.seconds(2);
+const onlyRun = (): number => 1;
 const runLifetimeMillis = Duration.toMillis(Duration.hours(2));
 const decodeRunPid = S.decodeUnknownOption(
   S.NumberFromString.check(S.isInt(), S.isBetween({ minimum: 1, maximum: 2_147_483_647 }))
@@ -34,7 +36,8 @@ const probeRunPid = (pid: number): Effect.Effect<boolean> =>
  *
  * A run counts while its PID answers signal zero and the registration is under
  * two hours old. The census removes expired registrations and falls back to
- * one run when the registry is unavailable.
+ * one run when the registry is unavailable or takes longer than two seconds;
+ * the removal at scope close has the same deadline.
  *
  * **Example** (Count peers while running a check)
  *
@@ -59,10 +62,10 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
   const nonce = yield* Random.nextIntBetween(0, 2_147_483_647);
   const own = path.join(folder, `${process.pid}-${nonce.toString(36)}`);
   const remove = (file: string) => Effect.ignore(fs.remove(file, { force: true }));
-  const register = Effect.acquireRelease(
-    fs.makeDirectory(folder, { recursive: true }).pipe(Effect.andThen(fs.writeFileString(own, "", { flag: "wx" }))),
-    () => remove(own)
-  );
+  yield* Effect.addFinalizer(() => Effect.interruptible(remove(own)).pipe(Effect.timeoutOption(registryDeadline)));
+  const register = fs
+    .makeDirectory(folder, { recursive: true })
+    .pipe(Effect.andThen(fs.writeFileString(own, "", { flag: "wx" })));
 
   return yield* register.pipe(
     Effect.andThen(fs.readDirectory(folder)),
@@ -82,9 +85,12 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
           return active;
         });
         const active = yield* Effect.filter(names, countRun);
-        return Math.max(1, active.length);
+        return O.some(Math.max(1, active.length));
       })
     ),
-    Effect.orElseSucceed(() => 1)
+    Effect.timeoutOption(registryDeadline),
+    Effect.map(O.flatten),
+    Effect.orElseSucceed(O.none<number>),
+    Effect.map(O.getOrElse(onlyRun))
   );
 });
