@@ -44,6 +44,21 @@ const ciDetection = detectQualityProfileForTesting(
   })
 );
 
+const fleetFileText = `{
+  "budget": {
+    "agent_pool_cpus": 10,
+    "limited_by": "cpu",
+    "memory_budget_gib": 48.0,
+    "reserve_cpus": 2,
+    "run_cpus": 10,
+    "turbo_concurrency": 3,
+    "vitest_max_workers": 3
+  },
+  "measured": { "hostname": "tbk-worker", "logical_cpus": 12 },
+  "schema": "fleet-host-budget/v1"
+}
+`;
+
 const isConcurrencyArg = Str.startsWith("--concurrency");
 
 describe("quality host budget", () => {
@@ -167,31 +182,16 @@ describe("quality host budget", () => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const file = path.join("/home/agent", QUALITY_HOST_BUDGET_FILE);
-        assertNone(yield* readQualityHostBudgetFile("/home/agent"));
+        const missing = yield* readQualityHostBudgetFile("/home/agent");
+        assertNone(missing);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "{not json");
-        assertNone(yield* readQualityHostBudgetFile("/home/agent"));
-        yield* fs.writeFileString(
-          file,
-          JSON.stringify({ schema: "fleet-host-budget/v1", budget: { turbo_concurrency: 0 } })
-        );
-        assertNone(yield* readQualityHostBudgetFile("/home/agent"));
-        yield* fs.writeFileString(
-          file,
-          JSON.stringify({
-            schema: "fleet-host-budget/v1",
-            measured: { hostname: "tbk-worker", logical_cpus: 12 },
-            budget: {
-              reserve_cpus: 2,
-              agent_pool_cpus: 10,
-              run_cpus: 10,
-              turbo_concurrency: 3,
-              vitest_max_workers: 3,
-              memory_budget_gib: 48,
-              limited_by: "cpu",
-            },
-          })
-        );
+        const malformed = yield* readQualityHostBudgetFile("/home/agent");
+        assertNone(malformed);
+        yield* fs.writeFileString(file, '{"schema":"fleet-host-budget/v1","budget":{"turbo_concurrency":0}}');
+        const invalid = yield* readQualityHostBudgetFile("/home/agent");
+        assertNone(invalid);
+        yield* fs.writeFileString(file, fleetFileText);
         const decoded = yield* readQualityHostBudgetFile("/home/agent");
         expect(O.map(decoded, (value) => value.budget.turbo_concurrency)).toEqual(O.some(3));
       })
