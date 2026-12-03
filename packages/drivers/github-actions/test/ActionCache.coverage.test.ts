@@ -72,12 +72,13 @@ const fixture = (options: Options = {}) => {
           if ("args" in command && command.args[0] === "czPf") {
             yield* fakeTar(fs, commandArgs(command), options.expectedPath);
           }
+          const code = ChildProcessSpawner.ExitCode(options.code ?? 0);
           return ChildProcessSpawner.makeHandle({
             pid: ChildProcessSpawner.ProcessId(42),
-            exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(options.code ?? 0)),
+            exitCode: Effect.succeed(code),
             exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
               _tag: "Exited",
-              code: ChildProcessSpawner.ExitCode(options.code ?? 0),
+              code,
             }),
             isRunning: Effect.succeed(false),
             kill: () => Effect.void,

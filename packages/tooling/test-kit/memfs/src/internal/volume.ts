@@ -1295,6 +1295,15 @@ const realPath = (volume: Volume) =>
     return yield* volume.withState((state) => Effect.map(resolve(state, path, { method: "realPath" }), (_) => _.path));
   });
 
+const isRootSpelling = (path: string): boolean => path.length > 0 && Str.replace(/\/+$/, "")(path).length === 0;
+
+const nonRecursiveRemoveRefusal = (path: string, entry: InodeEntry): O.Option<PlatformError> =>
+  entry._tag === "SymbolicLink" && Str.endsWith("/")(path)
+    ? O.some(badResource("remove", path, "ENOTDIR"))
+    : entry._tag === "Directory" && HashMap.size(entry.entries) > 0
+      ? O.some(errnoError("remove", path, "ENOTEMPTY", "Directory not empty"))
+      : O.none();
+
 const remove = (volume: Volume) =>
   Effect.fnUntraced(function* (
     path: string,
@@ -1305,7 +1314,7 @@ const remove = (volume: Volume) =>
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
         // decision: errno-modelled-on-linux-node-adapter
-        if (!recursive && path.length > 0 && Str.replace(/\/+$/, "")(path).length === 0) {
+        if (!recursive && isRootSpelling(path)) {
           return yield* errnoError(method, path, "EBUSY", "Resource busy");
         }
         const target = yield* Effect.result(resolveEntry(state, path, method));
@@ -1315,12 +1324,9 @@ const remove = (volume: Volume) =>
           }
           return yield* target.failure;
         }
-        const entry = target.success.entry;
-        if (!recursive && entry._tag === "SymbolicLink" && Str.endsWith("/")(path)) {
-          return yield* badResource(method, path, "ENOTDIR");
-        }
-        if (!recursive && entry._tag === "Directory" && HashMap.size(entry.entries) > 0) {
-          return yield* errnoError(method, path, "ENOTEMPTY", "Directory not empty");
+        const refusal = recursive ? O.none() : nonRecursiveRemoveRefusal(path, target.success.entry);
+        if (O.isSome(refusal)) {
+          return yield* refusal.value;
         }
         const now = yield* DateTime.now;
         const nextState = yield* detachEntry(state, target.success, now, recursive, method, path);

@@ -236,6 +236,9 @@
     // route through a non-literal dynamic import, so its DOM-typed declarations stay out of
     // the type program (same ignore in knip.jsonc); fallow cannot trace that import.
     "opentype.js",
+    // @typescript/typescript6: Storybook loads it by name from typescript.docgenSpecifier in
+    // apps/storybook/.storybook/main.ts (decision typescript6-docgen); fallow cannot trace that string.
+    "@typescript/typescript6",
     "babel-plugin-transform-next-use-client",
     "@babel/plugin-transform-export-namespace-from",
     "@babel/plugin-transform-modules-commonjs",

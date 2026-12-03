@@ -117,6 +117,13 @@ const runtimeExportTarget = (target: unknown): string | null =>
       : null;
 
 /**
+ * **Details**
+ *
+ * A conditional entry resolves through its first `node`, `import` or `default`
+ * condition, in key order, the way Node resolves an ESM import. An entry that
+ * only names `types` has no runtime target and decodes to `null`, like a
+ * blocked subpath.
+ *
  * **Example** (Resolve conditional exports to runtime targets)
  *
  * ```ts import.meta.vitest name="Resolve conditional exports to runtime targets"
@@ -132,13 +139,6 @@ const runtimeExportTarget = (target: unknown): string | null =>
  * exports["./Html"] // => null
  * exports["./Node"] // => "./dist/Node.js"
  * ```
- *
- * **Details**
- *
- * A conditional entry resolves through its first `node`, `import` or `default`
- * condition, in key order, the way Node resolves an ESM import. An entry that
- * only names `types` has no runtime target and decodes to `null`, like a
- * blocked subpath.
  *
  * @category models
  * @since 0.0.0
@@ -156,3 +156,9 @@ export const RuntimePackageExports = S.Record(S.String, PackageExportEntry).pipe
       "A package.json exports map resolved to the runtime target of each subpath: a relative path, or null when the subpath is blocked or ships types only.",
   })
 );
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type RuntimePackageExports = typeof RuntimePackageExports.Type;

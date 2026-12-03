@@ -3101,9 +3101,14 @@ const loopIsRetryCandidate = (node: MorphNode, imports: EffectVitestImports): bo
   );
   return retryState || waits;
 };
-const layerHasTimeout = (call: CallExpression): boolean => {
+const layerHasHookBudget = (call: CallExpression): boolean => {
   const options = call.getArguments()[1];
-  return Node.isObjectLiteralExpression(options) && options.getProperty("timeout") !== undefined;
+  if (!Node.isObjectLiteralExpression(options)) return false;
+  const buildPerTest = options.getProperty("buildPerTest");
+  return (
+    options.getProperty("timeout") !== undefined ||
+    (Node.isPropertyAssignment(buildPerTest) && buildPerTest.getInitializer()?.getKind() === SyntaxKind.TrueKeyword)
+  );
 };
 
 const effectRegistrationBody = (call: CallExpression, effectTest: boolean, imports: EffectVitestImports): boolean =>
@@ -4240,7 +4245,7 @@ const detectLayerTimeout = ({ call }: ReturnType<typeof inspectContext>, state: 
 
   if (isHarnessMethodCall(call, imports, "layer") && !Node.isCallExpression(call.getExpression())) {
     const layer = call.getArguments()[0];
-    if (Node.isExpression(layer) && !layerHasTimeout(call) && !isAcquisitionFreeLayer(layer, layers)) {
+    if (Node.isExpression(layer) && !layerHasHookBudget(call) && !isAcquisitionFreeLayer(layer, layers)) {
       findings.push(makeFinding({ ruleId: "EV014", node: call, file, owner, symbol: "it.layer", judgment: true }));
     }
   }

@@ -10,6 +10,7 @@ import {
 import { defaultCitationEnginePolicy } from "@beep/law-practice-use-cases/test";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
+import { deepStrictEqual } from "@effect/vitest/utils";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -317,7 +318,7 @@ it.layer(process.versions.bun === undefined ? citationNativeNodeTestPlatform : c
         Effect.gen(function* () {
           if (stage === "snapshot") {
             const refused = yield* exerciseFence(kind, stage, 10, true);
-            expect(refused).toEqual({ handoff: O.none(), after: { spawned: 0, confirmed: 0 } });
+            deepStrictEqual(refused, { handoff: O.none(), after: { spawned: 0, confirmed: 0 } });
           } else {
             const firstAfterFence = yield* exerciseOwnerFence(kind);
             expect(firstAfterFence.pauseAt).toBeGreaterThan(1);
@@ -329,7 +330,7 @@ it.layer(process.versions.bun === undefined ? citationNativeNodeTestPlatform : c
       it.effect(`refuses a ${kind} hand-off when its call is revoked before drain expiry at ${stage}`, () =>
         Effect.gen(function* () {
           const refused = yield* exerciseFence(kind, stage, 10, false);
-          expect(refused).toEqual({ handoff: O.none(), after: { spawned: 0, confirmed: 0 } });
+          deepStrictEqual(refused, { handoff: O.none(), after: { spawned: 0, confirmed: 0 } });
         })
       );
     }

@@ -4077,13 +4077,14 @@ describe("Git — remaining tiers (round 2)", () => {
                 ? options.probedSshVariant
                 : undefined;
           const unset = probe && answer === undefined;
+          const code = ChildProcessSpawner.ExitCode(unset ? 1 : 0);
           return Effect.succeed(
             ChildProcessSpawner.makeHandle({
               pid: ChildProcessSpawner.ProcessId(1),
-              exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(unset ? 1 : 0)),
+              exitCode: Effect.succeed(code),
               exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
                 _tag: "Exited",
-                code: ChildProcessSpawner.ExitCode(unset ? 1 : 0),
+                code,
               }),
               isRunning: Effect.succeed(false),
               kill: () => Effect.void,
@@ -4306,13 +4307,14 @@ describe("Git — remaining tiers (round 2)", () => {
           ChildProcessSpawner.make((command) => {
             if (!ChildProcess.isStandardCommand(command)) return Effect.die("piped commands not scripted");
             captured = command.options;
+            const code = ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0);
             return Effect.succeed(
               ChildProcessSpawner.makeHandle({
                 pid: ChildProcessSpawner.ProcessId(1),
-                exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0)),
+                exitCode: Effect.succeed(code),
                 exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
                   _tag: "Exited",
-                  code: ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0),
+                  code,
                 }),
                 isRunning: Effect.succeed(false),
                 kill: () => Effect.void,
@@ -4377,13 +4379,14 @@ describe("Git — remaining tiers (round 2)", () => {
             ChildProcessSpawner.make((command) => {
               if (!ChildProcess.isStandardCommand(command)) return Effect.die("piped commands not scripted");
               seen.push({ args: commandArgs(command), options: command.options });
+              const code = ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0);
               return Effect.succeed(
                 ChildProcessSpawner.makeHandle({
                   pid: ChildProcessSpawner.ProcessId(1),
-                  exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0)),
+                  exitCode: Effect.succeed(code),
                   exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
                     _tag: "Exited",
-                    code: ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0),
+                    code,
                   }),
                   isRunning: Effect.succeed(false),
                   kill: () => Effect.void,

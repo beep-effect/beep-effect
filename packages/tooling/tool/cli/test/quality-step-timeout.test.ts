@@ -29,13 +29,11 @@ const makeNeverExitSpawner = Effect.fnUntraced(function* () {
   const pipe = Stream.make(encoder.encode("started")).pipe(
     Stream.concat(closed.pipe(Deferred.await, Stream.fromEffect, Stream.drain))
   );
+  const exit = Deferred.await(exited);
   const handle = ChildProcessSpawner.makeHandle({
     all: pipe,
-    exitCode: Deferred.await(exited),
-    exitStatus: Effect.map(
-      Deferred.await(exited),
-      (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })
-    ),
+    exitCode: exit,
+    exitStatus: Effect.map(exit, (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(true),

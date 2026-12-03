@@ -15,13 +15,14 @@ import { pickVaultDirectoryOnHost } from "../src/intake/VaultDirectoryPickerOrch
 const encoder = new TextEncoder();
 const pickerLayerTimeout = vitestCoverageRunActive || fcDeepSweepActive ? "5 minutes" : "10 seconds";
 
-const mockHandle = (result: { stdout?: string; code?: number }) =>
-  ChildProcessSpawner.makeHandle({
+const mockHandle = (result: { stdout?: string; code?: number }) => {
+  const code = ChildProcessSpawner.ExitCode(result.code ?? 0);
+  return ChildProcessSpawner.makeHandle({
     pid: ChildProcessSpawner.ProcessId(1),
-    exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(result.code ?? 0)),
+    exitCode: Effect.succeed(code),
     exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
       _tag: "Exited",
-      code: ChildProcessSpawner.ExitCode(result.code ?? 0),
+      code,
     }),
     isRunning: Effect.succeed(false),
     kill: () => Effect.void,
@@ -33,6 +34,7 @@ const mockHandle = (result: { stdout?: string; code?: number }) =>
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
   });
+};
 
 const spawnNotFound = PlatformError.systemError({
   _tag: "NotFound",
