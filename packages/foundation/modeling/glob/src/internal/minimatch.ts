@@ -39,7 +39,7 @@ import * as Str from "effect/String";
 import { assertValidPattern } from "./assertValidPattern.ts";
 import { AST } from "./ast.ts";
 import { expand } from "./braceExpansion.ts";
-import { assertCap, EXPANSION_MAX, GuardExceeded, MAX_GLOBSTAR_RECURSION } from "./limits.ts";
+import { assertCap, EXPANSION_MAX, GuardExceeded, MAX_GLOBSTAR_RECURSION, MAX_SPLIT_CELLS } from "./limits.ts";
 import { GLOBSTAR } from "./types.ts";
 import type { EngineOptionsInput, MMRegExp, ParseReturn, ParseReturnFiltered, Platform } from "./types.ts";
 
@@ -141,6 +141,9 @@ const twoStarNoSegmentStartingWithDot = "(?:(?!(?:\\/|^)\\.).)*?";
 
 const reDoSSafeBraceSetProbe = /\{(?:(?!\{).)*}/;
 
+const doubleBackslashPairs = Str.replace(/\\\\/g, "\\\\\\\\");
+const escapeBracketedBraces = Str.replace(/\[([{}])\]/g, "[\\$1]");
+
 /**
  * Expands brace alternatives and numeric ranges into concrete glob patterns.
  *
@@ -173,7 +176,12 @@ export const braceExpand: {
     }
 
     const opts = options.braceExpandMax === undefined ? {} : { max: options.braceExpandMax };
-    return expand(pattern, opts);
+    const backslashPairsKeptEscaped = doubleBackslashPairs(pattern);
+    const braceInput =
+      options.windowsPathsNoEscape === true
+        ? escapeBracketedBraces(backslashPairsKeptEscaped)
+        : backslashPairsKeptEscaped;
+    return expand(braceInput, opts);
   }
 );
 
@@ -305,15 +313,38 @@ const dedupeGlobstarRun = (parts: Array<string>, gs: number): void => {
 };
 
 // decision: minimatch-optimizer-rewrites
-const splitGlobstarParents = (parts: Array<string>, globParts: Array<Array<string>>, max: number): boolean => {
+interface SplitCellBudget {
+  copiedCells: number;
+}
+
+const reserveSplitRow = (
+  parts: Array<string>,
+  globParts: Array<Array<string>>,
+  max: number,
+  budget: SplitCellBudget
+): void => {
+  if (globParts.length >= max) {
+    throw GuardExceeded.fromReason("ExpansionBudgetExceeded", max, globParts.length + 1);
+  }
+  const copiedCells = budget.copiedCells + parts.length - 1;
+  if (copiedCells > MAX_SPLIT_CELLS) {
+    throw GuardExceeded.fromReason("ExpansionBudgetExceeded", MAX_SPLIT_CELLS, copiedCells);
+  }
+  budget.copiedCells = copiedCells;
+};
+
+const splitGlobstarParents = (
+  parts: Array<string>,
+  globParts: Array<Array<string>>,
+  max: number,
+  budget: SplitCellBudget
+): boolean => {
   let didSomething = false;
   let gs = parts.indexOf("**");
   while (gs !== -1) {
     dedupeGlobstarRun(parts, gs);
     if (parts[gs + 1] === ".." && isNamedSegment(parts[gs + 2]) && isNamedSegment(parts[gs + 3])) {
-      if (globParts.length >= max) {
-        throw GuardExceeded.fromReason("ExpansionBudgetExceeded", max, globParts.length + 1);
-      }
+      reserveSplitRow(parts, globParts, max, budget);
       didSomething = true;
       parts.splice(gs, 1);
       const other = parts.slice(0);
@@ -1179,11 +1210,12 @@ export class Minimatch {
     if (globParts.length > max) {
       throw GuardExceeded.fromReason("ExpansionBudgetExceeded", max, globParts.length);
     }
+    const budget: SplitCellBudget = { copiedCells: 0 };
     let didSomething = false;
     do {
       didSomething = false;
       for (const parts of globParts) {
-        if (this.#firstPhasePassOverOneAlternativeChanged(parts, globParts, max)) didSomething = true;
+        if (this.#firstPhasePassOverOneAlternativeChanged(parts, globParts, max, budget)) didSomething = true;
       }
     } while (didSomething);
 
@@ -1193,9 +1225,10 @@ export class Minimatch {
   #firstPhasePassOverOneAlternativeChanged(
     parts: Array<string>,
     globParts: Array<Array<string>>,
-    max: number
+    max: number,
+    budget: SplitCellBudget
   ): boolean {
-    let didSomething = splitGlobstarParents(parts, globParts, max);
+    let didSomething = splitGlobstarParents(parts, globParts, max, budget);
 
     if (!this.preserveMultipleSlashes && squeezeEmptyAndDotParts(parts)) didSomething = true;
 
