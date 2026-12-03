@@ -38,6 +38,7 @@
 
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
+import { isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { QualityTaskStep, runToExit } from "@beep/repo-cli-kit/process/index";
 import { findRepoRoot } from "@beep/repo-utils";
 import * as O from "@beep/utils/Option";
@@ -83,6 +84,7 @@ import {
   prepareLaneProofSession,
 } from "../../Quality/internal/LaneProofReuse.ts";
 import { resolveLintPolicyScope } from "../../Quality/internal/LintPolicyScope.ts";
+import { localQualityConcurrencyPlan, VITEST_MAX_WORKERS_ENV } from "../../Quality/Quality.plan.ts";
 import { GithubCheckLaneSpec } from "../../Quality/Quality.schemas.ts";
 import { readLintPolicySweeps, resolveAffectedCoverageScope } from "../../Quality/Tasks.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
@@ -372,6 +374,8 @@ export const collectFinalCheckRoute = Effect.fn("Yeet.collectFinalCheckRoute")(
 
 const EXPECTATION_REWRITE_CONTEXT = "Test Unit (expectations edited to match new output)";
 
+const FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY = 4;
+
 /**
  * Plan the subprocess steps for every subprocess-backed final-check gate.
  *
@@ -435,6 +439,14 @@ export const planFinalCheckSteps: {
     fullLintPolicySweeps?: LintPolicySweeps
   ): ReadonlyArray<FinalCheckPlannedStep> => {
     const fullPolicy = O.fromUndefinedOr(fullLintPolicySweeps);
+    const hostBudget = localQualityConcurrencyPlan();
+    const doctestTurboWidth = isCiSync()
+      ? FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY
+      : Math.min(FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY, hostBudget.rootTurbo);
+    const doctestBudgetEnv: Record<string, string> = O.match(hostBudget.vitestMaxWorkers, {
+      onNone: () => ({}),
+      onSome: (workers) => ({ [VITEST_MAX_WORKERS_ENV]: `${workers}` }),
+    });
     const plan = CiLocalStepPlan.make({ affected: true, base: mergeBase, onMainBranch: false });
     const lane = (gate: FinalCheckGate, hostedContext: string, laneId: CiLaneId) =>
       FinalCheckPlannedStep.make({
@@ -517,8 +529,8 @@ export const planFinalCheckSteps: {
         "doctest",
         "Heavy / Doctest (affected packages)",
         "doctest",
-        ["bunx", "turbo", "run", "doctest", "--affected", "--concurrency=4"],
-        { TURBO_SCM_BASE: mergeBase }
+        ["bunx", "turbo", "run", "doctest", "--affected", `--concurrency=${doctestTurboWidth}`],
+        { TURBO_SCM_BASE: mergeBase, ...doctestBudgetEnv }
       ),
       lane("fallow", "Fallow Advisory Envelopes", "fallow"),
       command(

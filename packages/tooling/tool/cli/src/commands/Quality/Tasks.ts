@@ -227,8 +227,9 @@ const LOCAL_BIOME_BIN = "./node_modules/.bin/biome";
 const BIOME_FIX_CHANGED_ARGS = ["check", "--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"] as const;
 const LINT_FIX_AGGREGATE_ARGS = ["--full", "--repo"] as const;
 // decision: ci-turbo-concurrency-four
-const CI_TURBO_CONCURRENCY_ARG = "--concurrency=4";
-const ROOT_COVERAGE_TURBO_CONCURRENCY_ARG = "--concurrency=3";
+const CI_TURBO_CONCURRENCY = 4;
+const CI_TURBO_CONCURRENCY_ARG = `--concurrency=${CI_TURBO_CONCURRENCY}`;
+const ROOT_COVERAGE_TURBO_CONCURRENCY = 3;
 // decision: coverage-ten-weighted-shards
 const COVERAGE_FULL_SHARD_COUNT = 10;
 const SERIAL_TURBO_CONCURRENCY_ARG = "--concurrency=1";
@@ -779,13 +780,16 @@ const stripCoverageControlArgs: (args: ReadonlyArray<string>) => ReadonlyArray<s
     !isCoveragePassthroughDelimiter(arg)
 );
 
+const localCoverageTurboConcurrencyArg = (ceiling: number): string =>
+  `--concurrency=${Math.min(ceiling, localQualityConcurrencyPlan().rootTurbo)}`;
+
 const coverageTurboArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> => {
   const stripped = stripCoverageControlArgs(stripPassthroughDelimiter(args));
   return A.some(stripped, isTurboConcurrencyArg)
     ? stripped
     : isCiSync()
       ? [CI_TURBO_CONCURRENCY_ARG, ...stripped]
-      : [ROOT_COVERAGE_TURBO_CONCURRENCY_ARG, ...stripped];
+      : [localCoverageTurboConcurrencyArg(ROOT_COVERAGE_TURBO_CONCURRENCY), ...stripped];
 };
 
 const parseCoverageTaskOptions = (args: ReadonlyArray<string>): CoverageTaskOptions => {
@@ -3449,7 +3453,10 @@ export const turboStepForTesting: {
   ): (cwd: string) => QualityTaskStep;
 } = dual(5, turboStep);
 
-const coverageStep = (cwd: string, options: CoverageTaskOptions) => {
+const coverageStep = (cwd: string, options: CoverageTaskOptions) =>
+  withHostBudgetEnv(coverageStepUnbudgeted(cwd, options), localQualityConcurrencyPlan());
+
+const coverageStepUnbudgeted = (cwd: string, options: CoverageTaskOptions) => {
   const topologyPackageNames =
     options.topologyPackageNames ??
     (A.isReadonlyArrayNonEmpty(options.expectedPackageNames)
@@ -3477,7 +3484,7 @@ const coverageFullShardStep = (
   writeBaseline: boolean
 ) => {
   const audience = taskAudience();
-  return QualityTaskStep.make({
+  const step = QualityTaskStep.make({
     label: `coverage:shard-${index}`,
     command: "bunx",
     args: turboRunArgs(
@@ -3499,6 +3506,7 @@ const coverageFullShardStep = (
       ...audienceStepEnv(audience),
     },
   });
+  return withHostBudgetEnv(step, localQualityConcurrencyPlan());
 };
 
 const bunRunStep = (cwd: string, label: string, args: ReadonlyArray<string>) =>
@@ -3578,17 +3586,21 @@ const sqlIntegrationStep = (
   repoRoot: string,
   args: ReadonlyArray<string>,
   resource: SqlIntegrationLaneResource,
-  childCommand?: SqlIntegrationChildCommand
+  childCommand?: SqlIntegrationChildCommand,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ) => {
   const audience = taskAudience();
   const child = childCommand ?? sqlIntegrationChildCommand(args, audience);
-  return QualityTaskStep.make({
-    label: "test:integration:serial",
-    command: child.command,
-    args: child.args,
-    cwd: repoRoot,
-    env: { ...sqlIntegrationEnv(resource.connectionUri), ...audienceStepEnv(audience) },
-  });
+  return withHostBudgetEnv(
+    QualityTaskStep.make({
+      label: "test:integration:serial",
+      command: child.command,
+      args: child.args,
+      cwd: repoRoot,
+      env: { ...sqlIntegrationEnv(resource.connectionUri), ...audienceStepEnv(audience) },
+    }),
+    plan
+  );
 };
 
 const loadTestUtilsModule = Effect.tryPromise({
@@ -4737,7 +4749,11 @@ const coverageShardedSteps = (
       "coverage:prebuild",
       ["build"],
       [
-        serial ? SERIAL_TURBO_CONCURRENCY_ARG : CI_TURBO_CONCURRENCY_ARG,
+        serial
+          ? SERIAL_TURBO_CONCURRENCY_ARG
+          : isCiSync()
+            ? CI_TURBO_CONCURRENCY_ARG
+            : localCoverageTurboConcurrencyArg(CI_TURBO_CONCURRENCY),
         "--summarize",
         ...prebuildFilterArgs,
         ...passthroughArgs,
@@ -5400,7 +5416,7 @@ const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
         const serialArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:serial", lanes.args);
         const resource = yield* acquireDefaultSqlIntegrationResource;
         return yield* collectStreamingStepFailures("test:integration:serial", [
-          sqlIntegrationStep(repoRoot, serialArgs, resource),
+          sqlIntegrationStep(repoRoot, serialArgs, resource, undefined, plan),
         ]);
       })
     );

@@ -6,11 +6,14 @@ import {
 } from "@beep/repo-cli/commands/Quality";
 import {
   boundedRootTurboStepForTesting,
+  coverageFullStepsForTesting,
+  coverageStepForTesting,
   deriveQualityHostBudget,
   detectQualityProfileForTesting,
   QUALITY_HOST_BUDGET_FILE,
   readQualityHostBudgetFile,
   resolveQualityConcurrencyPlan,
+  sqlIntegrationStepForTesting,
 } from "@beep/repo-cli/test/Quality";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
@@ -196,5 +199,53 @@ describe("quality host budget", () => {
         expect(O.map(decoded, (value) => value.budget.turbo_concurrency)).toEqual(O.some(3));
       })
     );
+  });
+
+  describe("coverage and SQL integration steps", () => {
+    const withEnvVars = <A>(vars: Readonly<Record<string, string | undefined>>, use: () => A): A => {
+      const names = ["CI", "TURBO_CONCURRENCY", "VITEST_MAX_WORKERS"] as const;
+      const previous = A.map(names, (name) => [name, Bun.env[name]] as const);
+      const assign = (name: string, value: string | undefined) => {
+        if (value === undefined) {
+          delete Bun.env[name];
+        } else {
+          Bun.env[name] = value;
+        }
+      };
+      A.forEach(names, (name) => assign(name, vars[name]));
+      try {
+        return use();
+      } finally {
+        A.forEach(previous, ([name, value]) => assign(name, value));
+      }
+    };
+    const smallHost = { CI: undefined, TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" };
+    const hosted = { CI: "true", TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" };
+    const sqlStep = () =>
+      sqlIntegrationStepForTesting("/repo", [], { connectionUri: "postgres://127.0.0.1:5432/test" });
+
+    it("lowers the local coverage widths to the budget and passes the Vitest worker count", () => {
+      withEnvVars(smallHost, () => {
+        const coverage = coverageStepForTesting("/repo", []);
+        expect(A.filter(coverage.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
+        expect(coverage.env?.VITEST_MAX_WORKERS).toBe("1");
+        const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], []);
+        expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
+        A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBe("1"));
+        expect(sqlStep().env?.VITEST_MAX_WORKERS).toBe("1");
+      });
+    });
+
+    it("leaves the CI coverage and SQL integration steps unchanged", () => {
+      withEnvVars(hosted, () => {
+        const coverage = coverageStepForTesting("/repo", []);
+        expect(A.filter(coverage.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
+        expect(coverage.env?.VITEST_MAX_WORKERS).toBeUndefined();
+        const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], []);
+        expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
+        A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBeUndefined());
+        expect(sqlStep().env?.VITEST_MAX_WORKERS).toBeUndefined();
+      });
+    });
   });
 });

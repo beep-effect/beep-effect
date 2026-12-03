@@ -429,7 +429,51 @@ describe("vitestReplayArgs", () => {
   });
 });
 
+const HOST_BUDGET_ENV_NAMES = ["CI", "TURBO_CONCURRENCY", "VITEST_MAX_WORKERS"] as const;
+const withEnvVars = <A>(
+  vars: Readonly<Record<(typeof HOST_BUDGET_ENV_NAMES)[number], string | undefined>>,
+  use: () => A
+): A => {
+  const previous = A.map(HOST_BUDGET_ENV_NAMES, (name) => [name, Bun.env[name]] as const);
+  const assign = (name: string, value: string | undefined) => {
+    if (value === undefined) {
+      delete Bun.env[name];
+    } else {
+      Bun.env[name] = value;
+    }
+  };
+  A.forEach(HOST_BUDGET_ENV_NAMES, (name) => assign(name, vars[name]));
+  try {
+    return use();
+  } finally {
+    A.forEach(previous, ([name, value]) => assign(name, value));
+  }
+};
+
+const doctestStepOf = (steps: ReadonlyArray<FinalCheckPlannedStep>) =>
+  O.getOrThrow(A.findFirst(steps, (step) => step.step.label === "final-check:doctest"));
+
 describe("planFinalCheckSteps", () => {
+  it("keeps the doctest gate's CI width and sets no Vitest worker count under CI", () => {
+    const doctest = withEnvVars({ CI: "true", TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" }, () =>
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, []))
+    );
+    expect(doctest.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=4"]);
+    expect(doctest.step.env).toEqual({ TURBO_SCM_BASE: BASE });
+  });
+
+  it("bounds the local doctest gate by the host budget", () => {
+    const low = withEnvVars({ CI: undefined, TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" }, () =>
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, []))
+    );
+    expect(low.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=2"]);
+    expect(low.step.env).toEqual({ TURBO_SCM_BASE: BASE, VITEST_MAX_WORKERS: "1" });
+    const wide = withEnvVars({ CI: undefined, TURBO_CONCURRENCY: "8", VITEST_MAX_WORKERS: "8" }, () =>
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, []))
+    );
+    expect(wide.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=4"]);
+  });
+
   it("replays every subprocess gate through the hosted lane argv scoped to the merge base", () => {
     const steps = planFinalCheckSteps("/repo", BASE, ["goals/x/ops/check.ts", "packages/a/src/a.ts"]);
     const gates = A.dedupe(A.map(steps, (step) => step.gate));
@@ -467,17 +511,16 @@ describe("planFinalCheckSteps", () => {
       BASE,
       "--validate-envelopes",
     ]);
-    const doctest = O.getOrThrow(A.findFirst(steps, (step) => step.step.label === "final-check:doctest"));
+    const doctest = doctestStepOf(steps);
     expect(doctest.hostedContext).toBe("Heavy / Doctest (affected packages)");
-    expect([doctest.step.command, ...doctest.step.args]).toEqual([
+    expect([doctest.step.command, ...A.take(doctest.step.args, 4)]).toEqual([
       "bunx",
       "turbo",
       "run",
       "doctest",
       "--affected",
-      "--concurrency=4",
     ]);
-    expect(doctest.step.env).toEqual({ TURBO_SCM_BASE: BASE });
+    expect(doctest.step.env?.TURBO_SCM_BASE).toBe(BASE);
     expect(argv("final-check:repo-sanity")).toEqual(["run", "beep", "ci", "lane", "repo-sanity", "--changeset-status"]);
     expect(argv("final-check:lint-policy:laws")).toEqual(["run", "beep", "lint", "policy", "--base", BASE]);
     expect(argv("final-check:lint-policy:docs")).toEqual([

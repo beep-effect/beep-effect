@@ -575,8 +575,6 @@ const expectedRootTurboArgs = (task: string, args: ReadonlyArray<string>): Reado
 const AGGREGATE_LINT_CONTINUE_ARG = "--continue=dependencies-successful";
 const withAggregateLintContinue = (task: string, args: ReadonlyArray<string>): ReadonlyArray<string> =>
   task === "lint" ? [AGGREGATE_LINT_CONTINUE_ARG, ...args] : args;
-// Coverage keeps its fixed caps (the shard worker topology is the ratchet's
-// baseline shape): the fleet cap under CI, three locally.
 const expectedCoverageTurboArgs = (task: string, args: ReadonlyArray<string>): ReadonlyArray<string> =>
   expectedTurboArgs(
     task,
@@ -584,7 +582,7 @@ const expectedCoverageTurboArgs = (task: string, args: ReadonlyArray<string>): R
       ? args
       : isCiSync()
         ? ["--concurrency=4", ...args]
-        : ["--concurrency=3", ...args]
+        : [`--concurrency=${Math.min(3, localQualityConcurrencyPlan().rootTurbo)}`, ...args]
   );
 const bunScriptStep = (label: string, source: string) =>
   QualityTaskStep.make({

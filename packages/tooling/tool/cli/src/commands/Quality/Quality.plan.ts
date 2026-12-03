@@ -501,6 +501,12 @@ export const scaleQualityWidthByAdmission: {
  * pre-push and oxlint widths that no override pinned stay within the budget's
  * `runCpus`. A `ci` plan ignores all of these and has no Vitest worker count.
  *
+ * A `TURBO_CONCURRENCY` value is a ceiling, not a pin: like the budget width it
+ * replaces, admission load from other runs can still lower it (never raise
+ * it). Only a `--concurrency` argument the caller passes, or a
+ * `BEEP_QUALITY_*` override, fixes a width outright. `VITEST_MAX_WORKERS` is
+ * not scaled.
+ *
  * **Example** (Workstation plan on an idle host)
  *
  * ```ts

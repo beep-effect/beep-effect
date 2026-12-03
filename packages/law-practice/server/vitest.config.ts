@@ -4,7 +4,7 @@ import { A, Str } from "@beep/utils";
 import { pipe } from "effect/Function";
 import * as Num from "effect/Number";
 import { defineConfig, mergeConfig } from "vitest/config";
-import shared, { fcDeepSweepActive, vitestDoctestActive } from "../../../vitest.shared.ts";
+import shared, { boundVitestMaxWorkers, fcDeepSweepActive, vitestDoctestActive } from "../../../vitest.shared.ts";
 import { LawPracticeSequencer } from "./vitest.integration.sequencer.ts";
 
 // decision: native-wallclock-vitest-project
@@ -25,7 +25,10 @@ const nativeWallclockSuites = [
 ];
 
 // decision: replay-project-eight-worker-cap
-const replayMaxWorkers = Num.clamp(NodeOS.availableParallelism() - 1, { minimum: 1, maximum: 8 });
+const replayMaxWorkers = boundVitestMaxWorkers(
+  Num.clamp(NodeOS.availableParallelism() - 1, { minimum: 1, maximum: 8 })
+);
+const nativeWallclockMaxWorkers = boundVitestMaxWorkers(2);
 
 const cliExcludes = pipe(
   process.argv,
@@ -64,7 +67,7 @@ export default splitProjects
               name: "native-wallclock",
               include: nativeWallclockSuites,
               exclude: cliExcludes,
-              maxWorkers: 2,
+              maxWorkers: nativeWallclockMaxWorkers,
               maxConcurrency: 2,
               sequence: { groupOrder: 0 },
             },
@@ -82,4 +85,4 @@ export default splitProjects
         ],
       },
     }
-  : mergeConfig(config, { test: { maxWorkers: 2, maxConcurrency: 2 } });
+  : mergeConfig(config, { test: { maxWorkers: nativeWallclockMaxWorkers, maxConcurrency: 2 } });
