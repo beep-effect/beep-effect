@@ -97,6 +97,27 @@ export const EXPANSION_MAX = 100_000;
 export const MAX_GLOBSTAR_RECURSION = 200;
 
 /**
+ * Bound on the total pattern cells copied while splitting `**` + `..` rows.
+ *
+ * **Details**
+ *
+ * Upstream minimatch 11.0.8's maxSplitCells. The row cap alone lets long rows
+ * each be copied in full, so the copied-cell total is bounded too.
+ *
+ * **Example** (Inspect the split cell bound)
+ *
+ * ```ts
+ * import { MAX_SPLIT_CELLS } from "@beep/glob/internal/limits";
+ *
+ * console.log(MAX_SPLIT_CELLS); // 1000000
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const MAX_SPLIT_CELLS = 1_000_000;
+
+/**
  * Default extglob parse depth; over-nesting degrades to literal.
  *
  * **Details**

@@ -1,6 +1,7 @@
 import { unescape } from "@beep/glob/internal/unescape";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Str from "effect/String";
 
 describe("unescape option branches", () => {
   it.effect("defaults remove bracket and backslash escapes including braces", () =>
@@ -17,6 +18,14 @@ describe("unescape option branches", () => {
       assert.strictEqual(unescape("[*]\\?[{]\\}", { windowsPathsNoEscape: true }), "*\\?{\\}");
       assert.strictEqual(unescape({ windowsPathsNoEscape: true })("\\[*]"), "\\*");
       assert.strictEqual(unescape("[/][\\]", { windowsPathsNoEscape: true }), "[/][\\]");
+    })
+  );
+
+  it.effect("Windows mode restores every leading @(!) negation escape without recursing per prefix", () =>
+    Effect.sync(() => {
+      assert.strictEqual(unescape("@(!)@(!)[*]", { windowsPathsNoEscape: true }), "!!*");
+      assert.strictEqual(unescape("@(!)x", { windowsPathsNoEscape: false }), "@(!)x");
+      assert.strictEqual(unescape(Str.repeat(50_000)("@(!)"), { windowsPathsNoEscape: true }), Str.repeat(50_000)("!"));
     })
   );
 
