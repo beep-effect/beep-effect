@@ -1,4 +1,4 @@
-// Ported from minimatch@10.2.5 (https://github.com/isaacs/minimatch)
+// Ported from minimatch@11.0.8 (https://github.com/isaacs/minimatch)
 // Copyright: Isaac Z. Schlueter and Contributors
 // License: BlueOak-1.0.0 (https://blueoakcouncil.org/license/1.0.0)
 // Port notes: verbatim except the options type now comes from the extracted
@@ -8,6 +8,26 @@ import { dual } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import type { EngineOptions } from "./types.ts";
+
+const unescapeEscaped = (
+  s: string,
+  {
+    windowsPathsNoEscape = false,
+    magicalBraces = true,
+  }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
+): string => {
+  if (windowsPathsNoEscape && Str.startsWith("@(!)")(s)) {
+    return `!${unescapeEscaped(Str.slice(4)(s), { windowsPathsNoEscape, magicalBraces })}`;
+  }
+  if (magicalBraces) {
+    return windowsPathsNoEscape
+      ? Str.replace(/\[([^/\\])]/g, "$1")(s)
+      : Str.replace(/\\([^/])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\])]/g, "$1$2")(s));
+  }
+  return windowsPathsNoEscape
+    ? Str.replace(/\[([^/\\{}])]/g, "$1")(s)
+    : Str.replace(/\\([^/{}])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\{}])]/g, "$1$2")(s));
+};
 
 /**
  * Un-escape a string that has been escaped with `escape`.
@@ -21,6 +41,9 @@ import type { EngineOptions } from "./types.ts";
  *
  * When `windowsPathsNoEscape` is not set, then both square-bracket escapes
  * and backslash escapes are removed.
+ *
+ * In `windowsPathsNoEscape` mode, a leading `@(!)` (how `escape` writes a
+ * leading `!`) is turned back into `!`.
  *
  * **Gotchas**
  *
@@ -57,24 +80,6 @@ import type { EngineOptions } from "./types.ts";
 const unescapeWithoutShadowingGlobalUnescape: {
   (options?: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces">): (s: string) => string;
   (s: string, options?: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces">): string;
-} = dual(
-  (args) => P.isString(args[0]),
-  (
-    s: string,
-    {
-      windowsPathsNoEscape = false,
-      magicalBraces = true,
-    }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
-  ): string => {
-    if (magicalBraces) {
-      return windowsPathsNoEscape
-        ? Str.replace(/\[([^/\\])]/g, "$1")(s)
-        : Str.replace(/\\([^/])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\])]/g, "$1$2")(s));
-    }
-    return windowsPathsNoEscape
-      ? Str.replace(/\[([^/\\{}])]/g, "$1")(s)
-      : Str.replace(/\\([^/{}])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\{}])]/g, "$1$2")(s));
-  }
-);
+} = dual((args) => P.isString(args[0]), unescapeEscaped);
 
 export { unescapeWithoutShadowingGlobalUnescape as unescape };

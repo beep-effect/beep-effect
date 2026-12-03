@@ -1,4 +1,4 @@
-// Ported from minimatch@10.2.5 (https://github.com/isaacs/minimatch)
+// Ported from minimatch@11.0.8 (https://github.com/isaacs/minimatch)
 // Copyright: Isaac Z. Schlueter and Contributors
 // License: BlueOak-1.0.0 (https://blueoakcouncil.org/license/1.0.0)
 // Port notes: verbatim except the options type now comes from the extracted
@@ -22,6 +22,10 @@ import type { EngineOptions } from "./types.ts";
  *
  * If the `magicalBraces` option is used, then braces (`{` and `}`) will be
  * escaped.
+ *
+ * A leading `#` or `!` is escaped as well, so that the result is never a
+ * comment or a negated pattern. In `windowsPathsNoEscape` mode, a leading `!`
+ * is written as `@(!)`, because `[!` starts a negated class.
  *
  * **Example** (Escape wildcard characters in both path modes)
  *
@@ -48,10 +52,20 @@ const escapeWithoutShadowingGlobalEscape: {
       magicalBraces = false,
     }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
   ): string => {
-    if (magicalBraces) {
-      return windowsPathsNoEscape ? Str.replace(/[?*()[\]{}]/g, "[$&]")(s) : Str.replace(/[?*()[\]\\{}]/g, "\\$&")(s);
+    const escaped = magicalBraces
+      ? windowsPathsNoEscape
+        ? Str.replace(/[?*()[\]{}]/g, "[$&]")(s)
+        : Str.replace(/[?*()[\]\\{}]/g, "\\$&")(s)
+      : windowsPathsNoEscape
+        ? Str.replace(/[?*()[\]]/g, "[$&]")(s)
+        : Str.replace(/[?*()[\]\\]/g, "\\$&")(s);
+    if (Str.startsWith("#")(escaped)) {
+      return `${windowsPathsNoEscape ? "[#]" : "\\#"}${Str.slice(1)(escaped)}`;
     }
-    return windowsPathsNoEscape ? Str.replace(/[?*()[\]]/g, "[$&]")(s) : Str.replace(/[?*()[\]\\]/g, "\\$&")(s);
+    if (Str.startsWith("!")(escaped)) {
+      return `${windowsPathsNoEscape ? "@(!)" : "\\!"}${Str.slice(1)(escaped)}`;
+    }
+    return escaped;
   }
 );
 
