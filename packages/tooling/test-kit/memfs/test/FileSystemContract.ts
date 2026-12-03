@@ -270,10 +270,23 @@ export const fileSystemCases = (it: Vitest.MethodsNonLive<FileSystem.FileSystem>
         yield* fs.writeFileString(file, "content");
 
         const error = yield* Effect.flip(fs.remove(directory));
-        assertSystemError(error, { method: "remove", pathOrDescriptor: directory });
+        assertSystemError(error, { tag: "DirectoryNotEmpty", method: "remove", pathOrDescriptor: directory });
 
         const readFileString10 = yield* fs.readFileString(file);
         assert.strictEqual(readFileString10, "content");
+      })
+    );
+
+    it.effect("should remove empty directories when removal is not recursive", () =>
+      Effect.gen(function* () {
+        const { fs, path } = yield* makeTestContext;
+        const directory = path("empty");
+        yield* fs.makeDirectory(directory);
+
+        yield* fs.remove(directory);
+
+        const removedEmptyDirectoryExists = yield* fs.exists(directory);
+        assert.isFalse(removedEmptyDirectoryExists);
       })
     );
 
@@ -1348,10 +1361,7 @@ export const fileSystemCases = (it: Vitest.MethodsNonLive<FileSystem.FileSystem>
         yield* fs.writeFileString(`${root}/src/index.test.ts`, "export {}");
         yield* fs.writeFileString(`${root}/src/readme.md`, "readme");
 
-        const glob86 = yield* fs.glob("**/*.ts", {
-          root,
-          exclude: ["**/*.test.ts"],
-        });
+        const glob86 = yield* fs.glob(["**/*.ts", "!**/*.test.ts"], { root });
         const matches = A.map(glob86, (entry) => Str.replaceAll("\\", "/")(entry)).sort();
 
         assert.strictEqual(matches.length, 1);

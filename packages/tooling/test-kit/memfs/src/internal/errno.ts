@@ -114,6 +114,7 @@ export const errnoTag = Match.type<string | undefined>().pipe(
   Match.when("EEXIST", (): SystemErrorTag => "AlreadyExists"),
   Match.whenOr("EISDIR", "ENOTDIR", "ELOOP", (): SystemErrorTag => "BadResource"),
   Match.when("EBUSY", (): SystemErrorTag => "Busy"),
+  Match.when("ENOTEMPTY", (): SystemErrorTag => "DirectoryNotEmpty"),
   Match.orElse((): SystemErrorTag => "Unknown")
 );
 

@@ -102,11 +102,10 @@ export const assertKnownFaultKeys: {
  *
  * **Gotchas**
  *
- * The derived members (`exists`, `readFileString`, `writeFileString`,
+ * The derived members (`exists`, `glob`, `readFileString`, `writeFileString`,
  * `stream`, `sink`) are dropped from the base before `FileSystem.make`
- * re-derives them, so a fault on `readFile` or `open` reaches them as an
- * OS-level failure would. `glob` is the exception: `make` would derive it, but
- * the base keeps its own walker, so the base `glob` is intercepted instead.
+ * re-derives them, so a fault on `readFile`, `open`, `stat` or
+ * `readDirectoryEntries` reaches them as an OS-level failure would.
  *
  * **Example** (Construct a filesystem with a delegated read)
  *
@@ -229,7 +228,7 @@ export const wrapFaulty: {
     return {
       ...core,
       exists: intercept(core.exists, faults.exists),
-      glob: intercept(base.glob, faults.glob),
+      glob: intercept(core.glob, faults.glob),
       readFileString: intercept(core.readFileString, faults.readFileString),
       sink: interceptLazy(core.sink, faults.sink),
       stream: interceptLazy(core.stream, faults.stream),

@@ -298,7 +298,7 @@ const program = Effect.gen(function* () {
 - A case-only rename (`Dir` → `dir`) rekeys the entry with its children; renaming onto the exact spelling already given (`dir` → `dir` over a stored `Dir`) is a no-op, as on the host.
 - Renaming or `copyFile`-ing onto a differently-cased existing entry keeps the destination's stored spelling; `copy` with `overwrite` unlinks and recreates, so it takes the requested one.
 - `realPath` keeps the **queried** spelling, as the node adapter's does (it never canonicalizes case); only a link's target text supplies its own.
-- `glob` matches case-insensitively and returns stored spellings, and a watch in one spelling sees events in another.
+- `glob` wildcards stay case-sensitive, as `FileSystem.glob` defines them; a leading literal name such as `Docs` in `Docs/*.json` is looked up with `stat`, so it folds and the result keeps the pattern's spelling, as the node adapter does on APFS. A watch in one spelling sees events in another.
 
 Folding is `toLowerCase` per UTF-16 unit, so a character whose case mapping changes length or is locale-specific (`İ`, `ß`) does not fold as a regex `i` flag would, and names are not Unicode-normalized: APFS treats the NFC and NFD spellings of `é` as one name, this volume does not.
 
@@ -315,10 +315,12 @@ A test that passes against the volume should pass against `NodeFileSystem.layer`
 | `ENOENT` | `NotFound` |
 | `EACCES`, `EPERM` | `PermissionDenied` |
 | `EEXIST` | `AlreadyExists` |
+| `EBUSY` | `Busy` |
+| `ENOTEMPTY` | `DirectoryNotEmpty` |
 | `EISDIR`, `ENOTDIR`, `ELOOP` | `BadResource` |
-| anything else — `EINVAL`, `ENOTEMPTY`, `EBADF`, `ERR_FS_EISDIR`, `ERR_FS_CP_*` | `Unknown` |
+| anything else — `EINVAL`, `EBADF`, `ERR_FS_CP_*` | `Unknown` |
 
-So `readLink` on a regular file fails `Unknown` with `EINVAL`, not `BadResource`; renaming onto a non-empty directory is `Unknown`/`ENOTEMPTY`; removing a directory without `recursive` — even an empty one — is `Unknown`/`ERR_FS_EISDIR`; hard-linking a directory is `PermissionDenied`/`EPERM` (effect 4.0.6 added `EPERM` beside `EACCES`); a closed or wrong-mode file handle is `Unknown`/`EBADF`. A NUL byte in a path is a `BadArgument`, and `glob` from a missing or non-directory root matches nothing rather than failing.
+So `readLink` on a regular file fails `Unknown` with `EINVAL`, not `BadResource`; renaming onto a non-empty directory is `DirectoryNotEmpty`/`ENOTEMPTY`; removing a directory without `recursive` removes it when it is empty and fails `DirectoryNotEmpty`/`ENOTEMPTY` otherwise (effect 4.2.0 gave `remove` `rmdir` semantics); removing the root without `recursive` is `Busy`/`EBUSY`; hard-linking a directory is `PermissionDenied`/`EPERM` (effect 4.0.6 added `EPERM` beside `EACCES`); a closed or wrong-mode file handle is `Unknown`/`EBADF`. A NUL byte in a path is a `BadArgument`, and `glob` from a missing or non-directory root matches nothing rather than failing.
 
 Where Linux and macOS disagree, the Linux errno is modelled: `copyFile` from a directory and creating a file at a new `path/` both fail `BadResource`/`EISDIR` (macOS: `Unknown`/`ENOTSUP` and `NotFound`/`ENOENT`). Unlike node's `ErrnoException`, the `cause` carries only `code` (and `path` for a path operation) — no `errno` number, no `syscall` and no `dest` — and `reason.syscall` is never set on an Effect failure; only the ports' and the handle's thrown errors carry `syscall`. A limit of the in-memory model itself (nesting depth, allocation) fails `BadResource` with no `cause`.
 

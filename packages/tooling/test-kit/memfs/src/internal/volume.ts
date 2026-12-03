@@ -23,9 +23,7 @@
 //   are now iterative worklists) and over Effect-returning tree walks
 //   (`detachEntry`, `cloneInode`, `validateCopyDirectoryContents`,
 //   `copyDirectoryContents` carry a depth counter failing typed at
-//   MAX_NESTING_DEPTH); `expandBraces` pre-scans brace nesting depth and fails
-//   typed instead of letting `findBraceExpansion` recurse unbounded. A
-//   pathological tree or pattern fails through the typed channel as a
+//   MAX_NESTING_DEPTH). A pathological tree fails through the typed channel as a
 //   stack-overflow defect.
 // - `access` deliberately ignores its options (upstream posture: no virtual
 //   process identity, permission bits are metadata only); the facade TSDoc
@@ -38,8 +36,8 @@
 //   the `_tag` derived by @effect/platform-node's own errno mapping and the
 //   code carried as `cause.code`; sites whose upstream tag or success/failure
 //   disagreed with node were corrected (readLink EINVAL, non-recursive remove
-//   of any directory, ENOTEMPTY, EBADF, fs.cp codes, trailing slashes, NUL
-//   bytes, glob roots, negative truncate).
+//   with rmdir semantics, ENOTEMPTY, EBADF, fs.cp codes, trailing slashes,
+//   NUL bytes, negative truncate).
 // - Case folding: State.caseSensitive, lookupEntry, case-only rename.
 
 import { $MemfsId } from "@beep/identity/packages";
@@ -51,9 +49,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -1305,8 +1301,13 @@ const remove = (volume: Volume) =>
     options?: { readonly recursive?: boolean | undefined; readonly force?: boolean | undefined }
   ) {
     const method = "remove";
+    const recursive = options?.recursive === true;
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
+        // decision: errno-modelled-on-linux-node-adapter
+        if (!recursive && path.length > 0 && Str.replace(/\/+$/, "")(path).length === 0) {
+          return yield* errnoError(method, path, "EBUSY", "Resource busy");
+        }
         const target = yield* Effect.result(resolveEntry(state, path, method));
         if (target._tag === "Failure") {
           if (options?.force === true && target.failure.reason._tag === "NotFound") {
@@ -1314,12 +1315,15 @@ const remove = (volume: Volume) =>
           }
           return yield* target.failure;
         }
-        // decision: errno-modelled-on-linux-node-adapter
-        if (target.success.entry._tag === "Directory" && options?.recursive !== true) {
-          return yield* errnoError(method, path, "ERR_FS_EISDIR", "Path is a directory");
+        const entry = target.success.entry;
+        if (!recursive && entry._tag === "SymbolicLink" && Str.endsWith("/")(path)) {
+          return yield* badResource(method, path, "ENOTDIR");
+        }
+        if (!recursive && entry._tag === "Directory" && HashMap.size(entry.entries) > 0) {
+          return yield* errnoError(method, path, "ENOTEMPTY", "Directory not empty");
         }
         const now = yield* DateTime.now;
-        const nextState = yield* detachEntry(state, target.success, now, options?.recursive === true, method, path);
+        const nextState = yield* detachEntry(state, target.success, now, recursive, method, path);
         return transitionResult(nextState, undefined, [{ _tag: "Remove", path: target.success.path }]);
       })
     );
@@ -2968,636 +2972,6 @@ const makeTempFileScoped = (volume: Volume) => (options?: TempFileOptions) =>
     return Effect.orDie(remove(volume)(directory, { recursive: true, force: true }));
   });
 
-const MAX_BRACE_EXPANSIONS = 256;
-
-const GlobLiteral = S.TaggedStruct("Literal", {
-  value: S.String.pipe($I.annoteKey("GlobLiteral.value", { description: "The literal character." })),
-}).pipe($I.annoteSchema("GlobLiteral", { description: "The engine GlobLiteral data." }));
-type GlobLiteral = typeof GlobLiteral.Type;
-const GlobStar = S.TaggedStruct("Star", {}).pipe(
-  $I.annoteSchema("GlobStar", { description: "The engine GlobStar data." })
-);
-type GlobStar = typeof GlobStar.Type;
-const GlobOne = S.TaggedStruct("One", {}).pipe($I.annoteSchema("GlobOne", { description: "The engine GlobOne data." }));
-type GlobOne = typeof GlobOne.Type;
-const GlobCharacterClass = S.TaggedStruct("CharacterClass", {
-  negated: S.Boolean.pipe($I.annoteKey("GlobCharacterClass.negated", { description: "Whether the class is negated." })),
-  ranges: S.Array(S.Tuple([S.String, S.String])).pipe(
-    $I.annoteKey("GlobCharacterClass.ranges", { description: "The inclusive character ranges." })
-  ),
-  literals: S.Array(S.String).pipe(
-    $I.annoteKey("GlobCharacterClass.literals", { description: "The class literal characters." })
-  ),
-}).pipe($I.annoteSchema("GlobCharacterClass", { description: "The engine GlobCharacterClass data." }));
-type GlobCharacterClass = typeof GlobCharacterClass.Type;
-const GlobToken = S.Union([GlobLiteral, GlobStar, GlobOne, GlobCharacterClass]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("GlobToken", { description: "A compiled glob token." })
-);
-type GlobToken = typeof GlobToken.Type;
-const GlobSegment = S.TaggedStruct("Segment", {
-  tokens: S.Array(GlobToken).pipe($I.annoteKey("GlobSegment.tokens", { description: "The compiled tokens." })),
-  startsWithDot: S.Boolean.pipe(
-    $I.annoteKey("GlobSegment.startsWithDot", { description: "Whether the segment explicitly starts with a dot." })
-  ),
-}).pipe($I.annoteSchema("GlobSegment", { description: "The engine GlobSegment data." }));
-type GlobSegment = typeof GlobSegment.Type;
-const GlobGlobstar = S.TaggedStruct("Globstar", {}).pipe(
-  $I.annoteSchema("GlobGlobstar", { description: "The engine GlobGlobstar data." })
-);
-type GlobGlobstar = typeof GlobGlobstar.Type;
-const CompiledGlobSegment = S.Union([GlobSegment, GlobGlobstar]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("CompiledGlobSegment", { description: "A normal or recursive glob segment." })
-);
-type CompiledGlobSegment = typeof CompiledGlobSegment.Type;
-const CompiledGlobPattern = S.Struct({
-  segments: S.Array(CompiledGlobSegment).pipe(
-    $I.annoteKey("CompiledGlobPattern.segments", { description: "The compiled path segments." })
-  ),
-  directoryOnly: S.Boolean.pipe(
-    $I.annoteKey("CompiledGlobPattern.directoryOnly", { description: "Whether a trailing slash requires a directory." })
-  ),
-}).pipe($I.annoteSchema("CompiledGlobPattern", { description: "The engine CompiledGlobPattern data." }));
-type CompiledGlobPattern = typeof CompiledGlobPattern.Type;
-const BraceExpansion = S.Struct({
-  start: S.Finite.pipe($I.annoteKey("BraceExpansion.start", { description: "The opening brace offset." })),
-  end: S.Finite.pipe($I.annoteKey("BraceExpansion.end", { description: "The closing brace offset." })),
-  alternatives: S.Array(S.String).pipe(
-    $I.annoteKey("BraceExpansion.alternatives", { description: "The expansion alternatives." })
-  ),
-}).pipe($I.annoteSchema("BraceExpansion", { description: "The engine BraceExpansion data." }));
-type BraceExpansion = typeof BraceExpansion.Type;
-const GlobCharacterClassAtom = S.Struct({
-  value: S.String.pipe($I.annoteKey("GlobCharacterClassAtom.value", { description: "The class character." })),
-  escaped: S.Boolean.pipe(
-    $I.annoteKey("GlobCharacterClassAtom.escaped", { description: "Whether the character was escaped." })
-  ),
-}).pipe($I.annoteSchema("GlobCharacterClassAtom", { description: "The engine GlobCharacterClassAtom data." }));
-type GlobCharacterClassAtom = typeof GlobCharacterClassAtom.Type;
-
-const globSyntaxCharacters: HashSet.HashSet<string> = HashSet.make("*", "?", "[", "]", "{", "}", ",", "\\");
-
-interface BraceGroupScan {
-  characterClass: boolean;
-  readonly commas: Array<number>;
-  depth: number;
-}
-
-const scanBraceStructure = (scan: BraceGroupScan, character: string, offset: number): boolean => {
-  if (character === "{") {
-    scan.depth += 1;
-    return false;
-  }
-  if (character === "}") {
-    scan.depth -= 1;
-    return scan.depth === 0;
-  }
-  if (character === "," && scan.depth === 1) scan.commas.push(offset);
-  return false;
-};
-
-const scanBraceCharacter = (scan: BraceGroupScan, character: string, offset: number): boolean => {
-  if (character === "[") {
-    scan.characterClass = true;
-    return false;
-  }
-  if (character === "]") {
-    scan.characterClass = false;
-    return false;
-  }
-  return !scan.characterClass && scanBraceStructure(scan, character, offset);
-};
-
-const scanBraceGroup = (pattern: string, start: number): readonly [number, ReadonlyArray<number>] | undefined => {
-  const scan: BraceGroupScan = { depth: 1, characterClass: false, commas: [] };
-  for (let end = start + 1; end < pattern.length; end++) {
-    const character = Str.slice(end, end + 1)(pattern);
-    if (character === "\\") {
-      end += 1;
-    } else if (scanBraceCharacter(scan, character, end)) {
-      return [end, scan.commas] as const;
-    }
-  }
-  return undefined;
-};
-
-const nextBraceOpen = (pattern: string, from: number): number => {
-  for (let index = from; index < pattern.length; index++) {
-    const character = Str.slice(index, index + 1)(pattern);
-    if (character === "\\") {
-      index += 1;
-    } else if (character === "{") {
-      return index;
-    }
-  }
-  return -1;
-};
-
-const braceAlternatives = (
-  pattern: string,
-  start: number,
-  end: number,
-  commas: ReadonlyArray<number>
-): BraceExpansion => {
-  const alternatives: Array<string> = [];
-  let alternativeStart = start + 1;
-  for (const comma of [...commas, end]) {
-    alternatives.push(Str.slice(alternativeStart, comma)(pattern));
-    alternativeStart = comma + 1;
-  }
-  return { start, end, alternatives };
-};
-
-const expansionOfBraceGroup = (
-  pattern: string,
-  start: number,
-  end: number,
-  commas: ReadonlyArray<number>
-): BraceExpansion | undefined => {
-  if (commas.length > 0) return braceAlternatives(pattern, start, end, commas);
-  const nested = findBraceExpansion(Str.slice(start + 1, end)(pattern));
-  return nested === undefined
-    ? undefined
-    : { start: start + nested.start + 1, end: start + nested.end + 1, alternatives: nested.alternatives };
-};
-
-const findBraceExpansion = (pattern: string): BraceExpansion | undefined => {
-  let start = nextBraceOpen(pattern, 0);
-  while (start !== -1) {
-    const group = scanBraceGroup(pattern, start);
-    if (group === undefined) return undefined;
-    const expansion = expansionOfBraceGroup(pattern, start, group[0], group[1]);
-    if (expansion !== undefined) return expansion;
-    start = nextBraceOpen(pattern, group[0] + 1);
-  }
-  return undefined;
-};
-
-interface BraceNestingScan {
-  characterClass: boolean;
-  depth: number;
-  maximum: number;
-}
-
-const trackBraceDepth = (scan: BraceNestingScan, character: string): void => {
-  if (character === "{") {
-    scan.depth += 1;
-    scan.maximum = Math.max(scan.maximum, scan.depth);
-  } else if (character === "}") {
-    scan.depth = Math.max(0, scan.depth - 1);
-  }
-};
-
-const trackBraceNesting = (scan: BraceNestingScan, character: string): void => {
-  if (character === "[") {
-    scan.characterClass = true;
-  } else if (character === "]") {
-    scan.characterClass = false;
-  } else if (!scan.characterClass) {
-    trackBraceDepth(scan, character);
-  }
-};
-
-// beep: a linear pre-scan bounds brace nesting at MAX_NESTING_DEPTH, failing typed, where upstream's
-// beep: findBraceExpansion recursed unbounded; expansion never deepens nesting, so one up-front scan bounds it.
-const braceNestingDepth = (pattern: string): number => {
-  const scan: BraceNestingScan = { depth: 0, maximum: 0, characterClass: false };
-  for (let index = 0; index < pattern.length; index++) {
-    const character = Str.slice(index, index + 1)(pattern);
-    if (character === "\\") {
-      index += 1;
-    } else {
-      trackBraceNesting(scan, character);
-    }
-  }
-  return scan.maximum;
-};
-
-const expandBraces: {
-  (method: string, pattern: string): Effect.Effect<Array<string>, PlatformError>;
-  (pattern: string): (method: string) => Effect.Effect<Array<string>, PlatformError>;
-} = dual(2, (method: string, pattern: string): Effect.Effect<Array<string>, PlatformError> => {
-  if (braceNestingDepth(pattern) > MAX_NESTING_DEPTH) {
-    return Effect.fail(argumentError(method, `brace nesting exceeds ${MAX_NESTING_DEPTH} levels`));
-  }
-  let patterns = [pattern];
-  while (true) {
-    const found = A.findFirstIndex(patterns, (pattern) => findBraceExpansion(pattern) !== undefined);
-    if (O.isNone(found)) return Effect.succeed(patterns);
-    const index = found.value;
-    const current = O.getOrThrow(A.get(patterns, index));
-    const expansion = O.getOrThrow(O.fromUndefinedOr(findBraceExpansion(current)));
-    if (patterns.length - 1 + expansion.alternatives.length > MAX_BRACE_EXPANSIONS) {
-      return Effect.fail(argumentError(method, `brace expansion exceeds ${MAX_BRACE_EXPANSIONS} alternatives`));
-    }
-    patterns = [
-      ...patterns.slice(0, index),
-      ...A.map(
-        expansion.alternatives,
-        (alternative) =>
-          `${Str.slice(0, expansion.start)(current)}${alternative}${Str.slice(expansion.end + 1)(current)}`
-      ),
-      ...patterns.slice(index + 1),
-    ];
-  }
-});
-
-interface CharacterClassScan {
-  readonly characters: Array<GlobCharacterClassAtom>;
-  index: number;
-}
-
-const readCharacterClassAtom = (
-  method: string,
-  segment: string,
-  scan: CharacterClassScan
-): PlatformError | undefined => {
-  const escaped = segment[scan.index] === "\\";
-  if (escaped) {
-    scan.index += 1;
-    if (scan.index === segment.length) {
-      return argumentError(method, "character classes must not end with an escape");
-    }
-  }
-  scan.characters.push({ value: Str.slice(scan.index, scan.index + 1)(segment), escaped });
-  scan.index += 1;
-  return undefined;
-};
-
-const closesCharacterClass = (segment: string, scan: CharacterClassScan): boolean =>
-  segment[scan.index] === "]" && scan.characters.length > 0;
-
-const scanCharacterClassAtoms = (
-  method: string,
-  segment: string,
-  scan: CharacterClassScan
-): PlatformError | undefined => {
-  while (scan.index < segment.length && !closesCharacterClass(segment, scan)) {
-    const failure = readCharacterClassAtom(method, segment, scan);
-    if (failure !== undefined) return failure;
-  }
-  return scan.index === segment.length || scan.characters.length === 0
-    ? argumentError(method, "character classes must be closed and non-empty")
-    : undefined;
-};
-
-const characterClassRangeEnd = (
-  characters: ReadonlyArray<GlobCharacterClassAtom>,
-  characterIndex: number
-): string | undefined => {
-  const separator = characters[characterIndex + 1];
-  const rangeEnd = characters[characterIndex + 2];
-  return separator !== undefined &&
-    rangeEnd !== undefined &&
-    separator.value === "-" &&
-    !separator.escaped &&
-    rangeEnd.value !== "-"
-    ? rangeEnd.value
-    : undefined;
-};
-
-const classifyCharacterClassAtoms = (
-  method: string,
-  characters: ReadonlyArray<GlobCharacterClassAtom>,
-  literals: Array<string>,
-  ranges: Array<readonly [string, string]>
-): PlatformError | undefined => {
-  for (let characterIndex = 0; characterIndex < characters.length; characterIndex++) {
-    const character = O.getOrThrow(A.get(characters, characterIndex));
-    const end = characterClassRangeEnd(characters, characterIndex);
-    if (end === undefined) {
-      literals.push(character.value);
-      continue;
-    }
-    if (character.value > end) {
-      return argumentError(method, "character class ranges must be ascending");
-    }
-    ranges.push([character.value, end]);
-    characterIndex += 2;
-  }
-  return undefined;
-};
-
-const parseCharacterClass: {
-  (
-    method: string,
-    segment: string,
-    start: number
-  ): PlatformError | Effect.Effect<readonly [GlobCharacterClass, number]>;
-  (
-    segment: string,
-    start: number
-  ): (method: string) => PlatformError | Effect.Effect<readonly [GlobCharacterClass, number]>;
-} = dual(
-  3,
-  (
-    method: string,
-    segment: string,
-    start: number
-  ): PlatformError | Effect.Effect<readonly [GlobCharacterClass, number]> => {
-    const negated = segment[start + 1] === "!";
-    const scan: CharacterClassScan = { index: negated ? start + 2 : start + 1, characters: [] };
-    const scanFailure = scanCharacterClassAtoms(method, segment, scan);
-    if (scanFailure !== undefined) return scanFailure;
-    const literals: Array<string> = [];
-    const ranges: Array<readonly [string, string]> = [];
-    const rangeFailure = classifyCharacterClassAtoms(method, scan.characters, literals, ranges);
-    if (rangeFailure !== undefined) return rangeFailure;
-    return Effect.succeed([
-      GlobToken.cases.CharacterClass.make({ negated, ranges, literals }),
-      scan.index + 1,
-    ] as const);
-  }
-);
-
-const readGlobEscape = (
-  method: string,
-  segment: string,
-  index: number
-): PlatformError | Effect.Effect<readonly [GlobToken, number]> => {
-  if (index + 1 === segment.length) {
-    return argumentError(method, "patterns must not end with an escape");
-  }
-  const value = Str.slice(index + 1, index + 2)(segment);
-  return HashSet.has(globSyntaxCharacters, value)
-    ? Effect.succeed([GlobToken.cases.Literal.make({ value }), index + 2] as const)
-    : Effect.succeed([GlobToken.cases.Literal.make({ value: "\\" }), index + 1] as const);
-};
-
-const singleCharacterGlobToken = (character: string): GlobToken => {
-  if (character === "*") return GlobToken.cases.Star.make({});
-  if (character === "?") return GlobToken.cases.One.make({});
-  return GlobToken.cases.Literal.make({ value: character });
-};
-
-const readGlobToken = (
-  method: string,
-  segment: string,
-  index: number
-): PlatformError | Effect.Effect<readonly [GlobToken, number]> => {
-  const character = Str.slice(index, index + 1)(segment);
-  if (character === "\\") return readGlobEscape(method, segment, index);
-  if (character === "[") return parseCharacterClass(method, segment, index);
-  return Effect.succeed([singleCharacterGlobToken(character), index + 1] as const);
-};
-
-const characterClassIncludes = (token: GlobCharacterClass, candidate: string): boolean =>
-  token.literals.includes(candidate) || A.some(token.ranges, ([start, end]) => start <= candidate && candidate <= end);
-
-const tokenAdmitsLeadingDot = (token: GlobToken | undefined): boolean => {
-  if (token?._tag === "Literal") return token.value === ".";
-  if (token?._tag === "CharacterClass") return !token.negated && characterClassIncludes(token, ".");
-  return false;
-};
-
-const parseGlobSegment: {
-  (method: string, segment: string): Effect.Effect<CompiledGlobSegment, PlatformError>;
-  (segment: string): (method: string) => Effect.Effect<CompiledGlobSegment, PlatformError>;
-} = dual(
-  2,
-  Effect.fnUntraced(function* (method: string, segment: string) {
-    if (segment === "**") return { _tag: "Globstar" } satisfies GlobGlobstar;
-    const tokens: Array<GlobToken> = [];
-    let index = 0;
-    while (index < segment.length) {
-      const [token, next] = yield* readGlobToken(method, segment, index);
-      tokens.push(token);
-      index = next;
-    }
-    return {
-      _tag: "Segment",
-      tokens,
-      startsWithDot: tokenAdmitsLeadingDot(tokens[0]),
-    } satisfies GlobSegment;
-  })
-);
-
-const compileGlobPattern: {
-  (method: string, pattern: string): Effect.Effect<CompiledGlobPattern, PlatformError>;
-  (pattern: string): (method: string) => Effect.Effect<CompiledGlobPattern, PlatformError>;
-} = dual(
-  2,
-  Effect.fnUntraced(function* (method: string, pattern: string) {
-    if (pattern.length === 0 || Str.includes("\0")(pattern) || Str.startsWith("/")(pattern)) {
-      return yield* argumentError(method, "pattern must be a root-relative POSIX glob");
-    }
-    const directoryOnly = Str.endsWith("/")(pattern);
-    const path = directoryOnly ? Str.slice(0, -1)(pattern) : pattern;
-    const segments = Str.split("/")(path);
-    if (segments.includes("") || segments.includes(".") || segments.includes("..")) {
-      return yield* argumentError(method, "pattern must not contain empty or dot path segments");
-    }
-    const compiled = yield* Effect.forEach(segments, (segment) => parseGlobSegment(method, segment), {
-      concurrency: 1,
-    });
-    return { segments: compiled, directoryOnly } satisfies CompiledGlobPattern;
-  })
-);
-
-const compileGlobPatterns: {
-  (method: string, pattern: string): Effect.Effect<Array<CompiledGlobPattern>, PlatformError>;
-  (pattern: string): (method: string) => Effect.Effect<Array<CompiledGlobPattern>, PlatformError>;
-} = dual(
-  2,
-  Effect.fnUntraced(function* (method: string, pattern: string) {
-    const expanded = yield* expandBraces(method, pattern);
-    return yield* Effect.forEach(expanded, (alternative) => compileGlobPattern(method, alternative), {
-      concurrency: 1,
-    });
-  })
-);
-
-const matchesLiteral = (literal: string, value: string, fold: boolean): boolean =>
-  literal === value || (fold && Str.toLowerCase(literal) === Str.toLowerCase(value));
-
-const matchesCharacterClass = (token: GlobCharacterClass, value: string, fold: boolean): boolean => {
-  const matches =
-    characterClassIncludes(token, value) ||
-    (fold &&
-      (characterClassIncludes(token, Str.toLowerCase(value)) || characterClassIncludes(token, Str.toUpperCase(value))));
-  return token.negated ? !matches : matches;
-};
-
-// decision: case-folding-in-lookup-entry
-const matchesGlobToken: {
-  (token: Exclude<GlobToken, GlobStar>, value: string, fold?: boolean): boolean;
-  (value: string, fold?: boolean): (token: Exclude<GlobToken, GlobStar>) => boolean;
-} = dual(
-  (args) => P.hasProperty(args[0], "_tag"),
-  (token: Exclude<GlobToken, GlobStar>, value: string, fold: boolean | undefined = false): boolean =>
-    Match.value(token).pipe(
-      Match.tagsExhaustive({
-        Literal: (token) => matchesLiteral(token.value, value, fold),
-        One: () => true,
-        CharacterClass: (token) => matchesCharacterClass(token, value, fold),
-      })
-    )
-);
-
-interface SegmentMatchCursor {
-  patternIndex: number;
-  starIndex: number;
-  starValueIndex: number;
-  valueIndex: number;
-}
-
-const stepSegmentMatch = (pattern: GlobSegment, value: string, fold: boolean, cursor: SegmentMatchCursor): boolean => {
-  const token = pattern.tokens[cursor.patternIndex];
-  if (token?._tag === "Star") {
-    cursor.starIndex = cursor.patternIndex;
-    cursor.starValueIndex = cursor.valueIndex;
-    cursor.patternIndex += 1;
-    return true;
-  }
-  if (
-    token !== undefined &&
-    matchesGlobToken(token, Str.slice(cursor.valueIndex, cursor.valueIndex + 1)(value), fold)
-  ) {
-    cursor.patternIndex += 1;
-    cursor.valueIndex += 1;
-    return true;
-  }
-  if (cursor.starIndex === -1) return false;
-  cursor.patternIndex = cursor.starIndex + 1;
-  cursor.starValueIndex += 1;
-  cursor.valueIndex = cursor.starValueIndex;
-  return true;
-};
-
-const matchesGlobSegment: {
-  (pattern: GlobSegment, value: string, fold?: boolean): boolean;
-  (value: string, fold?: boolean): (pattern: GlobSegment) => boolean;
-} = dual(
-  (args) => P.isTagged(args[0], "Segment"),
-  (pattern: GlobSegment, value: string, fold = false): boolean => {
-    if (Str.startsWith(".")(value) && !pattern.startsWithDot) return false;
-    const cursor: SegmentMatchCursor = { patternIndex: 0, valueIndex: 0, starIndex: -1, starValueIndex: -1 };
-    while (cursor.valueIndex < value.length) {
-      if (!stepSegmentMatch(pattern, value, fold, cursor)) return false;
-    }
-    let patternIndex = cursor.patternIndex;
-    while (pattern.tokens[patternIndex]?._tag === "Star") {
-      patternIndex += 1;
-    }
-    return patternIndex === pattern.tokens.length;
-  }
-);
-
-const globstarMatchRow = (path: ReadonlyArray<string>, next: ReadonlyArray<boolean>): Array<boolean> => {
-  const current = A.makeBy(path.length + 1, () => false);
-  for (let pathIndex = path.length; pathIndex >= 0; pathIndex--) {
-    const component = path[pathIndex];
-    current[pathIndex] =
-      next[pathIndex] === true ||
-      (pathIndex < path.length && component !== undefined && component[0] !== "." && current[pathIndex + 1] === true);
-  }
-  return current;
-};
-
-const segmentMatchRow = (
-  segment: GlobSegment,
-  path: ReadonlyArray<string>,
-  next: ReadonlyArray<boolean>,
-  fold: boolean
-): Array<boolean> => {
-  const current = A.makeBy(path.length + 1, () => false);
-  for (let pathIndex = path.length - 1; pathIndex >= 0; pathIndex--) {
-    const part = path[pathIndex];
-    current[pathIndex] = part !== undefined && matchesGlobSegment(segment, part, fold) && next[pathIndex + 1] === true;
-  }
-  return current;
-};
-
-const matchesGlob: {
-  (pattern: CompiledGlobPattern, path: ReadonlyArray<string>, directory: boolean, fold?: boolean): boolean;
-  (path: ReadonlyArray<string>, directory: boolean, fold?: boolean): (pattern: CompiledGlobPattern) => boolean;
-} = dual(
-  (args) => P.hasProperty(args[0], "segments"),
-  (pattern: CompiledGlobPattern, path: ReadonlyArray<string>, directory: boolean, fold = false): boolean => {
-    if (pattern.directoryOnly && !directory) return false;
-    let next: ReadonlyArray<boolean> = A.makeBy(path.length + 1, (index) => index === path.length);
-    for (let patternIndex = pattern.segments.length - 1; patternIndex >= 0; patternIndex--) {
-      const segment = O.getOrThrow(A.get(pattern.segments, patternIndex));
-      next = segment._tag === "Globstar" ? globstarMatchRow(path, next) : segmentMatchRow(segment, path, next, fold);
-    }
-    return next[0] === true;
-  }
-);
-
-interface GlobWalk {
-  readonly excludes: ReadonlyArray<CompiledGlobPattern>;
-  readonly fold: boolean;
-  readonly includes: ReadonlyArray<CompiledGlobPattern>;
-  readonly matches: Array<string>;
-  readonly pending: Array<readonly [DirectoryInode, ReadonlyArray<string>]>;
-  readonly state: State;
-}
-
-const visitGlobEntry = (
-  walk: GlobWalk,
-  directory: DirectoryInode,
-  parent: ReadonlyArray<string>,
-  name: string
-): void => {
-  const path = [...parent, name];
-  const inode = O.getOrThrow(HashMap.get(directory.entries, name));
-  const entry = O.getOrThrow(HashMap.get(walk.state.inodes, inode));
-  const isDirectory = entry._tag === "Directory";
-  if (A.some(walk.excludes, matchesGlob(path, isDirectory, walk.fold))) return;
-  if (A.some(walk.includes, matchesGlob(path, isDirectory, walk.fold))) {
-    walk.matches.push(A.join(path, "/"));
-  }
-  if (entry._tag === "Directory") walk.pending.push([entry, path]);
-};
-
-const walkGlob = (
-  state: State,
-  root: DirectoryInode,
-  includes: ReadonlyArray<CompiledGlobPattern>,
-  excludes: ReadonlyArray<CompiledGlobPattern>
-): Array<string> => {
-  // decision: case-folding-in-lookup-entry
-  const fold = !state.caseSensitive;
-  if (A.some(excludes, matchesGlob([], true, fold))) return [];
-  const matches: Array<string> = A.some(includes, matchesGlob([], true, fold)) ? ["."] : [];
-  const walk: GlobWalk = { state, includes, excludes, fold, matches, pending: [[root, []]] };
-  while (walk.pending.length > 0) {
-    const [directory, parent] = O.getOrThrow(O.fromUndefinedOr(walk.pending.pop()));
-    for (const name of A.sort(HashMap.keys(directory.entries), Order.String)) {
-      visitGlobEntry(walk, directory, parent, name);
-    }
-  }
-  return A.sort(matches, Order.String);
-};
-
-const glob = (volume: Volume) =>
-  Effect.fnUntraced(function* (
-    pattern: string,
-    options?: { readonly root?: string | undefined; readonly exclude?: ReadonlyArray<string> | undefined }
-  ) {
-    const includes = yield* compileGlobPatterns("glob", pattern);
-    const excludes = yield* Effect.forEach(
-      options?.exclude ?? [],
-      (excluded) => compileGlobPatterns("glob", excluded),
-      { concurrency: 1 }
-    ).pipe(Effect.map((patterns) => patterns.flat()));
-    const rootPath = options?.root ?? "/";
-    return yield* volume.withState(
-      Effect.fnUntraced(function* (state) {
-        // decision: errno-modelled-on-linux-node-adapter
-        const root = yield* Effect.result(resolve(state, rootPath, { method: "glob" }));
-        if (root._tag === "Failure") {
-          if (root.failure.reason._tag === "BadArgument") return yield* root.failure;
-          return [];
-        }
-        const resolved = root.success;
-        if (resolved.entry._tag !== "Directory") return [];
-        return walkGlob(state, resolved.entry, includes, excludes);
-      })
-    );
-  });
-
 /**
  * Fixes the engine's path-matching policy when the volume is built.
  *
@@ -3741,8 +3115,9 @@ const watch = (volume: Volume) => (path: string, options?: FileSystem.WatchOptio
     )
   );
 
-const toFileSystem = (volume: Volume): FileSystem.FileSystem => ({
-  ...FileSystem.make({
+// decision: glob-derived-from-upstream-walker
+const toFileSystem = (volume: Volume): FileSystem.FileSystem =>
+  FileSystem.make({
     access: access(volume),
     copy: copy(volume),
     copyFile: copyFile(volume),
@@ -3769,9 +3144,7 @@ const toFileSystem = (volume: Volume): FileSystem.FileSystem => ({
     utimes: utimes(volume),
     watch: watch(volume),
     writeFile: writeFile(volume),
-  }),
-  glob: glob(volume),
-});
+  });
 
 const makeReadyVolume: (options: EngineOptions) => Effect.Effect<Volume> = Effect.fn("Volume.makeReady")(
   function* (options) {
@@ -3804,8 +3177,6 @@ const makeReadyVolume: (options: EngineOptions) => Effect.Effect<Volume> = Effec
  *   and `sync` on its descriptor read the inode. The access check runs
  *   first, so a write on it fails `EBADF` and a truncate `EINVAL`; a data
  *   operation that passes that check, such as a read, fails `EISDIR`.
- * - `glob` is the engine's own walker (case folding, root errno fidelity); it
- *   replaces the member `FileSystem.make` derives from `readDirectoryEntries`.
  *
  * **Example** (Write and read text in a fresh file system)
  *
