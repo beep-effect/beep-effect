@@ -31,8 +31,48 @@ describe("RuntimePackageExports", () => {
       const exports = yield* S.decodeEffect(RuntimePackageExports)({
         "./Invalid": { node: 5, default: "./dist/Invalid.js" },
         "./Unmatched": { browser: 5, default: "./dist/Unmatched.js" },
+        "./Escaping": { node: "../Escaping.js", default: "./dist/Escaping.js" },
+        "./Bare": "dist/Bare.js",
+        "./Vendored": "./node_modules/dep/index.js",
+        "./Wildcard/*": "./dist/Wildcard/*.js",
       });
-      assert.deepStrictEqual(exports, { "./Invalid": null, "./Unmatched": "./dist/Unmatched.js" });
+      assert.deepStrictEqual(exports, {
+        "./Invalid": null,
+        "./Unmatched": "./dist/Unmatched.js",
+        "./Escaping": null,
+        "./Bare": null,
+        "./Vendored": null,
+        "./Wildcard/*": "./dist/Wildcard/*.js",
+      });
+    })
+  );
+
+  it.effect("matches every default Node ESM condition, including node-addons and module-sync", () =>
+    Effect.gen(function* () {
+      const exports = yield* S.decodeEffect(RuntimePackageExports)({
+        "./Addons": { "node-addons": null, default: "./dist/Addons.js" },
+        "./Sync": { "module-sync": "./dist/Sync.mjs", default: "./dist/Sync.js" },
+      });
+      assert.deepStrictEqual(exports, { "./Addons": null, "./Sync": "./dist/Sync.mjs" });
+    })
+  );
+
+  it.effect("takes the first element of an array target that resolves", () =>
+    Effect.gen(function* () {
+      const exports = yield* S.decodeEffect(RuntimePackageExports)({
+        "./Single": { node: ["./dist/Single.js"] },
+        "./Fallback": ["../invalid.js", null, { browser: "./browser.js" }, "./dist/Fallback.js"],
+        "./Empty": { node: [], default: "./dist/Empty.js" },
+        "./Refused": { node: ["../invalid.js", null], default: "./dist/Refused.js" },
+        "./Unmatched": { node: [{ browser: "./browser.js" }], default: "./dist/Unmatched.js" },
+      });
+      assert.deepStrictEqual(exports, {
+        "./Single": "./dist/Single.js",
+        "./Fallback": "./dist/Fallback.js",
+        "./Empty": null,
+        "./Refused": null,
+        "./Unmatched": "./dist/Unmatched.js",
+      });
     })
   );
 
