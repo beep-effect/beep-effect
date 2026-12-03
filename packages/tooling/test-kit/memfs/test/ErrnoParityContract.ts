@@ -122,6 +122,11 @@ const cases: ReadonlyArray<Case> = [
     expect: fail("NotFound", "remove", "ENOENT"),
   },
   {
+    name: "remove a final dot beneath a missing directory with force but without recursive",
+    run: (fs, p) => fs.remove(`${p("missing")}/.`, { force: true }),
+    expect: "success",
+  },
+  {
     name: "remove an empty directory with force but without recursive",
     run: (fs, p) => fs.remove(p("empty"), { force: true }),
     expect: "success",
@@ -639,8 +644,8 @@ export const errnoCases: {
           const exit = yield* testCase.run(fs, p).pipe(Effect.exit);
           const HostProcessPlatform1 = yield* HostProcessPlatform;
           assertOutcome(exit, resolveExpectation(testCase.expect, implementation, HostProcessPlatform1));
-          if (testCase.check !== undefined && Exit.isSuccess(exit)) {
-            yield* testCase.check(exit.value, fs, p);
+          if (testCase.check !== undefined) {
+            yield* testCase.check(Exit.isSuccess(exit) ? exit.value : undefined, fs, p);
           }
         }).pipe(Effect.provideService(HostProcessPlatform, currentHostPlatform))
       );

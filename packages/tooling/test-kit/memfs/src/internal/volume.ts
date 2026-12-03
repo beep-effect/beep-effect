@@ -47,7 +47,7 @@ import * as ByteSize from "effect/ByteSize";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { constant, dual, pipe } from "effect/Function";
+import { constant, dual, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as MutableHashMap from "effect/MutableHashMap";
@@ -1333,10 +1333,9 @@ const remove = (volume: Volume) =>
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
         const pathRefusal = recursive ? O.none() : nonRecursivePathRefusal(state, path);
-        if (O.isSome(pathRefusal)) {
-          return yield* pathRefusal.value;
-        }
-        const target = yield* Effect.result(resolveEntry(state, path, method));
+        const target = yield* Effect.result(
+          O.match(pathRefusal, { onNone: () => resolveEntry(state, path, method), onSome: identity })
+        );
         if (target._tag === "Failure") {
           if (options?.force === true && target.failure.reason._tag === "NotFound") {
             return transitionResult(state, undefined);

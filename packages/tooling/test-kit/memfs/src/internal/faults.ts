@@ -123,10 +123,11 @@ const wrapFaultyWith = (
       if (fault === undefined) return target;
       let remaining = P.isFunction(fault) ? 0 : fault.times;
       return (...args) => {
-        const delegated = target(...args);
+        let delegated: Effect.Effect<Value, PlatformError.PlatformError, Requirements> | undefined;
+        const delegate = () => (delegated ??= target(...args));
         return Effect.suspend(() => {
-          if (P.isFunction(fault)) return fault(...args) ?? delegated;
-          if (remaining <= 0) return delegated;
+          if (P.isFunction(fault)) return fault(...args) ?? delegate();
+          if (remaining <= 0) return delegate();
           remaining -= 1;
           return Effect.fail(fault.error);
         });
@@ -205,8 +206,9 @@ const wrapFaultyWith = (
  * Registration factories receive the base filesystem. Unknown fault keys
  * fail at construction. Transient failure counts are armed once per wrapper
  * and consumed when effects execute. Stream and sink handlers are consulted
- * at call time. Each call builds the delegated effect once, so running it
- * again does not consume a one-shot `glob` input again. Derived filesystem
+ * at call time. Each call builds its delegated effect at most once, when a run
+ * first delegates, so a handler that forwards a one-shot `glob` input sees it
+ * unread and running the effect again does not read it twice. Derived filesystem
  * members are rebuilt from intercepted core methods, so faults propagate to
  * the operations that depend on them.
  *

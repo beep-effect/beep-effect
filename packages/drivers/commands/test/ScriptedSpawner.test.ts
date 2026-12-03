@@ -11,6 +11,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as S from "effect/Schema";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
@@ -121,6 +122,20 @@ describe("ScriptedSpawner.make, the fixture every unit suite and downstream spaw
       if (S.is(CommandFailedError)(error)) {
         assert.strictEqual(error.kind, "timeout");
       }
+    })
+  );
+
+  it.effect("a scripted handle reports its exit code as an Exited status", () =>
+    Effect.gen(function* () {
+      const spawner = ScriptedSpawner.make(() => ({ exit: 3 }));
+      const status = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const service = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const handle = yield* service.spawn(cmd());
+          return yield* handle.exitStatus;
+        })
+      ).pipe(withLayer(spawner.layer));
+      assert.deepStrictEqual(status, { _tag: "Exited", code: ChildProcessSpawner.ExitCode(3) });
     })
   );
 

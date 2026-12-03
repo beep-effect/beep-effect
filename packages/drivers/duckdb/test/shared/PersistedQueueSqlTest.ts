@@ -31,17 +31,24 @@ import type * as Duration from "effect/Duration";
 const makeQueue = Effect.fnUntraced(function* (
   tableName: string,
   {
+    lockExpiration,
     lockRefreshInterval,
     pollInterval = "10 millis",
     retrySchedule,
   }: {
     readonly pollInterval?: Duration.Input;
     readonly lockRefreshInterval?: Duration.Input;
+    readonly lockExpiration?: Duration.Input;
     // beep: `unknown` output replaces upstream's `any`; the queue only feeds attempt numbers in.
     readonly retrySchedule?: Schedule.Schedule<unknown, number>;
   } = {}
 ) {
-  const store = yield* DuckDbPersistedQueue.makeStoreSql({ tableName, pollInterval, lockRefreshInterval });
+  const store = yield* DuckDbPersistedQueue.makeStoreSql({
+    tableName,
+    pollInterval,
+    lockRefreshInterval,
+    lockExpiration,
+  });
   const factory = yield* PersistedQueue.makeFactory.pipe(
     Effect.provideService(PersistedQueue.PersistedQueueStore, store)
   );
@@ -61,6 +68,28 @@ const databaseClockLagMillis = 100;
 // beep: no `concurrentClaims` option: it exists for SQL Server catalog deadlocks, and DuckDB claims run concurrently.
 export const suiteWith = (testApi: Vitest.MethodsNonLive<SqlClient.SqlClient | SecureRandom.SecureRandom>) => {
   testApi.layer(Layer.empty, { concurrent: false, timeout: "90 seconds" })("PersistedQueue SQL delays", (it) => {
+    it.effect(
+      "another store reclaims an unrefreshed claim once the configured lockExpiration lapses",
+      () =>
+        Effect.gen(function* () {
+          const tableName = "effect_queue_lock_expiration";
+          const options = { lockExpiration: "1 second", lockRefreshInterval: "1 hour" } as const;
+          const holder = yield* makeQueue(tableName, options);
+          const reclaimer = yield* makeQueue(tableName, options);
+          yield* holder.offer("job", { id: "job-1" });
+
+          const taken = Latch.makeUnsafe();
+          yield* holder.take(() => Effect.andThen(taken.open, Effect.never)).pipe(Effect.forkScoped);
+          yield* taken.await.pipe(Effect.timeout("5 seconds"));
+
+          const reclaimed = yield* reclaimer
+            .take((value, metadata) => Effect.succeed({ value, ...metadata }))
+            .pipe(Effect.timeout("10 seconds"));
+          assert.deepStrictEqual(reclaimed, { value: "job", id: "job-1", attempts: 2 });
+        }).pipe(TestClock.withLive),
+      { timeout: 30000 }
+    );
+
     it.effect(
       "never delivers a delayed offer early at a second boundary",
       () =>

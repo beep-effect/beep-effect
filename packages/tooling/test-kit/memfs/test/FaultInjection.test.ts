@@ -9,6 +9,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
+import * as P from "effect/Predicate";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
@@ -190,6 +191,20 @@ describe("MemoryFileSystem.layerFaulty", () => {
       const secondRun = yield* globbed;
       assert.deepStrictEqual(firstRun, ["a.ts"]);
       assert.deepStrictEqual(secondRun, ["a.ts"]);
+    })
+  );
+
+  it.effect("a glob fault that forwards to the base receives the caller's input unread", () =>
+    Effect.gen(function* () {
+      const base = FileSystem.makeNoop({
+        glob: (input) => Effect.succeed(P.isIterable(input) && !P.isString(input) ? Array.from(input, String) : []),
+      });
+      const faulty = MemoryFileSystem.makeFaulty(base, { glob: (input, options) => base.glob(input, options) });
+      const oneShot = function* () {
+        yield "*.ts";
+      };
+      const globbed = yield* faulty.glob(oneShot());
+      assert.deepStrictEqual(globbed, ["*.ts"]);
     })
   );
 
