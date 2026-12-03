@@ -292,6 +292,8 @@ export const detectQualityProfile = (
  */
 export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json";
 
+const QUALITY_HOST_BUDGET_READ_TIMEOUT = "2 seconds";
+
 const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityHostBudgetFile));
 
 /**
@@ -300,7 +302,8 @@ const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityH
  * **Details**
  *
  * A missing, unreadable or invalid file yields `None` and is never fatal; the
- * plan then falls back to the derived budget.
+ * plan then falls back to the derived budget. So does a path that is not a
+ * regular file, or a read that takes longer than two seconds.
  *
  * **Example** (Build the reader effect)
  *
@@ -321,9 +324,15 @@ export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostB
 ): Effect.fn.Return<O.Option<QualityHostBudgetFile>, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  return yield* fs
-    .readFileString(path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE))
-    .pipe(Effect.map(decodeHostBudgetFileJson), Effect.orElseSucceed(O.none<QualityHostBudgetFile>));
+  const file = path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE);
+  const none = O.none<QualityHostBudgetFile>();
+  return yield* fs.stat(file).pipe(
+    Effect.flatMap((info) =>
+      info.type === "File" ? Effect.map(fs.readFileString(file), decodeHostBudgetFileJson) : Effect.succeed(none)
+    ),
+    Effect.orElseSucceed(() => none),
+    Effect.timeoutOrElse({ duration: QUALITY_HOST_BUDGET_READ_TIMEOUT, orElse: () => Effect.succeed(none) })
+  );
 });
 
 /**

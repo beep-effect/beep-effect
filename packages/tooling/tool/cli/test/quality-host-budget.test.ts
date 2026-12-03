@@ -202,6 +202,10 @@ describe("quality host budget", () => {
         const file = path.join("/home/ada", QUALITY_HOST_BUDGET_FILE);
         const missing = yield* readQualityHostBudgetFile("/home/ada");
         assertNone(missing);
+        yield* fs.makeDirectory(file, { recursive: true });
+        const directory = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(directory);
+        yield* fs.remove(file, { recursive: true });
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "{not json");
         const malformed = yield* readQualityHostBudgetFile("/home/ada");
