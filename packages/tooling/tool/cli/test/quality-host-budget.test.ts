@@ -213,6 +213,9 @@ describe("quality host budget", () => {
         yield* fs.writeFileString(file, '{"schema":"fleet-host-budget/v1","budget":{"turbo_concurrency":0}}');
         const invalid = yield* readQualityHostBudgetFile("/home/ada");
         assertNone(invalid);
+        yield* fs.writeFileString(file, `${fleetFileText}${Str.repeat(64 * 1024)(" ")}`);
+        const oversized = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(oversized);
         yield* fs.writeFileString(file, fleetFileText);
         const decoded = yield* readQualityHostBudgetFile("/home/ada");
         assertSome(
