@@ -26,6 +26,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { RuntimePackageExports } from "../IdiomIndex/IdiomIndex.model.ts";
 import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts";
 import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts";
 import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
@@ -36,7 +37,7 @@ const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.extract");
 
 const EffectRootManifest = S.Struct({
   version: S.SemVerFromString,
-  exports: S.Record(S.String, S.NullOr(S.String)),
+  exports: RuntimePackageExports,
 }).pipe(
   $I.annoteSchema("EffectRootManifest", {
     description: "The installed effect package.json fields the module index reads: its version and exports map.",

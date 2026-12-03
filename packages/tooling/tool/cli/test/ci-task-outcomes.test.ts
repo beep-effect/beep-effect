@@ -247,6 +247,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         yield* fs.writeFileString(path.join(root, ".beep", "gates", "check", "-bad run.json"), "{}");
         yield* fs.makeDirectory(path.join(root, "node_modules", "x", ".beep", "gates", "test"), { recursive: true });
         yield* fs.writeFileString(path.join(root, "node_modules", "x", ".beep", "gates", "test", "report.json"), "{}");
+        const scratch = path.join(root, "packages", "c", "tmp", "checkout", "packages", "d", ".beep", "gates", "test");
+        yield* fs.makeDirectory(scratch, { recursive: true });
+        yield* fs.writeFileString(path.join(scratch, "report.json"), "{}");
         const found = yield* findJobGateRecords(root);
         deepStrictEqual(
           A.map(found, (entry) => [entry.target._tag, entry.report.subject, entry.logBytes]),

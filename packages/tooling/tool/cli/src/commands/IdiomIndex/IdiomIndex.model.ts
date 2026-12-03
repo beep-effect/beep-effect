@@ -8,7 +8,13 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
+import * as A from "effect/Array";
+import { pipe } from "effect/Function";
+import * as O from "effect/Option";
+import * as P from "effect/Predicate";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 
 const $I = $RepoCliId.create("commands/IdiomIndex/IdiomIndex.model");
 
@@ -86,3 +92,67 @@ export class IdiomIndexDrift extends S.Opaque<IdiomIndexDrift, { readonly brand:
     })
   )
 ) {}
+
+const PackageExportEntry = S.Union([S.String, S.Null, S.Record(S.String, S.Unknown)]);
+
+type PackageExportEntries = Readonly<Record<string, typeof PackageExportEntry.Type>>;
+
+type RuntimeExportTargets = Readonly<Record<string, string | null>>;
+
+const RUNTIME_EXPORT_CONDITIONS = ["node", "import", "default"];
+
+const isConditionalExportTarget = S.is(S.Record(S.String, S.Unknown));
+
+const runtimeExportTarget = (target: unknown): string | null =>
+  P.isString(target)
+    ? target
+    : isConditionalExportTarget(target)
+      ? pipe(
+          R.toEntries(target),
+          A.findFirst(([condition, nested]) =>
+            A.contains(RUNTIME_EXPORT_CONDITIONS, condition) ? O.fromNullOr(runtimeExportTarget(nested)) : O.none()
+          ),
+          O.getOrNull
+        )
+      : null;
+
+/**
+ * **Example** (Resolve conditional exports to runtime targets)
+ *
+ * ```ts import.meta.vitest name="Resolve conditional exports to runtime targets"
+ * import { RuntimePackageExports } from "@beep/repo-cli/commands/IdiomIndex"
+ * import * as S from "effect/Schema"
+ *
+ * const exports = S.decodeUnknownSync(RuntimePackageExports)({
+ *   "./Schema": "./dist/Schema.js",
+ *   "./Html": { types: "./src/Html.d.ts" },
+ *   "./Node": { types: "./dist/Node.d.ts", import: "./dist/Node.js" },
+ *   "./internal/*": null,
+ * })
+ * exports["./Html"] // => null
+ * exports["./Node"] // => "./dist/Node.js"
+ * ```
+ *
+ * **Details**
+ *
+ * A conditional entry resolves through its first `node`, `import` or `default`
+ * condition, in key order, the way Node resolves an ESM import. An entry that
+ * only names `types` has no runtime target and decodes to `null`, like a
+ * blocked subpath.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const RuntimePackageExports = S.Record(S.String, PackageExportEntry).pipe(
+  S.decodeTo(
+    S.Record(S.String, S.NullOr(S.String)),
+    SchemaTransformation.transform({
+      decode: (entries: PackageExportEntries): RuntimeExportTargets => R.map(entries, runtimeExportTarget),
+      encode: (targets: RuntimeExportTargets): PackageExportEntries => targets,
+    })
+  ),
+  $I.annoteSchema("RuntimePackageExports", {
+    description:
+      "A package.json exports map resolved to the runtime target of each subpath: a relative path, or null when the subpath is blocked or ships types only.",
+  })
+);

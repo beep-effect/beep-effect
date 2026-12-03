@@ -702,7 +702,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
-    it.effect("fails closed when the installed Effect export map is malformed or conditional", () =>
+    it.effect("fails closed when the installed Effect export map is malformed", () =>
       Effect.andThen(
         temporaryWorkingDirectory,
         Effect.gen(function* () {
@@ -710,12 +710,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           const original = 'import { Effect } from "effect";\n';
           yield* writeProjectFile("packages/demo/src/index.ts", original);
           const fs = yield* FileSystem.FileSystem;
-          const invalidManifests = [
-            {},
-            { exports: 42 },
-            { exports: { ".": 42 } },
-            { exports: { ".": { import: "./dist/index.js", default: "./dist/index.js" } } },
-          ];
+          const invalidManifests = [{}, { exports: 42 }, { exports: { ".": 42 } }];
           for (const manifest of invalidManifests) {
             const fixtureFs: FileSystem.FileSystem = {
               ...fs,
@@ -734,7 +729,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             ).pipe(Effect.provideService(FileSystem.FileSystem, fixtureFs), Effect.flip);
             expect(failure).toMatchObject({
               _tag: "EffectImportRulesConfigurationError",
-              message: "The installed Effect package must expose an unconditional string-or-null export map.",
+              message: "The installed Effect package must expose a string, null or conditional export map.",
             });
             const readProjectFile15 = yield* readProjectFile("packages/demo/src/index.ts");
             expect(readProjectFile15).toBe(original);
@@ -753,9 +748,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             'import { Allowed } from "effect/future";\nimport { Blocked, Private, Missing } from "effect/future";\n'
           );
           const fs = yield* FileSystem.FileSystem;
-          const manifestCodec = S.fromJsonString(
-            S.Struct({ exports: S.Record(S.String, S.Union([S.String, S.Null])) })
-          );
+          const manifestCodec = S.fromJsonString(S.Struct({ exports: S.Record(S.String, S.Unknown) }));
           const fixtureFs: FileSystem.FileSystem = {
             ...fs,
             exists: (filePath) =>

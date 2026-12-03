@@ -34,6 +34,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { Node, Project, SyntaxKind, ts } from "ts-morph";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
+import { RuntimePackageExports } from "../IdiomIndex/IdiomIndex.model.ts";
 import { effectSchemaInventoryJsDocBlocks } from "../Lint/internal/EffectSchemaInventoryExtract.ts";
 import { messageGitErrorAdapter } from "./internal/TrackedTextFiles.ts";
 import { scriptFences } from "./internal/TypeScriptFences.ts";
@@ -309,16 +310,8 @@ const defaultTarget = (source: string): ImportTarget => ({ kind: "default", sour
 
 const CENSUS_MAPPING_OVERRIDES: RootImportMappings = {};
 
-const FlatPackageExports = S.Record(S.String, S.Union([S.String, S.Null])).pipe(
-  $I.annoteSchema("FlatPackageExports", {
-    title: "Flat Package Exports",
-    description: "The unconditional string-or-null package export maps used by repository workspaces.",
-  })
-);
+type FlatPackageExports = typeof RuntimePackageExports.Type;
 
-type FlatPackageExports = typeof FlatPackageExports.Type;
-
-const isFlatPackageExports = S.is(FlatPackageExports);
 const isUnknownJsonObject = S.is(S.Record(S.String, S.Unknown));
 
 const EFFECT_FUNCTION_BINDINGS = ["absurd", "cast", "flow", "hole", "identity", "pipe"] as const;
@@ -604,8 +597,7 @@ const appendMappingCandidate = (
 ): ImportTargetCandidates =>
   R.set(mappings, binding, pipe(R.get(mappings, binding), O.getOrElse(A.empty<ImportTarget>), A.append(target)));
 
-const flatExportsFrom = (value: unknown): O.Option<FlatPackageExports> =>
-  isFlatPackageExports(value) ? O.some(value) : O.none();
+const flatExportsFrom = S.decodeUnknownOption(RuntimePackageExports);
 
 // fallow-ignore-next-line complexity -- one export-graph traversal validates workspace and publish routes together; ambiguity and missing-route fixtures cover each branch. Owner: @beep/repo-cli. Exit: split the matrix by syntax kind when another import form is supported, or retire it if the law moves to a Biome GritQL rule.
 const buildFoundationRootMappings = Effect.fn("EffectImports.buildFoundationRootMappings")(function* (
@@ -868,7 +860,7 @@ const buildEffectRootMapping = Effect.fn("EffectImports.buildEffectRootMapping")
   );
   if (O.isNone(exports)) {
     return yield* EffectImportRulesConfigurationError.new(
-      "The installed Effect package must expose an unconditional string-or-null export map."
+      "The installed Effect package must expose a string, null or conditional export map."
     );
   }
 
