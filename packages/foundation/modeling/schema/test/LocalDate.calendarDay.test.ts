@@ -2,6 +2,7 @@ import { fcRuns } from "@beep/fc-runs";
 import { CalendarDay, calendarDayFromParts, calendarDayPattern } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -103,8 +104,8 @@ describe("CalendarDay", () => {
   );
 
   it("calendarDayFromParts pads small years and refuses fractional, negative and non-finite parts", () => {
-    expect(calendarDayFromParts({ year: 4, month: 2, day: 29 })).toEqual(O.some("0004-02-29"));
-    expect(calendarDayFromParts({ year: 2024, month: 3, day: 4 })).toEqual(O.some("2024-03-04"));
+    assertSome(calendarDayFromParts({ year: 4, month: 2, day: 29 }), "0004-02-29");
+    assertSome(calendarDayFromParts({ year: 2024, month: 3, day: 4 }), "2024-03-04");
     for (const parts of [
       { year: 0, month: 1, day: 1 },
       { year: 10_000, month: 1, day: 1 },
@@ -117,7 +118,7 @@ describe("CalendarDay", () => {
       { year: 2024, month: 3, day: Number.NEGATIVE_INFINITY },
       { year: 1e21, month: 3, day: 4 },
     ]) {
-      expect(O.isNone(calendarDayFromParts(parts)), `${parts.year}/${parts.month}/${parts.day}`).toBe(true);
+      assertNone(calendarDayFromParts(parts));
     }
   });
 
@@ -153,7 +154,7 @@ describe("CalendarDay", () => {
       for (const day of drawn) {
         const parts = partsOf(day);
         expect(isOnTheCalendarModel(parts), day).toBe(true);
-        expect(calendarDayFromParts(parts)).toEqual(O.some(day));
+        assertSome(calendarDayFromParts(parts), day);
       }
     })
   );

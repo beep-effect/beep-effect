@@ -26,7 +26,7 @@ import {
 } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import { assertTrue } from "@effect/vitest/utils";
+import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -34,7 +34,6 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import { pipe } from "effect/Function";
-import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -175,11 +174,22 @@ describe("LocalDate", () => {
         { year: 2024, month: 4, day: 31 },
       ]) {
         expect(() => LocalDate.make(parts)).toThrow();
-        expect(O.isNone(LocalDate.makeOption(parts))).toBe(true);
+        assertNone(LocalDate.makeOption(parts));
       }
       expect(LocalDate.make({ year: 2024, month: 2, day: 29 }).toISOString()).toBe("2024-02-29");
       expect(LocalDate.make({ year: 400, month: 2, day: 29 }).toISOString()).toBe("0400-02-29");
     });
+
+    it.effect(
+      "LocalDate.decodeEffect decodes data-first and data-last, and refuses a day its month does not have",
+      Effect.fnUntraced(function* (): Effect.fn.Return<void, S.SchemaError> {
+        const dataFirst = yield* LocalDate.decodeEffect({ year: 2024, month: 2, day: 29 });
+        const dataLast = yield* LocalDate.decodeEffect()({ year: 2024, month: 2, day: 29 });
+        expect(equals(dataFirst, dataLast)).toBe(true);
+        const message = yield* refusalMessage(LocalDate.decodeEffect({ year: 2024, month: 2, day: 30 }));
+        expect(message).toContain("a day on the calendar");
+      })
+    );
 
     it.effect(
       "decoding refuses a day its month does not have",
@@ -196,7 +206,7 @@ describe("LocalDate", () => {
         expect(drawn.length).toBe(1000);
         for (const date of drawn) {
           expect(date.day, date.toISOString()).toBeLessThanOrEqual(daysInMonth(date.year, date.month));
-          expect(O.isSome(calendarDayFromParts(date)), date.toISOString()).toBe(true);
+          assertSome(calendarDayFromParts(date), date.toISOString());
         }
       })
     );

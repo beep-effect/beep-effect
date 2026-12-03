@@ -5364,6 +5364,7 @@
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/LiteralKit/LiteralKit.schema.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/LiteralKit/index.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/LiteralKit/internal/builders.ts",
+        "$TURBO_ROOT$/packages/foundation/modeling/schema/src/LocalDate/LocalDate.calendarDay.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/LocalDate/LocalDate.schema.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/LocalDate/index.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/MappedLiteralKit/MappedLiteralKit.schema.ts",
