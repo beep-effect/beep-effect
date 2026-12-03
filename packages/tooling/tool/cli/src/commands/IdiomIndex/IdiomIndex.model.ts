@@ -9,7 +9,6 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as A from "effect/Array";
-import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -103,26 +102,25 @@ const RUNTIME_EXPORT_CONDITIONS = ["node", "import", "default"];
 
 const isConditionalExportTarget = S.is(S.Record(S.String, S.Unknown));
 
-const runtimeExportTarget = (target: unknown): string | null =>
-  P.isString(target)
-    ? target
+const matchedExportTarget = (target: unknown): O.Option<string | null> =>
+  P.isString(target) || P.isNull(target)
+    ? O.some(target)
     : isConditionalExportTarget(target)
-      ? pipe(
-          R.toEntries(target),
-          A.findFirst(([condition, nested]) =>
-            A.contains(RUNTIME_EXPORT_CONDITIONS, condition) ? O.fromNullOr(runtimeExportTarget(nested)) : O.none()
-          ),
-          O.getOrNull
+      ? A.findFirst(R.toEntries(target), ([condition, nested]) =>
+          A.contains(RUNTIME_EXPORT_CONDITIONS, condition) ? matchedExportTarget(nested) : O.none()
         )
-      : null;
+      : O.none();
+
+const runtimeExportTarget = (target: unknown): string | null => O.getOrNull(matchedExportTarget(target));
 
 /**
  * **Details**
  *
  * A conditional entry resolves through its first `node`, `import` or `default`
- * condition, in key order, the way Node resolves an ESM import. An entry that
- * only names `types` has no runtime target and decodes to `null`, like a
- * blocked subpath.
+ * condition, in key order, the way Node resolves an ESM import: a `null` under
+ * the first matching condition blocks the subpath, and a nested object with no
+ * matching condition falls through to the next key. An entry that only names
+ * `types` has no runtime target and decodes to `null`, like a blocked subpath.
  *
  * **Example** (Resolve conditional exports to runtime targets)
  *
@@ -134,10 +132,12 @@ const runtimeExportTarget = (target: unknown): string | null =>
  *   "./Schema": "./dist/Schema.js",
  *   "./Html": { types: "./src/Html.d.ts" },
  *   "./Node": { types: "./dist/Node.d.ts", import: "./dist/Node.js" },
+ *   "./Browser": { node: null, default: "./dist/Browser.js" },
  *   "./internal/*": null,
  * })
  * exports["./Html"] // => null
  * exports["./Node"] // => "./dist/Node.js"
+ * exports["./Browser"] // => null
  * ```
  *
  * @category models
