@@ -35,6 +35,16 @@ const fleetFile = QualityHostBudgetFile.make({
   budget: { run_cpus: 6, turbo_concurrency: 2, vitest_max_workers: 3 },
 });
 
+const SharedProbeFromJson = S.fromJsonString(
+  S.Struct({
+    maxWorkers: S.NullOr(S.Finite),
+    bounded: S.Finite,
+    reloadedMaxWorkers: S.NullOr(S.Finite),
+    reloadedBounded: S.Finite,
+    env: S.NullOr(S.String),
+  })
+);
+
 const localDetection = (cpuCount: number, memoryGib: number, hostBudgetFile = O.none<QualityHostBudgetFile>()) =>
   detectQualityProfileForTesting(
     QualityProfileDetectionInput.make({ ci: false, cpuCount, totalMemoryBytes: memoryGib * GIB, hostBudgetFile })
@@ -302,17 +312,7 @@ describe("quality host budget", () => {
       "VITEST_MAX_WORKERS",
       "BEEP_VITEST_MAX_WORKERS_PLANNED",
     ];
-    const decodeSharedProbe = S.decodeUnknownEffect(
-      S.fromJsonString(
-        S.Struct({
-          maxWorkers: S.NullOr(S.Finite),
-          bounded: S.Finite,
-          reloadedMaxWorkers: S.NullOr(S.Finite),
-          reloadedBounded: S.Finite,
-          env: S.NullOr(S.String),
-        })
-      )
-    );
+    const decodeSharedProbe = S.decodeUnknownEffect(SharedProbeFromJson);
     const readShared = Effect.fnUntraced(function* (vars: Readonly<Record<string, string>>) {
       const probe = [
         `const shared = await import("${SHARED.href}");`,
