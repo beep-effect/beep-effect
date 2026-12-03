@@ -9,7 +9,7 @@ import {
 import { it } from "@beep/test-runner";
 import * as OtelTracer from "@effect/opentelemetry/OtelTracer";
 import { describe, expect } from "@effect/vitest";
-import { BatchSpanProcessor, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { BatchSpanProcessor, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -46,7 +46,7 @@ describe("NodeSdk", () => {
   it.layer(
     Layer.suspend(() =>
       layerNodeSdkServer(serverConfig, {
-        spanProcessor: [new SimpleSpanProcessor(new InMemorySpanExporter())],
+        spanProcessor: [new SimpleSpanProcessor({ exporter: new InMemorySpanExporter() })],
       })
     ),
     { timeout: "10 seconds" }
@@ -102,7 +102,7 @@ describe("NodeSdk", () => {
   it.layer(
     Layer.suspend(() =>
       layerNodeSdkServerTraces(serverConfig, {
-        spanProcessor: [new SimpleSpanProcessor(new InMemorySpanExporter())],
+        spanProcessor: [new SimpleSpanProcessor({ exporter: new InMemorySpanExporter() })],
       })
     ),
     { timeout: "10 seconds" }
