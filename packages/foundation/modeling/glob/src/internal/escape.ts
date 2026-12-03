@@ -1,13 +1,31 @@
-// Ported from minimatch@10.2.5 (https://github.com/isaacs/minimatch)
+// Ported from minimatch@11.0.8 (https://github.com/isaacs/minimatch)
 // Copyright: Isaac Z. Schlueter and Contributors
 // License: BlueOak-1.0.0 (https://blueoakcouncil.org/license/1.0.0)
-// Port notes: verbatim except the options type now comes from the extracted
-// types leaf.
+// Port notes: the options type comes from the extracted types leaf, and the
+// nested mode ternaries are a per-mode table (backslash or bracket) holding
+// the magic-character regexes, replacement and leading #/! escapes; output is
+// identical to upstream.
 
 import { dual } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import type { EngineOptions } from "./types.ts";
+
+const backslashMode = {
+  withBraces: /[?*()[\]\\{}]/g,
+  withoutBraces: /[?*()[\]\\]/g,
+  replacement: "\\$&",
+  comment: "\\#",
+  negation: "\\!",
+};
+
+const bracketMode = {
+  withBraces: /[?*()[\]{}]/g,
+  withoutBraces: /[?*()[\]]/g,
+  replacement: "[$&]",
+  comment: "[#]",
+  negation: "@(!)",
+};
 
 /**
  * Escape all magic characters in a glob pattern.
@@ -22,6 +40,10 @@ import type { EngineOptions } from "./types.ts";
  *
  * If the `magicalBraces` option is used, then braces (`{` and `}`) will be
  * escaped.
+ *
+ * A leading `#` or `!` is escaped as well, so that the result is never a
+ * comment or a negated pattern. In `windowsPathsNoEscape` mode, a leading `!`
+ * is written as `@(!)`, because `[!` starts a negated class.
  *
  * **Example** (Escape wildcard characters in both path modes)
  *
@@ -48,10 +70,10 @@ const escapeWithoutShadowingGlobalEscape: {
       magicalBraces = false,
     }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
   ): string => {
-    if (magicalBraces) {
-      return windowsPathsNoEscape ? Str.replace(/[?*()[\]{}]/g, "[$&]")(s) : Str.replace(/[?*()[\]\\{}]/g, "\\$&")(s);
-    }
-    return windowsPathsNoEscape ? Str.replace(/[?*()[\]]/g, "[$&]")(s) : Str.replace(/[?*()[\]\\]/g, "\\$&")(s);
+    const mode = windowsPathsNoEscape ? bracketMode : backslashMode;
+    const escaped = Str.replace(magicalBraces ? mode.withBraces : mode.withoutBraces, mode.replacement)(s);
+    const leading = Str.startsWith("#")(escaped) ? mode.comment : Str.startsWith("!")(escaped) ? mode.negation : "";
+    return leading === "" ? escaped : `${leading}${Str.slice(1)(escaped)}`;
   }
 );
 

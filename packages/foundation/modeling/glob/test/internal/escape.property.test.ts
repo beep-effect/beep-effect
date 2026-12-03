@@ -9,14 +9,14 @@ import * as S from "effect/Schema";
 import { escape as oracleEscape } from "minimatch";
 
 const runs = { arbitrary: fcRuns(100) };
-const text = S.Literals(["a", "é", "?", "*", "(", ")", "[", "]", "{", "}", ",", "+", "@", "!"]).pipe(
+const text = S.Literals(["a", "é", "#", "?", "*", "(", ")", "[", "]", "{", "}", ",", "+", "@", "!"]).pipe(
   S.Array,
   Arbitrary.schema,
   Arbitrary.map((parts) => A.join(parts, ""))
 );
 describe("escape property floor", () => {
   it.effect.prop(
-    "escape/unescape fidelity and canonical escaped rendering idempotence, leaving +@! bare like the oracle: the escaped parens disarm extglobs and [!] would open a negated class",
+    "escape/unescape fidelity and canonical escaped rendering idempotence, escaping a leading # or ! like the oracle while leaving inner +@! bare: the escaped parens disarm extglobs and [!] would open a negated class",
     [text, Arbitrary.schema(S.Boolean), Arbitrary.schema(S.Boolean)],
     ([input, windowsPathsNoEscape, magicalBraces]) =>
       Effect.sync(() => {
