@@ -1,8 +1,10 @@
 // Ported from minimatch@11.0.8 (https://github.com/isaacs/minimatch)
 // Copyright: Isaac Z. Schlueter and Contributors
 // License: BlueOak-1.0.0 (https://blueoakcouncil.org/license/1.0.0)
-// Port notes: verbatim except the options type now comes from the extracted
-// types leaf.
+// Port notes: the options type comes from the extracted types leaf, and the
+// nested mode ternaries are a per-mode table (backslash or bracket) holding
+// the magic-character regexes, replacement and leading #/! escapes; output is
+// identical to upstream.
 
 import { dual } from "effect/Function";
 import * as P from "effect/Predicate";
