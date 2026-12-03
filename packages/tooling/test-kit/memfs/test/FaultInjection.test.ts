@@ -166,6 +166,44 @@ describe("MemoryFileSystem.layerFaulty", () => {
     })
   );
 
+  it.effect("makeFaulty keeps a hand-built base's own glob when its glob fault declines", () =>
+    Effect.gen(function* () {
+      const base = FileSystem.makeNoop({ glob: () => Effect.succeed(["virtual.txt"]) });
+      const faulty = MemoryFileSystem.makeFaulty(base, {
+        chmod: (path) => Effect.fail(denied("chmod", path)),
+        glob: () => undefined,
+      });
+      const globbed = yield* faulty.glob("**");
+      assert.deepStrictEqual(globbed, ["virtual.txt"]);
+    })
+  );
+
+  it.effect("a rerun glob effect reuses the one-shot input its call compiled", () =>
+    Effect.gen(function* () {
+      const base = yield* MemoryFileSystem.makeWith({ "/a.ts": "a", "/b.md": "b" });
+      const faulty = MemoryFileSystem.makeFaulty(base, { glob: () => undefined });
+      const oneShot = function* () {
+        yield "*.ts";
+      };
+      const globbed = faulty.glob(oneShot());
+      const firstRun = yield* globbed;
+      const secondRun = yield* globbed;
+      assert.deepStrictEqual(firstRun, ["a.ts"]);
+      assert.deepStrictEqual(secondRun, ["a.ts"]);
+    })
+  );
+
+  it.effect("a directory-read fault on a faulted handle reaches its glob walk", () =>
+    Effect.gen(function* () {
+      const handle = yield* MemoryFileSystem.makeHandle(
+        { "/src/a.ts": "a" },
+        { faults: { readDirectoryEntries: (path) => Effect.fail(denied("readDirectoryEntries", path)) } }
+      );
+      const error = yield* Effect.flip(handle.fileSystem.glob("**/*.ts"));
+      assert.strictEqual(error.reason._tag, "PermissionDenied");
+    })
+  );
+
   it.effect(
     "every member FileSystem.make derives is directly interceptable — the fault fires on the member itself",
     () =>

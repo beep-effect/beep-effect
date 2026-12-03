@@ -67,8 +67,7 @@
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
     "alchemy": "catalog:",
-    "effect": "catalog:",
-    "foldkit": "catalog:"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@beep/pglite": "workspace:^",

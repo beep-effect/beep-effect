@@ -105,6 +105,23 @@ const cases: ReadonlyArray<Case> = [
     check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isFalse(exists)),
   },
   {
+    name: "remove an empty directory named with a final dot without recursive",
+    run: (fs, p) => fs.remove(`${p("empty")}/.`),
+    expect: fail("Unknown", "remove", "EINVAL"),
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isTrue(exists)),
+  },
+  {
+    name: "remove an empty directory named with a final dot-dot without recursive",
+    run: (fs, p) => fs.remove(`${p("empty")}/..`),
+    expect: fail("DirectoryNotEmpty", "remove", "ENOTEMPTY"),
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isTrue(exists)),
+  },
+  {
+    name: "remove a final dot beneath a missing directory without recursive",
+    run: (fs, p) => fs.remove(`${p("missing")}/.`),
+    expect: fail("NotFound", "remove", "ENOENT"),
+  },
+  {
     name: "remove an empty directory with force but without recursive",
     run: (fs, p) => fs.remove(p("empty"), { force: true }),
     expect: "success",

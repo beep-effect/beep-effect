@@ -27,7 +27,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { ErrnoException, errnoError, nodeErrno } from "./internal/errno.ts";
-import { wrapFaulty } from "./internal/faults.ts";
+import { wrapFaulty, wrapFaultyDerivingGlob } from "./internal/faults.ts";
 import {
   makePromisesFileSystem,
   makeSyncFileSystem,
@@ -821,7 +821,7 @@ const buildHandle: {
     const raw = engine.fileSystem;
     yield* seedWith(raw, seed, options);
     const volume = makeVolumeService(engine);
-    const fileSystem = options?.faults === undefined ? raw : wrapFaulty(raw, options.faults);
+    const fileSystem = options?.faults === undefined ? raw : wrapFaultyDerivingGlob(raw, options.faults);
     const root = options?.root === undefined ? undefined : normalizeAbsolute(options.root);
     const at = (path: string) => (Str.startsWith("/")(path) ? path : `${root ?? ""}/${path}`);
     const parentOf = (path: string) =>
@@ -932,7 +932,8 @@ const buildHandle: {
  *   failure the real platform would raise carries the errno node reports as
  *   `reason.cause.code` (`ENOENT`, `EINVAL`, `ENOTEMPTY`, …), and its
  *   `_tag` is derived from that code by the node adapter's own mapping:
- *   `ENOENT` → `NotFound`, `EEXIST` → `AlreadyExists`, `EBUSY` → `Busy`,
+ *   `ENOENT` → `NotFound`, `EACCES`/`EPERM` → `PermissionDenied`,
+ *   `EEXIST` → `AlreadyExists`, `EBUSY` → `Busy`,
  *   `ENOTEMPTY` → `DirectoryNotEmpty`, `EISDIR`/`ENOTDIR`/`ELOOP` →
  *   `BadResource`, every other code → `Unknown`. So `readLink` on a regular
  *   file fails `Unknown` with `EINVAL`, and renaming onto a non-empty

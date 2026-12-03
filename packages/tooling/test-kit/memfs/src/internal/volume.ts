@@ -1304,6 +1304,25 @@ const nonRecursiveRemoveRefusal = (path: string, entry: InodeEntry): O.Option<Pl
       ? O.some(errnoError("remove", path, "ENOTEMPTY", "Directory not empty"))
       : O.none();
 
+const finalPathComponent = (path: string): O.Option<string> => A.last(A.filter(Str.split("/")(path), Str.isNonEmpty));
+
+const dotRemoveRefusal = (state: State, path: string): O.Option<Effect.Effect<never, PlatformError>> =>
+  O.map(
+    O.filter(finalPathComponent(path), (component) => component === "." || component === ".."),
+    (component) =>
+      Effect.flatMap(resolve(state, path, { method: "remove" }), () =>
+        component === "."
+          ? errnoError("remove", path, "EINVAL", "Invalid argument")
+          : errnoError("remove", path, "ENOTEMPTY", "Directory not empty")
+      )
+  );
+
+// decision: errno-modelled-on-linux-node-adapter
+const nonRecursivePathRefusal = (state: State, path: string): O.Option<Effect.Effect<never, PlatformError>> =>
+  isRootSpelling(path)
+    ? errnoError("remove", path, "EBUSY", "Resource busy").pipe(Effect.fail, O.some)
+    : dotRemoveRefusal(state, path);
+
 const remove = (volume: Volume) =>
   Effect.fnUntraced(function* (
     path: string,
@@ -1313,9 +1332,9 @@ const remove = (volume: Volume) =>
     const recursive = options?.recursive === true;
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
-        // decision: errno-modelled-on-linux-node-adapter
-        if (!recursive && isRootSpelling(path)) {
-          return yield* errnoError(method, path, "EBUSY", "Resource busy");
+        const pathRefusal = recursive ? O.none() : nonRecursivePathRefusal(state, path);
+        if (O.isSome(pathRefusal)) {
+          return yield* pathRefusal.value;
         }
         const target = yield* Effect.result(resolveEntry(state, path, method));
         if (target._tag === "Failure") {
