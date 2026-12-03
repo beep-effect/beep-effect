@@ -28,7 +28,6 @@ import {
   QualityHardwareProfile,
   QualityHostBudget,
   QualityHostBudgetFile,
-  QualityHostBudgetSource,
   QualityLocalConcurrencyOverride,
   QualityPositiveWidth,
   QualityProfileConfig,
@@ -181,13 +180,16 @@ export const deriveQualityHostBudget: {
   });
 });
 
-const hostBudgetOfFile = (file: QualityHostBudgetFile): QualityHostBudget =>
-  QualityHostBudget.make({
+const hostBudgetOfFile = (file: QualityHostBudgetFile): QualityHostBudget => {
+  const runCpus = file.budget.run_cpus;
+  const turboConcurrency = Math.min(file.budget.turbo_concurrency, runCpus);
+  return QualityHostBudget.make({
     source: "host-file",
-    runCpus: file.budget.run_cpus,
-    turboConcurrency: file.budget.turbo_concurrency,
-    vitestMaxWorkers: file.budget.vitest_max_workers,
+    runCpus,
+    turboConcurrency,
+    vitestMaxWorkers: Math.min(file.budget.vitest_max_workers, Math.max(1, Math.floor(runCpus / turboConcurrency))),
   });
+};
 
 /**
  * Detect the quality hardware profile from host facts.
@@ -515,8 +517,10 @@ export const scaleQualityWidthByAdmission: {
  * file, else the derivation) supplies them. The policy lint, cheap-gate,
  * pre-push and oxlint widths that no override pinned stay within the budget's
  * `runCpus`. A host-budget file whose `turbo_concurrency` exceeds its own
- * `run_cpus` contradicts itself, so its Turbo width is clamped to `run_cpus`;
- * the derivation keeps its two-task minimum. An explicit `TURBO_CONCURRENCY` is the operator's value and is
+ * `run_cpus` contradicts itself, so its Turbo width is clamped to `run_cpus`,
+ * and its Vitest width is clamped so that the two multiplied stay within
+ * `run_cpus`; the derivation keeps its two-task minimum. An explicit
+ * `TURBO_CONCURRENCY` or `VITEST_MAX_WORKERS` is the operator's value and is
  * not clamped to `runCpus`. A `ci` plan ignores all of these and has no Vitest
  * worker count.
  *
@@ -609,13 +613,7 @@ const resolveQualityConcurrencyPlanInternal = (
     O.match(hostBudget, { onNone: () => width, onSome: (budget) => Math.min(width, budget.runCpus) });
   const turboWidth = pipe(
     turboEnv.width,
-    O.orElse(() =>
-      O.map(hostBudget, (budget) =>
-        QualityHostBudgetSource.is["host-file"](budget.source)
-          ? Math.min(budget.turboConcurrency, budget.runCpus)
-          : budget.turboConcurrency
-      )
-    ),
+    O.orElse(() => O.map(hostBudget, (budget) => budget.turboConcurrency)),
     O.getOrElse(() => config.turboConcurrency)
   );
   const vitestMaxWorkers = pipe(

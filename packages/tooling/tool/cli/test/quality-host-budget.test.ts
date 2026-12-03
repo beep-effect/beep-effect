@@ -113,6 +113,27 @@ describe("quality host budget", () => {
     expect(resolveQualityConcurrencyPlan(detection, { TURBO_CONCURRENCY: "8" }, idle).rootTurbo).toBe(8);
   });
 
+  it("clamps a host-budget file's Vitest width so Turbo's width times it stays within its run CPUs", () => {
+    const widthsOf = (budget: QualityHostBudgetFile["budget"]) => {
+      const file = QualityHostBudgetFile.make({ schema: "fleet-host-budget/v1", budget });
+      const plan = resolveQualityConcurrencyPlan(localDetection(64, 125, O.some(file)), {}, idle);
+      return [plan.rootTurbo, O.getOrElse(plan.vitestMaxWorkers, () => 0)];
+    };
+    expect(widthsOf({ run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 3 })).toEqual([3, 3]);
+    expect(widthsOf({ run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 8 })).toEqual([3, 3]);
+    expect(widthsOf({ run_cpus: 2, turbo_concurrency: 5, vitest_max_workers: 4 })).toEqual([2, 1]);
+    const file = QualityHostBudgetFile.make({
+      schema: "fleet-host-budget/v1",
+      budget: { run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 8 },
+    });
+    const explicit = resolveQualityConcurrencyPlan(
+      localDetection(64, 125, O.some(file)),
+      { VITEST_MAX_WORKERS: "8" },
+      idle
+    );
+    assertSome(explicit.vitestMaxWorkers, 8);
+  });
+
   it("prefers the host-budget file over the derivation", () => {
     const detection = localDetection(12, 48, O.some(fleetFile));
     assertSome(
