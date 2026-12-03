@@ -70,6 +70,8 @@ const mermaidChunkWarningKb = 1_500;
 // decision: static-brand-manager
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
+  // decision: typescript6-docgen
+  typescript: { docgenSpecifier: "@typescript/typescript6" },
   stories: [
     epistemicStories,
     "../../../packages/foundation/ui-system/*/stories/**/*.stories.@(ts|tsx)",
