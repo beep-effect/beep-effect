@@ -22,7 +22,7 @@ const handlers = CitationNativeSocketTestRpcs.toLayer({
 });
 RpcServer.layer(CitationNativeSocketTestRpcs).pipe(
   Layer.provide(handlers),
-  Layer.provide(RpcServer.layerProtocolStdio),
+  Layer.provide(RpcServer.layerProtocolStdio()),
   Layer.provide(RpcSerialization.layerSchemaBinary({ maxFrameSize: 262_144, fingerprintPayloads: true })),
   Layer.provide(BunServices.layer),
   Layer.launch,
