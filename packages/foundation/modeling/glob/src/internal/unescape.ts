@@ -1,13 +1,42 @@
-// Ported from minimatch@10.2.5 (https://github.com/isaacs/minimatch)
+// Ported from minimatch@11.0.8 (https://github.com/isaacs/minimatch)
 // Copyright: Isaac Z. Schlueter and Contributors
 // License: BlueOak-1.0.0 (https://blueoakcouncil.org/license/1.0.0)
-// Port notes: verbatim except the options type now comes from the extracted
-// types leaf.
+// Port notes: the options type comes from the extracted types leaf, and
+// leading @(!) prefixes are stripped by one anchored match instead of
+// upstream's recursion per prefix, so long prefix runs cannot exhaust the
+// call stack; output is identical to upstream.
 
 import { dual } from "effect/Function";
+import * as O from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Str from "effect/String";
 import type { EngineOptions } from "./types.ts";
+
+const leadingNegations = /^(?:@\(!\))+/;
+
+const removeEscapes = (s: string, windowsPathsNoEscape: boolean, magicalBraces: boolean): string => {
+  if (magicalBraces) {
+    return windowsPathsNoEscape
+      ? Str.replace(/\[([^/\\])]/g, "$1")(s)
+      : Str.replace(/\\([^/])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\])]/g, "$1$2")(s));
+  }
+  return windowsPathsNoEscape
+    ? Str.replace(/\[([^/\\{}])]/g, "$1")(s)
+    : Str.replace(/\\([^/{}])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\{}])]/g, "$1$2")(s));
+};
+
+const unescapeEscaped = (
+  s: string,
+  {
+    windowsPathsNoEscape = false,
+    magicalBraces = true,
+  }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
+): string => {
+  const prefixLength = windowsPathsNoEscape
+    ? O.match(Str.match(leadingNegations)(s), { onNone: () => 0, onSome: (found) => found[0].length })
+    : 0;
+  return `${Str.repeat(prefixLength / 4)("!")}${removeEscapes(Str.slice(prefixLength)(s), windowsPathsNoEscape, magicalBraces)}`;
+};
 
 /**
  * Un-escape a string that has been escaped with `escape`.
@@ -21,6 +50,9 @@ import type { EngineOptions } from "./types.ts";
  *
  * When `windowsPathsNoEscape` is not set, then both square-bracket escapes
  * and backslash escapes are removed.
+ *
+ * In `windowsPathsNoEscape` mode, a leading `@(!)` (how `escape` writes a
+ * leading `!`) is turned back into `!`.
  *
  * **Gotchas**
  *
@@ -57,24 +89,6 @@ import type { EngineOptions } from "./types.ts";
 const unescapeWithoutShadowingGlobalUnescape: {
   (options?: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces">): (s: string) => string;
   (s: string, options?: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces">): string;
-} = dual(
-  (args) => P.isString(args[0]),
-  (
-    s: string,
-    {
-      windowsPathsNoEscape = false,
-      magicalBraces = true,
-    }: Pick<EngineOptions, "windowsPathsNoEscape" | "magicalBraces"> = {}
-  ): string => {
-    if (magicalBraces) {
-      return windowsPathsNoEscape
-        ? Str.replace(/\[([^/\\])]/g, "$1")(s)
-        : Str.replace(/\\([^/])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\])]/g, "$1$2")(s));
-    }
-    return windowsPathsNoEscape
-      ? Str.replace(/\[([^/\\{}])]/g, "$1")(s)
-      : Str.replace(/\\([^/{}])/g, "$1")(Str.replace(/((?!\\).|^)\[([^/\\{}])]/g, "$1$2")(s));
-  }
-);
+} = dual((args) => P.isString(args[0]), unescapeEscaped);
 
 export { unescapeWithoutShadowingGlobalUnescape as unescape };
