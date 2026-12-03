@@ -1,4 +1,4 @@
-import { isLocalDate, LocalDate } from "@beep/schema/LocalDate";
+import { LocalDate } from "@beep/schema/LocalDate";
 import { fcRuns } from "@beep/test-utils";
 import { describe, it } from "@effect/vitest";
 import {
@@ -434,8 +434,7 @@ describe("PrimaryKeyValue", () => {
     const same = S.toEquivalence(valueCodec(type));
     it.effect.prop(
       `a ${type.type} key travels as a wire scalar and is read back as the same value`,
-      // The date arbitrary generates days no month has (see `realDateKeys` below); the law is stated on real days.
-      [Arbitrary.filter(Arbitrary.schema(valueCodec(type)), (value) => !isLocalDate(value) || value.day <= 28)],
+      [Arbitrary.schema(valueCodec(type))],
       Effect.fnUntraced(function* ([value]) {
         const key = yield* S.encodeEffect(codec)(value);
         assertTrue(S.is(PrimaryKeyValue)(key));
@@ -450,18 +449,9 @@ describe("PrimaryKeyValue", () => {
   });
 });
 
-// `Arbitrary.schema(DateValue)` generates days no month has (kernel defect inherited from `@beep/schema/LocalDate`,
-// recorded in test/Value.test.ts). Such a date encodes to a string the decoder refuses, so the round-trip law is
-// stated on the days every month has.
-const realDateKeys = Arbitrary.filter(Arbitrary.schema(DateKeyValue), (key) => key.value.day <= 28);
-const realTypedKeys = Arbitrary.filter(
-  Arbitrary.schema(TypedPrimaryKeyValue),
-  (key) => !(TypedPrimaryKeyValue.guards.dateValue(key) && key.value.day > 28)
-);
-
 describe("TypedPrimaryKeyValue", () => {
   generates("DateKeyValue", DateKeyValue);
-  roundTrips("DateKeyValue (days every month has)", DateKeyValue, realDateKeys);
+  roundTrips("DateKeyValue", DateKeyValue, Arbitrary.schema(DateKeyValue));
   generates("StringKeyValue", StringKeyValue);
   roundTrips("StringKeyValue", StringKeyValue, Arbitrary.schema(StringKeyValue));
   generates("TimestampKeyValue", TimestampKeyValue);
@@ -475,12 +465,12 @@ describe("TypedPrimaryKeyValue", () => {
   generates("LongKeyValue", LongKeyValue);
   roundTrips("LongKeyValue", LongKeyValue, Arbitrary.schema(LongKeyValue));
   generates("TypedPrimaryKeyValue", TypedPrimaryKeyValue);
-  roundTrips("TypedPrimaryKeyValue (days every month has)", TypedPrimaryKeyValue, realTypedKeys);
+  roundTrips("TypedPrimaryKeyValue", TypedPrimaryKeyValue, Arbitrary.schema(TypedPrimaryKeyValue));
 
   // The tag adds the type; what travels under it is the wire scalar a locator holds for the same key.
   it.effect.prop(
     "travels with a value that is a primary key value",
-    [realTypedKeys],
+    [Arbitrary.schema(TypedPrimaryKeyValue)],
     Effect.fnUntraced(function* ([key]) {
       const wire = yield* S.encodeEffect(TypedPrimaryKeyValue)(key);
       assertTrue(S.is(PrimaryKeyValue)(wire.value));

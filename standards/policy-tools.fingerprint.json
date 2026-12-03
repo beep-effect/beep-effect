@@ -252,6 +252,7 @@
     "packages/foundation/modeling/schema/src/LiteralKit/LiteralKit.schema.ts",
     "packages/foundation/modeling/schema/src/LiteralKit/index.ts",
     "packages/foundation/modeling/schema/src/LiteralKit/internal/builders.ts",
+    "packages/foundation/modeling/schema/src/LocalDate/LocalDate.calendarDay.ts",
     "packages/foundation/modeling/schema/src/LocalDate/LocalDate.schema.ts",
     "packages/foundation/modeling/schema/src/LocalDate/index.ts",
     "packages/foundation/modeling/schema/src/MappedLiteralKit/MappedLiteralKit.schema.ts",

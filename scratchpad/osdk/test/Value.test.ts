@@ -1480,14 +1480,18 @@ describe("DateValue", () => {
   it.effect(
     "refuses to encode or guard a calendar date whose day its month does not have",
     Effect.fnUntraced(function* () {
-      const impossible = A.getSomes([
-        LocalDate.makeOption({ year: 2021, month: 2, day: 29 }),
-        LocalDate.makeOption({ year: 2021, month: 2, day: 30 }),
-        LocalDate.makeOption({ year: 2021, month: 4, day: 31 }),
-        LocalDate.makeOption({ year: 1900, month: 2, day: 29 }),
-      ]);
-      // `LocalDate` itself bounds the day by 31 only, so all four exist as values; the property value codec refuses them.
-      strictEqual(A.length(impossible), 4);
+      const impossibleParts = [
+        { year: 2021, month: 2, day: 29 },
+        { year: 2021, month: 2, day: 30 },
+        { year: 2021, month: 4, day: 31 },
+        { year: 1900, month: 2, day: 29 },
+      ];
+      // `LocalDate` refuses all four itself; built past its checks, the property value codec refuses them too.
+      deepStrictEqual(
+        A.map(impossibleParts, (parts) => O.isNone(LocalDate.makeOption(parts))),
+        [true, true, true, true]
+      );
+      const impossible = A.map(impossibleParts, (parts) => LocalDate.make(parts, { disableChecks: true }));
       const verdicts = yield* Effect.all(A.map(impossible, refusesToEncode(DateValue)), { concurrency: 1 });
       assertTrue(A.every(verdicts, identity));
       deepStrictEqual(A.map(impossible, S.is(DateValue)), [false, false, false, false]);
@@ -1862,8 +1866,7 @@ describe("ScalarValue", () => {
         { concurrency: 1 }
       );
       deepStrictEqual(decoded, [58319870951433, 2.5, 1e21]);
-      const impossibleDates = A.getSomes([LocalDate.makeOption({ year: 2021, month: 2, day: 30 })]);
-      strictEqual(A.length(impossibleDates), 1);
+      const impossibleDates = [LocalDate.make({ year: 2021, month: 2, day: 30 }, { disableChecks: true })];
       const verdicts = yield* Effect.all(
         [
           refusesToEncode(DecimalValue)(BigDecimal.make(BigInt(1), 4097)),

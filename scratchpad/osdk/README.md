@@ -831,8 +831,8 @@ Sharp edges:
   filter constructors brand a bare property name the same way, through `Filter.toSelector`, which documents it.
 - The typed filter constructors that take a value of the property (`Model.eq`, `ne`, `oneOf`, `contains`, `gt`,
   `gte`, `lt`, `lte`) throw when the operand is not one. The static type of an operand is wider than the codec's
-  checks: a `number` can be past 32 bits and a `LocalDate` can be a 30 February. What is thrown is the codec's
-  `SchemaError`, with the property's name as the path of its issue.
+  checks: a `number` can be past 32 bits and a `LocalDate` built with `disableChecks` can be a 30 February. What
+  is thrown is the codec's `SchemaError`, with the property's name as the path of its issue.
 - An untyped filter, range and locator take the wire scalar only. `Filter.gt("startedAt", someDateTime)` does not
   compile; write the operand with `Property.operandCodec(type)` or build the filter through a model.
 - `ObjectSpecifier` refuses to encode an object type name that contains a colon, because it could not split the
