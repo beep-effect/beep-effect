@@ -226,7 +226,7 @@ const syntheticCoworkOutput = Effect.fnUntraced(function* (fault: string, policy
       : Stream.make(new TextEncoder().encode(`${ready}\n${observed}\n`));
 });
 
-it.layer(Layer.mergeAll(Layer.fresh(sql), NodeCrypto.layer, platformLayer), { timeout: "45 seconds" })((it) => {
+it.layer(Layer.mergeAll(Layer.fresh(sql), NodeCrypto.layer, platformLayer), { buildPerTest: true })((it) => {
   it.layer(TestClock.layer())((it) =>
     it.effect("bounded startup qualification does not consume the configured post-readiness listen window", () =>
       Effect.gen(function* () {
@@ -391,6 +391,10 @@ it.layer(Layer.mergeAll(Layer.fresh(sql), NodeCrypto.layer, platformLayer), { ti
                       stderr: Stream.empty,
                       stdin: Sink.drain,
                       exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+                      exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                        _tag: "Exited",
+                        code: ChildProcessSpawner.ExitCode(0),
+                      }),
                       isRunning: Effect.succeed(false),
                       kill: () => Effect.void,
                       getInputFd: () => Sink.drain,
@@ -503,6 +507,10 @@ it.layer(Layer.mergeAll(NodeCrypto.layer, NodeFileSystem.layer, platformLayer), 
                 stderr: Stream.empty,
                 stdin: Sink.drain,
                 exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+                exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                  _tag: "Exited",
+                  code: ChildProcessSpawner.ExitCode(0),
+                }),
                 isRunning: Effect.succeed(false),
                 kill: () => Effect.void,
                 getInputFd: () => Sink.drain,

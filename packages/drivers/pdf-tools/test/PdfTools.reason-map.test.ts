@@ -33,6 +33,10 @@ const handleWith = (stdout: Stream.Stream<Uint8Array, PlatformError.PlatformErro
   ChildProcessSpawner.makeHandle({
     all: Stream.empty,
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+    exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(0),
+    }),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),

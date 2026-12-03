@@ -192,6 +192,10 @@ const probeSpawner = (stdout: Stream.Stream<Uint8Array>, released: Ref.Ref<numbe
           stderr: Stream.empty,
           stdin: Sink.drain,
           exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+          exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+            _tag: "Exited",
+            code: ChildProcessSpawner.ExitCode(0),
+          }),
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
           isRunning: Effect.succeed(true),

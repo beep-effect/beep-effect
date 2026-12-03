@@ -4081,6 +4081,10 @@ describe("Git — remaining tiers (round 2)", () => {
             ChildProcessSpawner.makeHandle({
               pid: ChildProcessSpawner.ProcessId(1),
               exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(unset ? 1 : 0)),
+              exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                _tag: "Exited",
+                code: ChildProcessSpawner.ExitCode(unset ? 1 : 0),
+              }),
               isRunning: Effect.succeed(false),
               kill: () => Effect.void,
               stdin: Sink.drain,
@@ -4306,6 +4310,10 @@ describe("Git — remaining tiers (round 2)", () => {
               ChildProcessSpawner.makeHandle({
                 pid: ChildProcessSpawner.ProcessId(1),
                 exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0)),
+                exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                  _tag: "Exited",
+                  code: ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0),
+                }),
                 isRunning: Effect.succeed(false),
                 kill: () => Effect.void,
                 stdin: Sink.drain,
@@ -4373,6 +4381,10 @@ describe("Git — remaining tiers (round 2)", () => {
                 ChildProcessSpawner.makeHandle({
                   pid: ChildProcessSpawner.ProcessId(1),
                   exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0)),
+                  exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                    _tag: "Exited",
+                    code: ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0),
+                  }),
                   isRunning: Effect.succeed(false),
                   kill: () => Effect.void,
                   stdin: Sink.drain,

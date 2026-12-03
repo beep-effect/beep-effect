@@ -53,6 +53,7 @@ import type {
   CallExpression,
   Expression,
   ObjectExpression,
+  ObjectMethodProperty,
   ObjectProperty,
   ParamPattern,
   ParseResult,
@@ -329,7 +330,7 @@ const declaredConsts = (statement: Statement): ReadonlyArray<ConstDefinition> =>
   );
 };
 
-const propertyName = (property: ObjectProperty): O.Option<string> =>
+const propertyName = (property: ObjectProperty | ObjectMethodProperty): O.Option<string> =>
   Match.type<ObjectProperty["key"]>().pipe(
     Match.when({ type: "Identifier" }, (key) => O.some(key.name)),
     Match.when({ type: "Literal", value: P.isString }, (key) => O.some(key.value)),

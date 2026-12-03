@@ -691,6 +691,10 @@ const seatHandle = ({ stdout, stderr, exitCode }: SeatOutput, exited: Effect.Eff
     stderr: textStream(stderr),
     stdin: Sink.drain,
     exitCode: Effect.as(exited, ChildProcessSpawner.ExitCode(exitCode)),
+    exitStatus: Effect.map(
+      Effect.as(exited, ChildProcessSpawner.ExitCode(exitCode)),
+      (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })
+    ),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),
@@ -706,6 +710,7 @@ const stuckHandle = ChildProcessSpawner.makeHandle({
   stderr: Stream.never,
   stdin: Sink.drain,
   exitCode: Effect.never,
+  exitStatus: Effect.never,
   getInputFd: () => Sink.drain,
   getOutputFd: () => Stream.never,
   isRunning: Effect.succeed(true),
@@ -751,6 +756,7 @@ const stalledHandle = ChildProcessSpawner.makeHandle({
   stderr: stalledStream(stalledStderrPieces),
   stdin: Sink.drain,
   exitCode: Effect.never,
+  exitStatus: Effect.never,
   getInputFd: () => Sink.drain,
   getOutputFd: () => Stream.never,
   isRunning: Effect.succeed(true),

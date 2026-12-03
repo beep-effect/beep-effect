@@ -89,7 +89,7 @@ export const findJobGateRecordTargets = Effect.fn("CiGateRecordSearch.findJobGat
   const fs = yield* FileSystem.FileSystem;
   const found = yield* Effect.all(
     [
-      fs.glob(`**/${GATES_DIR}/*/report.json`, { root: repoRoot, exclude: ["**/node_modules/**"] }),
+      fs.glob([`**/${GATES_DIR}/*/report.json`, "!**/node_modules/**"], { root: repoRoot }),
       fs.glob(`${GATES_DIR}/*/*.json`, { root: repoRoot }),
     ],
     { concurrency: 1 }

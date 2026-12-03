@@ -49,10 +49,10 @@ const encodeManifest = S.encodeUnknownEffect(ModelsManifest);
 
 // An independent reader: Effect's YAML parser, then the schema decode.
 const independentLoad = (text: string) =>
-  Effect.try({
-    try: () => EffectYaml.parse(text),
-    catch: (cause) => ModelsManifestConfigFileTestOperationError.make({ cause }),
-  }).pipe(Effect.flatMap(decodeManifest));
+  Effect.fromResult(EffectYaml.parse(text)).pipe(
+    Effect.mapError((cause) => ModelsManifestConfigFileTestOperationError.make({ cause })),
+    Effect.flatMap(decodeManifest)
+  );
 
 const writeTemp = Effect.fnUntraced(function* (name: string, content: string) {
   const fs = yield* FileSystem.FileSystem;

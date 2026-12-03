@@ -50,6 +50,10 @@ const handleWith = (options: {
   ChildProcessSpawner.makeHandle({
     all: Stream.empty,
     exitCode: options.exitCode ?? Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+    exitStatus: Effect.map(
+      options.exitCode ?? Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+      (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })
+    ),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),

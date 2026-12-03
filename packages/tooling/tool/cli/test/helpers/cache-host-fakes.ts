@@ -41,6 +41,10 @@ const fakeChildHandle = ({ stdout = "", chunks, exitCode = 0, running = Effect.s
     stderr: Stream.empty,
     stdin: Sink.drain,
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+    exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(exitCode),
+    }),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: running,

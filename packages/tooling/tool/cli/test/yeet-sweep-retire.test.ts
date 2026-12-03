@@ -152,6 +152,7 @@ const ghSpawner = Effect.fn("YeetRetireTest.ghSpawner")(function* (
     return ChildProcessSpawner.makeHandle({
       all: output,
       exitCode: Effect.succeed(exitCode),
+      exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({ _tag: "Exited", code: exitCode }),
       getInputFd: () => Sink.drain,
       getOutputFd: () => Stream.empty,
       isRunning: Effect.succeed(false),

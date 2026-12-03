@@ -111,6 +111,10 @@ const fakeZipSpawner = Layer.effect(
         return ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(42),
           exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+          exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+            _tag: "Exited",
+            code: ChildProcessSpawner.ExitCode(0),
+          }),
           isRunning: Effect.succeed(false),
           kill: () => Effect.void,
           stdin: Sink.drain,
@@ -636,6 +640,10 @@ describe("Artifact", () => {
             return ChildProcessSpawner.makeHandle({
               pid: ChildProcessSpawner.ProcessId(4321),
               exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(1)),
+              exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                _tag: "Exited",
+                code: ChildProcessSpawner.ExitCode(1),
+              }),
               isRunning: Effect.succeed(false),
               kill: () => Effect.void,
               stdin: Sink.drain,

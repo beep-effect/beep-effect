@@ -103,6 +103,10 @@ const outputHandle = ({ stdout = "", stderr = "", exitCode = 0 }: LaneOutput) =>
     stderr: textStream(stderr),
     stdin: Sink.drain,
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+    exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(exitCode),
+    }),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),

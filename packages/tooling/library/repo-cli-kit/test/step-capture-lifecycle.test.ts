@@ -91,6 +91,10 @@ const makeStuckSpawner = Effect.fnUntraced(function* (options: {
   const killCountingHandle = ChildProcessSpawner.makeHandle({
     all: pipe,
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+    exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(0),
+    }),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning:
@@ -132,6 +136,10 @@ const makeNeverExitSpawner = Effect.fnUntraced(function* (killCompletes?: boolea
   const killCountingHandle = ChildProcessSpawner.makeHandle({
     all: pipe,
     exitCode: Deferred.await(exited),
+    exitStatus: Effect.map(
+      Deferred.await(exited),
+      (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })
+    ),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(true),

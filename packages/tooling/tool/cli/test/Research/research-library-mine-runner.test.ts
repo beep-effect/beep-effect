@@ -59,7 +59,12 @@ type Spawned = {
 };
 
 const stdinText = (stdin: ChildProcess.CommandOptions["stdin"]) =>
-  P.isUndefined(stdin) || P.isString(stdin) || Stream.isStream(stdin) || P.isString(stdin.stream)
+  P.isUndefined(stdin) ||
+  P.isString(stdin) ||
+  P.isNumber(stdin) ||
+  Stream.isStream(stdin) ||
+  P.isString(stdin.stream) ||
+  P.isNumber(stdin.stream)
     ? Effect.succeed(O.none<string>())
     : stdin.stream.pipe(Stream.decodeText(), Stream.mkString, Effect.asSome);
 
@@ -67,6 +72,10 @@ const handleFor = (reply: Reply) =>
   ChildProcessSpawner.makeHandle({
     all: Stream.empty,
     exitCode: reply._tag === "Exit" ? Effect.succeed(ChildProcessSpawner.ExitCode(reply.exitCode)) : Effect.never,
+    exitStatus: Effect.map(
+      reply._tag === "Exit" ? Effect.succeed(ChildProcessSpawner.ExitCode(reply.exitCode)) : Effect.never,
+      (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })
+    ),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(reply._tag === "Hang"),

@@ -44,6 +44,10 @@ export const scripted = (
           pid: ChildProcessSpawner.ProcessId(1),
           exitCode:
             result.hang === true ? Effect.never : Effect.succeed(ChildProcessSpawner.ExitCode(result.exit ?? 0)),
+          exitStatus: Effect.map(
+            result.hang === true ? Effect.never : Effect.succeed(ChildProcessSpawner.ExitCode(result.exit ?? 0)),
+            (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })
+          ),
           isRunning: Effect.succeed(false),
           kill: () => Effect.void,
           stdin: Sink.drain,

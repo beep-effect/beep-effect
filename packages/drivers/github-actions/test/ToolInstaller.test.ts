@@ -113,6 +113,10 @@ const countingSpawner = (script: { readonly exitCode: number; readonly output: s
       return ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(4321),
         exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(script.exitCode)),
+        exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+          _tag: "Exited",
+          code: ChildProcessSpawner.ExitCode(script.exitCode),
+        }),
         isRunning: Effect.succeed(false),
         kill: () => Effect.void,
         stdin: Sink.drain,
