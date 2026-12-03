@@ -1,5 +1,6 @@
 [
   "@biomejs/biome",
+  "@distilled.cloud/**",
   "@electric-sql/pglite",
   "@lexical/**",
   "@vitest/browser",
