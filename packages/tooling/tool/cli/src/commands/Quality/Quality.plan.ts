@@ -335,7 +335,8 @@ export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostB
         : Effect.succeed(none)
     ),
     Effect.orElseSucceed(() => none),
-    Effect.timeoutOrElse({ duration: QUALITY_HOST_BUDGET_READ_TIMEOUT, orElse: () => Effect.succeed(none) })
+    Effect.timeoutOption(QUALITY_HOST_BUDGET_READ_TIMEOUT),
+    Effect.map(O.flatten)
   );
 });
 
