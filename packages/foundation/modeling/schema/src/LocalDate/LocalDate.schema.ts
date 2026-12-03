@@ -76,7 +76,6 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
   })
 ) {
   static readonly is = S.is(LocalDate);
-  // fallow-ignore-next-line unused-class-member -- LocalDate.decodeEffect: public dual decoder of @beep/schema/LocalDate; test/LocalDate.test.ts calls both forms.
   static readonly decodeEffect: {
     (input: unknown, options?: AST.ParseOptions): Effect.Effect<LocalDate, S.SchemaError>;
     (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<LocalDate, S.SchemaError>;
