@@ -310,7 +310,7 @@ const defaultTarget = (source: string): ImportTarget => ({ kind: "default", sour
 
 const CENSUS_MAPPING_OVERRIDES: RootImportMappings = {};
 
-type FlatPackageExports = typeof RuntimePackageExports.Type;
+type FlatPackageExports = RuntimePackageExports;
 
 const isUnknownJsonObject = S.is(S.Record(S.String, S.Unknown));
 
