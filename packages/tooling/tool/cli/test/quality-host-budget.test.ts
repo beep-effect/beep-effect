@@ -23,6 +23,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
 const GIB = 1024 * 1024 * 1024;
@@ -93,7 +95,10 @@ describe("quality host budget", () => {
 
   it("prefers the host-budget file over the derivation", () => {
     const detection = localDetection(12, 48, O.some(fleetFile));
-    expect(O.map(detection.hostBudget, (budget) => budget.source)).toEqual(O.some("host-file"));
+    assertSome(
+      O.map(detection.hostBudget, (budget) => budget.source),
+      "host-file"
+    );
     const plan = resolveQualityConcurrencyPlan(detection, {}, idle);
     expect(plan.rootTurbo).toBe(2);
     assertSome(plan.vitestMaxWorkers, 3);
@@ -196,14 +201,23 @@ describe("quality host budget", () => {
         assertNone(invalid);
         yield* fs.writeFileString(file, fleetFileText);
         const decoded = yield* readQualityHostBudgetFile("/home/ada");
-        expect(O.map(decoded, (value) => value.budget.turbo_concurrency)).toEqual(O.some(3));
+        assertSome(
+          O.map(decoded, (value) => value.budget.turbo_concurrency),
+          3
+        );
       })
     );
   });
 
   describe("coverage and SQL integration steps", () => {
     const withEnvVars = <A>(vars: Readonly<Record<string, string | undefined>>, use: () => A): A => {
-      const names = ["CI", "TURBO_CONCURRENCY", "VITEST_MAX_WORKERS"] as const;
+      const names = [
+        "CI",
+        "GITHUB_ACTIONS",
+        "CONTINUOUS_INTEGRATION",
+        "TURBO_CONCURRENCY",
+        "VITEST_MAX_WORKERS",
+      ] as const;
       const previous = A.map(names, (name) => [name, Bun.env[name]] as const);
       const assign = (name: string, value: string | undefined) => {
         if (value === undefined) {
@@ -236,6 +250,16 @@ describe("quality host budget", () => {
       });
     });
 
+    it("bounds the local coverage widths by the plan the root task resolved, host-budget file included", () => {
+      const plan = resolveQualityConcurrencyPlan(localDetection(64, 125, O.some(fleetFile)), {}, idle);
+      withEnvVars({ CI: undefined, TURBO_CONCURRENCY: undefined, VITEST_MAX_WORKERS: undefined }, () => {
+        const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], [], plan);
+        expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
+        expect(A.isReadonlyArrayNonEmpty(shards)).toBe(true);
+        A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBe("3"));
+      });
+    });
+
     it("leaves the CI coverage and SQL integration steps unchanged", () => {
       withEnvVars(hosted, () => {
         const coverage = coverageStepForTesting("/repo", []);
@@ -247,5 +271,55 @@ describe("quality host budget", () => {
         expect(sqlStep().env?.VITEST_MAX_WORKERS).toBeUndefined();
       });
     });
+  });
+
+  describe("the shared Vitest configuration", () => {
+    const SHARED = new URL("../../../../../vitest.shared.ts", import.meta.url);
+    const CI_SIGNALS = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION", "BEEP_VITEST_DOCTEST", "VITEST_MAX_WORKERS"];
+    const decodeSharedProbe = S.decodeUnknownEffect(
+      S.fromJsonString(S.Struct({ maxWorkers: S.NullOr(S.Finite), bounded: S.Finite, env: S.NullOr(S.String) }))
+    );
+    const readShared = Effect.fnUntraced(function* (vars: Readonly<Record<string, string>>) {
+      const probe = [
+        `const shared = await import("${SHARED.href}");`,
+        "process.stdout.write(JSON.stringify({",
+        "  maxWorkers: shared.default.test?.maxWorkers ?? null,",
+        "  bounded: shared.boundVitestMaxWorkers(8),",
+        "  env: process.env.VITEST_MAX_WORKERS ?? null,",
+        "}));",
+      ];
+      const inherited = R.filter(Bun.env, (_, name) => !A.contains(CI_SIGNALS, name));
+      const result = Bun.spawnSync({
+        cmd: ["bun", "-e", A.join(probe, "\n")],
+        cwd: import.meta.dirname,
+        env: { ...inherited, ...vars },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(result.success, Str.slice(0, 2000)(result.stderr.toString())).toBe(true);
+      return yield* decodeSharedProbe(result.stdout.toString());
+    });
+
+    it.effect(
+      "takes a local VITEST_MAX_WORKERS as the default and a cap, then clears it",
+      () =>
+        Effect.gen(function* () {
+          const local = yield* readShared({ VITEST_MAX_WORKERS: "2" });
+          expect(local).toEqual({ maxWorkers: 2, bounded: 2, env: null });
+        }),
+      { timeout: 60_000 }
+    );
+
+    it.effect(
+      "ignores an inherited VITEST_MAX_WORKERS under CI and still clears it",
+      () =>
+        Effect.gen(function* () {
+          const ci = yield* readShared({ CI: "true", VITEST_MAX_WORKERS: "2" });
+          expect(ci).toEqual({ maxWorkers: null, bounded: 8, env: null });
+          const actions = yield* readShared({ GITHUB_ACTIONS: "true", VITEST_MAX_WORKERS: "2" });
+          expect(actions).toEqual({ maxWorkers: null, bounded: 8, env: null });
+        }),
+      { timeout: 60_000 }
+    );
   });
 });

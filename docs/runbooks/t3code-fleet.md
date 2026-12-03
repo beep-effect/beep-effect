@@ -216,7 +216,7 @@ latch is still the operator's to release; agents do not clear it as job cleanup.
 ## Host budget
 
 Since 2026-12-03 tbk-worker, beep-worker and dankserver each carry a host budget,
-installed from the hub by dankstation-ops `scripts/install_fleet_host_budget.py` (its
+installed from the hub by the dankstation-ops script `install_fleet_host_budget.py` (its
 `fleet-host-budget` timer re-derives it). Three files: a `CPUQuota` drop-in
 `~/.config/systemd/user/app-t3code-agents.slice.d/50-host-budget.conf` that caps every
 T3 agent session together (`os.availableParallelism()` in Node and Bun reports it);

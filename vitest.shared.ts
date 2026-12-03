@@ -133,40 +133,33 @@ export const fcDeepSweepActive = Number.isInteger(parsedFcNumRuns) && parsedFcNu
 
 const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
 const isPositiveWorkerCount = (workers: number): boolean => Number.isInteger(workers) && workers > 0;
-/**
- * The host budget's Vitest worker count, read from `VITEST_MAX_WORKERS` when vitest boots.
- *
- * **Details**
- *
- * The fleet host budget and `beep` quality runs export `VITEST_MAX_WORKERS` to every Vitest task.
- * This module reads it once and becomes the default `maxWorkers`; a package cap or a doctest cap
- * stays a cap through {@link boundVitestMaxWorkers}, and a `--maxWorkers` argument still wins.
- *
- * **Gotchas**
- *
- * Vitest applies `VITEST_MAX_WORKERS` after the config and the command line, so it would overrule
- * an explicit `--maxWorkers=1` or a package's single-worker config. Reading this module therefore
- * removes the variable from `process.env` once its value is captured here.
- *
- * **Example** (Read the budget)
- *
- * ```ts
- * import { hostBudgetVitestMaxWorkers } from "./vitest.shared.ts"
- * console.log(hostBudgetVitestMaxWorkers._tag)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const hostBudgetVitestMaxWorkers: O.Option<number> = readEnv(VITEST_MAX_WORKERS_ENV).pipe(
-  O.map(Number),
-  O.filter(isPositiveWorkerCount)
+const CI_SIGNAL_ENVS = ["GITHUB_ACTIONS", "CI", "CONTINUOUS_INTEGRATION"] as const;
+const CI_FALSE_VALUES: ReadonlyArray<string> = ["", "false", "no", "off", "0", "n"];
+const ciActive = A.some(CI_SIGNAL_ENVS, (name) =>
+  O.exists(readEnv(name), (value) => !A.contains(CI_FALSE_VALUES, Str.toLowerCase(value)))
 );
+const hostBudgetVitestMaxWorkers: O.Option<number> = ciActive
+  ? O.none()
+  : readEnv(VITEST_MAX_WORKERS_ENV).pipe(O.map(Number), O.filter(isPositiveWorkerCount));
 const releaseNativeVitestMaxWorkersOverride = (): boolean =>
   Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV);
 releaseNativeVitestMaxWorkersOverride();
 /**
  * Bound a package or mode worker cap by the host budget's Vitest worker count.
+ *
+ * **Details**
+ *
+ * The fleet host budget and `beep` quality runs export `VITEST_MAX_WORKERS` to every local Vitest
+ * task. This module reads it once; it becomes the default `maxWorkers`, a package or doctest cap
+ * stays a cap through this function, and a `--maxWorkers` argument still wins. Under CI (the
+ * `GITHUB_ACTIONS`, `CI` and `CONTINUOUS_INTEGRATION` signals that `@beep/runtime-env` reads) an
+ * inherited value is ignored, so hosted worker counts stay as configured.
+ *
+ * **Gotchas**
+ *
+ * Vitest applies `VITEST_MAX_WORKERS` after the config and the command line, where it would
+ * overrule `--maxWorkers=1` or a single-worker package config, so this module removes it from
+ * `process.env` in every mode once read.
  *
  * **Example** (Cap a package at eight workers)
  *

@@ -780,22 +780,28 @@ const stripCoverageControlArgs: (args: ReadonlyArray<string>) => ReadonlyArray<s
     !isCoveragePassthroughDelimiter(arg)
 );
 
-const localCoverageTurboConcurrencyArg = (ceiling: number): string =>
-  `--concurrency=${Math.min(ceiling, localQualityConcurrencyPlan().rootTurbo)}`;
+const localCoverageTurboConcurrencyArg = (ceiling: number, plan: QualityConcurrencyPlan): string =>
+  `--concurrency=${Math.min(ceiling, plan.rootTurbo)}`;
 
-const coverageTurboArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> => {
+const coverageTurboArgs = (
+  args: ReadonlyArray<string>,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
+): ReadonlyArray<string> => {
   const stripped = stripCoverageControlArgs(stripPassthroughDelimiter(args));
   return A.some(stripped, isTurboConcurrencyArg)
     ? stripped
     : isCiSync()
       ? [CI_TURBO_CONCURRENCY_ARG, ...stripped]
-      : [localCoverageTurboConcurrencyArg(ROOT_COVERAGE_TURBO_CONCURRENCY), ...stripped];
+      : [localCoverageTurboConcurrencyArg(ROOT_COVERAGE_TURBO_CONCURRENCY, plan), ...stripped];
 };
 
-const parseCoverageTaskOptions = (args: ReadonlyArray<string>): CoverageTaskOptions => {
+const parseCoverageTaskOptions = (
+  args: ReadonlyArray<string>,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
+): CoverageTaskOptions => {
   const stripped = stripPassthroughDelimiter(args);
   return {
-    args: coverageTurboArgs(stripped),
+    args: coverageTurboArgs(stripped, plan),
     ...(A.contains(stripped, COVERAGE_ADD_MISSING_FILES_ONLY_ARG) ? { addMissingFilesOnly: true } : {}),
     expectedPackageNames: A.empty<string>(),
     replaceAll: A.some(stripped, isCoverageReplaceAllArg),
@@ -1096,7 +1102,8 @@ const resolveCoverageTaskOptions = Effect.fn("QualityTasks.resolveCoverageTaskOp
   args: ReadonlyArray<string>,
   baseOverride?: string
 ): Effect.fn.Return<CoverageTaskOptions, QualityTaskConfigurationError, QualityTaskEnvironment> {
-  const parsed = parseCoverageTaskOptions(args);
+  const plan = yield* qualityConcurrencyPlan;
+  const parsed = parseCoverageTaskOptions(args, plan);
   yield* validateCoverageFileIdentityTaskOptions(parsed, args);
   if (parsed.replaceAll && !parsed.writeBaseline) {
     return yield* QualityTaskConfigurationError.new(
@@ -1128,7 +1135,7 @@ const resolveCoverageTaskOptions = Effect.fn("QualityTasks.resolveCoverageTaskOp
   return yield* Match.value(scope).pipe(
     Match.discriminator("_tag")("full", ({ reasons }) =>
       Console.log(`[beep-cli] coverage:affected: full fallback (${A.join(reasons, "; ")})`).pipe(
-        Effect.as(parseCoverageTaskOptions(passthroughArgs))
+        Effect.as(parseCoverageTaskOptions(passthroughArgs, plan))
       )
     ),
     Match.discriminator("_tag")("selected", ({ packageNames, dependentPackageNames }) =>
@@ -1140,7 +1147,7 @@ const resolveCoverageTaskOptions = Effect.fn("QualityTasks.resolveCoverageTaskOp
         }`
       ).pipe(
         Effect.as({
-          args: coverageTurboArgs([...passthroughArgs, ...A.map(packageNames, (name) => `--filter=${name}`)]),
+          args: coverageTurboArgs([...passthroughArgs, ...A.map(packageNames, (name) => `--filter=${name}`)], plan),
           expectedPackageNames: packageNames,
           replaceAll: parsed.replaceAll,
           scoped: true,
@@ -3453,8 +3460,11 @@ export const turboStepForTesting: {
   ): (cwd: string) => QualityTaskStep;
 } = dual(5, turboStep);
 
-const coverageStep = (cwd: string, options: CoverageTaskOptions) =>
-  withHostBudgetEnv(coverageStepUnbudgeted(cwd, options), localQualityConcurrencyPlan());
+const coverageStep = (
+  cwd: string,
+  options: CoverageTaskOptions,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
+) => withHostBudgetEnv(coverageStepUnbudgeted(cwd, options), plan);
 
 const coverageStepUnbudgeted = (cwd: string, options: CoverageTaskOptions) => {
   const topologyPackageNames =
@@ -3481,7 +3491,8 @@ const coverageFullShardStep = (
   index: number,
   packageNames: ReadonlyArray<string>,
   passthroughArgs: ReadonlyArray<string>,
-  writeBaseline: boolean
+  writeBaseline: boolean,
+  plan: QualityConcurrencyPlan
 ) => {
   const audience = taskAudience();
   const step = QualityTaskStep.make({
@@ -3506,7 +3517,7 @@ const coverageFullShardStep = (
       ...audienceStepEnv(audience),
     },
   });
-  return withHostBudgetEnv(step, localQualityConcurrencyPlan());
+  return withHostBudgetEnv(step, plan);
 };
 
 const bunRunStep = (cwd: string, label: string, args: ReadonlyArray<string>) =>
@@ -4734,7 +4745,8 @@ const coverageShardedSteps = (
   passthroughArgs: ReadonlyArray<string>,
   writeBaseline: boolean,
   prebuildFilterArgs: ReadonlyArray<string>,
-  serial: boolean
+  serial: boolean,
+  plan: QualityConcurrencyPlan
 ): readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>] => {
   // A shard count above the owner count leaves empty shards; an empty shard
   // would hand turbo a filter-less `coverage` run over the whole workspace.
@@ -4753,14 +4765,14 @@ const coverageShardedSteps = (
           ? SERIAL_TURBO_CONCURRENCY_ARG
           : isCiSync()
             ? CI_TURBO_CONCURRENCY_ARG
-            : localCoverageTurboConcurrencyArg(CI_TURBO_CONCURRENCY),
+            : localCoverageTurboConcurrencyArg(CI_TURBO_CONCURRENCY, plan),
         "--summarize",
         ...prebuildFilterArgs,
         ...passthroughArgs,
       ]
     ),
     ...A.map(shards, (shard) =>
-      coverageFullShardStep(repoRoot, shard.index, shard.packageNames, passthroughArgs, writeBaseline)
+      coverageFullShardStep(repoRoot, shard.index, shard.packageNames, passthroughArgs, writeBaseline, plan)
     ),
   ];
 };
@@ -4768,7 +4780,8 @@ const coverageShardedSteps = (
 const coverageFullSteps = (
   repoRoot: string,
   packageNames: ReadonlyArray<string>,
-  args: ReadonlyArray<string>
+  args: ReadonlyArray<string>,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ): readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>] =>
   coverageShardedSteps(
     repoRoot,
@@ -4776,7 +4789,8 @@ const coverageFullSteps = (
     coverageFullPassthroughArgs(args),
     A.some(args, isCoverageWriteBaselineArg),
     packageFilterArgs(packageNames),
-    requestsSerialTurbo(args)
+    requestsSerialTurbo(args),
+    plan
   );
 
 const packageFilterArgs: (packageNames: ReadonlyArray<string>) => ReadonlyArray<string> = A.map(
@@ -4785,7 +4799,8 @@ const packageFilterArgs: (packageNames: ReadonlyArray<string>) => ReadonlyArray<
 
 const coverageSelectedShardedSteps = (
   repoRoot: string,
-  options: CoverageTaskOptions
+  options: CoverageTaskOptions,
+  plan: QualityConcurrencyPlan
 ): readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>] =>
   coverageShardedSteps(
     repoRoot,
@@ -4793,7 +4808,8 @@ const coverageSelectedShardedSteps = (
     coverageFullPassthroughArgs(options.args),
     options.writeBaseline,
     packageFilterArgs(options.expectedPackageNames),
-    requestsSerialTurbo(options.args)
+    requestsSerialTurbo(options.args),
+    plan
   );
 
 // Baseline writes and ratchet checks must use the same worker topology. Repo-cli
@@ -4810,11 +4826,12 @@ const isWideSelectedCoverage = (options: CoverageTaskOptions): boolean =>
 const coverageSelectedSteps = (
   repoRoot: string,
   options: CoverageTaskOptions,
-  shardedExecutor: boolean
+  shardedExecutor: boolean,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ): readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>] =>
   shardedExecutor && (options.writeBaseline || isWideSelectedCoverage(options))
-    ? coverageSelectedShardedSteps(repoRoot, options)
-    : [coverageStep(repoRoot, options)];
+    ? coverageSelectedShardedSteps(repoRoot, options, plan)
+    : [coverageStep(repoRoot, options, plan)];
 
 /**
  * Build the steps a planned selected coverage scope executes.
@@ -4932,7 +4949,10 @@ export const coverageStepForTesting: {
  * **Details**
  *
  * The prebuild builds only the coverage owners and their `^build` closure, never
- * the whole workspace.
+ * the whole workspace. A local run bounds the prebuild width and each shard's
+ * Vitest worker count by the concurrency plan: the one the root coverage task
+ * resolved (environment, then the fleet host-budget file, then the
+ * derivation), or the synchronous local plan when none is passed.
  *
  * **Example** (Preserve caller cache controls)
  *
@@ -4946,6 +4966,7 @@ export const coverageStepForTesting: {
  * @param repoRoot - Repository root directory.
  * @param packageNames - Coverage-owning workspace package names.
  * @param args - Parsed Turbo arguments supplied by the caller.
+ * @param plan - The concurrency plan bounding the local widths.
  * @returns One prebuild step followed by the weighted coverage shard steps.
  * @category testing
  * @since 0.0.0
@@ -4953,14 +4974,16 @@ export const coverageStepForTesting: {
 export const coverageFullStepsForTesting: {
   (
     packageNames: ReadonlyArray<string>,
-    args: ReadonlyArray<string>
+    args: ReadonlyArray<string>,
+    plan?: QualityConcurrencyPlan
   ): (repoRoot: string) => readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>];
   (
     repoRoot: string,
     packageNames: ReadonlyArray<string>,
-    args: ReadonlyArray<string>
+    args: ReadonlyArray<string>,
+    plan?: QualityConcurrencyPlan
   ): readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>];
-} = dual(3, coverageFullSteps);
+} = dual((args) => P.isString(args[0]), coverageFullSteps);
 
 const runFullShardedCoverage = Effect.fn("QualityTasks.runFullShardedCoverage")(function* (
   repoRoot: string,
@@ -4976,7 +4999,8 @@ const runFullShardedCoverage = Effect.fn("QualityTasks.runFullShardedCoverage")(
     return yield* QualityTaskConfigurationError.new("No workspace packages define coverage.");
   }
 
-  yield* runShardedCoverage("coverage:full", coverageFullSteps(repoRoot, packageNames, args), args);
+  const plan = yield* qualityConcurrencyPlan;
+  yield* runShardedCoverage("coverage:full", coverageFullSteps(repoRoot, packageNames, args, plan), args);
 });
 
 /**
@@ -5022,10 +5046,12 @@ const runSelectedCoverage = Effect.fn("QualityTasks.runSelectedCoverage")(functi
   repoRoot: string,
   options: CoverageTaskOptions
 ) {
+  const plan = yield* qualityConcurrencyPlan;
   const steps = coverageSelectedSteps(
     repoRoot,
     options,
-    usesShardedCoverageExecutor(isCiSync(), options.writeBaseline)
+    usesShardedCoverageExecutor(isCiSync(), options.writeBaseline),
+    plan
   );
   if (A.isReadonlyArrayNonEmpty(A.tailNonEmpty(steps))) {
     yield* Console.log(

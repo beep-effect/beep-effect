@@ -517,8 +517,6 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
 ) {}
 
 /**
- * A positive integer width.
- *
  * **Example** (Decode a positive width)
  *
  * ```ts
@@ -593,7 +591,7 @@ export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type;
  */
 export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { readonly brand: unique symbol }>()(
   S.Struct({
-    schema: S.Literal("fleet-host-budget/v1"),
+    schema: S.tag("fleet-host-budget/v1"),
     budget: S.Struct({
       run_cpus: QualityPositiveWidth,
       turbo_concurrency: QualityPositiveWidth,
