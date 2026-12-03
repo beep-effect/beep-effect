@@ -3,8 +3,18 @@ import { Git } from "@beep/git/Git";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { LenientManifest } from "@beep/package-json/LenientManifest";
 import { ChangeAtom, ChangeAtomKind, ChangeClassifier, ChangeSet, RouteError } from "@beep/repo-cli/commands/Ci";
-import { LintPolicySweeps } from "@beep/repo-cli/commands/Quality/Quality.schemas";
-import { CoverageFullScope, CoverageNoopScope, CoverageSelectedScope } from "@beep/repo-cli/test/Quality";
+import {
+  LintPolicySweeps,
+  QualityHostBudgetFile,
+  QualityProfileDetectionInput,
+} from "@beep/repo-cli/commands/Quality/Quality.schemas";
+import {
+  CoverageFullScope,
+  CoverageNoopScope,
+  CoverageSelectedScope,
+  detectQualityProfileForTesting,
+  resolveQualityConcurrencyPlan,
+} from "@beep/repo-cli/test/Quality";
 import { ComputeProfileError, ComputeProfileProbe, makeComputeProfileProbe } from "@beep/repo-cli/test/RepoRun";
 import { configStringOption } from "@beep/repo-cli/test/SharedInternals";
 import {
@@ -429,7 +439,78 @@ describe("vitestReplayArgs", () => {
   });
 });
 
+const HOST_BUDGET_ENV_NAMES = [
+  "CI",
+  "GITHUB_ACTIONS",
+  "CONTINUOUS_INTEGRATION",
+  "TURBO_CONCURRENCY",
+  "VITEST_MAX_WORKERS",
+] as const;
+const withEnvVars = <A>(
+  vars: Readonly<Partial<Record<(typeof HOST_BUDGET_ENV_NAMES)[number], string | undefined>>>,
+  use: () => A
+): A => {
+  const previous = A.map(HOST_BUDGET_ENV_NAMES, (name) => [name, Bun.env[name]] as const);
+  const assign = (name: string, value: string | undefined) => {
+    if (value === undefined) {
+      delete Bun.env[name];
+    } else {
+      Bun.env[name] = value;
+    }
+  };
+  A.forEach(HOST_BUDGET_ENV_NAMES, (name) => assign(name, vars[name]));
+  try {
+    return use();
+  } finally {
+    A.forEach(previous, ([name, value]) => assign(name, value));
+  }
+};
+
+const doctestStepOf = (steps: ReadonlyArray<FinalCheckPlannedStep>) =>
+  O.getOrThrow(A.findFirst(steps, (step) => step.step.label === "final-check:doctest"));
+
 describe("planFinalCheckSteps", () => {
+  it("keeps the doctest gate's CI width and sets no Vitest worker count under CI", () => {
+    const doctest = withEnvVars({ CI: "true", TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" }, () =>
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, []))
+    );
+    expect(doctest.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=4"]);
+    expect(doctest.step.env).toEqual({ TURBO_SCM_BASE: BASE });
+  });
+
+  it("bounds the local doctest gate by the host budget", () => {
+    const low = withEnvVars({ CI: undefined, TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" }, () =>
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, []))
+    );
+    expect(low.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=2"]);
+    expect(low.step.env).toEqual({ TURBO_SCM_BASE: BASE, VITEST_MAX_WORKERS: "1" });
+    const wide = withEnvVars({ CI: undefined, TURBO_CONCURRENCY: "8", VITEST_MAX_WORKERS: "8" }, () =>
+      doctestStepOf(planFinalCheckSteps("/repo", BASE, []))
+    );
+    expect(wide.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=4"]);
+  });
+
+  it("bounds the local doctest gate by the plan it is given, so the host-budget file applies", () => {
+    const detection = detectQualityProfileForTesting(
+      QualityProfileDetectionInput.make({
+        ci: false,
+        cpuCount: 64,
+        totalMemoryBytes: 128 * 1024 ** 3,
+        hostBudgetFile: QualityHostBudgetFile.makeOption({
+          schema: "fleet-host-budget/v1",
+          budget: { run_cpus: 6, turbo_concurrency: 2, vitest_max_workers: 3 },
+        }),
+      })
+    );
+    const doctest = withEnvVars({ CI: undefined, TURBO_CONCURRENCY: undefined, VITEST_MAX_WORKERS: undefined }, () =>
+      doctestStepOf(
+        planFinalCheckSteps("/repo", BASE, [], undefined, resolveQualityConcurrencyPlan(detection, {}, O.none()))
+      )
+    );
+    expect(doctest.step.args).toEqual(["turbo", "run", "doctest", "--affected", "--concurrency=2"]);
+    expect(doctest.step.env).toEqual({ TURBO_SCM_BASE: BASE, VITEST_MAX_WORKERS: "3" });
+  });
+
   it("replays every subprocess gate through the hosted lane argv scoped to the merge base", () => {
     const steps = planFinalCheckSteps("/repo", BASE, ["goals/x/ops/check.ts", "packages/a/src/a.ts"]);
     const gates = A.dedupe(A.map(steps, (step) => step.gate));
@@ -467,17 +548,16 @@ describe("planFinalCheckSteps", () => {
       BASE,
       "--validate-envelopes",
     ]);
-    const doctest = O.getOrThrow(A.findFirst(steps, (step) => step.step.label === "final-check:doctest"));
+    const doctest = doctestStepOf(steps);
     expect(doctest.hostedContext).toBe("Heavy / Doctest (affected packages)");
-    expect([doctest.step.command, ...doctest.step.args]).toEqual([
+    expect([doctest.step.command, ...A.take(doctest.step.args, 4)]).toEqual([
       "bunx",
       "turbo",
       "run",
       "doctest",
       "--affected",
-      "--concurrency=4",
     ]);
-    expect(doctest.step.env).toEqual({ TURBO_SCM_BASE: BASE });
+    expect(doctest.step.env?.TURBO_SCM_BASE).toBe(BASE);
     expect(argv("final-check:repo-sanity")).toEqual(["run", "beep", "ci", "lane", "repo-sanity", "--changeset-status"]);
     expect(argv("final-check:lint-policy:laws")).toEqual(["run", "beep", "lint", "policy", "--base", BASE]);
     expect(argv("final-check:lint-policy:docs")).toEqual([

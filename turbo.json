@@ -82,6 +82,7 @@
       "outputs": [],
       "dependsOn": ["^transit", "@beep/utils#transit"],
       "env": ["BEEP_VITEST_DOCTEST"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "src/**",
         "test/**",
@@ -6034,7 +6035,8 @@
       ],
       "passThroughEnv": [
         "GITHUB_STEP_SUMMARY",
-        "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE"
+        "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE",
+        "VITEST_MAX_WORKERS"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -6079,6 +6081,7 @@
     "test:property": {
       "dependsOn": ["^transit", "@beep/utils#transit"],
       "env": ["BEEP_FC_NUM_RUNS", "BEEP_FC_SEED"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!README.md",
@@ -6100,6 +6103,7 @@
       "cache": false,
       "dependsOn": ["^build"],
       "env": ["BEEP_TEST_*", "BEEP_TIKA_*", "CLOUD_BOX_TOKEN"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/vitest.shared.ts",
@@ -6114,6 +6118,7 @@
       "cache": false,
       "dependsOn": ["^build"],
       "env": ["BEEP_TEST_*", "BEEP_TIKA_*", "CLOUD_BOX_TOKEN"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/vitest.shared.ts",
@@ -6128,6 +6133,7 @@
       "cache": false,
       "dependsOn": ["^build"],
       "env": ["BEEP_TEST_*"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/vitest.shared.ts",
@@ -6146,6 +6152,10 @@
         "NODE_OPTIONS",
         "VITEST_COVERAGE_REPORT_ONLY",
         "VITEST_COVERAGE_RATCHET"
+      ],
+      "passThroughEnv": [
+        "VITEST_MAX_WORKERS",
+        "BEEP_VITEST_MAX_WORKERS_PLANNED"
       ],
       "inputs": [
         "package.json",

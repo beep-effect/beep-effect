@@ -1,0 +1,404 @@
+import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import {
+  QualityAdmissionLoad,
+  QualityHostBudgetFile,
+  QualityProfileDetectionInput,
+} from "@beep/repo-cli/commands/Quality";
+import {
+  boundedRootTurboStepForTesting,
+  coverageFullStepsForTesting,
+  coverageStepForTesting,
+  deriveQualityHostBudget,
+  detectQualityProfileForTesting,
+  QUALITY_HOST_BUDGET_FILE,
+  readQualityHostBudgetFile,
+  resolveQualityConcurrencyPlan,
+  sqlIntegrationStepForTesting,
+} from "@beep/repo-cli/test/Quality";
+import { describe, expect, it } from "@effect/vitest";
+import { assertNone, assertSome } from "@effect/vitest/utils";
+import * as A from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
+import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as S from "effect/Schema";
+import * as Str from "effect/String";
+
+const GIB = 1024 * 1024 * 1024;
+const idle = O.none<QualityAdmissionLoad>();
+
+const fleetFile = QualityHostBudgetFile.make({
+  schema: "fleet-host-budget/v1",
+  budget: { run_cpus: 6, turbo_concurrency: 2, vitest_max_workers: 3 },
+});
+
+const SharedProbeFromJson = S.fromJsonString(
+  S.Struct({
+    maxWorkers: S.NullOr(S.Finite),
+    bounded: S.Finite,
+    reloadedMaxWorkers: S.NullOr(S.Finite),
+    reloadedBounded: S.Finite,
+    env: S.NullOr(S.String),
+  })
+);
+
+const localDetection = (cpuCount: number, memoryGib: number, hostBudgetFile = O.none<QualityHostBudgetFile>()) =>
+  detectQualityProfileForTesting(
+    QualityProfileDetectionInput.make({ ci: false, cpuCount, totalMemoryBytes: memoryGib * GIB, hostBudgetFile })
+  );
+
+const ciDetection = detectQualityProfileForTesting(
+  QualityProfileDetectionInput.make({
+    ci: true,
+    cpuCount: 4,
+    totalMemoryBytes: 16 * GIB,
+    hostBudgetFile: O.some(fleetFile),
+  })
+);
+
+const fleetFileText = `{
+  "budget": {
+    "agent_pool_cpus": 10,
+    "limited_by": "cpu",
+    "memory_budget_gib": 48.0,
+    "reserve_cpus": 2,
+    "run_cpus": 10,
+    "turbo_concurrency": 3,
+    "vitest_max_workers": 3
+  },
+  "measured": { "hostname": "tbk-worker", "logical_cpus": 12 },
+  "schema": "fleet-host-budget/v1"
+}
+`;
+
+const isConcurrencyArg = Str.startsWith("--concurrency");
+
+describe("quality host budget", () => {
+  it.each([
+    { cpus: 12, memoryGib: 48, runCpus: 10, turbo: 3, vitest: 3 },
+    { cpus: 4, memoryGib: 15, runCpus: 3, turbo: 2, vitest: 1 },
+    { cpus: 2, memoryGib: 8, runCpus: 1, turbo: 2, vitest: 1 },
+    { cpus: 6, memoryGib: 24, runCpus: 5, turbo: 2, vitest: 2 },
+    { cpus: 64, memoryGib: 125, runCpus: 16, turbo: 4, vitest: 4 },
+    { cpus: 16, memoryGib: 10, runCpus: 4, turbo: 2, vitest: 2 },
+  ])(
+    "derives turbo $turbo x vitest $vitest from $cpus CPUs and $memoryGib GiB",
+    ({ cpus, memoryGib, runCpus, turbo, vitest }) => {
+      expect(deriveQualityHostBudget(cpus, memoryGib * GIB)).toMatchObject({
+        source: "derived",
+        runCpus,
+        turboConcurrency: turbo,
+        vitestMaxWorkers: vitest,
+      });
+    }
+  );
+
+  it("takes the turbo width and vitest workers from the derivation when nothing else names them", () => {
+    const plan = resolveQualityConcurrencyPlan(localDetection(12, 48), {}, idle);
+    expect(plan.rootTurbo).toBe(3);
+    assertSome(plan.vitestMaxWorkers, 3);
+    expect(plan.notes).toEqual([]);
+  });
+
+  it("clamps a self-contradicting host-budget file's Turbo width to its run CPUs, not an explicit one", () => {
+    const contradictory = QualityHostBudgetFile.make({
+      schema: "fleet-host-budget/v1",
+      budget: { run_cpus: 2, turbo_concurrency: 5, vitest_max_workers: 1 },
+    });
+    const detection = localDetection(64, 125, O.some(contradictory));
+    expect(resolveQualityConcurrencyPlan(detection, {}, idle).rootTurbo).toBe(2);
+    expect(resolveQualityConcurrencyPlan(detection, { TURBO_CONCURRENCY: "8" }, idle).rootTurbo).toBe(8);
+  });
+
+  it("clamps a host-budget file's Vitest width so Turbo's width times it stays within its run CPUs", () => {
+    const widthsOf = (budget: QualityHostBudgetFile["budget"]) => {
+      const file = QualityHostBudgetFile.make({ schema: "fleet-host-budget/v1", budget });
+      const plan = resolveQualityConcurrencyPlan(localDetection(64, 125, O.some(file)), {}, idle);
+      return [plan.rootTurbo, O.getOrElse(plan.vitestMaxWorkers, () => 0)];
+    };
+    expect(widthsOf({ run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 3 })).toEqual([3, 3]);
+    expect(widthsOf({ run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 8 })).toEqual([3, 3]);
+    expect(widthsOf({ run_cpus: 2, turbo_concurrency: 5, vitest_max_workers: 4 })).toEqual([2, 1]);
+    const file = QualityHostBudgetFile.make({
+      schema: "fleet-host-budget/v1",
+      budget: { run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 8 },
+    });
+    const explicit = resolveQualityConcurrencyPlan(
+      localDetection(64, 125, O.some(file)),
+      { VITEST_MAX_WORKERS: "8" },
+      idle
+    );
+    assertSome(explicit.vitestMaxWorkers, 8);
+  });
+
+  it("prefers the host-budget file over the derivation", () => {
+    const detection = localDetection(12, 48, O.some(fleetFile));
+    assertSome(
+      O.map(detection.hostBudget, (budget) => budget.source),
+      "host-file"
+    );
+    const plan = resolveQualityConcurrencyPlan(detection, {}, idle);
+    expect(plan.rootTurbo).toBe(2);
+    assertSome(plan.vitestMaxWorkers, 3);
+  });
+
+  it("prefers the environment over the host-budget file, each width independently", () => {
+    const detection = localDetection(12, 48, O.some(fleetFile));
+    const turboOnly = resolveQualityConcurrencyPlan(detection, { TURBO_CONCURRENCY: "5" }, idle);
+    expect(turboOnly.rootTurbo).toBe(5);
+    assertSome(turboOnly.vitestMaxWorkers, 3);
+    const vitestOnly = resolveQualityConcurrencyPlan(detection, { VITEST_MAX_WORKERS: "1" }, idle);
+    expect(vitestOnly.rootTurbo).toBe(2);
+    assertSome(vitestOnly.vitestMaxWorkers, 1);
+  });
+
+  it("ignores a malformed environment width with a note and keeps the host budget", () => {
+    const plan = resolveQualityConcurrencyPlan(
+      localDetection(12, 48),
+      { TURBO_CONCURRENCY: "50%", VITEST_MAX_WORKERS: "0" },
+      idle
+    );
+    expect(plan.rootTurbo).toBe(3);
+    assertSome(plan.vitestMaxWorkers, 3);
+    expect(plan.notes).toEqual([
+      "[quality] Invalid TURBO_CONCURRENCY; expected a positive integer. Using the host budget.",
+      "[quality] Invalid VITEST_MAX_WORKERS; expected a positive integer. Using the host budget.",
+    ]);
+  });
+
+  it("bounds the lint and cheap-gate widths by the run CPUs unless an override pins them", () => {
+    const small = resolveQualityConcurrencyPlan(localDetection(4, 15), {}, idle);
+    expect(small).toMatchObject({ rootTurbo: 2, policyLint: 3, cheapGates: 3, prePushLanes: 1, oxlintThreads: 3 });
+    const pinned = resolveQualityConcurrencyPlan(
+      localDetection(4, 15),
+      { BEEP_QUALITY_CHECK_CONCURRENCY: "6", BEEP_QUALITY_CHEAP_GATE_CONCURRENCY: "5" },
+      idle
+    );
+    expect(pinned).toMatchObject({ policyLint: 6, cheapGates: 5 });
+  });
+
+  it("keeps the admission scaling on top of the host budget", () => {
+    const plan = resolveQualityConcurrencyPlan(
+      localDetection(64, 125),
+      { TURBO_CONCURRENCY: "8" },
+      QualityAdmissionLoad.makeOption({ activeTokens: 6, capacityTokens: 8 })
+    );
+    expect(plan.rootTurbo).toBe(3);
+  });
+
+  it("keeps the CI profile constants and gives CI no vitest worker count", () => {
+    const plan = resolveQualityConcurrencyPlan(
+      ciDetection,
+      { TURBO_CONCURRENCY: "9", VITEST_MAX_WORKERS: "9" },
+      QualityAdmissionLoad.makeOption({ activeTokens: 4, capacityTokens: 8 })
+    );
+    expect(plan).toMatchObject({
+      profile: "ci",
+      rootTurbo: 4,
+      policyLint: 4,
+      cheapGates: 4,
+      prePushLanes: 1,
+      oxlintThreads: 4,
+      notes: [],
+    });
+    assertNone(ciDetection.hostBudget);
+    assertNone(plan.vitestMaxWorkers);
+    const step = boundedRootTurboStepForTesting("/repo", "test:unit", ["test"], [], plan);
+    expect(A.filter(step.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
+    expect(step.env?.VITEST_MAX_WORKERS).toBeUndefined();
+  });
+
+  it("lets an explicit caller concurrency win over the host budget", () => {
+    const plan = resolveQualityConcurrencyPlan(localDetection(12, 48), { TURBO_CONCURRENCY: "5" }, idle);
+    const step = boundedRootTurboStepForTesting("/repo", "test:unit", ["test"], ["--concurrency=1"], plan);
+    expect(A.filter(step.args, isConcurrencyArg)).toEqual(["--concurrency=1"]);
+    expect(step.env?.VITEST_MAX_WORKERS).toBe("3");
+  });
+
+  it("passes the host turbo width explicitly and the vitest workers in the step environment", () => {
+    const plan = resolveQualityConcurrencyPlan(localDetection(12, 48), {}, idle);
+    const step = boundedRootTurboStepForTesting("/repo", "test:unit", ["test"], [], plan);
+    expect(A.filter(step.args, isConcurrencyArg)).toEqual(["--concurrency=3"]);
+    expect(step.env?.VITEST_MAX_WORKERS).toBe("3");
+  });
+
+  it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "10 seconds" })((it) => {
+    it.effect("reads a valid host-budget file and ignores a missing or invalid one", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const file = path.join("/home/ada", QUALITY_HOST_BUDGET_FILE);
+        const missing = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(missing);
+        yield* fs.makeDirectory(file, { recursive: true });
+        const directory = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(directory);
+        yield* fs.remove(file, { recursive: true });
+        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+        yield* fs.writeFileString(file, "{not json");
+        const malformed = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(malformed);
+        yield* fs.writeFileString(file, '{"schema":"fleet-host-budget/v1","budget":{"turbo_concurrency":0}}');
+        const invalid = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(invalid);
+        yield* fs.writeFileString(file, `${fleetFileText}${Str.repeat(64 * 1024)(" ")}`);
+        const oversized = yield* readQualityHostBudgetFile("/home/ada");
+        assertNone(oversized);
+        yield* fs.writeFileString(file, fleetFileText);
+        const decoded = yield* readQualityHostBudgetFile("/home/ada");
+        assertSome(
+          O.map(decoded, (value) => value.budget.turbo_concurrency),
+          3
+        );
+      })
+    );
+  });
+
+  describe("coverage and SQL integration steps", () => {
+    const withEnvVars = <A>(vars: Readonly<Record<string, string | undefined>>, use: () => A): A => {
+      const names = [
+        "CI",
+        "GITHUB_ACTIONS",
+        "CONTINUOUS_INTEGRATION",
+        "TURBO_CONCURRENCY",
+        "VITEST_MAX_WORKERS",
+      ] as const;
+      const previous = A.map(names, (name) => [name, Bun.env[name]] as const);
+      const assign = (name: string, value: string | undefined) => {
+        if (value === undefined) {
+          delete Bun.env[name];
+        } else {
+          Bun.env[name] = value;
+        }
+      };
+      A.forEach(names, (name) => assign(name, vars[name]));
+      try {
+        return use();
+      } finally {
+        A.forEach(previous, ([name, value]) => assign(name, value));
+      }
+    };
+    const smallHost = { CI: undefined, TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" };
+    const hosted = { CI: "true", TURBO_CONCURRENCY: "2", VITEST_MAX_WORKERS: "1" };
+    const sqlStep = () =>
+      sqlIntegrationStepForTesting("/repo", [], { connectionUri: "postgres://127.0.0.1:5432/test" });
+
+    it("lowers the local coverage widths to the budget and passes the Vitest worker count", () => {
+      withEnvVars(smallHost, () => {
+        const coverage = coverageStepForTesting("/repo", []);
+        expect(A.filter(coverage.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
+        expect(coverage.env?.VITEST_MAX_WORKERS).toBe("1");
+        expect([coverage.env?.CI, coverage.env?.BEEP_VITEST_MAX_WORKERS_PLANNED]).toEqual(["true", "1"]);
+        const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], []);
+        expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
+        A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBe("1"));
+        expect(sqlStep().env?.VITEST_MAX_WORKERS).toBe("1");
+      });
+    });
+
+    it("bounds the local coverage widths by the plan the root task resolved, host-budget file included", () => {
+      const plan = resolveQualityConcurrencyPlan(localDetection(64, 125, O.some(fleetFile)), {}, idle);
+      withEnvVars({ CI: undefined, TURBO_CONCURRENCY: undefined, VITEST_MAX_WORKERS: undefined }, () => {
+        const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], [], plan);
+        expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=2"]);
+        expect(A.isReadonlyArrayNonEmpty(shards)).toBe(true);
+        A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBe("3"));
+      });
+    });
+
+    it("leaves the CI coverage and SQL integration steps unchanged", () => {
+      withEnvVars(hosted, () => {
+        const coverage = coverageStepForTesting("/repo", []);
+        expect(A.filter(coverage.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
+        expect(coverage.env?.VITEST_MAX_WORKERS).toBeUndefined();
+        expect(coverage.env?.BEEP_VITEST_MAX_WORKERS_PLANNED).toBeUndefined();
+        const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", ["@beep/types", "@beep/utils"], []);
+        expect(A.filter(prebuild.args, isConcurrencyArg)).toEqual(["--concurrency=4"]);
+        A.forEach(shards, (shard) => expect(shard.env?.VITEST_MAX_WORKERS).toBeUndefined());
+        expect(sqlStep().env?.VITEST_MAX_WORKERS).toBeUndefined();
+      });
+    });
+  });
+
+  describe("the shared Vitest configuration", () => {
+    const SHARED = new URL("../../../../../vitest.shared.ts", import.meta.url);
+    const CI_SIGNALS = [
+      "CI",
+      "GITHUB_ACTIONS",
+      "CONTINUOUS_INTEGRATION",
+      "BEEP_VITEST_DOCTEST",
+      "VITEST_MAX_WORKERS",
+      "BEEP_VITEST_MAX_WORKERS_PLANNED",
+    ];
+    const decodeSharedProbe = S.decodeUnknownEffect(SharedProbeFromJson);
+    const readShared = Effect.fnUntraced(function* (vars: Readonly<Record<string, string>>) {
+      const probe = [
+        `const shared = await import("${SHARED.href}");`,
+        `const reloaded = await import("${SHARED.href}?reload=1");`,
+        "process.stdout.write(JSON.stringify({",
+        "  maxWorkers: shared.default.test?.maxWorkers ?? null,",
+        "  bounded: shared.boundVitestMaxWorkers(8),",
+        "  reloadedMaxWorkers: reloaded.default.test?.maxWorkers ?? null,",
+        "  reloadedBounded: reloaded.boundVitestMaxWorkers(8),",
+        "  env: process.env.VITEST_MAX_WORKERS ?? null,",
+        "}));",
+      ];
+      const inherited = R.filter(Bun.env, (_, name) => !A.contains(CI_SIGNALS, name));
+      const result = Bun.spawnSync({
+        cmd: ["bun", "-e", A.join(probe, "\n")],
+        cwd: import.meta.dirname,
+        env: { ...inherited, ...vars },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(result.success, Str.slice(0, 2000)(result.stderr.toString())).toBe(true);
+      return yield* decodeSharedProbe(result.stdout.toString());
+    });
+
+    it.effect(
+      "takes a local VITEST_MAX_WORKERS as the default and a cap, keeps it across a config reload, then clears it",
+      () =>
+        Effect.gen(function* () {
+          const local = yield* readShared({ VITEST_MAX_WORKERS: "2" });
+          expect(local).toEqual({ maxWorkers: 2, bounded: 2, reloadedMaxWorkers: 2, reloadedBounded: 2, env: null });
+        }),
+      { timeout: 60_000 }
+    );
+
+    it.effect(
+      "keeps a planned VITEST_MAX_WORKERS under the CI signals local coverage pins, on a reload too",
+      () =>
+        Effect.gen(function* () {
+          const coverage = yield* readShared({
+            CI: "true",
+            GITHUB_ACTIONS: "true",
+            VITEST_MAX_WORKERS: "2",
+            BEEP_VITEST_MAX_WORKERS_PLANNED: "1",
+          });
+          expect(coverage).toEqual({ maxWorkers: 2, bounded: 2, reloadedMaxWorkers: 2, reloadedBounded: 2, env: null });
+        }),
+      { timeout: 60_000 }
+    );
+
+    it.effect(
+      "ignores an inherited VITEST_MAX_WORKERS under CI, on a reload too, and still clears it",
+      () =>
+        Effect.gen(function* () {
+          const ci = yield* readShared({ CI: "true", VITEST_MAX_WORKERS: "2" });
+          expect(ci).toEqual({ maxWorkers: null, bounded: 8, reloadedMaxWorkers: null, reloadedBounded: 8, env: null });
+          const actions = yield* readShared({ GITHUB_ACTIONS: "true", VITEST_MAX_WORKERS: "2" });
+          expect(actions).toEqual({
+            maxWorkers: null,
+            bounded: 8,
+            reloadedMaxWorkers: null,
+            reloadedBounded: 8,
+            env: null,
+          });
+        }),
+      { timeout: 60_000 }
+    );
+  });
+});

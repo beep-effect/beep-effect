@@ -38,6 +38,7 @@
 
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
+import { isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { QualityTaskStep, runToExit } from "@beep/repo-cli-kit/process/index";
 import { findRepoRoot } from "@beep/repo-utils";
 import * as O from "@beep/utils/Option";
@@ -83,6 +84,11 @@ import {
   prepareLaneProofSession,
 } from "../../Quality/internal/LaneProofReuse.ts";
 import { resolveLintPolicyScope } from "../../Quality/internal/LintPolicyScope.ts";
+import {
+  localQualityConcurrencyPlan,
+  resolveLiveQualityConcurrencyPlan,
+  VITEST_MAX_WORKERS_ENV,
+} from "../../Quality/Quality.plan.ts";
 import { GithubCheckLaneSpec } from "../../Quality/Quality.schemas.ts";
 import { readLintPolicySweeps, resolveAffectedCoverageScope } from "../../Quality/Tasks.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
@@ -130,7 +136,7 @@ import type { CiLaneId } from "../../Ci/CiLane.ts";
 import type { ChangeAtom } from "../../Ci/Route.schemas.ts";
 import type { CoverageAffectedScope } from "../../Quality/internal/CoverageScope.ts";
 import type { LaneProofSession } from "../../Quality/internal/LaneProofReuse.ts";
-import type { LintPolicySweeps } from "../../Quality/Quality.schemas.ts";
+import type { LintPolicySweeps, QualityConcurrencyPlan } from "../../Quality/Quality.schemas.ts";
 import type { ExpectationRewriteVerdict, YeetFinalCheckOptions } from "./FinalCheck.schemas.ts";
 
 /**
@@ -372,6 +378,8 @@ export const collectFinalCheckRoute = Effect.fn("Yeet.collectFinalCheckRoute")(
 
 const EXPECTATION_REWRITE_CONTEXT = "Test Unit (expectations edited to match new output)";
 
+const FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY = 4;
+
 /**
  * Plan the subprocess steps for every subprocess-backed final-check gate.
  *
@@ -395,7 +403,11 @@ const EXPECTATION_REWRITE_CONTEXT = "Test Unit (expectations edited to match new
  * `doctest` tasks; hosted `Heavy / Doctest` runs the whole fleet, so an
  * unaffected package's doctest is a cache hit there. Coverage runs the per-file
  * ratchet (`beep-cli coverage --affected`), which also runs the affected
- * packages' unit tests.
+ * packages' unit tests. Off CI the doctest Turbo width and its
+ * `VITEST_MAX_WORKERS` come from the concurrency plan: the live plan
+ * {@link runYeetFinalCheck} resolves (environment, then the fleet host-budget
+ * file, then the derivation), or the synchronous local plan when none is
+ * passed.
  *
  * **Example** (Plan the final-check steps)
  *
@@ -410,6 +422,7 @@ const EXPECTATION_REWRITE_CONTEXT = "Test Unit (expectations edited to match new
  * @param mergeBase - Merge base of the branch with its base ref.
  * @param changedFiles - Files the diff adds or modifies, repo-relative.
  * @param fullLintPolicySweeps - Validated sweep configuration when planning an explicit full policy run.
+ * @param concurrencyPlan - The local concurrency plan bounding the doctest widths.
  * @returns Planned steps in gate order.
  * @category planning
  * @since 0.0.0
@@ -419,12 +432,14 @@ export const planFinalCheckSteps: {
     repoRoot: string,
     mergeBase: string,
     changedFiles: ReadonlyArray<string>,
-    fullLintPolicySweeps?: LintPolicySweeps
+    fullLintPolicySweeps?: LintPolicySweeps,
+    concurrencyPlan?: QualityConcurrencyPlan
   ): ReadonlyArray<FinalCheckPlannedStep>;
   (
     mergeBase: string,
     changedFiles: ReadonlyArray<string>,
-    fullLintPolicySweeps?: LintPolicySweeps
+    fullLintPolicySweeps?: LintPolicySweeps,
+    concurrencyPlan?: QualityConcurrencyPlan
   ): (repoRoot: string) => ReadonlyArray<FinalCheckPlannedStep>;
 } = dual(
   (args: IArguments) => Str.isString(args[1]),
@@ -432,9 +447,18 @@ export const planFinalCheckSteps: {
     repoRoot: string,
     mergeBase: string,
     changedFiles: ReadonlyArray<string>,
-    fullLintPolicySweeps?: LintPolicySweeps
+    fullLintPolicySweeps?: LintPolicySweeps,
+    concurrencyPlan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
   ): ReadonlyArray<FinalCheckPlannedStep> => {
     const fullPolicy = O.fromUndefinedOr(fullLintPolicySweeps);
+    const hostBudget = concurrencyPlan;
+    const doctestTurboWidth = isCiSync()
+      ? FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY
+      : Math.min(FINAL_CHECK_DOCTEST_TURBO_CONCURRENCY, hostBudget.rootTurbo);
+    const doctestBudgetEnv: Record<string, string> = O.match(hostBudget.vitestMaxWorkers, {
+      onNone: () => ({}),
+      onSome: (workers) => ({ [VITEST_MAX_WORKERS_ENV]: `${workers}` }),
+    });
     const plan = CiLocalStepPlan.make({ affected: true, base: mergeBase, onMainBranch: false });
     const lane = (gate: FinalCheckGate, hostedContext: string, laneId: CiLaneId) =>
       FinalCheckPlannedStep.make({
@@ -517,8 +541,8 @@ export const planFinalCheckSteps: {
         "doctest",
         "Heavy / Doctest (affected packages)",
         "doctest",
-        ["bunx", "turbo", "run", "doctest", "--affected", "--concurrency=4"],
-        { TURBO_SCM_BASE: mergeBase }
+        ["bunx", "turbo", "run", "doctest", "--affected", `--concurrency=${doctestTurboWidth}`],
+        { TURBO_SCM_BASE: mergeBase, ...doctestBudgetEnv }
       ),
       lane("fallow", "Fallow Advisory Envelopes", "fallow"),
       command(
@@ -1979,6 +2003,7 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     A.contains(gates, "lint-policy") && !A.some(skips, (skip) => skip.gate === "lint-policy")
       ? yield* resolveFullLintPolicySweeps(repoRoot, mergeBase)
       : O.none<LintPolicySweeps>();
+  const concurrencyPlan = yield* resolveLiveQualityConcurrencyPlan();
   const route = yield* Effect.scopedWith((scope) =>
     Layer.buildWithScope(ChangeClassifierLive, scope).pipe(
       Effect.flatMap((context) =>
@@ -1990,7 +2015,13 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     repoRoot,
     mergeBase,
     planned: routeFinalCheckStepsForProfile({
-      planned: planFinalCheckSteps(repoRoot, mergeBase, changedFiles, O.getOrUndefined(fullPolicySweeps)),
+      planned: planFinalCheckSteps(
+        repoRoot,
+        mergeBase,
+        changedFiles,
+        O.getOrUndefined(fullPolicySweeps),
+        concurrencyPlan
+      ),
       profile: computeProfile,
       forceLocal: options.forceLocal,
       changedFiles,

@@ -14,6 +14,21 @@ import * as Str from "effect/String";
 const concurrencyArgs = (args: ReadonlyArray<string>) => A.filter(args, Str.startsWith("--concurrency"));
 const OWNERS = ["@beep/types", "@beep/utils"];
 
+const TURBO_WIDTH_ENV = "TURBO_CONCURRENCY";
+const withWideHostBudget = <A>(use: () => A): A => {
+  const previous = Bun.env[TURBO_WIDTH_ENV];
+  Bun.env[TURBO_WIDTH_ENV] = "8";
+  try {
+    return use();
+  } finally {
+    if (previous === undefined) {
+      delete Bun.env[TURBO_WIDTH_ENV];
+    } else {
+      Bun.env[TURBO_WIDTH_ENV] = previous;
+    }
+  }
+};
+
 describe("serial coverage under --concurrency=1", () => {
   it("builds the full-run prebuild one task at a time and keeps each shard serial", () => {
     const [prebuild, ...shards] = coverageFullStepsForTesting("/repo", OWNERS, ["--concurrency=1"]);
@@ -50,7 +65,7 @@ describe("serial coverage under --concurrency=1", () => {
 
 describe("workstation and hosted coverage shapes", () => {
   it("keeps the prebuild at concurrency 4 and ten shards side by side without a caller pin", () => {
-    const [prebuild] = coverageFullStepsForTesting("/repo", OWNERS, []);
+    const [prebuild] = withWideHostBudget(() => coverageFullStepsForTesting("/repo", OWNERS, []));
     const hostedSelected = coverageSelectedStepsForTesting("/repo", OWNERS, [], { hosted: true, writeBaseline: true });
     expect(concurrencyArgs(prebuild.args)).toEqual(["--concurrency=4"]);
     expect(concurrencyArgs(hostedSelected[0].args)).toEqual(["--concurrency=4"]);
@@ -58,7 +73,7 @@ describe("workstation and hosted coverage shapes", () => {
   });
 
   it("keeps the prebuild at concurrency 4 for a caller concurrency other than 1", () => {
-    const [prebuild] = coverageFullStepsForTesting("/repo", OWNERS, ["--concurrency=3"]);
+    const [prebuild] = withWideHostBudget(() => coverageFullStepsForTesting("/repo", OWNERS, ["--concurrency=3"]));
     expect(concurrencyArgs(prebuild.args)).toEqual(["--concurrency=4"]);
     expect(coverageShardConcurrencyForTesting(["--concurrency=3"])).toBe(10);
   });

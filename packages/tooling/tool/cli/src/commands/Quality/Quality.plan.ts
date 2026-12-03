@@ -12,9 +12,11 @@ import { A, Str } from "@beep/utils";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
+import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import { invokerAncestryPids } from "../../internal/repo-run/ProcessAttachment.ts";
 import { QualityScheduler } from "../../internal/repo-run/QualityScheduler.service.ts";
@@ -24,15 +26,16 @@ import {
   QualityCheckConcurrency,
   QualityConcurrencyPlan,
   QualityHardwareProfile,
+  QualityHostBudget,
+  QualityHostBudgetFile,
   QualityLocalConcurrencyOverride,
+  QualityPositiveWidth,
   QualityProfileConfig,
   QualityProfileDetection,
   QualityProfileDetectionInput,
 } from "./Quality.schemas.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { AdmissionSnapshot } from "../../internal/repo-run/QualityScheduler.schemas.ts";
 
@@ -59,7 +62,7 @@ const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1
  * Turbo cap, the four-worker policy lint budget, four cheap-gate lanes, serial
  * pre-push lanes and the four-thread oxlint sweep. `current` keeps those same
  * local values an 8-vCPU machine ran before concurrency was profile-derived.
- * `workstation` (32 cores and 64 GiB or more) widens every local knob.
+ * `workstation` (32 effective CPUs and 64 GiB or more) widens every local knob.
  *
  * The `ci` Turbo cap of 4 is tuned for the 8-vCPU shapes of the heavy-fleet
  * workers that run the heavy lanes; the hosted 16 GB Lint and Test Unit lanes
@@ -123,8 +126,79 @@ export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile):
       }),
   });
 
+const GIB = 1024 * 1024 * 1024;
+const HOST_BUDGET_RESERVE_FRACTION = 0.15;
+const HOST_BUDGET_MEMORY_BASE_GIB = 4;
+const HOST_BUDGET_MEMORY_PER_WORKER_GIB = 1.5;
+const HOST_BUDGET_RUN_CPU_CEILING = 16;
+
+/**
+ * Derive the host budget of one local check run from effective CPUs and memory.
+ *
+ * **Details**
+ *
+ * The derivation is the fleet host-budget contract's fallback, used when
+ * neither the environment nor `~/.config/beep/host-budget.json` names the
+ * widths: `reserve = max(1, ceil(0.15 p))`, `pool = max(1, p - reserve)`,
+ * `byMemory = max(2, floor((GiB - 4) / 1.5))`,
+ * `run = min(pool, byMemory, 16)`, `turbo = max(2, round(sqrt(run)))` with
+ * half-up rounding and `vitest = max(1, floor(run / turbo))`.
+ *
+ * **Example** (A 12-CPU, 48 GiB host)
+ *
+ * ```ts
+ * import { deriveQualityHostBudget } from "@beep/repo-cli/test/Quality"
+ *
+ * const budget = deriveQualityHostBudget(12, 48 * 1024 ** 3)
+ * console.log([budget.turboConcurrency, budget.vitestMaxWorkers]) // [3, 3]
+ * ```
+ *
+ * @param effectiveCpus - `os.availableParallelism()` of the running process.
+ * @param totalMemoryBytes - `os.totalmem()` of the host.
+ * @returns The derived budget.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const deriveQualityHostBudget: {
+  (effectiveCpus: number, totalMemoryBytes: number): QualityHostBudget;
+  (totalMemoryBytes: number): (effectiveCpus: number) => QualityHostBudget;
+} = dual(2, (effectiveCpus: number, totalMemoryBytes: number): QualityHostBudget => {
+  const cpus = Math.max(1, Math.floor(effectiveCpus));
+  const reserve = Math.max(1, Math.ceil(cpus * HOST_BUDGET_RESERVE_FRACTION));
+  const pool = Math.max(1, cpus - reserve);
+  const byMemory = Math.max(
+    2,
+    Math.floor((totalMemoryBytes / GIB - HOST_BUDGET_MEMORY_BASE_GIB) / HOST_BUDGET_MEMORY_PER_WORKER_GIB)
+  );
+  const runCpus = Math.min(pool, byMemory, HOST_BUDGET_RUN_CPU_CEILING);
+  const turboConcurrency = Math.max(2, Math.floor(Math.sqrt(runCpus) + 0.5));
+  return QualityHostBudget.make({
+    source: "derived",
+    runCpus,
+    turboConcurrency,
+    vitestMaxWorkers: Math.max(1, Math.floor(runCpus / turboConcurrency)),
+  });
+});
+
+const hostBudgetOfFile = (file: QualityHostBudgetFile): QualityHostBudget => {
+  const runCpus = file.budget.run_cpus;
+  const turboConcurrency = Math.min(file.budget.turbo_concurrency, runCpus);
+  return QualityHostBudget.make({
+    source: "host-file",
+    runCpus,
+    turboConcurrency,
+    vitestMaxWorkers: Math.min(file.budget.vitest_max_workers, Math.max(1, Math.floor(runCpus / turboConcurrency))),
+  });
+};
+
 /**
  * Detect the quality hardware profile from host facts.
+ *
+ * **Details**
+ *
+ * A local detection also carries the host budget: the fleet host-budget file
+ * when one was read, otherwise the derivation from `cpuCount` and memory. A
+ * `ci` detection carries none, so hosted widths stay the profile constants.
  *
  * **Example** (Detect from host facts)
  *
@@ -159,11 +233,25 @@ export const detectQualityProfileForTesting = (input: QualityProfileDetectionInp
     cpuCount: input.cpuCount,
     memoryGiB: gibibytes(input.totalMemoryBytes),
     config: qualityProfileConfigForTesting(profile),
+    hostBudget: QualityHardwareProfile.is.ci(profile)
+      ? O.none()
+      : O.some(
+          O.match(input.hostBudgetFile, {
+            onNone: () => deriveQualityHostBudget(input.cpuCount, input.totalMemoryBytes),
+            onSome: hostBudgetOfFile,
+          })
+        ),
   });
 };
 
 /**
  * Detect the quality hardware profile from the current process environment.
+ *
+ * **Details**
+ *
+ * Capacity is the process's effective CPU count, `os.availableParallelism()`,
+ * which honours a CPU quota on an ancestor slice and the cpuset, not the
+ * installed core count.
  *
  * **Example** (Detect from environment)
  *
@@ -173,18 +261,118 @@ export const detectQualityProfileForTesting = (input: QualityProfileDetectionInp
  * console.log(detectQualityProfile().profile)
  * ```
  *
+ * @param hostBudgetFile - The decoded fleet host-budget file, when one was read.
  * @returns Detected quality profile with derived scheduling configuration.
  * @category configuration
  * @since 0.0.0
  */
-export const detectQualityProfile = (): QualityProfileDetection =>
+export const detectQualityProfile = (
+  hostBudgetFile: O.Option<QualityHostBudgetFile> = O.none()
+): QualityProfileDetection =>
   detectQualityProfileForTesting(
     QualityProfileDetectionInput.make({
       ci: isCiSync(),
-      cpuCount: NodeOS.cpus().length,
+      cpuCount: NodeOS.availableParallelism(),
       totalMemoryBytes: NodeOS.totalmem(),
+      hostBudgetFile,
     })
   );
+
+/**
+ * Path of the fleet host-budget file, relative to the home directory.
+ *
+ * **Example** (Read the relative path)
+ *
+ * ```ts
+ * import { QUALITY_HOST_BUDGET_FILE } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(QUALITY_HOST_BUDGET_FILE) // ".config/beep/host-budget.json"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json";
+
+const QUALITY_HOST_BUDGET_READ_TIMEOUT = "2 seconds";
+const QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT = BigInt(64 * 1024);
+
+const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityHostBudgetFile));
+
+/**
+ * Read the fleet host-budget file under a home directory.
+ *
+ * **Details**
+ *
+ * A missing, unreadable or invalid file yields `None` and is never fatal; the
+ * plan then falls back to the derived budget. So does a path that is not a
+ * regular file, a file larger than 64 KiB, or a read that takes longer than
+ * two seconds.
+ *
+ * **Example** (Build the reader effect)
+ *
+ * ```ts
+ * import { readQualityHostBudgetFile } from "@beep/repo-cli/test/Quality"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(readQualityHostBudgetFile("/home/user"))) // true
+ * ```
+ *
+ * @param homeDirectory - The home directory holding `.config/beep/host-budget.json`.
+ * @returns The decoded file, or `None`.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostBudgetFile")(function* (
+  homeDirectory: string
+): Effect.fn.Return<O.Option<QualityHostBudgetFile>, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE);
+  const none = O.none<QualityHostBudgetFile>();
+  return yield* fs.stat(file).pipe(
+    Effect.flatMap((info) =>
+      info.type === "File" && info.size <= QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT
+        ? Effect.map(fs.readFileString(file), decodeHostBudgetFileJson)
+        : Effect.succeed(none)
+    ),
+    Effect.orElseSucceed(() => none),
+    Effect.timeoutOption(QUALITY_HOST_BUDGET_READ_TIMEOUT),
+    Effect.map(O.flatten)
+  );
+});
+
+/**
+ * Environment name of the Turbo task width the fleet host budget exports.
+ *
+ * **Example** (Read the variable name)
+ *
+ * ```ts
+ * import { TURBO_CONCURRENCY_ENV } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(TURBO_CONCURRENCY_ENV) // "TURBO_CONCURRENCY"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const TURBO_CONCURRENCY_ENV = "TURBO_CONCURRENCY";
+
+/**
+ * Environment name of the per-task Vitest worker count the fleet host budget exports.
+ *
+ * **Example** (Read the variable name)
+ *
+ * ```ts
+ * import { VITEST_MAX_WORKERS_ENV } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(VITEST_MAX_WORKERS_ENV) // "VITEST_MAX_WORKERS"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
 
 /**
  * Environment name of the Check and policy lint width override.
@@ -229,6 +417,24 @@ type ConcurrencyOverrideOutcome = {
 };
 
 const noOverride: ConcurrencyOverrideOutcome = { width: O.none(), note: O.none() };
+
+const decodePositiveWidthString = S.decodeUnknownOption(S.FiniteFromString.pipe(S.decodeTo(QualityPositiveWidth)));
+
+const hostBudgetEnvOutcome = (
+  name: string,
+  env: Readonly<Record<string, string | undefined>>
+): ConcurrencyOverrideOutcome =>
+  O.match(O.fromUndefinedOr(env[name]), {
+    onNone: () => noOverride,
+    onSome: (raw) =>
+      O.match(decodePositiveWidthString(raw), {
+        onNone: () => ({
+          width: O.none(),
+          note: O.some(`[quality] Invalid ${name}; expected a positive integer. Using the host budget.`),
+        }),
+        onSome: (width) => ({ width: O.some(width), note: O.none() }),
+      }),
+  });
 
 const overrideOutcome = (
   name: string,
@@ -305,6 +511,25 @@ export const scaleQualityWidthByAdmission: {
  * that no override pinned by the admission tokens other runs hold, never
  * below the `current` profile's width (the value every local run used before).
  *
+ * A local plan takes its Turbo width and Vitest worker count from the host
+ * budget: `TURBO_CONCURRENCY` and `VITEST_MAX_WORKERS` each win when set to a
+ * positive integer, otherwise the detection's budget (the fleet host-budget
+ * file, else the derivation) supplies them. The policy lint, cheap-gate,
+ * pre-push and oxlint widths that no override pinned stay within the budget's
+ * `runCpus`. A host-budget file whose `turbo_concurrency` exceeds its own
+ * `run_cpus` contradicts itself, so its Turbo width is clamped to `run_cpus`,
+ * and its Vitest width is clamped so that the two multiplied stay within
+ * `run_cpus`; the derivation keeps its two-task minimum. An explicit
+ * `TURBO_CONCURRENCY` or `VITEST_MAX_WORKERS` is the operator's value and is
+ * not clamped to `runCpus`. A `ci` plan ignores all of these and has no Vitest
+ * worker count.
+ *
+ * A `TURBO_CONCURRENCY` value is a ceiling, not a pin: like the budget width it
+ * replaces, admission load from other runs can still lower it (never raise
+ * it). Only a `--concurrency` argument the caller passes, or a
+ * `BEEP_QUALITY_*` override, fixes a width outright. `VITEST_MAX_WORKERS` is
+ * not scaled.
+ *
  * **Example** (Workstation plan on an idle host)
  *
  * ```ts
@@ -315,7 +540,7 @@ export const scaleQualityWidthByAdmission: {
  * const detection = detectQualityProfileForTesting(
  *   QualityProfileDetectionInput.make({ ci: false, cpuCount: 64, totalMemoryBytes: 128 * 1024 ** 3 })
  * )
- * console.log(resolveQualityConcurrencyPlan(detection, {}, O.none()).rootTurbo) // 8
+ * console.log(resolveQualityConcurrencyPlan(detection, {}, O.none()).rootTurbo) // 4
  * ```
  *
  * @param detection - Detected hardware profile.
@@ -381,6 +606,20 @@ const resolveQualityConcurrencyPlanInternal = (
         "an integer from 1 to 16",
         O.some(1)
       );
+  const turboEnv = hosted ? noOverride : hostBudgetEnvOutcome(TURBO_CONCURRENCY_ENV, env);
+  const vitestEnv = hosted ? noOverride : hostBudgetEnvOutcome(VITEST_MAX_WORKERS_ENV, env);
+  const hostBudget = hosted ? O.none<QualityHostBudget>() : detection.hostBudget;
+  const withinRunCpus = (width: number): number =>
+    O.match(hostBudget, { onNone: () => width, onSome: (budget) => Math.min(width, budget.runCpus) });
+  const turboWidth = pipe(
+    turboEnv.width,
+    O.orElse(() => O.map(hostBudget, (budget) => budget.turboConcurrency)),
+    O.getOrElse(() => config.turboConcurrency)
+  );
+  const vitestMaxWorkers = pipe(
+    vitestEnv.width,
+    O.orElse(() => O.map(hostBudget, (budget) => budget.vitestMaxWorkers))
+  );
   const floor = qualityProfileConfigForTesting(QualityHardwareProfile.Enum.current);
   const scale = (width: number, floorWidth: number): number =>
     hosted
@@ -400,13 +639,18 @@ const resolveQualityConcurrencyPlanInternal = (
   );
   return QualityConcurrencyPlan.make({
     profile: config.profile,
-    rootTurbo: scale(config.turboConcurrency, floor.turboConcurrency),
-    policyLint: O.getOrElse(policyLint.width, () => scale(config.policyLintConcurrency, floor.policyLintConcurrency)),
-    cheapGates: O.getOrElse(cheapGates.width, () => scale(config.cheapGateConcurrency, floor.cheapGateConcurrency)),
-    prePushLanes: scale(config.prePushLaneConcurrency, floor.prePushLaneConcurrency),
-    oxlintThreads: scale(config.oxlintThreads, floor.oxlintThreads),
+    rootTurbo: scale(turboWidth, floor.turboConcurrency),
+    policyLint: O.getOrElse(policyLint.width, () =>
+      scale(withinRunCpus(config.policyLintConcurrency), floor.policyLintConcurrency)
+    ),
+    cheapGates: O.getOrElse(cheapGates.width, () =>
+      scale(withinRunCpus(config.cheapGateConcurrency), floor.cheapGateConcurrency)
+    ),
+    prePushLanes: scale(withinRunCpus(config.prePushLaneConcurrency), floor.prePushLaneConcurrency),
+    oxlintThreads: scale(withinRunCpus(config.oxlintThreads), floor.oxlintThreads),
+    vitestMaxWorkers,
     admission: hosted ? O.none() : admission,
-    notes: A.getSomes([policyLint.note, cheapGates.note, admissionNote]),
+    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note, admissionNote]),
   });
 };
 
@@ -418,7 +662,9 @@ const resolveQualityConcurrencyPlanInternal = (
  * Synchronous planners (root Turbo args, policy lint phases, tier widths)
  * default to this plan; the effectful {@link QualityConcurrency} service
  * supplies the admission-scaled plan where a runner can provide it. Malformed
- * override notes are printed once per call, as the previous readers did.
+ * override notes are printed once per call, as the previous readers did. This
+ * synchronous plan does not read the host-budget file: the environment, then
+ * the derived budget, supply its Turbo and Vitest widths.
  *
  * **Example** (Read the live local plan)
  *
@@ -489,7 +735,8 @@ export const qualityAdmissionLoadOf: {
  *
  * **Details**
  *
- * Admission is read only off CI, and only where the entry point provides
+ * Off CI the fleet host-budget file is read first; a missing or invalid file
+ * leaves the derived budget. Admission is read only off CI, and only where the entry point provides
  * `MemoryStats` and the `QualityScheduler` service (every `beep` command group
  * that declares `memory-stats`, and the root quality-task route). Elsewhere
  * the plan stays unscaled.
@@ -517,7 +764,10 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
     | ChildProcessSpawner.ChildProcessSpawner
     | Digest.Digest
   > {
-    const detection = detectQualityProfile();
+    const hostBudgetFile = isCiSync()
+      ? O.none<QualityHostBudgetFile>()
+      : yield* readQualityHostBudgetFile(NodeOS.homedir());
+    const detection = detectQualityProfile(hostBudgetFile);
     const stats = yield* Effect.serviceOption(MemoryStats);
     const scheduler = yield* Effect.serviceOption(QualityScheduler);
     const admission = QualityHardwareProfile.is.ci(detection.profile)

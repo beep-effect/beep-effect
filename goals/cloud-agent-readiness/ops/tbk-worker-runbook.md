@@ -79,10 +79,11 @@ not qualification for arbitrary parallel workloads or proof of zero impact.
 
 ## Resource and workload boundaries
 
-- Four vCPUs confined to two host physical cores and their four threads; the
-  aggregate VM/helper budget is 400% CPU. The host can still use these cores.
-- Guest RAM 32 GiB; aggregate ceiling 36 GiB, pressure threshold 34 GiB and no
-  swap for the VM group. No ballooning or automatic restart after failure.
+- Twelve vCPUs pinned to six host physical cores (host CPUs 4-9 and 14-19).
+  The host can still use these cores. Inside the guest, the fleet host budget
+  caps every T3 agent session together at 10 CPUs (2026-12-03).
+- Guest RAM 48 GiB; `tbk.slice` MemoryMax 52G (2026-12-01) and no swap for the
+  VM group. No ballooning or automatic restart after failure.
 - A preallocated 512 GiB guest disk on a separate SATA allocation. The existing
   old system volume and staking/backup/ZFS storage are preserved.
 - Combined QEMU disk ceiling 100 MiB/s and 5,000 operations/second, no burst.

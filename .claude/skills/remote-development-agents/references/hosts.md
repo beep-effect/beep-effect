@@ -44,8 +44,9 @@ Use the installed `beep-worker-yeet` wrapper for Beep proof jobs.
 Read `ops/tbk-worker-runbook.md` and
 `history/2026-10-23-tbk-worker-design.md` in the packet.
 
-- Host boundaries (as of 2026-11-07): twelve vCPUs pinned to six physical
-  cores, 32 GiB guest RAM, 36 GiB aggregate host ceiling, no host swap,
+- Host boundaries (as of 2026-12-03): twelve vCPUs pinned to six physical
+  cores, 48 GiB guest RAM, `tbk.slice` MemoryMax 52G, a 10-CPU quota on the
+  guest's T3 agents slice from the fleet host budget, no host swap,
   dedicated SATA allocation and disk limits. The guard's FULL profile is
   12 vCPU / 300 MiB/s / 20 000 IOPS and its THROTTLE recovery profile
   4 vCPU / 100 MiB/s / 5 000 IOPS; it returns to FULL after five clear

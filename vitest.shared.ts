@@ -131,6 +131,80 @@ const parsedFcNumRuns = readEnv("BEEP_FC_NUM_RUNS").pipe(
  */
 export const fcDeepSweepActive = Number.isInteger(parsedFcNumRuns) && parsedFcNumRuns > 0;
 
+const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS";
+const isPositiveWorkerCount = (workers: number): boolean => Number.isInteger(workers) && workers > 0;
+const CI_SIGNAL_ENVS = ["GITHUB_ACTIONS", "CI", "CONTINUOUS_INTEGRATION"] as const;
+const CI_FALSE_VALUES: ReadonlyArray<string> = ["", "false", "no", "off", "0", "n"];
+const ciActive = A.some(CI_SIGNAL_ENVS, (name) =>
+  O.exists(readEnv(name), (value) => !A.contains(CI_FALSE_VALUES, Str.toLowerCase(value)))
+);
+const VITEST_MAX_WORKERS_PROCESS_STASH = Symbol.for("@beep/vitest-shared/host-budget-vitest-max-workers");
+const stashedVitestMaxWorkers: O.Option<string> = O.liftPredicate(
+  Reflect.get(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH),
+  P.isString
+);
+const capturedVitestMaxWorkers: O.Option<string> = O.orElse(
+  readEnv(VITEST_MAX_WORKERS_ENV),
+  () => stashedVitestMaxWorkers
+);
+const stashVitestMaxWorkersForReload = (value: string): boolean =>
+  Reflect.set(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH, value);
+if (O.isSome(capturedVitestMaxWorkers)) {
+  stashVitestMaxWorkersForReload(capturedVitestMaxWorkers.value);
+}
+const VITEST_MAX_WORKERS_PLANNED_ENV = "BEEP_VITEST_MAX_WORKERS_PLANNED";
+const vitestMaxWorkersPlannedLocally = configStringEqualsSync(VITEST_MAX_WORKERS_PLANNED_ENV, "1");
+const hostBudgetVitestMaxWorkers: O.Option<number> =
+  ciActive && !vitestMaxWorkersPlannedLocally
+    ? O.none()
+    : capturedVitestMaxWorkers.pipe(O.map(Number), O.filter(isPositiveWorkerCount));
+const releaseNativeVitestMaxWorkersOverride = (): boolean =>
+  Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV);
+releaseNativeVitestMaxWorkersOverride();
+/**
+ * Bound a package or mode worker cap by the host budget's Vitest worker count.
+ *
+ * **Details**
+ *
+ * The fleet host budget and `beep` quality runs export `VITEST_MAX_WORKERS` to every local Vitest
+ * task. This module reads it once; it becomes the default `maxWorkers`, a package or doctest cap
+ * stays a cap through this function, and a `--maxWorkers` argument still wins. Under CI (the
+ * `GITHUB_ACTIONS`, `CI` and `CONTINUOUS_INTEGRATION` signals that `@beep/runtime-env` reads) an
+ * inherited value is ignored, so hosted worker counts stay as configured, unless
+ * `BEEP_VITEST_MAX_WORKERS_PLANNED=1` marks it as planned by a local `beep` run: local coverage
+ * pins `CI` and `GITHUB_ACTIONS` for its own reasons and still carries the local plan's count.
+ * Only local plans set that marker; a hosted plan sets no worker count and no marker.
+ *
+ * **Gotchas**
+ *
+ * Vitest applies `VITEST_MAX_WORKERS` after the config and the command line, where it would
+ * overrule `--maxWorkers=1` or a single-worker package config, so this module removes it from
+ * `process.env` in every mode once read. A watch-mode config reload re-evaluates this module in
+ * the same process, so the captured value is kept on a process-wide `Symbol.for` key instead and
+ * reread from there; the CI rule is applied again on every evaluation.
+ *
+ * **Example** (Cap a package at eight workers)
+ *
+ * ```ts
+ * import { boundVitestMaxWorkers } from "./vitest.shared.ts"
+ * const maxWorkers = boundVitestMaxWorkers(8)
+ * ```
+ *
+ * @param cap - The package or mode cap.
+ * @returns The cap, lowered to the host budget when one is set.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const boundVitestMaxWorkers = (cap: number): number =>
+  O.match(hostBudgetVitestMaxWorkers, {
+    onNone: () => cap,
+    onSome: (workers) => Math.min(cap, workers),
+  });
+const hostBudgetMaxWorkersConfig = O.match(hostBudgetVitestMaxWorkers, {
+  onNone: () => ({}),
+  onSome: (maxWorkers) => ({ maxWorkers }),
+});
+
 const COVERAGE_PROPERTY_SEED = 20260708;
 const parsedFcSeed = readEnv("BEEP_FC_SEED").pipe(O.getOrUndefined, parseFcSeed);
 const propertySeedEnvironment = pipe(
@@ -377,7 +451,7 @@ const config: ViteUserConfig = {
     sequence: {
       concurrent: !vitestDoctestActive,
     },
-    ...(vitestDoctestActive ? { maxWorkers: 2 } : {}),
+    ...(vitestDoctestActive ? { maxWorkers: boundVitestMaxWorkers(2) } : hostBudgetMaxWorkersConfig),
     ...(fcDeepSweepActive && !vitestDoctestActive
       ? {
           runner: modulePath(propertySweepRunner),

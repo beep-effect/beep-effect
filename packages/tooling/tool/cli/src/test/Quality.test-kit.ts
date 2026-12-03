@@ -28,17 +28,22 @@ export * from "@beep/repo-cli/commands/Quality/CheckCensusBuildEquivalence";
 export * from "@beep/repo-cli/commands/Quality/CheckCensusGate";
 export * from "@beep/repo-cli/commands/Quality/Quality.command";
 export {
+  deriveQualityHostBudget,
   liveQualityConcurrency,
   localQualityConcurrencyPlan,
   provideQualityConcurrency,
   QUALITY_CHEAP_GATE_CONCURRENCY_ENV,
   QUALITY_CHECK_CONCURRENCY_ENV,
+  QUALITY_HOST_BUDGET_FILE,
   QualityConcurrency,
   qualityAdmissionLoadOf,
   qualityConcurrencyPlan,
+  readQualityHostBudgetFile,
   resolveLiveQualityConcurrencyPlan,
   resolveQualityConcurrencyPlan,
   scaleQualityWidthByAdmission,
+  TURBO_CONCURRENCY_ENV,
+  VITEST_MAX_WORKERS_ENV,
 } from "@beep/repo-cli/commands/Quality/Quality.plan";
 export * from "@beep/repo-cli/commands/Quality/Quality.render";
 export {

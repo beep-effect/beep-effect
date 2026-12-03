@@ -2,6 +2,7 @@ import * as NodeOS from "node:os";
 import * as NodeURL from "node:url";
 import { defineConfig, mergeConfig } from "vitest/config";
 import shared, {
+  boundVitestMaxWorkers,
   fcDeepSweepActive,
   makeMeasuredSequencer,
   packageTestTimeout,
@@ -186,7 +187,9 @@ const config = mergeConfig(
       // Each worker loads most of the repo-cli module graph (12.8 GB peak at 8 workers). Vitest's
       // default of one worker per core minus one was OOM-killed on a 64-core workstation inside a
       // 32 GB cap, so cap it; 4-vCPU hosted runners keep their default of 3.
-      maxWorkers: Math.max(1, Math.min(fcDeepSweepActive ? 3 : 8, NodeOS.availableParallelism() - 1)),
+      maxWorkers: boundVitestMaxWorkers(
+        Math.max(1, Math.min(fcDeepSweepActive ? 3 : 8, NodeOS.availableParallelism() - 1))
+      ),
     },
   })
 );

@@ -43,19 +43,24 @@ export * from "./Quality.errors.ts";
  * @since 0.0.0
  */
 export {
+  deriveQualityHostBudget,
   detectQualityProfileForTesting,
   liveQualityConcurrency,
   localQualityConcurrencyPlan,
   provideQualityConcurrency,
   QUALITY_CHEAP_GATE_CONCURRENCY_ENV,
   QUALITY_CHECK_CONCURRENCY_ENV,
+  QUALITY_HOST_BUDGET_FILE,
   QualityConcurrency,
   qualityAdmissionLoadOf,
   qualityConcurrencyPlan,
   qualityProfileConfigForTesting,
+  readQualityHostBudgetFile,
   resolveLiveQualityConcurrencyPlan,
   resolveQualityConcurrencyPlan,
   scaleQualityWidthByAdmission,
+  TURBO_CONCURRENCY_ENV,
+  VITEST_MAX_WORKERS_ENV,
 } from "./Quality.plan.ts";
 /**
  * @category models
