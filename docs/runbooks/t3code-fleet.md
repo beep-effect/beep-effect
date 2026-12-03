@@ -213,6 +213,19 @@ Its grants admit only hub SSH, hub to Serve, and guest to the hub mirror. Receip
 [goals/t3code-fleet-rollout/history/2026-11-07-tbk-worker-link.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/t3code-fleet-rollout/history/2026-11-07-tbk-worker-link.md). A later stop
 latch is still the operator's to release; agents do not clear it as job cleanup.
 
+## Host budget
+
+Since 2026-12-03 tbk-worker, beep-worker and dankserver each carry a host budget,
+installed from the hub by dankstation-ops `scripts/install_fleet_host_budget.py` (its
+`fleet-host-budget` timer re-derives it). Three files: a `CPUQuota` drop-in
+`~/.config/systemd/user/app-t3code-agents.slice.d/50-host-budget.conf` that caps every
+T3 agent session together (`os.availableParallelism()` in Node and Bun reports it);
+`~/.config/environment.d/60-host-budget.conf`, which exports `TURBO_CONCURRENCY` and
+`VITEST_MAX_WORKERS` to user units; and `~/.config/beep/host-budget.json`
+(`fleet-host-budget/v1`). Local `beep` quality runs resolve each width from an explicit
+flag, then that environment, then the JSON file, then the same derivation from effective
+CPUs and memory; CI keeps its own constants.
+
 ## Harness MCP registration and renewal
 
 Every harness on every host has a user-scope MCP entry named `t3-code` that points
