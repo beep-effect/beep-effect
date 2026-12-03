@@ -570,6 +570,30 @@ export const resolveQualityConcurrencyPlan: {
   ): QualityConcurrencyPlan => resolveQualityConcurrencyPlanInternal(detection, env, admission)
 );
 
+const QualityHostRunsShare = {
+  alone: (turbo: number, vitest: O.Option<number>) => ({ turbo, vitest, note: O.none<string>() }),
+};
+
+const shareQualityWidthsAmongHostRuns = (turbo: number, vitest: O.Option<number>, runs: number) =>
+  pipe(
+    vitest,
+    O.filter(() => runs > 1),
+    O.map((workers) => {
+      const part = Math.max(1, Math.floor((turbo * workers) / runs));
+      const sharedTurbo = Math.min(turbo, Math.max(2, Math.floor(Math.sqrt(part) + 0.5)));
+      const sharedWorkers = Math.min(workers, Math.max(1, Math.floor(part / sharedTurbo)));
+      return {
+        turbo: sharedTurbo,
+        vitest: O.some(sharedWorkers),
+        note: O.liftPredicate(
+          `[quality] host runs: ${runs} quality or check runs share this host; widths take this run's part.`,
+          () => sharedTurbo !== turbo || sharedWorkers !== workers
+        ),
+      };
+    }),
+    O.getOrElse(() => QualityHostRunsShare.alone(turbo, vitest))
+  );
+
 const resolveQualityConcurrencyPlanInternal = (
   detection: QualityProfileDetection,
   env: Readonly<Record<string, string | undefined>>,
@@ -621,22 +645,9 @@ const resolveQualityConcurrencyPlanInternal = (
     vitestEnv.width,
     O.orElse(() => O.map(hostBudget, (budget) => budget.vitestMaxWorkers))
   );
-  let sharedTurbo = turboWidth;
-  let sharedVitest = vitestMaxWorkers;
-  let sharingNote = O.none<string>();
-  const runs = detection.hostRuns;
-  if (!hosted && runs > 1 && O.isSome(vitestMaxWorkers)) {
-    const workers = vitestMaxWorkers.value;
-    const part = Math.max(1, Math.floor((turboWidth * workers) / runs));
-    sharedTurbo = Math.min(turboWidth, Math.max(2, Math.floor(Math.sqrt(part) + 0.5)));
-    const sharedWorkers = Math.min(workers, Math.max(1, Math.floor(part / sharedTurbo)));
-    sharedVitest = O.some(sharedWorkers);
-    if (sharedTurbo !== turboWidth || sharedWorkers !== workers) {
-      sharingNote = O.some(
-        `[quality] host runs: ${runs} quality or check runs share this host; widths take this run's part.`
-      );
-    }
-  }
+  const shared = hosted
+    ? QualityHostRunsShare.alone(turboWidth, vitestMaxWorkers)
+    : shareQualityWidthsAmongHostRuns(turboWidth, vitestMaxWorkers, detection.hostRuns);
   const floor = qualityProfileConfigForTesting(QualityHardwareProfile.Enum.current);
   const scale = (width: number, floorWidth: number): number =>
     hosted
@@ -656,7 +667,7 @@ const resolveQualityConcurrencyPlanInternal = (
   );
   return QualityConcurrencyPlan.make({
     profile: config.profile,
-    rootTurbo: scale(sharedTurbo, floor.turboConcurrency),
+    rootTurbo: scale(shared.turbo, floor.turboConcurrency),
     policyLint: O.getOrElse(policyLint.width, () =>
       scale(withinRunCpus(config.policyLintConcurrency), floor.policyLintConcurrency)
     ),
@@ -665,9 +676,9 @@ const resolveQualityConcurrencyPlanInternal = (
     ),
     prePushLanes: scale(withinRunCpus(config.prePushLaneConcurrency), floor.prePushLaneConcurrency),
     oxlintThreads: scale(withinRunCpus(config.oxlintThreads), floor.oxlintThreads),
-    vitestMaxWorkers: sharedVitest,
+    vitestMaxWorkers: shared.vitest,
     admission: hosted ? O.none() : admission,
-    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note, sharingNote, admissionNote]),
+    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note, shared.note, admissionNote]),
   });
 };
 

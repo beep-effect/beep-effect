@@ -77,7 +77,7 @@ const fleetFileText = `{
 `;
 
 const isConcurrencyArg = Str.startsWith("--concurrency");
-const testHome = "/home/quality-run-test";
+const testHome = "/home/ada";
 const registry = `${testHome}/.cache/beep/host-runs`;
 
 describe("quality host budget", () => {
@@ -323,7 +323,7 @@ describe("quality host budget", () => {
     it.effect("falls back to one run when the registry cannot be created", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const blockedHome = "/home/quality-run-blocked";
+        const blockedHome = "/home/bob";
         const blockedRegistry = `${blockedHome}/.cache/beep/host-runs`;
         yield* fs.makeDirectory(`${blockedHome}/.cache/beep`, { recursive: true });
         yield* fs.writeFileString(blockedRegistry, "blocked");
