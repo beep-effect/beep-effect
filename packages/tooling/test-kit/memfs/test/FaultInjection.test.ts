@@ -194,7 +194,7 @@ describe("MemoryFileSystem.layerFaulty", () => {
     })
   );
 
-  it.effect("a glob fault that forwards to the base receives the caller's input unread", () =>
+  it.effect("a glob fault that forwards to the base receives the caller's patterns on every run", () =>
     Effect.gen(function* () {
       const base = FileSystem.makeNoop({
         glob: (input) => Effect.succeed(P.isIterable(input) && !P.isString(input) ? Array.from(input, String) : []),
@@ -203,8 +203,11 @@ describe("MemoryFileSystem.layerFaulty", () => {
       const oneShot = function* () {
         yield "*.ts";
       };
-      const globbed = yield* faulty.glob(oneShot());
-      assert.deepStrictEqual(globbed, ["*.ts"]);
+      const forwarded = faulty.glob(oneShot());
+      const firstRun = yield* forwarded;
+      const secondRun = yield* forwarded;
+      assert.deepStrictEqual(firstRun, ["*.ts"]);
+      assert.deepStrictEqual(secondRun, ["*.ts"]);
     })
   );
 

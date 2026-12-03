@@ -5,6 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
+import * as PathFilter from "effect/PathFilter";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
@@ -87,6 +88,9 @@ export const assertKnownFaultKeys: {
     });
   }
 });
+
+const replayableGlobInput = (input: PathFilter.Input): PathFilter.Input =>
+  P.isString(input) || PathFilter.isPathFilter(input) ? input : A.fromIterable(input);
 
 const wrapFaultyWith = (
   base: FileSystem.FileSystem,
@@ -186,10 +190,11 @@ const wrapFaultyWith = (
     watch: interceptLazy(base.watch, faults.watch),
     writeFile: intercept(base.writeFile, faults.writeFile),
   });
+  const interceptedGlob = intercept(globOf(base, core), faults.glob);
   return {
     ...core,
     exists: intercept(core.exists, faults.exists),
-    glob: intercept(globOf(base, core), faults.glob),
+    glob: (input, options) => interceptedGlob(replayableGlobInput(input), options),
     readFileString: intercept(core.readFileString, faults.readFileString),
     sink: interceptLazy(core.sink, faults.sink),
     stream: interceptLazy(core.stream, faults.stream),
@@ -207,8 +212,9 @@ const wrapFaultyWith = (
  * fail at construction. Transient failure counts are armed once per wrapper
  * and consumed when effects execute. Stream and sink handlers are consulted
  * at call time. Each call builds its delegated effect at most once, when a run
- * first delegates, so a handler that forwards a one-shot `glob` input sees it
- * unread and running the effect again does not read it twice. Derived filesystem
+ * first delegates. A one-shot `glob` input is copied into an array once per
+ * call, so a handler that forwards it and every rerun of the effect see the
+ * same patterns. Derived filesystem
  * members are rebuilt from intercepted core methods, so faults propagate to
  * the operations that depend on them.
  *
