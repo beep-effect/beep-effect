@@ -1,6 +1,6 @@
 # Effect module index: config & secrets
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -13,4 +13,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/encoding/Json5` | Parses JSON5 configuration files without external dependencies. |  |
 | `effect/encoding/Jsonc` | Parses JSON with JavaScript-style comments without external dependencies. | `@beep/jsonc` |
 | `effect/encoding/Toml` | Parses TOML configuration files. | `@beep/toml` |
-| `effect/encoding/Yaml` | Parses YAML configuration files. | `@beep/yaml` |
+| `effect/encoding/Yaml` | Parses and prints YAML configuration files. | `@beep/yaml` |

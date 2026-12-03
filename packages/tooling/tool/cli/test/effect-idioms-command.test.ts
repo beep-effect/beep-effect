@@ -65,7 +65,7 @@ it.layer(TestLayer, { timeout: "180 seconds" })((it) => {
       expect(summary).toMatch(/^resilience\.md: \d+ modules$/m);
       const firstWrite = yield* run(["index", "--write"]);
       expect(firstWrite).toContain(`missing: ${EFFECT_MODULE_INDEX_DIRECTORY}/README.md`);
-      expect(firstWrite).toContain("effect-idioms index: wrote 23 file(s).");
+      expect(firstWrite).toContain(`effect-idioms index: wrote ${A.length(EffectNeed.literals) + 1} file(s).`);
       const secondWrite = yield* run(["index", "--write"]);
       const check = yield* run(["index", "--check"]);
       expect([secondWrite, check]).toEqual(["effect-idioms index: already current.", "effect-idioms index: current."]);

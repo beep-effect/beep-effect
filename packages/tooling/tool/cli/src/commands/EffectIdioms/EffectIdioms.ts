@@ -191,7 +191,7 @@ export const classifyEffectModules: {
  * ```
  *
  * @param repoRoot - Absolute repository root.
- * @returns The twenty-two need slices and the README.
+ * @returns The twenty-three need slices and the README.
  * @category use-cases
  * @since 0.0.0
  */

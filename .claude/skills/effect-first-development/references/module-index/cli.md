@@ -1,6 +1,6 @@
 # Effect module index: CLI
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -19,3 +19,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/cli/Primitive` | Parses raw command-line strings into typed values. |  |
 | `effect/cli/Prompt` | Builds interactive terminal prompts for CLI applications. | `@beep/cli-kit` |
 | `effect/cli/TerminalCapabilities` | Detection of whether a CLI can color, animate, or prompt. |  |
+| `effect/testing/TestTerminal` | Provides scripted terminal input and captures displayed text for tests. |  |

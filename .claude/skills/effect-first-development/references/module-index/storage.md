@@ -1,6 +1,6 @@
 # Effect module index: storage (sql, persistence, eventlog)
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -49,3 +49,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/sql/SqlSchema` | Wraps SQL execution callbacks with request encoding and result decoding. |  |
 | `effect/sql/SqlStream` | Low-level helpers for adapting push-based SQL row sources into Effect streams. |  |
 | `effect/sql/Statement` | Low-level SQL statement and fragment primitives. |  |
+| `effect/ui/QueryPersistence` | Persists `persist: true` query Successes to a `KeyValueStore` and restores them into the next cache so reloads show the last data while refetching, including offline. |  |

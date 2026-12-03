@@ -1,6 +1,6 @@
 # Effect module index: crypto
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/crypto/Mac` | Message authentication codes: HMAC with SHA-1, SHA-256, SHA-384, or SHA-512. |  |
 | `effect/crypto/Password` | Password storage: hash passwords into self-describing PHC strings and verify them later. |  |
 | `effect/crypto/SecureRandom` | Cryptographically secure randomness: random bytes, uniform integers, shuffles, UUIDv4, UUIDv7, and ULIDs. |  |
-| `effect/crypto/Signature` | Digital signatures: Ed25519, ECDSA on P-256, P-384 and P-521, RSA-PSS, and RSASSA-PKCS1-v1_5. |  |
+| `effect/crypto/Signature` | Digital signatures: Ed25519, ECDSA on P-256, P-384 and P-521, RSA-PSS, RSASSA-PKCS1-v1_5, and ML-DSA-44, ML-DSA-65 and ML-DSA-87. |  |
 | `effect/crypto/WebCrypto` | The WebCrypto `Crypto` object that the `effect/crypto` modules run on. |  |
 | `effect/eventlog/EventLogEncryption` | Cryptographic service for encrypted event-log replication. |  |
 | `effect/eventlog/EventLogServerEncrypted` | Serves encrypted event-log replication. |  |

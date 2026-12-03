@@ -1,6 +1,6 @@
 # Effect module index: streaming
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -20,3 +20,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/encoding/Xml` | Decodes and encodes XML 1.0 documents as streams of events in Effect channels. |  |
 | `effect/encoding/Zip` | Encodes and decodes zip archives as streams in Effect channels. |  |
 | `effect/sql/SqlStream` | Low-level helpers for adapting push-based SQL row sources into Effect streams. |  |
+| `effect/ui/Subscription` | Subscriptions are keyed Streams an instance runs while it asks for them. |  |

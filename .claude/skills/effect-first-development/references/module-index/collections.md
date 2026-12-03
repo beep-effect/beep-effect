@@ -1,6 +1,6 @@
 # Effect module index: collections & graphs
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -21,3 +21,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/TxHashMap` | Transactional hash maps for storing and updating key-value pairs inside Effect transactions. |  |
 | `effect/TxHashSet` | Transactional hash sets for storing unique values inside Effect transactions. |  |
 | `effect/TxPriorityQueue` | Transactional priority queues whose state is stored in a `TxRef`. |  |
+| `effect/ui/UiStruct` | Functions over plain structs, such as a Model or a struct inside one. |  |
