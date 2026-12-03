@@ -93,6 +93,16 @@ describe("quality host budget", () => {
     expect(plan.notes).toEqual([]);
   });
 
+  it("clamps a self-contradicting host-budget file's Turbo width to its run CPUs, not an explicit one", () => {
+    const contradictory = QualityHostBudgetFile.make({
+      schema: "fleet-host-budget/v1",
+      budget: { run_cpus: 2, turbo_concurrency: 5, vitest_max_workers: 1 },
+    });
+    const detection = localDetection(64, 125, O.some(contradictory));
+    expect(resolveQualityConcurrencyPlan(detection, {}, idle).rootTurbo).toBe(2);
+    expect(resolveQualityConcurrencyPlan(detection, { TURBO_CONCURRENCY: "8" }, idle).rootTurbo).toBe(8);
+  });
+
   it("prefers the host-budget file over the derivation", () => {
     const detection = localDetection(12, 48, O.some(fleetFile));
     assertSome(
@@ -277,14 +287,25 @@ describe("quality host budget", () => {
     const SHARED = new URL("../../../../../vitest.shared.ts", import.meta.url);
     const CI_SIGNALS = ["CI", "GITHUB_ACTIONS", "CONTINUOUS_INTEGRATION", "BEEP_VITEST_DOCTEST", "VITEST_MAX_WORKERS"];
     const decodeSharedProbe = S.decodeUnknownEffect(
-      S.fromJsonString(S.Struct({ maxWorkers: S.NullOr(S.Finite), bounded: S.Finite, env: S.NullOr(S.String) }))
+      S.fromJsonString(
+        S.Struct({
+          maxWorkers: S.NullOr(S.Finite),
+          bounded: S.Finite,
+          reloadedMaxWorkers: S.NullOr(S.Finite),
+          reloadedBounded: S.Finite,
+          env: S.NullOr(S.String),
+        })
+      )
     );
     const readShared = Effect.fnUntraced(function* (vars: Readonly<Record<string, string>>) {
       const probe = [
         `const shared = await import("${SHARED.href}");`,
+        `const reloaded = await import("${SHARED.href}?reload=1");`,
         "process.stdout.write(JSON.stringify({",
         "  maxWorkers: shared.default.test?.maxWorkers ?? null,",
         "  bounded: shared.boundVitestMaxWorkers(8),",
+        "  reloadedMaxWorkers: reloaded.default.test?.maxWorkers ?? null,",
+        "  reloadedBounded: reloaded.boundVitestMaxWorkers(8),",
         "  env: process.env.VITEST_MAX_WORKERS ?? null,",
         "}));",
       ];
@@ -301,23 +322,29 @@ describe("quality host budget", () => {
     });
 
     it.effect(
-      "takes a local VITEST_MAX_WORKERS as the default and a cap, then clears it",
+      "takes a local VITEST_MAX_WORKERS as the default and a cap, keeps it across a config reload, then clears it",
       () =>
         Effect.gen(function* () {
           const local = yield* readShared({ VITEST_MAX_WORKERS: "2" });
-          expect(local).toEqual({ maxWorkers: 2, bounded: 2, env: null });
+          expect(local).toEqual({ maxWorkers: 2, bounded: 2, reloadedMaxWorkers: 2, reloadedBounded: 2, env: null });
         }),
       { timeout: 60_000 }
     );
 
     it.effect(
-      "ignores an inherited VITEST_MAX_WORKERS under CI and still clears it",
+      "ignores an inherited VITEST_MAX_WORKERS under CI, on a reload too, and still clears it",
       () =>
         Effect.gen(function* () {
           const ci = yield* readShared({ CI: "true", VITEST_MAX_WORKERS: "2" });
-          expect(ci).toEqual({ maxWorkers: null, bounded: 8, env: null });
+          expect(ci).toEqual({ maxWorkers: null, bounded: 8, reloadedMaxWorkers: null, reloadedBounded: 8, env: null });
           const actions = yield* readShared({ GITHUB_ACTIONS: "true", VITEST_MAX_WORKERS: "2" });
-          expect(actions).toEqual({ maxWorkers: null, bounded: 8, env: null });
+          expect(actions).toEqual({
+            maxWorkers: null,
+            bounded: 8,
+            reloadedMaxWorkers: null,
+            reloadedBounded: 8,
+            env: null,
+          });
         }),
       { timeout: 60_000 }
     );

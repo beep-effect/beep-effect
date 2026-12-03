@@ -138,9 +138,23 @@ const CI_FALSE_VALUES: ReadonlyArray<string> = ["", "false", "no", "off", "0", "
 const ciActive = A.some(CI_SIGNAL_ENVS, (name) =>
   O.exists(readEnv(name), (value) => !A.contains(CI_FALSE_VALUES, Str.toLowerCase(value)))
 );
+const VITEST_MAX_WORKERS_PROCESS_STASH = Symbol.for("@beep/vitest-shared/host-budget-vitest-max-workers");
+const stashedVitestMaxWorkers: O.Option<string> = O.liftPredicate(
+  Reflect.get(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH),
+  P.isString
+);
+const capturedVitestMaxWorkers: O.Option<string> = O.orElse(
+  readEnv(VITEST_MAX_WORKERS_ENV),
+  () => stashedVitestMaxWorkers
+);
+const stashVitestMaxWorkersForReload = (value: string): boolean =>
+  Reflect.set(globalThis, VITEST_MAX_WORKERS_PROCESS_STASH, value);
+if (O.isSome(capturedVitestMaxWorkers)) {
+  stashVitestMaxWorkersForReload(capturedVitestMaxWorkers.value);
+}
 const hostBudgetVitestMaxWorkers: O.Option<number> = ciActive
   ? O.none()
-  : readEnv(VITEST_MAX_WORKERS_ENV).pipe(O.map(Number), O.filter(isPositiveWorkerCount));
+  : capturedVitestMaxWorkers.pipe(O.map(Number), O.filter(isPositiveWorkerCount));
 const releaseNativeVitestMaxWorkersOverride = (): boolean =>
   Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV);
 releaseNativeVitestMaxWorkersOverride();
@@ -159,7 +173,9 @@ releaseNativeVitestMaxWorkersOverride();
  *
  * Vitest applies `VITEST_MAX_WORKERS` after the config and the command line, where it would
  * overrule `--maxWorkers=1` or a single-worker package config, so this module removes it from
- * `process.env` in every mode once read.
+ * `process.env` in every mode once read. A watch-mode config reload re-evaluates this module in
+ * the same process, so the captured value is kept on a process-wide `Symbol.for` key instead and
+ * reread from there; the CI rule is applied again on every evaluation.
  *
  * **Example** (Cap a package at eight workers)
  *

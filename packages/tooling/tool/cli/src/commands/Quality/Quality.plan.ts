@@ -28,6 +28,7 @@ import {
   QualityHardwareProfile,
   QualityHostBudget,
   QualityHostBudgetFile,
+  QualityHostBudgetSource,
   QualityLocalConcurrencyOverride,
   QualityPositiveWidth,
   QualityProfileConfig,
@@ -499,7 +500,11 @@ export const scaleQualityWidthByAdmission: {
  * positive integer, otherwise the detection's budget (the fleet host-budget
  * file, else the derivation) supplies them. The policy lint, cheap-gate,
  * pre-push and oxlint widths that no override pinned stay within the budget's
- * `runCpus`. A `ci` plan ignores all of these and has no Vitest worker count.
+ * `runCpus`. A host-budget file whose `turbo_concurrency` exceeds its own
+ * `run_cpus` contradicts itself, so its Turbo width is clamped to `run_cpus`;
+ * the derivation keeps its two-task minimum. An explicit `TURBO_CONCURRENCY` is the operator's value and is
+ * not clamped to `runCpus`. A `ci` plan ignores all of these and has no Vitest
+ * worker count.
  *
  * A `TURBO_CONCURRENCY` value is a ceiling, not a pin: like the budget width it
  * replaces, admission load from other runs can still lower it (never raise
@@ -590,7 +595,13 @@ const resolveQualityConcurrencyPlanInternal = (
     O.match(hostBudget, { onNone: () => width, onSome: (budget) => Math.min(width, budget.runCpus) });
   const turboWidth = pipe(
     turboEnv.width,
-    O.orElse(() => O.map(hostBudget, (budget) => budget.turboConcurrency)),
+    O.orElse(() =>
+      O.map(hostBudget, (budget) =>
+        QualityHostBudgetSource.is["host-file"](budget.source)
+          ? Math.min(budget.turboConcurrency, budget.runCpus)
+          : budget.turboConcurrency
+      )
+    ),
     O.getOrElse(() => config.turboConcurrency)
   );
   const vitestMaxWorkers = pipe(
