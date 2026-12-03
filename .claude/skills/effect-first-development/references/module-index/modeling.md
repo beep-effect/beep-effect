@@ -1,6 +1,6 @@
 # Effect module index: modeling (Schema, Brand, Match, Option, Result)
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -43,3 +43,5 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/schema/SchemaJITCompiler/enable` | Enables lazy JIT compilation globally through a side-effect import. |  |
 | `effect/schema/VariantSchema` | Builds related schemas for named variants from shared field definitions. |  |
 | `effect/testing/TestSchema` | Provides helpers for testing Schema behavior. |  |
+| `effect/ui/UiSchema` | Schemas for UI values that are built often and must stay cheap to build. |  |
+| `effect/ui/Validation` | Field validation for forms: Foldkit's rules, with each field's state derived from what the user did instead of stored. |  |

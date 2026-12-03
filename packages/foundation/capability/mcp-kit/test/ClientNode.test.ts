@@ -25,6 +25,10 @@ const fakeSpawner = (io: StdioHost) =>
       ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(1),
         exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+        exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+          _tag: "Exited",
+          code: ChildProcessSpawner.ExitCode(0),
+        }),
         isRunning: Effect.succeed(true),
         kill: () => Effect.void,
         stdin: Sink.forEach((bytes: Uint8Array) => io.sendChunk(bytes)),

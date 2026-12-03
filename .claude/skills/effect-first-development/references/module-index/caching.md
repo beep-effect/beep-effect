@@ -1,6 +1,6 @@
 # Effect module index: caching & request batching
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -17,3 +17,5 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/persistence/PersistedCache` | Combines in-memory caching with durable storage for `Persistable` requests. |  |
 | `effect/reactivity/Reactivity` | Process-local invalidation for connecting writes to dependent reads. |  |
 | `effect/sql/SqlResolver` | Schema-aware `RequestResolver` helpers for SQL-backed data loading. |  |
+| `effect/ui/Query` | A keyed data cache. |  |
+| `effect/ui/QueryPersistence` | Persists `persist: true` query Successes to a `KeyValueStore` and restores them into the next cache so reloads show the last data while refetching, including offline. |  |

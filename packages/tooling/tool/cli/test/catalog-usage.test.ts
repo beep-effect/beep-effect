@@ -44,6 +44,10 @@ const CatalogUsageTestLayer = CatalogUsageSourceLive.pipe(Layer.provideMerge(Nod
 const failingTemplateListHandle = ChildProcessSpawner.makeHandle({
   all: Stream.empty,
   exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(128)),
+  exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+    _tag: "Exited",
+    code: ChildProcessSpawner.ExitCode(128),
+  }),
   getInputFd: () => Sink.drain,
   getOutputFd: () => Stream.empty,
   isRunning: Effect.succeed(false),

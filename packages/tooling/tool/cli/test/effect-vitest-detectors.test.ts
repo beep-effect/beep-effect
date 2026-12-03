@@ -721,47 +721,53 @@ layer(BunCrypto.layer, { timeout: "10 seconds" })((it) => {
     })
   );
 
-  it.effect("judges imported and unknown layer constructors but permits proven pure compositions", () =>
-    Effect.gen(function* () {
-      for (const layer of ["ImportedLive", "NodeServices.layer", "mockLayer()"]) {
-        const findings19 = yield* findings(`it.layer(${layer})("x", it => {});`);
-        assertTrue(A.some(findings19, (row) => row.ruleId === "EV014" && row.mechanization === "judgment"));
-      }
-      const hasRule46 = yield* hasRule(
-        'const stub = L.mergeAll(L.succeed(A, {}), L.mock(B, {})); it.layer(stub)("x", it => {});',
-        "EV014"
-      );
-      assertFalse(hasRule46);
-      for (const pure of [
-        // #1855 wave 6: unwrapping a stub layer acquires nothing.
-        'it.layer(L.unwrap(Fx.succeed(L.succeed(Service, {}))))("x", it => {});',
-        'it.layer(L.empty)("x", it => {});',
-        'it.layer(L.empty, { excludeTestServices: true })("x", it => {});',
-        'const stub = L.mergeAll(L.empty, L.succeed(A, {})); it.layer(stub)("x", it => {});',
-        'import { empty } from "effect/Layer"; it.layer(empty)("x", it => {});',
-      ]) {
-        const hasRule34 = yield* hasRule(pure, "EV014");
-        assertFalse(hasRule34);
-      }
-      for (const lookalike of [
-        'it.layer(Fixtures.empty)("x", it => {});',
-        'const f = (L) => it.layer(L.empty)("x", it => {});',
-        'it.layer(L.mergeAll(L.empty, ImportedLive))("x", it => {});',
-      ]) {
-        const findings36 = yield* findings(lookalike);
-        assertTrue(A.some(findings36, (row) => row.ruleId === "EV014" && row.mechanization === "judgment"));
-      }
-      const hasRule47 = yield* hasRule(
-        'import { layer as shared } from "@effect/vitest"; shared(ImportedLive, { timeout: "2 seconds" })("x", it => {});',
-        "EV014"
-      );
-      assertFalse(hasRule47);
-      const hasRule48 = yield* hasRule(
-        'it.layer(ImportedLive)("x", it => { const timeout = { timeout: "2 seconds" }; });',
-        "EV014"
-      );
-      assertTrue(hasRule48);
-    })
+  it.effect(
+    "judges imported and unknown layer constructors but permits proven pure compositions and per-test builds",
+    () =>
+      Effect.gen(function* () {
+        for (const layer of ["ImportedLive", "NodeServices.layer", "mockLayer()"]) {
+          const findings19 = yield* findings(`it.layer(${layer})("x", it => {});`);
+          assertTrue(A.some(findings19, (row) => row.ruleId === "EV014" && row.mechanization === "judgment"));
+        }
+        const hasRule46 = yield* hasRule(
+          'const stub = L.mergeAll(L.succeed(A, {}), L.mock(B, {})); it.layer(stub)("x", it => {});',
+          "EV014"
+        );
+        assertFalse(hasRule46);
+        for (const pure of [
+          // #1855 wave 6: unwrapping a stub layer acquires nothing.
+          'it.layer(L.unwrap(Fx.succeed(L.succeed(Service, {}))))("x", it => {});',
+          'it.layer(L.empty)("x", it => {});',
+          'it.layer(L.empty, { excludeTestServices: true })("x", it => {});',
+          'const stub = L.mergeAll(L.empty, L.succeed(A, {})); it.layer(stub)("x", it => {});',
+          'import { empty } from "effect/Layer"; it.layer(empty)("x", it => {});',
+        ]) {
+          const hasRule34 = yield* hasRule(pure, "EV014");
+          assertFalse(hasRule34);
+        }
+        for (const lookalike of [
+          'it.layer(Fixtures.empty)("x", it => {});',
+          'const f = (L) => it.layer(L.empty)("x", it => {});',
+          'it.layer(L.mergeAll(L.empty, ImportedLive))("x", it => {});',
+        ]) {
+          const findings36 = yield* findings(lookalike);
+          assertTrue(A.some(findings36, (row) => row.ruleId === "EV014" && row.mechanization === "judgment"));
+        }
+        const hasRule47 = yield* hasRule(
+          'import { layer as shared } from "@effect/vitest"; shared(ImportedLive, { timeout: "2 seconds" })("x", it => {});',
+          "EV014"
+        );
+        assertFalse(hasRule47);
+        const perTestLayer = yield* hasRule('it.layer(ImportedLive, { buildPerTest: true })("x", it => {});', "EV014");
+        assertFalse(perTestLayer);
+        const sharedLayer = yield* hasRule('it.layer(ImportedLive, { buildPerTest: false })("x", it => {});', "EV014");
+        assertTrue(sharedLayer);
+        const hasRule48 = yield* hasRule(
+          'it.layer(ImportedLive)("x", it => { const timeout = { timeout: "2 seconds" }; });',
+          "EV014"
+        );
+        assertTrue(hasRule48);
+      })
   );
 
   it.effect("permits platform service layers without a hook timeout and keeps resource layers judged", () =>

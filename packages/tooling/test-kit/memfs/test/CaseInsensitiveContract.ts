@@ -148,12 +148,16 @@ export const caseInsensitiveCases: {
       )
   );
 
-  it.effect("glob matches a folded pattern and returns the stored spelling", (ctx) =>
+  it.effect("glob folds looked-up literals in the pattern's spelling, wildcards stay case-sensitive", (ctx) =>
     run(ctx, (fs, d) =>
       Effect.gen(function* () {
-        yield* fs.writeFileString(`${d}/docs.json`, "{}");
-        const glob14 = yield* fs.glob("*.JSON", { root: d });
-        assert.deepStrictEqual(glob14, ["docs.json"]);
+        yield* directoryWithFile(fs, `${d}/Docs`, "readme.json", "{}");
+        const wildcardInOtherCase = yield* fs.glob("*.JSON", { root: `${d}/Docs` });
+        assert.deepStrictEqual(wildcardInOtherCase, []);
+        const literalInOtherCase = yield* fs.glob("DOCS/*.json", { root: d });
+        assert.deepStrictEqual(literalInOtherCase, ["DOCS/readme.json"]);
+        const wholeLiteralInOtherCase = yield* fs.glob("docs/README.JSON", { root: d });
+        assert.deepStrictEqual(wholeLiteralInOtherCase, ["docs/README.JSON"]);
       })
     )
   );

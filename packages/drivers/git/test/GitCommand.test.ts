@@ -1147,7 +1147,7 @@ describe("GitCommand", () => {
         const stdin = invocation.command.options.stdin;
         assert.isDefined(stdin);
         assert.isFalse(typeof stdin === "string");
-        if (stdin === undefined || typeof stdin === "string") return;
+        if (stdin === undefined || typeof stdin === "string" || typeof stdin === "number") return;
         if ("stream" in stdin) assert.fail("expected a direct stdin stream");
         const chunks = yield* Stream.runCollect(stdin);
         const decoded = new TextDecoder().decode(

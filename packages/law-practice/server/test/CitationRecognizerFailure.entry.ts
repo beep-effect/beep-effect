@@ -34,7 +34,7 @@ const handlers = EyeciteRpcs.toLayer({
 });
 RpcServer.layer(EyeciteRpcs).pipe(
   Layer.provide(handlers),
-  Layer.provide(RpcServer.layerProtocolStdio),
+  Layer.provide(RpcServer.layerProtocolStdio()),
   Layer.provide(RpcSerialization.layerSchemaBinary({ maxFrameSize: 262_144, fingerprintPayloads: true })),
   Layer.provide(BunStdio.layer),
   Layer.launch,

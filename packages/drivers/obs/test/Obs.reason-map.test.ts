@@ -37,6 +37,7 @@ const unrefFailure = PlatformError.systemError({
 const unrefFailingHandle = ChildProcessSpawner.makeHandle({
   all: Stream.empty,
   exitCode: Effect.never,
+  exitStatus: Effect.never,
   getInputFd: () => Sink.drain,
   getOutputFd: () => Stream.empty,
   isRunning: Effect.succeed(true),

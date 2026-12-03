@@ -549,7 +549,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "e354cc24fcacceb021de8c368e2e01fef79a0820d23ab3cb1756a6493b02fdc0"
+            "90a7f6927ad950d54f601a293eb289115711b5c494d02a6f78845469bade7156"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",

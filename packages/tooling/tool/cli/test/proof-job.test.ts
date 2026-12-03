@@ -2202,6 +2202,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
                 return ChildProcessSpawner.makeHandle({
                   all: Stream.make(new TextEncoder().encode(output)),
                   exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+                  exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+                    _tag: "Exited",
+                    code: ChildProcessSpawner.ExitCode(exitCode),
+                  }),
                   getInputFd: () => Sink.drain,
                   getOutputFd: () => Stream.empty,
                   isRunning: Effect.succeed(false),

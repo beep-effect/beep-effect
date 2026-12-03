@@ -63,7 +63,8 @@ const run = <A, E>(
 
 const decodeStdin = Effect.fnUntraced(function* (invocation: GitInvocation) {
   const stdin = invocation.command.options.stdin;
-  if (stdin === undefined || typeof stdin === "string" || "stream" in stdin) return O.none<string>();
+  if (stdin === undefined || typeof stdin === "string" || typeof stdin === "number" || "stream" in stdin)
+    return O.none<string>();
   const chunks = yield* Stream.runCollect(stdin);
   return O.some(
     A.join(

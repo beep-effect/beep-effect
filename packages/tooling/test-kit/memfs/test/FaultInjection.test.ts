@@ -9,6 +9,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
+import * as P from "effect/Predicate";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
@@ -163,6 +164,61 @@ describe("MemoryFileSystem.layerFaulty", () => {
       assert.strictEqual(error.reason._tag, "PermissionDenied");
       const readFileString9 = yield* faulty.readFileString("/kept.txt");
       assert.strictEqual(readFileString9, "kept");
+    })
+  );
+
+  it.effect("makeFaulty keeps a hand-built base's own glob when its glob fault declines", () =>
+    Effect.gen(function* () {
+      const base = FileSystem.makeNoop({ glob: () => Effect.succeed(["virtual.txt"]) });
+      const faulty = MemoryFileSystem.makeFaulty(base, {
+        chmod: (path) => Effect.fail(denied("chmod", path)),
+        glob: () => undefined,
+      });
+      const globbed = yield* faulty.glob("**");
+      assert.deepStrictEqual(globbed, ["virtual.txt"]);
+    })
+  );
+
+  it.effect("a rerun glob effect reuses the one-shot input its call compiled", () =>
+    Effect.gen(function* () {
+      const base = yield* MemoryFileSystem.makeWith({ "/a.ts": "a", "/b.md": "b" });
+      const faulty = MemoryFileSystem.makeFaulty(base, { glob: () => undefined });
+      const oneShot = function* () {
+        yield "*.ts";
+      };
+      const globbed = faulty.glob(oneShot());
+      const firstRun = yield* globbed;
+      const secondRun = yield* globbed;
+      assert.deepStrictEqual(firstRun, ["a.ts"]);
+      assert.deepStrictEqual(secondRun, ["a.ts"]);
+    })
+  );
+
+  it.effect("a glob fault that forwards to the base receives the caller's patterns on every run", () =>
+    Effect.gen(function* () {
+      const base = FileSystem.makeNoop({
+        glob: (input) => Effect.succeed(P.isIterable(input) && !P.isString(input) ? Array.from(input, String) : []),
+      });
+      const faulty = MemoryFileSystem.makeFaulty(base, { glob: (input, options) => base.glob(input, options) });
+      const oneShot = function* () {
+        yield "*.ts";
+      };
+      const forwarded = faulty.glob(oneShot());
+      const firstRun = yield* forwarded;
+      const secondRun = yield* forwarded;
+      assert.deepStrictEqual(firstRun, ["*.ts"]);
+      assert.deepStrictEqual(secondRun, ["*.ts"]);
+    })
+  );
+
+  it.effect("a directory-read fault on a faulted handle reaches its glob walk", () =>
+    Effect.gen(function* () {
+      const handle = yield* MemoryFileSystem.makeHandle(
+        { "/src/a.ts": "a" },
+        { faults: { readDirectoryEntries: (path) => Effect.fail(denied("readDirectoryEntries", path)) } }
+      );
+      const error = yield* Effect.flip(handle.fileSystem.glob("**/*.ts"));
+      assert.strictEqual(error.reason._tag, "PermissionDenied");
     })
   );
 

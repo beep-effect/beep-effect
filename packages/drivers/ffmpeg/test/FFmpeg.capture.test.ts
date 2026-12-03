@@ -117,10 +117,12 @@ const makeHandle = (
   stderr = "",
   exitCode = 0,
   onExit: Effect.Effect<void> = Effect.void
-): ChildProcessSpawner.ChildProcessHandle =>
-  ChildProcessSpawner.makeHandle({
+): ChildProcessSpawner.ChildProcessHandle => {
+  const exit = Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)).pipe(Effect.tap(() => onExit));
+  return ChildProcessSpawner.makeHandle({
     all: Stream.empty,
-    exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)).pipe(Effect.tap(() => onExit)),
+    exitCode: exit,
+    exitStatus: Effect.map(exit, (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),
@@ -131,6 +133,7 @@ const makeHandle = (
     stdout: makeStream(stdout),
     unref: Effect.succeed(Effect.void),
   });
+};
 
 const makeCaptureSpawnerLayer = (
   commands: Array<ChildProcess.StandardCommand>,

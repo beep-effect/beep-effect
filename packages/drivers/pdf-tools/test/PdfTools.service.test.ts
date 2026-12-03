@@ -296,6 +296,10 @@ const makeHandle = (exitCode: number, stderr = "", stdout = ""): ChildProcessSpa
   ChildProcessSpawner.makeHandle({
     all: Stream.empty,
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+    exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(exitCode),
+    }),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),
@@ -394,6 +398,7 @@ const HangingSpawner = Layer.succeed(
         ChildProcessSpawner.makeHandle({
           all: Stream.empty,
           exitCode: Effect.never,
+          exitStatus: Effect.never,
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
           isRunning: Effect.succeed(true),

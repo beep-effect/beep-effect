@@ -10,6 +10,7 @@ import * as Yaml from "effect/encoding/Yaml";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -32,7 +33,7 @@ const readText = (url: URL) => Effect.promise(() => Bun.file(url).text());
 
 const splitSkill = (text: string) => {
   const [, frontmatter = "", body = ""] = Str.split(text, "---\n");
-  return { frontmatter: Yaml.parse(frontmatter), body };
+  return { frontmatter: Result.getOrThrow(Yaml.parse(frontmatter)), body };
 };
 
 const backticked = (body: string) =>

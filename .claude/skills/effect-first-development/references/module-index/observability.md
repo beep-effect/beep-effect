@@ -1,6 +1,6 @@
 # Effect module index: observability
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/LogLevel` | Log-level types and helpers used by Effect logging. |  |
 | `effect/Logger` | Defines loggers and log-event data for Effect programs. |  |
 | `effect/Metric` | Records and reads measurements from Effect programs. |  |
+| `effect/Supervisor` | Observes the lifecycles of fibers: when each one starts, blocks, unblocks and ends, and what a blocked fiber waits on. |  |
 | `effect/Tracer` | Defines the low-level tracing model used by Effect. |  |
 | `effect/Version` | The `effect` package version used in telemetry headers, resources, and scopes. |  |
 | `effect/ai/Telemetry` | Adds OpenTelemetry GenAI attributes to Effect AI spans. |  |
@@ -19,7 +20,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/devtools/DevToolsClient` | Low-level devtools client and tracer wiring over the current `Socket`. |  |
 | `effect/devtools/DevToolsSchema` | Defines the experimental wire schema used by the Effect devtools protocol. |  |
 | `effect/devtools/DevToolsServer` | Runs the server side of the unstable Effect devtools socket protocol. |  |
-| `effect/http/HttpTraceContext` | HTTP propagation helpers for Effect tracing context. |  |
+| `effect/http/HttpTraceContext` | HTTP propagation helpers for trace context and W3C baggage. |  |
 | `effect/observability/Otlp` | Configures OpenTelemetry Protocol (OTLP) HTTP export for Effect telemetry. |  |
 | `effect/observability/OtlpExporter` | Shared batch exporter for OTLP/HTTP observability modules. |  |
 | `effect/observability/OtlpLogger` | Exports Effect log entries over OTLP/HTTP. |  |
@@ -29,3 +30,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/observability/OtlpSerialization` | Serializes OTLP payloads into HTTP request bodies. |  |
 | `effect/observability/OtlpTracer` | Exports Effect tracing spans over OTLP/HTTP. |  |
 | `effect/observability/PrometheusMetrics` | Formats Effect metrics for Prometheus. |  |
+| `effect/ui/MessageLog` | The message log: a development and test hook the runtime calls once per `update` and at every lifecycle step of every instance. |  |

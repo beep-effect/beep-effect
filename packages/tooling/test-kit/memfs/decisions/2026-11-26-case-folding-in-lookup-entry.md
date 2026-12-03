@@ -8,7 +8,6 @@ governs:
   - src/internal/volume.ts#copyDirectoryChild
   - src/internal/volume.ts#copyEntryUnlocked
   - src/internal/volume.ts#publishWatchEvents
-  - src/internal/volume.ts#matchesGlobToken
 enforcedBy: []
 ---
 
@@ -16,6 +15,6 @@ enforcedBy: []
 Spellings a caller sees keep the queried component: `realPath` and watch paths keep it, as node's JS realpath never canonicalizes case, and only a link's target text supplies its own.
 `rename` and `copyFile` onto a folded-equal entry keep the destination's stored spelling. A hit on the source entry itself is a case-only rename that rekeys it with its children; a byte-identical rename is a no-op, as XNU skips it, so `rename("dir", "dir")` over a stored `Dir` keeps `Dir`.
 `copy` is async `fs.cp`, unlink then recreate: a folded-equal non-directory destination is detached by its stored key and the copy linked under the requested spelling, or the source child's spelling inside a tree. A directory copied onto a folded-equal directory merges into it, and the merged directory keeps its stored spelling.
-Watch matching compares folded paths and delivers the event's own; glob compares literals folded, accepts either case in a class and returns stored names.
+Watch matching compares folded paths and delivers the event's own. Glob is FileSystem.make's derived walker (glob-derived-from-upstream-walker): its wildcards and classes match case-sensitively, and the literal names it looks up go through `stat`, so they fold and the result keeps the pattern's spelling, as the node adapter does on APFS under effect 4.2.0.
 Accepted limit: `toLowerCase` per UTF-16 unit (`İ`, `ß`), and no NFC/NFD normalization.
 Rejected: folded stored keys, which lose case preservation; folding at each call site, which lets one operation drift from the others.

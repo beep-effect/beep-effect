@@ -1,6 +1,6 @@
 # Effect module index: text, formats & encoding
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -8,9 +8,11 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/Codegen` | Builds TypeScript modules with a mutable `Module` builder and structured code fragments. |  |
 | `effect/Formatter` | Formats JavaScript values into readable strings. |  |
 | `effect/Glob` | Matches `/`-separated paths without accessing the file system, using the same pattern syntax as `FileSystem.glob`. | `@beep/glob` |
+| `effect/IgnoreFile` | Parses `.gitignore` and `.dockerignore` files into a `PathFilter`, which matches root-relative paths without accessing the file system. |  |
 | `effect/JsonPatch` | The `JsonPatch` module computes and applies deterministic patch documents for JSON values. |  |
 | `effect/JsonPointer` | Helpers for escaping JSON Pointer path segments and converting JSON Pointer URI fragments. |  |
 | `effect/JsonSchema` | Helpers for normalizing and converting JSON Schema and OpenAPI schema documents. |  |
+| `effect/PathFilter` | Decides which `/`-separated, root-relative paths to keep with an ordered list of exclusion and inclusion rules, without accessing the file system. |  |
 | `effect/RegExp` | Tools for working with JavaScript regular expressions from the Effect module namespace. |  |
 | `effect/SemVer` | Immutable [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) values with strict parsing, canonical formatting, spec precedence ordering, and version bumps. | `@beep/semver` |
 | `effect/SemVerRange` | npm-style version ranges over `SemVer` values. | `@beep/semver` |
@@ -32,7 +34,7 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/encoding/Tar` | Encodes and decodes tar archives as streams in Effect channels. |  |
 | `effect/encoding/Toml` | Parses TOML configuration files. | `@beep/toml` |
 | `effect/encoding/Xml` | Decodes and encodes XML 1.0 documents as streams of events in Effect channels. |  |
-| `effect/encoding/Yaml` | Parses YAML configuration files. | `@beep/yaml` |
+| `effect/encoding/Yaml` | Parses and prints YAML configuration files. | `@beep/yaml` |
 | `effect/encoding/Zip` | Encodes and decodes zip archives as streams in Effect channels. |  |
 | `effect/http/Mime` | Standard MIME type lookup. |  |
 | `effect/http/Template` | Builds HTTP response text from template literals. |  |
@@ -41,3 +43,6 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/protobuf/ProtobufMessage` | Encodes and decodes the values of protobuf messages, as their descriptors from `ProtobufDescriptor` describe them. |  |
 | `effect/protobuf/ProtobufReader` | Reads the protobuf wire format: tags, varints, fixed-width numbers, and length-delimited data, from a byte array. |  |
 | `effect/protobuf/ProtobufWriter` | Writes the protobuf wire format: tags, varints, fixed-width numbers, and length-delimited data, into one growing buffer. |  |
+| `effect/ui/html/Markdown` | Markdown documents as data, and the fold that renders them with `h`. |  |
+| `effect/ui/html/MarkdownParser` | Parses Markdown source into a `Markdown.Document`, with no dependencies. |  |
+| `effect/ui/html/MarkdownVite` | A Vite plugin that compiles imported `.md` files at build time into document modules, so no parser ships to the browser. |  |

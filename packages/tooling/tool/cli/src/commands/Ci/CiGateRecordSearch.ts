@@ -66,9 +66,9 @@ const byRecordPath = Order.mapInput(Order.String, (target: RecordTarget) => reco
  * **Details**
  *
  * A package record is `<package>/.beep/gates/<gate>/report.json`; a root run
- * is `.beep/gates/<gate>/<run-id>.json`. `node_modules` and dot directories
- * other than `.beep` are not searched. Targets come back sorted by record
- * path.
+ * is `.beep/gates/<gate>/<run-id>.json`. `node_modules`, the git-ignored
+ * `tmp/` scratch checkouts and dot directories other than `.beep` are not
+ * searched. Targets come back sorted by record path.
  *
  * **Example** (Inspect the search)
  *
@@ -89,7 +89,7 @@ export const findJobGateRecordTargets = Effect.fn("CiGateRecordSearch.findJobGat
   const fs = yield* FileSystem.FileSystem;
   const found = yield* Effect.all(
     [
-      fs.glob(`**/${GATES_DIR}/*/report.json`, { root: repoRoot, exclude: ["**/node_modules/**"] }),
+      fs.glob([`**/${GATES_DIR}/*/report.json`, "!**/node_modules/**", "!**/tmp/**"], { root: repoRoot }),
       fs.glob(`${GATES_DIR}/*/*.json`, { root: repoRoot }),
     ],
     { concurrency: 1 }

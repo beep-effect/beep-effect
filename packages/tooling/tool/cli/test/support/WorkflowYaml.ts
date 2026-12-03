@@ -7,9 +7,10 @@ import * as A from "effect/Array";
 import * as Yaml from "effect/encoding/Yaml";
 import { dual } from "effect/Function";
 import * as P from "effect/Predicate";
+import * as R from "effect/Result";
 
 /** Parse one YAML document into its plain value. Malformed YAML throws, failing the case. */
-export const parseWorkflowYaml = (text: string): unknown => Yaml.parse(text);
+export const parseWorkflowYaml = (text: string): unknown => R.getOrThrow(Yaml.parse(text));
 
 /** The value at `path` inside a parsed document, or `undefined` when any segment is absent. */
 export const yamlAt: {

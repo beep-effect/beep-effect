@@ -684,13 +684,15 @@ const textStream = (text: string) => (text === "" ? Stream.empty : Stream.make(n
 type SeatOutput = { readonly stdout: string; readonly stderr: string; readonly exitCode: number };
 
 // A seat that prints its output and exits, once `exited` has run.
-const seatHandle = ({ stdout, stderr, exitCode }: SeatOutput, exited: Effect.Effect<void> = Effect.void) =>
-  ChildProcessSpawner.makeHandle({
+const seatHandle = ({ stdout, stderr, exitCode }: SeatOutput, exited: Effect.Effect<void> = Effect.void) => {
+  const exit = Effect.as(exited, ChildProcessSpawner.ExitCode(exitCode));
+  return ChildProcessSpawner.makeHandle({
     all: Stream.empty,
     stdout: textStream(stdout),
     stderr: textStream(stderr),
     stdin: Sink.drain,
-    exitCode: Effect.as(exited, ChildProcessSpawner.ExitCode(exitCode)),
+    exitCode: exit,
+    exitStatus: Effect.map(exit, (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),
@@ -698,6 +700,7 @@ const seatHandle = ({ stdout, stderr, exitCode }: SeatOutput, exited: Effect.Eff
     pid: ChildProcessSpawner.ProcessId(1),
     unref: Effect.succeed(Effect.void),
   });
+};
 
 // A seat that never prints and never exits, until the harness stops it.
 const stuckHandle = ChildProcessSpawner.makeHandle({
@@ -706,6 +709,7 @@ const stuckHandle = ChildProcessSpawner.makeHandle({
   stderr: Stream.never,
   stdin: Sink.drain,
   exitCode: Effect.never,
+  exitStatus: Effect.never,
   getInputFd: () => Sink.drain,
   getOutputFd: () => Stream.never,
   isRunning: Effect.succeed(true),
@@ -751,6 +755,7 @@ const stalledHandle = ChildProcessSpawner.makeHandle({
   stderr: stalledStream(stalledStderrPieces),
   stdin: Sink.drain,
   exitCode: Effect.never,
+  exitStatus: Effect.never,
   getInputFd: () => Sink.drain,
   getOutputFd: () => Stream.never,
   isRunning: Effect.succeed(true),

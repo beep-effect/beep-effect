@@ -71,6 +71,10 @@ const runBody = Effect.fn("test.paper.runBody")(function* (
         stderr: Stream.empty,
         stdin: Sink.drain,
         exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+        exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+          _tag: "Exited",
+          code: ChildProcessSpawner.ExitCode(0),
+        }),
         getInputFd: () => Sink.drain,
         getOutputFd: () => Stream.empty,
         isRunning: Effect.succeed(false),

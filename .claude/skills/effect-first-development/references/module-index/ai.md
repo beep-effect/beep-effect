@@ -1,6 +1,6 @@
 # Effect module index: AI
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -33,4 +33,5 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/ai/Tokenizer` | Service for model-specific token counting and prompt truncation. |  |
 | `effect/ai/Tool` | Definitions and helpers for tools that AI models can request during a workflow. |  |
 | `effect/ai/Toolkit` | Groups AI tools together with their handlers. |  |
+| `effect/ai/TranscriptionModel` | Defines the provider-neutral service for speech-to-text. |  |
 | `effect/ai/WorkloadIdentity` | Authenticates an `HttpClient` by exchanging workload identity tokens for cached access tokens. |  |

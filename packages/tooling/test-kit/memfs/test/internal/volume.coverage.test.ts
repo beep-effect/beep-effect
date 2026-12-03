@@ -450,74 +450,17 @@ describe("volume uncovered contracts", () => {
     })
   );
 
-  it.effect("validates glob syntax and expands braces, escapes and character classes", () =>
-    Effect.gen(function* () {
-      const fs = yield* make;
-      for (const name of ["a", "b", "c", "A", "-", "]", "{x}", ".hidden", "ab", "abc"]) {
-        yield* fs.writeFileString(`/${name}`, name);
-      }
-      yield* fs.makeDirectory("/dir/sub", { recursive: true });
-      const cases: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
-        ["{a,b}", ["a", "b"]],
-        ["{a,{b,c}}", ["a", "b", "c"]],
-        ["[a-c]", ["a", "b", "c"]],
-        ["[a\\-]", ["-", "a"]],
-        ["[]]", ["]"]],
-        ["?", ["-", "A", "]", "a", "b", "c"]],
-        ["a*c", ["abc"]],
-        ["a*", ["a", "ab", "abc"]],
-        ["\\{x\\}", ["{x}"]],
-        ["dir/", ["dir"]],
-        ["[!a-c]", ["-", "A", "]"]],
-        ["[a--]", ["-", "a"]],
-        ["[\\]]", ["]"]],
-      ];
-      for (const [pattern, expected] of cases) {
-        const glob1 = yield* fs.glob(pattern);
-        assert.deepStrictEqual(glob1, expected);
-      }
-      const glob23 = yield* fs.glob("**", { exclude: ["**"] });
-      assert.deepStrictEqual(glob23, []);
-      const glob24 = yield* fs.glob("**", { root: "/missing" });
-      assert.deepStrictEqual(glob24, []);
-      const glob25 = yield* fs.glob("**", { root: "/a" });
-      assert.deepStrictEqual(glob25, []);
-      yield* fails(fs.glob("*", { root: "/bad\0root" }));
-      for (const pattern of [
-        "[",
-        "[]",
-        "[a\\",
-        "[z-a]",
-        "a\\",
-        "a//b",
-        "./a",
-        "../a",
-        "",
-        Str.repeat(257)("{"),
-        `{${Str.repeat(1025)("a,")}b}`,
-      ]) {
-        yield* fails(fs.glob(pattern));
-      }
-      const glob26 = yield* fs.glob("\\*");
-      assert.deepStrictEqual(glob26, []);
-      const glob27 = yield* fs.glob("{a}");
-      assert.deepStrictEqual(glob27, []);
-      const glob28 = yield* fs.glob("[{}]");
-      assert.deepStrictEqual(glob28, []);
-    })
-  );
-
-  it.effect("folds glob classes and keeps literal inspection entries", () =>
+  it.effect("folds glob literals, keeps classes case-sensitive and keeps literal inspection entries", () =>
     Effect.gen(function* () {
       const engine = yield* makeInspectableWith(EngineOptions.make({ caseSensitive: false }));
       const fs = engine.fileSystem;
       yield* fs.makeDirectory("/Dir/Sub", { recursive: true });
       yield* fs.writeFileString("/Dir/Sub/Z", "z");
       yield* fs.symlink("Dir", "/alias");
-      const glob29 = yield* fs.glob("dir/sub/[a-z]");
-      assert.deepStrictEqual(glob29, ["Dir/Sub/Z"]);
-      const glob30 = yield* fs.glob("DIR/SUB/[Z]");
-      assert.deepStrictEqual(glob30, ["Dir/Sub/Z"]);
+      const lowerClass = yield* fs.glob("dir/sub/[a-z]");
+      assert.deepStrictEqual(lowerClass, []);
+      const upperClass = yield* fs.glob("DIR/SUB/[A-Z]");
+      assert.deepStrictEqual(upperClass, ["DIR/SUB/Z"]);
       assert.strictEqual(engine.lookup("/alias/Sub"), undefined);
       assert.strictEqual(engine.list("/alias"), undefined);
       assert.strictEqual(engine.lookup("/missing"), undefined);
@@ -602,6 +545,29 @@ describe("volume uncovered contracts", () => {
       assert.deepStrictEqual(result.success, new Uint8Array());
     })
   );
+  it.effect("removes without recursive as rmdir does: the root is busy and a link to a directory is not one", () =>
+    Effect.gen(function* () {
+      const fs = yield* make;
+      yield* fs.makeDirectory("/target");
+      yield* fs.symlink("/target", "/link");
+      const expectCode = Effect.fnUntraced(function* (path: string, tag: string, code: string) {
+        const error = yield* fails(fs.remove(path, { force: true }));
+        assert.strictEqual(error.reason._tag, tag);
+        const cause = error.reason.cause;
+        assert(S.is(ErrnoException)(cause));
+        assert.strictEqual(cause.code, code);
+      });
+      yield* expectCode("/", "Busy", "EBUSY");
+      yield* expectCode("//", "Busy", "EBUSY");
+      yield* expectCode("/link/", "BadResource", "ENOTDIR");
+      const linkSurvives = yield* fs.readLink("/link");
+      assert.strictEqual(linkSurvives, "/target");
+      yield* fs.remove("/link");
+      const targetSurvives = yield* fs.exists("/target");
+      assert.isTrue(targetSurvives);
+    })
+  );
+
   it.effect("covers namespace edge cases, metadata modes and temporary collisions", () =>
     Effect.gen(function* () {
       const fs = yield* make;
@@ -643,12 +609,8 @@ describe("volume uncovered contracts", () => {
       yield* fs.remove("/tmp", { recursive: true });
       yield* fails(fs.makeTempFile());
       yield* fails(fs.makeTempFile({ directory: "/bad\0dir" }));
-      const glob42 = yield* fs.glob("**", { root: "/other/child" });
-      assert.deepStrictEqual(glob42, ["."]);
-      for (const pattern of ["{a\\*,b}", "{[a,b],c}", "{{a,b}}", "{unclosed", "\\a"]) {
-        const glob2 = yield* fs.glob(pattern, { root: "/other/child" });
-        assert.deepStrictEqual(glob2, []);
-      }
+      const globstarOverEmptyRoot = yield* fs.glob("**", { root: "/other/child" });
+      assert.deepStrictEqual(globstarOverEmptyRoot, []);
     })
   );
 

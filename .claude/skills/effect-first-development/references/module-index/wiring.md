@@ -1,6 +1,6 @@
 # Effect module index: wiring & runtime (Layer, Context, Scope)
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -21,3 +21,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/Runtime` | Helpers for turning an `Effect` program into a host application's main entry point. |  |
 | `effect/Scope` | Controls how long resources stay open. |  |
 | `effect/ScopedRef` | Stores a current value together with the scope that owns it. |  |
+| `effect/ui/Feature` | Features are components a parent refers to by service instead of by value, so the implementation can be swapped with a Layer. |  |

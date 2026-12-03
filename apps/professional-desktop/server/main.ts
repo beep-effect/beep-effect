@@ -131,7 +131,7 @@ const httpMain = (): Layer.Layer<never, DesktopStartupError | ServeError> => {
 // decision: ipc-stdout-reserved-for-protocol-frames
 const ipcMain = (): Layer.Layer<never, DesktopStartupError> =>
   DesktopRpcServer.pipe(
-    Layer.provide(RpcServer.layerProtocolStdio),
+    Layer.provide(RpcServer.layerProtocolStdio()),
     Layer.provide(SidecarStdioLive),
     Layer.provide(RpcSerialization.layerNdjson),
     Layer.provide(

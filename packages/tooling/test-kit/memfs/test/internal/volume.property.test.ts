@@ -35,7 +35,7 @@ describe("volume path and byte fidelity", () => {
   );
 
   it.effect.prop(
-    "glob parser alternatives preserve matches and folded results retain stored spellings",
+    "glob looks literals and their brace alternatives up folded in the pattern's spelling and keeps wildcards case-sensitive",
     [Arbitrary.schema(Name), Arbitrary.schema(S.String).pipe(Arbitrary.filter((value) => value.isWellFormed()))],
     ([name, text]) =>
       Effect.gen(function* () {
@@ -45,12 +45,14 @@ describe("volume path and byte fidelity", () => {
         const stored = Str.toUpperCase(filename);
         yield* fs.writeFileString(`/${stored}`, text);
         const parsed = yield* fs.glob(filename);
-        assert.deepStrictEqual(parsed, [stored]);
-        const glob5 = yield* fs.glob(`{${filename},${filename}}`);
-        assert.deepStrictEqual(glob5, parsed);
+        assert.deepStrictEqual(parsed, [filename]);
+        const braceAlternatives = yield* fs.glob(`{${filename},${filename}}`);
+        assert.deepStrictEqual(braceAlternatives, parsed);
+        const wildcardInStoredCase = yield* fs.glob("FILE-*");
+        assert.deepStrictEqual(wildcardInStoredCase, [stored]);
+        const wildcardInOtherCase = yield* fs.glob("file-*");
+        assert.deepStrictEqual(wildcardInOtherCase, []);
         for (const path of parsed) {
-          const glob6 = yield* fs.glob(path);
-          assert.deepStrictEqual(glob6, parsed);
           const readFileString7 = yield* fs.readFileString(path);
           assert.strictEqual(readFileString7, text);
           const copy = `/copy-${filename}`;

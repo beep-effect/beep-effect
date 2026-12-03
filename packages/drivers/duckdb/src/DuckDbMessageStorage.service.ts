@@ -8,6 +8,11 @@
  * Cluster storages cannot coordinate across processes sharing a DuckDB file.
  * Deviations from the upstream SQLite implementation carry `// beep:` markers.
  *
+ * Do not delete rows directly while a runner is live. Use `MessageRetention` to
+ * delete completed requests of ordinary entities (it calls `deleteProcessed`),
+ * and see `ClusterWorkflowEngine.layer` for resetting workflow storage between
+ * tests.
+ *
  * @packageDocumentation
  * @since 0.0.0
  */

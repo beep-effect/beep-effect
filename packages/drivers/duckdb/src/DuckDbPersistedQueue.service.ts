@@ -4,9 +4,14 @@
  * **Details**
  *
  * Ported from effect 4.0.6, with the effect 4.1.4 `deduplicate: "untilExecuted"`
- * offers and shared offer/retry deadlines. DuckDB serializes writes on one connection.
+ * offers and shared offer/retry deadlines, and the effect 4.2.0 split of the
+ * migrations from the store. DuckDB serializes writes on one connection.
  * Cluster storages cannot coordinate across processes sharing a DuckDB file.
  * Deviations from the upstream SQLite implementation carry `// beep:` markers.
+ *
+ * `layerStoreSql` and `makeStoreSql` run the queue migrations before building
+ * the store. To migrate once during deployment, use `layerMigrationsSql`, then
+ * start workers with `layerStorageSql`.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -95,43 +100,50 @@ const deadLetterFromCause = (cause: Cause.Cause<unknown>): DeadLetter | undefine
   return undefined;
 };
 
+const sqlTableName = (options: { readonly tableName?: string | undefined } | undefined) =>
+  options?.tableName ?? "effect_queue";
+
 /**
- * Construct a DuckDB persisted queue store and migrate its tables.
+ * Construct a DuckDB persisted queue store over an already migrated table,
+ * without running migrations or checking the schema.
  *
  * **Details**
  *
- * Requires Effect Crypto for claim UUIDs. Delayed offers and retries use the
- * live local wall clock because DuckDB timestamp functions are
- * transaction-stable. The database and worker share the local clock in a
- * DuckDB deployment.
- *
- * An id re-offered with `deduplicate: "untilExecuted"` keeps only its latest
- * failure: the completed or failed row is replaced by the new offer, a new row
- * with a fresh sequence. The delete re-checks the state and shares one
- * transaction with the insert, so concurrent offers of the id wait behind it
- * and then see the re-offer.
+ * The same store as `makeStoreSql`, minus its migration step, so its error
+ * channel is `never`. Apply the migrations first with `layerMigrationsSql`, or
+ * pass `migrationsSql` to `DuckDbMigrator.run` with the history table
+ * `<tableName>_migrations`.
  *
  * **Gotchas**
  *
- * - Each poll claims its rows under a fresh lock, so a settlement matches only
- *   the acquisition it belongs to, even after this store re-claims a lapsed
- *   row. Lock refresh matches every held sequence against every held lock in
- *   one flat statement; that renews only this store's claims because a row
- *   carries only the lock of the poll that claimed it.
- * - A take releases its taker count on every exit, interruption included;
- *   otherwise the poller keeps fetching for a phantom taker.
+ * Nothing checks that the table exists: against an unmigrated database the
+ * first offer fails with `PersistedQueueError`.
  *
- * **Example** (Build a queue store layer)
+ * **Example** (Build a store after a separate migration)
  *
  * ```ts
- * import * as DuckDbPersistedQueue from "@beep/duckdb/DuckDbPersistedQueue"
- * const store = DuckDbPersistedQueue.layerStoreSql({ tableName: "jobs" })
+ * import { DuckDbClient, DuckDbPersistedQueue } from "@beep/duckdb"
+ * import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
+ * import * as Effect from "effect/Effect"
+ * import * as Layer from "effect/Layer"
+ *
+ * const options = { tableName: "jobs" }
+ * const DatabaseLive = DuckDbPersistedQueue.layerMigrationsSql(options).pipe(
+ *   Layer.provideMerge(DuckDbClient.layer({ databasePath: ":memory:" }))
+ * )
+ *
+ * const program = Effect.scoped(DuckDbPersistedQueue.makeStorageSql(options)).pipe(
+ *   Effect.provide(DatabaseLive),
+ *   Effect.provide(NodeCrypto.layer)
+ * )
  * ```
  *
+ * @see {@link makeStoreSql} for the store's offer, claim and retry semantics.
+ * @see {@link layerStorageSql} for the layer form.
  * @category constructors
  * @since 0.0.0
  */
-export const makeStoreSql: (
+export const makeStorageSql: (
   options?:
     | {
         readonly tableName?: string | undefined;
@@ -142,12 +154,12 @@ export const makeStoreSql: (
     | undefined
 ) => Effect.Effect<
   PersistedQueueStore["Service"],
-  SqlError,
+  never,
   SqlClient.SqlClient | SecureRandom.SecureRandom | Scope.Scope
 > = Effect.fnUntraced(function* (options) {
   const crypto = yield* SecureRandom.SecureRandom;
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-  const tableName = options?.tableName ?? "effect_queue";
+  const tableName = sqlTableName(options);
   const tableNameSql = sql(tableName);
   const pollInterval = Duration.max(
     options?.pollInterval !== undefined ? Duration.fromInputUnsafe(options.pollInterval) : Duration.millis(1000),
@@ -164,8 +176,6 @@ export const makeStoreSql: (
     Duration.millis(1)
   );
   const ackRetrySchedule = makeAckRetrySchedule(lockExpiration);
-
-  yield* runMigrations({ loader: sqlMigrations(tableName), table: `${tableName}_migrations` });
 
   // beep: DuckDB timestamp functions are transaction-stable; delayed offers bind the offer-time clock below.
   const sqlNow = sql.literal("get_current_timestamp()");
@@ -559,8 +569,175 @@ const sqlMigrations = (tableName: string) =>
       yield* sql`CREATE INDEX IF NOT EXISTS ${sql(`idx_${tableName}_update`)} ON ${table} (sequence, acquired_by)`;
     }),
   });
+
+// beep: DuckDB has one migration set, so `migrationsSql` needs no SqlClient to pick a dialect branch.
 /**
- * DuckDbPersistedQueue layer.
+ * Migration loader for the DuckDB queue table, defaulting to `effect_queue`.
+ *
+ * **Details**
+ *
+ * Pass it to `DuckDbMigrator.run` with the history table
+ * `<tableName>_migrations` to share history with `layerMigrationsSql` and
+ * `makeStoreSql`.
+ *
+ * **Example** (Run the queue migrations with the DuckDB migrator)
+ *
+ * ```ts
+ * import { DuckDbClient, DuckDbMigrator, DuckDbPersistedQueue } from "@beep/duckdb"
+ * import { NodeServices } from "@effect/platform-node"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = DuckDbMigrator.run({
+ *   loader: DuckDbPersistedQueue.migrationsSql({ tableName: "jobs" }),
+ *   table: "jobs_migrations",
+ * }).pipe(Effect.provide(DuckDbClient.layer({ databasePath: ":memory:" })), Effect.provide(NodeServices.layer))
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const migrationsSql = (options?: { readonly tableName?: string | undefined } | undefined): Migrator.Loader =>
+  sqlMigrations(sqlTableName(options));
+
+const runSqlMigrations = (tableName: string): Effect.Effect<void, never, SqlClient.SqlClient> =>
+  runMigrations({ loader: migrationsSql({ tableName }), table: `${tableName}_migrations` });
+
+/**
+ * Construct a DuckDB persisted queue store and migrate its table first.
+ *
+ * **Details**
+ *
+ * Runs the queue migrations (history in `<tableName>_migrations`, failures as
+ * defects), then builds the store with `makeStorageSql`. To migrate during
+ * deployment and start workers separately, use `layerMigrationsSql`, then
+ * `layerStorageSql`.
+ *
+ * Requires Effect Crypto for claim UUIDs. Delayed offers and retries use the
+ * live local wall clock because DuckDB timestamp functions are
+ * transaction-stable. The database and worker share the local clock in a
+ * DuckDB deployment.
+ *
+ * An id re-offered with `deduplicate: "untilExecuted"` keeps only its latest
+ * failure: the completed or failed row is replaced by the new offer, a new row
+ * with a fresh sequence. The delete re-checks the state and shares one
+ * transaction with the insert, so concurrent offers of the id wait behind it
+ * and then see the re-offer.
+ *
+ * **Gotchas**
+ *
+ * - Each poll claims its rows under a fresh lock, so a settlement matches only
+ *   the acquisition it belongs to, even after this store re-claims a lapsed
+ *   row. Lock refresh matches every held sequence against every held lock in
+ *   one flat statement; that renews only this store's claims because a row
+ *   carries only the lock of the poll that claimed it.
+ * - A take releases its taker count on every exit, interruption included;
+ *   otherwise the poller keeps fetching for a phantom taker.
+ *
+ * **Example** (Build a queue store layer)
+ *
+ * ```ts
+ * import * as DuckDbPersistedQueue from "@beep/duckdb/DuckDbPersistedQueue"
+ * const store = DuckDbPersistedQueue.layerStoreSql({ tableName: "jobs" })
+ * ```
+ *
+ * @see {@link makeStorageSql} for a store that runs no migrations.
+ * @category constructors
+ * @since 0.0.0
+ */
+export const makeStoreSql = (
+  options?:
+    | {
+        readonly tableName?: string | undefined;
+        readonly pollInterval?: Duration.Input | undefined;
+        readonly lockRefreshInterval?: Duration.Input | undefined;
+        readonly lockExpiration?: Duration.Input | undefined;
+      }
+    | undefined
+): Effect.Effect<
+  PersistedQueueStore["Service"],
+  SqlError,
+  SqlClient.SqlClient | SecureRandom.SecureRandom | Scope.Scope
+> => {
+  const tableName = sqlTableName(options);
+  return Effect.andThen(runSqlMigrations(tableName), makeStorageSql({ ...options, tableName }));
+};
+
+/**
+ * Run the DuckDB queue migrations and provide nothing.
+ *
+ * **Details**
+ *
+ * Records history in `<tableName>_migrations`; migration failures become
+ * defects. Pair it with `layerStorageSql` when the schema is migrated
+ * separately from the workers.
+ *
+ * **Example** (Migrate the queue table)
+ *
+ * ```ts
+ * import { DuckDbClient, DuckDbPersistedQueue } from "@beep/duckdb"
+ * import * as Layer from "effect/Layer"
+ *
+ * const MigrationsLive = DuckDbPersistedQueue.layerMigrationsSql({ tableName: "jobs" }).pipe(
+ *   Layer.provide(DuckDbClient.layer({ databasePath: ":memory:" }))
+ * )
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const layerMigrationsSql = (
+  options?: { readonly tableName?: string | undefined } | undefined
+): Layer.Layer<never, never, SqlClient.SqlClient> => Layer.effectDiscard(runSqlMigrations(sqlTableName(options)));
+
+/**
+ * Provide a DuckDB `PersistedQueueStore` without running migrations or
+ * checking the schema, using `makeStorageSql`.
+ *
+ * **Gotchas**
+ *
+ * Provide `layerMigrationsSql` with the same `tableName` first, or use
+ * `layerStoreSql`; otherwise the first offer fails on the missing table.
+ *
+ * **Example** (Provide a store after explicit migrations)
+ *
+ * ```ts
+ * import { DuckDbClient, DuckDbPersistedQueue } from "@beep/duckdb"
+ * import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
+ * import * as Layer from "effect/Layer"
+ *
+ * const options = { tableName: "jobs" }
+ * const StoreLive = DuckDbPersistedQueue.layerStorageSql(options).pipe(
+ *   Layer.provide(DuckDbPersistedQueue.layerMigrationsSql(options)),
+ *   Layer.provide(DuckDbClient.layer({ databasePath: ":memory:" })),
+ *   Layer.provide(NodeCrypto.layer)
+ * )
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const layerStorageSql: (
+  options?:
+    | {
+        readonly tableName?: string | undefined;
+        readonly pollInterval?: Duration.Input | undefined;
+        readonly lockRefreshInterval?: Duration.Input | undefined;
+        readonly lockExpiration?: Duration.Input | undefined;
+      }
+    | undefined
+) => Layer.Layer<PersistedQueueStore, never, SqlClient.SqlClient | SecureRandom.SecureRandom> = flow(
+  makeStorageSql,
+  Layer.effect(PersistedQueueStore)
+);
+
+/**
+ * Run the queue migrations and provide a DuckDB `PersistedQueueStore`, using
+ * `makeStoreSql`.
+ *
+ * **Details**
+ *
+ * Equivalent to `layerStorageSql(options)` provided with
+ * `layerMigrationsSql(options)`.
  *
  * **Example** (Compose DuckDB storage)
  *

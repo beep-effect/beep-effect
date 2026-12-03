@@ -9,7 +9,7 @@
         "@beep/identity": "link:../../packages/foundation/modeling/identity",
         "@beep/schema": "link:../../packages/foundation/modeling/schema",
         "@effect/tsgo": "0.74.1",
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "@types/node": "26.6.5",
         "drizzle-kit": "1.0.0-rc.5",
         "drizzle-orm": "link:../../node_modules/drizzle-orm",
@@ -24,7 +24,7 @@
         "@alchemy.run/docker": "2.0.0-beta.87",
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@alchemy.run/effect-cluster": "2.0.0-beta.87",
-        "@effect/platform-node": "4.1.7",
+        "@effect/platform-node": "4.2.0",
         "@proto/authority-host": "workspace:*",
         "@proto/authority-model": "workspace:*",
         "@proto/conformance": "workspace:*",
@@ -36,10 +36,10 @@
         "@proto/runs-model": "workspace:*",
         "@proto/tooling": "workspace:*",
         "alchemy": "2.0.0-beta.87",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "vitest": "5.0.4",
       },
     },
@@ -50,7 +50,7 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/contract-kit": "workspace:*",
         "@proto/kernel": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
     },
     "authority/host": {
@@ -61,11 +61,11 @@
         "@proto/authority-contract": "workspace:*",
         "@proto/authority-model": "workspace:*",
         "@proto/kernel": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/tooling": "workspace:*",
         "vitest": "5.0.4",
       },
@@ -77,11 +77,11 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/authority-contract": "workspace:*",
         "@proto/kernel": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/tooling": "workspace:*",
         "vitest": "5.0.4",
       },
@@ -93,11 +93,11 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/conformance-upstream": "workspace:*",
         "@proto/kernel": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/authority-host": "workspace:*",
         "@proto/party-contract": "workspace:*",
         "@proto/party-host": "workspace:*",
@@ -114,8 +114,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
-        "@effect/vitest": "4.1.7",
-        "effect": "4.1.7",
+        "@effect/vitest": "4.2.0",
+        "effect": "4.2.0",
       },
     },
     "party/contract": {
@@ -125,11 +125,11 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/contract-kit": "workspace:*",
         "@proto/kernel": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/tooling": "workspace:*",
         "vitest": "5.0.4",
       },
@@ -140,19 +140,19 @@
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@alchemy.run/effect-cluster": "2.0.0-beta.87",
-        "@effect/sql-pg": "4.1.7",
+        "@effect/sql-pg": "4.2.0",
         "@proto/authority-contract": "workspace:*",
         "@proto/kernel": "workspace:*",
         "@proto/party-contract": "workspace:*",
         "@proto/party-model": "workspace:*",
         "@proto/runs-contract": "workspace:*",
         "alchemy": "2.0.0-beta.87",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
         "@beep/pglite": "link:../../../../packages/drivers/pglite",
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/authority-contract": "workspace:*",
         "@proto/authority-host": "workspace:*",
         "@proto/authority-model": "workspace:*",
@@ -169,11 +169,11 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/kernel": "workspace:*",
         "@proto/party-contract": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/tooling": "workspace:*",
         "vitest": "5.0.4",
       },
@@ -184,16 +184,16 @@
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@beep/ui": "link:../../../../packages/foundation/ui-system/ui",
-        "@effect/atom-react": "4.1.7",
+        "@effect/atom-react": "4.2.0",
         "@proto/kernel": "workspace:*",
         "@proto/party-contract": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/authority-host": "workspace:*",
         "@proto/authority-model": "workspace:*",
         "@proto/party-host": "workspace:*",
@@ -214,11 +214,11 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/contract-kit": "workspace:*",
         "@proto/kernel": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/tooling": "workspace:*",
         "vitest": "5.0.4",
       },
@@ -228,18 +228,18 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
-        "@effect/sql-pg": "4.1.7",
+        "@effect/sql-pg": "4.2.0",
         "@proto/authority-contract": "workspace:*",
         "@proto/kernel": "workspace:*",
         "@proto/party-contract": "workspace:*",
         "@proto/runs-contract": "workspace:*",
         "@proto/runs-model": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
         "@beep/pglite": "link:../../../../packages/drivers/pglite",
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/authority-host": "workspace:*",
         "@proto/authority-model": "workspace:*",
         "@proto/tooling": "workspace:*",
@@ -253,11 +253,11 @@
         "@alchemy.run/domain": "2.0.0-beta.87",
         "@proto/kernel": "workspace:*",
         "@proto/runs-contract": "workspace:*",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/platform-node": "4.1.7",
-        "@effect/vitest": "4.1.7",
+        "@effect/platform-node": "4.2.0",
+        "@effect/vitest": "4.2.0",
         "@proto/tooling": "workspace:*",
         "vitest": "5.0.4",
       },
@@ -267,7 +267,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
     },
     "shared/kernel": {
@@ -275,7 +275,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
     },
     "shared/tooling": {
@@ -283,13 +283,13 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "2.0.0-beta.87",
-        "@effect/platform-node": "4.1.7",
+        "@effect/platform-node": "4.2.0",
         "@proto/kernel": "workspace:*",
         "drizzle-kit": "1.0.0-rc.5",
-        "effect": "4.1.7",
+        "effect": "4.2.0",
       },
       "devDependencies": {
-        "@effect/vitest": "4.1.7",
+        "@effect/vitest": "4.2.0",
         "vitest": "5.0.4",
       },
     },
@@ -299,7 +299,7 @@
     "@alchemy.run/domain@2.0.0-beta.87": "patches/@alchemy.run%2Fdomain@2.0.0-beta.87.patch",
   },
   "overrides": {
-    "effect": "4.1.7",
+    "effect": "4.2.0",
     "react": "link:../../node_modules/react",
     "react-dom": "link:../../node_modules/react-dom",
   },
@@ -330,13 +330,13 @@
 
     "@beep/ui": ["@beep/ui@link:../../packages/foundation/ui-system/ui", {}],
 
-    "@effect/atom-react": ["@effect/atom-react@4.1.7", "", { "peerDependencies": { "effect": "^4.1.7", "react": ">=19.0.0 <20.0.0", "scheduler": ">=0.25.0 <0.29.0" } }, "sha512-DDyKohcd4NsdHygwNW2BPzqoR4axSocMOhwQN2rEHfMYKo6EqpRcAsoFRs+rkyHp7YasFcYI8KyasW2sQhvQDQ=="],
+    "@effect/atom-react": ["@effect/atom-react@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "react": ">=19.0.0 <20.0.0", "scheduler": ">=0.25.0 <0.29.0" } }, "sha512-nOax5yBTt7wPDx5D5+IfmIphpLJE6zchpBZy2EMgKG46M9b8o3apcbegSOfL5SNb8xrzHA+fzIfSNiuQTi5nsA=="],
 
-    "@effect/platform-node": ["@effect/platform-node@4.1.7", "", { "dependencies": { "@effect/platform-node-shared": "4.1.7", "undici": "^8.13.1" }, "peerDependencies": { "effect": "^4.1.7", "redis": ">=5.1.0 <7.0.0" } }, "sha512-+hWmfkd5QtfeDKdCnyf+Vs/XK6lnNCfwXWMXWb6YOAyhAQC6qBvHNR5Tx6Lkk8l33eL8xAalHexXF64jL8ABiQ=="],
+    "@effect/platform-node": ["@effect/platform-node@4.2.0", "", { "dependencies": { "@effect/platform-node-shared": "4.2.0", "undici": "^8.14.0" }, "peerDependencies": { "effect": "^4.2.0", "redis": ">=5.1.0 <7.0.0" } }, "sha512-WkG7WrPHMqwt4qEZJ7areQD3jrCqErPsfcwpi/qqgC2aw5ylkIf5iabNxKxzVyyqkkrM6Dmp5BKwZZ+9SXQKHw=="],
 
-    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.1.7", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.0" }, "peerDependencies": { "effect": "^4.1.7" } }, "sha512-EDnlB5zL6EW0ahVAeQAUtpuMHc/0yruMLKBsX3nC4Zn3PuG4McWv2A6Rvdk2OUSFM/OFTCclt3sKWNCvk3pEUw=="],
+    "@effect/platform-node-shared": ["@effect/platform-node-shared@4.2.0", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.1" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-jDUwIMXXv+K0cGVg/3P/rFeDNbmPZw1gMwLBXIl8YWo4tExNtE2BI6fSpiFG2ivF8vQ80ee9IZZ0D2YMoTXIEg=="],
 
-    "@effect/sql-pg": ["@effect/sql-pg@4.1.7", "", { "peerDependencies": { "effect": "^4.1.7" } }, "sha512-rVt9TItjhfxC7IURYpSD7J9tq4Ylvd2WgJO5zqMecnps4TgFjsUIAg+/T87dwLjV0nLlhKexlfpRAxrOEt4jhg=="],
+    "@effect/sql-pg": ["@effect/sql-pg@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0" } }, "sha512-NDVY4mmoD3xU2QYH7lfafWYPRkAKwsIJWjEY1bEl0FybMqrjDBs+/P2jxbSpH9yoPu7Luq8/E9b+4sAefelTzQ=="],
 
     "@effect/tsgo": ["@effect/tsgo@0.74.1", "", { "optionalDependencies": { "@effect/tsgo-darwin-arm64": "0.74.1", "@effect/tsgo-darwin-x64": "0.74.1", "@effect/tsgo-linux-arm": "0.74.1", "@effect/tsgo-linux-arm64": "0.74.1", "@effect/tsgo-linux-x64": "0.74.1", "@effect/tsgo-win32-arm64": "0.74.1", "@effect/tsgo-win32-x64": "0.74.1" }, "bin": { "effect-tsgo": "dist/effect-tsgo.cjs" } }, "sha512-SGfx5zK3mMRDxe5Meli8saW07eQPJTwPhUgFsZ+8uNqWLuHoCHK7Xc2Mv0VWc2X0Z/0YDgwdvwx6bgAsxqxPtw=="],
 
@@ -354,7 +354,7 @@
 
     "@effect/tsgo-win32-x64": ["@effect/tsgo-win32-x64@0.74.1", "", { "os": "win32", "cpu": "x64" }, "sha512-QK/FVrXElIXQlVyQFxFPFly2bobOZEfUILhoesyQf5xc4eHlxszD6JdskSjA1pLZYsFmcE+EH5uND//+J0Yn8g=="],
 
-    "@effect/vitest": ["@effect/vitest@4.1.7", "", { "peerDependencies": { "effect": "^4.1.7", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-4Rj7db3Zol7HtCkuQ2KZ26KrbIWIKAS2rpvH5s3drB1sMZh93nSaK6zXZ6EOtMtWl2CM/flz7tJ8ADaMCRHUWw=="],
+    "@effect/vitest": ["@effect/vitest@4.2.0", "", { "peerDependencies": { "effect": "^4.2.0", "vitest": ">=5.0.0 <6.0.0" } }, "sha512-Aifs7PrGY+6tSYrUjHsnWsdA/DY3RmPiwom0kIbF4U7pf3KwVPe5OllrBhUTQabdFiS4+trc76rPbPEwQBWIfA=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.2", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A=="],
 
@@ -522,7 +522,7 @@
 
     "drizzle-orm": ["drizzle-orm@link:../../node_modules/drizzle-orm", {}],
 
-    "effect": ["effect@4.1.7", "", {}, "sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing=="],
+    "effect": ["effect@4.2.0", "", {}, "sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ=="],
 
     "entities": ["entities@7.0.1", "", {}, "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA=="],
 
@@ -627,6 +627,8 @@
     "ws": ["ws@8.23.0", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="],
 
     "yaml": ["yaml@2.9.1", "", { "bin": { "yaml": "bin.mjs" } }, "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="],
+
+    "@effect/platform-node-shared/ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
 
     "vite/rolldown": ["rolldown@1.2.19", "", { "dependencies": { "@oxc-project/types": "=0.156.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.2.19", "@rolldown/binding-android-arm64": "1.2.19", "@rolldown/binding-darwin-arm64": "1.2.19", "@rolldown/binding-darwin-x64": "1.2.19", "@rolldown/binding-freebsd-x64": "1.2.19", "@rolldown/binding-linux-arm-gnueabihf": "1.2.19", "@rolldown/binding-linux-arm64-gnu": "1.2.19", "@rolldown/binding-linux-arm64-musl": "1.2.19", "@rolldown/binding-linux-ppc64-gnu": "1.2.19", "@rolldown/binding-linux-s390x-gnu": "1.2.19", "@rolldown/binding-linux-x64-gnu": "1.2.19", "@rolldown/binding-linux-x64-musl": "1.2.19", "@rolldown/binding-openharmony-arm64": "1.2.19", "@rolldown/binding-wasm32-wasi": "1.2.19", "@rolldown/binding-win32-arm64-msvc": "1.2.19", "@rolldown/binding-win32-x64-msvc": "1.2.19" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-QIiV1J9d0pzN4jeeTH4sjPy0AZ6cAy2cG0ExeoE1+U8Rvj+hR3gYkokx0YbeUNGlZqiQJJ2utcETe0oKXwzsuA=="],
 

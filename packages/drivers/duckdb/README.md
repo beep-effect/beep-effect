@@ -466,7 +466,7 @@ DDL for it.
 | SqlModel update with a `GeneratedByDb` id | broken on every driver at 4.0.5 (a Model bug, not DuckDB) |
 | Upstream SqlEventJournal, Persistence (both layers), PersistedQueue store, cluster SqlMessageStorage/SqlRunnerStorage, SqlEventLogServerEncrypted | unsupported (`AUTOINCREMENT`, `datetime()`, partial index, INT32 columns); use the DuckDB-native modules below |
 | `DuckDbEventJournal`, `DuckDbPersistence` (`layerSql`, `layerSqlMultiTable`, both backings), `DuckDbEventLogServerEncrypted` | supported, tested with the vendored effect 4.0.6 suites |
-| `DuckDbPersistedQueue` (`layerStoreSql`) | supported, tested with the vendored effect 4.1.4 suites (`deduplicate: "untilExecuted"` included); also requires `Crypto` (e.g. `NodeCrypto.layer`) |
+| `DuckDbPersistedQueue` (`layerStoreSql`; `layerMigrationsSql` + `layerStorageSql` to migrate separately) | supported, tested with the vendored effect 4.1.4 contract suite and the effect 4.2.0 SQL suite (`deduplicate: "untilExecuted"` included); also requires `Crypto` (e.g. `NodeCrypto.layer`) |
 | `DuckDbMessageStorage`, `DuckDbRunnerStorage` | supported, tested, single process only (`SingleRunner`): DuckDB locks the file per process; `DuckDbMessageStorage.deleteProcessed` (4.1.4 retention cleanup) runs its select and delete in one transaction on the single writer |
 | Nested transaction rollback that the outer body catches | refuses the outer commit (no savepoints in DuckDB 2.0) |
 | `backup` | not provided (COPY FROM DATABASE fails on foreign-key order); use `exportDatabase` / `importDatabase` |

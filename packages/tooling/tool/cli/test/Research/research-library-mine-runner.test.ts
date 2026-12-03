@@ -59,14 +59,21 @@ type Spawned = {
 };
 
 const stdinText = (stdin: ChildProcess.CommandOptions["stdin"]) =>
-  P.isUndefined(stdin) || P.isString(stdin) || Stream.isStream(stdin) || P.isString(stdin.stream)
+  P.isUndefined(stdin) ||
+  P.isString(stdin) ||
+  P.isNumber(stdin) ||
+  Stream.isStream(stdin) ||
+  P.isString(stdin.stream) ||
+  P.isNumber(stdin.stream)
     ? Effect.succeed(O.none<string>())
     : stdin.stream.pipe(Stream.decodeText(), Stream.mkString, Effect.asSome);
 
-const handleFor = (reply: Reply) =>
-  ChildProcessSpawner.makeHandle({
+const handleFor = (reply: Reply) => {
+  const exit = reply._tag === "Exit" ? Effect.succeed(ChildProcessSpawner.ExitCode(reply.exitCode)) : Effect.never;
+  return ChildProcessSpawner.makeHandle({
     all: Stream.empty,
-    exitCode: reply._tag === "Exit" ? Effect.succeed(ChildProcessSpawner.ExitCode(reply.exitCode)) : Effect.never,
+    exitCode: exit,
+    exitStatus: Effect.map(exit, (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(reply._tag === "Hang"),
@@ -77,6 +84,7 @@ const handleFor = (reply: Reply) =>
     stdout: reply._tag === "Exit" ? Stream.make(encoder.encode(reply.stdout)) : Stream.never,
     unref: Effect.succeed(Effect.void),
   });
+};
 
 // A spawner that records each launch (argv, options, the prompt piped to stdin) and answers with `reply`.
 const fakeSpawner = Effect.fnUntraced(function* (reply: Reply) {

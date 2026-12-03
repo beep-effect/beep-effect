@@ -96,22 +96,52 @@ const cases: ReadonlyArray<Case> = [
   {
     name: "remove a non-empty directory without recursive",
     run: (fs, p) => fs.remove(p("full")),
-    expect: fail("Unknown", "remove", "ERR_FS_EISDIR"),
+    expect: fail("DirectoryNotEmpty", "remove", "ENOTEMPTY"),
   },
   {
     name: "remove an empty directory without recursive",
     run: (fs, p) => fs.remove(p("empty")),
-    expect: fail("Unknown", "remove", "ERR_FS_EISDIR"),
+    expect: "success",
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isFalse(exists)),
+  },
+  {
+    name: "remove an empty directory named with a final dot without recursive",
+    run: (fs, p) => fs.remove(`${p("empty")}/.`),
+    expect: fail("Unknown", "remove", "EINVAL"),
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isTrue(exists)),
+  },
+  {
+    name: "remove an empty directory named with a final dot-dot without recursive",
+    run: (fs, p) => fs.remove(`${p("empty")}/..`),
+    expect: fail("DirectoryNotEmpty", "remove", "ENOTEMPTY"),
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isTrue(exists)),
+  },
+  {
+    name: "remove a final dot beneath a missing directory without recursive",
+    run: (fs, p) => fs.remove(`${p("missing")}/.`),
+    expect: fail("NotFound", "remove", "ENOENT"),
+  },
+  {
+    name: "remove a final dot beneath a missing directory with force but without recursive",
+    run: (fs, p) => fs.remove(`${p("missing")}/.`, { force: true }),
+    expect: "success",
   },
   {
     name: "remove an empty directory with force but without recursive",
     run: (fs, p) => fs.remove(p("empty"), { force: true }),
-    expect: fail("Unknown", "remove", "ERR_FS_EISDIR"),
+    expect: "success",
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isFalse(exists)),
+  },
+  {
+    name: "remove a non-empty directory with force but without recursive",
+    run: (fs, p) => fs.remove(p("full"), { force: true }),
+    expect: fail("DirectoryNotEmpty", "remove", "ENOTEMPTY"),
   },
   {
     name: "remove an empty directory named with a trailing slash",
     run: (fs, p) => fs.remove(`${p("empty")}/`),
-    expect: fail("Unknown", "remove", "ERR_FS_EISDIR"),
+    expect: "success",
+    check: (_, fs, p) => Effect.map(fs.exists(p("empty")), (exists) => assert.isFalse(exists)),
   },
   {
     name: "remove a directory named with a trailing slash recursively",
@@ -237,7 +267,7 @@ const cases: ReadonlyArray<Case> = [
   {
     name: "rename a directory over a non-empty directory",
     run: (fs, p) => fs.rename(p("dir"), p("full")),
-    expect: fail("Unknown", "rename", "ENOTEMPTY"),
+    expect: fail("DirectoryNotEmpty", "rename", "ENOTEMPTY"),
   },
   {
     name: "rename a file beneath a file",
@@ -614,8 +644,8 @@ export const errnoCases: {
           const exit = yield* testCase.run(fs, p).pipe(Effect.exit);
           const HostProcessPlatform1 = yield* HostProcessPlatform;
           assertOutcome(exit, resolveExpectation(testCase.expect, implementation, HostProcessPlatform1));
-          if (testCase.check !== undefined && Exit.isSuccess(exit)) {
-            yield* testCase.check(exit.value, fs, p);
+          if (testCase.check !== undefined) {
+            yield* testCase.check(Exit.isSuccess(exit) ? exit.value : undefined, fs, p);
           }
         }).pipe(Effect.provideService(HostProcessPlatform, currentHostPlatform))
       );

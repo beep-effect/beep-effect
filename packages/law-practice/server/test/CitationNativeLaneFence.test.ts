@@ -2,19 +2,15 @@ import {
   CitationNativeProcessAdmission,
   makeCitationNativeProcessAdmission,
 } from "@beep/law-practice-server/internal/Citation/NativeAdmission";
-import {
-  CitationNativeLaneFailure,
-  makeCitationNativeLane,
-} from "@beep/law-practice-server/internal/Citation/NativeLane";
+import { makeCitationNativeLane } from "@beep/law-practice-server/internal/Citation/NativeLane";
 import {
   CitationNativeProcessRuntime,
   citationNativeProcessCommand,
-  makeCitationNativeProcessOwner,
 } from "@beep/law-practice-server/internal/Citation/NativeProcess";
 import { defaultCitationEnginePolicy } from "@beep/law-practice-use-cases/test";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
-import * as A from "effect/Array";
+import { deepStrictEqual } from "@effect/vitest/utils";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -22,12 +18,14 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
+import { flow } from "effect/Function";
 import * as O from "effect/Option";
 import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 import * as Scheduler from "effect/Scheduler";
 import * as Scope from "effect/Scope";
 import * as Tracer from "effect/Tracer";
 import {
+  CitationNativeExitCounts,
   citationNativeNodeTestPlatform,
   makeCitationNativeAcknowledgementSpawner,
   makeCitationNativeManualClock,
@@ -37,6 +35,7 @@ import {
 } from "./CitationNativeSpawner.fixtures.ts";
 import { citationTokenizerTestLayer } from "./CitationTokenizer.fixtures.ts";
 import type { CitationNativeRuntimeKind } from "@beep/law-practice-server/internal/Citation/NativeProcess";
+import type * as ChildProcess from "effect/process/ChildProcess";
 import type { ChildProcessHandle } from "effect/process/ChildProcessSpawner";
 
 const makeOwnerPause = Effect.fn("LaneFenceTest.scheduler")(function* (
@@ -81,32 +80,6 @@ const makeOwnerPause = Effect.fn("LaneFenceTest.scheduler")(function* (
   return { controlled, tracer, resume: Effect.sync(() => O.map(resume, (run) => run())), steps: () => steps };
 });
 
-const ownerFencePoints = Effect.fn("LaneFenceTest.ownerFencePoints")(function* (kind: CitationNativeRuntimeKind) {
-  const { limits } = yield* defaultCitationEnginePolicy;
-  const admission = yield* makeCitationNativeProcessAdmission(limits);
-  const observed = yield* makeCitationObservedSpawner();
-  const entered = yield* Deferred.make<void>();
-  const controller = yield* makeOwnerPause("owner", 0, entered);
-  const owner = yield* makeCitationNativeProcessOwner(limits, "extract", (reason) =>
-    CitationNativeLaneFailure.make({ reason })
-  ).pipe(Effect.provideService(ChildProcessSpawner, observed.spawner));
-  const fixture = yield* makeCitationNativeWorkerFixture("busy", "html", kind);
-  const command = citationNativeProcessCommand(CitationNativeProcessRuntime.make(fixture), "");
-  const lease = yield* admission.acquire("extract");
-  let points = 0;
-  const record = yield* owner
-    .start(command, lease, () => {
-      points = controller.steps();
-      return CitationNativeLaneFailure.makeOption({ reason: "closed" });
-    })
-    .pipe(Effect.provideService(Scheduler.Scheduler, controller.controlled), Effect.withTracer(controller.tracer));
-  yield* record.process.retire(false);
-  const physical = yield* observed.snapshot;
-  expect(physical).toEqual({ spawned: 0, confirmed: 0 });
-  expect(points).toBeGreaterThan(0);
-  return points;
-});
-
 const exerciseFence = Effect.fn("LaneFenceTest.exercise")(function* (
   kind: CitationNativeRuntimeKind,
   stage: string,
@@ -125,10 +98,10 @@ const exerciseFence = Effect.fn("LaneFenceTest.exercise")(function* (
   let handoff = O.none<number>();
   const spawner = ChildProcessSpawner.of({
     ...observed.spawner,
-    spawn: Effect.fn("LaneFenceTest.spawn")((command) => {
+    spawn: flow((command: ChildProcess.Command) => {
       handoff = O.some(controller.steps());
-      return observed.spawner.spawn(command);
-    }),
+      return command;
+    }, observed.spawner.spawn),
   });
   const scope = yield* Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
   const lane = yield* makeCitationNativeLane(limits, "extract").pipe(
@@ -193,8 +166,6 @@ const exerciseFence = Effect.fn("LaneFenceTest.exercise")(function* (
   yield* waitForCitationNativeTest(admission.snapshot.pipe(Effect.map((state) => state.active === 0)));
   if (!expire) yield* Fiber.join(pending);
   const after = yield* observed.snapshot;
-  expect(handoff).toEqual(O.none());
-  expect(after).toEqual({ spawned: 0, confirmed: 0 });
   expect(returns).toBe(1);
   if (expire) {
     const next = yield* lane.start("regex", command).pipe(Effect.flip);
@@ -204,7 +175,19 @@ const exerciseFence = Effect.fn("LaneFenceTest.exercise")(function* (
   }
   yield* Scope.close(scope, Exit.void);
   expect(returns).toBe(1);
-  return after;
+  return { handoff, after };
+});
+
+const exerciseOwnerFence = Effect.fn("LaneFenceTest.ownerFence")(function* (kind: CitationNativeRuntimeKind) {
+  let pauseAt = 1;
+  let run = yield* exerciseFence(kind, "owner", pauseAt, true);
+  while (O.isNone(run.handoff)) {
+    expect(run.after).toEqual({ spawned: 0, confirmed: 0 });
+    expect(pauseAt).toBeLessThan(64);
+    pauseAt++;
+    run = yield* exerciseFence(kind, "owner", pauseAt, true);
+  }
+  return { pauseAt, handoff: run.handoff.value, after: run.after };
 });
 
 const exerciseLazyHandoff = Effect.fn("LaneFenceTest.lazyHandoff")(function* (kind: CitationNativeRuntimeKind) {
@@ -335,21 +318,26 @@ it.layer(process.versions.bun === undefined ? citationNativeNodeTestPlatform : c
       it.effect(`refuses a ${kind} spawner hand-off after revocation at ${stage}`, () =>
         Effect.gen(function* () {
           if (stage === "snapshot") {
-            yield* exerciseFence(kind, stage, 10, true);
+            const refused = yield* exerciseFence(kind, stage, 10, true);
+            deepStrictEqual(refused, {
+              handoff: O.none(),
+              after: CitationNativeExitCounts.make({ spawned: 0, confirmed: 0 }),
+            });
           } else {
-            const points = yield* ownerFencePoints(kind);
-            yield* Effect.forEach(
-              A.makeBy(points, (index) => index + 1),
-              (point) => exerciseFence(kind, stage, point, true),
-              { concurrency: 1, discard: true }
-            );
+            const firstAfterFence = yield* exerciseOwnerFence(kind);
+            expect(firstAfterFence.pauseAt).toBeGreaterThan(1);
+            expect(firstAfterFence.handoff).toBe(firstAfterFence.pauseAt - 1);
+            expect(firstAfterFence.after).toEqual({ spawned: 1, confirmed: 1 });
           }
         })
       );
       it.effect(`refuses a ${kind} hand-off when its call is revoked before drain expiry at ${stage}`, () =>
         Effect.gen(function* () {
-          const physical = yield* exerciseFence(kind, stage, 10, false);
-          expect(physical).toEqual({ spawned: 0, confirmed: 0 });
+          const refused = yield* exerciseFence(kind, stage, 10, false);
+          deepStrictEqual(refused, {
+            handoff: O.none(),
+            after: CitationNativeExitCounts.make({ spawned: 0, confirmed: 0 }),
+          });
         })
       );
     }

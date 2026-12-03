@@ -216,6 +216,10 @@ const stubHandle = (exitCode: number, output: string) =>
   ChildProcessSpawner.makeHandle({
     all: Stream.make(encoder.encode(output)),
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+    exitStatus: Effect.succeed<ChildProcessSpawner.ExitStatus>({
+      _tag: "Exited",
+      code: ChildProcessSpawner.ExitCode(exitCode),
+    }),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),

@@ -20,7 +20,7 @@ const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.model");
  * import { EffectNeed } from "@beep/repo-cli/commands/EffectIdioms"
  *
  * EffectNeed.is.resilience("resilience") // => true
- * EffectNeed.literals.length // => 22
+ * EffectNeed.literals.length // => 23
  * ```
  *
  * @category models
@@ -44,6 +44,7 @@ export const EffectNeed = LiteralKit([
   "crypto",
   "observability",
   "cli",
+  "ui",
   "ai",
   "distributed",
   "modeling",
@@ -94,6 +95,7 @@ export const EFFECT_NEED_TITLES: Readonly<Record<EffectNeed, string>> = {
   crypto: "crypto",
   observability: "observability",
   cli: "CLI",
+  ui: "UI (components, views, routing, kit)",
   ai: "AI",
   distributed: "distributed (cluster, workflow, workers)",
   modeling: "modeling (Schema, Brand, Match, Option, Result)",

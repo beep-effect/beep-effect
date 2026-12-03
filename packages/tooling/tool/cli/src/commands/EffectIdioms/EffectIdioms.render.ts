@@ -171,11 +171,11 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
  *
  * const effectVersion = SemVer.make({ major: 4, minor: 1, patch: 7 })
  * const files = renderEffectModuleIndexFiles(EffectModuleIndex.make({ effectVersion, modules: [], excluded: [] }))
- * A.length(files) // => 23
+ * A.length(files) // => 24
  * ```
  *
  * @param index - The classified module index.
- * @returns The twenty-two need slices, then `README.md`.
+ * @returns The twenty-three need slices, then `README.md`.
  * @category formatting
  * @since 0.0.0
  */

@@ -21,7 +21,7 @@ const main = Effect.gen(function* () {
   );
   return yield* Effect.gen(function* () {
     const stdio = yield* Stdio.Stdio;
-    const protocol = yield* RpcServer.makeProtocolStdio;
+    const protocol = yield* RpcServer.makeProtocolStdio();
     const handlers = yield* Layer.build(
       EyeciteRpcs.toLayer({
         Recognize: (input) =>

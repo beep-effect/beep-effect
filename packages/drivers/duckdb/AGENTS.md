@@ -179,7 +179,24 @@ and describes code that does not exist until that issue closes.
    `SqlRunnerStorage` (pg/MySQL advisory-lock sessions, which D65 drops),
    `SqlEventJournal`, `SqlEventLogServerEncrypted` and `Persistence` between
    4.0.6 and 4.1.2; those ports and suites were not re-vendored at the 4.1.0
-   bump, so diff them from 4.0.6 next.
+   bump, so diff them from 4.0.6 next. Done at 4.2.0: from 4.1.7 only
+   `PersistedQueue` changed, splitting the SQL migrations out of the store;
+   `DuckDbPersistedQueue` now has `makeStorageSql`/`layerStorageSql` (no
+   migrations, error channel `never`), `migrationsSql` and
+   `layerMigrationsSql` (history `<tableName>_migrations`), and
+   `makeStoreSql`/`layerStoreSql` run the migrations and then
+   `makeStorageSql`. `SqlMessageStorage` gained only a module note (do not
+   delete rows while a runner is live), carried into `DuckDbMessageStorage`;
+   `SqlEventJournal` changed only its pg `lockWriters` in `withLock`, a no-op
+   on the SQLite branch the Tier A journal runs. `SqlRunnerStorage`,
+   `Persistence`, `KeyValueStore` and both event-log storages did not change.
+   `PersistedQueueSqlTest.ts` is re-vendored from 4.2.0 (backdated claims,
+   per-test TestClock through `buildPerTest`, no SQL Server
+   `concurrentClaims` switch); `SqlEventLogServerEncryptedStorageTest.ts`
+   took only the 4.2.0 `concurrent: false` (its MySQL lock-wait query does
+   not apply) and still lacks the 4.0.6 → 4.1.x compaction cases;
+   `PersistedQueueTest.ts` keeps its 4.1.4 tag (4.1.7 only tuned waits,
+   defaults unchanged).
 6. Tests read `reason.isRetryable`, the 4.0.5 getter name. Check it on the bump.
 7. `@duckdb/node-api` bumps: re-run the prepared-statement probe behind D44
    (stale result of a cached parameterless statement) and the classifier

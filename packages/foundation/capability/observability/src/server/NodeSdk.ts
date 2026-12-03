@@ -13,7 +13,7 @@ import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
-import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
@@ -25,7 +25,7 @@ import { ServerObservabilityConfig, toOtlpResource } from "./Config.ts";
 import type * as OtelResource from "@effect/opentelemetry/Resource";
 import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import type { MetricReader } from "@opentelemetry/sdk-metrics";
-import type { SpanProcessor } from "@opentelemetry/sdk-trace-base";
+import type { SpanProcessor } from "@opentelemetry/sdk-trace";
 
 const $I = $ObservabilityId.create("server/NodeSdk");
 const isOTelLogRecordProcessor = (value: unknown): value is LogRecordProcessor => P.isUnknown(value);
@@ -225,11 +225,11 @@ export const makeNodeSdkServerConfig: {
         resolvedOptions.spanProcessor ??
         (config.otlpEnabled
           ? [
-              new BatchSpanProcessor(
-                new OTLPTraceExporter({
+              new BatchSpanProcessor({
+                exporter: new OTLPTraceExporter({
                   url: endpointUrl(config.otlpBaseUrl, "/v1/traces"),
-                })
-              ),
+                }),
+              }),
             ]
           : undefined),
       metricReader:

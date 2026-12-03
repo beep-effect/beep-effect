@@ -48,6 +48,8 @@ import { MemoryFileSystem } from "@beep/memfs";
 import { PackageNotFoundError, WorkspacePatternError } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
 import * as Layer from "effect/Layer";
+import * as MutableHashMap from "effect/MutableHashMap";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Scheduler from "effect/Scheduler";
@@ -160,11 +162,22 @@ it.layer(
   it.effect("concurrent per-root discovery deduplicates cache construction and invalidates failures", () =>
     Effect.gen(function* () {
       const discovery = yield* WorkspaceDiscovery;
-      for (let budget = 10; budget < 100; budget++) {
+      for (let boundary = 1; boundary <= 60; boundary++) {
         yield* discovery.refresh;
+        const counts = MutableHashMap.empty<number, number>();
+        const base = new Scheduler.MixedScheduler();
+        const scheduler: Scheduler.Scheduler = {
+          executionMode: base.executionMode,
+          makeDispatcher: () => base.makeDispatcher(),
+          shouldYield: (fiber) => {
+            const count = O.getOrElse(MutableHashMap.get(counts, fiber.id), () => 0) + 1;
+            MutableHashMap.set(counts, fiber.id, count);
+            return count === boundary;
+          },
+        };
         const lists = yield* Effect.forEach([1, 2, 3, 4], () => discovery.listPackagesIn("/"), {
           concurrency: "unbounded",
-        }).pipe(Effect.provideService(Scheduler.MaxOpsBeforeYield, budget));
+        }).pipe(Effect.provideService(Scheduler.Scheduler, scheduler));
         for (const list of lists) assert.strictEqual(list, lists[0]);
       }
       yield* discovery.refreshIn("/");

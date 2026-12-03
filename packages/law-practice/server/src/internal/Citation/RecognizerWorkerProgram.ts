@@ -52,7 +52,7 @@ export const citationRecognizerWorkerProgram = Effect.gen(function* () {
   const serialization = yield* Layer.build(
     RpcSerialization.layerSchemaBinary({ maxFrameSize: maximum, fingerprintPayloads: true })
   );
-  const protocolOnLiveFiberWhoseEofFinalizerEndsProcess = yield* RpcServer.makeProtocolStdio.pipe(
+  const protocolOnLiveFiberWhoseEofFinalizerEndsProcess = yield* RpcServer.makeProtocolStdio().pipe(
     Effect.provideService(Stdio.Stdio, guarded),
     Effect.provideContext(serialization)
   );

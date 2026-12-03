@@ -1,6 +1,6 @@
 # Effect module index: files, processes & terminal
 
-Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -10,7 +10,9 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/Console` | Wraps console operations in Effect. |  |
 | `effect/FileSystem` | Defines the portable file system service for Effect programs. |  |
 | `effect/Glob` | Matches `/`-separated paths without accessing the file system, using the same pattern syntax as `FileSystem.glob`. | `@beep/glob` |
+| `effect/IgnoreFile` | Parses `.gitignore` and `.dockerignore` files into a `PathFilter`, which matches root-relative paths without accessing the file system. |  |
 | `effect/Path` | Provides path operations through the Effect environment. |  |
+| `effect/PathFilter` | Decides which `/`-separated, root-relative paths to keep with an ordered list of exclusion and inclusion rules, without accessing the file system. |  |
 | `effect/PlatformError` | Normalized errors for platform APIs. |  |
 | `effect/Stdio` | Service contract for command-line arguments and standard input, output, and error output. |  |
 | `effect/Terminal` | Service definition for interactive terminal capabilities. |  |
@@ -24,3 +26,4 @@ Generated from effect 4.1.7 by `bun run beep effect-idioms index --write`. Do no
 | `effect/process/ChildProcess` | Describes child processes before they are started. | `@beep/commands` |
 | `effect/process/ChildProcessSpawner` | Service boundary for starting and controlling child processes. | `@beep/commands` |
 | `effect/process/CommandLine` | Builds command lines, the single strings that a shell or a Windows program turns back into arguments, and argument lists from templates. |  |
+| `effect/ui/html/HtmlFiles` | Pick files, read a `File` or `Blob` with interruption support, and request downloads of files the app creates. |  |

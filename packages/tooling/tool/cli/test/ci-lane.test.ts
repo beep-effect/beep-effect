@@ -2767,6 +2767,7 @@ const fallowLaneHandle = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode>)
   ChildProcessSpawner.makeHandle({
     all: Stream.empty,
     exitCode,
+    exitStatus: Effect.map(exitCode, (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),

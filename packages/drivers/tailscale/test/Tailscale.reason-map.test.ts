@@ -46,10 +46,12 @@ const handleWith = (options: {
   readonly stdout?: Stream.Stream<Uint8Array, PlatformError.PlatformError>;
   readonly stderr?: Stream.Stream<Uint8Array, PlatformError.PlatformError>;
   readonly exitCode?: Effect.Effect<ChildProcessSpawner.ExitCode, PlatformError.PlatformError>;
-}) =>
-  ChildProcessSpawner.makeHandle({
+}) => {
+  const exit = options.exitCode ?? Effect.succeed(ChildProcessSpawner.ExitCode(0));
+  return ChildProcessSpawner.makeHandle({
     all: Stream.empty,
-    exitCode: options.exitCode ?? Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+    exitCode: exit,
+    exitStatus: Effect.map(exit, (code): ChildProcessSpawner.ExitStatus => ({ _tag: "Exited", code })),
     getInputFd: () => Sink.drain,
     getOutputFd: () => Stream.empty,
     isRunning: Effect.succeed(false),
@@ -60,6 +62,7 @@ const handleWith = (options: {
     stdout: options.stdout ?? Stream.empty,
     unref: Effect.succeed(Effect.void),
   });
+};
 
 const spawnerOf = (handle: ChildProcessSpawner.ChildProcessHandle) =>
   Layer.succeed(
