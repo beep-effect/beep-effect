@@ -169,6 +169,7 @@ const config = mergeConfig(
       // so disable host defaults and clear the inherited cache tuple before fixture setup.
       env: {
         BEEP_TURBO_HOST_CACHE_DISABLED: "true",
+        BEEP_QUALITY_HOST_RUNS_DISABLED: "true",
         TURBO_API: "",
         TURBO_TOKEN: "",
         TURBO_TEAM: "",

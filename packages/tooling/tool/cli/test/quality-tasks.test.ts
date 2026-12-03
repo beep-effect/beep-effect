@@ -12230,14 +12230,43 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
 
     it.effect("keeps the hosted plan unscaled and skips admission under CI", () =>
       Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-hosted-home-" });
         const plan = yield* withEnvVarEffect(
           "CI",
           "true",
-          resolveLiveQualityConcurrencyPlan().pipe(Effect.provideService(MemoryStats, idleStats))
+          resolveLiveQualityConcurrencyPlan(home).pipe(Effect.provideService(MemoryStats, idleStats))
         );
         expect(plan.profile).toBe("ci");
         expect(plan.rootTurbo).toBe(4);
         assertNone(plan.admission);
+        const registered = yield* fs.exists(path.join(home, ".cache", "beep", "host-runs"));
+        expect(registered).toBe(false);
+      })
+    );
+
+    it.effect("keeps the host registration alive after resolving the plan and through the caller scope", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-local-home-" });
+        const registry = path.join(home, ".cache", "beep", "host-runs");
+        yield* fs.makeDirectory(registry, { recursive: true });
+        const peer = `${process.pid}-peer`;
+        yield* fs.writeFileString(path.join(registry, peer), "");
+        yield* withEnvVarsEffect(
+          { TURBO_CONCURRENCY: "3", VITEST_MAX_WORKERS: "3", BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
+          Effect.gen(function* () {
+            const plan = yield* resolveLiveQualityConcurrencyPlan(home);
+            const active = yield* fs.readDirectory(registry);
+            expect(plan.rootTurbo).toBe(2);
+            assertSome(plan.vitestMaxWorkers, 2);
+            expect(active).toHaveLength(2);
+          })
+        ).pipe(withoutCiEffect, Effect.scoped);
+        const remaining = yield* fs.readDirectory(registry);
+        expect(remaining).toEqual([peer]);
       })
     );
 
@@ -12248,7 +12277,7 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
         const madeTempDirectoryScoped = yield* fs.makeTempDirectoryScoped({ prefix: "quality-plan-admission-" });
         const root = path.join(madeTempDirectoryScoped, "runtime");
         const plan = yield* withoutCiEffect(
-          resolveLiveQualityConcurrencyPlan().pipe(
+          resolveLiveQualityConcurrencyPlan(madeTempDirectoryScoped).pipe(
             Effect.provideService(MemoryStats, idleStats),
             provideRuntimeRootForTesting(RuntimeRootChoice.make({ kind: "test-override", root }))
           )
@@ -12268,7 +12297,7 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
         const blocker = path.join(madeTempDirectoryScoped94, "runtime");
         yield* fs.writeFileString(blocker, "not a directory");
         const plan = yield* withoutCiEffect(
-          resolveLiveQualityConcurrencyPlan().pipe(
+          resolveLiveQualityConcurrencyPlan(madeTempDirectoryScoped94).pipe(
             Effect.provideService(MemoryStats, idleStats),
             provideRuntimeRootForTesting(RuntimeRootChoice.make({ kind: "test-override", root: blocker }))
           )

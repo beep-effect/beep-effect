@@ -35,6 +35,7 @@ export {
   QUALITY_CHEAP_GATE_CONCURRENCY_ENV,
   QUALITY_CHECK_CONCURRENCY_ENV,
   QUALITY_HOST_BUDGET_FILE,
+  QUALITY_HOST_RUNS_DISABLED_ENV,
   QualityConcurrency,
   qualityAdmissionLoadOf,
   qualityConcurrencyPlan,
@@ -129,3 +130,4 @@ export { testTsgoPrograms } from "../commands/Quality/internal/TestTsgoPrograms.
 export * from "../commands/Quality/internal/TurboConfigProof.ts";
 export * from "../commands/Quality/internal/TurboLaneDigest.ts";
 export { renderAdmissionSnapshotLinesForTesting } from "../commands/Quality/Quality.command.ts";
+export { joinQualityHostRuns } from "../commands/Quality/QualityHostRuns.service.ts";

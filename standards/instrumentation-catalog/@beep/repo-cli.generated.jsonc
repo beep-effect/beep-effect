@@ -3124,6 +3124,7 @@
     {"name":"QualityArtifactSupport.readWorkspacePackageText","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityArtifactSupport.resolveEntryWithinRoot","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityArtifactSupport.topoSortPackageNames","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"QualityHostRuns.join","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityPlan.readQualityHostBudgetFile","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityPlan.resolveLiveQualityConcurrencyPlan","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.admissionJournalArchiveStatus","owner":"@beep/repo-cli","family":"tooling","conforms":true},

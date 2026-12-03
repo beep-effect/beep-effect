@@ -2,6 +2,7 @@ import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   QualityAdmissionLoad,
   QualityHostBudgetFile,
+  QualityProfileDetection,
   QualityProfileDetectionInput,
 } from "@beep/repo-cli/commands/Quality";
 import {
@@ -10,6 +11,7 @@ import {
   coverageStepForTesting,
   deriveQualityHostBudget,
   detectQualityProfileForTesting,
+  joinQualityHostRuns,
   QUALITY_HOST_BUDGET_FILE,
   readQualityHostBudgetFile,
   resolveQualityConcurrencyPlan,
@@ -75,6 +77,8 @@ const fleetFileText = `{
 `;
 
 const isConcurrencyArg = Str.startsWith("--concurrency");
+const testHome = "/home/quality-run-test";
+const registry = `${testHome}/.cache/beep/host-runs`;
 
 describe("quality host budget", () => {
   it.each([
@@ -173,7 +177,7 @@ describe("quality host budget", () => {
     const small = resolveQualityConcurrencyPlan(localDetection(4, 15), {}, idle);
     expect(small).toMatchObject({ rootTurbo: 2, policyLint: 3, cheapGates: 3, prePushLanes: 1, oxlintThreads: 3 });
     const pinned = resolveQualityConcurrencyPlan(
-      localDetection(4, 15),
+      QualityProfileDetection.make({ ...localDetection(4, 15), hostRuns: 3 }),
       { BEEP_QUALITY_CHECK_CONCURRENCY: "6", BEEP_QUALITY_CHEAP_GATE_CONCURRENCY: "5" },
       idle
     );
@@ -191,7 +195,7 @@ describe("quality host budget", () => {
 
   it("keeps the CI profile constants and gives CI no vitest worker count", () => {
     const plan = resolveQualityConcurrencyPlan(
-      ciDetection,
+      QualityProfileDetection.make({ ...ciDetection, hostRuns: 4 }),
       { TURBO_CONCURRENCY: "9", VITEST_MAX_WORKERS: "9" },
       QualityAdmissionLoad.makeOption({ activeTokens: 4, capacityTokens: 8 })
     );
@@ -211,11 +215,62 @@ describe("quality host budget", () => {
     expect(step.env?.VITEST_MAX_WORKERS).toBeUndefined();
   });
 
-  it("lets an explicit caller concurrency win over the host budget", () => {
-    const plan = resolveQualityConcurrencyPlan(localDetection(12, 48), { TURBO_CONCURRENCY: "5" }, idle);
+  it("keeps the caller's concurrency flag while passing the shared worker count", () => {
+    const detection = QualityProfileDetection.make({ ...localDetection(12, 48), hostRuns: 4 });
+    const plan = resolveQualityConcurrencyPlan(detection, { TURBO_CONCURRENCY: "3", VITEST_MAX_WORKERS: "3" }, idle);
     const step = boundedRootTurboStepForTesting("/repo", "test:unit", ["test"], ["--concurrency=1"], plan);
     expect(A.filter(step.args, isConcurrencyArg)).toEqual(["--concurrency=1"]);
-    expect(step.env?.VITEST_MAX_WORKERS).toBe("3");
+    expect(step.env?.VITEST_MAX_WORKERS).toBe("1");
+  });
+
+  it.each([
+    { runs: 2, turbo: 2, workers: 2 },
+    { runs: 3, turbo: 2, workers: 1 },
+    { runs: 4, turbo: 2, workers: 1 },
+    { runs: 9, turbo: 2, workers: 1 },
+  ])("shares a 3x3 budget across $runs runs as $turbo x $workers", ({ runs, turbo, workers }) => {
+    const detection = QualityProfileDetection.make({ ...localDetection(12, 48), hostRuns: runs });
+    const plan = resolveQualityConcurrencyPlan(detection, {}, idle);
+    expect(plan.rootTurbo).toBe(turbo);
+    assertSome(plan.vitestMaxWorkers, workers);
+    expect(plan.notes).toEqual([
+      `[quality] host runs: ${runs} quality or check runs share this host; widths take this run's part.`,
+    ]);
+  });
+
+  it("preserves one-wide dimensions and omits the note when neither width changes", () => {
+    const detection = QualityProfileDetection.make({ ...localDetection(12, 48), hostRuns: 3 });
+    const plan = resolveQualityConcurrencyPlan(detection, { TURBO_CONCURRENCY: "1", VITEST_MAX_WORKERS: "1" }, idle);
+    expect(plan.rootTurbo).toBe(1);
+    assertSome(plan.vitestMaxWorkers, 1);
+    expect(plan.notes).toEqual([]);
+  });
+
+  it("shares both fleet environment widths before admission lowers Turbo further", () => {
+    const detection = QualityProfileDetection.make({ ...localDetection(12, 48), hostRuns: 2 });
+    const env = { TURBO_CONCURRENCY: "8", VITEST_MAX_WORKERS: "8" };
+    const share = resolveQualityConcurrencyPlan(detection, env, idle);
+    expect(share.rootTurbo).toBe(6);
+    assertSome(share.vitestMaxWorkers, 5);
+    const admitted = resolveQualityConcurrencyPlan(
+      detection,
+      env,
+      QualityAdmissionLoad.makeOption({ activeTokens: 3, capacityTokens: 8 })
+    );
+    expect(admitted.rootTurbo).toBe(4);
+    assertSome(admitted.vitestMaxWorkers, 5);
+  });
+
+  it("keeps a synthetic detection without a Vitest width unshared", () => {
+    const detection = QualityProfileDetection.make({
+      ...localDetection(12, 48),
+      hostBudget: O.none(),
+      hostRuns: 2,
+    });
+    const plan = resolveQualityConcurrencyPlan(detection, {}, idle);
+    expect(plan.rootTurbo).toBe(detection.config.turboConcurrency);
+    assertNone(plan.vitestMaxWorkers);
+    expect(plan.notes).toEqual([]);
   });
 
   it("passes the host turbo width explicitly and the vitest workers in the step environment", () => {
@@ -226,6 +281,59 @@ describe("quality host budget", () => {
   });
 
   it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "10 seconds" })((it) => {
+    it.effect("counts a single run and removes its empty file when its scope closes", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const runs = yield* joinQualityHostRuns(testHome);
+            expect(runs).toBe(1);
+            const entries = yield* fs.readDirectory(registry);
+            expect(entries).toHaveLength(1);
+            const entry = O.getOrThrow(A.head(entries));
+            expect(entry).toMatch(new RegExp(`^${process.pid}-[0-9a-z]+$`));
+            const marker = yield* fs.readFileString(`${registry}/${entry}`);
+            expect(marker).toBe("");
+          })
+        );
+        const remaining = yield* fs.readDirectory(registry);
+        expect(remaining).toEqual([]);
+      })
+    );
+
+    it.effect("counts a live peer and removes dead, expired, and invalid entries", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const peer = `${process.pid}-peer`;
+        const expired = `${registry}/${process.pid}-expired`;
+        yield* fs.makeDirectory(registry, { recursive: true });
+        yield* fs.writeFileString(`${registry}/${peer}`, "");
+        yield* fs.writeFileString(`${registry}/2147483646-gone`, "");
+        yield* fs.writeFileString(`${registry}/not-a-run`, "");
+        yield* fs.writeFileString(`${registry}/ ${process.pid}-padded`, "");
+        yield* fs.writeFileString(expired, "");
+        yield* fs.utimes(expired, -7_201, -7_201);
+        const runs = yield* Effect.scoped(joinQualityHostRuns(testHome));
+        const remaining = yield* fs.readDirectory(registry);
+        expect(runs).toBe(2);
+        expect(remaining).toEqual([peer]);
+      })
+    );
+
+    it.effect("falls back to one run when the registry cannot be created", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const blockedHome = "/home/quality-run-blocked";
+        const blockedRegistry = `${blockedHome}/.cache/beep/host-runs`;
+        yield* fs.makeDirectory(`${blockedHome}/.cache/beep`, { recursive: true });
+        yield* fs.writeFileString(blockedRegistry, "blocked");
+        const runs = yield* Effect.scoped(joinQualityHostRuns(blockedHome));
+        const blocker = yield* fs.readFileString(blockedRegistry);
+        expect(runs).toBe(1);
+        expect(blocker).toBe("blocked");
+      })
+    );
+
     it.effect("reads a valid host-budget file and ignores a missing or invalid one", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;

@@ -130,6 +130,7 @@ import {
 import { YeetFailureKind, YeetVerdict, YeetVerdictLane } from "./Verdict.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type * as Scope from "effect/Scope";
 import type { ComputeProfile } from "../../../internal/repo-run/ComputeProfile.schemas.ts";
 import type { AdmissionRouteOutcome } from "../../../internal/repo-run/QualityScheduler.schemas.ts";
 import type { CiLaneId } from "../../Ci/CiLane.ts";
@@ -1982,6 +1983,7 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
   | ChildProcessSpawner.ChildProcessSpawner
   | Git
   | QualityScheduler
+  | Scope.Scope
 > {
   const repoRoot = yield* findRepoRoot().pipe(Effect.mapError(YeetCommandError.new("Failed to locate repo root.")));
   const gates = yield* parseFinalCheckGates(options.gates);
@@ -2106,4 +2108,4 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
       })
   );
   return O.some(receipt);
-});
+}, Effect.scoped);
