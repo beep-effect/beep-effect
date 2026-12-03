@@ -26,16 +26,27 @@ const decodeRunPid = S.decodeUnknownOption(
 );
 const runPidFromName = flow(Str.match(/^([0-9]+)(?:-|$)/u), O.flatMap(A.get(1)), O.flatMap(decodeRunPid));
 
-const probeRunPid = (pid: number): Effect.Effect<boolean> =>
-  Effect.isSuccess(Effect.try({ try: () => process.kill(pid, 0), catch: () => pid }));
+const decodeProbeFailure = S.decodeUnknownOption(S.Struct({ code: S.String }));
+const processIsGone = flow(
+  decodeProbeFailure,
+  O.exists((failure) => failure.code === "ESRCH")
+);
+
+const probeRunGone = (pid: number): Effect.Effect<boolean> =>
+  Effect.match(Effect.try({ try: () => process.kill(pid, 0), catch: processIsGone }), {
+    onFailure: (gone) => gone,
+    onSuccess: () => false,
+  });
 
 /**
  * Register a local run for the lifetime of the caller's scope and take a census of its peers.
  *
  * **Details**
  *
- * A run counts while its PID answers signal zero and the registration is under
- * two hours old. The census removes expired registrations and falls back to
+ * A run counts while its registration is under two hours old and the PID is
+ * not reported missing; a probe refused for any other reason keeps the
+ * registration. The census removes only expired registrations and those whose
+ * process is gone, leaves entries it cannot read as registrations alone, and falls back to
  * one run when the registry is unavailable or takes longer than two seconds;
  * the removal at scope close has the same deadline.
  *
@@ -74,15 +85,19 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
         const now = yield* Clock.currentTimeMillis;
         const countRun = Effect.fnUntraced(function* (name: string) {
           const file = path.join(folder, name);
-          const pid = runPidFromName(name);
           const info = yield* Effect.option(fs.stat(file));
-          const youngFile = O.exists(
-            info,
-            (stat) => stat.type === "File" && O.exists(stat.mtime, (time) => now - time.getTime() < runLifetimeMillis)
-          );
-          const active = youngFile && O.isSome(pid) && (yield* probeRunPid(pid.value));
-          if (!active) yield* remove(file);
-          return active;
+          const registration = O.all({
+            pid: runPidFromName(name),
+            mtime: O.flatMap(
+              O.filter(info, (stat) => stat.type === "File"),
+              (stat) => stat.mtime
+            ),
+          });
+          if (O.isNone(registration)) return false;
+          const expired = now - registration.value.mtime.getTime() >= runLifetimeMillis;
+          const stale = expired || (yield* probeRunGone(registration.value.pid));
+          if (stale) yield* remove(file);
+          return !stale;
         });
         const active = yield* Effect.filter(names, countRun);
         return O.some(Math.max(1, active.length));

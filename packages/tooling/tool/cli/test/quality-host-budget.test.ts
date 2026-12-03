@@ -25,6 +25,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
@@ -303,23 +304,28 @@ describe("quality host budget", () => {
       })
     );
 
-    it.effect("counts a live peer and removes dead, expired, and invalid entries", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const peer = `${process.pid}-peer`;
-        const expired = `${registry}/${process.pid}-expired`;
-        yield* fs.makeDirectory(registry, { recursive: true });
-        yield* fs.writeFileString(`${registry}/${peer}`, "");
-        yield* fs.writeFileString(`${registry}/2147483646-gone`, "");
-        yield* fs.writeFileString(`${registry}/not-a-run`, "");
-        yield* fs.writeFileString(`${registry}/ ${process.pid}-padded`, "");
-        yield* fs.writeFileString(expired, "");
-        yield* fs.utimes(expired, -7_201, -7_201);
-        const runs = yield* Effect.scoped(joinQualityHostRuns(testHome));
-        const remaining = yield* fs.readDirectory(registry);
-        expect(runs).toBe(2);
-        expect(remaining).toEqual([peer]);
-      })
+    it.effect(
+      "counts a live peer and a refused probe, removes dead and expired entries, and leaves unrecognized names alone",
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const peer = `${process.pid}-peer`;
+          const expired = `${registry}/${process.pid}-expired`;
+          yield* fs.makeDirectory(registry, { recursive: true });
+          yield* fs.writeFileString(`${registry}/${peer}`, "");
+          yield* fs.writeFileString(`${registry}/2147483646-gone`, "");
+          yield* fs.writeFileString(`${registry}/1-refused`, "");
+          yield* fs.writeFileString(`${registry}/not-a-run`, "");
+          yield* fs.writeFileString(`${registry}/ ${process.pid}-padded`, "");
+          yield* fs.writeFileString(expired, "");
+          yield* fs.utimes(expired, -7_201, -7_201);
+          const runs = yield* Effect.scoped(joinQualityHostRuns(testHome));
+          const remaining = yield* fs.readDirectory(registry);
+          expect(runs).toBe(3);
+          expect(A.sort(remaining, Order.String)).toEqual(
+            A.sort([` ${process.pid}-padded`, "1-refused", peer, "not-a-run"], Order.String)
+          );
+        })
     );
 
     it.effect("takes one run and still exits when the registry folder stops answering", () =>
