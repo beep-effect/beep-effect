@@ -156,7 +156,12 @@ import {
   turboLaneDigestPackages,
 } from "./internal/TurboLaneDigest.ts";
 import { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Quality.errors.ts";
-import { localQualityConcurrencyPlan, provideQualityConcurrency, qualityConcurrencyPlan } from "./Quality.plan.ts";
+import {
+  localQualityConcurrencyPlan,
+  provideQualityConcurrency,
+  qualityConcurrencyPlan,
+  VITEST_MAX_WORKERS_ENV,
+} from "./Quality.plan.ts";
 import {
   GatePrecisionClass,
   GateRedSchedulingDecision,
@@ -1493,6 +1498,13 @@ const boundedRootTurboArgs = (
   args: ReadonlyArray<string>,
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ): ReadonlyArray<string> => (A.some(args, isTurboConcurrencyArg) ? args : [`--concurrency=${plan.rootTurbo}`, ...args]);
+
+const withHostBudgetEnv = (step: QualityTaskStep, plan: QualityConcurrencyPlan): QualityTaskStep =>
+  O.match(plan.vitestMaxWorkers, {
+    onNone: () => step,
+    onSome: (workers) =>
+      QualityTaskStep.make({ ...step, env: { ...step.env, [VITEST_MAX_WORKERS_ENV]: `${workers}` } }),
+  });
 
 const includesTurboCoverageTask = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): boolean =>
   A.some(tasks, (task) => task === "coverage") || A.some(args, (arg) => arg === "coverage");
@@ -3331,6 +3343,63 @@ const turboStep = (
   });
 };
 
+const boundedRootTurboStep = (
+  cwd: string,
+  label: string,
+  tasks: ReadonlyArray<string>,
+  args: ReadonlyArray<string>,
+  plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
+): QualityTaskStep => withHostBudgetEnv(turboStep(cwd, label, tasks, boundedRootTurboArgs(args, plan)), plan);
+
+/**
+ * Build one root `turbo run` step bounded by a concurrency plan. Exposed for focused unit tests.
+ *
+ * **Details**
+ *
+ * A `--concurrency` the caller passed wins; otherwise the plan's root Turbo
+ * width is passed explicitly. A plan with a Vitest worker count puts
+ * `VITEST_MAX_WORKERS` in the step environment; a `ci` plan has none, so the
+ * hosted step environment is unchanged.
+ *
+ * **Example** (Bound a local test graph)
+ *
+ * ```ts
+ * import { QualityConcurrencyPlan } from "@beep/repo-cli/commands/Quality"
+ * import { boundedRootTurboStepForTesting } from "@beep/repo-cli/test/Quality"
+ * import * as O from "effect/Option"
+ *
+ * const plan = QualityConcurrencyPlan.make({
+ *   profile: "current", rootTurbo: 3, policyLint: 4, cheapGates: 4, prePushLanes: 1, oxlintThreads: 4,
+ *   vitestMaxWorkers: O.some(3), notes: []
+ * })
+ * console.log(boundedRootTurboStepForTesting("/repo", "test:unit", ["test"], [], plan).env?.VITEST_MAX_WORKERS) // "3"
+ * ```
+ *
+ * @param cwd - Repository root directory.
+ * @param label - Log prefix the runner prints for the step.
+ * @param tasks - Turbo tasks to run.
+ * @param args - Caller arguments, possibly carrying `--concurrency`.
+ * @param plan - The concurrency plan to bound the step by.
+ * @returns The `turbo run` step with its width and environment.
+ * @category testing
+ * @since 0.0.0
+ */
+export const boundedRootTurboStepForTesting: {
+  (
+    cwd: string,
+    label: string,
+    tasks: ReadonlyArray<string>,
+    args: ReadonlyArray<string>,
+    plan: QualityConcurrencyPlan
+  ): QualityTaskStep;
+  (
+    label: string,
+    tasks: ReadonlyArray<string>,
+    args: ReadonlyArray<string>,
+    plan: QualityConcurrencyPlan
+  ): (cwd: string) => QualityTaskStep;
+} = dual(5, boundedRootTurboStep);
+
 /**
  * Build the step for one root `turbo run` invocation for an explicit audience.
  * Exposed for focused unit tests.
@@ -3647,7 +3716,7 @@ const rootBuildSteps = (
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ) => [
   QualityTaskStep.make({
-    ...turboStep(repoRoot, "build", ["build"], boundedRootTurboArgs(args, plan)),
+    ...boundedRootTurboStep(repoRoot, "build", ["build"], args, plan),
     flakeQuarantine: "ts2589-no-location",
   }),
 ];
@@ -3658,7 +3727,7 @@ const rootCheckSteps = (
   plan: QualityConcurrencyPlan = localQualityConcurrencyPlan()
 ) => [
   QualityTaskStep.make({
-    ...turboStep(repoRoot, "check", ["check"], boundedRootTurboArgs(args, plan)),
+    ...boundedRootTurboStep(repoRoot, "check", ["check"], args, plan),
     flakeQuarantine: "ts2589-no-location",
   }),
   ...optionalQualityTaskStep({
@@ -4472,8 +4541,8 @@ const rootLintStages = (
 ): A.NonEmptyReadonlyArray<LintPolicyStage> => [
   A.of(
     fix
-      ? turboStep(repoRoot, "lint:fix", ["lint:fix"], boundedRootTurboArgs(stripLintFixAggregateArgs(args), plan))
-      : turboStep(repoRoot, "lint", ["lint"], boundedRootTurboArgs(withAggregateLintContinue(args), plan))
+      ? boundedRootTurboStep(repoRoot, "lint:fix", ["lint:fix"], stripLintFixAggregateArgs(args), plan)
+      : boundedRootTurboStep(repoRoot, "lint", ["lint"], withAggregateLintContinue(args), plan)
   ),
   ...rootLintPolicyStages(repoRoot, args, fix, docsConfig, plan),
 ];
@@ -5312,7 +5381,7 @@ const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
   const plan = yield* qualityConcurrencyPlan;
   const unitSteps = optionalQualityTaskStep({
     enabled: lanes.unit,
-    step: () => turboStep(repoRoot, "test:unit", ["test"], boundedRootTurboArgs(withTurboSummary(lanes.args), plan)),
+    step: () => boundedRootTurboStep(repoRoot, "test:unit", ["test"], withTurboSummary(lanes.args), plan),
   });
   const unitExit = yield* runRootGateSteps(repoRoot, "test", unitSteps, flags);
   let integrationFailures = A.empty<QualityTaskFailed>();
@@ -5320,16 +5389,10 @@ const runRootTestTask = Effect.fn("QualityTasks.runRootTestTask")(function* (
     const parallelArgs = yield* workspaceTaskArgs(repoRoot, "test:integration:parallel", lanes.args);
     const unsplitArgs = yield* unsplitIntegrationTaskArgs(repoRoot, lanes.args);
     const parallelFailures = yield* collectStreamingStepFailures("test:integration:parallel", [
-      turboStep(
-        repoRoot,
-        "test:integration:parallel",
-        ["test:integration:parallel"],
-        boundedRootTurboArgs(parallelArgs, plan)
-      ),
+      boundedRootTurboStep(repoRoot, "test:integration:parallel", ["test:integration:parallel"], parallelArgs, plan),
       ...optionalQualityTaskStep({
         enabled: A.isReadonlyArrayNonEmpty(unsplitArgs),
-        step: () =>
-          turboStep(repoRoot, "test:integration", ["test:integration"], boundedRootTurboArgs(unsplitArgs, plan)),
+        step: () => boundedRootTurboStep(repoRoot, "test:integration", ["test:integration"], unsplitArgs, plan),
       }),
     ]);
     const serialFailures = yield* Effect.scoped(

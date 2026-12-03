@@ -514,7 +514,7 @@ const LABS_EXCLUDE_FILTER = "--filter=!./apps/labs/**";
 
 const hostDetectionInput = QualityProfileDetectionInput.make({
   ci: false,
-  cpuCount: NodeOS.cpus().length,
+  cpuCount: NodeOS.availableParallelism(),
   totalMemoryBytes: NodeOS.totalmem(),
 });
 const ciDetection = detectQualityProfileForTesting(
@@ -5439,7 +5439,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       assertNone(ciPlan.admission);
       expect(resolveQualityConcurrencyPlan(currentDetection, {}, idle)).toMatchObject({
         profile: "current",
-        rootTurbo: 3,
+        rootTurbo: 2,
         policyLint: 4,
         cheapGates: 4,
         prePushLanes: 1,
@@ -5447,7 +5447,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
       expect(resolveQualityConcurrencyPlan(workstationDetection, {}, idle)).toMatchObject({
         profile: "workstation",
-        rootTurbo: 8,
+        rootTurbo: 4,
         policyLint: 8,
         cheapGates: 8,
         prePushLanes: 4,
@@ -5460,7 +5460,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)
       ).toMatchObject({
         policyLint: 12,
-        rootTurbo: 8,
+        rootTurbo: 4,
       });
       expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)).toMatchObject({
         policyLint: 4,
@@ -5476,7 +5476,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       // Admission: other runs' tokens scale every width an override did not pin; `ci` never scales.
       const half = QualityAdmissionLoad.makeOption({ activeTokens: 4, capacityTokens: 8 });
       expect(resolveQualityConcurrencyPlan(workstationDetection, {}, half)).toMatchObject({
-        rootTurbo: 4,
+        rootTurbo: 3,
         policyLint: 4,
         cheapGates: 4,
         prePushLanes: 2,
@@ -5486,7 +5486,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
       expect(
         resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "8" }, half)
-      ).toMatchObject({ policyLint: 8, rootTurbo: 4 });
+      ).toMatchObject({ policyLint: 8, rootTurbo: 3 });
       const ciPlanUnderLoad = resolveQualityConcurrencyPlan(ciDetection, {}, half);
       expect(ciPlanUnderLoad).toMatchObject({ rootTurbo: 4, notes: [] });
       assertNone(ciPlanUnderLoad.admission);
@@ -5500,7 +5500,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         oxlintThreads: 4,
       });
       expect(resolveQualityConcurrencyPlan(currentDetection, {}, saturated)).toMatchObject({
-        rootTurbo: 3,
+        rootTurbo: 2,
         policyLint: 4,
         cheapGates: 4,
         prePushLanes: 1,
@@ -5512,7 +5512,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           {},
           QualityAdmissionLoad.makeOption({ activeTokens: 0, capacityTokens: 8 })
         )
-      ).toMatchObject({ rootTurbo: 8, notes: [] });
+      ).toMatchObject({ rootTurbo: 4, notes: [] });
 
       expect(scaleQualityWidthByAdmission(8, QualityAdmissionLoad.make({ activeTokens: 0, capacityTokens: 8 }))).toBe(
         8

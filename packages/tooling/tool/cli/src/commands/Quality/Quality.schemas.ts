@@ -517,6 +517,128 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
 ) {}
 
 /**
+ * A positive integer width.
+ *
+ * **Example** (Decode a positive width)
+ *
+ * ```ts
+ * import { QualityPositiveWidth } from "@beep/repo-cli/commands/Quality"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(QualityPositiveWidth)(3)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const QualityPositiveWidth = S.Int.check(S.isGreaterThan(0)).pipe(
+  $I.annoteSchema("QualityPositiveWidth", { description: "A positive integer worker or task width." })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type QualityPositiveWidth = typeof QualityPositiveWidth.Type;
+
+/**
+ * Where the host budget of a local quality run came from.
+ *
+ * **Example** (Check the derived source)
+ *
+ * ```ts
+ * import { QualityHostBudgetSource } from "@beep/repo-cli/commands/Quality"
+ *
+ * console.log(QualityHostBudgetSource.is.derived("derived")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const QualityHostBudgetSource = LiteralKit(["host-file", "derived"]).pipe(
+  $I.annoteSchema("QualityHostBudgetSource", {
+    description:
+      "Origin of a host budget: the fleet host-budget file or the derivation from effective CPUs and memory.",
+  })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type;
+
+/**
+ * **Details**
+ *
+ * The fleet writes `~/.config/beep/host-budget.json` with schema
+ * `fleet-host-budget/v1`. Only the `budget` widths a check run reads are
+ * declared; every other field the file carries is ignored.
+ *
+ * **Example** (Decode a fleet host-budget file)
+ *
+ * ```ts
+ * import { QualityHostBudgetFile } from "@beep/repo-cli/commands/Quality"
+ * import * as S from "effect/Schema"
+ *
+ * const file = S.decodeUnknownSync(QualityHostBudgetFile)({
+ *   schema: "fleet-host-budget/v1",
+ *   budget: { run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 3 }
+ * })
+ * console.log(file.budget.turbo_concurrency) // 3
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { readonly brand: unique symbol }>()(
+  S.Struct({
+    schema: S.Literal("fleet-host-budget/v1"),
+    budget: S.Struct({
+      run_cpus: QualityPositiveWidth,
+      turbo_concurrency: QualityPositiveWidth,
+      vitest_max_workers: QualityPositiveWidth,
+    }),
+  }).pipe(
+    $I.annoteSchema("QualityHostBudgetFile", {
+      description: "The widths a quality run reads from the fleet host-budget file.",
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * `runCpus` is the CPU count one check run may use; `turboConcurrency` is the
+ * number of Turbo tasks at once and `vitestMaxWorkers` the workers of each
+ * Vitest task, so their product stays within `runCpus`.
+ *
+ * **Example** (Describe a derived host budget)
+ *
+ * ```ts
+ * import { QualityHostBudget } from "@beep/repo-cli/commands/Quality"
+ *
+ * const budget = QualityHostBudget.make({ source: "derived", runCpus: 10, turboConcurrency: 3, vitestMaxWorkers: 3 })
+ * console.log(budget.turboConcurrency) // 3
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class QualityHostBudget extends S.Opaque<QualityHostBudget, { readonly brand: unique symbol }>()(
+  S.Struct({
+    source: QualityHostBudgetSource,
+    runCpus: QualityPositiveWidth,
+    turboConcurrency: QualityPositiveWidth,
+    vitestMaxWorkers: QualityPositiveWidth,
+  }).pipe(
+    $I.annoteSchema("QualityHostBudget", {
+      description: "CPU, Turbo and Vitest widths one local check run may use on this host.",
+    })
+  )
+) {}
+
+/**
  * **Example** (Construct a quality profile detection)
  *
  * ```ts
@@ -551,6 +673,7 @@ export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, {
     cpuCount: S.Finite,
     memoryGiB: S.Finite,
     config: QualityProfileConfig,
+    hostBudget: QualityHostBudget.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
   }).pipe(
     $I.annoteSchema("QualityProfileDetection", {
       description: "Detected quality profile plus host facts.",
@@ -559,6 +682,12 @@ export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, {
 ) {}
 
 /**
+ * **Details**
+ *
+ * `cpuCount` is the process's effective CPU count,
+ * `os.availableParallelism()`, which honours a cgroup CPU quota and cpuset.
+ * `hostBudgetFile` is the decoded fleet host-budget file when one was read.
+ *
  * **Example** (Describe a detection input)
  *
  * ```ts
@@ -579,6 +708,10 @@ export class QualityProfileDetectionInput extends S.Opaque<
     ci: S.Boolean,
     cpuCount: S.Finite,
     totalMemoryBytes: S.Finite,
+    hostBudgetFile: QualityHostBudgetFile.pipe(
+      S.OptionFromOptionalKey,
+      S.withConstructorDefault(EffectRuntime.succeedNone)
+    ),
   }).pipe(
     $I.annoteSchema("QualityProfileDetectionInput", {
       description: "Host facts used when selecting a quality profile.",
@@ -649,6 +782,10 @@ export class QualityConcurrencyPlan extends S.Opaque<QualityConcurrencyPlan, { r
     cheapGates: S.Finite,
     prePushLanes: S.Finite,
     oxlintThreads: S.Finite,
+    vitestMaxWorkers: QualityPositiveWidth.pipe(
+      S.OptionFromOptionalKey,
+      S.withConstructorDefault(EffectRuntime.succeedNone)
+    ),
     admission: QualityAdmissionLoad.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
     notes: S.Array(S.String),
   }).pipe(
