@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/qa-capture",
   "review": {
-    "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
-    "reason": "Re-record five packages whose dependency-bound tasks gained an edge to the new @beep/jsonl dependency, and the root, whose policy-fingerprint inputs name the @beep/jsonl sources. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (host-budget-quality-widths lane)",
+    "reason": "Re-record the root turbo.json source digest and the test, test:property and doctest rows after the Vitest tasks gained VITEST_MAX_WORKERS as a passThroughEnv name; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "docs/reports/encoding-lane-c-cache-review-2026-11-30.md",
-      "sha256": "f4c5598c4bef25f625c060607c7bc3ceb2cfe08f7c72afd33df0d098c185b8cb"
+      "path": "docs/reports/host-budget-vitest-passthrough-cache-review-2026-12-03.md",
+      "sha256": "083dc92d57638c2deb52d5ab27fee8486006eba8e5168248c4839c8dd1cb28dd"
     }
   },
   "nodes": [
@@ -170,7 +170,9 @@
           "VITEST_COVERAGE_RATCHET",
           "VITEST_COVERAGE_REPORT_ONLY"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [
           "coverage/**"
         ],
@@ -552,7 +554,8 @@
         ],
         "passThroughEnv": [
           "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE",
-          "GITHUB_STEP_SUMMARY"
+          "GITHUB_STEP_SUMMARY",
+          "VITEST_MAX_WORKERS"
         ],
         "outputs": [
           ".beep/gates/test/**"
@@ -603,7 +606,9 @@
           "BEEP_TIKA_*",
           "CLOUD_BOX_TOKEN"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "^build"
@@ -649,7 +654,9 @@
           "BEEP_TIKA_*",
           "CLOUD_BOX_TOKEN"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "^build"

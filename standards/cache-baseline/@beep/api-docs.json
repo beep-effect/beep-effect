@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/api-docs",
   "review": {
-    "reviewer": "Claude Opus 5.5 (app-decl-check lane)",
-    "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (host-budget-quality-widths lane)",
+    "reason": "Re-record the root turbo.json source digest and the test, test:property and doctest rows after the Vitest tasks gained VITEST_MAX_WORKERS as a passThroughEnv name; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
-      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
+      "path": "docs/reports/host-budget-vitest-passthrough-cache-review-2026-12-03.md",
+      "sha256": "083dc92d57638c2deb52d5ab27fee8486006eba8e5168248c4839c8dd1cb28dd"
     }
   },
   "nodes": [
@@ -159,7 +159,9 @@
           "VITEST_COVERAGE_RATCHET",
           "VITEST_COVERAGE_REPORT_ONLY"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [
           "coverage/**"
         ],
@@ -255,7 +257,9 @@
         "env": [
           "BEEP_VITEST_DOCTEST"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "@beep/utils#transit",
@@ -546,7 +550,8 @@
         ],
         "passThroughEnv": [
           "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE",
-          "GITHUB_STEP_SUMMARY"
+          "GITHUB_STEP_SUMMARY",
+          "VITEST_MAX_WORKERS"
         ],
         "outputs": [
           ".beep/gates/test/**"

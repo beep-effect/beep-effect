@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Claude Opus 5.5 (effect-encoding-adoption lane C)",
-    "reason": "Re-record the root after merging origin/main 7f4101df35f: the policy-fingerprint inputs keep lane A's @beep/toml and @beep/yaml sources and add the @beep/jsonl sources lane C's policy tools import. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (host-budget-quality-widths lane)",
+    "reason": "Re-record the root turbo.json source digest and the test, test:property and doctest rows after the Vitest tasks gained VITEST_MAX_WORKERS as a passThroughEnv name; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "docs/reports/encoding-lane-c-cache-review-merge-2026-11-30.md",
-      "sha256": "d2db605b3f15569da52ce94d9f2145b414c7f64ec46583c226ad847233a48b18"
+      "path": "docs/reports/host-budget-vitest-passthrough-cache-review-2026-12-03.md",
+      "sha256": "083dc92d57638c2deb52d5ab27fee8486006eba8e5168248c4839c8dd1cb28dd"
     }
   },
   "globalConfiguration": {
@@ -240,7 +240,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "2492ba783437cb4f33a76447a670b9f7823d836ac320f3899029232dff4db3b8"
+      "sha256": "13084d94606007424f794063b8e3431e2c4fcc02b6da3ab1f17493dab9dbfd89"
     }
   ],
   "nodes": [

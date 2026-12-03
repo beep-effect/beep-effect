@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/workspace-server",
   "review": {
-    "reviewer": "Claude Opus 5.5 (route-soundness-repair cross-package reads lane)",
-    "reason": "Re-record the root subject and nine packages after their turbo.json files declared the files their tests read from other packages as test-task inputs. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (host-budget-quality-widths lane)",
+    "reason": "Re-record the root turbo.json source digest and the test, test:property and doctest rows after the Vitest tasks gained VITEST_MAX_WORKERS as a passThroughEnv name; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "docs/reports/cross-package-reads-cache-review-2026-11-27.md",
-      "sha256": "459eea41e7a0bff558a2b9d51b9fbed2aa35592d9e88fb7519143a4a29130b4f"
+      "path": "docs/reports/host-budget-vitest-passthrough-cache-review-2026-12-03.md",
+      "sha256": "083dc92d57638c2deb52d5ab27fee8486006eba8e5168248c4839c8dd1cb28dd"
     }
   },
   "nodes": [
@@ -194,7 +194,9 @@
           "VITEST_COVERAGE_RATCHET",
           "VITEST_COVERAGE_REPORT_ONLY"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [
           "coverage/**"
         ],
@@ -601,7 +603,8 @@
         ],
         "passThroughEnv": [
           "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE",
-          "GITHUB_STEP_SUMMARY"
+          "GITHUB_STEP_SUMMARY",
+          "VITEST_MAX_WORKERS"
         ],
         "outputs": [
           ".beep/gates/test/**"
@@ -661,7 +664,9 @@
           "BEEP_TIKA_*",
           "CLOUD_BOX_TOKEN"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "^build"
@@ -716,7 +721,9 @@
           "BEEP_TIKA_*",
           "CLOUD_BOX_TOKEN"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "^build"
@@ -777,7 +784,9 @@
           "BEEP_FC_NUM_RUNS",
           "BEEP_FC_SEED"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "@beep/utils#transit",

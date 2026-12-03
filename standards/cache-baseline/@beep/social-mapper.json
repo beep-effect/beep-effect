@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/social-mapper",
   "review": {
-    "reviewer": "Claude Fable 5.2 (social-mapper party redesign, phase 1)",
-    "reason": "Re-record @beep/social-mapper after it gained the @beep/epistemics, @beep/party-domain, @beep/shared-domain and @beep/sqlite workspace dependencies, which add upstream edges to its build, check, doctest, lint:deprecated-apis and test tasks. Configuration review only; no qualification is granted.",
+    "reviewer": "Claude Opus 5.5 (host-budget-quality-widths lane)",
+    "reason": "Re-record the root turbo.json source digest and the test, test:property and doctest rows after the Vitest tasks gained VITEST_MAX_WORKERS as a passThroughEnv name; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "docs/reports/social-mapper-party-model-cache-review-2026-11-30.md",
-      "sha256": "52cfdc110845470c17403ed02da5a330703a626e513602741ad0bda36515e2d7"
+      "path": "docs/reports/host-budget-vitest-passthrough-cache-review-2026-12-03.md",
+      "sha256": "083dc92d57638c2deb52d5ab27fee8486006eba8e5168248c4839c8dd1cb28dd"
     }
   },
   "nodes": [
@@ -178,7 +178,9 @@
           "VITEST_COVERAGE_RATCHET",
           "VITEST_COVERAGE_REPORT_ONLY"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [
           "coverage/**"
         ],
@@ -278,7 +280,9 @@
         "env": [
           "BEEP_VITEST_DOCTEST"
         ],
-        "passThroughEnv": [],
+        "passThroughEnv": [
+          "VITEST_MAX_WORKERS"
+        ],
         "outputs": [],
         "dependsOn": [
           "@beep/utils#transit",
@@ -575,7 +579,8 @@
         ],
         "passThroughEnv": [
           "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE",
-          "GITHUB_STEP_SUMMARY"
+          "GITHUB_STEP_SUMMARY",
+          "VITEST_MAX_WORKERS"
         ],
         "outputs": [
           ".beep/gates/test/**"
