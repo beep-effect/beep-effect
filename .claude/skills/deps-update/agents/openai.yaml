@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dependency Update"
+  short_description: "Refresh dependencies and carry the PR through merge"
+  default_prompt: "Use $deps-update to refresh the repository dependencies."
+policy:
+  allow_implicit_invocation: false

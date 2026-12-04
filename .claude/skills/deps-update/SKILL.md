@@ -13,7 +13,7 @@ On `/deps-update`, create the update lane immediately. Run the workflow yourself
 From the owning checkout, use the local date and the sibling worktree root. Check the exact branch, path, registered worktrees, remote branch and open PRs for a same-day collision before creation.
 
 ```sh
-repo=$(git rev-parse --show-toplevel)
+repo=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 day=$(date +%m-%d-%y)
 branch="@chore/deps-update-$day"
 lane="${repo}-worktrees/deps-update-$day"
@@ -49,7 +49,7 @@ bun run build &&
   bun run check
 ```
 
-Require success for all three. Read the failing step, fix compatibility at its source, and rerun affected gates on the final changes. Root lint continues into repository policy after package lint. In the first run, its deprecated-API sweep caught Storybook's old Vite WebSocket settings. Format touched files with the repository formatter and run package verification for changed workspaces. Inspect the final diff, including both manifests and lockfiles. If there is genuinely no update, report the checks and retire the empty lane without creating an empty PR.
+Require successful full runs of all three commands. If workstation contention interrupts a full run at ten minutes, retain passing package results and retry the outstanding root command when capacity returns. Build has no final-check skip. For the later affected lint and check replays, record any time-limited skip in the Yeet receipt and verify the corresponding hosted Lint or Heavy / Check result. Read the failing step, fix compatibility at its source, and rerun affected gates on the final changes. Root lint continues into repository policy after package lint. In the first run, its deprecated-API sweep caught Storybook's old Vite WebSocket settings. Format touched files with the repository formatter and run package verification for changed workspaces. Inspect the final diff, including both manifests and lockfiles. If there is genuinely no update, report the checks and retire the empty lane without creating an empty PR.
 
 ## Publish, monitor and merge
 
