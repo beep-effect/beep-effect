@@ -34,9 +34,11 @@ import {
   QualityProfileDetection,
   QualityProfileDetectionInput,
 } from "./Quality.schemas.ts";
+import { joinQualityHostRuns } from "./QualityHostRuns.service.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type * as Scope from "effect/Scope";
 import type { AdmissionSnapshot } from "../../internal/repo-run/QualityScheduler.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Quality/Quality.plan");
@@ -524,11 +526,10 @@ export const scaleQualityWidthByAdmission: {
  * not clamped to `runCpus`. A `ci` plan ignores all of these and has no Vitest
  * worker count.
  *
- * A `TURBO_CONCURRENCY` value is a ceiling, not a pin: like the budget width it
- * replaces, admission load from other runs can still lower it (never raise
- * it). Only a `--concurrency` argument the caller passes, or a
- * `BEEP_QUALITY_*` override, fixes a width outright. `VITEST_MAX_WORKERS` is
- * not scaled.
+ * Local plans split the Turbo and Vitest widths, including environment
+ * widths, among the observed host runs before admission can further reduce
+ * Turbo. A caller's `--concurrency` remains the width passed to Turbo, and
+ * `BEEP_QUALITY_*` overrides fix their respective widths outright.
  *
  * **Example** (Workstation plan on an idle host)
  *
@@ -568,6 +569,30 @@ export const resolveQualityConcurrencyPlan: {
     admission: O.Option<QualityAdmissionLoad>
   ): QualityConcurrencyPlan => resolveQualityConcurrencyPlanInternal(detection, env, admission)
 );
+
+const QualityHostRunsShare = {
+  alone: (turbo: number, vitest: O.Option<number>) => ({ turbo, vitest, note: O.none<string>() }),
+};
+
+const shareQualityWidthsAmongHostRuns = (turbo: number, vitest: O.Option<number>, runs: number) =>
+  pipe(
+    vitest,
+    O.filter(() => runs > 1),
+    O.map((workers) => {
+      const part = Math.max(1, Math.floor((turbo * workers) / runs));
+      const sharedTurbo = Math.min(turbo, Math.max(2, Math.floor(Math.sqrt(part) + 0.5)));
+      const sharedWorkers = Math.min(workers, Math.max(1, Math.floor(part / sharedTurbo)));
+      return {
+        turbo: sharedTurbo,
+        vitest: O.some(sharedWorkers),
+        note: O.liftPredicate(
+          `[quality] host runs: ${runs} quality or check runs share this host; widths take this run's part.`,
+          () => sharedTurbo !== turbo || sharedWorkers !== workers
+        ),
+      };
+    }),
+    O.getOrElse(() => QualityHostRunsShare.alone(turbo, vitest))
+  );
 
 const resolveQualityConcurrencyPlanInternal = (
   detection: QualityProfileDetection,
@@ -620,6 +645,9 @@ const resolveQualityConcurrencyPlanInternal = (
     vitestEnv.width,
     O.orElse(() => O.map(hostBudget, (budget) => budget.vitestMaxWorkers))
   );
+  const shared = hosted
+    ? QualityHostRunsShare.alone(turboWidth, vitestMaxWorkers)
+    : shareQualityWidthsAmongHostRuns(turboWidth, vitestMaxWorkers, detection.hostRuns);
   const floor = qualityProfileConfigForTesting(QualityHardwareProfile.Enum.current);
   const scale = (width: number, floorWidth: number): number =>
     hosted
@@ -639,7 +667,7 @@ const resolveQualityConcurrencyPlanInternal = (
   );
   return QualityConcurrencyPlan.make({
     profile: config.profile,
-    rootTurbo: scale(turboWidth, floor.turboConcurrency),
+    rootTurbo: scale(shared.turbo, floor.turboConcurrency),
     policyLint: O.getOrElse(policyLint.width, () =>
       scale(withinRunCpus(config.policyLintConcurrency), floor.policyLintConcurrency)
     ),
@@ -648,9 +676,9 @@ const resolveQualityConcurrencyPlanInternal = (
     ),
     prePushLanes: scale(withinRunCpus(config.prePushLaneConcurrency), floor.prePushLaneConcurrency),
     oxlintThreads: scale(withinRunCpus(config.oxlintThreads), floor.oxlintThreads),
-    vitestMaxWorkers,
+    vitestMaxWorkers: shared.vitest,
     admission: hosted ? O.none() : admission,
-    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note, admissionNote]),
+    notes: A.getSomes([policyLint.note, cheapGates.note, turboEnv.note, vitestEnv.note, shared.note, admissionNote]),
   });
 };
 
@@ -731,15 +759,38 @@ export const qualityAdmissionLoadOf: {
 );
 
 /**
+ * Environment name that keeps a local quality run out of the host run registry.
+ *
+ * **Details**
+ *
+ * Set to `true`, the run neither registers under `~/.cache/beep/host-runs/`
+ * nor shares its widths with the runs registered there. The package's own
+ * tests set it, so a suite's widths do not depend on what else the host runs.
+ *
+ * **Example** (Read the variable name)
+ *
+ * ```ts
+ * import { QUALITY_HOST_RUNS_DISABLED_ENV } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(QUALITY_HOST_RUNS_DISABLED_ENV) // "BEEP_QUALITY_HOST_RUNS_DISABLED"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const QUALITY_HOST_RUNS_DISABLED_ENV = "BEEP_QUALITY_HOST_RUNS_DISABLED";
+
+/**
  * Resolve the admission-aware plan from the live host.
  *
  * **Details**
  *
  * Off CI the fleet host-budget file is read first; a missing or invalid file
- * leaves the derived budget. Admission is read only off CI, and only where the entry point provides
- * `MemoryStats` and the `QualityScheduler` service (every `beep` command group
- * that declares `memory-stats`, and the root quality-task route). Elsewhere
- * the plan stays unscaled.
+ * leaves the derived budget. The calling scope holds the host registration
+ * through the execution of the steps using this plan. Off CI, entry points
+ * that provide `MemoryStats` and `QualityScheduler` also apply admission
+ * scaling. These include the root quality-task route and command groups that
+ * declare `memory-stats`.
  *
  * **Example** (Build the resolver effect)
  *
@@ -750,55 +801,60 @@ export const qualityAdmissionLoadOf: {
  * console.log(Effect.isEffect(resolveLiveQualityConcurrencyPlan())) // true
  * ```
  *
+ * @param homeDirectory - Home directory for the local budget and run registry.
  * @returns The plan, with every note already printed.
  * @category configuration
  * @since 0.0.0
  */
-export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveLiveQualityConcurrencyPlan")(
-  function* (): Effect.fn.Return<
-    QualityConcurrencyPlan,
-    never,
-    | SecureRandom.SecureRandom
-    | FileSystem.FileSystem
-    | Path.Path
-    | ChildProcessSpawner.ChildProcessSpawner
-    | Digest.Digest
-  > {
-    const hostBudgetFile = isCiSync()
-      ? O.none<QualityHostBudgetFile>()
-      : yield* readQualityHostBudgetFile(NodeOS.homedir());
-    const detection = detectQualityProfile(hostBudgetFile);
-    const stats = yield* Effect.serviceOption(MemoryStats);
-    const scheduler = yield* Effect.serviceOption(QualityScheduler);
-    const admission = QualityHardwareProfile.is.ci(detection.profile)
-      ? O.none<QualityAdmissionLoad>()
-      : yield* O.match(O.all([stats, scheduler]), {
-          onNone: () => Effect.succeedNone,
-          onSome: ([memoryStats, admissionScheduler]) =>
-            Effect.asSome(admissionScheduler.observe()).pipe(
-              Effect.provideService(MemoryStats, memoryStats),
-              Effect.catch((error) =>
-                Effect.as(
-                  Console.warn(
-                    `[quality] admission snapshot unavailable (${Str.trim(String(error.message))}); local widths unscaled.`
-                  ),
-                  O.none<AdmissionSnapshot>()
-                )
-              ),
-              Effect.flatMap(
-                O.match({
-                  onNone: () => Effect.succeedNone,
-                  onSome: (snapshot) =>
-                    Effect.map(invokerAncestryPids(), (ownPids) => O.some(qualityAdmissionLoadOf(snapshot, ownPids))),
-                })
+export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveLiveQualityConcurrencyPlan")(function* (
+  homeDirectory = NodeOS.homedir()
+): Effect.fn.Return<
+  QualityConcurrencyPlan,
+  never,
+  | SecureRandom.SecureRandom
+  | FileSystem.FileSystem
+  | Path.Path
+  | ChildProcessSpawner.ChildProcessSpawner
+  | Digest.Digest
+  | Scope.Scope
+> {
+  const hostBudgetFile = isCiSync() ? O.none<QualityHostBudgetFile>() : yield* readQualityHostBudgetFile(homeDirectory);
+  const detected = detectQualityProfile(hostBudgetFile);
+  const hostRuns =
+    QualityHardwareProfile.is.ci(detected.profile) || Bun.env[QUALITY_HOST_RUNS_DISABLED_ENV] === "true"
+      ? 1
+      : yield* joinQualityHostRuns(homeDirectory);
+  const detection = QualityProfileDetection.make({ ...detected, hostRuns });
+  const stats = yield* Effect.serviceOption(MemoryStats);
+  const scheduler = yield* Effect.serviceOption(QualityScheduler);
+  const admission = QualityHardwareProfile.is.ci(detection.profile)
+    ? O.none<QualityAdmissionLoad>()
+    : yield* O.match(O.all([stats, scheduler]), {
+        onNone: () => Effect.succeedNone,
+        onSome: ([memoryStats, admissionScheduler]) =>
+          Effect.asSome(admissionScheduler.observe()).pipe(
+            Effect.provideService(MemoryStats, memoryStats),
+            Effect.catch((error) =>
+              Effect.as(
+                Console.warn(
+                  `[quality] admission snapshot unavailable (${Str.trim(String(error.message))}); local widths unscaled.`
+                ),
+                O.none<AdmissionSnapshot>()
               )
             ),
-        });
-    const plan = resolveQualityConcurrencyPlan(detection, Bun.env, admission);
-    yield* Effect.forEach(plan.notes, Console.warn, { concurrency: 1, discard: true });
-    return plan;
-  }
-);
+            Effect.flatMap(
+              O.match({
+                onNone: () => Effect.succeedNone,
+                onSome: (snapshot) =>
+                  Effect.map(invokerAncestryPids(), (ownPids) => O.some(qualityAdmissionLoadOf(snapshot, ownPids))),
+              })
+            )
+          ),
+      });
+  const plan = resolveQualityConcurrencyPlan(detection, Bun.env, admission);
+  yield* Effect.forEach(plan.notes, Console.warn, { concurrency: 1, discard: true });
+  return plan;
+});
 
 /**
  * Resolved local concurrency plan for the running quality command.
@@ -860,6 +916,7 @@ export const liveQualityConcurrency: Effect.Effect<
   | Path.Path
   | ChildProcessSpawner.ChildProcessSpawner
   | Digest.Digest
+  | Scope.Scope
 > = Effect.flatMap(resolveLiveQualityConcurrencyPlan(), QualityConcurrency.make);
 
 /**
@@ -884,13 +941,13 @@ export const provideQualityConcurrency = <A, E, R>(
 ): Effect.Effect<
   A,
   E,
-  | Exclude<R, QualityConcurrency>
+  | Exclude<Exclude<R, QualityConcurrency>, Scope.Scope>
   | SecureRandom.SecureRandom
   | FileSystem.FileSystem
   | Path.Path
   | ChildProcessSpawner.ChildProcessSpawner
   | Digest.Digest
-> => Effect.provideServiceEffect(self, QualityConcurrency, liveQualityConcurrency);
+> => Effect.scoped(Effect.provideServiceEffect(self, QualityConcurrency, liveQualityConcurrency));
 
 /**
  * The plan the current fiber runs under: the provided {@link QualityConcurrency}

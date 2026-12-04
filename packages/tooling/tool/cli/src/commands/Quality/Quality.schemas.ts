@@ -672,6 +672,11 @@ export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, {
     memoryGiB: S.Finite,
     config: QualityProfileConfig,
     hostBudget: QualityHostBudget.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
+    hostRuns: S.Int.check(S.isGreaterThan(0)).pipe(
+      S.annotateKey({ description: "Active local quality and check runs observed at startup, including this run." }),
+      S.withConstructorDefault(EffectRuntime.succeed(1)),
+      S.withDecodingDefaultTypeKey(EffectRuntime.succeed(1))
+    ),
   }).pipe(
     $I.annoteSchema("QualityProfileDetection", {
       description: "Detected quality profile plus host facts.",
