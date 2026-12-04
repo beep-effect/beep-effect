@@ -328,23 +328,6 @@ describe("quality host budget", () => {
         })
     );
 
-    it.effect("takes one run and still exits when the registry folder stops answering", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const stalled: FileSystem.FileSystem = {
-          ...fs,
-          makeDirectory: () => Effect.never,
-          remove: () => Effect.never,
-        };
-        const joining = yield* Effect.forkChild(
-          Effect.scoped(joinQualityHostRuns("/home/alice")).pipe(Effect.provideService(FileSystem.FileSystem, stalled))
-        );
-        yield* TestClock.adjust("5 seconds");
-        const runs = yield* Fiber.join(joining);
-        expect(runs).toBe(1);
-      })
-    );
-
     it.effect("falls back to one run when the registry cannot be created", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -386,6 +369,24 @@ describe("quality host budget", () => {
           O.map(decoded, (value) => value.budget.turbo_concurrency),
           3
         );
+      })
+    );
+  });
+
+  it.layer(Path.layer)((it) => {
+    it.effect("takes one run and still exits when the registry folder stops answering", () =>
+      Effect.gen(function* () {
+        const stalledFileSystem = FileSystem.makeNoop({
+          makeDirectory: () => Effect.never,
+          remove: () => Effect.never,
+        });
+        const advancingClock = yield* TestClock.adjust("5 seconds").pipe(Effect.forkChild);
+        const runs = yield* joinQualityHostRuns("/home/alice").pipe(
+          Effect.scoped,
+          Effect.provideService(FileSystem.FileSystem, stalledFileSystem)
+        );
+        yield* Fiber.join(advancingClock);
+        expect(runs).toBe(1);
       })
     );
   });
