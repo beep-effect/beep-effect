@@ -1225,3 +1225,9 @@ evidence, what would have prevented it). Redact for the public repo.
 - **Also:** the passphrase label the secrets-layout runbook lists for Pulumi does not resolve yet;
   the current label does. A wrong guess costs one failed `op run`.
 
+## Window 6 census, 2026-12-04
+
+The admission read stopped when GitHub returned HTTP 502 on page 2 of the
+30-job listing for run 45899486302, attempt 1, after all five retries.
+A five-job page covering part of the same range succeeded. A resumable
+job-page cache would let a retry reuse the completed historical reads.
