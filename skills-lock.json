@@ -72,6 +72,13 @@
         ".agents/skills/delete-comment"
       ]
     },
+    "deps-update": {
+      "_tag": "local",
+      "installedTargets": [
+        ".claude/skills/deps-update",
+        ".agents/skills/deps-update"
+      ]
+    },
     "effect-first-development": {
       "_tag": "local",
       "installedTargets": [
