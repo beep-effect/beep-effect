@@ -20,14 +20,17 @@ const portlessConfig = Effect.runSync(
     url: Config.URL("PORTLESS_URL").pipe(Config.option),
   })
 );
-const proxyHmr = O.map(portlessConfig.mode === "0" ? O.none() : portlessConfig.url, (url): ServerOptions["hmr"] => {
-  const protocol = url.protocol === "https:" ? "wss" : "ws";
-  return {
-    protocol,
-    host: url.hostname,
-    clientPort: Number(url.port || { ws: 80, wss: 443 }[protocol]),
-  };
-});
+const proxyWebSocket = O.map(
+  portlessConfig.mode === "0" ? O.none() : portlessConfig.url,
+  (url): ServerOptions["ws"] => {
+    const protocol = url.protocol === "https:" ? "wss" : "ws";
+    return {
+      protocol,
+      host: url.hostname,
+      clientPort: Number(url.port || { ws: 80, wss: 443 }[protocol]),
+    };
+  }
+);
 
 // fallow-ignore-next-line code-duplication -- the Lexical prod-module strip plugin is copied into both Vite composition roots (professional-desktop is the other). Owner: @beep/storybook. Exit: import it from a shared Vite tooling module once one exists, or delete when Lexical ships fixed pure annotations.
 const lexicalReactProdModule =
@@ -121,7 +124,7 @@ const config: StorybookConfig = {
           checks: { moduleLevelDirective: false },
         },
       },
-      server: { hmr: merged.server.hmr === false ? false : O.getOrUndefined(proxyHmr) },
+      server: { ws: merged.server.hmr === false ? undefined : O.getOrUndefined(proxyWebSocket) },
     });
   },
 };
