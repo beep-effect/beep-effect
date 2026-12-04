@@ -16,3 +16,6 @@ skill mirrors use `~/` as an import-alias spelling and as the generic "your home
 
 `~/.local/share/agent-handoffs` joined the prefix set on 2026-11-29. R14 (beep-effect #3707) made it the
 standard folder for `op-human` handoff scripts on every operator machine.
+
+The prefix left the set on 2026-12-04. R15 (beep-effect #3738) retired those handoff scripts and their folder:
+agents store secrets through the PATH `op` shim, so no document names the folder as a live path.
