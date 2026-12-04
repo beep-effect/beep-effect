@@ -140,8 +140,6 @@ export class GitHubAppManifestConversion extends S.Opaque<
 ) {}
 
 /**
- * One vault as `op vault list --format json` prints it; only the name is read.
- *
  * **Example** (Decode a vault row)
  *
  * ```ts

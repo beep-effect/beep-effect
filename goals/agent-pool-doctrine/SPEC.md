@@ -180,7 +180,7 @@ settings, non-production deploys, feature pushes, dev servers, merged worktree
 cleanup and their own green PRs through the existing gate. The production and
 hard-stop boundaries remain in force. This supersedes R14.6. The
 R15 record, `goals/agent-pool-doctrine/history/2026-12-04-agent-standing-authority.md`, points to his
-binding answers in inventory-import's `explorations/agent-autonomy` packet.
+binding answers in the inventory-import repository’s Agent Autonomy exploration.
 
 Lane doctrine/onepassword-write-route
 
