@@ -139,9 +139,9 @@ sequence). The mid-gauntlet handoff
 [`ops/handoffs/p0-session-handoff-2026-07-25.md`](./ops/handoffs/p0-session-handoff-2026-07-25.md)
 is retained as run history — its operator prerequisites are satisfied, but its
 privileged-run mechanics still apply (YubiKey-FIDO sudo needs a single armed
-pty session; spikes 1 and 3 must never run concurrently on the shared root;
-the spike-3 bootstrap credential is single-use per cycle and its creation
-needs an interactive 1Password approval).
+pty session; spikes 1 and 3 must never run concurrently on the shared root).
+The spike-3 bootstrap credential is single-use per cycle. Provision it
+through the workstation's PATH `op` shim for the spike's separate identity.
 
 ## Notes
 

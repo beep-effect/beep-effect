@@ -65,14 +65,14 @@ copied).
 ## Asking Benjamin
 
 [Ruling R14](./history/2026-11-29-asking-benjamin.md) applies when work needs a
-decision, answer, approval or sign-in from Benjamin. The interactive agent
+decision, answer, approval or an interactive sign-in step from Benjamin. The interactive agent
 asks in the same turn using its native tool, with the recommendation first.
 Headless runs and sub-agents return **Needs Benjamin** with the question and
 options so the orchestrator can ask. For several decisions, use the repo's
 `grill-with-docs` or the harness-neutral `grilling` skill.
 
 The [canonical block](./asking-benjamin.block.md) supplies the per-harness
-tools and sign-in procedure. Beep projects it into the five supported home
+tools, the workstation write and sign-in routes, and standing authority. Beep projects it into the five supported home
 instruction files and the repo's `AGENTS.md` for Cursor. Running
 `bun run beep models check --offline` compares the target blocks to the
 canonical text. `bun run beep models apply --target asking-benjamin`
@@ -81,9 +81,12 @@ file. Apply the group together when updating the Claude and Junie mirror
 copies. Run the check again to verify the result.
 
 Codex's Default-mode route requires the feature flag and a live question.
-The Claude Code and Codex Stop-hook judge is a separate lane. Sign-in starts
-with the service-account and clipboard path. If it cannot complete the
-sign-in, use the one-line operator handoff and wait for its status file.
+The Claude Code and Codex Stop-hook judge is a separate lane.
+[Ruling R15](./history/2026-12-04-agent-standing-authority.md) supersedes R14.6.
+Agents use API or CLI first, then paste the password and one-time code in the browser
+with `op-clip`. Ask through the native tool when an interactive challenge blocks sign-in.
+The workstation service account writes agent vaults, and the block states the production
+and hard-stop boundaries for standing authority.
 
 ## Acceptance Criteria
 
@@ -102,7 +105,7 @@ sign-in, use the one-line operator handoff and wait for its status file.
 - A real headless `cursor-agent -p` run in the worktree leaves pulse rows with `agentKind: cursor-cli`
   in the agent-evidence ledger (admission proof, D9).
 
-- The source and installed R14 blocks match. Projection preserves unowned file
+- The source and installed Asking Benjamin blocks match. Projection preserves unowned file
   bytes and places Junie's copy before the mirror marker.
 
 ## Verification Matrix
@@ -169,6 +172,19 @@ their evidence are in the R14 record, `goals/agent-pool-doctrine/history/2026-11
 Lane feat/asking-benjamin
 
 Reverse: Follow the six reversals in history/2026-11-29-asking-benjamin.md and restore projected files from their Models journals where applicable
+
+### R15: Agent standing authority and the workstation write route, 2026-12-04
+
+Benjamin authorized agents to handle procedural secrets, sign-ins, console
+settings, non-production deploys, feature pushes, dev servers, merged worktree
+cleanup and their own green PRs through the existing gate. The production and
+hard-stop boundaries remain in force. This supersedes R14.6. The
+[R15 record](../history/2026-12-04-agent-standing-authority.md) points to his
+binding answers in inventory-import's `explorations/agent-autonomy` packet.
+
+Lane doctrine/onepassword-write-route
+
+Reverse: Record a successor ruling, amend the canonical Asking Benjamin block and re-project it with beep models
 
 <!-- beep:decisions:end -->
 

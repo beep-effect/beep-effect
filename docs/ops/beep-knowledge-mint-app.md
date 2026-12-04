@@ -34,13 +34,10 @@ holds the manifest, and `bun run beep github app mint beep-knowledge-mint` serve
 - The key never reaches argv, a file, the page, or the terminal. Responses disable
   caching and referrer propagation.
 
-Agent service accounts are read-only on `BEEP_SECRETS`, so the writer is a human-capable
-1Password CLI: `op-human` when it is on `PATH`, else `op`, or the `--op-cli <command>`
-override. Before the server listens, the launcher runs a startup access check: it creates
-and deletes a throwaway item in `BEEP_SECRETS` with that writer, and refuses to start if
-either step fails. That makes a lost key unlikely, not impossible: 1Password access can
-expire, or you can reject the later approval, after the check passes. Never use GitHub's
-"Generate a private key" button: it downloads a PEM.
+The workstation's PATH `op` shim writes the item through the service account.
+Before listening, the launcher checks access to `BEEP_SECRETS` through that writer
+or the explicit `--op-cli <command>` override. The callback reports a failed write.
+Never use GitHub's "Generate a private key" button because it downloads a PEM.
 
 If conversion succeeds but storage fails, do not reload the callback; the code is
 single-use. Revoke the new App's generated key, delete that uninstalled registration,

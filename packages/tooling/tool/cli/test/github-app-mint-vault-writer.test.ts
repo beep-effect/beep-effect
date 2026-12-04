@@ -9,102 +9,54 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
-import type { SpawnScript } from "@beep/commands/ScriptedSpawner";
 
-// The vault writer the mint stores credentials with, and the create-then-delete preflight that runs
-// before the loopback server listens. Every process is scripted; no vault is touched. The command-level
-// refusal before the server binds is in github-app-mint-serve.test.ts, which replaces the Bun server.
+const defaultWriter = GitHubAppVaultWriter.make({ command: "op", source: "op" });
 
-const PREFLIGHT_TITLE = "beep github app mint preflight fixture-nonce";
-const opHuman = GitHubAppVaultWriter.make({ command: "op-human", source: "op-human" });
-
-const resolveWith = (script: SpawnScript, override: O.Option<string>) => {
-  const spawner = ScriptedSpawner.make(script);
-  return Effect.map(resolveGitHubAppVaultWriter(override).pipe(provideSpawner(spawner)), (writer) => ({
-    writer,
-    spawns: A.map(spawner.spawns, (spawn) => [spawn.command, ...spawn.args]),
-  }));
-};
-
-const preflightWith = (createExit: number, deleteExit: number) => {
-  const spawner = ScriptedSpawner.make((command) => ({ exit: command === "bash" ? createExit : deleteExit }));
+const preflightWith = (exit: number) => {
+  const spawner = ScriptedSpawner.make(() => ({ exit }));
   return Effect.map(
-    Effect.result(preflightGitHubAppVaultWriter(opHuman, "fixture-nonce").pipe(provideSpawner(spawner))),
+    Effect.result(preflightGitHubAppVaultWriter(defaultWriter).pipe(provideSpawner(spawner))),
     (result) => ({ result, spawns: A.map(spawner.spawns, (spawn) => [spawn.command, ...spawn.args]) })
   );
 };
 
 describe("github app mint vault writer", () => {
   it.effect(
-    "an explicit override wins without probing PATH",
+    "uses an explicit override when given",
     Effect.fnUntraced(function* () {
-      const { writer, spawns } = yield* resolveWith(() => ({ exit: 0 }), O.some("/opt/op"));
-      expect(writer).toEqual(GitHubAppVaultWriter.make({ command: "/opt/op", source: "override" }));
-      expect(spawns).toEqual([]);
+      const writer = yield* resolveGitHubAppVaultWriter(O.some("/opt/custom-op"));
+      expect(writer).toEqual(GitHubAppVaultWriter.make({ command: "/opt/custom-op", source: "override" }));
     })
   );
 
   it.effect(
-    "prefers op-human on PATH and ignores an empty override",
+    "uses PATH op when the override is missing or empty",
     Effect.fnUntraced(function* () {
-      const { writer, spawns } = yield* resolveWith(() => ({ exit: 0 }), O.some(""));
-      expect(writer).toEqual(opHuman);
-      expect(spawns).toEqual([["sh", "-c", "command -v op-human"]]);
+      const absent = yield* resolveGitHubAppVaultWriter(O.none());
+      const empty = yield* resolveGitHubAppVaultWriter(O.some(""));
+      expect(absent).toEqual(defaultWriter);
+      expect(empty).toEqual(defaultWriter);
     })
   );
 
   it.effect(
-    "falls back to op when op-human is absent or the probe cannot spawn",
+    "checks vault access without writing or deleting an item",
     Effect.fnUntraced(function* () {
-      const absent = yield* resolveWith(() => ({ exit: 1 }), O.none());
-      const unspawnable = yield* resolveWith(() => ScriptedSpawner.notFound("sh"), O.none());
-      expect(absent.writer).toEqual(GitHubAppVaultWriter.make({ command: "op", source: "op" }));
-      expect(unspawnable.writer).toEqual(absent.writer);
-    })
-  );
-
-  it.effect(
-    "preflight creates through the credential pipe, then deletes the throwaway item by title",
-    Effect.fnUntraced(function* () {
-      const { result, spawns } = yield* preflightWith(0, 0);
+      const { result, spawns } = yield* preflightWith(0);
       expect(result._tag).toBe("Success");
-      expect(spawns).toEqual([
-        [
-          "bash",
-          "-o",
-          "pipefail",
-          "-c",
-          'cat | "$1" item create --vault BEEP_SECRETS -',
-          "github-app-mint",
-          "op-human",
-        ],
-        ["op-human", "item", "delete", PREFLIGHT_TITLE, "--vault", "BEEP_SECRETS"],
-      ]);
+      expect(spawns).toEqual([["op", "vault", "get", "BEEP_SECRETS"]]);
     })
   );
 
   it.effect(
-    "preflight refuses when the writer cannot create items and never tries the delete",
+    "diagnoses an inaccessible vault once and refuses to start",
     Effect.fnUntraced(function* () {
-      const { result, spawns } = yield* preflightWith(1, 0);
-      expect(A.length(spawns)).toBe(1);
+      const { result, spawns } = yield* preflightWith(1);
+      expect(spawns).toEqual([["op", "vault", "get", "BEEP_SECRETS"], ["op-doctor"]]);
       expect(result).toMatchObject({
         _tag: "Failure",
-        failure: { _tag: "GithubCommandError", path: "op-human (op-human) -> BEEP_SECRETS" },
+        failure: { _tag: "GithubCommandError", path: "op (op) -> BEEP_SECRETS" },
       });
-      expect(result._tag === "Failure" && result.failure.message).toContain(
-        "op-human cannot create items in BEEP_SECRETS (exit 1); refusing to start"
-      );
-    })
-  );
-
-  it.effect(
-    "preflight refuses when the throwaway item cannot be deleted and names it",
-    Effect.fnUntraced(function* () {
-      const { result } = yield* preflightWith(0, 5);
-      expect(result._tag === "Failure" && result.failure.message).toContain(
-        `created the preflight item "${PREFLIGHT_TITLE}" in BEEP_SECRETS but could not delete it (exit 5)`
-      );
     })
   );
 });

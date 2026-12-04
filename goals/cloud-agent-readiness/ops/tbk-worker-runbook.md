@@ -119,9 +119,9 @@ The GitHub token expires November 22, 2026. It grants the selected Beep reposito
 Contents, Issues and Pull requests read/write, plus Actions and Metadata
 read-only. No organization, administration, secrets or Workflows permissions
 are granted. The `gh` wrapper and HTTPS Git helper read it from the vault for
-each operation; the helper refuses other repository destinations. Rotate the
-vault item through the authorized human/admin route before expiry. The guest
-service account cannot edit it.
+each operation; the helper refuses other repository destinations. Rotate the vault item from the workstation through PATH `op` before expiry.
+Send the replacement through stdin and keep the worker's existing reference.
+The guest service account keeps its read-only scope.
 
 Native Codex, Claude, Cursor, Grok and Muse authentication is separate from the
 loopback coding proxy. Installation or a running proxy with an empty model

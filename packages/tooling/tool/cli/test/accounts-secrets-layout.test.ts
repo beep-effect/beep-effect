@@ -81,7 +81,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
     );
 
     it.effect(
-      "never calls item edit in dry-run or through the agent apply route and never prints synthetic values",
+      "writes through PATH op on apply, leaves dry-run read-only and suppresses synthetic values",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -92,17 +92,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         yield* fs.writeFileString(path.join(root, "item.json"), item);
         const fake =
           '#!/bin/sh\nprintf "%s\\n" "$1 $2" >> "$LAYOUT_FIXTURE/operations"\nif [ "$2" = "edit" ]; then cat > "$LAYOUT_FIXTURE/edited.json"; fi\ncat "$LAYOUT_FIXTURE/item.json"\n';
-        for (const name of ["op", "op-human"]) {
-          yield* fs.writeFileString(path.join(bin, name), fake);
-          yield* fs.chmod(path.join(bin, name), 0o755);
-        }
+        yield* fs.writeFileString(path.join(bin, "op"), fake);
+        yield* fs.chmod(path.join(bin, "op"), 0o755);
         const cli = yield* path.fromFileUrl(new URL("../src/bin.ts", import.meta.url));
-        const run = Effect.fn("SecretsLayoutTest.run")(function* (apply: boolean, human: boolean) {
+        const run = Effect.fn("SecretsLayoutTest.run")(function* (apply: boolean) {
           const handle = yield* ChildProcess.make(
             "bun",
             [cli, "accounts", "secrets-layout", ...(apply ? ["--apply"] : [])],
             {
-              env: { PATH: `${bin}:${ambientPath}`, OP_BIN: human ? "op-human" : "op", LAYOUT_FIXTURE: root },
+              env: { PATH: `${bin}:${ambientPath}`, LAYOUT_FIXTURE: root },
               stdin: "ignore",
               stdout: "pipe",
               stderr: "pipe",
@@ -120,15 +118,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
           expect(`${stdout}${stderr}`).not.toContain("synthetic-private-note");
           return { code, stdout, stderr };
         }, Effect.scoped);
-        expect((yield* run(false, false)).code).toBe(0);
+        expect((yield* run(false)).code).toBe(0);
         const readFileString8 = yield* fs.readFileString(path.join(root, "operations"));
         expect(readFileString8).toBe("item get\n");
         const exists9 = yield* fs.exists(path.join(root, "edited.json"));
         expect(exists9).toBe(false);
-        expect((yield* run(true, false)).code).not.toBe(0);
-        const readFileString10 = yield* fs.readFileString(path.join(root, "operations"));
-        expect(readFileString10).toBe("item get\n");
-        const applied = yield* run(true, true);
+        const applied = yield* run(true);
         expect(applied.code, applied.stderr).toBe(0);
         expect(applied.stdout).toContain("written version 7: 4 fields, sections: AI DEV");
         const readFileString11 = yield* fs.readFileString(path.join(root, "operations"));

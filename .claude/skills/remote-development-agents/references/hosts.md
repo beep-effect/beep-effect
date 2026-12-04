@@ -130,6 +130,8 @@ for the evidence boundary. OpenClaw was disabled with its data retained.
 
 The worker's dedicated service account can read `BEEP_SECRETS` and
 `dankserver-worker-development`, with no environment or vault-creation access.
+Provision or rotate worker items from the workstation's PATH `op` shim.
+Deliver only the worker's own credential through its existing route.
 Both dedicated worker accounts were corrected and their old accounts revoked
 after verification on October 24 UTC. Beep-worker's existing account was
 verified to see only `BEEP_SECRETS`. Vault visibility does not authorize using

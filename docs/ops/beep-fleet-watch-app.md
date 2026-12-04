@@ -31,16 +31,16 @@ P5). It only reads.
   - variable `FLEET_WATCH_APP_CLIENT_ID`: the `client_id`, not the numeric `app_id`;
   - secret `FLEET_WATCH_APP_PRIVATE_KEY`.
 
-## Registration (operator, two clicks and one install)
+## Registration (two clicks and one install)
 
 `packages/tooling/policy-pack/repo-configs/data/github-apps/beep-fleet-watch.manifest.json`
 holds the manifest. `--dry-run` prints it unchanged.
 
 1. Run `bun run beep github app mint beep-fleet-watch`. Before it listens, the launcher checks
-   1Password access: it creates and then deletes a throwaway item in `BEEP_SECRETS` through
-   `op-human`. Approve both prompts if 1Password asks.
-2. Open `http://localhost:8787` in Chrome as `kriegcloud` and click **Create beep-fleet-watch
-   in beep-effect**.
+   access to `BEEP_SECRETS` through the workstation's PATH `op` shim.
+2. Open `http://localhost:8787` in the agent's Chrome profile as `kriegcloud`. If a sign-in
+   prompt appears, paste the 1Password password and one-time code with `op-clip`. Click
+   **Create beep-fleet-watch in beep-effect**.
 3. On GitHub's page, click **Create GitHub App for beep-effect**. GitHub redirects to the
    loopback callback. The callback converts the manifest and pipes the item into
    1Password. The terminal then prints the App's slug and `app_id`. The private key never

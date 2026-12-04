@@ -54,32 +54,29 @@ request and resulting exact-head reviewer check remain deployment acceptance
 steps; this documentation does not claim that a posted request is a completed
 review or a measured end-to-end speedup.
 
-## Human setup checklist
-
-These steps are for Benjamin Oppold (`kriegcloud`). The implementation PR does
-not create or install an App, create a service account, or enable a live rule.
+## Workstation setup checklist
 
 1. On DankStation, confirm `gh api user --jq .login` says `kriegcloud` and that
-   `op` resolves through PATH. Use the approved human 1Password write lane for
-   creation. Never use shell tracing, `--reveal`, raw item dumps, a PEM download,
-   or a key in argv. The read-only reviewer service account cannot create items.
+   `op` resolves to the workstation shim. Use that service account to write the
+   item via stdin. Never use shell tracing, `--reveal`, raw item dumps, a PEM
+   download, or a key in argv. The reviewer's separate service account reads
+   the item after provisioning.
 2. From the checkout, run:
 
    ```sh
    bun run beep github app mint beep-reviewer
    ```
 
-   Open `http://localhost:8787` in the browser signed in as `kriegcloud`. The local
+   Open `http://localhost:8787` in the agent browser profile as `kriegcloud`.
+   Paste the password and one-time code using `op-clip` if GitHub asks. The local
    form POSTs `packages/tooling/policy-pack/repo-configs/data/github-apps/beep-reviewer.manifest.json` to
    `https://github.com/organizations/beep-effect/settings/apps/new`. The localhost
    callback validates a random state, exchanges the one-use code with
    `POST /app-manifests/{code}/conversions`, and sends `id`, `client_id`, and
    `pem` to `<writer> item create --vault BEEP_SECRETS -` through stdin. The writer
-   is `op-human` when it is on `PATH`, else `op`, or the `--op-cli <command>`
-   override. Before it listens, the launcher runs a startup access check (create
-   and delete a throwaway item in `BEEP_SECRETS`) and refuses to start if it
-   fails. The check makes a lost key unlikely, not impossible: 1Password access
-   can expire, or the later approval can be rejected, after it passes. The field names
+   defaults to the workstation's PATH `op` shim. `--op-cli <command>` supplies an
+   explicit override. Before listening, the launcher checks access to `BEEP_SECRETS`.
+   The callback reports a failed write. The field names
    are `app_id`, `client_id`, `installation_id`, and `private_key`. No conversion
    response is printed or saved. The callback is one-use, binds loopback only,
    disables caching and referrer propagation, and never renders credentials.

@@ -1,4 +1,4 @@
-# Docket intake: Entra app registration (operator-attended)
+# Docket intake: Entra app registration
 
 The docket intake service (`goals/practice-docket-intake`) reads one mailbox
 and writes to its calendar without anyone signed in. This runbook registers
@@ -48,6 +48,10 @@ secret.
 
 ## 2. Register the application (Entra admin center)
 
+Use the CLI or API where it covers the step. For the admin console, paste the
+1Password password and one-time code with `op-clip`. If a challenge requires
+Benjamin, name the blocking screen and ask through the harness tool.
+
 1. **Identity > Applications > App registrations > New registration.**
 2. Name: `beep-docket-intake`. Supported account types: **this organizational
    directory only**. No redirect URI. Register.
@@ -62,10 +66,11 @@ secret.
    principal's object id; it is not the object id shown on the app
    registration page.
 
-## 3. Store the values (1Password, operator)
+## 3. Store the values (1Password)
 
-The agent service account is read-only on the vault, so the operator adds
-these fields to the `BEEP_SECRETS` item with `op-human` or the 1Password app.
+On the workstation, use the service account through PATH `op` to update the
+`BEEP_SECRETS` item. Pipe the item template to `op item edit` and keep the
+`op://` references.
 The label prefix is the section
 (see [BEEP_SECRETS layout](onepassword-beep-secrets-layout.md)).
 

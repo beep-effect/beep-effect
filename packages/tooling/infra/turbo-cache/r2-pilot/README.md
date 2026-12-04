@@ -71,11 +71,10 @@ the workstation and protected CI. The provisioning credential separately needs
 Workers R2 Storage Write for this account. It is not a runtime credential and
 has no token-creation authority.
 
-The initial credential handoff creates independent host/CI grants, verifies the
-returned policies, stores them in the agent-accessible vault, and writes only
-`op://` references to the workstation files. Use the human `op-human` lane for
-vault creation when the agent lane cannot write; agents never invoke Desktop auth.
-The owner retains the sanitized handoff receipt outside the repository.
+Provision independent host and CI grants, verify the returned policies, and
+pipe the credentials into 1Password through the workstation's PATH `op` shim.
+Put only `op://` references in the workstation files and retain the sanitized
+provisioning receipt outside the repository.
 
 The initial grants expire after 90 days; arrange replacement before day 60.
 Rotate one grant at a time: create a replacement with the same Alchemy-derived

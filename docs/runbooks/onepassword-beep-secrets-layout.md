@@ -29,13 +29,11 @@ to write if they differ.
 
 ```sh
 bun run beep accounts secrets-layout            # dry run, prints the layout
-OP_BIN=op-human bun run beep accounts secrets-layout --apply
+bun run beep accounts secrets-layout --apply
 ```
 
-The agent service account is read-only on the vault (even a no-op title edit
-returns `Couldn't update the item`), so `--apply` runs through `op-human`, the
-desktop-integrated CLI, by the operator. 1Password keeps item history, so a
-bad write is restorable from the app.
+Apply uses the workstation service account through PATH `op` and sends the
+updated template on stdin. 1Password keeps item history for recovery.
 
 ## Proving references still resolve
 

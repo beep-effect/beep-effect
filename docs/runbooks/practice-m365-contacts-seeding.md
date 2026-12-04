@@ -84,8 +84,9 @@ Hand back values only: `contacts-inscope attorney=True other=False` with UTC tim
 No ids or addresses enter the evidence. Authorization propagation may take
 30 minutes to two hours; the folder-list probe is read-only.
 
-Route B, a dedicated registration following the outbox runbook's steps 1–5,
-was considered and rejected because new vault fields would require `op-human`.
+The seeding run uses the existing outbox registration. A dedicated registration,
+if needed later, follows the outbox runbook's steps 1–5 and stores new fields
+through the workstation's PATH `op` shim.
 
 ## 2. Seeding run
 

@@ -48,7 +48,9 @@ a committed deny list, and a runbook every orchestrator can copy from.
     seat to `gpt-6.2-astra` xhigh (R13).
 11. [`history/2026-11-29-asking-benjamin.md`](./history/2026-11-29-asking-benjamin.md) - the
     2026-11-29 ruling on native ask tools, instruction projection, grilling, and sign-ins (R14).
-12. [`../../explorations/cursor-agent-pool/`](../../explorations/cursor-agent-pool/) - BRIEF, DECISIONS
+12. [`history/2026-12-04-agent-standing-authority.md`](./history/2026-12-04-agent-standing-authority.md) - the
+    workstation write route, sign-ins and standing authority (R15).
+13. [`../../explorations/cursor-agent-pool/`](../../explorations/cursor-agent-pool/) - BRIEF, DECISIONS
    D1–D21, RESEARCH with the hooks smoke test and the Codex meter proof.
 
 ## Current Phase
