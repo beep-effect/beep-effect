@@ -57,12 +57,13 @@ describe("schema generators", () => {
 });
 
 describe("model-based testing of the release machine", () => {
-  it.effect("every shortest path keeps the release id and drives every event type", () =>
+  it.effect("edge paths keep the release id and drive every event type", () =>
     Effect.gen(function* () {
       const events = yield* eventsFromSchemas(ReleaseEvents, { count: 4 });
       const { coverage, results } = yield* Effect.promise(() =>
         testPaths(releaseModel, {
           events,
+          pathGenerator: "edges",
           input: { release: "v2.0.0" },
           invariant: ({ snapshot }) => {
             expect(snapshot.context.release).toBe("v2.0.0");
