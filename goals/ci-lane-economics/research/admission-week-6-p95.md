@@ -18,6 +18,32 @@ checks. The segment tables use its successful attempt-one TSV observations.
 
 - required contexts: 15 (expected 15; ruleset 10240248 version 54940515 effective 2026-10-27T09:49:40.844Z)
 
+### Reproduce the measurements
+
+The [compressed source TSV](admission-week-6-rows.tsv.gz) contains every derived row.
+Verify the uncompressed SHA-256 with `gzip -dc admission-week-6-rows.tsv.gz | sha256sum`:
+`053bf32866058c69641151bd453fc96db72b0bad8a10ca63bbeb680ca9834cb9`.
+
+To collect fresh rows at the recorded commit, run:
+
+```sh
+bun run beep ci lane-timings --window --workflow check.yml --event all \
+  --since 2026-11-26T21:10:00Z --until 2026-12-03T21:10:00Z --tsv
+```
+
+During recovery, each successful JSON response was cached under the SHA-256
+of the exact endpoint string. On a cache miss the client issued the normal
+request. After both 100-job and 30-job pagination exhausted retries for an
+attempt, the collector restarted that attempt at page 1 with five jobs per
+page, then one if needed. All other pagination, deduplication and refusal
+rules stayed in effect. Both outputs came from the same completed report.
+
+To recompute an interval, filter `population=duration` by `runCreatedAt`
+in the half-open UTC bounds, then group by lane. For each metric, sort the
+nonempty seconds and take the value at one-based rank `ceil(0.95 × n)`.
+For the event columns filter by `event`; for the cap-five column start
+at November 29 20:47:06 UTC and end at the window cutoff.
+
 ## Successful attempt-one durations
 
 Duration is the lane's own span (a sharded lane runs from its earliest shard start to its aggregator's completion, or to its last shard's when the aggregator was skipped on success). Wait runs from the workflow run's `created_at` to the reporting job's completion, so it also counts run queueing, `needs` chains and runner pickup. A lane breaches when either p95 is 20m00s or more.
@@ -84,17 +110,17 @@ Queue tripwire: Pass — shard pickup p95 4m58s ≤ 10m00s (n=11056).
 
 ## Per-day peak CI-active branches
 
-Cap: 6 CI-active branches (repair decision 3, ruling 2). A run is in flight from its start to its last update; a branch is CI-active while it has a run in flight.
+The charter measures admission at 15–20 CI-active branches. A run is in flight from its start to its last update; a branch is CI-active while it has a run in flight.
 
-| UTC day | Peak concurrent runs | Peak concurrent branches | Load |
-| --- | ---: | ---: | --- |
-| 2026-11-26 | 6 | 4 | within cap |
-| 2026-11-27 | 6 | 5 | within cap |
-| 2026-11-28 | 1 | 1 | within cap |
-| 2026-11-29 | 9 | 9 | above cap (+3) |
-| 2026-11-30 | 9 | 7 | above cap (+1) |
-| 2026-12-01 | 4 | 3 | within cap |
-| 2026-12-03 | 4 | 2 | within cap |
+| UTC day | Peak concurrent runs | Peak concurrent branches |
+| --- | ---: | ---: |
+| 2026-11-26 | 6 | 4 |
+| 2026-11-27 | 6 | 5 |
+| 2026-11-28 | 1 | 1 |
+| 2026-11-29 | 9 | 9 |
+| 2026-11-30 | 9 | 7 |
+| 2026-12-01 | 4 | 3 |
+| 2026-12-03 | 4 | 2 |
 
 ## Changes during the week
 
