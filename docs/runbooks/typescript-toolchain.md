@@ -260,8 +260,10 @@ After updating:
    `+effect-tsgo.<installed version> (tsrs <installed tsrs version>, …)`.
    If npm's latest tsrs is ahead of the builds shipped by `@effect/tsgo`, use
    the tsrs version in that release's upstream metadata before proceeding.
-2. Update the table above when either compiler version changes. Recheck the
-   rules of the road and known problems.
+2. Update the table above when either compiler version changes. Sync both
+   pins in `scratchpad/model-first-slices/package.json`, regenerate its lockfile
+   with `bun install --cwd scratchpad/model-first-slices`, and run
+   `bun run check:model-first-slices` to verify the compiler guard.
 3. Run `bun run check` and `bun run check:configs`, fixing new TypeScript and
    Effect findings at their source. The three `ignoreEffect*InTscExitCode`
    flags are false, so Effect errors fail these gates.
