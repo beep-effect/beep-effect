@@ -10,8 +10,9 @@
  * No secret reaches argv, stdout, stderr, the callback page, or a file.
  *
  * The vault writer defaults to the workstation service-account shim on PATH.
- * Before listening, the server verifies access to the target vault without
- * mutating it. The callback reports any credential write failure.
+ * Before listening, the server verifies that the writer may create items in
+ * the target vault, without mutating it. The callback reports any credential
+ * write failure.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -50,6 +51,7 @@ import {
   GitHubAppManifestConversion,
   GitHubAppRegistrationOutcome,
   GitHubAppVaultWriter,
+  OnePasswordVaultSummary,
 } from "./Github.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Github/Github.service");
@@ -61,6 +63,7 @@ const Json = S.fromJsonString(S.Unknown);
 const encodeJson = S.encodeEffect(Json);
 const decodeJson = S.decodeUnknownEffect(Json);
 const decodeManifest = S.decodeUnknownEffect(GitHubAppManifest);
+const decodeVaults = S.decodeUnknownEffect(S.fromJsonString(S.Array(OnePasswordVaultSummary)));
 const decodeConversion = S.decodeUnknownEffect(GitHubAppManifestConversion);
 const pageHeaders = {
   "cache-control": "no-store",
@@ -206,11 +209,6 @@ const storeCommand = (writer: GitHubAppVaultWriter, template: string) =>
     }
   );
 
-const exitCodeOf = (command: ChildProcess.Command) =>
-  ChildProcessSpawner.ChildProcessSpawner.use((spawner) => spawner.exitCode(command)).pipe(
-    Effect.orElseSucceed(constant(127))
-  );
-
 const diagnose = ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
   spawner.exitCode(ChildProcess.make("op-doctor", [], { stdout: "inherit", stderr: "ignore", extendEnv: true }))
 ).pipe(Effect.ignore);
@@ -248,12 +246,14 @@ export const resolveGitHubAppVaultWriter = (override: O.Option<string>): Effect.
   );
 
 /**
- * Verifies access to the target vault before binding the server.
+ * Verifies that the writer may create items in the target vault before binding the server.
  *
  * **Details**
  *
- * The lookup suppresses vault output. Write access is exercised by the
- * credential write in the callback.
+ * GitHub shows an App's private key once, so a writer that can read the vault
+ * but not write to it would lose the key after registration. The check lists
+ * the vaults the writer holds `create_items` on and reads only their names; it
+ * writes and deletes nothing.
  *
  * **Example** (Build the preflight)
  *
@@ -266,26 +266,27 @@ export const resolveGitHubAppVaultWriter = (override: O.Option<string>): Effect.
  * ```
  *
  * @param writer - The CLI that will store the credentials.
- * @returns Nothing on success, or a refusal naming the inaccessible vault.
+ * @returns Nothing on success, or a refusal naming the vault it cannot write to.
  * @category constructors
  * @since 0.0.0
  */
 export const preflightGitHubAppVaultWriter = Effect.fn("GitHubAppMint.preflight")(function* (
   writer: GitHubAppVaultWriter
 ) {
-  const exitCode = yield* exitCodeOf(
-    ChildProcess.make(writer.command, ["vault", "get", VAULT], {
-      stdin: "ignore",
-      stdout: "ignore",
-      stderr: "ignore",
-      extendEnv: true,
-    })
-  );
-  if (exitCode !== 0) {
+  const vaults = yield* ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
+    spawner.string(
+      ChildProcess.make(writer.command, ["vault", "list", "--permission", "create_items", "--format", "json"], {
+        stdin: "ignore",
+        stderr: "ignore",
+        extendEnv: true,
+      })
+    )
+  ).pipe(Effect.flatMap(decodeVaults), Effect.orElseSucceed(A.empty<OnePasswordVaultSummary>));
+  if (!A.some(vaults, (vault) => vault.name === VAULT)) {
     yield* diagnose;
     return yield* GithubCommandError.make({
       path: `${writer.command} (${writer.source}) -> ${VAULT}`,
-      message: `${writer.command} cannot access ${VAULT} (exit ${exitCode}); refusing to start before any App is registered.`,
+      message: `${writer.command} cannot create items in ${VAULT}; refusing to start before any App is registered.`,
     });
   }
 });
@@ -418,7 +419,7 @@ export interface GitHubAppMintShape {
   /** Reads, validates, and returns the App manifest exactly as checked in. */
   readonly manifestText: (app: GitHubAppName) => Effect.Effect<string, GithubCommandError>;
   /**
-   * Checks vault access through the override or PATH shim, then serves
+   * Checks leave to create items through the override or PATH shim, then serves
    * the registration flow until interrupted.
    */
   readonly serve: (app: GitHubAppName, opCli: O.Option<string>) => Effect.Effect<never, GithubCommandError>;
@@ -471,7 +472,7 @@ const makeGitHubAppMint = Effect.fn("GitHubAppMint.make")(function* (owner: stri
     const nonce = yield* SecureRandom.SecureRandom.use((random) => random.uuidV4()).pipe(Effect.provide(context));
     const writer = yield* resolveGitHubAppVaultWriter(opCli);
     yield* preflightGitHubAppVaultWriter(writer).pipe(Effect.provide(context));
-    yield* Console.log(`Vault writer ${writer.command} (${writer.source}) can access ${VAULT}.`);
+    yield* Console.log(`Vault writer ${writer.command} (${writer.source}) can create items in ${VAULT}.`);
     const handler = yield* makeGitHubAppMintHandler({ app, nonce, manifestJson, writer });
     const server = HttpServer.serve(Effect.provide(handler, context)).pipe(
       Layer.provide(BunHttpServer.layer({ hostname: "127.0.0.1", port: PORT }))

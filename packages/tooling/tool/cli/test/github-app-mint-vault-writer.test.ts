@@ -12,8 +12,10 @@ import { provideSpawner } from "./support/ScriptedProcess.ts";
 
 const defaultWriter = GitHubAppVaultWriter.make({ command: "op", source: "op" });
 
-const preflightWith = (exit: number) => {
-  const spawner = ScriptedSpawner.make(() => ({ exit }));
+const listing = ["op", "vault", "list", "--permission", "create_items", "--format", "json"];
+
+const preflightWith = (stdout: string, exit = 0) => {
+  const spawner = ScriptedSpawner.make(() => ({ stdout, exit }));
   return Effect.map(
     Effect.result(preflightGitHubAppVaultWriter(defaultWriter).pipe(provideSpawner(spawner))),
     (result) => ({ result, spawns: A.map(spawner.spawns, (spawn) => [spawn.command, ...spawn.args]) })
@@ -40,19 +42,31 @@ describe("github app mint vault writer", () => {
   );
 
   it.effect(
-    "checks vault access without writing or deleting an item",
+    "checks leave to create items without writing or deleting one",
     Effect.fnUntraced(function* () {
-      const { result, spawns } = yield* preflightWith(0);
+      const { result, spawns } = yield* preflightWith('[{"id":"a","name":"BEEP_SECRETS"}]');
       expect(result._tag).toBe("Success");
-      expect(spawns).toEqual([["op", "vault", "get", "BEEP_SECRETS"]]);
+      expect(spawns).toEqual([listing]);
     })
   );
 
   it.effect(
     "diagnoses an inaccessible vault once and refuses to start",
     Effect.fnUntraced(function* () {
-      const { result, spawns } = yield* preflightWith(1);
-      expect(spawns).toEqual([["op", "vault", "get", "BEEP_SECRETS"], ["op-doctor"]]);
+      const { result, spawns } = yield* preflightWith("", 1);
+      expect(spawns).toEqual([listing, ["op-doctor"]]);
+      expect(result).toMatchObject({
+        _tag: "Failure",
+        failure: { _tag: "GithubCommandError", path: "op (op) -> BEEP_SECRETS" },
+      });
+    })
+  );
+
+  it.effect(
+    "refuses a writer that can read the vault but not create items in it",
+    Effect.fnUntraced(function* () {
+      const { result, spawns } = yield* preflightWith('[{"id":"b","name":"BEEP_CI"}]');
+      expect(spawns).toEqual([listing, ["op-doctor"]]);
       expect(result).toMatchObject({
         _tag: "Failure",
         failure: { _tag: "GithubCommandError", path: "op (op) -> BEEP_SECRETS" },

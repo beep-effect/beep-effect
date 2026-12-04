@@ -51,12 +51,14 @@ vi.mock("@effect/platform-bun/BunHttpServer", () =>
   }))
 );
 
+const writable = '[{"id":"a","name":"BEEP_SECRETS"}]';
+
 const runGithub = Command.runWith(githubCommand, { version: "0.0.0" });
 
 const services = Layer.mergeAll(
   NodeServices.layer,
   SecureRandom.layerWebCrypto,
-  ScriptedSpawner.make(() => ({ exit: 0 })).layer,
+  ScriptedSpawner.make(() => ({ stdout: writable, exit: 0 })).layer,
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make(() => Effect.never)
@@ -109,7 +111,7 @@ it.layer(services, { timeout: "30 seconds" })("github app mint command", (it) =>
   );
 
   it.effect(
-    "refuses before binding when the vault writer cannot access the vault",
+    "refuses before binding when the vault writer cannot create items in the vault",
     Effect.fnUntraced(function* () {
       server.fail = false;
       const bindsBefore = server.options.length;
@@ -118,21 +120,21 @@ it.layer(services, { timeout: "30 seconds" })("github app mint command", (it) =>
         Effect.flip
       );
       expect(failure).toMatchObject({ _tag: "GithubCommandError", path: "op (op) -> BEEP_SECRETS" });
-      expect(failure.message).toContain("op cannot access BEEP_SECRETS (exit 1); refusing to start");
+      expect(failure.message).toContain("op cannot create items in BEEP_SECRETS; refusing to start");
       expect(server.options.length).toBe(bindsBefore);
     })
   );
 
   it.effect(
-    "checks vault access through the --op-cli override",
+    "checks leave to create items through the --op-cli override",
     Effect.fnUntraced(function* () {
       server.fail = false;
-      const store = ScriptedSpawner.make(() => ({ exit: 0 }));
+      const store = ScriptedSpawner.make(() => ({ stdout: writable, exit: 0 }));
       const fiber = yield* runGithub(["app", "mint", "beep-reviewer", "--op-cli", "/opt/custom-op"]).pipe(
         provideSpawner(store),
         Effect.forkChild
       );
-      const ready = "Vault writer /opt/custom-op (override) can access BEEP_SECRETS.";
+      const ready = "Vault writer /opt/custom-op (override) can create items in BEEP_SECRETS.";
       const announced = TestConsole.logLines.pipe(Effect.map((lines) => A.contains(A.map(lines, String), ready)));
       yield* Effect.yieldNow.pipe(Effect.andThen(announced), Effect.repeat({ until: (seen) => seen }));
       yield* Fiber.interrupt(fiber);

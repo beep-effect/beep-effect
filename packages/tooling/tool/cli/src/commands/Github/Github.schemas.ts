@@ -140,6 +140,32 @@ export class GitHubAppManifestConversion extends S.Opaque<
 ) {}
 
 /**
+ * One vault as `op vault list --format json` prints it; only the name is read.
+ *
+ * **Example** (Decode a vault row)
+ *
+ * ```ts
+ * import { OnePasswordVaultSummary } from "@beep/repo-cli/commands/Github"
+ * import * as S from "effect/Schema"
+ *
+ * const program = S.decodeUnknownEffect(OnePasswordVaultSummary)({ id: "abc", name: "BEEP_SECRETS" })
+ * console.log(typeof program)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class OnePasswordVaultSummary extends S.Opaque<OnePasswordVaultSummary, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.String,
+  }).pipe(
+    $I.annoteSchema("OnePasswordVaultSummary", {
+      description: "A vault row from the 1Password CLI's vault listing, reduced to its name.",
+    })
+  )
+) {}
+
+/**
  * The outcome of one registration callback, safe to show: no credential, payload, or exception text.
  *
  * **Example** (Match a conversion failure)
