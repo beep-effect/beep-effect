@@ -452,7 +452,7 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
       : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals, argument: dropped }));
   };
 
-  const helpers = {
+  const helpers: LiteralKitHelpers<L> = {
     Enum: literalKitBuilders.enum(literals, keys) as EnumType<L>,
     is: literalKitBuilders.guards(literals, keys) as IsGuards<L>,
     anyOf: <const Members extends ReadonlyArray<L[number]>>(members: Members) => {
@@ -464,7 +464,7 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
     pick: pick as unknown as LiteralKit<L>["pick"],
     omit: omit as unknown as OmitFn<L>,
     toTaggedUnion: toTaggedUnion as unknown as LiteralKit<L>["toTaggedUnion"],
-  } satisfies LiteralKitHelpers<L>;
+  };
 
   return literalKitBuilders.attachStatics(base, () => helpers) as LiteralKit<L>;
 }
