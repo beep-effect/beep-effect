@@ -5927,6 +5927,7 @@
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/BunResolver.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/DockerResolver.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/EffectResolver.ts",
+        "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/EffectTsgoResolver.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/NodeResolver.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/RootCatalog.ts",
         "$TURBO_ROOT$/packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/TurboResolver.ts",

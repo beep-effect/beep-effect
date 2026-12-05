@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/scratchpad",
   "review": {
-    "reviewer": "Claude Opus 5.5 (goals/infra-alchemy-rebuild-p3-turbo-cache)",
-    "reason": "Record the new @beep/infra-turbo-cache workspace, re-record @beep/scratchpad after the turbo-cache-r2 module and its script moved out, and the root subject for the new manifest in the policy-fingerprint inputs; no command, output or environment changes, no qualification granted.",
+    "reviewer": "Claude Opus 5.5, chore/deps-update-tsrs-sync",
+    "reason": "Record the root scripts digest change from deps:update gaining its version-sync --write step and the root turbo.json source digest after the policy fingerprint adds EffectTsgoResolver.ts, plus the BEEP_VITEST_MAX_WORKERS_PLANNED passThroughEnv name #3732 left unrecorded on package subjects; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "goals/infra-alchemy-rebuild/research/cache-baseline-review-infra-turbo-cache.md",
-      "sha256": "2b9b77a00b005ba3f31c30f351c17887cc0ec929844ea7c98608d2e6be4211c5"
+      "path": "docs/reports/deps-update-version-sync-cache-review-2026-12-05.md",
+      "sha256": "056b34de1ea88f6797ab3611aaf63945c4c30d1c4d86c43243a1ca9ff099a4f8"
     }
   },
   "nodes": [

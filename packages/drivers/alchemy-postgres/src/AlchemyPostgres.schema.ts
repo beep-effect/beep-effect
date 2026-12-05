@@ -771,8 +771,8 @@ export class PartitionRow extends S.Opaque<PartitionRow, { readonly brand: uniqu
 ) {}
 
 /**
- * Row of the projection cursor table: one source of one projection key, with
- * the last `seq` the key accepted from it and the last it processed.
+ * Row of the projection cursor table, keyed by projection key and source. The
+ * schema migration moves the cursors that beta.87 kept on the partition row here.
  *
  * **Example** (Decode a cursor row)
  *
