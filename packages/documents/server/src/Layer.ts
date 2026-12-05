@@ -30,6 +30,7 @@ import {
   LegacySyncProjections,
   LegacySyncReadModelLive,
   SyncAdmissionOptions,
+  upgradeSyncDeadlineKeys,
   VaultSyncMirrorRoot,
   VaultSyncPassLive,
   VaultSyncRootFromWorkspaceLive,
@@ -133,7 +134,11 @@ const ModelHost = VaultSyncPassModel.layer(
 ).pipe(
   Layer.provide(BoxMirrorLive),
   Layer.provide(Layer.mergeAll(LegacySyncAuditLive, BoxMirrorNoEvidenceLive, VaultSyncRootFromWorkspaceLive)),
-  Layer.provide(AlchemyPostgres.layer(platformConfig)),
+  Layer.provide(
+    Layer.effectDiscard(upgradeSyncDeadlineKeys(platformConfig)).pipe(
+      Layer.provideMerge(AlchemyPostgres.layer(platformConfig))
+    )
+  ),
   Layer.provide(SecureRandom.layerWebCrypto),
   Layer.orDie
 );

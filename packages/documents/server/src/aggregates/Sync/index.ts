@@ -24,6 +24,7 @@ export * from "./LegacySync.projection.ts";
 export * from "./LegacySync.query.ts";
 export * from "./SyncAdmission.service.ts";
 export * from "./SyncCutover.service.ts";
+export * from "./SyncDeadlineKeys.service.ts";
 export * from "./SyncGenesis.service.ts";
 export * from "./SyncWriterEpoch.service.ts";
 export * from "./VaultPush.model.ts";

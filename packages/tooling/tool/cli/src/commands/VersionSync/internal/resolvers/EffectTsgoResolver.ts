@@ -29,6 +29,15 @@ const specifierPrefix = Str.replace(/[^~^>=<\s].*$/u, "");
 /**
  * Root catalog entry naming the Effect language service package.
  *
+ * **Example** (Read the catalog @effect/tsgo specifier)
+ *
+ * ```ts
+ * import { EFFECT_TSGO_PACKAGE } from "@beep/repo-cli/test/VersionSync"
+ *
+ * const catalog: Record<string, string> = { "@effect/tsgo": "0.74.4" }
+ * console.log(catalog[EFFECT_TSGO_PACKAGE]) // "0.74.4"
+ * ```
+ *
  * @category constants
  * @since 0.0.0
  */
@@ -36,6 +45,15 @@ export const EFFECT_TSGO_PACKAGE = "@effect/tsgo";
 
 /**
  * Root catalog entry naming the tsrs compiler package that `@effect/tsgo` patches.
+ *
+ * **Example** (Read the catalog tsrs specifier)
+ *
+ * ```ts
+ * import { TSRS_PACKAGE } from "@beep/repo-cli/test/VersionSync"
+ *
+ * const catalog: Record<string, string> = { tsrs: "7.1.0-beta.tsrs8" }
+ * console.log(catalog[TSRS_PACKAGE]) // "7.1.0-beta.tsrs8"
+ * ```
  *
  * @category constants
  * @since 0.0.0
