@@ -58,6 +58,14 @@ operator to unlock the desktop app, do not run `op signin`, and do not bypass
 the shim. If the required secret operation still cannot proceed, report the
 failing doctor line and stop.
 
+## Writing agent-vault items
+
+Use the workstation service-account backend to create, edit and rotate items
+in the ten agent vaults. Pipe the template directly from the secret source into
+`op`, or generate the secret in 1Password. Keep the reference. The limit is
+100 writes per hour per token and 5,000 account operations per day. Item and
+vault deletion or archiving stays with Benjamin.
+
 ## Minimal Diagnosis
 
 For an existing `op://`-backed env file, test the exact wrapper operation first
@@ -156,6 +164,5 @@ Report:
 - Whether the desktop Environments MCP was used or skipped.
 - Which files changed.
 - How many secret references were written or displayed.
-- Any remaining operator action, such as rotating the service account or
-  granting a vault to the Connect server. Never list "unlock 1Password
-  desktop" as an agent remediation.
+- The exact operation still blocked after sanitized diagnosis, if any. Use
+  the existing backend scope when provisioning credentials for other consumers.

@@ -388,29 +388,24 @@ Without `--diff-only` the same command exits non-zero on any difference (the dep
 step's mode). Any intended change to a guarded field waits for the window-5 verdict
 (2026-11-20T20:10Z); until then the declared values follow live, never the reverse.
 
-### Before arming: the operator's one-time setup
+### One-time setup before arming
 
 The deploy workflow stays disarmed until the packet gate says otherwise. Arming needs
-the App below, the reviewer-switch CLI change merged, and the orchestrator told first,
-because the stack rewrites the ruleset that gates every merge. The setup steps change
-live settings; run them only when the gate asks.
+the App below and the reviewer-switch CLI change merged. Record the live settings
+changes in the goal plan and coordinate ruleset changes with the orchestrator.
+Keep the production release gate in force.
 
-1. Mint the App from its checked-in manifest (browser handoff, as `kriegcloud`):
+1. Mint the App from its checked-in manifest. The web registration uses `kriegcloud`:
 
    ```sh
    bun run beep github app mint beep-infra-github --dry-run   # review the manifest
    bun run beep github app mint beep-infra-github
    ```
 
-   The launcher writes the credentials with `op-human` (your desktop-approved 1Password
-   CLI) when it is on `PATH`, else with `op`; `--op-cli <command>` names another one.
-   On agent workstations `op` is the service-account shim, which cannot create items.
-   Before the server listens, the launcher runs a startup access check: it creates and
-   deletes a throwaway secure note in `BEEP_SECRETS` with that CLI, and refuses to start
-   if either step fails. Approve the 1Password prompts it raises. The check makes a lost
-   key unlikely, not impossible: 1Password access can expire, or you can reject the later
-   approval, between the check and the callback's write. The 2026-11-15 mint lost its key
-   to a service-account `op` that could not create items.
+   The launcher checks access to `BEEP_SECRETS` through PATH `op` or the explicit
+   `--op-cli <command>` override before listening. The workstation service account
+   writes the credentials from the callback via stdin. If GitHub prompts for
+   sign-in, paste the password and one-time code from 1Password using `op-clip`.
 
    If the callback reports that the App was registered but storing it failed, do not
    reload the page (the code is single-use). Revoke the new App's generated private key,
@@ -556,9 +551,9 @@ rejects anything else before a resource is read.
   Tailscale port state file; read it from the unit's `WorkingDirectory`,
   `systemctl --user cat ai-metrics-phoenix.service`), `secretRefs.hashSalt` and
   `secretRefs.rawArchiveKey` (`op://BEEP_SECRETS/ai-metrics/hash-salt` and
-  `op://BEEP_SECRETS/ai-metrics/raw-archive-key`; the agent service account
-  reads only `BEEP_SECRETS`, so the Pulumi stack's `op://TBK/...` references do
-  not resolve). Container, network, unit and port fields default
+  `op://BEEP_SECRETS/ai-metrics/raw-archive-key`). The workstation service account's agent vaults include
+  `BEEP_SECRETS`. Use these references instead of the Pulumi stack's references
+  to `TBK`, which is outside that grant. Container, network, unit and port fields default
   to the Compose deployment's values; the data volume defaults to
   `<legacyCompose.composeProject>_phoenix_data`, today
   `beep-ai-metrics-dankserver_phoenix_data`.
@@ -1123,9 +1118,9 @@ bun token.ts --stage prod --principal ci-pr -- \
   gh secret set TURBO_CACHE_READ_TOKEN --repo beep-effect/beep-effect
 ```
 
-A trusted workstation's token goes into its 1Password item the same way: any
-receiver that reads the value from stdin and stores it works, and the vault
-write goes through the human `op-human` lane when the agent lane cannot write.
+Pipe a trusted workstation's cache token from the mint into a 1Password
+item template and store it through the PATH `op` shim. Retain the reference to
+the corresponding item field.
 
 P6 deleted the AWS cache's credentials (variables `TURBO_API` and `TURBO_TEAM`,
 secrets `TURBO_READ_TOKEN`, `TURBO_TEAM` and `turbo-cache-write/TURBO_TOKEN`)

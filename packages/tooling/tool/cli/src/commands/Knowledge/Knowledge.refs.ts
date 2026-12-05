@@ -1933,7 +1933,6 @@ const PORTABLE_HOME_CONVENTIONS = HashSet.make(
   "~/.cache",
   "~/.cargo",
   "~/.cursor",
-  "~/.local/share/agent-handoffs",
   "~/.local/state/beep",
   "~/.mem0",
   "~/.oracle",

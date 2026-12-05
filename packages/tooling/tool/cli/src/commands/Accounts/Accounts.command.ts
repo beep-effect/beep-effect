@@ -90,7 +90,7 @@ const secretsLayoutCommand = Command.make(
     for (const line of yield* service.run(apply)) yield* Console.log(line);
   })
 ).pipe(
-  Command.withDescription("Preview vault sections; --apply requires the operator's op-human route"),
+  Command.withDescription("Preview vault sections; --apply writes through the configured 1Password CLI"),
   Command.provide(AccountsSecretsLayoutLive)
 );
 

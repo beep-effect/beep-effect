@@ -27,7 +27,7 @@ const mintCommand = Command.make(
     opCli: Flag.String("op-cli").pipe(
       Flag.optional,
       Flag.withDescription(
-        "1Password CLI that stores the credentials (default: op-human when on PATH, else op); it must be able to create items in BEEP_SECRETS"
+        "1Password CLI that stores the credentials (default: op from PATH); it must be able to create items in BEEP_SECRETS"
       )
     ),
   },

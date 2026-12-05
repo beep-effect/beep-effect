@@ -140,6 +140,30 @@ export class GitHubAppManifestConversion extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Decode a vault row)
+ *
+ * ```ts
+ * import { OnePasswordVaultSummary } from "@beep/repo-cli/commands/Github"
+ * import * as S from "effect/Schema"
+ *
+ * const program = S.decodeUnknownEffect(OnePasswordVaultSummary)({ id: "abc", name: "BEEP_SECRETS" })
+ * console.log(typeof program)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class OnePasswordVaultSummary extends S.Opaque<OnePasswordVaultSummary, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.String,
+  }).pipe(
+    $I.annoteSchema("OnePasswordVaultSummary", {
+      description: "A vault row from the 1Password CLI's vault listing, reduced to its name.",
+    })
+  )
+) {}
+
+/**
  * The outcome of one registration callback, safe to show: no credential, payload, or exception text.
  *
  * **Example** (Match a conversion failure)
@@ -174,22 +198,21 @@ export type GitHubAppRegistrationOutcome = typeof GitHubAppRegistrationOutcome.T
 /**
  * **Details**
  *
- * `override` is the operator's `--op-cli` flag, `op-human` is the operator's
- * desktop-approved CLI found on `PATH`, and `op` is the bare fallback. On agent
- * workstations `op` is a service-account shim that cannot create items.
+ * `override` is an explicit `--op-cli` flag. The default `op` resolves
+ * through `PATH` to the workstation service-account shim.
  *
- * **Example** (Recognize the desktop-approved CLI)
+ * **Example** (Recognize the PATH default)
  *
  * ```ts
  * import { GitHubAppVaultWriterSource } from "@beep/repo-cli/commands/Github"
  *
- * console.log(GitHubAppVaultWriterSource.is["op-human"]("op-human")) // true
+ * console.log(GitHubAppVaultWriterSource.is.op("op")) // true
  * ```
  *
  * @category schemas
  * @since 0.0.0
  */
-export const GitHubAppVaultWriterSource = LiteralKit(["override", "op-human", "op"]).pipe(
+export const GitHubAppVaultWriterSource = LiteralKit(["override", "op"]).pipe(
   $I.annoteSchema("GitHubAppVaultWriterSource", {
     description: "Where the 1Password CLI that stores a minted App's credentials came from.",
   })
@@ -207,8 +230,8 @@ export type GitHubAppVaultWriterSource = typeof GitHubAppVaultWriterSource.Type;
  * ```ts
  * import { GitHubAppVaultWriter } from "@beep/repo-cli/commands/Github"
  *
- * const writer = GitHubAppVaultWriter.make({ command: "op-human", source: "override" })
- * console.log(writer.command) // "op-human"
+ * const writer = GitHubAppVaultWriter.make({ command: "custom-op", source: "override" })
+ * console.log(writer.command) // "custom-op"
  * ```
  *
  * @category schemas

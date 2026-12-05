@@ -1,4 +1,4 @@
-# M365 agent outbox: Entra registration (operator-attended)
+# M365 agent outbox: Entra registration
 
 The agent outbox (`goals/m365-agent-outbox`) lets agent sessions on the
 workstation draft mail with attachments and write calendar
@@ -63,6 +63,10 @@ secret. Do not reuse the docket intake certificate.
 
 ## 2. Register the application (Entra admin center)
 
+Use the CLI or API where it covers the step. For the admin console, paste the
+1Password password and one-time code with `op-clip`. If a challenge requires
+Benjamin, name the blocking screen and ask through the harness tool.
+
 1. **Identity > Applications > App registrations > New registration.**
 2. Name: `beep-agent-outbox`. Supported account types: **this organizational
    directory only**. No redirect URI. Register.
@@ -77,10 +81,11 @@ secret. Do not reuse the docket intake certificate.
    principal's object id; it is not the object id shown on the app
    registration page.
 
-## 3. Store the values (1Password, operator)
+## 3. Store the values (1Password)
 
-The agent service account is read-only on the vault, so the operator adds
-these fields to the `BEEP_SECRETS` item with `op-human` or the 1Password app.
+On the workstation, use the service account through PATH `op` to update the
+`BEEP_SECRETS` item. Pipe the item template to `op item edit` and keep the
+`op://` references.
 The label prefix is the section
 (see [BEEP_SECRETS layout](onepassword-beep-secrets-layout.md)).
 

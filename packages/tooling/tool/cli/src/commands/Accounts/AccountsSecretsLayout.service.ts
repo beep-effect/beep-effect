@@ -1,5 +1,5 @@
 /**
- * Synthetic-testable vault section administration; apply remains operator-only.
+ * Vault section administration through the workstation service account.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -161,7 +161,7 @@ export const layoutSecretsItem = Effect.fn("Accounts.layoutSecretsItem")(
 );
 
 /**
- * Administrative command contract; successful output contains layout metadata only.
+ * Previews or applies the layout through PATH op by default and returns layout metadata only.
  *
  * @category services
  * @since 0.0.0
@@ -171,7 +171,7 @@ export interface AccountsSecretsLayoutShape {
 }
 
 /**
- * Explicit dry-run and operator-only apply boundary for vault layout.
+ * Explicit dry-run and apply operations for vault layout.
  *
  * **Example** (Prepare a dry run)
  * ```ts
@@ -199,11 +199,6 @@ const make = Effect.fn("AccountsSecretsLayout.make")(function* () {
           item: Config.String("BEEP_SECRETS_ITEM").pipe(Config.withDefault("BEEP_SECRETS")),
           op: Config.String("OP_BIN").pipe(Config.withDefault("op")),
         });
-        if (apply && config.op !== "op-human")
-          return yield* AccountsError.make({
-            reason: "denied",
-            message: "Apply is operator-only: use OP_BIN=op-human with --apply.",
-          });
         const read = yield* runCapturedStreams({
           command: config.op,
           args: ["item", "get", config.item, "--vault", config.vault, "--format", "json"],
@@ -246,8 +241,17 @@ const make = Effect.fn("AccountsSecretsLayout.make")(function* () {
         const edited = yield* Effect.scoped(
           Effect.gen(function* () {
             const handle = yield* ChildProcess.make(
-              config.op,
-              ["item", "edit", config.item, "--vault", config.vault, "--format", "json"],
+              "bash",
+              [
+                "-o",
+                "pipefail",
+                "-c",
+                'cat | "$1" item edit "$2" --vault "$3" --format json',
+                "secrets-layout",
+                config.op,
+                config.item,
+                config.vault,
+              ],
               { stdin: Stream.make(new TextEncoder().encode(text)), stdout: "pipe", stderr: "ignore" }
             );
             const [code, output] = yield* Effect.all(

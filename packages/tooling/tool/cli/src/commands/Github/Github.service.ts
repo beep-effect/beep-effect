@@ -1,5 +1,5 @@
 /**
- * Human-operated GitHub App registration through the manifest flow.
+ * Browser-based GitHub App registration through the manifest flow.
  *
  * **Details**
  *
@@ -9,11 +9,10 @@
  * converts the code, and stores the credentials through the vault writer's stdin.
  * No secret reaches argv, stdout, stderr, the callback page, or a file.
  *
- * The vault writer is a human-capable 1Password CLI (`op-human` when it is on
- * `PATH`, else `op`, or the `--op-cli` override). Before the server listens, a
- * startup access check creates and deletes a throwaway item in the vault. It makes
- * a lost key unlikely, not impossible: 1Password access can still expire, or the
- * operator can reject a later approval, between the check and the callback's write.
+ * The vault writer defaults to the workstation service-account shim on PATH.
+ * Before listening, the server verifies that the writer may create items in
+ * the target vault, without mutating it. The callback reports any credential
+ * write failure.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -52,6 +51,7 @@ import {
   GitHubAppManifestConversion,
   GitHubAppRegistrationOutcome,
   GitHubAppVaultWriter,
+  OnePasswordVaultSummary,
 } from "./Github.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Github/Github.service");
@@ -63,6 +63,7 @@ const Json = S.fromJsonString(S.Unknown);
 const encodeJson = S.encodeEffect(Json);
 const decodeJson = S.decodeUnknownEffect(Json);
 const decodeManifest = S.decodeUnknownEffect(GitHubAppManifest);
+const decodeVaults = S.decodeUnknownEffect(S.fromJsonString(S.Array(OnePasswordVaultSummary)));
 const decodeConversion = S.decodeUnknownEffect(GitHubAppManifestConversion);
 const pageHeaders = {
   "cache-control": "no-store",
@@ -208,28 +209,17 @@ const storeCommand = (writer: GitHubAppVaultWriter, template: string) =>
     }
   );
 
-const exitCodeOf = (command: ChildProcess.Command) =>
-  ChildProcessSpawner.ChildProcessSpawner.use((spawner) => spawner.exitCode(command)).pipe(
-    Effect.orElseSucceed(constant(127))
-  );
-
-const hasOpHuman = Effect.map(
-  exitCodeOf(
-    ChildProcess.make("sh", ["-c", "command -v op-human"], { stdout: "ignore", stderr: "ignore", extendEnv: true })
-  ),
-  (exitCode) => exitCode === 0
-);
+const diagnose = ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
+  spawner.exitCode(ChildProcess.make("op-doctor", [], { stdout: "inherit", stderr: "ignore", extendEnv: true }))
+).pipe(Effect.ignore);
 
 /**
  * Chooses the 1Password CLI that stores a minted App's credentials.
  *
  * **Details**
  *
- * A non-empty override wins. Otherwise `op-human`, the operator's
- * desktop-approved CLI, is chosen when it is on `PATH`, and `op` is the
- * fallback. The mint is always operator-attended, so a human-capable CLI is
- * the right writer; on agent workstations `op` is a service-account shim that
- * cannot create items.
+ * A non-empty override wins. Otherwise the workstation service account is
+ * reached through the PATH `op` shim.
  *
  * **Example** (Resolve with an explicit override)
  *
@@ -238,54 +228,32 @@ const hasOpHuman = Effect.map(
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
  *
- * const program = resolveGitHubAppVaultWriter(O.some("/usr/bin/op"))
+ * const program = resolveGitHubAppVaultWriter(O.some("custom-op"))
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param override - The operator's `--op-cli` value, if any.
+ * @param override - The `--op-cli` value, if any.
  * @returns The chosen writer and the reason it was chosen.
  * @category constructors
  * @since 0.0.0
  */
-export const resolveGitHubAppVaultWriter = (
-  override: O.Option<string>
-): Effect.Effect<GitHubAppVaultWriter, never, ChildProcessSpawner.ChildProcessSpawner> =>
-  O.match(O.filter(override, Str.isNonEmpty), {
-    onSome: (command) => Effect.succeed(GitHubAppVaultWriter.make({ command, source: "override" })),
-    onNone: () =>
-      Effect.map(hasOpHuman, (found) =>
-        found
-          ? GitHubAppVaultWriter.make({ command: "op-human", source: "op-human" })
-          : GitHubAppVaultWriter.make({ command: "op", source: "op" })
-      ),
-  });
-
-const preflightTemplate = (title: string) =>
-  encodeJson({
-    title,
-    category: "SECURE_NOTE",
-    fields: [
-      {
-        id: "notesPlain",
-        label: "notesPlain",
-        type: "STRING",
-        purpose: "NOTES",
-        value: "Throwaway write check from beep github app mint; safe to delete.",
-      },
-    ],
-  });
+export const resolveGitHubAppVaultWriter = (override: O.Option<string>): Effect.Effect<GitHubAppVaultWriter> =>
+  Effect.succeed(
+    O.match(O.filter(override, Str.isNonEmpty), {
+      onSome: (command) => GitHubAppVaultWriter.make({ command, source: "override" }),
+      onNone: () => GitHubAppVaultWriter.make({ command: "op", source: "op" }),
+    })
+  );
 
 /**
- * Proves the vault writer can create and delete an item in the target vault.
+ * Verifies that the writer may create items in the target vault before binding the server.
  *
  * **Details**
  *
- * The check creates a throwaway secure note through the same stdin pipe the
- * credential write uses, then deletes it by its unique title. Either step
- * failing refuses the mint before the loopback server listens. This is a startup
- * access check: it makes a lost private key unlikely, not impossible, because
- * 1Password access can expire, or the operator can reject the later approval,
- * after it passes. The callback still reports a failed write with recovery steps.
+ * GitHub shows an App's private key once, so a writer that can read the vault
+ * but not write to it would lose the key after registration. The check lists
+ * the vaults the writer holds `create_items` on and reads only their names; it
+ * writes and deletes nothing.
  *
  * **Example** (Build the preflight)
  *
@@ -293,47 +261,35 @@ const preflightTemplate = (title: string) =>
  * import { GitHubAppVaultWriter, preflightGitHubAppVaultWriter } from "@beep/repo-cli/commands/Github"
  * import * as Effect from "effect/Effect"
  *
- * const writer = GitHubAppVaultWriter.make({ command: "op-human", source: "op-human" })
- * console.log(Effect.isEffect(preflightGitHubAppVaultWriter(writer, "nonce"))) // true
+ * const writer = GitHubAppVaultWriter.make({ command: "op", source: "op" })
+ * console.log(Effect.isEffect(preflightGitHubAppVaultWriter(writer))) // true
  * ```
  *
  * @param writer - The CLI that will store the credentials.
- * @param nonce - A unique suffix for the throwaway item's title.
- * @returns Nothing on success; a refusal naming the failed step otherwise.
+ * @returns Nothing on success, or a refusal naming the vault it cannot write to.
  * @category constructors
  * @since 0.0.0
  */
 export const preflightGitHubAppVaultWriter = Effect.fn("GitHubAppMint.preflight")(function* (
-  writer: GitHubAppVaultWriter,
-  nonce: string
+  writer: GitHubAppVaultWriter
 ) {
-  const title = `beep github app mint preflight ${nonce}`;
-  const refuse = (message: string) =>
-    GithubCommandError.make({ path: `${writer.command} (${writer.source}) -> ${VAULT}`, message });
-  const template = yield* Effect.orDie(preflightTemplate(title));
-  const created = yield* exitCodeOf(storeCommand(writer, template));
-  if (created !== 0) {
-    return yield* refuse(
-      `${writer.command} cannot create items in ${VAULT} (exit ${created}); refusing to start before any App is registered. Sign in a human-capable 1Password CLI (op-human) or pass --op-cli <command>.`
-    );
-  }
-  const deleted = yield* exitCodeOf(
-    ChildProcess.make(writer.command, ["item", "delete", title, "--vault", VAULT], {
-      stdout: "ignore",
-      stderr: "ignore",
-      extendEnv: true,
-    })
-  );
-  if (deleted !== 0) {
-    return yield* refuse(
-      `${writer.command} created the preflight item "${title}" in ${VAULT} but could not delete it (exit ${deleted}); refusing to start. Delete that item by hand before retrying.`
-    );
+  const vaults = yield* ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
+    spawner.string(
+      ChildProcess.make(writer.command, ["vault", "list", "--permission", "create_items", "--format", "json"], {
+        stdin: "ignore",
+        stderr: "ignore",
+        extendEnv: true,
+      })
+    )
+  ).pipe(Effect.flatMap(decodeVaults), Effect.orElseSucceed(A.empty<OnePasswordVaultSummary>));
+  if (!A.some(vaults, (vault) => vault.name === VAULT)) {
+    yield* diagnose;
+    return yield* GithubCommandError.make({
+      path: `${writer.command} (${writer.source}) -> ${VAULT}`,
+      message: `${writer.command} cannot create items in ${VAULT}; refusing to start before any App is registered.`,
+    });
   }
 });
-
-const diagnose = ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
-  spawner.exitCode(ChildProcess.make("op-doctor", [], { stdout: "inherit", stderr: "ignore", extendEnv: true }))
-).pipe(Effect.ignore);
 
 const convertAndStore = Effect.fn("GitHubAppMint.convertAndStore")(function* (
   profile: AppProfile,
@@ -394,7 +350,7 @@ const escapeAttribute = (value: string) =>
  * import { GitHubAppVaultWriter, makeGitHubAppMintHandler } from "@beep/repo-cli/commands/Github"
  * import * as Effect from "effect/Effect"
  *
- * const writer = GitHubAppVaultWriter.make({ command: "op-human", source: "op-human" })
+ * const writer = GitHubAppVaultWriter.make({ command: "op", source: "op" })
  * const program = makeGitHubAppMintHandler({ app: "beep-reviewer", nonce: "state", manifestJson: "{}", writer })
  * console.log(Effect.isEffect(program)) // true
  * ```
@@ -463,14 +419,14 @@ export interface GitHubAppMintShape {
   /** Reads, validates, and returns the App manifest exactly as checked in. */
   readonly manifestText: (app: GitHubAppName) => Effect.Effect<string, GithubCommandError>;
   /**
-   * Preflights the vault writer (the override, else `op-human` on `PATH`, else `op`), then serves
+   * Checks leave to create items through the override or PATH shim, then serves
    * the registration flow until interrupted.
    */
   readonly serve: (app: GitHubAppName, opCli: O.Option<string>) => Effect.Effect<never, GithubCommandError>;
 }
 
 /**
- * Owns the human-operated GitHub App manifest registration flow.
+ * Owns the browser-based GitHub App manifest registration flow.
  *
  * **Example** (Print a manifest)
  *
@@ -514,9 +470,9 @@ const makeGitHubAppMint = Effect.fn("GitHubAppMint.make")(function* (owner: stri
     const text = yield* manifestText(app);
     const manifestJson = yield* decodeJson(text).pipe(Effect.flatMap(encodeJson), Effect.orDie);
     const nonce = yield* SecureRandom.SecureRandom.use((random) => random.uuidV4()).pipe(Effect.provide(context));
-    const writer = yield* resolveGitHubAppVaultWriter(opCli).pipe(Effect.provide(context));
-    yield* preflightGitHubAppVaultWriter(writer, nonce).pipe(Effect.provide(context));
-    yield* Console.log(`Vault writer ${writer.command} (${writer.source}) can create and delete items in ${VAULT}.`);
+    const writer = yield* resolveGitHubAppVaultWriter(opCli);
+    yield* preflightGitHubAppVaultWriter(writer).pipe(Effect.provide(context));
+    yield* Console.log(`Vault writer ${writer.command} (${writer.source}) can create items in ${VAULT}.`);
     const handler = yield* makeGitHubAppMintHandler({ app, nonce, manifestJson, writer });
     const server = HttpServer.serve(Effect.provide(handler, context)).pipe(
       Layer.provide(BunHttpServer.layer({ hostname: "127.0.0.1", port: PORT }))

@@ -11,9 +11,10 @@ provider, Telegram, 1Password, or workstation mutation. Evidence goes under
 1. Confirm P1 and P2 are on `main`, then use P2's armed sudo PTY via
    [`sudo-session.sh`](./sudo-session.sh). Run the whole privileged sitting in
    that PTY.
-2. Require an unlocked 1Password desktop, successful `op whoami`, the hosted
-   provider account, the selected loopback OpenAI-compatible server, a
-   Telegram bot, and the intended owner present.
+2. Verify the workstation PATH `op` shim with `op-doctor`. Confirm the hosted
+   provider account, selected loopback OpenAI-compatible server, Telegram bot
+   and intended owner. Use API or CLI sign-in first, or paste a 1Password
+   password and one-time code with `op-clip` in the agent browser profile.
 3. Provision the root-owned Node toolchain at `/opt/beep/openclaw/node/bin`
    per the P2 runbook's "Provision the root-owned Node toolchain" section.
    Staging runs `npm install` as root and fails closed with `STAGE-FAIL`
@@ -31,8 +32,9 @@ The sole plaintext exception is the scoped service-account token at:
 /etc/beep/openclaw/credentials/op-service-account-token
 ```
 
-Provision it out of band with interactive no-echo entry or an approved
-injection mechanism. Its parent and file must be root-owned, not
+Provision the separate OpenClaw credential from the workstation through
+PATH `op` and deliver it out of band with the existing no-echo injection
+mechanism. Its parent and file must be root-owned, not
 user-writable, and narrowly readable by the OpenClaw service identity. Archive
 only the path, owner, group, and mode. Never archive content or a content hash.
 

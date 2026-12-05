@@ -5,7 +5,7 @@
     "title": "Agent Pool Doctrine",
     "status": "active",
     "created": "2026-09-16",
-    "updated": "2026-09-27",
+    "updated": "2026-12-04",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/agent-pool-doctrine",
@@ -29,6 +29,7 @@
     "CLAUDE.md",
     "goals/agent-pool-doctrine/README.md",
     "goals/agent-pool-doctrine/SPEC.md",
+    "goals/agent-pool-doctrine/asking-benjamin.block.md",
     "goals/agent-pool-doctrine/PLAN.md",
     "goals/agent-pool-doctrine/GOAL.md",
     "goals/agent-pool-doctrine/research/SOURCES.md",
@@ -79,6 +80,7 @@
     "rg -n \"agent-pool-doctrine|GOAL.md|agentLaunchers|packetAnchorDocument\" goals/agent-pool-doctrine",
     "git diff --check -- goals/agent-pool-doctrine",
     "bun run beep lint reflection-artifacts",
+    "bun run beep models check --offline",
     "bun run beep quality package-verify @beep/repo-ai-metrics --quick",
     "jq . .cursor/hooks.json .cursor/cli.json"
   ],

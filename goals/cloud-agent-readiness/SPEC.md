@@ -275,7 +275,9 @@ capability is available.
   Cursor, Grok, Muse and CLIProxyAPI explicitly.
 - CLI/agent/headless parity is the default baseline. Chrome as default browser,
   1Password Desktop, the workstation's ChatGPT/Codex desktop application and T3
-  Code are explicit GUI additions; the operator handles Google/extension sign-in.
+  Code are explicit GUI additions. For web sign-in, use API or CLI first,
+  then the agent browser profile and `op-clip`. Ask Benjamin for a blocking
+  interactive challenge through the harness tool.
 - After setup, run bounded headless agent sessions in a disposable checkout.
   Require command/evidence-backed friction reports covering Yeet, authentication,
   PATH, systemd, desktop hooks and absolute workstation assumptions. No forwarded
