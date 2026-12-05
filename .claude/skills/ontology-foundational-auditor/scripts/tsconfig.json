@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "composite": false,
+    "incremental": false,
+    "rootDir": "../../../..",
+    "types": ["bun", "node"],
+    "erasableSyntaxOnly": false,
+    "allowUnreachableCode": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "files": ["validate_artifacts.ts", "validate_artifacts.test.ts", "parity-fixtures.json", "scalar-fixtures.json"]
+}

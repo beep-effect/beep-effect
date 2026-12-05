@@ -164,6 +164,39 @@ it.layer(NodeCrypto.layer, { timeout: "5 seconds" })("FileSystem sync wrappers",
   );
 
   it.effect(
+    "writes bytes and distinguishes a relative link from its target",
+    Effect.fnUntraced(function* () {
+      const dir = yield* Effect.acquireRelease(
+        FileSystem.mkdtempSync(Path.join(NodeOS.tmpdir(), "beep-sync-fs-")),
+        (dir) => FileSystem.rmSync(dir, RmSyncOptions.make({ recursive: true, force: true })).pipe(Effect.orDie)
+      );
+      const file = Path.join(dir, "nested", "data");
+      const link = Path.join(dir, "relative");
+      const bytes = Uint8Array.of(0, 127, 255);
+
+      yield* FileSystem.mkdirSync(Path.dirname(file), true);
+      yield* FileSystem.writeFileSync(file, bytes);
+      yield* FileSystem.symlinkSync(link, "nested/data");
+
+      expect((yield* FileSystem.lstatSync(link)).type).toBe("SymbolicLink");
+      expect((yield* FileSystem.statSync(link)).type).toBe("File");
+      const target = yield* FileSystem.readlinkSync(link);
+      const realLink = yield* FileSystem.realpathSync(link);
+      const realFile = yield* FileSystem.realpathSync(file);
+      const read = yield* FileSystem.readFileSync(link);
+      expect(target).toBe("nested/data");
+      expect(realLink).toBe(realFile);
+      expect(Uint8Array.from(read)).toEqual(bytes);
+
+      yield* FileSystem.rmSync(file);
+      expect((yield* FileSystem.lstatSync(link)).type).toBe("SymbolicLink");
+      const missing = yield* Effect.flip(FileSystem.readFileSync(link));
+      expect(missing.reason._tag).toBe("NotFound");
+      expect(missing.reason.cause).toMatchObject({ code: "ENOENT" });
+    })
+  );
+
+  it.effect(
     "maps ENOENT to a PlatformError whose reason is NotFound",
     Effect.fnUntraced(function* () {
       const crypto = yield* SecureRandom.SecureRandom;
