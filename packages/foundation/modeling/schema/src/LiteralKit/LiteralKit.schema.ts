@@ -26,8 +26,6 @@ type Literals = A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>;
  */
 type LiteralTuple = ReadonlyArray<SchemaAST.LiteralValue>;
 
-// A union, broad primitive, or open template-literal type can stand for a value
-// absent from the selection. A singleton's string representation requires a key.
 type SingletonMember<M extends SchemaAST.LiteralValue> =
   true extends Types.IsUnion<M> ? never : {} extends Record<`${M}`, unknown> ? never : M;
 
