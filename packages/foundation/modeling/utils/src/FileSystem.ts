@@ -487,6 +487,182 @@ export const statSync = (path: string): Effect.Effect<FileSystem.File.Info, Plat
   withNfs("statSync", path, (nfs) => toFileInfo(nfs.statSync(path)));
 
 /**
+ * Reads metadata for a filesystem entry without following its final symbolic link.
+ *
+ * **Example** (Classify a directory entry)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { lstatSync } from "@beep/utils/FileSystem"
+ *
+ * const kind = lstatSync(".").pipe(Effect.map((info) => info.type), Effect.runSync)
+ * console.log(kind) // "Directory"
+ * ```
+ *
+ * @effects Reads file metadata synchronously when the returned effect is run.
+ * @category getters
+ * @since 0.0.0
+ */
+export const lstatSync = (path: string): Effect.Effect<FileSystem.File.Info, PlatformError.PlatformError> =>
+  withNfs("lstatSync", path, (nfs) => toFileInfo(nfs.lstatSync(path)));
+
+/**
+ * Reads the target recorded in a symbolic link as written, including relative targets.
+ *
+ * **Example** (Read the recorded link target)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { readlinkSync } from "@beep/utils/FileSystem"
+ *
+ * const showTarget = readlinkSync("current").pipe(Effect.map((target) => `current points to ${target}`))
+ * console.log(showTarget)
+ * ```
+ *
+ * @effects Reads a link synchronously when the returned effect is run.
+ * @category getters
+ * @since 0.0.0
+ */
+export const readlinkSync = (path: string): Effect.Effect<string, PlatformError.PlatformError> =>
+  withNfs("readlinkSync", path, (nfs) => nfs.readlinkSync(path));
+
+/**
+ * Reads a file as bytes without applying a text encoding.
+ *
+ * **Example** (Decode UTF-8 from the bytes)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { readFileSync } from "@beep/utils/FileSystem"
+ *
+ * const contents = readFileSync("NOTICE").pipe(Effect.map((bytes) => new TextDecoder().decode(bytes)))
+ * console.log(contents)
+ * ```
+ *
+ * @effects Reads a file synchronously when the returned effect is run.
+ * @category getters
+ * @since 0.0.0
+ */
+export const readFileSync = (path: string): Effect.Effect<Uint8Array, PlatformError.PlatformError> =>
+  withNfs("readFileSync", path, (nfs) => nfs.readFileSync(path));
+
+/**
+ * Overwrites a file or creates it with the supplied bytes or UTF-8 text.
+ *
+ * **Example** (Build a byte write)
+ *
+ * ```ts
+ * import { writeFileSync } from "@beep/utils/FileSystem"
+ *
+ * const write = writeFileSync("marker.bin", Uint8Array.of(0, 255))
+ * console.log(write)
+ * ```
+ *
+ * @effects Writes a file synchronously when the returned effect is run.
+ * @category combinators
+ * @since 0.0.0
+ */
+export const writeFileSync: {
+  (data: string | Uint8Array): (path: string) => Effect.Effect<void, PlatformError.PlatformError>;
+  (path: string, data: string | Uint8Array): Effect.Effect<void, PlatformError.PlatformError>;
+} = dual(
+  2,
+  (path: string, data: string | Uint8Array): Effect.Effect<void, PlatformError.PlatformError> =>
+    withNfs("writeFileSync", path, (nfs) => nfs.writeFileSync(path, data))
+);
+
+/**
+ * Creates a directory, optionally including missing parent directories.
+ *
+ * **Example** (Build a recursive directory creation)
+ *
+ * ```ts
+ * import { mkdirSync } from "@beep/utils/FileSystem"
+ *
+ * const makeOutput = mkdirSync("reports/today", true)
+ * console.log(makeOutput)
+ * ```
+ *
+ * @effects Creates directories synchronously when the returned effect is run.
+ * @category combinators
+ * @since 0.0.0
+ */
+export const mkdirSync: {
+  (recursive: boolean): (path: string) => Effect.Effect<void, PlatformError.PlatformError>;
+  (path: string, recursive: boolean): Effect.Effect<void, PlatformError.PlatformError>;
+} = dual(
+  2,
+  (path: string, recursive: boolean): Effect.Effect<void, PlatformError.PlatformError> =>
+    withNfs("mkdirSync", path, (nfs) => {
+      nfs.mkdirSync(path, { recursive });
+    })
+);
+
+/**
+ * Creates a symbolic link at `path` that records `target` unchanged.
+ *
+ * **Example** (Build a relative link)
+ *
+ * ```ts
+ * import { symlinkSync } from "@beep/utils/FileSystem"
+ *
+ * const link = symlinkSync("reports/latest", "today")
+ * console.log(link)
+ * ```
+ *
+ * @effects Creates a link synchronously when the returned effect is run.
+ * @category combinators
+ * @since 0.0.0
+ */
+export const symlinkSync: {
+  (target: string): (path: string) => Effect.Effect<void, PlatformError.PlatformError>;
+  (path: string, target: string): Effect.Effect<void, PlatformError.PlatformError>;
+} = dual(
+  2,
+  (path: string, target: string): Effect.Effect<void, PlatformError.PlatformError> =>
+    withNfs("symlinkSync", path, (nfs) => nfs.symlinkSync(target, path))
+);
+
+/**
+ * Creates a private directory whose name is the full path prefix followed by a random suffix.
+ *
+ * **Example** (Build a temporary directory acquisition)
+ *
+ * ```ts
+ * import { mkdtempSync } from "@beep/utils/FileSystem"
+ *
+ * const acquire = mkdtempSync("/tmp/artifact-")
+ * console.log(acquire)
+ * ```
+ *
+ * @effects Creates a directory synchronously when the returned effect is run.
+ * @category combinators
+ * @since 0.0.0
+ */
+export const mkdtempSync = (prefix: string): Effect.Effect<string, PlatformError.PlatformError> =>
+  withNfs("mkdtempSync", prefix, (nfs) => nfs.mkdtempSync(prefix));
+
+/**
+ * Returns the absolute, symlink-resolved path of an existing filesystem entry.
+ *
+ * **Example** (Read the canonical working directory)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { realpathSync } from "@beep/utils/FileSystem"
+ *
+ * const cwd = realpathSync(".").pipe(Effect.runSync)
+ * console.log(cwd)
+ * ```
+ *
+ * @effects Resolves filesystem paths synchronously when the returned effect is run.
+ * @category getters
+ * @since 0.0.0
+ */
+export const realpathSync = (path: string): Effect.Effect<string, PlatformError.PlatformError> =>
+  withNfs("realpathSync", path, (nfs) => nfs.realpathSync(path));
+
+/**
  * Creates a dual API helper that waits for the first file-system watch event
  * in `directory` whose basename matches `name`.
  *
