@@ -14,6 +14,7 @@ import { deriveKeys, literalKey, literalKitBuilders, makeMatch, makeMatchOrElse 
 import { LiteralKitEmptySubsetError, LiteralKitTaggedUnionLiteralError } from "./LiteralKit.errors.ts";
 import type * as SchemaAST from "effect/SchemaAST";
 import type * as Struct from "effect/Struct";
+import type * as Types from "effect/Types";
 import type * as Unify from "effect/Unify";
 
 type Literals = A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>;
@@ -24,6 +25,24 @@ type Literals = A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>;
  * the constructor and the subset helpers require a non-empty tuple.
  */
 type LiteralTuple = ReadonlyArray<SchemaAST.LiteralValue>;
+
+type SingletonMember<M extends SchemaAST.LiteralValue> =
+  true extends Types.IsUnion<M> ? never : {} extends Record<`${M}`, unknown> ? never : M;
+
+type ExactSelection<Members extends LiteralTuple> = number extends Members["length"]
+  ? never
+  : true extends Types.IsUnion<Members>
+    ? never
+    : Members extends Array<unknown>
+      ? never
+      : { readonly [I in keyof Members]: SingletonMember<Members[I]> };
+
+type AnyOfFn<Value extends SchemaAST.LiteralValue> = {
+  <const Members extends ReadonlyArray<Value>>(
+    members: Members & ExactSelection<Members>
+  ): (value: Value) => value is Members[number];
+  (members: ReadonlyArray<Value>): (value: Value) => boolean;
+};
 
 /**
  * Collapses an argument to `never` unless it is a non-empty tuple type.
@@ -249,12 +268,12 @@ export const matchLiteral = <L extends SchemaAST.LiteralValue>(literal: L): Lite
  */
 type LiteralKitHelpers<L extends LiteralTuple> = Pick<
   LiteralKit<L>,
-  "Enum" | "is" | "match" | "matchOrElse" | "pick" | "omit" | "toTaggedUnion"
+  "Enum" | "is" | "anyOf" | "match" | "matchOrElse" | "pick" | "omit" | "toTaggedUnion"
 >;
 
 /**
  * Runtime literal kit returned by {@link LiteralKit}: `Schema.Literals` plus
- * the keyed value helpers `Enum`, `is`, `match`, `matchOrElse`, the
+ * the value helpers `Enum`, `is`, `anyOf`, `match`, `matchOrElse`, the
  * kit-returning subsets `pick` and `omit`, and `toTaggedUnion`.
  *
  * **Details**
@@ -287,6 +306,7 @@ type LiteralKitHelpers<L extends LiteralTuple> = Pick<
  * @since 0.0.0
  */
 export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
+  readonly anyOf: AnyOfFn<L[number]>;
   readonly Enum: EnumType<L>;
   readonly is: IsGuards<L>;
   readonly match: MatchFn<L>;
@@ -305,6 +325,10 @@ export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
  * The kit is `Schema.Literals(literals)` with keyed helpers attached:
  *
  * - `Kit.Enum.key` is the member itself; `Kit.is.key` is its type guard.
+ * - `Kit.anyOf([a, b])` snapshots the selection. A readonly tuple of individual
+ *   literals narrows a kit value in either branch. Dynamic selections return
+ *   a boolean, since they can omit values allowed by their element type.
+ *   An empty selection matches nothing.
  * - `Kit.match(cases)` and `Kit.match(value, cases)` are exhaustive: every
  *   member needs a case and unknown keys are rejected.
  * - `Kit.matchOrElse(cases, orElse)` handles a subset and routes the remainder
@@ -423,15 +447,19 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
       : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals, argument: dropped }));
   };
 
-  const helpers = {
+  const helpers: LiteralKitHelpers<L> = {
     Enum: literalKitBuilders.enum(literals, keys) as EnumType<L>,
     is: literalKitBuilders.guards(literals, keys) as IsGuards<L>,
+    anyOf: <const Members extends ReadonlyArray<L[number]>>(members: Members) => {
+      const selected = A.copy(members);
+      return (value: L[number]): value is Members[number] => A.contains(selected, value);
+    },
     match: makeMatch(literals) as MatchFn<L>,
     matchOrElse: makeMatchOrElse(literals) as MatchOrElseFn<L>,
     pick: pick as unknown as LiteralKit<L>["pick"],
     omit: omit as unknown as OmitFn<L>,
     toTaggedUnion: toTaggedUnion as unknown as LiteralKit<L>["toTaggedUnion"],
-  } satisfies LiteralKitHelpers<L>;
+  };
 
   return literalKitBuilders.attachStatics(base, () => helpers) as LiteralKit<L>;
 }

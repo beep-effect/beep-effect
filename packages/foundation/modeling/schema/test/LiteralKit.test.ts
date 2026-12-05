@@ -12,6 +12,7 @@ import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertInstanceOf, deepStrictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -74,6 +75,65 @@ describe("LiteralKit", () => {
     expect(Status.is.hello("hello")).toBe(true);
     expect(Status.is.hello("world")).toBe(false);
     expect(Status.is.number1(null)).toBe(false);
+  });
+
+  it("narrows a kit value to any of the selected literals", () => {
+    const selected = Status.anyOf([1, 20n, false]);
+    const matching: ReadonlyArray<1 | 20n | false> = A.filter(Status.literals, selected);
+    expect(matching).toEqual([1, 20n, false]);
+    expect(Status.anyOf(["hello", "hello"])("hello")).toBe(true);
+    const empty: ReadonlyArray<never> = A.filter(Status.literals, Status.anyOf([]));
+    expect(empty).toEqual([]);
+  });
+
+  it("narrows the false branch only for an exact selection", () => {
+    const exact = Direction.anyOf(["up", "left"]);
+    const remainder = (value: typeof Direction.Type) => {
+      if (exact(value)) return;
+      return value satisfies "down" | "right";
+    };
+    expect(remainder("down")).toBe("down");
+
+    const checkDynamic = (members: ReadonlyArray<"up" | "down">, value: typeof Direction.Type) => {
+      if (Direction.anyOf(members)(value)) return;
+      // @ts-expect-error "down" can be missing from the selection.
+      return value satisfies "left" | "right";
+    };
+    expect(checkDynamic(["up"], "down")).toBe("down");
+  });
+
+  it("treats uncertain tuple entries and alternative tuples as dynamic selections", () => {
+    const checkEntry = (entry: "up" | "down") => Direction.anyOf([entry]);
+    const checkTuple = (members: readonly ["up"] | readonly ["down"]) => Direction.anyOf(members);
+    const value = Direction.Enum.down;
+    expect(checkEntry("up")(value)).toBe(false);
+    expect(checkTuple(["up"])(value)).toBe(false);
+    const rejected = (): void => {
+      // @ts-expect-error A union-valued entry can represent only one of its possible members.
+      const entryGuard: (v: typeof Direction.Type) => v is "up" | "down" = checkEntry("up");
+      // @ts-expect-error Only one of the two tuples is present.
+      const tupleGuard: typeof entryGuard = checkTuple(["up"]);
+      expect(tupleGuard(value)).toBe(false);
+    };
+    expect(typeof rejected).toBe("function");
+  });
+
+  it("captures the selection when the predicate is created", () => {
+    const members: ["up", "down"] = ["up", "down"];
+    const selection: readonly ["up", "down"] = members;
+    const selected = Direction.anyOf(selection);
+    members.pop();
+    expect(selected("down")).toBe(true);
+  });
+
+  it("rejects members outside the kit and its derived subsets at compile time", () => {
+    const rejected = (): void => {
+      // @ts-expect-error Select literal values, not their generated helper keys.
+      Status.anyOf(["number1"]);
+      // @ts-expect-error The picked kit excludes "down".
+      Direction.pick(["up", "left"]).anyOf(["down"]);
+    };
+    expect(typeof rejected).toBe("function");
   });
 
   it("defines helper properties as readonly and non-configurable", () => {
@@ -219,6 +279,7 @@ describe("LiteralKit statics across derivations", () => {
     expect(derived).not.toBe(Direction);
     expect(derived.Enum).toBe(Direction.Enum);
     expect(derived.is).toBe(Direction.is);
+    expect(derived.anyOf).toBe(Direction.anyOf);
     expect(derived.match).toBe(Direction.match);
     expect(derived.toTaggedUnion).toBe(Direction.toTaggedUnion);
     expect(derived.literals).toEqual(Direction.literals);
@@ -253,6 +314,7 @@ describe("LiteralKit statics across derivations", () => {
   it("still reattaches keyed helpers onto derivations that build a new schema", () => {
     const Branded = Direction.pipe(S.brand("Direction"), SchemaUtils.withLiteralKitStatics(Direction));
     expect(Branded.Enum).toBe(Direction.Enum);
+    expect(Branded.anyOf).toBe(Direction.anyOf);
     expect(Branded.is.up("up")).toBe(true);
   });
 });
@@ -425,7 +487,7 @@ describe("LiteralKit dispatch", () => {
 
   it("defines the new helpers as readonly and non-configurable", () => {
     const readonlyStatic = { writable: false, configurable: false, enumerable: true };
-    for (const key of ["matchOrElse", "pick", "omit"]) {
+    for (const key of ["anyOf", "matchOrElse", "pick", "omit"]) {
       expect(Object.getOwnPropertyDescriptor(Tier, key)).toMatchObject(readonlyStatic);
     }
   });
