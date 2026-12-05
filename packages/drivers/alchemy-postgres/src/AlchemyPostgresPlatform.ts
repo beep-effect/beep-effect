@@ -6,7 +6,7 @@
  *
  * **Details**
  *
- * Semantics follow the installed beta.85 `Platform` contract, with
+ * Semantics follow the installed beta.88 `Platform` contract, with
  * `Domain.InMemory` as the executable reference.
  *
  * - Aggregates: one writer per instance (an advisory lock plus
@@ -19,8 +19,12 @@
  *   before its first answer.
  * - Projections: each key's input log accepts a delivery once per
  *   `(source, seq)` and is processed in order in batches; what it processed is
- *   recorded only once the handler succeeded.
- * - Streams: appends apply in origin order, stamped as InMemory stamps them.
+ *   recorded only once the handler succeeded, in one cursor row per source.
+ * - Streams: appends apply in origin order within a writer generation, a
+ *   rebuilt writer's replay of roots an earlier generation handled is dropped,
+ *   and entries are stamped as InMemory stamps them.
+ * - Keys: a Vault's keys (`Domain.HostKeyStore`) live in the driver's
+ *   `host_key` table, one row per subject, apart from every model's storage.
  * - Catch-up: the upstream `Backfill` roles run unchanged over a per-object KV
  *   table (`exclusive` is a transaction holding `pg_advisory_xact_lock`) and a
  *   due-job table drained by a worker; the network between roles is in-process.
@@ -58,6 +62,7 @@ import { AlchemyPostgresConfig } from "./AlchemyPostgres.config.ts";
 import { AlchemyPostgresTables, encodeJson, migrate } from "./AlchemyPostgres.schema.ts";
 import { makeAggregateStore } from "./internal/aggregate.ts";
 import { makeContext, orDieAs } from "./internal/host.ts";
+import { makeKeyStore } from "./internal/keys.ts";
 import { makeProjectionStore } from "./internal/projection.ts";
 import { makeStreamStore } from "./internal/stream.ts";
 import { makeViewStore } from "./internal/view.ts";
@@ -148,7 +153,8 @@ const make = Effect.fn("AlchemyPostgresPlatform.make")(function* (config: Alchem
       wakeJobs,
     });
   });
-  return Platform.of({ model });
+  const keys = yield* makeKeyStore(tables);
+  return Platform.of({ model, keys: Effect.succeed(keys) });
 });
 
 /**

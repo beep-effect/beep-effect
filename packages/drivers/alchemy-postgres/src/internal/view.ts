@@ -13,17 +13,15 @@ import * as MutableHashSet from "effect/MutableHashSet";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { encodeJson, ViewEntryJson, ViewSnapshotJson } from "../AlchemyPostgres.schema.ts";
-import { orDieAs, rowsOf } from "./host.ts";
+import { encodeJson, ViewEntryRow, ViewSnapshotJson } from "../AlchemyPostgres.schema.ts";
+import { inListRange, orDieAs, rowsOf } from "./host.ts";
 import type * as DomainPlatform from "@alchemy.run/domain/Platform";
 import type * as View from "@alchemy.run/domain/View";
 import type { HostContext } from "./host.ts";
 
 const decodeKeys = rowsOf(S.Struct({ snapshot: ViewSnapshotJson, routed: S.NullOr(S.Record(S.String, S.Finite)) }));
-const decodeEntries = rowsOf(ViewEntryJson);
+const decodeEntries = rowsOf(ViewEntryRow);
 const decodeCoalescedMax = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ position: S.Int })));
-
-const all = 2_147_483_647;
 
 /** Host one view. */
 export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: DomainPlatform.ViewKit) =>
@@ -58,12 +56,15 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
     const snapshotOf = (key: string) =>
       Effect.map(
         keyRow(key),
-        O.match({ onNone: (): DomainPlatform.ViewSnapshot => emptySnapshot, onSome: ({ snapshot }) => snapshot })
+        O.match({ onNone: (): DomainPlatform.StoredViewSnapshot => emptySnapshot, onSome: ({ snapshot }) => snapshot })
       );
-    const entriesAfter = (key: string, after: number, limit: number) =>
-      sql`SELECT seq, event, envelope, state FROM ${sql(tables.viewEntry)}
-        WHERE model = ${modelName} AND view = ${name} AND key = ${key} AND seq > ${after}
-        ORDER BY seq LIMIT ${limit}`.pipe(Effect.flatMap(decodeEntries), orDie);
+    const entriesIn = (key: string, range: DomainPlatform.ListRange | undefined) =>
+      sql`SELECT seq, event, envelope, state, root FROM ${sql(tables.viewEntry)}
+        WHERE model = ${modelName} AND view = ${name} AND key = ${key} ${inListRange(sql)(range)}`.pipe(
+        Effect.flatMap(decodeEntries),
+        Effect.map(A.map(ViewEntryRow.toEntry)),
+        orDie
+      );
 
     const apply = (key: string, deliveries: ReadonlyArray<DomainPlatform.Delivery>): Effect.Effect<void> =>
       ctx
@@ -71,27 +72,26 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
           Effect.gen(function* () {
             const current = yield* keyRow(key);
             const before = O.match(current, {
-              onNone: (): DomainPlatform.ViewSnapshot => emptySnapshot,
+              onNone: (): DomainPlatform.StoredViewSnapshot => emptySnapshot,
               onSome: ({ snapshot }) => snapshot,
             });
             const result = yield* kit.apply(key, before, deliveries);
             if (!result.changed) return;
             const at = yield* now;
-            const fresh = A.filter(deliveries, (delivery) => (before.checkpoints[delivery.source] ?? 0) < delivery.seq);
             const last = yield* sql`SELECT COALESCE(MAX(position), 0)::int AS position FROM ${sql(tables.consumerInput)}
               WHERE model = ${modelName} AND consumer = ${consumerId} AND key = ${key}`.pipe(
               Effect.flatMap(decodeCoalescedMax),
               Effect.map((rows) => A.headNonEmpty(rows).position)
             );
             yield* Effect.forEach(
-              fresh,
-              (delivery, index) =>
+              result.inputs,
+              (input, index) =>
                 Effect.flatMap(
-                  encodeJson(delivery),
+                  encodeJson(input),
                   (json) => sql`INSERT INTO ${sql(tables.consumerInput)}
                     (model, consumer, key, position, source, source_seq, delivery, at)
-                    VALUES (${modelName}, ${consumerId}, ${key}, ${last + index + 1}, ${delivery.source},
-                      ${delivery.seq}, ${json}::jsonb, ${at})`
+                    VALUES (${modelName}, ${consumerId}, ${key}, ${last + index + 1}, ${input.delivery.source},
+                      ${input.delivery.seq}, ${json}::jsonb, ${at})`
                 ),
               { concurrency: 1, discard: true }
             );
@@ -101,9 +101,13 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
                 const event = yield* encodeJson(entry.event);
                 const envelope = yield* encodeJson(entry.envelope);
                 const state = yield* encodeJson(entry.state);
-                yield* sql`INSERT INTO ${sql(tables.viewEntry)} (model, view, key, seq, event, envelope, state)
+                const root = yield* O.match(O.fromUndefinedOr(entry.root), {
+                  onNone: () => Effect.succeed(null),
+                  onSome: encodeJson,
+                });
+                yield* sql`INSERT INTO ${sql(tables.viewEntry)} (model, view, key, seq, event, envelope, state, root)
                     VALUES (${modelName}, ${name}, ${key}, ${entry.seq}, ${event}::jsonb, ${envelope}::jsonb,
-                      ${state}::jsonb)`;
+                      ${state}::jsonb, ${root}::jsonb)`;
               }),
               { concurrency: 1, discard: true }
             );
@@ -136,7 +140,7 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
 
     const tailFrom = (key: string) =>
       ctx.pollTail(
-        (after) => entriesAfter(key, after, all),
+        (after) => entriesIn(key, { after }),
         ({ seq }) => seq
       );
 
@@ -151,8 +155,9 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
           {
             ref: { source: name, id: key },
             model: () => ctx.plans.model,
+            targets: () => kit.targets,
             singleSource: (routeTarget) => ctx.plans.planOf(routeTarget)?.singleSource === true,
-            log: (after, limit) => entriesAfter(key, after, limit),
+            log: (after, limit) => entriesIn(key, { after, limit }),
             version: Effect.map(snapshotOf(key), ({ seq }) => seq),
             routed: Effect.map(keyRow(key), (row) =>
               O.getOrUndefined(O.flatMap(row, ({ routed }) => O.fromNullOr(routed)))
@@ -223,7 +228,7 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
             )
           )
         ),
-      list: (key) => catchUpFromAggregateOnce(key).pipe(Effect.andThen(entriesAfter(key, 0, all))),
+      list: (key, range) => catchUpFromAggregateOnce(key).pipe(Effect.andThen(entriesIn(key, range))),
       tail: (key, after) => Stream.unwrap(catchUpFromAggregateOnce(key).pipe(Effect.as(tailFrom(key)(after)))),
     } satisfies DomainPlatform.ViewStore;
   }).pipe(orDieAs("receive")(ctx.tables.viewKey));

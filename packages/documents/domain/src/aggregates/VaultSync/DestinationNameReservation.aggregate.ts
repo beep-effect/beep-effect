@@ -27,15 +27,20 @@ export class DestinationNameReservation extends Domain.Aggregate("DestinationNam
   state: S.NullOr(C.NameClaim),
   initial: null,
   commands: [C.ClaimDestinationName, C.ReleaseDestinationName],
+  keyOf: (c) => c.reservationKey,
   decide: {
     ClaimDestinationName: (s, c, { id }) => {
       if (id !== V.reservationKey(c.claim)) return SyncRuleViolation.make({ rule: "wrong-key", evidence: id });
       if (s !== null && s.destinationId !== c.claim.destinationId)
         return SyncRuleViolation.make({ rule: "name-held", evidence: id });
-      return s?.name === c.claim.name ? [] : [C.DestinationNameClaimed.make(Struct.omit(c, ["_tag"]))];
+      return s?.name === c.claim.name
+        ? []
+        : [C.DestinationNameClaimed.make(Struct.omit(c, ["_tag", "reservationKey"]))];
     },
     ReleaseDestinationName: (s, c) =>
-      s?.destinationId === c.destinationId ? [C.DestinationNameReleased.make(Struct.omit(c, ["_tag"]))] : [],
+      s?.destinationId === c.destinationId
+        ? [C.DestinationNameReleased.make(Struct.omit(c, ["_tag", "reservationKey"]))]
+        : [],
   },
   evolve: { DestinationNameClaimed: (_, e) => e.claim, DestinationNameReleased: () => null },
 }) {}

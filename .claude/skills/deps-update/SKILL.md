@@ -30,11 +30,10 @@ Run these commands in the new lane, stopping at the first failure.
 
 ```sh
 bun install --frozen-lockfile &&
-  bun deps:update &&
-  bun version-sync --write
+  bun deps:update
 ```
 
-Inspect the entire diff. Syncpack updates the catalog and version-sync can update non-npm versions such as container images. Review the hold ledger, then run `bun install` to resolve the new lockfile. Read install and prepare errors before retrying.
+Inspect the entire diff. Syncpack updates the catalog. `deps:update` then runs `beep version-sync --write`, which can update non-npm versions such as container images. It also moves a `tsrs` that the catalog `@effect/tsgo` cannot patch back to a version it supports. Review the hold ledger, then run `bun install` to resolve the new lockfile. Read install and prepare errors before retrying.
 
 - Compare every `patchedDependencies` entry and file in `patches/` with the actual packages and versions resolved in `bun.lock`, including nested versions. Read each patch's intent. For a removed dependency, verify there are no remaining consumers. For an upstream fix, test the formerly patched behavior on the unpatched new release. Remove obsolete entries and their unreferenced files together, regenerate the lock, run a frozen install, and rerun the focused regression checks.
 - If an upstream package still needs the fix, port the patch to the new version and verify it. A failed hunk alone says nothing about whether the behavior was fixed. If the new release is incompatible, keep the compatible cohort and required patches, prove what still works, and explain the exception in the PR. The first run retained the AWS and domain patches because the proposed Alchemy upgrade had documented integration and transitive dependency failures.

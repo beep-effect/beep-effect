@@ -1,4 +1,3 @@
-import * as Domain from "@alchemy.run/domain";
 import * as V from "@beep/documents-domain/aggregates/VaultSync";
 import {
   DestinationNames,
@@ -10,6 +9,7 @@ import {
 } from "@beep/documents-use-cases/aggregates/VaultSync";
 import { describe, expect, it, layer } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as A from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -65,8 +65,8 @@ export const scenarios = <E>({
     Layer.provideMerge(SecureRandom.layerWebCrypto)
   );
   describe(name, () => {
-    it("declarations are valid", () => expect(Domain.verify(VaultSyncModel)).toEqual([]));
-    layer(VaultSyncPolicies.pipe(Layer.provideMerge(hosted)), {
+    it.effect("declarations are valid", () => Layer.build(hosted));
+    layer(VaultSyncPolicies.pipe(Layer.provideMerge(hosted), Layer.merge(RuntimeContext.phantom)), {
       excludeTestServices: true,
       concurrent: false,
       timeout: "20 seconds",
@@ -77,16 +77,16 @@ export const scenarios = <E>({
           const destinations = yield* V.SyncDestination;
           const key = V.reservationKey({ orgId: 1, name: "beep-vault" });
           yield* names.send(
-            key,
             V.ClaimDestinationName.make({
+              reservationKey: key,
               claim: { destinationId: destination, orgId: 1, workspaceId: 1, name: "Beep-Vault", previousName: null },
             })
           );
           yield* eventually(destinations.get(destination), (s) => s._tag === "Registered");
           const rejected = yield* names
             .send(
-              key,
               V.ClaimDestinationName.make({
+                reservationKey: key,
                 claim: {
                   destinationId: V.DestinationId.make("documents_sync_destination_other1"),
                   orgId: 1,
@@ -99,8 +99,8 @@ export const scenarios = <E>({
             .pipe(Effect.flip);
           expect(rejected.rule).toBe("name-held");
           yield* names.send(
-            V.reservationKey({ orgId: 1, name: "renamed" }),
             V.ClaimDestinationName.make({
+              reservationKey: V.reservationKey({ orgId: 1, name: "renamed" }),
               claim: {
                 destinationId: destination,
                 orgId: 1,
@@ -124,31 +124,31 @@ export const scenarios = <E>({
             const id = V.DestinationId.make("documents_sync_destination_avaultrace");
             const old = V.reservationKey({ orgId: 1, name: "raceold" });
             yield* names.send(
-              old,
               V.ClaimDestinationName.make({
+                reservationKey: old,
                 claim: { destinationId: id, orgId: 1, workspaceId: 1, name: "raceold", previousName: null },
               })
             );
             yield* eventually(destinations.get(id), (s) => s._tag === "Registered");
             const rejected = V.reservationKey({ orgId: 1, name: "racenew" });
             yield* names.send(
-              rejected,
               V.ClaimDestinationName.make({
+                reservationKey: rejected,
                 claim: { destinationId: id, orgId: 1, workspaceId: 1, name: "racenew", previousName: "stale" },
               })
             );
             yield* eventually(names.get(rejected), (s) => s === null);
             yield* names.send(
-              old,
               V.ClaimDestinationName.make({
+                reservationKey: old,
                 claim: { destinationId: id, orgId: 1, workspaceId: 1, name: "RACEOLD", previousName: "raceold" },
               })
             );
             yield* eventually(destinations.get(id), (s) => s._tag === "Registered" && s.name === "RACEOLD");
             const otherOrg = V.reservationKey({ orgId: 2, name: "foreign" });
             yield* names.send(
-              otherOrg,
               V.ClaimDestinationName.make({
+                reservationKey: otherOrg,
                 claim: { destinationId: id, orgId: 2, workspaceId: 1, name: "foreign", previousName: "RACEOLD" },
               })
             );
@@ -164,25 +164,30 @@ export const scenarios = <E>({
         () =>
           Effect.gen(function* () {
             const destinations = yield* V.SyncDestination;
-            yield* destinations.send(destination, V.RecordDestinationPoll.make({ position: "p1", error: null }));
             yield* destinations.send(
-              destination,
-              V.RecordDestinationPoll.make({ position: "p2", error: "pollEvents" })
+              V.RecordDestinationPoll.make({ destinationId: destination, position: "p1", error: null })
             );
-            yield* destinations.send(destination, V.PauseDestination.make({}));
+            yield* destinations.send(
+              V.RecordDestinationPoll.make({ destinationId: destination, position: "p2", error: "pollEvents" })
+            );
+            yield* destinations.send(V.PauseDestination.make({ destinationId: destination }));
             const actual2 = yield* destinations.get(destination);
             expect(actual2).toMatchObject({
               cursor: "p1",
               cursorError: "pollEvents",
               paused: true,
             });
-            yield* destinations.send(destination, V.ResolveDestinationRoot.make({ rootId: remote }));
-            yield* destinations.send(destination, V.ClaimItemPath.make({ path, itemId: itemId("path1") }));
+            yield* destinations.send(V.ResolveDestinationRoot.make({ destinationId: destination, rootId: remote }));
+            yield* destinations.send(
+              V.ClaimItemPath.make({ destinationId: destination, path, itemId: itemId("path1") })
+            );
             const rejected = yield* destinations
-              .send(destination, V.ClaimItemPath.make({ path, itemId: itemId("path2") }))
+              .send(V.ClaimItemPath.make({ destinationId: destination, path, itemId: itemId("path2") }))
               .pipe(Effect.flip);
             expect(rejected.rule).toBe("path-held");
-            yield* destinations.send(destination, V.ReleaseItemPath.make({ path, itemId: itemId("path2") }));
+            yield* destinations.send(
+              V.ReleaseItemPath.make({ destinationId: destination, path, itemId: itemId("path2") })
+            );
             const state = yield* destinations.get(destination);
             expect(state._tag === "Registered" && H.size(state.paths)).toBe(1);
           })
@@ -191,11 +196,13 @@ export const scenarios = <E>({
         Effect.gen(function* () {
           const items = yield* V.SyncItem;
           const operations = yield* V.SyncOperation;
-          yield* items.send(itemId("queue"), V.ObserveItem.make({ observation: observe("queue") }));
+          yield* items.send(V.ObserveItem.make({ itemId: itemId("queue"), observation: observe("queue") }));
           yield* eventually(operations.get(opId("queue")), (s) => s !== null);
           yield* items.send(
-            itemId("queue"),
-            V.ObserveItem.make({ observation: { ...observe("queue"), generation: 2, digest: "sha256:b" } })
+            V.ObserveItem.make({
+              itemId: itemId("queue"),
+              observation: { ...observe("queue"), generation: 2, digest: "sha256:b" },
+            })
           );
           yield* eventually(operations.get(opId("queue")), (s) => s?.input.generation === 2);
           const actual3 = yield* operations.get(opId("queue"));
@@ -204,8 +211,10 @@ export const scenarios = <E>({
           });
           const rejected = yield* items
             .send(
-              itemId("queue"),
-              V.ObserveItem.make({ observation: { ...observe("queue"), generation: 3, operationId: opId("other") } })
+              V.ObserveItem.make({
+                itemId: itemId("queue"),
+                observation: { ...observe("queue"), generation: 3, operationId: opId("other") },
+              })
             )
             .pipe(Effect.flip);
           expect(rejected.rule).toBe("operation-slot-held");
@@ -216,11 +225,13 @@ export const scenarios = <E>({
           const ops = yield* V.SyncOperation;
           for (const type of V.OperationType.literals) {
             const id = opId(`gate${type}`);
-            yield* ops.send(id, V.QueueOperation.make({ input: { ...input("gate", type), idempotencyKey: id } }));
+            yield* ops.send(
+              V.QueueOperation.make({ operationId: id, input: { ...input("gate", type), idempotencyKey: id } })
+            );
             const parent = yield* ops
               .send(
-                id,
                 V.LeaseOperation.make({
+                  operationId: id,
                   holder: "worker",
                   leaseMillis: 10000,
                   parentRemoteId: null,
@@ -232,8 +243,8 @@ export const scenarios = <E>({
             if (type !== "ensureFolder" && type !== "uploadFile") {
               const missing = yield* ops
                 .send(
-                  id,
                   V.LeaseOperation.make({
+                    operationId: id,
                     holder: "worker",
                     leaseMillis: 10000,
                     parentRemoteId: remote,
@@ -252,31 +263,46 @@ export const scenarios = <E>({
         Effect.gen(function* () {
           const ops = yield* V.SyncOperation;
           const id = opId("expiry");
-          yield* ops.send(id, V.QueueOperation.make({ input: input("expiry") }));
+          yield* ops.send(V.QueueOperation.make({ operationId: id, input: input("expiry") }));
           yield* ops.send(
-            id,
-            V.LeaseOperation.make({ holder: "first", leaseMillis: 750, parentRemoteId: remote, itemRemoteId: null })
+            V.LeaseOperation.make({
+              operationId: id,
+              holder: "first",
+              leaseMillis: 750,
+              parentRemoteId: remote,
+              itemRemoteId: null,
+            })
           );
           const busy = yield* ops
             .send(
-              id,
-              V.LeaseOperation.make({ holder: "other", leaseMillis: 750, parentRemoteId: remote, itemRemoteId: null })
+              V.LeaseOperation.make({
+                operationId: id,
+                holder: "other",
+                leaseMillis: 750,
+                parentRemoteId: remote,
+                itemRemoteId: null,
+              })
             )
             .pipe(Effect.flip);
           expect(busy.rule).toBe("not-queued");
           yield* eventually(ops.get(id), (s) => s?.status === "queued");
           yield* ops.send(
-            id,
-            V.LeaseOperation.make({ holder: "second", leaseMillis: 10000, parentRemoteId: remote, itemRemoteId: null })
+            V.LeaseOperation.make({
+              operationId: id,
+              holder: "second",
+              leaseMillis: 10000,
+              parentRemoteId: remote,
+              itemRemoteId: null,
+            })
           );
           const stale = yield* ops
-            .send(id, V.CompleteOperation.make({ holder: "first", attempt: 1 }))
+            .send(V.CompleteOperation.make({ operationId: id, holder: "first", attempt: 1 }))
             .pipe(Effect.flip);
           expect(stale.rule).toBe("stale-lease");
-          yield* ops.send(id, V.ExpireLease.make({ attempt: 1 }));
+          yield* ops.send(V.ExpireLease.make({ operationId: id, attempt: 1 }));
           const actual5 = yield* ops.get(id);
           expect(actual5).toMatchObject({ status: "leased", attempts: 2 });
-          yield* ops.send(id, V.CompleteOperation.make({ holder: "second", attempt: 2 }));
+          yield* ops.send(V.CompleteOperation.make({ operationId: id, holder: "second", attempt: 2 }));
         })
       );
       it.effect(
@@ -286,10 +312,10 @@ export const scenarios = <E>({
             const ops = yield* V.SyncOperation;
             const expected = { retry: "retrying", terminal: "failed", budget: "failed" } as const;
             for (const n of ["retry", "terminal", "budget"] as const) {
-              yield* ops.send(opId(n), V.QueueOperation.make({ input: input(n) }));
+              yield* ops.send(V.QueueOperation.make({ operationId: opId(n), input: input(n) }));
               yield* ops.send(
-                opId(n),
                 V.LeaseOperation.make({
+                  operationId: opId(n),
                   holder: "worker",
                   leaseMillis: 10000,
                   parentRemoteId: remote,
@@ -297,8 +323,8 @@ export const scenarios = <E>({
                 })
               );
               yield* ops.send(
-                opId(n),
                 V.FailOperation.make({
+                  operationId: opId(n),
                   holder: "worker",
                   attempt: 1,
                   retryable: n !== "terminal",
@@ -314,9 +340,9 @@ export const scenarios = <E>({
               ).toMatchObject({ status: expected[n] });
             }
             yield* eventually(ops.get(opId("retry")), (s) => s?.status === "queued");
-            yield* ops.send(opId("terminal"), V.ReviveOperation.make({}));
-            yield* ops.send(opId("terminal"), V.SupersedeOperation.make({ reason: "kind-replaced" }));
-            yield* ops.send(opId("terminal"), V.ReviveOperation.make({}));
+            yield* ops.send(V.ReviveOperation.make({ operationId: opId("terminal") }));
+            yield* ops.send(V.SupersedeOperation.make({ operationId: opId("terminal"), reason: "kind-replaced" }));
+            yield* ops.send(V.ReviveOperation.make({ operationId: opId("terminal") }));
             const actual9 = yield* ops.get(opId("terminal"));
             expect(actual9).toMatchObject({ status: "superseded" });
           })
@@ -325,11 +351,11 @@ export const scenarios = <E>({
         Effect.gen(function* () {
           const items = yield* V.SyncItem;
           const ops = yield* V.SyncOperation;
-          yield* items.send(itemId("kind"), V.ObserveItem.make({ observation: observe("kind") }));
+          yield* items.send(V.ObserveItem.make({ itemId: itemId("kind"), observation: observe("kind") }));
           yield* eventually(ops.get(opId("kind")), (s) => s !== null);
           yield* items.send(
-            itemId("kind"),
             V.ObserveItem.make({
+              itemId: itemId("kind"),
               observation: {
                 ...observe("kind"),
                 kind: "folder",
@@ -360,10 +386,10 @@ export const scenarios = <E>({
               evidence: "remote moved",
               reviewed: false,
             });
-            yield* registry.send(destination, V.RecordConflict.make({ record }));
+            yield* registry.send(V.RecordConflict.make({ destinationId: destination, record }));
             yield* registry.send(
-              destination,
               V.RecordConflict.make({
+                destinationId: destination,
                 record: { ...record, publicId: V.ConflictId.make("documents_sync_conflict_a2") },
               })
             );
@@ -372,8 +398,8 @@ export const scenarios = <E>({
             yield* eventually(conflicts.get(record.publicId), (s) => s !== null);
             const foreign = yield* conflicts
               .send(
-                record.publicId,
                 V.ReviewConflict.make({
+                  conflictId: record.publicId,
                   remoteEventId: "event-1",
                   workspaceId: 2,
                   destinationId: destination,
@@ -384,8 +410,8 @@ export const scenarios = <E>({
               .pipe(Effect.flip);
             expect(foreign.rule).toBe("conflict-not-found");
             yield* conflicts.send(
-              record.publicId,
               V.ReviewConflict.make({
+                conflictId: record.publicId,
                 remoteEventId: "event-1",
                 workspaceId: 1,
                 destinationId: destination,
@@ -407,13 +433,12 @@ export const scenarios = <E>({
           const registry = yield* V.ConflictEventRegistry;
           const renamed = itemId("renamed");
           yield* items.send(
-            renamed,
-            V.ObserveItem.make({ observation: { ...observe("renamed"), parentRequired: false } })
+            V.ObserveItem.make({ itemId: renamed, observation: { ...observe("renamed"), parentRequired: false } })
           );
           yield* eventually(ops.get(opId("renamed")), (s) => s !== null);
           yield* items.send(
-            renamed,
             V.MarkItemPushed.make({
+              itemId: renamed,
               remoteId: V.RemoteItemId.make("remote-renamed"),
               generation: 1,
               operationId: opId("renamed"),
@@ -429,14 +454,14 @@ export const scenarios = <E>({
             kind: "remoteRename",
             reviewed: false,
           });
-          yield* registry.send(destination, V.RecordConflict.make({ record }));
+          yield* registry.send(V.RecordConflict.make({ destinationId: destination, record }));
           yield* eventually(conflicts.get(record.publicId), (s) => s !== null);
           const item = yield* eventually(items.get(renamed), (s) => s?.remoteId !== null);
           const correction = yield* Effect.fromOption(V.reviewCorrection({ record, item }));
           expect(correction.input.type).toBe("renameItem");
           yield* conflicts.send(
-            record.publicId,
             V.ReviewConflict.make({
+              conflictId: record.publicId,
               remoteEventId: record.remoteEventId,
               workspaceId: 1,
               destinationId: destination,
@@ -460,15 +485,20 @@ export const scenarios = <E>({
           const ops = yield* V.SyncOperation;
           const destinations = yield* V.SyncDestination;
           const queue = yield* V.OperationQueue;
-          yield* items.send(itemId("recovery"), V.ObserveItem.make({ observation: observe("recovery") }));
+          yield* items.send(V.ObserveItem.make({ itemId: itemId("recovery"), observation: observe("recovery") }));
           yield* eventually(ops.get(opId("recovery")), (s) => s !== null);
           yield* ops.send(
-            opId("recovery"),
-            V.LeaseOperation.make({ holder: "worker", leaseMillis: 10000, parentRemoteId: remote, itemRemoteId: null })
+            V.LeaseOperation.make({
+              operationId: opId("recovery"),
+              holder: "worker",
+              leaseMillis: 10000,
+              parentRemoteId: remote,
+              itemRemoteId: null,
+            })
           );
           yield* ops.send(
-            opId("recovery"),
             V.FailOperation.make({
+              operationId: opId("recovery"),
               holder: "worker",
               attempt: 1,
               retryable: false,
@@ -482,13 +512,18 @@ export const scenarios = <E>({
             queue.get(V.SyncDestination.ref(destination)),
             (s) => O.isSome(s) && O.exists(H.get(s.value, opId("recovery")), (r) => r?.status === "failed")
           );
-          yield* destinations.send(destination, V.ResumeDestination.make({}));
+          yield* destinations.send(V.ResumeDestination.make({ destinationId: destination }));
           yield* eventually(ops.get(opId("recovery")), (s) => s?.status === "queued" && s.attempts === 0);
           yield* ops.send(
-            opId("recovery"),
-            V.LeaseOperation.make({ holder: "next", leaseMillis: 10000, parentRemoteId: remote, itemRemoteId: null })
+            V.LeaseOperation.make({
+              operationId: opId("recovery"),
+              holder: "next",
+              leaseMillis: 10000,
+              parentRemoteId: remote,
+              itemRemoteId: null,
+            })
           );
-          yield* ops.send(opId("recovery"), V.ExpireLease.make({ attempt: 1 }));
+          yield* ops.send(V.ExpireLease.make({ operationId: opId("recovery"), attempt: 1 }));
           const recovered = yield* ops.get(opId("recovery"));
           expect(recovered).toMatchObject({ status: "leased", attempts: 1, leaseEpoch: 2 });
         })
@@ -499,13 +534,13 @@ export const scenarios = <E>({
           const conflicts = yield* V.SyncConflict;
           const registry = yield* V.ConflictEventRegistry;
           const ops = yield* V.SyncOperation;
-          yield* items.send(itemId("healed"), V.ObserveItem.make({ observation: observe("healed") }));
+          yield* items.send(V.ObserveItem.make({ itemId: itemId("healed"), observation: observe("healed") }));
           yield* eventually(ops.get(opId("healed")), (s) => s !== null);
-          yield* items.send(itemId("healed"), V.FlagItemDrift.make({}));
+          yield* items.send(V.FlagItemDrift.make({ itemId: itemId("healed") }));
           const publicId = V.ConflictId.make("documents_sync_conflict_aheal");
           yield* registry.send(
-            destination,
             V.RecordConflict.make({
+              destinationId: destination,
               record: {
                 publicId,
                 destinationId: destination,
@@ -519,8 +554,8 @@ export const scenarios = <E>({
           );
           yield* eventually(conflicts.get(publicId), (s) => s !== null);
           yield* conflicts.send(
-            publicId,
             V.ReviewConflict.make({
+              conflictId: publicId,
               remoteEventId: "heal-event",
               destinationId: destination,
               workspaceId: 1,
@@ -542,8 +577,8 @@ export const scenarios = <E>({
           const existing = V.DestinationId.make("documents_sync_destination_avaultrace");
           const duplicate = V.reservationKey({ orgId: 1, name: "duplicate" });
           yield* names.send(
-            duplicate,
             V.ClaimDestinationName.make({
+              reservationKey: duplicate,
               claim: { destinationId: existing, orgId: 1, workspaceId: 1, name: "duplicate", previousName: null },
             })
           );
@@ -551,8 +586,8 @@ export const scenarios = <E>({
           const absent = V.DestinationId.make("documents_sync_destination_avaultabsent");
           const missing = V.reservationKey({ orgId: 1, name: "missing" });
           yield* names.send(
-            missing,
             V.ClaimDestinationName.make({
+              reservationKey: missing,
               claim: {
                 destinationId: absent,
                 orgId: 1,
@@ -573,7 +608,7 @@ export const scenarios = <E>({
             name: "RaceOld",
             previousName: "RACEOLD",
           });
-          const receipt = yield* names.send(old, V.ClaimDestinationName.make({ claim }));
+          const receipt = yield* names.send(V.ClaimDestinationName.make({ reservationKey: old, claim }));
           const handler = yield* DestinationNames;
           const ref = V.DestinationNameReservation.ref(old);
           yield* handler({
@@ -604,8 +639,10 @@ export const scenarios = <E>({
           const queue = yield* V.OperationQueue;
           const id = V.DestinationId.make("documents_sync_destination_aemptyrecovery");
           const ref = V.SyncDestination.ref(id);
-          yield* destinations.send(id, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "empty" }));
-          const receipt = yield* destinations.send(id, V.ResumeDestination.make({}));
+          yield* destinations.send(
+            V.RegisterDestination.make({ destinationId: id, orgId: 1, workspaceId: 1, name: "empty" })
+          );
+          const receipt = yield* destinations.send(V.ResumeDestination.make({ destinationId: id }));
           const handler = yield* DestinationRecovery;
           const trigger = {
             key: ref,
@@ -634,8 +671,8 @@ export const scenarios = <E>({
           const conflicts = yield* V.SyncConflict;
           const id = V.ConflictId.make("documents_sync_conflict_aorphan");
           yield* registry.send(
-            destination,
             V.RecordConflict.make({
+              destinationId: destination,
               record: {
                 publicId: id,
                 destinationId: destination,
@@ -649,8 +686,8 @@ export const scenarios = <E>({
           );
           yield* eventually(conflicts.get(id), (s) => s !== null);
           yield* conflicts.send(
-            id,
             V.ReviewConflict.make({
+              conflictId: id,
               remoteEventId: "orphan",
               destinationId: destination,
               workspaceId: 1,
@@ -667,9 +704,9 @@ export const scenarios = <E>({
           const ops = yield* V.SyncOperation;
           const id = itemId("queuedheal");
           const operation = opId("queuedheal");
-          yield* items.send(id, V.ObserveItem.make({ observation: observe("queuedheal") }));
+          yield* items.send(V.ObserveItem.make({ itemId: id, observation: observe("queuedheal") }));
           yield* eventually(ops.get(operation), (s) => s?.status === "queued");
-          yield* items.send(id, V.ReturnItemToPending.make({ operationId: operation }));
+          yield* items.send(V.ReturnItemToPending.make({ itemId: id, operationId: operation }));
           yield* eventually(ops.get(operation), (s) => s?.input.generation === 2);
           const state = yield* ops.get(operation);
           expect(state).toMatchObject({ status: "queued", attempts: 0 });
@@ -684,10 +721,12 @@ export const scenarios = <E>({
             const failures = yield* OperationFailures;
             const id = opId("deadlinereplay");
             const ref = V.SyncOperation.ref(id);
-            yield* ops.send(id, V.QueueOperation.make({ input: { ...input("deadlinereplay"), idempotencyKey: id } }));
+            yield* ops.send(
+              V.QueueOperation.make({ operationId: id, input: { ...input("deadlinereplay"), idempotencyKey: id } })
+            );
             const receipt = yield* ops.send(
-              id,
               V.LeaseOperation.make({
+                operationId: id,
                 holder: "worker",
                 leaseMillis: 60000,
                 parentRemoteId: remote,
@@ -703,8 +742,8 @@ export const scenarios = <E>({
               commandId: "lease-replay",
               correlationId: "lease-replay",
             };
-            yield* ops.send(id, V.CompleteOperation.make({ holder: "worker", attempt: event.attempt }));
-            const expired = yield* ops.send(id, V.ExpireLease.make({ attempt: event.attempt }), {
+            yield* ops.send(V.CompleteOperation.make({ operationId: id, holder: "worker", attempt: event.attempt }));
+            const expired = yield* ops.send(V.ExpireLease.make({ operationId: id, attempt: event.attempt }), {
               commandId: `${receipt.stream}:${receipt.version}:deadline`,
             });
             expect(expired.events, "a late timer is already irrelevant after success").toEqual([]);
@@ -736,16 +775,15 @@ export const scenarios = <E>({
           const owner = itemId("owner");
           const intruder = itemId("intruder");
           const held = opId("owner");
-          yield* items.send(owner, V.ObserveItem.make({ observation: observe("owner") }));
+          yield* items.send(V.ObserveItem.make({ itemId: owner, observation: observe("owner") }));
           yield* eventually(ops.get(held), (s) => s !== null);
           yield* items.send(
-            intruder,
-            V.ObserveItem.make({ observation: { ...observe("intruder"), operationId: held } })
+            V.ObserveItem.make({ itemId: intruder, observation: { ...observe("intruder"), operationId: held } })
           );
           yield* eventually(items.get(intruder), (s) => s?.status === "error");
           yield* items.send(
-            intruder,
             V.ObserveItem.make({
+              itemId: intruder,
               observation: { ...observe("intruder"), operationId: held, generation: 2, digest: "sha256:b" },
             })
           );
@@ -755,7 +793,7 @@ export const scenarios = <E>({
             failed?.slots.pipe(H.get("uploadFile")),
             "QueueOperation permanently refuses a replayed observation naming an operation another item owns"
           ).toEqual(O.some(held));
-          yield* items.send(intruder, V.ReturnItemToPending.make({ operationId: opId("intruderheal") }));
+          yield* items.send(V.ReturnItemToPending.make({ itemId: intruder, operationId: opId("intruderheal") }));
           yield* eventually(ops.get(opId("intruderheal")), (s) => s?.status === "queued");
           const owned = yield* ops.get(held);
           expect(
@@ -774,10 +812,10 @@ export const scenarios = <E>({
           const ops = yield* V.SyncOperation;
           const id = V.ConflictId.make("documents_sync_conflict_arefused");
           const held = opId("refusedheld");
-          yield* ops.send(held, V.QueueOperation.make({ input: input("refusedheld") }));
+          yield* ops.send(V.QueueOperation.make({ operationId: held, input: input("refusedheld") }));
           yield* registry.send(
-            destination,
             V.RecordConflict.make({
+              destinationId: destination,
               record: {
                 publicId: id,
                 destinationId: destination,
@@ -792,8 +830,8 @@ export const scenarios = <E>({
           yield* eventually(conflicts.get(id), (s) => s !== null);
           const review = (operationId: V.OperationId) =>
             conflicts.send(
-              id,
               V.ReviewConflict.make({
+                conflictId: id,
                 remoteEventId: "refused-event",
                 destinationId: destination,
                 workspaceId: 1,
@@ -826,8 +864,8 @@ export const scenarios = <E>({
           const items = yield* V.SyncItem;
           const id = V.ConflictId.make("documents_sync_conflict_auntrackedheal");
           yield* registry.send(
-            destination,
             V.RecordConflict.make({
+              destinationId: destination,
               record: {
                 publicId: id,
                 destinationId: destination,
@@ -841,8 +879,8 @@ export const scenarios = <E>({
           );
           yield* eventually(conflicts.get(id), (s) => s !== null);
           yield* conflicts.send(
-            id,
             V.ReviewConflict.make({
+              conflictId: id,
               remoteEventId: "untracked-heal",
               destinationId: destination,
               workspaceId: 1,
@@ -862,7 +900,7 @@ export const scenarios = <E>({
           const failures = yield* OperationFailures;
           const id = opId("untrackedfail");
           const ref = V.SyncOperation.ref(id);
-          const receipt = yield* ops.send(id, V.QueueOperation.make({ input: input("untrackedfail") }));
+          const receipt = yield* ops.send(V.QueueOperation.make({ operationId: id, input: input("untrackedfail") }));
           const state = yield* ops.get(id);
           yield* failures({
             key: ref,

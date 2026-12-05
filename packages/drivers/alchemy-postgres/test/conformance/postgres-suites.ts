@@ -111,5 +111,6 @@ export const postgresSuites = <E>({
     platform: AlchemyPostgresPlatform.layer(AlchemyPostgresConfig.make({ ...config, backfill: pageSplittingBackfill })),
     legacyOrder,
     durable: true,
+    readsOnlyAskedSources: true,
   });
 };

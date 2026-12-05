@@ -99,11 +99,10 @@ describe("VaultSyncPass SQL durability", () => {
             oldScope
           );
           yield* Context.get(old, V.SyncDestination).send(
-            destinationId,
-            V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "synthetic" })
+            V.RegisterDestination.make({ destinationId, orgId: 1, workspaceId: 1, name: "synthetic" })
           );
-          const preexistingCursorPoll = V.RecordDestinationPoll.make({ position: "0", error: null });
-          yield* Context.get(old, V.SyncDestination).send(destinationId, preexistingCursorPoll);
+          const preexistingCursorPoll = V.RecordDestinationPoll.make({ destinationId, position: "0", error: null });
+          yield* Context.get(old, V.SyncDestination).send(preexistingCursorPoll);
           yield* Context.get(old, VaultSyncPass).start(phase, { destinationId });
           yield* Ref.get(reached).pipe(
             Effect.repeat({ until: (value) => value, schedule: Schedule.spaced("10 millis") }),
@@ -219,7 +218,9 @@ describe("VaultSyncPass SQL durability", () => {
         );
         const destinations = Context.get(runtime, V.SyncDestination);
         const failing = V.DestinationId.make("documents_sync_destination_afailing");
-        yield* destinations.send(failing, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "failing" }));
+        yield* destinations.send(
+          V.RegisterDestination.make({ destinationId: failing, orgId: 1, workspaceId: 1, name: "failing" })
+        );
         yield* fixture.failNext("uploadFile", false);
         yield* fixture.failNext("pollEvents", true);
         const failed = yield* Context.get(runtime, VaultSyncPass).start("failing-pass", { destinationId: failing });
@@ -228,8 +229,10 @@ describe("VaultSyncPass SQL durability", () => {
         const state = yield* destinations.get(failing);
         expect(state._tag === "Registered" ? state.cursorError : null).not.toBeNull();
         const paused = V.DestinationId.make("documents_sync_destination_apaused");
-        yield* destinations.send(paused, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "paused" }));
-        yield* destinations.send(paused, V.PauseDestination.make({}));
+        yield* destinations.send(
+          V.RegisterDestination.make({ destinationId: paused, orgId: 1, workspaceId: 1, name: "paused" })
+        );
+        yield* destinations.send(V.PauseDestination.make({ destinationId: paused }));
         const before = yield* fixture.counts;
         const skipped = yield* Context.get(runtime, VaultSyncPass).start("paused-pass", { destinationId: paused });
         const skippedResult = yield* skipped.result.pipe(Effect.timeout("20 seconds"));

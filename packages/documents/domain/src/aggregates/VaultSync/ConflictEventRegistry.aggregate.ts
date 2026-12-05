@@ -27,6 +27,7 @@ export class ConflictEventRegistry extends Domain.Aggregate("ConflictEventRegist
   state: S.HashMap(S.String, C.ConflictRecord),
   initial: H.empty(),
   commands: [C.RecordConflict],
+  keyOf: (c) => c.destinationId,
   decide: {
     RecordConflict: (s, c, { id }) =>
       c.record.destinationId !== id

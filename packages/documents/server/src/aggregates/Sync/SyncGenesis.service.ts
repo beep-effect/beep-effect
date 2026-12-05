@@ -181,10 +181,12 @@ const importDestinations = Effect.fnUntraced(function* (ctx: GenesisContext, wor
       destinationRecord(ctx, workspaceId, ownership.orgId)
     );
     const options = yield* ctx.meta("destination", row.public_id);
-    const command = V.ImportDestinationGenesis.make({ importId: ctx.importId, record: state });
-    yield* destinations
-      .send(ctx.destinationId(workspaceId), command, options)
-      .pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
+    const command = V.ImportDestinationGenesis.make({
+      destinationId: ctx.destinationId(workspaceId),
+      importId: ctx.importId,
+      record: state,
+    });
+    yield* destinations.send(command, options).pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
   }
 });
 const importCursors = Effect.fnUntraced(function* (ctx: GenesisContext) {
@@ -193,14 +195,13 @@ const importCursors = Effect.fnUntraced(function* (ctx: GenesisContext) {
     const peers = A.filter(ctx.snapshot.cursors, (c) => c.workspace_id === row.workspace_id).length;
     const options = yield* ctx.meta("cursor", row.public_id);
     const command = V.ImportCursorGenesis.make({
+      destinationId: ctx.destinationId(row.workspace_id),
       importId: ctx.importId,
       row,
       selected: peers === 1,
       paused: peers > 1,
     });
-    yield* destinations
-      .send(ctx.destinationId(row.workspace_id), command, options)
-      .pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
+    yield* destinations.send(command, options).pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
   }
 });
 const itemSlots = Effect.fnUntraced(function* (ctx: GenesisContext, row: V.LegacyItemRow) {
@@ -241,7 +242,10 @@ const importItems = Effect.fnUntraced(function* (ctx: GenesisContext) {
     const record = yield* itemRecord(ctx, row);
     const options = yield* ctx.meta("item", row.public_id);
     yield* items
-      .send(V.ItemId.make(row.public_id), V.ImportItemGenesis.make({ importId: ctx.importId, row, record }), options)
+      .send(
+        V.ImportItemGenesis.make({ itemId: V.ItemId.make(row.public_id), importId: ctx.importId, row, record }),
+        options
+      )
       .pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
   }
 });
@@ -269,10 +273,13 @@ const importOperations = Effect.fnUntraced(function* (ctx: GenesisContext) {
   for (const row of ctx.snapshot.operations) {
     const record = yield* S.decodeUnknownEffect(V.OperationRecord)(operationRecordInput(ctx, row));
     const options = yield* ctx.meta("operation", row.public_id);
-    const command = V.ImportOperationGenesis.make({ importId: ctx.importId, row, record });
-    yield* operations
-      .send(V.OperationId.make(row.public_id), command, options)
-      .pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
+    const command = V.ImportOperationGenesis.make({
+      operationId: V.OperationId.make(row.public_id),
+      importId: ctx.importId,
+      row,
+      record,
+    });
+    yield* operations.send(command, options).pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
   }
 });
 const conflictRecordInput = (ctx: GenesisContext, row: V.LegacyConflictRow) => ({
@@ -292,10 +299,13 @@ const importConflicts = Effect.fnUntraced(function* (ctx: GenesisContext) {
   for (const row of ctx.snapshot.conflicts) {
     const record = yield* S.decodeUnknownEffect(V.ConflictRecord)(conflictRecordInput(ctx, row));
     const options = yield* ctx.meta("conflict", row.public_id);
-    const command = V.ImportConflictGenesis.make({ importId: ctx.importId, row, record });
-    yield* conflicts
-      .send(V.ConflictId.make(row.public_id), command, options)
-      .pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
+    const command = V.ImportConflictGenesis.make({
+      conflictId: V.ConflictId.make(row.public_id),
+      importId: ctx.importId,
+      row,
+      record,
+    });
+    yield* conflicts.send(command, options).pipe(Effect.provideService(V.GenesisProvenance, options.provenance));
   }
 });
 const encodeSnapshot = S.encodeEffect(S.fromJsonString(SyncGenesisSnapshot));

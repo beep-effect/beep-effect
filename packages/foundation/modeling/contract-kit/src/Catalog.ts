@@ -30,7 +30,7 @@ import type * as Projection from "@alchemy.run/domain/Projection";
  * import * as Catalog from "@beep/contract-kit/Catalog"
  * import * as S from "effect/Schema"
  *
- * class Ping extends Domain.Command("Ping", { target: S.String }) {}
+ * class Ping extends Domain.Command("Ping", { input: { id: S.String } }) {}
  * const PingCatalog = Catalog.make({ name: "Ping", commands: [Ping], views: [], queries: [] })
  * class PingContract extends Domain.Api("PingContract", {
  *   model: PingCatalog,
@@ -70,6 +70,7 @@ export const make = <
     modelName: members.name,
     definitions,
     aggregates: [] as const,
+    decisions: [] as const,
     commands: members.commands,
     views: members.views,
     streams: [] as const,
@@ -86,8 +87,9 @@ export const make = <
  * **Gotchas**
  *
  * Interim (D9): the model's query must wait on its own projection, and
- * `Domain.verify` refuses a wait on anything the model does not hold, so the
- * model and the contract each declare the query from shared parts.
+ * building the model's Layer refuses a wait on anything the model does not
+ * hold, so the model and the contract each declare the query from shared
+ * parts.
  *
  * **Example** (Name the projection a contract query waits on)
  *

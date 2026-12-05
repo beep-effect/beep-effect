@@ -50,8 +50,7 @@ export class DestinationProbeRequested extends Domain.Event("DestinationProbeReq
  * @since 0.0.0
  */
 export class RequestVaultSync extends Domain.Command("RequestVaultSync", {
-  target: DestinationId,
-  input: { requestId: RequestToken },
+  input: { destinationId: DestinationId, requestId: RequestToken },
   events: [VaultSyncRequested],
   rejects: [SyncRuleViolation],
   middleware: [Session],
@@ -68,8 +67,7 @@ export class RequestVaultSync extends Domain.Command("RequestVaultSync", {
  * @since 0.0.0
  */
 export class ProbeDestination extends Domain.Command("ProbeDestination", {
-  target: DestinationId,
-  input: { requestId: RequestToken },
+  input: { destinationId: DestinationId, requestId: RequestToken },
   events: [DestinationProbeRequested],
   rejects: [SyncRuleViolation],
   middleware: [Session],

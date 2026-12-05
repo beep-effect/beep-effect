@@ -26,6 +26,7 @@ import {
   EffectCatalogState,
   resolveEffectCatalog,
   withEffectReleaseCommit,
+  withEffectTsgoTsrsSupport,
 } from "../resolvers/EffectResolver.ts";
 import { buildNodeReport, resolveNodeVersions } from "../resolvers/NodeResolver.ts";
 import { readRootLockfile, resolveInstalledToolVersion } from "../resolvers/RootCatalog.ts";
@@ -150,8 +151,9 @@ const resolveEffectCategory = Effect.fn(function* (repoRoot: string, options: Ve
     EffectCatalogState.make({})
   );
 
-  const withEffectReleaseCommit1 = yield* withEffectReleaseCommit(effectState, options.skipNetwork);
-  return buildEffectReport(withEffectReleaseCommit1);
+  const withReleaseCommit = yield* withEffectReleaseCommit(effectState, options.skipNetwork);
+  const withTsrsSupport = yield* withEffectTsgoTsrsSupport(withReleaseCommit, options.skipNetwork);
+  return buildEffectReport(withTsrsSupport);
 });
 
 const resolveTurboCategory = Effect.fn(function* (

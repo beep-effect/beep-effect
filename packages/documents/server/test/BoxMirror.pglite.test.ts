@@ -12,6 +12,7 @@ import { BunServices } from "@effect/platform-bun";
 import { describe, expect, layer } from "@effect/vitest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -41,7 +42,12 @@ const uploadTwice = Effect.fnUntraced(function* (
     ).toEqual(expected);
   }
 });
-const infrastructure = Layer.mergeAll(PgliteTestLayer, BunServices.layer, DmsMirrorFixtureLayer);
+const infrastructure = Layer.mergeAll(
+  PgliteTestLayer,
+  BunServices.layer,
+  DmsMirrorFixtureLayer,
+  RuntimeContext.phantom
+);
 describe("BoxMirror durable intent receipts", () => {
   layer(infrastructure, { timeout: "20 seconds", excludeTestServices: true, concurrent: false })("adapter", (it) => {
     for (const outcome of ["completed", "stale", "uncertain"]) {

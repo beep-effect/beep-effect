@@ -32,13 +32,17 @@ import {
   VaultSyncReadMode,
 } from "./VaultSync.instruments.ts";
 
-const destinationField = (field: "target" | "key") => (payload: unknown) =>
-  P.hasProperty(payload, field) ? O.liftPredicate(payload[field], S.is(V.DestinationId)) : O.none<V.DestinationId>();
-const destinationOf = (payload: unknown) =>
-  O.orElse(destinationField("target")(payload), () => destinationField("key")(payload));
+const destinationField = (field: "destinationId" | "key") => (source: unknown) =>
+  P.hasProperty(source, field) ? O.liftPredicate(source[field], S.is(V.DestinationId)) : O.none<V.DestinationId>();
+const commandDestination = (tag: string, payload: unknown) =>
+  tag !== "ReviewConflict" && P.hasProperty(payload, "input")
+    ? destinationField("destinationId")(payload.input)
+    : O.none<V.DestinationId>();
+const destinationOf = (tag: string, payload: unknown) =>
+  O.orElse(commandDestination(tag, payload), () => destinationField("key")(payload));
 
 const traceApiCall = <A, E, R>(self: Effect.Effect<A, E, R>, tag: string, payload: unknown) => {
-  const destination = getSomesStruct({ [VaultSyncAttribute.destinationId]: destinationOf(payload) });
+  const destination = getSomesStruct({ [VaultSyncAttribute.destinationId]: destinationOf(tag, payload) });
   const [view, mode] = Str.split(".")(tag);
   const traced = annotateVaultSyncOutcome(self);
   return P.isUndefined(mode)
@@ -91,8 +95,9 @@ const makeSession = Effect.fnUntraced(function* (opensBoundarySpan: boolean) {
  * **Details**
  *
  * A command span is tagged with its `<Command>` and a read span with its `<View>.<mode>`; only known
- * literals become attributes. The span records the call's destination only when its `target` or `key`
- * is an opaque DestinationId, so a ReservationKey, ConflictId or WorkspaceKey never reaches it. Once
+ * literals become attributes. The span records the call's destination only when the instance a command
+ * addresses (its `destinationId` input) or a read's `key` is an opaque DestinationId, so a ReservationKey,
+ * ConflictId or WorkspaceKey never reaches it, nor the destination a `ReviewConflict` names. Once
  * the Session resolves, only this boundary span takes the transport and correlation id.
  *
  * **Example** (Inspect adapter)
@@ -360,12 +365,11 @@ const gatedHandlers = (client: DeliveryClient): Record<string, Forward> => {
             entry.tag,
             ((
               {
-                target,
-                commandId,
                 input,
-              }: { readonly target: unknown; readonly commandId?: string; readonly input: unknown },
+                ...options
+              }: { readonly input: unknown; readonly commandId?: string; readonly consistency?: string },
               { headers }
-            ) => send(target, input, commandId === undefined ? { headers } : { commandId, headers })) as Forward,
+            ) => send(input, { ...options, headers })) as Forward,
           ],
         ];
       }

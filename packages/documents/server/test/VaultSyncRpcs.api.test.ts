@@ -138,11 +138,13 @@ const setup = Effect.fn("VaultSyncRpcsTest.setup")(function* (extraRows: Readonl
     status text NOT NULL, user_id integer NOT NULL, deleted_at bigint)`;
   yield* sql`INSERT INTO workspace_workspace (id, org_id) VALUES (1, 1)`;
   const destinations = Context.get(context, V.SyncDestination);
-  yield* destinations.send(own, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "compat" }));
+  yield* destinations.send(
+    V.RegisterDestination.make({ destinationId: own, orgId: 1, workspaceId: 1, name: "compat" })
+  );
   const registry = Context.get(context, V.ConflictEventRegistry);
   yield* registry.send(
-    own,
     V.RecordConflict.make({
+      destinationId: own,
       record: V.ConflictRecord.make({
         publicId: conflictId,
         destinationId: own,
@@ -212,8 +214,8 @@ describe("desktop VaultSyncRpcs served through the vault-sync Api", () => {
       const pushOperation = V.OperationId.make("documents_sync_operation_amovedpush");
       const path = V.VaultRelPath.make("matters/synthetic/file.txt");
       yield* items.send(
-        itemId,
         V.ObserveItem.make({
+          itemId,
           observation: {
             destinationId: own,
             workspaceId: 1,
@@ -228,8 +230,8 @@ describe("desktop VaultSyncRpcs served through the vault-sync Api", () => {
         })
       );
       yield* items.send(
-        itemId,
         V.MarkItemPushed.make({
+          itemId,
           remoteId: V.RemoteItemId.make("remote-moved"),
           generation: 1,
           operationId: pushOperation,
@@ -237,8 +239,8 @@ describe("desktop VaultSyncRpcs served through the vault-sync Api", () => {
       );
       const registry = Context.get(context, V.ConflictEventRegistry);
       yield* registry.send(
-        own,
         V.RecordConflict.make({
+          destinationId: own,
           record: V.ConflictRecord.make({
             publicId: moveId,
             destinationId: own,
@@ -299,8 +301,8 @@ describe("desktop VaultSyncRpcs served through the vault-sync Api", () => {
         Effect.timeout("10 seconds")
       );
       yield* items.send(
-        V.ItemId.make("documents_sync_item_awatched"),
         V.ObserveItem.make({
+          itemId: V.ItemId.make("documents_sync_item_awatched"),
           observation: {
             destinationId: own,
             workspaceId: 1,

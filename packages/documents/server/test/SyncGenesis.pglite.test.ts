@@ -245,8 +245,12 @@ const assertSelectedCursor = Effect.fnUntraced(function* (workspace10: V.Destina
   const sql = yield* SqlClient.SqlClient;
   const destinations = yield* V.SyncDestination;
   const selected = yield* destinations.send(
-    workspace10,
-    V.RecordDestinationPoll.make({ position: "selected-new", lastEventId: "selected-event", error: null })
+    V.RecordDestinationPoll.make({
+      destinationId: workspace10,
+      position: "selected-new",
+      lastEventId: "selected-event",
+      error: null,
+    })
   );
   yield* LegacySyncCursor.caughtUp(selected);
   const cursor =
@@ -281,8 +285,7 @@ const assertPausedCursorKept = Effect.fnUntraced(function* (workspace9: V.Destin
   const before = yield* sql`SELECT * FROM documents_sync_cursor WHERE workspace_id=9 ORDER BY id`;
   const destinations = yield* V.SyncDestination;
   const paused = yield* destinations.send(
-    workspace9,
-    V.RecordDestinationPoll.make({ position: "not-selected", error: null })
+    V.RecordDestinationPoll.make({ destinationId: workspace9, position: "not-selected", error: null })
   );
   yield* LegacySyncCursor.caughtUp(paused);
   yield* awaitCursorProjection();
@@ -297,8 +300,7 @@ const assertImportedKeyKept = Effect.fnUntraced(function* () {
   const operations = yield* V.SyncOperation;
   const publicId = common("operation", 107).public_id;
   const superseded = yield* operations.send(
-    V.OperationId.make(publicId),
-    V.SupersedeOperation.make({ reason: "kind-replaced" })
+    V.SupersedeOperation.make({ operationId: V.OperationId.make(publicId), reason: "kind-replaced" })
   );
   yield* LegacySyncOperation.caughtUp(superseded);
   const rows = yield* sql`SELECT idempotency_key, last_error FROM documents_sync_operation
@@ -318,7 +320,8 @@ const assertRedeliveryStable = Effect.fnUntraced(function* (replayScope: Scope.C
   const sql = yield* SqlClient.SqlClient;
   const before = yield* diffLegacySyncTables();
   yield* Scope.close(replayScope, Exit.void);
-  yield* sql`UPDATE alchemy_projection_partition SET processed=0,checkpoints='{}'::jsonb WHERE model='GenesisAcceptance'`;
+  yield* sql`UPDATE alchemy_projection_partition SET processed=0 WHERE model='GenesisAcceptance'`;
+  yield* sql`UPDATE alchemy_projection_cursor SET processed=0 WHERE model='GenesisAcceptance'`;
   yield* Layer.build(
     ReplayModel.layer(Layer.merge(VaultSyncReadAccess, LegacySyncProjections)).pipe(
       Layer.provide(SecureRandom.layerWebCrypto),

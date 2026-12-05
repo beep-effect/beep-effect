@@ -50,7 +50,7 @@ export class Providers extends Provider.ProviderCollection<Providers>()("Vercel"
  * import * as Layer from "effect/Layer"
  *
  * const layer = resources.pipe(
- *   Layer.provideMerge(Credentials.CredentialsFromEnv),
+ *   Layer.provideMerge(Layer.orDie(Credentials.CredentialsFromEnv)),
  *   Layer.provideMerge(FetchHttpClient.layer)
  * )
  * console.log(Layer.isLayer(layer)) // true
@@ -70,8 +70,8 @@ export const resources = Layer.effect(Providers, Provider.collection([Project, E
  * **Details**
  *
  * The token is `VERCEL_TOKEN` (and `VERCEL_API_URL`, default
- * `https://api.vercel.com`), resolved per request through distilled's
- * `CredentialsFromEnv`. There is no Alchemy profile; pass the token through
+ * `https://api.vercel.com`), read once through distilled's `CredentialsFromEnv`
+ * when the layer builds; a missing or invalid value is a defect there. There is no Alchemy profile; pass the token through
  * `op run`. The team is a per-resource `teamId` prop, because one token can
  * reach several teams.
  *
@@ -89,6 +89,6 @@ export const resources = Layer.effect(Providers, Provider.collection([Project, E
  * @since 0.0.0
  */
 export const providers = resources.pipe(
-  Layer.provideMerge(Credentials.CredentialsFromEnv),
+  Layer.provideMerge(Layer.orDie(Credentials.CredentialsFromEnv)),
   Layer.provideMerge(FetchHttpClient.layer)
 );

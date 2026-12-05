@@ -21,8 +21,7 @@ import * as V from "./Values.ts";
  * @since 0.0.0
  */
 export class ConfirmConflictReview extends Domain.Command("ConfirmConflictReview", {
-  target: V.ConflictId,
-  input: { remoteEventId: S.String, workspaceId: S.Int, destinationId: V.DestinationId },
+  input: { conflictId: V.ConflictId, remoteEventId: S.String, workspaceId: S.Int, destinationId: V.DestinationId },
   events: [E.ConflictReviewed],
   rejects: [SyncRuleViolation],
 }) {}

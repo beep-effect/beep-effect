@@ -72,8 +72,7 @@ describe("legacy sync SQL projections", () => {
         const operations = Context.get(runtime, V.SyncOperation);
         const conflicts = Context.get(runtime, V.SyncConflict);
         yield* destinations.send(
-          destinationId,
-          V.RegisterDestination.make({ orgId: 7, workspaceId: 4, name: "synthetic" })
+          V.RegisterDestination.make({ destinationId, orgId: 7, workspaceId: 4, name: "synthetic" })
         );
         const observation = {
           destinationId,
@@ -87,10 +86,10 @@ describe("legacy sync SQL projections", () => {
           type: V.OperationType.Enum.uploadFile,
           parentRequired: false,
         };
-        yield* items.send(itemId, V.ObserveItem.make({ observation }));
+        yield* items.send(V.ObserveItem.make({ itemId, observation }));
         yield* operations.send(
-          operationId,
           V.QueueOperation.make({
+            operationId,
             input: {
               destinationId,
               itemId,
@@ -104,12 +103,17 @@ describe("legacy sync SQL projections", () => {
           })
         );
         yield* operations.send(
-          operationId,
-          V.LeaseOperation.make({ holder: "scenario", leaseMillis: 30000, parentRemoteId: null, itemRemoteId: null })
+          V.LeaseOperation.make({
+            operationId,
+            holder: "scenario",
+            leaseMillis: 30000,
+            parentRemoteId: null,
+            itemRemoteId: null,
+          })
         );
         const itemReceipt = yield* items.send(
-          itemId,
           V.MarkItemPushed.make({
+            itemId,
             operationId,
             generation: 1,
             remoteId,
@@ -118,12 +122,11 @@ describe("legacy sync SQL projections", () => {
           })
         );
         const opReceipt = yield* operations.send(
-          operationId,
-          V.CompleteOperation.make({ holder: "scenario", attempt: 1 })
+          V.CompleteOperation.make({ operationId, holder: "scenario", attempt: 1 })
         );
         const conflictReceipt = yield* conflicts.send(
-          conflictId,
           V.ConfirmConflict.make({
+            conflictId,
             record: {
               publicId: conflictId,
               destinationId,
@@ -139,8 +142,12 @@ describe("legacy sync SQL projections", () => {
           })
         );
         const cursorReceipt = yield* destinations.send(
-          destinationId,
-          V.RecordDestinationPoll.make({ position: "opaque-2", error: null, lastEventId: "remote-event" })
+          V.RecordDestinationPoll.make({
+            destinationId,
+            position: "opaque-2",
+            error: null,
+            lastEventId: "remote-event",
+          })
         );
         yield* LegacySyncItem.caughtUp(itemReceipt).pipe(Effect.provideContext(runtime));
         yield* LegacySyncOperation.caughtUp(opReceipt).pipe(Effect.provideContext(runtime));
@@ -200,8 +207,8 @@ describe("legacy sync SQL projections", () => {
         );
         expect(cursorRows).toEqual([{ stream_position: "opaque-2", last_event_id: "remote-event", status: "active" }]);
         const reviewedReceipt = yield* conflicts.send(
-          conflictId,
           V.ConfirmConflictReview.make({
+            conflictId,
             remoteEventId: "remote-event",
             workspaceId: 4,
             destinationId,
@@ -210,7 +217,7 @@ describe("legacy sync SQL projections", () => {
         yield* LegacySyncConflict.caughtUp(reviewedReceipt).pipe(Effect.provideContext(runtime));
         const reviewedRows = yield* sql`SELECT resolution_status, sync_item_id FROM documents_sync_conflict`;
         expect(reviewedRows).toEqual([{ resolution_status: "reviewed", sync_item_id: 1 }]);
-        yield* destinations.send(destinationId, V.RecordDestinationPoll.make({ position: null, error: "pollEvents" }));
+        yield* destinations.send(V.RecordDestinationPoll.make({ destinationId, position: null, error: "pollEvents" }));
         const cursorError = yield* sql`SELECT stream_position, status, last_error FROM documents_sync_cursor`.pipe(
           Effect.repeat({ until: (rows) => rows[0]?.status === "error", schedule: Schedule.spaced("10 millis") }),
           Effect.timeout("10 seconds")
@@ -218,8 +225,8 @@ describe("legacy sync SQL projections", () => {
         expect(cursorError).toEqual([{ stream_position: "opaque-2", status: "error", last_error: "pollEvents" }]);
         const replacementId = V.OperationId.make("documents_sync_operation_areplacement");
         yield* items.send(
-          itemId,
           V.ObserveItem.make({
+            itemId,
             observation: V.ItemObservation.make({
               ...observation,
               kind: "folder",
@@ -246,8 +253,8 @@ describe("legacy sync SQL projections", () => {
           },
         ]);
         yield* operations.send(
-          replacementId,
           V.QueueOperation.make({
+            operationId: replacementId,
             input: V.OperationInput.make({
               ...observation,
               itemId,
@@ -259,8 +266,8 @@ describe("legacy sync SQL projections", () => {
           })
         );
         yield* operations.send(
-          replacementId,
           V.LeaseOperation.make({
+            operationId: replacementId,
             holder: "scenario",
             leaseMillis: 30000,
             itemRemoteId: null,
@@ -268,8 +275,8 @@ describe("legacy sync SQL projections", () => {
           })
         );
         const failed = yield* operations.send(
-          replacementId,
           V.FailOperation.make({
+            operationId: replacementId,
             holder: "scenario",
             attempt: 1,
             retryable: false,
@@ -288,7 +295,7 @@ describe("legacy sync SQL projections", () => {
         const operationRow = sql`SELECT * FROM documents_sync_operation WHERE public_id = ${operationId}`;
         const before = yield* operationRow;
         yield* operations
-          .send(operationId, V.CompleteOperation.make({ holder: "scenario", attempt: 1 }), {
+          .send(V.CompleteOperation.make({ operationId, holder: "scenario", attempt: 1 }), {
             commandId: "duplicate-success",
           })
           .pipe(
@@ -304,13 +311,17 @@ describe("legacy sync SQL projections", () => {
 
         const otherDestination = V.DestinationId.make("documents_sync_destination_aotherworkspace");
         yield* destinations.send(
-          otherDestination,
-          V.RegisterDestination.make({ orgId: 7, workspaceId: 9, name: "other synthetic" })
+          V.RegisterDestination.make({
+            destinationId: otherDestination,
+            orgId: 7,
+            workspaceId: 9,
+            name: "other synthetic",
+          })
         );
         const orphanId = V.OperationId.make("documents_sync_operation_aorphan");
         const orphanQueued = yield* operations.send(
-          orphanId,
           V.QueueOperation.make({
+            operationId: orphanId,
             input: {
               destinationId: otherDestination,
               itemId: V.ItemId.make("documents_sync_item_anever"),

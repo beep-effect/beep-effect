@@ -2,15 +2,17 @@
  * The Postgres projection store, mirroring `Domain.InMemory`'s: each key's
  * immutable input log accepts a delivery once per `(source, seq)`, is processed
  * in order in batches (`kit.options.batch`), and records what it processed and
- * the per-source checkpoints only once `kit.run` succeeded.
+ * the per-source checkpoints only once `kit.run` succeeded. Each source of a
+ * key has its own cursor row, so one key's cost does not grow with its sources.
  */
 import { targetId } from "@alchemy.run/domain/CatchUp";
 import { A, O, R } from "@beep/utils";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as S from "effect/Schema";
-import { AcceptedJson, encodeJson, PartitionRow } from "../AlchemyPostgres.schema.ts";
+import { AcceptedJson, CursorRow, encodeJson, PartitionRow } from "../AlchemyPostgres.schema.ts";
 import { orDieAs, rowsOf } from "./host.ts";
 import type * as DomainPlatform from "@alchemy.run/domain/Platform";
 import type * as Projection from "@alchemy.run/domain/Projection";
@@ -22,8 +24,21 @@ const decodeAccepted = rowsOf(AcceptedJson);
 const decodeCoalescedMax = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ position: S.Int })));
 const decodeKeys = rowsOf(S.Struct({ key: S.String }));
 const decodeOldest = S.decodeUnknownEffect(S.NonEmptyArray(AcceptedJson));
+const decodeCursors = rowsOf(CursorRow);
 
-const emptyPartition = PartitionRow.make({ processed: 0, intake: {}, checkpoints: {} });
+const emptyPartition = PartitionRow.make({ processed: 0 });
+
+const lastSeqPerSource = (accepted: ReadonlyArray<AcceptedJson>) =>
+  A.reduce(accepted, MutableHashMap.empty<string, number>(), (last, { delivery }) =>
+    MutableHashMap.set(
+      last,
+      delivery.source,
+      Math.max(
+        O.getOrElse(MutableHashMap.get(last, delivery.source), () => 0),
+        delivery.seq
+      )
+    )
+  );
 
 /** Host one projection. */
 export const makeProjectionStore =
@@ -39,6 +54,7 @@ export const makeProjectionStore =
         Effect.all(
           [
             sql`DELETE FROM ${sql(tables.projectionPartition)} WHERE model = ${modelName} AND projection = ${name}`,
+            sql`DELETE FROM ${sql(tables.projectionCursor)} WHERE model = ${modelName} AND projection = ${name}`,
             sql`DELETE FROM ${sql(tables.consumerInput)} WHERE model = ${modelName} AND consumer = ${consumerId}`,
           ],
           { concurrency: 1, discard: true }
@@ -53,19 +69,56 @@ export const makeProjectionStore =
       });
 
       const partitionOf = (key: string) =>
-        sql`SELECT processed, intake, checkpoints FROM ${sql(tables.projectionPartition)}
+        sql`SELECT processed FROM ${sql(tables.projectionPartition)}
         WHERE model = ${modelName} AND projection = ${name} AND key = ${key}`.pipe(
           Effect.flatMap(decodePartitions),
           Effect.map((rows) => O.getOrElse(A.head(rows), () => emptyPartition))
         );
-      const save = Effect.fnUntraced(function* (key: string, partition: PartitionRow) {
-        const intake = yield* encodeJson(partition.intake);
-        const checkpoints = yield* encodeJson(partition.checkpoints);
-        yield* sql`INSERT INTO ${sql(tables.projectionPartition)} (model, projection, key, processed, intake, checkpoints)
-        VALUES (${modelName}, ${name}, ${key}, ${partition.processed}, ${intake}::jsonb, ${checkpoints}::jsonb)
-        ON CONFLICT (model, projection, key) DO UPDATE
-        SET processed = EXCLUDED.processed, intake = EXCLUDED.intake, checkpoints = EXCLUDED.checkpoints`;
-      });
+      const saveProcessed = (key: string, processed: number) =>
+        sql`INSERT INTO ${sql(tables.projectionPartition)} (model, projection, key, processed)
+        VALUES (${modelName}, ${name}, ${key}, ${processed})
+        ON CONFLICT (model, projection, key) DO UPDATE SET processed = EXCLUDED.processed`;
+      const intakeOf = (key: string, source: string) =>
+        sql`SELECT source, intake, processed FROM ${sql(tables.projectionCursor)}
+        WHERE model = ${modelName} AND projection = ${name} AND key = ${key} AND source = ${source}`.pipe(
+          Effect.flatMap(decodeCursors),
+          Effect.map((rows) =>
+            O.getOrElse(
+              O.map(A.head(rows), ({ intake }) => intake),
+              () => 0
+            )
+          )
+        );
+      const accept = (key: string, source: string, seq: number) =>
+        sql`INSERT INTO ${sql(tables.projectionCursor)} (model, projection, key, source, intake)
+        VALUES (${modelName}, ${name}, ${key}, ${source}, ${seq})
+        ON CONFLICT (model, projection, key, source) DO UPDATE SET intake = EXCLUDED.intake`;
+      const markProcessed = (key: string, last: MutableHashMap.MutableHashMap<string, number>) =>
+        Effect.forEach(
+          last,
+          ([source, seq]) => sql`UPDATE ${sql(tables.projectionCursor)}
+          SET processed = GREATEST(processed, ${seq})
+          WHERE model = ${modelName} AND projection = ${name} AND key = ${key} AND source = ${source}`,
+          { concurrency: 1, discard: true }
+        );
+      const checkpointsOf = (key: string, sources: ReadonlyArray<string> | undefined) =>
+        sql`SELECT source, intake, processed FROM ${sql(tables.projectionCursor)}
+        WHERE model = ${modelName} AND projection = ${name} AND key = ${key} AND processed > 0
+          ${O.match(O.fromUndefinedOr(sources), {
+            onNone: () => sql.literal(""),
+            onSome: A.match({
+              onEmpty: () => sql.literal("AND FALSE"),
+              onNonEmpty: (only) => sql`AND ${sql.in("source", only)}`,
+            }),
+          })}`.pipe(
+          Effect.flatMap(decodeCursors),
+          Effect.map(
+            A.reduce(R.empty<string, number>(), (checkpoints, { processed, source }) => ({
+              ...checkpoints,
+              [source]: processed,
+            }))
+          )
+        );
       const countOf = (key: string) =>
         sql`SELECT COALESCE(MAX(position), 0)::int AS position FROM ${sql(tables.consumerInput)}
         WHERE model = ${modelName} AND consumer = ${consumerId} AND key = ${key}`.pipe(
@@ -116,21 +169,8 @@ export const makeProjectionStore =
         }
         const accepted = yield* inputs(key, partition.processed, size);
         yield* kit.run(key, accepted);
-        const checkpoints = A.reduce(accepted, { ...partition.checkpoints }, (acc, { delivery }) => ({
-          ...acc,
-          [delivery.source]: Math.max(
-            O.getOrElse(R.get(acc, delivery.source), () => 0),
-            delivery.seq
-          ),
-        }));
-        yield* save(
-          key,
-          PartitionRow.make({
-            processed: partition.processed + A.length(accepted),
-            intake: partition.intake,
-            checkpoints,
-          })
-        );
+        yield* markProcessed(key, lastSeqPerSource(accepted));
+        yield* saveProcessed(key, partition.processed + A.length(accepted));
         yield* run(key, flush);
       });
 
@@ -140,8 +180,8 @@ export const makeProjectionStore =
           : ctx
               .exclusive(lockOf(delivery.key))(
                 Effect.gen(function* () {
+                  if ((yield* intakeOf(delivery.key, delivery.source)) >= delivery.seq) return;
                   const partition = yield* partitionOf(delivery.key);
-                  if (O.getOrElse(R.get(partition.intake, delivery.source), () => 0) >= delivery.seq) return;
                   const count = yield* countOf(delivery.key);
                   const at = yield* now;
                   const json = yield* encodeJson(delivery);
@@ -149,14 +189,8 @@ export const makeProjectionStore =
                   (model, consumer, key, position, source, source_seq, delivery, at)
                   VALUES (${modelName}, ${consumerId}, ${delivery.key}, ${count + 1}, ${delivery.source},
                     ${delivery.seq}, ${json}::jsonb, ${at})`;
-                  yield* save(
-                    delivery.key,
-                    PartitionRow.make({
-                      processed: partition.processed,
-                      intake: { ...partition.intake, [delivery.source]: delivery.seq },
-                      checkpoints: partition.checkpoints,
-                    })
-                  );
+                  yield* accept(delivery.key, delivery.source, delivery.seq);
+                  yield* saveProcessed(delivery.key, partition.processed);
                   yield* kick(delivery.key, false);
                 })
               )
@@ -187,6 +221,6 @@ export const makeProjectionStore =
         receive: Effect.fn("AlchemyPostgres.Projection.receive")(function* (delivery: DomainPlatform.Delivery) {
           if (yield* consumer(delivery.key).admit(target, [delivery])) yield* intake(delivery);
         }),
-        checkpoints: (key) => Effect.map(partitionOf(key), ({ checkpoints }) => checkpoints).pipe(orDie),
+        checkpoints: (key, sources) => checkpointsOf(key, sources).pipe(orDie),
       } satisfies DomainPlatform.ProjectionStore;
     }).pipe(orDieAs("receive")(ctx.tables.projectionPartition));

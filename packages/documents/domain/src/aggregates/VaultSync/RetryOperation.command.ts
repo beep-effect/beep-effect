@@ -14,14 +14,13 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.RetryOperation.make({attempt:1});
+ * const command=V.RetryOperation.make({operationId:V.OperationId.make("documents_sync_operation_a1"),attempt:1});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class RetryOperation extends Domain.Command("RetryOperation", {
-  target: V.OperationId,
-  input: { attempt: S.Int },
+  input: { operationId: V.OperationId, attempt: S.Int },
   events: [E.OperationRequeued],
 }) {}

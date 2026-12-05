@@ -24,13 +24,14 @@ import * as DurableDeferred from "effect/workflow/DurableDeferred";
 const ParcelId = S.String.pipe(S.brand("SagaParcelId"));
 class Packed extends Domain.Event("Packed", {}) {}
 class Shipped extends Domain.Event("Shipped", {}) {}
-class Pack extends Domain.Command("Pack", { target: ParcelId, input: {}, events: [Packed] }) {}
-class Ship extends Domain.Command("Ship", { target: ParcelId, input: {}, events: [Shipped] }) {}
+class Pack extends Domain.Command("Pack", { input: { parcelId: ParcelId }, events: [Packed] }) {}
+class Ship extends Domain.Command("Ship", { input: { parcelId: ParcelId }, events: [Shipped] }) {}
 class Parcel extends Domain.Aggregate("Parcel", {
   id: ParcelId,
   state: S.Struct({ packed: S.Int, shipped: S.Int }),
   initial: { packed: 0, shipped: 0 },
   commands: [Pack, Ship],
+  keyOf: (command) => command.parcelId,
   decide: { Pack: () => [Packed.make({})], Ship: () => [Shipped.make({})] },
   evolve: {
     Packed: (state) => ({ ...state, packed: state.packed + 1 }),
@@ -45,9 +46,9 @@ const DeliverLive = Deliver.toLayer(
   Effect.gen(function* () {
     const parcels = yield* Parcel;
     return Effect.fn(function* ({ key, wait }) {
-      yield* Activity.make({ name: "pack", execute: parcels.send(key, Pack.make({})).pipe(Effect.asVoid) });
+      yield* Activity.make({ name: "pack", execute: parcels.send(Pack.make({ parcelId: key })).pipe(Effect.asVoid) });
       if (wait === true) yield* DurableDeferred.await(Go);
-      yield* Activity.make({ name: "ship", execute: parcels.send(key, Ship.make({})).pipe(Effect.asVoid) });
+      yield* Activity.make({ name: "ship", execute: parcels.send(Ship.make({ parcelId: key })).pipe(Effect.asVoid) });
     });
   })
 );

@@ -92,8 +92,7 @@ const main = Effect.gen(function* () {
     const hosted = yield* Layer.build(runtime);
     const destinationId = V.DestinationId.make("documents_sync_destination_asyntheticcrash");
     yield* Context.get(hosted, V.SyncDestination).send(
-      destinationId,
-      V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "synthetic" }),
+      V.RegisterDestination.make({ destinationId, orgId: 1, workspaceId: 1, name: "synthetic" }),
       { commandId: "register" }
     );
     const pass = yield* Context.get(hosted, U.VaultSyncPass).start("synthetic-crash-pass", { destinationId });

@@ -1,8 +1,26 @@
+diff --git a/lib/IAM/Role.js b/lib/IAM/Role.js
+index 91e4090b733f32063e0385327359dc71edcacd61..2bc60624bd0b68c3125ee9ad6e4954e38af57797 100644
+--- a/lib/IAM/Role.js
++++ b/lib/IAM/Role.js
+@@ -472,11 +472,8 @@ export const RoleProvider = () => Provider.effect(Role, Effect.gen(function* ()
+             };
+         }),
+         delete: Effect.fn(function* ({ output }) {
+-            yield* iam
+-                .deleteRolePermissionsBoundary({
+-                RoleName: output.roleName,
+-            })
+-                .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
++            // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
++            // deployer allowed to remove it could uncap a role it also writes policies on.
+             yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(Stream.mapEffect((policyName) => iam
+                 .deleteRolePolicy({
+                 RoleName: output.roleName,
 diff --git a/lib/Lambda/Function.d.ts b/lib/Lambda/Function.d.ts
-index 9811fc523722b7e3293a403435a3962dc906b955..88d61910e9d69b8ca87069f192d038687233e4cc 100644
+index 61c14c384697ece0a95a92b5ba15cf3f4801eac5..3711fbb3339fab37b64f8064a95bb7e3d624bbd9 100644
 --- a/lib/Lambda/Function.d.ts
 +++ b/lib/Lambda/Function.d.ts
-@@ -110,6 +110,13 @@ export interface FunctionUrlConfig {
+@@ -121,6 +121,13 @@ export interface FunctionUrlConfig {
      invokeMode?: Lambda.InvokeMode;
  }
  export interface FunctionCommonProps extends PlatformProps {
@@ -16,7 +34,7 @@ index 9811fc523722b7e3293a403435a3962dc906b955..88d61910e9d69b8ca87069f192d03868
      /**
       * Whether to create a Lambda function URL, or its configuration.
       *
-@@ -1153,5 +1160,80 @@ export declare const normalizeFunctionUrl: (url?: FunctionProps["functionUrl"])
+@@ -1289,5 +1296,80 @@ export declare const normalizeFunctionUrl: (url?: FunctionProps["functionUrl"])
   * @resource
   */
  export declare const Function: Platform<Function, FunctionServices, FunctionShape, FunctionContext, {}, FunctionZipProps> & LookupMethod<Function>;
@@ -94,18 +112,18 @@ index 9811fc523722b7e3293a403435a3962dc906b955..88d61910e9d69b8ca87069f192d03868
 +    readonly qualifier: string | undefined;
 +    readonly declared: ReadonlyArray<FunctionUrlPermission>;
 +    readonly retry: <A, R, Err>(self: Effect.Effect<A, Err, R>) => Effect.Effect<A, Err, R>;
-+}) => Effect.Effect<ReadonlyArray<FunctionUrlPermissionCall>, Lambda.GetPolicyError | Lambda.AddPermissionError | Lambda.RemovePermissionError, Credentials | HttpClient>;
- export declare const FunctionProvider: () => Layer.Layer<Provider.Provider<Function>, never, AWSEnvironment | Credentials | import("@alchemy.run/docker/Docker").Docker | HttpClient | Region | Stack | Stage | (import("effect/process/ChildProcessSpawner").ChildProcessSpawner | import("effect/FileSystem").FileSystem | import("effect/Path").Path)>;
++}) => Effect.Effect<ReadonlyArray<FunctionUrlPermissionCall>, Lambda.GetPolicyError | Lambda.AddPermissionError | Lambda.RemovePermissionError, Credentials | import("effect/http/HttpClient").HttpClient>;
+ export declare const FunctionProvider: () => Layer.Layer<Provider.Provider<Function>, never, import("@alchemy.run/docker/Docker").Docker | Stack | import("alchemy").Stage | import("../Assets.ts").AssetsRequirements | (import("effect/process/ChildProcessSpawner").ChildProcessSpawner | import("effect/FileSystem").FileSystem | import("effect/Path").Path)>;
  //# sourceMappingURL=Function.d.ts.map
 \ No newline at end of file
 diff --git a/lib/Lambda/Function.js b/lib/Lambda/Function.js
-index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e0571804aea 100644
+index af78f2d0b82b33b911c9d30c9799872a839c76f4..39f9cc3a5646e5306dd630eeeeb83e34e7b64409 100644
 --- a/lib/Lambda/Function.js
 +++ b/lib/Lambda/Function.js
-@@ -882,6 +882,200 @@ export const Function = Platform(FunctionTypeId, {
-         return ctx;
-     },
- });
+@@ -977,6 +977,200 @@ const destinationStatements = (arn) => {
+             return [];
+     }
+ };
 +// beep patch: a function URL with auth NONE needs two resource policy statements. The provider used to add each one
 +// on every reconcile and, on the conflict an existing statement raises, remove and re-add it, so every deploy left
 +// the URL answering 403 between the two calls. The reconcile now reads the policy first and writes only what differs.
@@ -303,7 +321,7 @@ index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e05
  export const FunctionProvider = () => Provider.effect(Function, Effect.gen(function* () {
      const stack = yield* Stack;
      // Code bundling lives in FunctionBundle.ts so the floci local
-@@ -986,7 +1180,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+@@ -1104,7 +1298,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
                  .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
          }
      });
@@ -312,7 +330,7 @@ index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e05
          yield* Effect.logDebug(`creating role ${id}`);
          const tags = yield* createInternalTags(id);
          // Observe before ensure. Reconcile calls this even with persisted
-@@ -1016,9 +1210,17 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+@@ -1134,9 +1328,17 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
                      ],
                  }),
                  Tags: createTagsList(tags),
@@ -328,10 +346,10 @@ index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e05
 +            });
 +        }
          yield* Effect.logDebug(`attaching policy ${id}`);
+         const { partition } = yield* AWSEnvironment.current;
          yield* iam
-             .attachRolePolicy({
-@@ -1503,33 +1705,16 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
-             }).pipe(Effect.catchTag("ResourceNotFoundException", () => Effect.void)),
+@@ -1661,33 +1863,16 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+             removePermission(publicUrlInvokeStatementId),
          ], { concurrency: "unbounded" });
      });
 -    const upsertPermission = (permission) => Lambda.addPermission(permission).pipe(Effect.catchTag("ResourceConflictException", () => Effect.gen(function* () {
@@ -373,7 +391,7 @@ index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e05
      });
      const deleteFunctionUrl = Effect.fn(function* (functionName, qualifier) {
          yield* Effect.logDebug(`deleting function url config ${functionName}`);
-@@ -1930,6 +2115,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+@@ -2175,6 +2360,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
                  id,
                  roleName,
                  vpc: news.vpc,
@@ -381,7 +399,7 @@ index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e05
              });
              yield* syncLogGroupGuard({ roleName, functionName });
              yield* ensureLogGroup({ id, functionName, retention: news.logging?.retention });
-@@ -1992,6 +2178,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+@@ -2238,6 +2424,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
                  id,
                  roleName,
                  vpc: news.vpc,
@@ -389,11 +407,30 @@ index cab6d567c49d4ee27cfbccb7ce4fb48687dbae6d..d10d359e3a19b5d52249dd758e3e1e05
              });
              const roleArn = ensuredRole.Role.Arn ?? output?.roleArn;
              yield* syncLogGroupGuard({ roleName, functionName });
+diff --git a/src/IAM/Role.ts b/src/IAM/Role.ts
+index e5e2d8b240b2788c552aa44d55d9b36c15447748..2cb85e62c96871be1339b5742dd7b4c467e1fc69 100644
+--- a/src/IAM/Role.ts
++++ b/src/IAM/Role.ts
+@@ -703,12 +703,8 @@ export const RoleProvider = () =>
+           };
+         }),
+         delete: Effect.fn(function* ({ output }) {
+-          yield* iam
+-            .deleteRolePermissionsBoundary({
+-              RoleName: output.roleName,
+-            })
+-            .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
+-
++          // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
++          // deployer allowed to remove it could uncap a role it also writes policies on.
+           yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(
+             Stream.mapEffect((policyName) =>
+               iam
 diff --git a/src/Lambda/Function.ts b/src/Lambda/Function.ts
-index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498f1e2edd8 100644
+index 8328ed46a2e71870828d0d0df6519df71f8205ea..cccfb1d3c70a39d90eb2f83c0e1797cb6f47a0e8 100644
 --- a/src/Lambda/Function.ts
 +++ b/src/Lambda/Function.ts
-@@ -219,6 +219,13 @@ export interface FunctionUrlConfig {
+@@ -252,6 +252,13 @@ export interface FunctionUrlConfig {
  }
  
  export interface FunctionCommonProps extends PlatformProps {
@@ -407,9 +444,9 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
    /**
     * Whether to create a Lambda function URL, or its configuration.
     *
-@@ -1561,6 +1568,270 @@ export const Function: Platform<
-   },
- });
+@@ -1825,6 +1832,270 @@ const destinationStatements = (arn: string): IAM.PolicyStatement[] => {
+   }
+ };
  
 +// beep patch: a function URL with auth NONE needs two resource policy statements. The provider used to add each one
 +// on every reconcile and, on the conflict an existing statement raises, remove and re-add it, so every deploy left
@@ -678,7 +715,7 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
  export const FunctionProvider = () =>
    Provider.effect(
      Function,
-@@ -1712,10 +1983,12 @@ export const FunctionProvider = () =>
+@@ -2025,10 +2296,12 @@ export const FunctionProvider = () =>
          id,
          roleName,
          vpc,
@@ -691,7 +728,7 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
        }) {
          yield* Effect.logDebug(`creating role ${id}`);
          const tags = yield* createInternalTags(id);
-@@ -1746,6 +2019,7 @@ export const FunctionProvider = () =>
+@@ -2059,6 +2332,7 @@ export const FunctionProvider = () =>
                  ],
                }),
                Tags: createTagsList(tags),
@@ -699,7 +736,7 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
              })
              .pipe(
                Effect.catchTag("EntityAlreadyExistsException", () =>
-@@ -1753,6 +2027,15 @@ export const FunctionProvider = () =>
+@@ -2066,6 +2340,15 @@ export const FunctionProvider = () =>
                ),
              );
          }
@@ -714,8 +751,8 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
 +        }
  
          yield* Effect.logDebug(`attaching policy ${id}`);
-         yield* iam
-@@ -2508,46 +2791,19 @@ export const FunctionProvider = () =>
+         const { partition } = yield* AWSEnvironment.current;
+@@ -2858,46 +3141,19 @@ export const FunctionProvider = () =>
          );
        });
  
@@ -771,7 +808,7 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
        });
  
        const deleteFunctionUrl = Effect.fn(function* (
-@@ -3075,6 +3331,7 @@ export const FunctionProvider = () =>
+@@ -3544,6 +3800,7 @@ export const FunctionProvider = () =>
              id,
              roleName,
              vpc: news.vpc,
@@ -779,7 +816,7 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
            });
            yield* syncLogGroupGuard({ roleName, functionName });
            yield* ensureLogGroup({ id, functionName, retention: news.logging?.retention });
-@@ -3143,6 +3400,7 @@ export const FunctionProvider = () =>
+@@ -3613,6 +3870,7 @@ export const FunctionProvider = () =>
              id,
              roleName,
              vpc: news.vpc,
@@ -787,38 +824,3 @@ index 1c0404234cfb4880397f018b2f7f7c43248c8fff..cb101082221ef0835f10193416813498
            });
            const roleArn = ensuredRole.Role.Arn ?? output?.roleArn;
            yield* syncLogGroupGuard({ roleName, functionName });
-diff --git a/lib/IAM/Role.js b/lib/IAM/Role.js
---- a/lib/IAM/Role.js
-+++ b/lib/IAM/Role.js
-@@ -470,11 +470,8 @@
-             };
-         }),
-         delete: Effect.fn(function* ({ output }) {
--            yield* iam
--                .deleteRolePermissionsBoundary({
--                RoleName: output.roleName,
--            })
--                .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
-+            // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
-+            // deployer allowed to remove it could uncap a role it also writes policies on.
-             yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(Stream.mapEffect((policyName) => iam
-                 .deleteRolePolicy({
-                 RoleName: output.roleName,
-diff --git a/src/IAM/Role.ts b/src/IAM/Role.ts
---- a/src/IAM/Role.ts
-+++ b/src/IAM/Role.ts
-@@ -701,12 +701,8 @@
-           };
-         }),
-         delete: Effect.fn(function* ({ output }) {
--          yield* iam
--            .deleteRolePermissionsBoundary({
--              RoleName: output.roleName,
--            })
--            .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
--
-+          // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
-+          // deployer allowed to remove it could uncap a role it also writes policies on.
-           yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(
-             Stream.mapEffect((policyName) =>
-               iam

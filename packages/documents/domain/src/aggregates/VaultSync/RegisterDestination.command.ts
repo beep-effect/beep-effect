@@ -15,15 +15,14 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.RegisterDestination.make({orgId:1,workspaceId:1,name:"vault"});
+ * const command=V.RegisterDestination.make({destinationId:V.DestinationId.make("documents_sync_destination_avault"),orgId:1,workspaceId:1,name:"vault"});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class RegisterDestination extends Domain.Command("RegisterDestination", {
-  target: V.DestinationId,
-  input: { orgId: S.Int, workspaceId: S.Int, name: S.NonEmptyString },
+  input: { destinationId: V.DestinationId, orgId: S.Int, workspaceId: S.Int, name: S.NonEmptyString },
   events: [E.DestinationRegistered],
   rejects: [SyncRuleViolation],
 }) {}

@@ -15,7 +15,7 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.ClaimDestinationName.make({claim:{destinationId:V.DestinationId.make("documents_sync_destination_avault"),orgId:1,workspaceId:1,name:"vault",previousName:null}});
+ * const command=V.ClaimDestinationName.make({reservationKey:V.reservationKey({orgId:1,name:"vault"}),claim:{destinationId:V.DestinationId.make("documents_sync_destination_avault"),orgId:1,workspaceId:1,name:"vault",previousName:null}});
  * console.log(command._tag);
  * ```
  * @category aggregates
@@ -23,8 +23,7 @@ import * as V from "./Values.ts";
  */
 export class ClaimDestinationName extends Domain.Command("ClaimDestinationName", {
   middleware: [Session],
-  target: V.ReservationKey,
-  input: { claim: E.NameClaim },
+  input: { reservationKey: V.ReservationKey, claim: E.NameClaim },
   events: [E.DestinationNameClaimed],
   rejects: [SyncRuleViolation],
 }) {}

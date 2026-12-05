@@ -50,22 +50,25 @@ export class SyncOperation extends Domain.Aggregate("SyncOperation", {
     C.SupersedeOperation,
     C.ReviveOperation,
   ],
+  keyOf: (c) => c.operationId,
   decide: {
     ImportOperationGenesis: (s, c) =>
       s === null
-        ? [G.OperationGenesisImported.make(Struct.omit(c, ["_tag"]))]
+        ? [G.OperationGenesisImported.make(Struct.omit(c, ["_tag", "operationId"]))]
         : SyncRuleViolation.make({ rule: "genesis-requires-empty-stream", evidence: c.importId }),
     QueueOperation: (s, c, { id }) => {
       if (c.input.idempotencyKey !== id) return refused("operation-key");
-      if (s === null) return [C.OperationQueued.make(Struct.omit(c, ["_tag"]))];
+      if (s === null) return [C.OperationQueued.make(Struct.omit(c, ["_tag", "operationId"]))];
       if (!retarget(s, c.input)) return refused("not-retargetable");
-      return c.input.generation <= s.input.generation ? [] : [C.OperationRetargeted.make(Struct.omit(c, ["_tag"]))];
+      return c.input.generation <= s.input.generation
+        ? []
+        : [C.OperationRetargeted.make(Struct.omit(c, ["_tag", "operationId"]))];
     },
     SquashOperation: (s, c) =>
       retarget(s, c.input)
         ? s !== null && c.input.generation < s.input.generation
           ? []
-          : [C.OperationSquashed.make(Struct.omit(c, ["_tag"]))]
+          : [C.OperationSquashed.make(Struct.omit(c, ["_tag", "operationId"]))]
         : refused("not-retargetable"),
     LeaseOperation: (s, c, { now }) => {
       if (s === null || s.status !== "queued") return refused("not-queued");
@@ -83,7 +86,7 @@ export class SyncOperation extends Domain.Aggregate("SyncOperation", {
     },
     ExpireLease: (s, c, { now }) =>
       s !== null && s.status === "leased" && s.leaseEpoch === c.attempt && DateTime.toEpochMillis(now) >= s.expiresAt
-        ? [C.OperationLeaseExpired.make(Struct.omit(c, ["_tag"]))]
+        ? [C.OperationLeaseExpired.make(Struct.omit(c, ["_tag", "operationId"]))]
         : [],
     CompleteOperation: (s, c, { now }) =>
       s !== null &&
@@ -91,7 +94,7 @@ export class SyncOperation extends Domain.Aggregate("SyncOperation", {
       s.holder === c.holder &&
       s.leaseEpoch === c.attempt &&
       DateTime.toEpochMillis(now) < s.expiresAt
-        ? [C.OperationSucceeded.make(Struct.omit(c, ["_tag"]))]
+        ? [C.OperationSucceeded.make(Struct.omit(c, ["_tag", "operationId"]))]
         : refused("stale-lease"),
     FailOperation: (s, c, { now }) =>
       s === null || s.status !== "leased" || s.holder !== c.holder || s.leaseEpoch !== c.attempt
@@ -110,7 +113,7 @@ export class SyncOperation extends Domain.Aggregate("SyncOperation", {
         : [],
     SupersedeOperation: (s, c) =>
       s !== null && s.status !== "succeeded" && s.status !== "superseded"
-        ? [C.OperationSuperseded.make(Struct.omit(c, ["_tag"]))]
+        ? [C.OperationSuperseded.make(Struct.omit(c, ["_tag", "operationId"]))]
         : [],
     ReviveOperation: (s) => (s?.status === "failed" ? [C.OperationRevived.make({})] : []),
   },

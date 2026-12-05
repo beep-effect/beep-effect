@@ -103,8 +103,7 @@ describe("VaultSyncPass tracing (D17)", () => {
         );
         const destinationId = V.DestinationId.make("documents_sync_destination_atraced");
         yield* Context.get(runtime, V.SyncDestination).send(
-          destinationId,
-          V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "traced" })
+          V.RegisterDestination.make({ destinationId, orgId: 1, workspaceId: 1, name: "traced" })
         );
         const pass = yield* Context.get(runtime, VaultSyncPass).start("traced-pass", { destinationId });
         const result = yield* pass.result.pipe(Effect.timeout("20 seconds"));

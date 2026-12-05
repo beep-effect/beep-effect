@@ -14,15 +14,14 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.FlagItemDrift.make({});
+ * const command=V.FlagItemDrift.make({itemId:V.ItemId.make("documents_sync_item_a1")});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class FlagItemDrift extends Domain.Command("FlagItemDrift", {
-  target: V.ItemId,
-  input: {},
+  input: { itemId: V.ItemId },
   events: [E.ItemDriftFlagged],
   rejects: [SyncRuleViolation],
 }) {}

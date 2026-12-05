@@ -49,7 +49,7 @@ const record = (overrides: Partial<V.ItemRecord> = {}): V.ItemRecord =>
   });
 
 const observe = (s: V.ItemState, o: V.ItemObservation) =>
-  decide.ObserveItem(s, V.ObserveItem.make({ observation: o }), ctx);
+  decide.ObserveItem(s, V.ObserveItem.make({ itemId, observation: o }), ctx);
 
 describe("SyncItem aggregate decide", () => {
   it("tracks the first observation of an empty stream", () => {
@@ -103,10 +103,14 @@ describe("SyncItem aggregate decide", () => {
   });
 
   it("acknowledges a push only for a tracked item at the current generation", () => {
-    const command = V.MarkItemPushed.make({ remoteId: remote, generation: 1, operationId: op1 });
+    const command = V.MarkItemPushed.make({ itemId, remoteId: remote, generation: 1, operationId: op1 });
     expect(decide.MarkItemPushed(null, command, ctx)).toMatchObject({ rule: "not-tracked" });
     expect(
-      decide.MarkItemPushed(record(), V.MarkItemPushed.make({ remoteId: remote, generation: 2, operationId: op1 }), ctx)
+      decide.MarkItemPushed(
+        record(),
+        V.MarkItemPushed.make({ itemId, remoteId: remote, generation: 2, operationId: op1 }),
+        ctx
+      )
     ).toMatchObject({ rule: "stale-generation" });
     expect(decide.MarkItemPushed(record(), command, ctx)).toEqual([
       V.ItemPushed.make({ remoteId: remote, generation: 1, operationId: op1 }),
@@ -114,10 +118,10 @@ describe("SyncItem aggregate decide", () => {
   });
 
   it("records a push failure only for a tracked item at the current generation", () => {
-    const failed = V.MarkItemPushFailed.make({ terminal: false, generation: 1 });
+    const failed = V.MarkItemPushFailed.make({ itemId, terminal: false, generation: 1 });
     expect(decide.MarkItemPushFailed(null, failed, ctx)).toMatchObject({ rule: "not-tracked" });
     expect(
-      decide.MarkItemPushFailed(record(), V.MarkItemPushFailed.make({ terminal: true, generation: 0 }), ctx)
+      decide.MarkItemPushFailed(record(), V.MarkItemPushFailed.make({ itemId, terminal: true, generation: 0 }), ctx)
     ).toEqual([]);
     expect(decide.MarkItemPushFailed(record(), failed, ctx)).toEqual([
       V.ItemPushFailed.make({ terminal: false, generation: 1 }),
@@ -125,30 +129,34 @@ describe("SyncItem aggregate decide", () => {
   });
 
   it("flags drift only on a tracked item", () => {
-    expect(decide.FlagItemDrift(null, V.FlagItemDrift.make({}), ctx)).toMatchObject({ rule: "not-tracked" });
-    expect(decide.FlagItemDrift(record(), V.FlagItemDrift.make({}), ctx)).toEqual([V.ItemDriftFlagged.make({})]);
+    expect(decide.FlagItemDrift(null, V.FlagItemDrift.make({ itemId }), ctx)).toMatchObject({ rule: "not-tracked" });
+    expect(decide.FlagItemDrift(record(), V.FlagItemDrift.make({ itemId }), ctx)).toEqual([
+      V.ItemDriftFlagged.make({}),
+    ]);
   });
 
   it("returns an item to pending with the next generation and a derived or explicit operation type", () => {
-    expect(decide.ReturnItemToPending(null, V.ReturnItemToPending.make({ operationId: op2 }), ctx)).toMatchObject({
+    expect(
+      decide.ReturnItemToPending(null, V.ReturnItemToPending.make({ itemId, operationId: op2 }), ctx)
+    ).toMatchObject({
       rule: "not-tracked",
     });
     const repush = (s: V.ItemRecord, command: V.ReturnItemToPending) => decide.ReturnItemToPending(s, command, ctx);
     const current = record({ slots: slots(["uploadFile", op1], ["moveItem", op3]) });
-    expect(repush(current, V.ReturnItemToPending.make({ operationId: op2 }))).toEqual([
+    expect(repush(current, V.ReturnItemToPending.make({ itemId, operationId: op2 }))).toEqual([
       V.ItemReturnedToPending.make({
         previousSlots: current.slots,
         observation: observation({ generation: 2, operationId: op2, type: "uploadFile" }),
       }),
     ]);
-    expect(repush(record({ remoteId: remote }), V.ReturnItemToPending.make({ operationId: op2 }))).toMatchObject([
-      { observation: { type: "uploadFileVersion" } },
-    ]);
+    expect(
+      repush(record({ remoteId: remote }), V.ReturnItemToPending.make({ itemId, operationId: op2 }))
+    ).toMatchObject([{ observation: { type: "uploadFileVersion" } }]);
     const folder = record({ observation: observation({ kind: "folder", type: "ensureFolder" }) });
-    expect(repush(folder, V.ReturnItemToPending.make({ operationId: op2 }))).toMatchObject([
+    expect(repush(folder, V.ReturnItemToPending.make({ itemId, operationId: op2 }))).toMatchObject([
       { observation: { type: "ensureFolder" } },
     ]);
-    expect(repush(record(), V.ReturnItemToPending.make({ operationId: op2, type: "moveItem" }))).toMatchObject([
+    expect(repush(record(), V.ReturnItemToPending.make({ itemId, operationId: op2, type: "moveItem" }))).toMatchObject([
       { observation: { type: "moveItem" } },
     ]);
   });

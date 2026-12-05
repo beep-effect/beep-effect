@@ -20,6 +20,7 @@ import { TraceJson } from "@alchemy.run/domain/Telemetry";
 import { $AlchemyPostgresId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as Effect from "effect/Effect";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -110,6 +111,8 @@ export class AlchemyPostgresTables extends S.Opaque<AlchemyPostgresTables, { rea
     streamEntry: S.NonEmptyString,
     backfillKv: S.NonEmptyString,
     backfillJob: S.NonEmptyString,
+    projectionCursor: S.NonEmptyString,
+    hostKey: S.NonEmptyString,
   }).pipe(
     $I.annoteSchema("AlchemyPostgresTables", {
       description: "Prefixed names of the driver's tables for one configuration.",
@@ -138,6 +141,8 @@ export class AlchemyPostgresTables extends S.Opaque<AlchemyPostgresTables, { rea
       streamEntry: `${config.tablePrefix}stream_entry`,
       backfillKv: `${config.tablePrefix}backfill_kv`,
       backfillJob: `${config.tablePrefix}backfill_job`,
+      projectionCursor: `${config.tablePrefix}projection_cursor`,
+      hostKey: `${config.tablePrefix}host_key`,
     });
 }
 
@@ -242,6 +247,13 @@ export const AcceptedResult = S.TaggedStruct("Accepted", {
     events: S.Array(S.Unknown),
     reply: S.Unknown,
   }),
+  fingerprint: S.String.pipe(
+    S.annotateKey({
+      description:
+        "SHA-256 of the encoded command, kept when the sender named the command id; a resend under that id with another fingerprint is refused as reused.",
+    }),
+    S.optionalKey
+  ),
 }).pipe(
   $I.annoteSchema("AcceptedResult", {
     description: "The stored receipt of an accepted command, replayed to a duplicate send.",
@@ -276,6 +288,7 @@ export class StoredSendMeta extends S.Opaque<StoredSendMeta, { readonly brand: u
     correlationId: S.optionalKey(S.String),
     trace: S.optionalKey(TraceJson),
     link: S.optionalKey(S.Boolean),
+    fingerprint: S.optionalKey(S.String),
   }).pipe(
     $I.annoteSchema("StoredSendMeta", {
       description: "Send metadata (command id, encoded request context, flow and trace) kept with a scheduled command.",
@@ -322,6 +335,32 @@ export class ScheduleRow extends S.Opaque<ScheduleRow, { readonly brand: unique 
   )
 ) {}
 
+const Root = S.Struct({ source: S.String, seq: S.Finite }).pipe(
+  $I.annoteSchema("Root", {
+    description: "The aggregate event a delivery or entry derives from, through any views: its stream and seq.",
+  })
+);
+
+const Revision = S.Struct({
+  root: S.String,
+  n: S.Finite,
+  before: S.optionalKey(
+    S.Struct({
+      tag: S.String,
+      event: S.Unknown,
+      state: S.optionalKey(S.Unknown),
+      routes: S.Array(S.String).pipe(S.optionalKey),
+    })
+  ),
+  gone: S.optionalKey(S.Literal(true)),
+  done: S.optionalKey(S.Literal(true)),
+  recall: S.optionalKey(S.Struct({ name: S.String, input: S.Unknown, through: S.Finite })),
+}).pipe(
+  $I.annoteSchema("Revision", {
+    description: "What a rewrite of a source tells a view or projection key about one event it was given.",
+  })
+);
+
 /**
  * The kernel's `Delivery`, as stored in the outbox.
  *
@@ -366,6 +405,8 @@ export class DeliveryJson extends S.Opaque<DeliveryJson, { readonly brand: uniqu
     envelope: EnvelopeJson,
     state: S.optionalKey(S.Unknown),
     history: S.optionalKey(S.Boolean),
+    root: S.optionalKey(Root),
+    revision: S.optionalKey(Revision),
   }).pipe(
     $I.annoteSchema("DeliveryJson", {
       description: "A unit of work routed from an aggregate to a consumer, as kept in the outbox.",
@@ -417,8 +458,19 @@ export class DeliveryRow extends S.Opaque<DeliveryRow, { readonly brand: unique 
 
 const Checkpoints = S.Record(S.String, S.Finite);
 
+const EmittedRange = S.Struct({
+  commandId: S.String,
+  sourceSeq: S.Finite,
+  after: S.Finite,
+  through: S.Finite,
+}).pipe(
+  $I.annoteSchema("EmittedRange", {
+    description: "The entries a view key emitted for one command's deliveries from one source.",
+  })
+);
+
 /**
- * The stored snapshot of one view key, as the kernel's `ViewSnapshot`.
+ * The stored snapshot of one view key, as the kernel's `StoredViewSnapshot`.
  *
  * **Example** (Decode an empty snapshot)
  *
@@ -441,10 +493,13 @@ export class ViewSnapshotJson extends S.Opaque<ViewSnapshotJson, { readonly bran
     checkpoints: Checkpoints,
     seq: S.Int,
     generation: S.Int.pipe(S.optionalKey),
+    last: S.optionalKey(S.Struct({ stream: S.String, seq: S.Finite })),
+    emitted: S.optionalKey(S.Record(S.String, EmittedRange)),
+    folded: S.optionalKey(Checkpoints),
   }).pipe(
     $I.annoteSchema("ViewSnapshotJson", {
       description:
-        "A view key's encoded state, applied-delivery count, per-source checkpoints and emitted-event count.",
+        "A view key's encoded state, applied-delivery count, per-source checkpoints, emitted-event count, and the last fact and per-source command emissions it reflects.",
     })
   )
 ) {}
@@ -475,12 +530,61 @@ export class ViewEntryJson extends S.Opaque<ViewEntryJson, { readonly brand: uni
     event: S.Unknown,
     envelope: EnvelopeJson,
     state: S.Unknown,
+    root: S.optionalKey(Root),
   }).pipe(
     $I.annoteSchema("ViewEntryJson", {
       description: "An event a view key emitted, its envelope, and the key's encoded state after it.",
     })
   )
 ) {}
+
+/**
+ * Row of the view entry table: an entry's columns, with the aggregate event it
+ * derives from as `root` (NULL on entries written before roots were kept).
+ *
+ * **Example** (Read a row back as an entry)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
+ * import { ViewEntryRow } from "@beep/alchemy-postgres/AlchemyPostgres.schema"
+ *
+ * const program = S.decodeUnknownEffect(ViewEntryRow)({
+ *   seq: 1,
+ *   event: { _tag: "Line" },
+ *   envelope: { id: "a-1", stream: "Statement/a-1", seq: 1, at: 0, commandId: "c-1" },
+ *   state: { lines: 1 },
+ *   root: { source: "Account/a-1", seq: 3 },
+ * })
+ * Effect.runPromise(program).then((row) => console.log(ViewEntryRow.toEntry(row).root)) // { source: "Account/a-1", seq: 3 }
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ViewEntryRow extends S.Opaque<ViewEntryRow, { readonly brand: unique symbol }>()(
+  S.Struct({
+    seq: S.Int,
+    event: S.Unknown,
+    envelope: EnvelopeJson,
+    state: S.Unknown,
+    root: S.NullOr(Root),
+  }).pipe(
+    $I.annoteSchema("ViewEntryRow", {
+      description: "A view entry as stored: its columns, with a NULL root on entries written before roots were kept.",
+    })
+  )
+) {
+  /**
+   * The kernel's entry for a row: `root` only when the row has one.
+   *
+   * @since 0.0.0
+   */
+  static readonly toEntry = ({ root, ...entry }: ViewEntryRow): ViewEntryJson =>
+    ViewEntryJson.make(
+      O.match(O.fromNullOr(root), { onNone: () => entry, onSome: (kept) => ({ ...entry, root: kept }) })
+    );
+}
 
 /**
  * The stored progress of one stream key, as the kernel's `StreamMeta`.
@@ -504,10 +608,13 @@ export class StreamMetaJson extends S.Opaque<StreamMetaJson, { readonly brand: u
     seq: S.Int,
     checkpoints: Checkpoints,
     origin: S.Tuple([S.Finite, S.Finite]),
+    generation: S.optionalKey(S.Finite),
+    roots: S.optionalKey(Checkpoints),
+    inherited: S.optionalKey(Checkpoints),
   }).pipe(
     $I.annoteSchema("StreamMetaJson", {
       description:
-        "A stream key's entry count, its writer's per-source checkpoints and the last applied write's origin.",
+        "A stream key's entry count, its writer's per-source checkpoints, the last applied write's origin and generation, and the aggregate roots handled per generation.",
     })
   )
 ) {}
@@ -536,12 +643,61 @@ export class StreamEntryJson extends S.Opaque<StreamEntryJson, { readonly brand:
     seq: S.Int,
     event: S.Unknown,
     envelope: EnvelopeJson,
+    from: S.optionalKey(S.Struct({ source: S.String, seq: S.Finite })),
   }).pipe(
     $I.annoteSchema("StreamEntryJson", {
       description: "An event appended to a stream key, with the envelope the platform stamped on it.",
     })
   )
 ) {}
+
+/**
+ * Row of the stream entry table: an entry's columns, with the source event its
+ * writer appended it for as `appended_for` (NULL on entries written before it
+ * was kept).
+ *
+ * **Example** (Read a row back as an entry)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
+ * import { StreamEntryRow } from "@beep/alchemy-postgres/AlchemyPostgres.schema"
+ *
+ * const program = S.decodeUnknownEffect(StreamEntryRow)({
+ *   seq: 1,
+ *   event: { _tag: "CardChanged" },
+ *   envelope: { id: "a-1", stream: "AccountCard/a-1", seq: 1, at: 0, commandId: "c-1" },
+ *   appended_for: null,
+ * })
+ * Effect.runPromise(program).then((row) => console.log("from" in StreamEntryRow.toEntry(row))) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class StreamEntryRow extends S.Opaque<StreamEntryRow, { readonly brand: unique symbol }>()(
+  S.Struct({
+    seq: S.Int,
+    event: S.Unknown,
+    envelope: EnvelopeJson,
+    appended_for: S.NullOr(Root),
+  }).pipe(
+    $I.annoteSchema("StreamEntryRow", {
+      description:
+        "A stream entry as stored: its columns, with a NULL source event on entries written before it was kept.",
+    })
+  )
+) {
+  /**
+   * The kernel's entry for a row: `from` only when the row has one.
+   *
+   * @since 0.0.0
+   */
+  static readonly toEntry = ({ appended_for, ...entry }: StreamEntryRow): StreamEntryJson =>
+    StreamEntryJson.make(
+      O.match(O.fromNullOr(appended_for), { onNone: () => entry, onSome: (from) => ({ ...entry, from }) })
+    );
+}
 
 /**
  * One delivery a projection key accepted, in the key's immutable input log.
@@ -588,7 +744,7 @@ export class AcceptedJson extends S.Opaque<AcceptedJson, { readonly brand: uniqu
 
 /**
  * Row of the projection partition table: how far one key's input log has been
- * processed, the last accepted and processed `seq` per source.
+ * processed.
  *
  * **Example** (Decode a fresh partition)
  *
@@ -597,7 +753,7 @@ export class AcceptedJson extends S.Opaque<AcceptedJson, { readonly brand: uniqu
  * import * as S from "effect/Schema"
  * import { PartitionRow } from "@beep/alchemy-postgres/AlchemyPostgres.schema"
  *
- * const program = S.decodeUnknownEffect(PartitionRow)({ processed: 0, intake: {}, checkpoints: {} })
+ * const program = S.decodeUnknownEffect(PartitionRow)({ processed: 0 })
  * Effect.runPromise(program).then((row) => console.log(row.processed)) // 0
  * ```
  *
@@ -607,11 +763,39 @@ export class AcceptedJson extends S.Opaque<AcceptedJson, { readonly brand: uniqu
 export class PartitionRow extends S.Opaque<PartitionRow, { readonly brand: unique symbol }>()(
   S.Struct({
     processed: S.Int,
-    intake: Checkpoints,
-    checkpoints: Checkpoints,
   }).pipe(
     $I.annoteSchema("PartitionRow", {
-      description: "A projection key's processed count and its per-source accepted and processed checkpoints.",
+      description: "How many deliveries of a projection key's input log have been processed.",
+    })
+  )
+) {}
+
+/**
+ * Row of the projection cursor table: one source of one projection key, with
+ * the last `seq` the key accepted from it and the last it processed.
+ *
+ * **Example** (Decode a cursor row)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
+ * import { CursorRow } from "@beep/alchemy-postgres/AlchemyPostgres.schema"
+ *
+ * const program = S.decodeUnknownEffect(CursorRow)({ source: "Account/a-1", intake: 2, processed: 1 })
+ * Effect.runPromise(program).then((row) => console.log(row.processed)) // 1
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CursorRow extends S.Opaque<CursorRow, { readonly brand: unique symbol }>()(
+  S.Struct({
+    source: S.String,
+    intake: S.Int,
+    processed: S.Int,
+  }).pipe(
+    $I.annoteSchema("CursorRow", {
+      description: "A projection key's accepted and processed `seq` for one source stream.",
     })
   )
 ) {}
@@ -747,17 +931,35 @@ const ddl = (sql: SqlClient.SqlClient, tables: AlchemyPostgresTables, prefix: st
     event jsonb NOT NULL,
     envelope jsonb NOT NULL,
     state jsonb,
+    root jsonb,
     PRIMARY KEY (model, view, key, seq)
   )`,
+  sql`ALTER TABLE ${sql(tables.viewEntry)} ADD COLUMN IF NOT EXISTS root jsonb`,
   sql`CREATE TABLE IF NOT EXISTS ${sql(tables.projectionPartition)} (
     model text NOT NULL,
     projection text NOT NULL,
     key text NOT NULL,
     processed integer NOT NULL,
-    intake jsonb NOT NULL,
-    checkpoints jsonb NOT NULL,
     PRIMARY KEY (model, projection, key)
   )`,
+  sql`CREATE TABLE IF NOT EXISTS ${sql(tables.projectionCursor)} (
+    model text NOT NULL,
+    projection text NOT NULL,
+    key text NOT NULL,
+    source text NOT NULL,
+    intake integer NOT NULL,
+    processed integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (model, projection, key, source)
+  )`,
+  sql`DO $$ BEGIN
+    INSERT INTO ${sql(tables.projectionCursor)} (model, projection, key, source, intake, processed)
+      SELECT partition.model, partition.projection, partition.key, accepted.key, accepted.value::integer,
+        COALESCE((partition.checkpoints ->> accepted.key)::integer, 0)
+      FROM ${sql(tables.projectionPartition)} partition, jsonb_each_text(partition.intake) accepted
+      ON CONFLICT DO NOTHING;
+    ALTER TABLE ${sql(tables.projectionPartition)} DROP COLUMN intake, DROP COLUMN checkpoints;
+  EXCEPTION WHEN undefined_column THEN NULL;
+  END $$`,
   sql`CREATE TABLE IF NOT EXISTS ${sql(tables.streamKey)} (
     model text NOT NULL,
     stream text NOT NULL,
@@ -772,8 +974,10 @@ const ddl = (sql: SqlClient.SqlClient, tables: AlchemyPostgresTables, prefix: st
     seq integer NOT NULL,
     event jsonb NOT NULL,
     envelope jsonb NOT NULL,
+    appended_for jsonb,
     PRIMARY KEY (model, stream, key, seq)
   )`,
+  sql`ALTER TABLE ${sql(tables.streamEntry)} ADD COLUMN IF NOT EXISTS appended_for jsonb`,
   sql`CREATE TABLE IF NOT EXISTS ${sql(tables.backfillKv)} (
     model text NOT NULL,
     address text NOT NULL,
@@ -792,6 +996,10 @@ const ddl = (sql: SqlClient.SqlClient, tables: AlchemyPostgresTables, prefix: st
   )`,
   sql`CREATE INDEX IF NOT EXISTS ${sql(`${prefix}backfill_job_due_idx`)}
     ON ${sql(tables.backfillJob)} (model, due_at)`,
+  sql`CREATE TABLE IF NOT EXISTS ${sql(tables.hostKey)} (
+    subject text PRIMARY KEY,
+    key text NOT NULL
+  )`,
 ];
 
 /**

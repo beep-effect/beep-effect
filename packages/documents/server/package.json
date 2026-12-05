@@ -91,6 +91,7 @@
     "@effect/vitest": "catalog:",
     "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
+    "alchemy": "catalog:",
     "bun-types": "catalog:"
   }
 }

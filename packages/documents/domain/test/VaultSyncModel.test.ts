@@ -83,41 +83,57 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
       const list = yield* V.DestinationList;
       const key = V.reservationKey({ orgId: 1, name: "vault" });
       yield* names.send(
-        key,
         V.ClaimDestinationName.make({
+          reservationKey: key,
           claim: { destinationId: destination, orgId: 1, workspaceId: 1, name: "vault", previousName: null },
         })
       );
-      yield* destinations.send(destination, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "vault" }));
       yield* destinations.send(
-        destination,
-        V.RenameDestination.make({ orgId: 1, workspaceId: 1, name: "renamed", previousName: "vault" })
+        V.RegisterDestination.make({ destinationId: destination, orgId: 1, workspaceId: 1, name: "vault" })
       );
-      yield* names.send(key, V.ReleaseDestinationName.make({ destinationId: destination }));
-      yield* destinations.send(destination, V.ResolveDestinationRoot.make({ rootId: remote }));
-      yield* destinations.send(destination, V.PauseDestination.make({}));
-      yield* destinations.send(destination, V.ResumeDestination.make({}));
-      yield* destinations.send(destination, V.RecordDestinationPoll.make({ position: "p1", error: null }));
-      yield* destinations.send(destination, V.RecordDestinationPoll.make({ position: null, error: "pollEvents" }));
-      yield* destinations.send(destination, V.ClaimItemPath.make({ path, itemId: item }));
-      yield* destinations.send(destination, V.ReleaseItemPath.make({ path, itemId: item }));
-      yield* items.send(item, V.ObserveItem.make({ observation }));
-      yield* items.send(item, V.ObserveItem.make({ observation: { ...observation, generation: 2, digest: "sha:b" } }));
-      yield* items.send(
-        item,
-        V.ObserveItem.make({ observation: { ...observation, generation: 3, path: V.VaultRelPath.make("moved.txt") } })
+      yield* destinations.send(
+        V.RenameDestination.make({
+          destinationId: destination,
+          orgId: 1,
+          workspaceId: 1,
+          name: "renamed",
+          previousName: "vault",
+        })
       );
-      yield* items.send(item, V.MarkItemPushed.make({ remoteId: remote, generation: 3, operationId: operation }));
-      yield* items.send(item, V.FlagItemDrift.make({}));
-      yield* items.send(item, V.MarkItemPushFailed.make({ terminal: true, generation: 3 }));
-      yield* items.send(item, V.MarkItemPushFailed.make({ terminal: false, generation: 3 }));
+      yield* names.send(V.ReleaseDestinationName.make({ reservationKey: key, destinationId: destination }));
+      yield* destinations.send(V.ResolveDestinationRoot.make({ destinationId: destination, rootId: remote }));
+      yield* destinations.send(V.PauseDestination.make({ destinationId: destination }));
+      yield* destinations.send(V.ResumeDestination.make({ destinationId: destination }));
+      yield* destinations.send(
+        V.RecordDestinationPoll.make({ destinationId: destination, position: "p1", error: null })
+      );
+      yield* destinations.send(
+        V.RecordDestinationPoll.make({ destinationId: destination, position: null, error: "pollEvents" })
+      );
+      yield* destinations.send(V.ClaimItemPath.make({ destinationId: destination, path, itemId: item }));
+      yield* destinations.send(V.ReleaseItemPath.make({ destinationId: destination, path, itemId: item }));
+      yield* items.send(V.ObserveItem.make({ itemId: item, observation }));
       yield* items.send(
-        item,
-        V.ReturnItemToPending.make({ operationId: V.OperationId.make("documents_sync_operation_aheal") })
+        V.ObserveItem.make({ itemId: item, observation: { ...observation, generation: 2, digest: "sha:b" } })
       );
       yield* items.send(
-        item,
         V.ObserveItem.make({
+          itemId: item,
+          observation: { ...observation, generation: 3, path: V.VaultRelPath.make("moved.txt") },
+        })
+      );
+      yield* items.send(
+        V.MarkItemPushed.make({ itemId: item, remoteId: remote, generation: 3, operationId: operation })
+      );
+      yield* items.send(V.FlagItemDrift.make({ itemId: item }));
+      yield* items.send(V.MarkItemPushFailed.make({ itemId: item, terminal: true, generation: 3 }));
+      yield* items.send(V.MarkItemPushFailed.make({ itemId: item, terminal: false, generation: 3 }));
+      yield* items.send(
+        V.ReturnItemToPending.make({ itemId: item, operationId: V.OperationId.make("documents_sync_operation_aheal") })
+      );
+      yield* items.send(
+        V.ObserveItem.make({
+          itemId: item,
           observation: {
             ...observation,
             generation: 5,
@@ -128,22 +144,32 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
           },
         })
       );
-      yield* ops.send(operation, V.QueueOperation.make({ input }));
-      yield* ops.send(operation, V.QueueOperation.make({ input: { ...input, generation: 2 } }));
-      yield* ops.send(operation, V.SquashOperation.make({ input: { ...input, generation: 3 } }));
+      yield* ops.send(V.QueueOperation.make({ operationId: operation, input }));
+      yield* ops.send(V.QueueOperation.make({ operationId: operation, input: { ...input, generation: 2 } }));
+      yield* ops.send(V.SquashOperation.make({ operationId: operation, input: { ...input, generation: 3 } }));
       yield* ops.send(
-        operation,
-        V.LeaseOperation.make({ holder: "worker", leaseMillis: 1, parentRemoteId: null, itemRemoteId: null })
+        V.LeaseOperation.make({
+          operationId: operation,
+          holder: "worker",
+          leaseMillis: 1,
+          parentRemoteId: null,
+          itemRemoteId: null,
+        })
       );
       yield* Effect.sleep("5 millis");
-      yield* ops.send(operation, V.ExpireLease.make({ attempt: 1 }));
+      yield* ops.send(V.ExpireLease.make({ operationId: operation, attempt: 1 }));
       yield* ops.send(
-        operation,
-        V.LeaseOperation.make({ holder: "worker", leaseMillis: 10000, parentRemoteId: null, itemRemoteId: null })
+        V.LeaseOperation.make({
+          operationId: operation,
+          holder: "worker",
+          leaseMillis: 10000,
+          parentRemoteId: null,
+          itemRemoteId: null,
+        })
       );
       yield* ops.send(
-        operation,
         V.FailOperation.make({
+          operationId: operation,
           holder: "worker",
           attempt: 2,
           retryable: true,
@@ -153,14 +179,19 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
         })
       );
       yield* Effect.sleep("5 millis");
-      yield* ops.send(operation, V.RetryOperation.make({ attempt: 2 }));
+      yield* ops.send(V.RetryOperation.make({ operationId: operation, attempt: 2 }));
       yield* ops.send(
-        operation,
-        V.LeaseOperation.make({ holder: "worker", leaseMillis: 10000, parentRemoteId: null, itemRemoteId: null })
+        V.LeaseOperation.make({
+          operationId: operation,
+          holder: "worker",
+          leaseMillis: 10000,
+          parentRemoteId: null,
+          itemRemoteId: null,
+        })
       );
       yield* ops.send(
-        operation,
         V.FailOperation.make({
+          operationId: operation,
           holder: "worker",
           attempt: 3,
           retryable: false,
@@ -169,15 +200,22 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
           reason: "uploadFileVersion",
         })
       );
-      yield* ops.send(operation, V.ReviveOperation.make({}));
+      yield* ops.send(V.ReviveOperation.make({ operationId: operation }));
       yield* ops.send(
-        operation,
-        V.LeaseOperation.make({ holder: "worker", leaseMillis: 10000, parentRemoteId: null, itemRemoteId: null })
+        V.LeaseOperation.make({
+          operationId: operation,
+          holder: "worker",
+          leaseMillis: 10000,
+          parentRemoteId: null,
+          itemRemoteId: null,
+        })
       );
-      yield* ops.send(operation, V.CompleteOperation.make({ holder: "worker", attempt: 4 }));
+      yield* ops.send(V.CompleteOperation.make({ operationId: operation, holder: "worker", attempt: 4 }));
       const superseded = V.OperationId.make("documents_sync_operation_asuperseded");
-      yield* ops.send(superseded, V.QueueOperation.make({ input: { ...input, idempotencyKey: superseded } }));
-      yield* ops.send(superseded, V.SupersedeOperation.make({ reason: "kind-replaced" }));
+      yield* ops.send(
+        V.QueueOperation.make({ operationId: superseded, input: { ...input, idempotencyKey: superseded } })
+      );
+      yield* ops.send(V.SupersedeOperation.make({ operationId: superseded, reason: "kind-replaced" }));
       const record = V.ConflictRecord.make({
         publicId: conflict,
         destinationId: destination,
@@ -187,13 +225,13 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
         evidence: "remote rename",
         reviewed: false,
       });
-      yield* registry.send(destination, V.RecordConflict.make({ record }));
-      yield* conflicts.send(conflict, V.ConfirmConflict.make({ record }));
+      yield* registry.send(V.RecordConflict.make({ destinationId: destination, record }));
+      yield* conflicts.send(V.ConfirmConflict.make({ conflictId: conflict, record }));
       yield* eventually(open.get(V.SyncDestination.ref(destination)), (s) => O.isSome(s) && H.size(s.value) === 1);
       const unreachable = yield* conflicts
         .send(
-          conflict,
           V.ReviewConflict.make({
+            conflictId: conflict,
             remoteEventId: "event1",
             workspaceId: 1,
             destinationId: destination,
@@ -208,8 +246,8 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
         "a correction keyed off its own operation id could never queue, so review refuses it up front"
       );
       yield* conflicts.send(
-        conflict,
         V.ReviewConflict.make({
+          conflictId: conflict,
           remoteEventId: "event1",
           workspaceId: 1,
           destinationId: destination,
@@ -218,8 +256,12 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("pure read c
         })
       );
       yield* conflicts.send(
-        conflict,
-        V.ConfirmConflictReview.make({ remoteEventId: "event1", workspaceId: 1, destinationId: destination })
+        V.ConfirmConflictReview.make({
+          conflictId: conflict,
+          remoteEventId: "event1",
+          workspaceId: 1,
+          destinationId: destination,
+        })
       );
       yield* eventually(open.get(V.SyncDestination.ref(destination)), (s) => O.isSome(s) && H.size(s.value) === 0);
       yield* eventually(

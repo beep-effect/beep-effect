@@ -39,8 +39,7 @@ import * as Tracer from "effect/Tracer";
 const ProbeId = S.String.pipe(S.brand("ObservedProbeId"));
 class ProbeOpened extends Domain.Event("ProbeOpened", { note: S.String }) {}
 class OpenProbe extends Domain.Command("OpenProbe", {
-  target: ProbeId,
-  input: { note: S.String },
+  input: { probeId: ProbeId, note: S.String },
   events: [ProbeOpened],
 }) {}
 class Probe extends Domain.Aggregate("Probe", {
@@ -48,6 +47,7 @@ class Probe extends Domain.Aggregate("Probe", {
   state: S.Union([S.TaggedStruct("Closed", {}), S.TaggedStruct("Open", { note: S.String })]),
   initial: { _tag: "Closed" },
   commands: [OpenProbe],
+  keyOf: (command) => command.probeId,
   decide: { OpenProbe: (_state, command) => [ProbeOpened.make({ note: command.note })] },
   evolve: { ProbeOpened: (_state, event) => ({ _tag: "Open" as const, note: event.note }) },
 }) {}
@@ -118,7 +118,7 @@ describe("AlchemyPostgres observability", () => {
       Effect.gen(function* () {
         const probes = yield* Probe;
         const id = ProbeId.make("raw-instance-id-0001");
-        yield* probes.send(id, OpenProbe.make({ note: "n" }));
+        yield* probes.send(OpenProbe.make({ probeId: id, note: "n" }));
         const sends = A.filter(named("AlchemyPostgresPlatform.send"), (span) =>
           A.some(A.fromIterable(span.attributes.values()), (value) => value === "Probe")
         );
@@ -141,7 +141,7 @@ describe("AlchemyPostgres observability", () => {
       Effect.gen(function* () {
         const probes = yield* Probe;
         const id = ProbeId.make("traced-probe");
-        yield* probes.send(id, OpenProbe.make({ note: "n" })).pipe(Effect.withSpan("Test.request"));
+        yield* probes.send(OpenProbe.make({ probeId: id, note: "n" })).pipe(Effect.withSpan("Test.request"));
         yield* eventually(
           () => reactionsOf(id) === 1 && A.isReadonlyArrayNonEmpty(named("AlchemyPostgres.Outbox.deliver"))
         );
@@ -183,7 +183,7 @@ describe("AlchemyPostgres observability", () => {
       Effect.gen(function* () {
         const probes = yield* Probe;
         const id = ProbeId.make("fail-secret-instance-77");
-        yield* probes.send(id, OpenProbe.make({ note: "n" }));
+        yield* probes.send(OpenProbe.make({ probeId: id, note: "n" }));
         yield* eventually(() => reactionsOf(id) === 2);
         const retried = A.filter(lines, (line) => Str.includes("delivery failed; retrying")(line.text));
         strictEqual(A.isReadonlyArrayNonEmpty(retried), true);

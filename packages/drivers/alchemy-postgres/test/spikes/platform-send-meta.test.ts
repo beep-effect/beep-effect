@@ -23,8 +23,7 @@ const Actor = S.Struct({ principal: S.String, sourceKind: S.Literals(["user", "s
 class CurrentActor extends Domain.RequestContext<CurrentActor>()("Spike/CurrentActor", Actor) {}
 class AccountOpened extends Domain.Event("AccountOpened", { owner: S.String }) {}
 class OpenAccount extends Domain.Command("OpenAccount", {
-  target: AccountId,
-  input: { owner: S.String },
+  input: { accountId: AccountId, owner: S.String },
   events: [AccountOpened],
 }) {}
 const State = S.Union([S.TaggedStruct("Unopened", {}), S.TaggedStruct("Open", { owner: S.String })]);
@@ -33,6 +32,7 @@ class Account extends Domain.Aggregate("Account", {
   state: State,
   initial: { _tag: "Unopened" },
   commands: [OpenAccount],
+  keyOf: (command) => command.accountId,
   decide: { OpenAccount: (_state, command) => [AccountOpened.make({ owner: command.owner })] },
   evolve: { AccountOpened: (_state, event) => ({ _tag: "Open" as const, owner: event.owner }) },
 }) {}
@@ -64,7 +64,7 @@ const Recording = Layer.effect(Domain.Platform)(
     const model = Effect.fn("Domain.Platform.model")((hosted: Platform.HostedModel) =>
       Effect.map(inner.model(hosted), wrapHost)
     );
-    return Domain.Platform.of({ model });
+    return Domain.Platform.of({ model, keys: inner.keys });
   })
 );
 
@@ -76,7 +76,7 @@ describe("alchemy beta.85 platform send metadata (P0 spike)", () => {
       Effect.gen(function* () {
         const accounts = yield* Account;
         const receipt = yield* accounts
-          .send(AccountId.make("a-1"), OpenAccount.make({ owner: "sam" }))
+          .send(OpenAccount.make({ accountId: AccountId.make("a-1"), owner: "sam" }))
           .pipe(Effect.provideService(CurrentActor, { principal: "user_123", sourceKind: "user" }));
         expect(receipt.stream).toBe("Account/a-1");
         expect(receipt.version).toBe(1);

@@ -19,15 +19,14 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.ReturnItemToPending.make({operationId:V.OperationId.make("documents_sync_operation_a1")});
+ * const command=V.ReturnItemToPending.make({itemId:V.ItemId.make("documents_sync_item_a1"),operationId:V.OperationId.make("documents_sync_operation_a1")});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class ReturnItemToPending extends Domain.Command("ReturnItemToPending", {
-  target: V.ItemId,
-  input: { operationId: V.OperationId, type: S.optionalKey(V.OperationType) },
+  input: { itemId: V.ItemId, operationId: V.OperationId, type: S.optionalKey(V.OperationType) },
   events: [E.ItemReturnedToPending],
   rejects: [SyncRuleViolation],
 }) {}

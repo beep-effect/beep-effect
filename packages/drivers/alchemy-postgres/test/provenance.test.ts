@@ -21,8 +21,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 const NoteId = S.String.pipe(S.brand("ProvenanceNoteId"));
 class NoteWritten extends Domain.Event("NoteWritten", { text: S.String }) {}
 class WriteNote extends Domain.Command("WriteNote", {
-  target: NoteId,
-  input: { text: S.String },
+  input: { noteId: NoteId, text: S.String },
   events: [NoteWritten],
 }) {}
 class Note extends Domain.Aggregate("Note", {
@@ -30,6 +29,7 @@ class Note extends Domain.Aggregate("Note", {
   state: S.Union([S.TaggedStruct("Blank", {}), S.TaggedStruct("Written", { text: S.String })]),
   initial: { _tag: "Blank" },
   commands: [WriteNote],
+  keyOf: (command) => command.noteId,
   decide: { WriteNote: (_state, command) => [NoteWritten.make({ text: command.text })] },
   evolve: { NoteWritten: (_state, event) => ({ _tag: "Written" as const, text: event.text }) },
 }) {}
@@ -82,7 +82,7 @@ const decodeStoredRows = S.decodeUnknownEffect(S.Array(StoredRow));
 
 const send = Effect.fn("test.send")(function* (id: string) {
   const notes = yield* Note;
-  return yield* notes.send(NoteId.make(id), WriteNote.make({ text: "hello" }));
+  return yield* notes.send(WriteNote.make({ noteId: NoteId.make(id), text: "hello" }));
 });
 
 const rowsIn = (table: string) =>

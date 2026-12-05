@@ -6,8 +6,9 @@
  * @since 0.0.0
  */
 
-import { actions, apps } from "@distilled.cloud/github";
 import * as GitHubApp from "@distilled.cloud/github/App";
+import * as actions from "@distilled.cloud/github/actions";
+import * as apps from "@distilled.cloud/github/apps";
 import { Credentials as GitHubCredentials } from "@distilled.cloud/github/Credentials";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -120,6 +121,9 @@ export class GitHubLiveOptions extends S.Opaque<GitHubLiveOptions, { readonly br
     userAgent: S.String,
   }).pipe($I.annoteSchema("GitHubLiveOptions", { description: "Options of the live GitHub layers." }))
 ) {}
+
+const redactedSecret = (secret: string | Redacted.Redacted<string>): Redacted.Redacted<string> =>
+  Redacted.isRedacted(secret) ? secret : Redacted.make(secret);
 
 const splitRepo = (owner: RunnerOwner) => {
   const [repoOwner = "", repo = ""] = Str.split(owner.owner, "/");
@@ -267,7 +271,7 @@ export const gitHubAppAuthLive = (
           const response = yield* withGitHubToken(options, services, "createInstallationAccessToken")(jwt)(
             apps.createInstallationAccessToken({ installation_id: installationId })
           );
-          return InstallationToken.make({ installationId, token: Redacted.make(response.token) });
+          return InstallationToken.make({ installationId, token: redactedSecret(response.token) });
         }),
       });
     })
@@ -375,7 +379,7 @@ export const gitHubRunnersLive = (
           const response = yield* owner.type === "Org"
             ? call(token, "createRegistrationTokenForOrg")(actions.createRegistrationTokenForOrg({ org: owner.owner }))
             : call(token, "createRegistrationTokenForRepo")(actions.createRegistrationTokenForRepo(splitRepo(owner)));
-          return Redacted.make(response.token);
+          return redactedSecret(response.token);
         }),
         getRunner: Effect.fn("GitHubRunners.getRunner")(function* (token, owner, runnerId) {
           const lookup =

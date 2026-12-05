@@ -54,10 +54,11 @@ export class SyncConflict extends Domain.Aggregate("SyncConflict", {
   state: S.NullOr(C.ConflictRecord),
   initial: null,
   commands: [G.ImportConflictGenesis, C.ConfirmConflict, C.ReviewConflict, C.ConfirmConflictReview],
+  keyOf: (c) => c.conflictId,
   decide: {
     ImportConflictGenesis: (s, c) =>
       s === null
-        ? [G.ConflictGenesisImported.make(Struct.omit(c, ["_tag"]))]
+        ? [G.ConflictGenesisImported.make(Struct.omit(c, ["_tag", "conflictId"]))]
         : SyncRuleViolation.make({ rule: "genesis-requires-empty-stream", evidence: c.importId }),
     ConfirmConflict: (s, c, { id }) =>
       id !== c.record.publicId

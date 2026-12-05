@@ -165,8 +165,12 @@ const expectDenied = Effect.fn("expectDenied")(function* <A, E extends { readonl
 
 const register = Effect.gen(function* () {
   const destinations = yield* V.SyncDestination;
-  const own1 = yield* destinations.send(own, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "own" }));
-  yield* destinations.send(foreign, V.RegisterDestination.make({ orgId: 2, workspaceId: 2, name: "foreign" }));
+  const own1 = yield* destinations.send(
+    V.RegisterDestination.make({ destinationId: own, orgId: 1, workspaceId: 1, name: "own" })
+  );
+  yield* destinations.send(
+    V.RegisterDestination.make({ destinationId: foreign, orgId: 2, workspaceId: 2, name: "foreign" })
+  );
   return { stream: own1.stream, version: own1.version };
 });
 
@@ -343,12 +347,14 @@ describe("vault-sync production session adapters", () => {
       yield* grant("member").pipe(Effect.provideContext(context));
       const client = yield* VaultSyncApi.clientInProcess.pipe(Effect.provideContext(context));
       const call = { headers: bearer };
-      const foreignPass = yield* Effect.flip(client.RequestVaultSync(foreign, { requestId: "r0" }, call));
+      const foreignPass = yield* Effect.flip(
+        client.RequestVaultSync({ destinationId: foreign, requestId: "r0" }, call)
+      );
       expect(foreignPass._tag).toBe("ScopeDenied");
-      const anonymous = yield* Effect.flip(client.ProbeDestination(own, { requestId: "r0" }));
+      const anonymous = yield* Effect.flip(client.ProbeDestination({ destinationId: own, requestId: "r0" }));
       expect(anonymous._tag).toBe("ScopeDenied");
-      yield* client.RequestVaultSync(own, { requestId: "r1" }, call);
-      yield* client.ProbeDestination(own, { requestId: "r2" }, call);
+      yield* client.RequestVaultSync({ destinationId: own, requestId: "r1" }, call);
+      yield* client.ProbeDestination({ destinationId: own, requestId: "r2" }, call);
       const started = yield* Ref.get(starts).pipe(
         Effect.repeat({ until: (value) => value.length >= 2, times: 200 }),
         Effect.delay("5 millis")
@@ -357,8 +363,8 @@ describe("vault-sync production session adapters", () => {
         `pass:${own}/VaultSyncRequested/r1`,
         `probe:${own}/DestinationProbeRequested/r2`,
       ]);
-      yield* client.PauseDestination(own, {}, call);
-      const paused = yield* Effect.flip(client.RequestVaultSync(own, { requestId: "r3" }, call));
+      yield* client.PauseDestination({ destinationId: own }, call);
+      const paused = yield* Effect.flip(client.RequestVaultSync({ destinationId: own, requestId: "r3" }, call));
       expect(paused._tag).toBe("SyncRuleViolation");
     }).pipe(TestClock.withLive)
   );
@@ -384,8 +390,7 @@ describe("revocation barrier over real transports", () => {
       yield* revoke.pipe(Effect.provideContext(context));
       const destinations = Context.get(context, V.SyncDestination);
       yield* destinations.send(
-        own,
-        V.ResolveDestinationRoot.make({ rootId: V.RemoteItemId.make("root-after-barrier") })
+        V.ResolveDestinationRoot.make({ destinationId: own, rootId: V.RemoteItemId.make("root-after-barrier") })
       );
       const after = yield* drain(sse.next);
       expect(
@@ -460,8 +465,7 @@ describe("revocation barrier over real transports", () => {
               yield* revoke.pipe(Effect.provideContext(context));
               yield* Ref.set(revoked, true);
               yield* destinations.send(
-                own,
-                V.ResolveDestinationRoot.make({ rootId: V.RemoteItemId.make("root-after-barrier") })
+                V.ResolveDestinationRoot.make({ destinationId: own, rootId: V.RemoteItemId.make("root-after-barrier") })
               );
             }
           })
@@ -509,7 +513,7 @@ describe("revocation barrier over real transports", () => {
       );
       const commandTool = yield* rpc["tools/call"]({
         name: "VaultSyncApi_RequestVaultSync",
-        arguments: { target: own, input: { requestId: "x" } },
+        arguments: { input: { destinationId: own, requestId: "x" } },
       }).pipe(Effect.exit);
       expect(commandTool._tag === "Failure" || commandTool.value.isError === true).toBe(true);
     }).pipe(TestClock.withLive)
@@ -559,7 +563,7 @@ describe("vault-sync boundary spans (D17)", () => {
         Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
         (app) => Effect.promise(() => app.dispose())
       );
-      const body = yield* encodeJsonBody({ target: own, input: {} });
+      const body = yield* encodeJsonBody({ input: { destinationId: own } });
       const response = yield* Effect.promise(() =>
         app.handler(
           new Request("http://test/PauseDestination", {
@@ -607,8 +611,7 @@ describe("vault-sync boundary spans (D17)", () => {
         Effect.provideContext(http)
       );
       yield* remoteCliRpcClient.PauseDestination(
-        own,
-        {},
+        { destinationId: own },
         { headers: { ...bearer, "x-correlation-id": "corr-remote-1" } }
       );
       const commands = A.filter(spans, (span) => span.name === "VaultSyncApi.command");

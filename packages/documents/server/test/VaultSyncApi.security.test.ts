@@ -259,6 +259,7 @@ describe("Views as security boundaries", () => {
             ),
           });
           return Domain.Platform.of({
+            keys: inner.keys,
             model: Effect.fn("VaultSyncSecurity.recordModel")((model) =>
               inner.model(model).pipe(
                 Effect.map((host) => ({
@@ -285,7 +286,8 @@ describe("Views as security boundaries", () => {
       );
       const context = yield* Layer.build(Layer.merge(session, hosted));
       const client = yield* VaultSyncApi.clientInProcess.pipe(Effect.provideContext(context));
-      yield* client.ClaimDestinationName(V.reservationKey({ orgId: 1, name: "test" }), {
+      yield* client.ClaimDestinationName({
+        reservationKey: V.reservationKey({ orgId: 1, name: "test" }),
         claim: V.NameClaim.make({
           orgId: 1,
           workspaceId: 1,

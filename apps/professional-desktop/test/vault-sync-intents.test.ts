@@ -121,7 +121,7 @@ const switchableRendererHop = (inner: VaultSyncIntentTransport["Service"], gate:
 const host = Effect.gen(function* () {
   const context = yield* Layer.build(sidecarHostedVaultSyncApi);
   const destinations = Context.get(context, V.SyncDestination);
-  yield* destinations.send(destinationId, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "Vault" }));
+  yield* destinations.send(V.RegisterDestination.make({ destinationId, orgId: 1, workspaceId: 1, name: "Vault" }));
   const transportContext = yield* Layer.build(
     layerVaultSyncIntentTransport.pipe(
       Layer.provide(VaultSyncApi.layerClientInProcess),
@@ -141,7 +141,7 @@ const host = Effect.gen(function* () {
     sent: yield* Ref.make<ReadonlyArray<string>>([]),
   };
   const outOfBand = (command: V.PauseDestination | V.ResumeDestination) =>
-    destinations.send(destinationId, command).pipe(Effect.asVoid);
+    destinations.send(command).pipe(Effect.asVoid);
   const authority = destinations.get(destinationId).pipe(Effect.asSome);
   const projected = Effect.flatMap(authority, (state) =>
     inner.read(1).pipe(
@@ -350,7 +350,7 @@ describe("vault sync intent queue over one shared jsdom localStorage", { concurr
       const [lost] = queueOf(registry);
       expect(lost?.action.kind).toBe("pause");
 
-      yield* outOfBand(V.ResumeDestination.make({}));
+      yield* outOfBand(V.ResumeDestination.make({ destinationId }));
       yield* flush(registry);
 
       expect(queueOf(registry)).toEqual([]);
@@ -381,7 +381,7 @@ describe("vault sync intent queue over one shared jsdom localStorage", { concurr
         O.some(["accepted"])
       );
 
-      yield* outOfBand(V.PauseDestination.make({}));
+      yield* outOfBand(V.PauseDestination.make({ destinationId }));
       yield* projected;
       yield* Ref.set(gate.online, true);
       yield* flush(registry);
@@ -406,7 +406,7 @@ describe("vault sync intent queue over one shared jsdom localStorage", { concurr
     "shows a predicted rejection at once and never queues the intent",
     Effect.fnUntraced(function* () {
       const { gate, outOfBand, projected, transport } = yield* host;
-      yield* outOfBand(V.PauseDestination.make({}));
+      yield* outOfBand(V.PauseDestination.make({ destinationId }));
       yield* projected;
       const registry = yield* registryFor(transport);
       registry.mount(vaultSyncIntentQueueAtom);

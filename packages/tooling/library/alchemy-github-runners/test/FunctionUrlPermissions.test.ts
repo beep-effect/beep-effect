@@ -1,6 +1,6 @@
 /**
  * The function URL permission reconcile the repo patches into
- * `@alchemy.run/aws` (`patches/@alchemy.run%2Faws@2.0.0-beta.87.patch`).
+ * `@alchemy.run/aws` (`patches/@alchemy.run%2Faws@2.0.0-beta.88.patch`).
  *
  * The webhook function's URL has auth NONE and needs two resource policy
  * statements. The unpatched provider removed and re-added both on every

@@ -63,12 +63,15 @@ export class SyncDestination extends Domain.Aggregate("SyncDestination", {
     C.ClaimItemPath,
     C.ReleaseItemPath,
   ],
+  keyOf: (c) => c.destinationId,
   decide: {
     ImportCursorGenesis: (s, c) =>
-      s._tag === "Registered" ? [G.CursorGenesisImported.make(Struct.omit(c, ["_tag"]))] : refused("not-registered"),
+      s._tag === "Registered"
+        ? [G.CursorGenesisImported.make(Struct.omit(c, ["_tag", "destinationId"]))]
+        : refused("not-registered"),
     ImportDestinationGenesis: (s, c) =>
       s._tag === "Unregistered"
-        ? [G.DestinationGenesisImported.make(Struct.omit(c, ["_tag"]))]
+        ? [G.DestinationGenesisImported.make(Struct.omit(c, ["_tag", "destinationId"]))]
         : SyncRuleViolation.make({ rule: "genesis-requires-empty-stream", evidence: c.importId }),
     RequestVaultSync: (s, c) =>
       s._tag === "Registered"
@@ -82,7 +85,7 @@ export class SyncDestination extends Domain.Aggregate("SyncDestination", {
         : refused("not-registered"),
     RegisterDestination: (s, c) =>
       s._tag === "Unregistered"
-        ? [C.DestinationRegistered.make(Struct.omit(c, ["_tag"]))]
+        ? [C.DestinationRegistered.make(Struct.omit(c, ["_tag", "destinationId"]))]
         : s.orgId === c.orgId && s.workspaceId === c.workspaceId && s.name === c.name
           ? []
           : refused("already-registered"),
@@ -90,10 +93,14 @@ export class SyncDestination extends Domain.Aggregate("SyncDestination", {
       if (s._tag !== "Registered") return refused("not-registered");
       if (!sameOwner(s, c)) return refused("destination-scope");
       if (s.name === c.name) return [];
-      return s.name === c.previousName ? [C.DestinationRenamed.make(Struct.omit(c, ["_tag"]))] : refused("stale-name");
+      return s.name === c.previousName
+        ? [C.DestinationRenamed.make(Struct.omit(c, ["_tag", "destinationId"]))]
+        : refused("stale-name");
     },
     ResolveDestinationRoot: (s, c) =>
-      s._tag === "Registered" ? [C.RootFolderResolved.make(Struct.omit(c, ["_tag"]))] : refused("not-registered"),
+      s._tag === "Registered"
+        ? [C.RootFolderResolved.make(Struct.omit(c, ["_tag", "destinationId"]))]
+        : refused("not-registered"),
     PauseDestination: (s) =>
       s._tag === "Registered" ? (s.paused ? [] : [C.DestinationPaused.make({})]) : refused("not-registered"),
     ResumeDestination: (s) => (s._tag === "Registered" ? [C.DestinationConnected.make({})] : refused("not-registered")),
@@ -105,11 +112,11 @@ export class SyncDestination extends Domain.Aggregate("SyncDestination", {
         ? owner.value === c.itemId
           ? []
           : refused("path-held")
-        : [C.ItemPathClaimed.make(Struct.omit(c, ["_tag"]))];
+        : [C.ItemPathClaimed.make(Struct.omit(c, ["_tag", "destinationId"]))];
     },
     ReleaseItemPath: (s, c) =>
       s._tag === "Registered" && O.contains(c.itemId)(H.get(s.paths, c.path))
-        ? [C.ItemPathReleased.make(Struct.omit(c, ["_tag"]))]
+        ? [C.ItemPathReleased.make(Struct.omit(c, ["_tag", "destinationId"]))]
         : [],
   },
   evolve: {

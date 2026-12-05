@@ -72,7 +72,8 @@ describe("vault-sync driver provenance", () => {
         const context = yield* Layer.build(Layer.merge(session, hosted));
         const client = yield* VaultSyncApi.clientInProcess.pipe(Effect.provideContext(context));
         const key = V.reservationKey({ orgId: 1, name: "provenance" });
-        yield* client.ClaimDestinationName(key, {
+        yield* client.ClaimDestinationName({
+          reservationKey: key,
           claim: V.NameClaim.make({
             orgId: 1,
             workspaceId: 1,
