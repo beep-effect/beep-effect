@@ -8,11 +8,13 @@ import * as Backfill from "@alchemy.run/domain/Backfill";
 import { emptySnapshot } from "@alchemy.run/domain/Platform";
 import { A, O } from "@beep/utils";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 import { encodeJson, ViewEntryRow, ViewSnapshotJson } from "../AlchemyPostgres.schema.ts";
 import { inListRange, orDieAs, rowsOf } from "./host.ts";
 import type * as DomainPlatform from "@alchemy.run/domain/Platform";
@@ -101,10 +103,10 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
                 const event = yield* encodeJson(entry.event);
                 const envelope = yield* encodeJson(entry.envelope);
                 const state = yield* encodeJson(entry.state);
-                const root = yield* O.match(O.fromUndefinedOr(entry.root), {
-                  onNone: () => Effect.succeed(null),
-                  onSome: encodeJson,
-                });
+                const root = yield* Effect.map(
+                  Effect.transposeOption(O.map(O.fromUndefinedOr(entry.root), encodeJson)),
+                  O.getOrNull
+                );
                 yield* sql`INSERT INTO ${sql(tables.viewEntry)} (model, view, key, seq, event, envelope, state, root)
                     VALUES (${modelName}, ${name}, ${key}, ${entry.seq}, ${event}::jsonb, ${envelope}::jsonb,
                       ${state}::jsonb, ${root}::jsonb)`;
@@ -159,9 +161,7 @@ export const makeViewStore = (ctx: HostContext) => (_definition: View.Any, kit: 
             singleSource: (routeTarget) => ctx.plans.planOf(routeTarget)?.singleSource === true,
             log: (after, limit) => entriesIn(key, { after, limit }),
             version: Effect.map(snapshotOf(key), ({ seq }) => seq),
-            routed: Effect.map(keyRow(key), (row) =>
-              O.getOrUndefined(O.flatMap(row, ({ routed }) => O.fromNullOr(routed)))
-            ),
+            routed: Effect.map(keyRow(key), flow(O.flatMapNullishOr(Struct.get("routed")), O.getOrUndefined)),
             markLive: Effect.fn("AlchemyPostgres.View.markLive")(function* (routeTarget: string) {
               const empty = yield* encodeJson(emptySnapshot);
               yield* sql`INSERT INTO ${sql(tables.viewKey)} (model, view, key, snapshot, routed)

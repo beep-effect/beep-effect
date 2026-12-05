@@ -228,6 +228,20 @@ class RelayAfter extends Domain.Model("Relay", {
   projections: [NameLedger],
 }) {}
 
+class MixedBefore extends Domain.Model("Mixed", { aggregates: [Customer, Order], views: [JoinedNames] }) {}
+class MixedLedger extends Domain.Projection("MixedLedger", {
+  from: [JoinedNames, Order],
+  key: Customer,
+  on: [CustomerJoined, OrderPlaced],
+  keyOf: { OrderPlaced: ({ event }) => Customer.ref(event.customer) },
+}) {}
+const MixedLedgerLive = MixedLedger.toLayer(countRows);
+class MixedAfter extends Domain.Model("Mixed", {
+  aggregates: [Customer, Order],
+  views: [JoinedNames],
+  projections: [MixedLedger],
+}) {}
+
 class LeavingBefore extends Domain.Model("Leaving", { aggregates: [Customer, Order] }) {}
 class LeavingWith extends Domain.Model("Leaving", { aggregates: [Customer, Order], views: [CustomerTotals] }) {}
 class LeavingWithout extends Domain.Model("Leaving", { aggregates: [Customer, Order] }) {}
@@ -966,6 +980,48 @@ export const consumers = <R, E, PE>(target: ConsumerTarget<R, E, PE>) => {
               A.sort(rows, Str.Order),
               A.map(names, (customer) => `JoinedNames/${customer}:1`),
               "keys are not read while filling: InMemory keeps a key read before its first delivery out of the directory"
+            );
+          }).pipe(Effect.scoped);
+        })
+      );
+
+      it.effect("a projection reading a view and an aggregate, added after both have history, catches up", () =>
+        Effect.gen(function* () {
+          const names = A.map(["mo", "ny"], customerId);
+          yield* Effect.gen(function* () {
+            const context = yield* Layer.build(MixedBefore.layer(Layer.empty));
+            yield* Effect.forEach(
+              names,
+              (customer) =>
+                Effect.andThen(
+                  Context.get(context, Customer).send(JoinCustomer.make({ customerId: customer, name: customer })),
+                  Context.get(context, Order).send(
+                    PlaceOrder.make({ orderId: OrderId.make(customer), customer, amount: 1 })
+                  )
+                ),
+              { concurrency: 1 }
+            );
+            const settleWithoutReadingKeys = Duration.millis(500);
+            yield* Effect.sleep(settleWithoutReadingKeys);
+          }).pipe(Effect.scoped);
+          yield* Effect.gen(function* () {
+            const context = yield* Layer.build(MixedAfter.layer(MixedLedgerLive).pipe(Layer.provideMerge(freshRows)));
+            const history = yield* eventually(
+              Context.get(context, MixedLedger.Progress).history,
+              ({ complete }) => complete
+            );
+            strictEqual(history.complete, true);
+            const ledger = Context.get(context, LedgerRows);
+            const rows = yield* eventually(
+              Effect.sync(() => ledger.rows.pipe(MutableHashMap.keys, A.fromIterable)),
+              (keys) => A.length(keys) === 4
+            );
+            deepStrictEqual(
+              A.sort(rows, Str.Order),
+              A.sort(
+                A.flatMap(names, (customer) => [`JoinedNames/${customer}:1`, `Order/${customer}:1`]),
+                Str.Order
+              )
             );
           }).pipe(Effect.scoped);
         })

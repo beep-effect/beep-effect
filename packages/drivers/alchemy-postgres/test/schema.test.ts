@@ -3,8 +3,8 @@
  * columns as numbers, postgres.js as decimal strings, and `@effect/sql-pg` as
  * native `bigint`. Every row with such a column decodes all three.
  */
-import { AcceptedJson, DeliveryRow, ScheduleRow } from "@beep/alchemy-postgres";
-import { describe, it } from "@effect/vitest";
+import { AcceptedJson, DeliveryRow, ScheduleRow, StreamEntryRow, ViewEntryRow } from "@beep/alchemy-postgres";
+import { describe, expect, it } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
@@ -81,5 +81,36 @@ describe("bigint columns", () => {
       );
       deepStrictEqual(refused, [true, true]);
     })
+  );
+});
+
+describe("entries written before roots were kept", () => {
+  it.effect.prop(
+    "a view entry row keeps its columns and carries a root only when it stored one",
+    [Arbitrary.schema(ViewEntryRow)],
+    ([row]) =>
+      Effect.sync(() => {
+        const entry = ViewEntryRow.toEntry(row);
+        expect([entry.seq, entry.event, entry.envelope, entry.state]).toEqual([
+          row.seq,
+          row.event,
+          row.envelope,
+          row.state,
+        ]);
+        expect(entry.root ?? null).toEqual(row.root);
+        expect("root" in entry).toEqual(row.root !== null);
+      })
+  );
+
+  it.effect.prop(
+    "a stream entry row keeps its columns and carries its source event only when it stored one",
+    [Arbitrary.schema(StreamEntryRow)],
+    ([row]) =>
+      Effect.sync(() => {
+        const entry = StreamEntryRow.toEntry(row);
+        expect([entry.seq, entry.event, entry.envelope]).toEqual([row.seq, row.event, row.envelope]);
+        expect(entry.from ?? null).toEqual(row.appended_for);
+        expect("from" in entry).toEqual(row.appended_for !== null);
+      })
   );
 });
