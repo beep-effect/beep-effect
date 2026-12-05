@@ -257,8 +257,9 @@ SKILL="<absolute path of this skill's directory>"
 ONT="ontologies/<name>"; WORK="$ONT/work"; SHARED="$SKILL/../_shared"
 [ -f "$SKILL/scripts/validate_artifacts.ts" ] && [ -d "$SHARED/schemas" ] || { echo "refusing: \$SKILL is wrong or ../_shared is missing beside it" >&2; exit 1; }
 mkdir -p $WORK/{observations,prose-observations,hypotheses,foundational,alternative,proposals,rejections} $ONT/governance/ratifications $ONT/adapters/golden
-# The validator imports `effect` and `yaml`; both must resolve from the skill's
-# directory (the checkout's node_modules). No workspace build is needed.
+# Run from the repository root after installing the workspace dependencies.
+# The validator uses `effect`, `yaml` and `@beep/utils/FileSystem` from this checkout.
+# No workspace build is needed.
 VAL() { bun "$SKILL/scripts/validate_artifacts.ts" "$@"; }
 VAL --self-test
 # MODEL = the exact model id every seat command runs with; it is what the
