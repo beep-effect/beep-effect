@@ -29,7 +29,7 @@ const specifierPrefix = Str.replace(/[^~^>=<\s].*$/u, "");
 /**
  * Root catalog entry naming the Effect language service package.
  *
- * **Example** (Read the catalog @effect/tsgo specifier)
+ * **Example** (Read the catalog `@effect/tsgo` specifier)
  *
  * ```ts
  * import { EFFECT_TSGO_PACKAGE } from "@beep/repo-cli/test/VersionSync"
