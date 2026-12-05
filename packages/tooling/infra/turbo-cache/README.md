@@ -22,7 +22,7 @@ section "Turbo cache".
 | `src/TurboCache.ts` | Resources: R2 bucket with lifecycle expiry, one `Random` token per principal, the Worker |
 | `src/Bucket.ts` | The R2 read-write binding |
 | `src/TokenHandoff.ts` | Send one token from state to a receiver's stdin |
-| `token.ts` | CLI over the handoff (`bun token.ts --stage prod --team beep --principal ci-pr -- <receiver>`; `--team` defaults to `beep`) |
+| `token.ts` | CLI over the handoff (`bun token.ts --stage prod --team beep --principal ci-pr -- <receiver>`; `--team` is required, since a principal name can repeat across teams) |
 
 ## Policy
 

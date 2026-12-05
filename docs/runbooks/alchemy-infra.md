@@ -1111,10 +1111,10 @@ Run it from the package directory with the state-store credentials exported
 
 ```sh
 # CI writer: protected main pushes only.
-bun token.ts --stage prod --principal ci-main -- \
+bun token.ts --stage prod --team beep --principal ci-main -- \
   gh secret set TURBO_CACHE_WRITE_TOKEN --env turbo-cache-write --repo beep-effect/beep-effect
 # CI reader: same-repository pull requests (forks never receive secrets).
-bun token.ts --stage prod --principal ci-pr -- \
+bun token.ts --stage prod --team beep --principal ci-pr -- \
   gh secret set TURBO_CACHE_READ_TOKEN --repo beep-effect/beep-effect
 ```
 

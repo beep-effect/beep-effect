@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Issue one cache token to a receiving command, for example
- * `bun token.ts --stage prod --principal ci-pr -- gh secret set NAME`. The
+ * `bun token.ts --stage prod --team beep --principal ci-pr -- gh secret set NAME`. The
  * token goes to the receiver's stdin; this command prints only `TURBO_API`
  * and `TURBO_TEAM`. Needs AWS credentials for the state store in the
  * environment (runbook: docs/runbooks/alchemy-infra.md).
@@ -33,7 +33,12 @@ const token = Command.make(
   "token",
   {
     stage: Flag.String("stage").pipe(Flag.withDescription("Stage whose token to issue, e.g. prod or dev_$USER")),
-    team: Flag.String("team").pipe(Flag.withSchema(TeamSlug), Flag.withDefault("beep")),
+    team: Flag.String("team").pipe(
+      Flag.withSchema(TeamSlug),
+      Flag.withDescription(
+        "Cache team whose token to issue, e.g. beep or inventory; required because one principal name can hold a token in several teams"
+      )
+    ),
     principal: Flag.String("principal").pipe(
       Flag.withSchema(PrincipalName),
       Flag.withDescription("Policy principal whose token to issue, e.g. ci-main, ci-pr, dankstation")
