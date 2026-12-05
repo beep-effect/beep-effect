@@ -87,7 +87,10 @@ describe("CiRunners deploy role policy version", () => {
 describe("CiRunners deploy role managed policies", () => {
   it.effect("splits v1 and v2 into whole statements in source order, each document within the IAM limit", () =>
     Effect.gen(function* () {
-      for (const policy of [v1, v2]) {
+      for (const [policy, count] of [
+        [v1, 2],
+        [v2, 3],
+      ] as const) {
         const documents = yield* managedPolicyDocuments(policy);
         const lengths = yield* Effect.forEach(documents, (document) => Effect.map(encodeJson(document), Str.length), {
           concurrency: 1,
@@ -95,8 +98,8 @@ describe("CiRunners deploy role managed policies", () => {
         assertTrue(A.every(lengths, (length) => length <= managedPolicyLimit));
         expect(
           documents.length,
-          "the role holds exactly two managed policies; a third needs a policy created and attached by hand first"
-        ).toBe(2);
+          "the live role holds three managed policies for v2; a fourth needs a policy created and attached by hand first"
+        ).toBe(count);
         expect(
           A.flatMap(documents, (document) => document.Statement),
           "the union is the source: every statement once, whole, with its Sid, in the source order"
@@ -383,49 +386,58 @@ describe("CiRunners deploy role policy", () => {
     })
   );
 
-  it.effect("lets a tag on a KMS key grant only reads, rotation and fleet aliases, and data use only through SSM", () =>
-    Effect.sync(() => {
-      const sid = (name: string) => A.filter(v2.Statement, (statement) => statement.Sid === name);
-      const kmsActions = A.filter(
-        A.flatMap(
-          A.filter(v2.Statement, (statement) => statement.Effect === "Allow"),
-          actionsOf
-        ),
-        Str.startsWith("kms:")
-      );
-      for (const action of ["kms:PutKeyPolicy", "kms:ScheduleKeyDeletion", "kms:DisableKey", "kms:UntagResource"]) {
-        assertFalse(A.contains(kmsActions, action));
-      }
-      expect(A.map(sid("KmsCreateTagged"), (statement) => statement.Condition)).toStrictEqual([
-        {
-          StringEquals: { "aws:RequestTag/alchemy::stack": "CiRunners", "aws:RequestTag/alchemy::stage": "prod" },
-          "ForAllValues:StringEquals": { "aws:TagKeys": ["alchemy::stack", "alchemy::stage", "alchemy::id"] },
-        },
-      ]);
-      expect(A.flatMap(sid("KmsOwnedKeys"), actionsOf)).toStrictEqual([
-        "kms:DescribeKey",
-        "kms:GetKeyPolicy",
-        "kms:GetKeyRotationStatus",
-        "kms:ListResourceTags",
-        "kms:EnableKeyRotation",
-        "kms:CreateAlias",
-        "kms:UpdateAlias",
-        "kms:DeleteAlias",
-      ]);
-      for (const statement of A.filter(v2.Statement, (s) =>
-        A.some(actionsOf(s), (a) => a === "kms:Decrypt" || a === "kms:Encrypt")
-      )) {
-        expect(statement.Condition).toStrictEqual({
-          StringEquals: { "kms:ViaService": "ssm.us-east-1.amazonaws.com" },
-          StringLike: {
-            "kms:EncryptionContext:PARAMETER_ARN": "arn:aws:ssm:us-east-1:832907639880:parameter/beep-fleet/prod/*",
+  it.effect(
+    "lets a tag on a KMS key grant only reads, rotation and fleet aliases, and data use only through SSM or on the state key",
+    () =>
+      Effect.sync(() => {
+        const sid = (name: string) => A.filter(v2.Statement, (statement) => statement.Sid === name);
+        const kmsActions = A.filter(
+          A.flatMap(
+            A.filter(v2.Statement, (statement) => statement.Effect === "Allow"),
+            actionsOf
+          ),
+          Str.startsWith("kms:")
+        );
+        for (const action of ["kms:PutKeyPolicy", "kms:ScheduleKeyDeletion", "kms:DisableKey", "kms:UntagResource"]) {
+          assertFalse(A.contains(kmsActions, action));
+        }
+        expect(A.map(sid("KmsCreateTagged"), (statement) => statement.Condition)).toStrictEqual([
+          {
+            StringEquals: { "aws:RequestTag/alchemy::stack": "CiRunners", "aws:RequestTag/alchemy::stage": "prod" },
+            "ForAllValues:StringEquals": { "aws:TagKeys": ["alchemy::stack", "alchemy::stage", "alchemy::id"] },
           },
-        });
-      }
-      expect(A.map(sid("KmsListAliases"), (statement) => [actionsOf(statement), resourcesOf(statement)])).toStrictEqual(
-        [[["kms:ListAliases"], ["*"]]]
-      );
-    })
+        ]);
+        expect(A.flatMap(sid("KmsOwnedKeys"), actionsOf)).toStrictEqual([
+          "kms:DescribeKey",
+          "kms:GetKeyPolicy",
+          "kms:GetKeyRotationStatus",
+          "kms:ListResourceTags",
+          "kms:EnableKeyRotation",
+          "kms:CreateAlias",
+          "kms:UpdateAlias",
+          "kms:DeleteAlias",
+        ]);
+        expect(A.map(sid("StateKey"), (statement) => [actionsOf(statement), resourcesOf(statement)])).toStrictEqual([
+          [
+            ["kms:DescribeKey", "kms:GenerateDataKey", "kms:Decrypt", "kms:Encrypt"],
+            ["arn:aws:kms:us-east-1:832907639880:key/96f46b57-75a7-4da1-bf21-60b8b387d82c"],
+          ],
+        ]);
+        for (const statement of A.filter(
+          v2.Statement,
+          (s) => s.Sid !== "StateKey" && A.some(actionsOf(s), (a) => a === "kms:Decrypt" || a === "kms:Encrypt")
+        )) {
+          expect(statement.Condition).toStrictEqual({
+            StringEquals: { "kms:ViaService": "ssm.us-east-1.amazonaws.com" },
+            StringLike: {
+              "kms:EncryptionContext:PARAMETER_ARN": "arn:aws:ssm:us-east-1:832907639880:parameter/beep-fleet/prod/*",
+            },
+          });
+        }
+        expect(
+          A.map(sid("KmsListAliases"), (statement) => [actionsOf(statement), resourcesOf(statement)])
+        ).toStrictEqual([[["kms:ListAliases"], ["*"]]]);
+      })
   );
 
   it.effect("grants the bucket reads Alchemy's reconcile makes on the prod binaries bucket only", () =>

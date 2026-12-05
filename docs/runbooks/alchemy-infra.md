@@ -56,7 +56,9 @@ role a deploy assumes needs `kms:DescribeKey`, `kms:GenerateDataKey`,
 `kms:Decrypt` and `kms:Encrypt` on the key (inline policy `alchemy-state-kms`).
 Every plan also reads the store-format object `__alchemy_store__.json` at the
 bucket root, so a role scoped to its own prefix needs `s3:GetObject` on that
-one object (inline policy `alchemy-state-store-format`). Decision: "Alchemy
+one object (inline policy `alchemy-state-store-format`). The CI runners role
+carries both as `StateKey` and `StateFormat` in its policy as code, which
+since then spans three managed policies. Decision: "Alchemy
 beta.88 state key alias/alchemy-state is a bootstrap singleton".
 
 `export-credentials` runs the profile's `credential_process` (aws-vault) and
