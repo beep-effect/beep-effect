@@ -59,7 +59,7 @@ describe("CiRunners configuration", () => {
       expect(config.overflow.maximumCount).toBe(48);
       expect(config.image.amiId).toBe("ami-07af50c345b5ba065");
       expect(config.runnerType).toBe("Org");
-      expect(config.repositoryAllowList).toEqual(["beep-effect/beep-effect"]);
+      expect(config.repositoryAllowList).toEqual(["beep-effect/beep-effect", "beep-effect/political-ontology"]);
     })
   );
 
@@ -136,10 +136,11 @@ describe("CiRunners personal-stage fence", () => {
     })
   );
 
-  it.effect("refuses the production repository as a rehearsal", () =>
+  it.effect("refuses production repositories as rehearsals", () =>
     Effect.gen(function* () {
       assertFalse(isRehearsalRepository("beep-effect/beep-effect"));
       assertFalse(isRehearsalRepository("Beep-Effect/Beep-Effect"));
+      assertFalse(isRehearsalRepository("Beep-Effect/Political-Ontology"));
       assertTrue(isRehearsalRepository("alice/sandbox"));
       const error = yield* resolveStageConfig("dev-test").pipe(
         environmentOf({ CI_RUNNERS_REHEARSAL_REPOSITORY: "beep-effect/beep-effect" }),
