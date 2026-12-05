@@ -22,7 +22,7 @@ section "Turbo cache".
 | `src/TurboCache.ts` | Resources: R2 bucket with lifecycle expiry, one `Random` token per principal, the Worker |
 | `src/Bucket.ts` | The R2 read-write binding |
 | `src/TokenHandoff.ts` | Send one token from state to a receiver's stdin |
-| `token.ts` | CLI over the handoff (`bun token.ts --stage prod --team beep --principal ci-pr -- <receiver>`; `--team` defaults to `beep`) |
+| `token.ts` | CLI over the handoff (`bun token.ts --stage prod --team beep --principal ci-pr -- <receiver>`; `--team` is required, since a principal name can repeat across teams) |
 
 ## Policy
 
@@ -39,6 +39,9 @@ state) of one access class:
 | `inventory` | `ci-main` | write | inventory-import's `turbo-cache-write` GitHub environment (pushes to `main`), from a 1Password item |
 | `inventory` | `ci-pr` | read | inventory-import's repository secret, from a 1Password item |
 | `inventory` | `dankstation` | write | the workstation's 1Password item |
+| `inventory` | `beep-worker` | write | the worker's 1Password item in `BEEP_SECRETS` |
+| `inventory` | `dankserver` | write | its 1Password item in the vault `dankserver-worker-development` |
+| `inventory` | `tbk-worker` | write | its 1Password item in the vault `tbk-worker-development` |
 
 A principal's name may repeat across teams: the token is the team's and the
 principal's together (`TurboCacheToken-<team>-<principal>-r<n>`).
