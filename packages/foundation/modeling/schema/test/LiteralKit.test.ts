@@ -86,6 +86,46 @@ describe("LiteralKit", () => {
     expect(empty).toEqual([]);
   });
 
+  it("narrows the false branch only for an exact selection", () => {
+    const exact = Direction.anyOf(["up", "left"]);
+    const remainder = (value: typeof Direction.Type) => {
+      if (exact(value)) return;
+      return value satisfies "down" | "right";
+    };
+    expect(remainder("down")).toBe("down");
+
+    const checkDynamic = (members: ReadonlyArray<"up" | "down">, value: typeof Direction.Type) => {
+      if (Direction.anyOf(members)(value)) return;
+      // @ts-expect-error "down" can be missing from the selection.
+      return value satisfies "left" | "right";
+    };
+    expect(checkDynamic(["up"], "down")).toBe("down");
+  });
+
+  it("treats uncertain tuple entries and alternative tuples as dynamic selections", () => {
+    const checkEntry = (entry: "up" | "down") => Direction.anyOf([entry]);
+    const checkTuple = (members: readonly ["up"] | readonly ["down"]) => Direction.anyOf(members);
+    const value = Direction.Enum.down;
+    expect(checkEntry("up")(value)).toBe(false);
+    expect(checkTuple(["up"])(value)).toBe(false);
+    const rejected = (): void => {
+      // @ts-expect-error A union-valued entry can represent only one of its possible members.
+      const entryGuard: (v: typeof Direction.Type) => v is "up" | "down" = checkEntry("up");
+      // @ts-expect-error Only one of the two tuples is present.
+      const tupleGuard: typeof entryGuard = checkTuple(["up"]);
+      expect(tupleGuard(value)).toBe(false);
+    };
+    expect(typeof rejected).toBe("function");
+  });
+
+  it("captures the selection when the predicate is created", () => {
+    const members: ["up", "down"] = ["up", "down"];
+    const selection: readonly ["up", "down"] = members;
+    const selected = Direction.anyOf(selection);
+    members.pop();
+    expect(selected("down")).toBe(true);
+  });
+
   it("rejects members outside the kit and its derived subsets at compile time", () => {
     const rejected = (): void => {
       // @ts-expect-error Select literal values, not their generated helper keys.
