@@ -303,7 +303,7 @@
   },
   "overrides": {
     "glob": "14.0.6",
-    "minimatch": "11.0.8",
+    "minimatch": "11.0.10",
     "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
     "basic-ftp": "6.2.4",
     "detailed-xml-validator": "2.1.0",
