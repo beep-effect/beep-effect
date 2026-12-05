@@ -12,6 +12,7 @@ import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
 import { assertInstanceOf, deepStrictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -74,6 +75,25 @@ describe("LiteralKit", () => {
     expect(Status.is.hello("hello")).toBe(true);
     expect(Status.is.hello("world")).toBe(false);
     expect(Status.is.number1(null)).toBe(false);
+  });
+
+  it("narrows a kit value to any of the selected literals", () => {
+    const selected = Status.anyOf([1, 20n, false]);
+    const matching: ReadonlyArray<1 | 20n | false> = A.filter(Status.literals, selected);
+    expect(matching).toEqual([1, 20n, false]);
+    expect(Status.anyOf(["hello", "hello"])("hello")).toBe(true);
+    const empty: ReadonlyArray<never> = A.filter(Status.literals, Status.anyOf([]));
+    expect(empty).toEqual([]);
+  });
+
+  it("rejects members outside the kit and its derived subsets at compile time", () => {
+    const rejected = (): void => {
+      // @ts-expect-error Select literal values, not their generated helper keys.
+      Status.anyOf(["number1"]);
+      // @ts-expect-error The picked kit excludes "down".
+      Direction.pick(["up", "left"]).anyOf(["down"]);
+    };
+    expect(typeof rejected).toBe("function");
   });
 
   it("defines helper properties as readonly and non-configurable", () => {
@@ -219,6 +239,7 @@ describe("LiteralKit statics across derivations", () => {
     expect(derived).not.toBe(Direction);
     expect(derived.Enum).toBe(Direction.Enum);
     expect(derived.is).toBe(Direction.is);
+    expect(derived.anyOf).toBe(Direction.anyOf);
     expect(derived.match).toBe(Direction.match);
     expect(derived.toTaggedUnion).toBe(Direction.toTaggedUnion);
     expect(derived.literals).toEqual(Direction.literals);
@@ -253,6 +274,7 @@ describe("LiteralKit statics across derivations", () => {
   it("still reattaches keyed helpers onto derivations that build a new schema", () => {
     const Branded = Direction.pipe(S.brand("Direction"), SchemaUtils.withLiteralKitStatics(Direction));
     expect(Branded.Enum).toBe(Direction.Enum);
+    expect(Branded.anyOf).toBe(Direction.anyOf);
     expect(Branded.is.up("up")).toBe(true);
   });
 });
@@ -425,7 +447,7 @@ describe("LiteralKit dispatch", () => {
 
   it("defines the new helpers as readonly and non-configurable", () => {
     const readonlyStatic = { writable: false, configurable: false, enumerable: true };
-    for (const key of ["matchOrElse", "pick", "omit"]) {
+    for (const key of ["anyOf", "matchOrElse", "pick", "omit"]) {
       expect(Object.getOwnPropertyDescriptor(Tier, key)).toMatchObject(readonlyStatic);
     }
   });

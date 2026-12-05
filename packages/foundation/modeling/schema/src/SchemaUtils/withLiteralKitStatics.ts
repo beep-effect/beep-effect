@@ -30,11 +30,11 @@ export interface LiteralKitStatics<L extends A.NonEmptyReadonlyArray<SchemaAST.L
 // the interface.
 type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>> = Pick<
   LiteralKitSchema<L>,
-  "is" | "Enum" | "match" | "matchOrElse" | "toTaggedUnion"
+  "is" | "anyOf" | "Enum" | "match" | "matchOrElse" | "toTaggedUnion"
 >;
 
 /**
- * Copies a kit's keyed helpers (`is`, `Enum`, `match`, `matchOrElse`, `toTaggedUnion`) onto
+ * Copies a kit's keyed helpers (`is`, `anyOf`, `Enum`, `match`, `matchOrElse`, `toTaggedUnion`) onto
  * a schema derived from it.
  *
  * **Details**
@@ -66,6 +66,7 @@ export const withLiteralKitStatics = <const L extends A.NonEmptyReadonlyArray<Sc
   withStatics(
     (): LiteralKitStaticsRecord<L> => ({
       is: literalKit.is,
+      anyOf: literalKit.anyOf,
       Enum: literalKit.Enum,
       match: literalKit.match,
       matchOrElse: literalKit.matchOrElse,
