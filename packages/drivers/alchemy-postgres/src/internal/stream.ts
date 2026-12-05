@@ -1,26 +1,28 @@
 /**
  * The Postgres stream store, mirroring `Domain.InMemory`'s: one writer per
- * key, a write whose origin is not after the last applied one is dropped, and
- * entries carry the envelope InMemory stamps: id (the key), stream, seq, at
- * and commandId, with no correlation id.
+ * key, writes admitted by `admitStreamWrite` (a write from an older writer
+ * generation, a repeat within one, or a rebuilt writer's replay of a root an
+ * earlier generation handled is dropped), and entries carry the envelope
+ * InMemory stamps: id (the key), stream, seq, at and commandId, with no
+ * correlation id, plus the source event they were appended for.
  */
-import { isAfter, mergeCheckpoints } from "@alchemy.run/domain/InMemory";
+import { admitStreamWrite, advanceStreamMeta } from "@alchemy.run/domain/InMemory";
 import { emptyStreamMeta } from "@alchemy.run/domain/Platform";
-import { A, O, R } from "@beep/utils";
+import { A, O } from "@beep/utils";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { encodeJson, StreamEntryJson, StreamMetaJson } from "../AlchemyPostgres.schema.ts";
-import { orDieAs, rowsOf } from "./host.ts";
+import { encodeJson, StreamEntryRow, StreamMetaJson } from "../AlchemyPostgres.schema.ts";
+import { inListRange, orDieAs, rowsOf } from "./host.ts";
 import type * as DomainPlatform from "@alchemy.run/domain/Platform";
 import type * as DomainStream from "@alchemy.run/domain/Stream";
 import type { HostContext } from "./host.ts";
 
 const decodeMeta = rowsOf(S.Struct({ meta: StreamMetaJson }));
-const decodeEntries = rowsOf(StreamEntryJson);
+const decodeEntries = rowsOf(StreamEntryRow);
 
-const all = 2_147_483_647;
+const checkpointsEqual = S.toEquivalence(S.Record(S.String, S.Finite));
 
 /** Host one stream. */
 export const makeStreamStore = (ctx: HostContext) => (_definition: DomainStream.Any, kit: DomainPlatform.StreamKit) =>
@@ -48,18 +50,27 @@ export const makeStreamStore = (ctx: HostContext) => (_definition: DomainStream.
           VALUES (${modelName}, ${name}, ${key}, ${json}::jsonb)
           ON CONFLICT (model, stream, key) DO UPDATE SET meta = EXCLUDED.meta`
       );
-    const entriesAfter = (key: string, after: number) =>
-      sql`SELECT seq, event, envelope FROM ${sql(tables.streamEntry)}
-        WHERE model = ${modelName} AND stream = ${name} AND key = ${key} AND seq > ${after}
-        ORDER BY seq LIMIT ${all}`.pipe(Effect.flatMap(decodeEntries), orDie);
+    const entriesIn = (key: string, range: DomainPlatform.ListRange | undefined) =>
+      sql`SELECT seq, event, envelope, appended_for FROM ${sql(tables.streamEntry)}
+        WHERE model = ${modelName} AND stream = ${name} AND key = ${key} ${inListRange(sql)(range)}`.pipe(
+        Effect.flatMap(decodeEntries),
+        Effect.map(A.map(StreamEntryRow.toEntry)),
+        orDie
+      );
+    const entriesAfter = (key: string, after: number) => entriesIn(key, { after });
 
     return {
       append: (key, write) =>
         ctx
           .exclusive(lockOf(key))(
             Effect.gen(function* () {
-              const meta = yield* metaOf(key);
-              if (!isAfter(write.origin, meta.origin)) return;
+              const before = yield* metaOf(key);
+              const { appends, meta } = admitStreamWrite(before, write);
+              if (!appends) {
+                if (meta !== before) yield* saveMeta(key, meta);
+                return;
+              }
+              const appendedFor = yield* encodeJson({ source: write.source, seq: write.sourceSeq });
               yield* Effect.forEach(
                 write.events,
                 Effect.fnUntraced(function* (event, index) {
@@ -73,32 +84,20 @@ export const makeStreamStore = (ctx: HostContext) => (_definition: DomainStream.
                   };
                   const encodedEvent = yield* encodeJson(event);
                   const encodedEnvelope = yield* encodeJson(envelope);
-                  yield* sql`INSERT INTO ${sql(tables.streamEntry)} (model, stream, key, seq, event, envelope)
-                      VALUES (${modelName}, ${name}, ${key}, ${seq}, ${encodedEvent}::jsonb, ${encodedEnvelope}::jsonb)`;
+                  yield* sql`INSERT INTO ${sql(tables.streamEntry)} (model, stream, key, seq, event, envelope, appended_for)
+                      VALUES (${modelName}, ${name}, ${key}, ${seq}, ${encodedEvent}::jsonb, ${encodedEnvelope}::jsonb,
+                        ${appendedFor}::jsonb)`;
                 }),
                 { concurrency: 1, discard: true }
               );
-              yield* saveMeta(key, {
-                seq: meta.seq + A.length(write.events),
-                origin: write.origin,
-                checkpoints: {
-                  ...meta.checkpoints,
-                  [write.source]: Math.max(
-                    O.getOrElse(R.get(meta.checkpoints, write.source), () => 0),
-                    write.sourceSeq
-                  ),
-                },
-              });
+              yield* saveMeta(key, { ...meta, seq: meta.seq + A.length(write.events) });
             })
           )
           .pipe(orDie),
-      advance: (key, checkpoints) =>
+      advance: (key, handled) =>
         ctx
           .exclusive(lockOf(key))(
-            Effect.gen(function* () {
-              const meta = yield* metaOf(key);
-              yield* saveMeta(key, { ...meta, checkpoints: mergeCheckpoints(meta.checkpoints, checkpoints) });
-            })
+            Effect.flatMap(metaOf(key), (meta) => saveMeta(key, advanceStreamMeta(meta, handled)))
           )
           .pipe(orDie),
       read: metaOf,
@@ -109,10 +108,11 @@ export const makeStreamStore = (ctx: HostContext) => (_definition: DomainStream.
               left.seq === right.seq &&
               left.origin[0] === right.origin[0] &&
               left.origin[1] === right.origin[1] &&
-              S.toEquivalence(S.Record(S.String, S.Finite))(left.checkpoints, right.checkpoints)
+              left.generation === right.generation &&
+              checkpointsEqual(left.checkpoints, right.checkpoints)
           )
         ),
-      list: (key) => entriesAfter(key, 0),
+      list: entriesIn,
       tail: (key, after) =>
         ctx.pollTail(
           (last) => entriesAfter(key, last),

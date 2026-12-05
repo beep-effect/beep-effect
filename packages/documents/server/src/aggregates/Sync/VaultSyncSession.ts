@@ -28,7 +28,8 @@ const mintCorrelationId = Effect.zipWith(
 );
 const $I = $DocumentsServerId.create("aggregates/Sync/VaultSyncSession");
 const KeyInput = S.Struct({ key: S.Union([S.String, S.Struct({ id: S.String })]) });
-const CommandInput = S.Struct({ target: S.String });
+const DestinationCommandInput = S.Struct({ input: S.Struct({ destinationId: S.String }) });
+const ConflictCommandInput = S.Struct({ input: S.Struct({ conflictId: S.String }) });
 const NameInput = S.Struct({
   input: S.Struct({
     claim: S.Struct({
@@ -62,6 +63,10 @@ export class VaultSyncSessionBinding extends Context.Service<
 
 const decode = <T extends S.Top>(schema: T, value: unknown) =>
   S.decodeUnknownEffect(schema)(value).pipe(Effect.mapError(() => V.ScopeDenied.make({})));
+const commandKey = (rpc: string, payload: unknown) =>
+  rpc === "ReviewConflict"
+    ? Effect.map(decode(ConflictCommandInput, payload), ({ input }) => input.conflictId)
+    : Effect.map(decode(DestinationCommandInput, payload), ({ input }) => input.destinationId);
 
 /**
  * How often an open subscription re-reads live grants to end idle streams after revocation.
@@ -146,7 +151,7 @@ const makeResolver = Effect.fnUntraced(function* (sourceKind: V.TransportKind, b
       return yield* registered(record.destinationId);
     }
     const isRead = Str.includes(".")(rpc);
-    const key = isRead ? (yield* decode(KeyInput, payload)).key : (yield* decode(CommandInput, payload)).target;
+    const key = isRead ? (yield* decode(KeyInput, payload)).key : yield* commandKey(rpc, payload);
     const id = S.is(S.String)(key) ? key : key.id;
     if (Str.startsWith("DestinationList.")(rpc)) {
       const [orgId, workspaceId] = yield* decode(ScopeParts, Str.split(":")(id));

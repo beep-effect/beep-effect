@@ -15,15 +15,14 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.CompleteOperation.make({holder:"worker",attempt:1});
+ * const command=V.CompleteOperation.make({operationId:V.OperationId.make("documents_sync_operation_a1"),holder:"worker",attempt:1});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class CompleteOperation extends Domain.Command("CompleteOperation", {
-  target: V.OperationId,
-  input: { holder: S.String, attempt: S.Int },
+  input: { operationId: V.OperationId, holder: S.String, attempt: S.Int },
   events: [E.OperationSucceeded],
   rejects: [SyncRuleViolation],
 }) {}

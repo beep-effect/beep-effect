@@ -14,15 +14,14 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.SupersedeOperation.make({reason:"kind-replaced"});
+ * const command=V.SupersedeOperation.make({operationId:V.OperationId.make("documents_sync_operation_a1"),reason:"kind-replaced"});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class SupersedeOperation extends Domain.Command("SupersedeOperation", {
-  target: V.OperationId,
-  input: { reason: V.SupersedeReason },
+  input: { operationId: V.OperationId, reason: V.SupersedeReason },
   events: [E.OperationSuperseded],
   rejects: [SyncRuleViolation],
 }) {}

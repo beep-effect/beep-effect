@@ -28,7 +28,6 @@ import { EchoClass, echoClassForEvent, echoClassForOperation } from "./VaultPush
 import { makeVaultSyncFileStore } from "./VaultSync.file-store.ts";
 import { annotateVaultSyncOutcome, VaultSyncAttribute } from "./VaultSync.instruments.ts";
 import type { BoxMirrorUnavailable } from "@beep/documents-use-cases/aggregates/VaultSync";
-import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
 import type { VaultSyncPassStep } from "./VaultSync.instruments.ts";
 
 const $I = $DocumentsServerId.create("aggregates/Sync/VaultSyncPass.saga-handlers");
@@ -186,11 +185,7 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
       readonly key: string;
       readonly destinationId: V.DestinationId;
       readonly probeOnly?: boolean;
-    }): Effect.fn.Return<
-      { readonly operationsSucceeded: number; readonly conflicts: number },
-      never,
-      WorkflowEngine.WorkflowEngine | WorkflowEngine.WorkflowInstance
-    > {
+    }) {
       yield* Effect.annotateCurrentSpan({
         [VaultSyncAttribute.destinationId]: destinationId,
         [VaultSyncAttribute.probeOnly]: probeOnly === true,
@@ -210,8 +205,7 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
         const mirrorRootName = destination.remoteRootName ?? destination.name;
         const root = yield* mirror.resolveRoot({ destinationId, name: mirrorRootName });
         yield* destinations.send(
-          destinationId,
-          V.ResolveDestinationRoot.make({ rootId: root.remoteId }),
+          V.ResolveDestinationRoot.make({ destinationId, rootId: root.remoteId }),
           options("root")
         );
       });
@@ -227,8 +221,7 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
           V.OperationId.make(`documents_sync_operation_a${stable(`${itemId}/${generation}/${type}`)}`)
         );
         yield* destinations.send(
-          destinationId,
-          V.ClaimItemPath.make({ path: entry.path, itemId }),
+          V.ClaimItemPath.make({ destinationId, path: entry.path, itemId }),
           options(`claim/${itemId}`)
         );
         const observation = {
@@ -243,7 +236,7 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
           type,
           parentRequired: path.dirname(entry.path) !== ".",
         };
-        yield* items.send(itemId, V.ObserveItem.make({ observation }), options(`observe/${itemId}`));
+        yield* items.send(V.ObserveItem.make({ itemId, observation }), options(`observe/${itemId}`));
       });
       const scan = Effect.fnUntraced(function* (destination: Registered) {
         const configured = yield* roots.resolve(destinationId);
@@ -285,8 +278,7 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
         const now = yield* Clock.currentTimeMillis;
         if (operation.status !== "leased" || operation.holder !== key || operation.expiresAt > now) return operation;
         yield* operations.send(
-          operationId,
-          V.ExpireLease.make({ attempt: operation.leaseEpoch }),
+          V.ExpireLease.make({ operationId, attempt: operation.leaseEpoch }),
           options(`expire/${operationId}/${operation.leaseEpoch}`)
         );
         return yield* operations.get(operationId);
@@ -322,8 +314,8 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
       });
       const failOperation = (operationId: V.OperationId, attempt: number, failure: BoxMirrorUnavailable) =>
         operations.send(
-          operationId,
           V.FailOperation.make({
+            operationId,
             holder: key,
             attempt,
             retryable: failure.retryable,
@@ -341,8 +333,8 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
         receipt: Receipt
       ) {
         yield* items.send(
-          itemId,
           V.MarkItemPushed.make({
+            itemId,
             remoteId: receipt.remoteId,
             remoteName: receipt.name,
             remoteParentId: receipt.parentRemoteId,
@@ -353,8 +345,7 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
         );
         yield* checkpoint("item-acknowledged");
         yield* operations.send(
-          operationId,
-          V.CompleteOperation.make({ holder: key, attempt }),
+          V.CompleteOperation.make({ operationId, holder: key, attempt }),
           options(`complete/${operationId}/${attempt}`)
         );
       });
@@ -366,8 +357,8 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
       ) =>
         operation.status === "queued"
           ? operations.send(
-              operationId,
               V.LeaseOperation.make({
+                operationId,
                 holder: key,
                 leaseMillis: 300000,
                 parentRemoteId: parent,
@@ -443,12 +434,11 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
           reviewed: false,
         };
         yield* registry.send(
-          destinationId,
-          V.RecordConflict.make({ record }),
+          V.RecordConflict.make({ destinationId, record }),
           options(`conflict/${event.remoteEventId}`)
         );
         if (tracked !== null)
-          yield* items.send(tracked, V.FlagItemDrift.make({}), options(`drift/${event.remoteEventId}`));
+          yield* items.send(V.FlagItemDrift.make({ itemId: tracked }), options(`drift/${event.remoteEventId}`));
       });
       const classify = Effect.fnUntraced(function* (
         destination: Registered,
@@ -468,14 +458,17 @@ export const VaultSyncPassLive = VaultSyncPass.toLayer(
       });
       const recordPollFailure = (pageIndex: number, failure: BoxMirrorUnavailable) =>
         destinations.send(
-          destinationId,
-          V.RecordDestinationPoll.make({ position: null, error: failure.operation }),
+          V.RecordDestinationPoll.make({ destinationId, position: null, error: failure.operation }),
           options(`poll-failed/${pageIndex}`)
         );
       const advanceCursor = (pageIndex: number, page: Page) =>
         destinations.send(
-          destinationId,
-          V.RecordDestinationPoll.make({ position: page.position, ...lastEventIdOf(page.events), error: null }),
+          V.RecordDestinationPoll.make({
+            destinationId,
+            position: page.position,
+            ...lastEventIdOf(page.events),
+            error: null,
+          }),
           options(`cursor/${pageIndex}`)
         );
       const classifyPage = Effect.fnUntraced(function* (

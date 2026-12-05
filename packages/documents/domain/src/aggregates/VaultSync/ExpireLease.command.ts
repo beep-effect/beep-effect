@@ -14,14 +14,13 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.ExpireLease.make({attempt:1});
+ * const command=V.ExpireLease.make({operationId:V.OperationId.make("documents_sync_operation_a1"),attempt:1});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class ExpireLease extends Domain.Command("ExpireLease", {
-  target: V.OperationId,
-  input: { attempt: S.Int },
+  input: { operationId: V.OperationId, attempt: S.Int },
   events: [E.OperationLeaseExpired],
 }) {}

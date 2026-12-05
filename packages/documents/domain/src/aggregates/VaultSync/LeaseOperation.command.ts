@@ -15,15 +15,15 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.LeaseOperation.make({holder:"worker",leaseMillis:30000,parentRemoteId:null,itemRemoteId:null});
+ * const command=V.LeaseOperation.make({operationId:V.OperationId.make("documents_sync_operation_a1"),holder:"worker",leaseMillis:30000,parentRemoteId:null,itemRemoteId:null});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class LeaseOperation extends Domain.Command("LeaseOperation", {
-  target: V.OperationId,
   input: {
+    operationId: V.OperationId,
     holder: S.NonEmptyString,
     leaseMillis: S.Finite,
     parentRemoteId: S.NullOr(V.RemoteItemId),

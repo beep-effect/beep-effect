@@ -5810,6 +5810,7 @@
         "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/BunResolver.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/DockerResolver.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/EffectResolver.ts",
+        "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/EffectTsgoResolver.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/NodeResolver.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/RootCatalog.ts",
         "packages/tooling/tool/cli/src/commands/VersionSync/internal/resolvers/TurboResolver.ts",

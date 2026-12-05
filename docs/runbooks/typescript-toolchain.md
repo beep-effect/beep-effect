@@ -253,13 +253,24 @@ operator's request on 2026-11-03.
 and `components.tsrs`). The installed tsrs version must have a matching build;
 `effect-tsgo patch --tsrs` only patches versions that the release ships.
 
+`deps:update` ends with `bun run beep version-sync --write`. Its Effect
+catalog category reads the catalog `@effect/tsgo` release's `upstream.json`
+(`_packages/tsgo/upstream.json` at the `@effect/tsgo@<version>` tag of
+Effect-TS/tsgo). When the catalog `tsrs` is not in `components.tsrs`, it moves
+`tsrs` to `tags.tsrs.latest`, or to the last listed version when that tag is not
+listed. Without this step, a `tsrs` release that `@effect/tsgo` does not
+support yet fails `bun install` in `prepare` with
+`UnsupportedTargetPackageVersionError`. `bun run beep version-sync --effect-only`
+reports the same drift without writing it, and `--skip-network` skips the lookup.
+
 After updating:
 
 1. Run `bun install`; `prepare` patches both binaries. Check
    `node_modules/.bin/tsrs --version`: it must include
    `+effect-tsgo.<installed version> (tsrs <installed tsrs version>, …)`.
-   If npm's latest tsrs is ahead of the builds shipped by `@effect/tsgo`, use
-   the tsrs version in that release's upstream metadata before proceeding.
+   If npm's latest tsrs is ahead of the builds shipped by `@effect/tsgo`,
+   `deps:update` has already pinned a supported tsrs. After editing either
+   catalog entry by hand, run `bun run beep version-sync --write` again.
 2. Update the table above when either compiler version changes. Sync both
    pins in `scratchpad/model-first-slices/package.json`, regenerate its lockfile
    with `bun install --cwd scratchpad/model-first-slices`, and run

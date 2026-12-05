@@ -40,4 +40,10 @@ conformance({
   redelivers: false,
   clock,
 });
-consumers({ name: "Domain.InMemory", base: Layer.empty, platform: Domain.InMemory, durable: false });
+consumers({
+  name: "Domain.InMemory",
+  base: Layer.empty,
+  platform: Domain.InMemory,
+  durable: false,
+  readsOnlyAskedSources: false,
+});

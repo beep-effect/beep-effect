@@ -52,7 +52,7 @@ describe("vault sync pure transitions", () => {
     );
     const events = V.SyncDestination.definition.decide.RecordDestinationPoll(
       registered,
-      V.RecordDestinationPoll.make({ position: "p2", error: null, lastEventId: "event-2" }),
+      V.RecordDestinationPoll.make({ destinationId: destination, position: "p2", error: null, lastEventId: "event-2" }),
       { ...ctx, id: destination }
     );
     expect(events).toEqual([V.CursorAdvanced.make({ position: "p2", lastEventId: "event-2" })]);
@@ -61,18 +61,28 @@ describe("vault sync pure transitions", () => {
     expect(queued).toMatchObject({ input, attempts: 0, leaseEpoch: 0, status: "queued" });
   });
   it("squash records a fact without rewriting the genesis key", () => {
-    const command = V.SquashOperation.make({ input: { ...input, generation: 2 } });
+    const command = V.SquashOperation.make({ operationId: id, input: { ...input, generation: 2 } });
     const events = V.SyncOperation.definition.decide.SquashOperation(queued, command, ctx);
     expect(events).toEqual([V.OperationSquashed.make({ input: command.input })]);
   });
   it("cannot retarget a leased or foreign operation", () => {
-    const events = V.SyncOperation.definition.decide.QueueOperation(leased, V.QueueOperation.make({ input }), ctx);
+    const events = V.SyncOperation.definition.decide.QueueOperation(
+      leased,
+      V.QueueOperation.make({ operationId: id, input }),
+      ctx
+    );
     expect(events).toMatchObject({ _tag: "SyncRuleViolation", rule: "not-retargetable" });
   });
   it("expiry before the deadline and a stale retry timer are no-ops", () => {
-    expect(V.SyncOperation.definition.decide.ExpireLease(leased, V.ExpireLease.make({ attempt: 1 }), ctx)).toEqual([]);
     expect(
-      V.SyncOperation.definition.decide.RetryOperation(leased, V.RetryOperation.make({ attempt: 1 }), ctx)
+      V.SyncOperation.definition.decide.ExpireLease(leased, V.ExpireLease.make({ operationId: id, attempt: 1 }), ctx)
+    ).toEqual([]);
+    expect(
+      V.SyncOperation.definition.decide.RetryOperation(
+        leased,
+        V.RetryOperation.make({ operationId: id, attempt: 1 }),
+        ctx
+      )
     ).toEqual([]);
   });
   it("a retry budget reset preserves the monotonically increasing lease token", () => {
@@ -85,7 +95,13 @@ describe("vault sync pure transitions", () => {
     expect(revived).toMatchObject({ status: "queued", attempts: 0, leaseEpoch: 1 });
     const events = V.SyncOperation.definition.decide.LeaseOperation(
       revived,
-      V.LeaseOperation.make({ holder: "next", leaseMillis: 5000, parentRemoteId: null, itemRemoteId: null }),
+      V.LeaseOperation.make({
+        operationId: id,
+        holder: "next",
+        leaseMillis: 5000,
+        parentRemoteId: null,
+        itemRemoteId: null,
+      }),
       ctx
     );
     expect(events).toEqual([V.OperationLeased.make({ holder: "next", expiresAt: 6000, attempt: 2 })]);
@@ -93,21 +109,29 @@ describe("vault sync pure transitions", () => {
   it("a completed deadline cannot be bypassed by a delayed expiry worker", () => {
     const events = V.SyncOperation.definition.decide.CompleteOperation(
       leased,
-      V.CompleteOperation.make({ holder: "worker", attempt: 1 }),
+      V.CompleteOperation.make({ operationId: id, holder: "worker", attempt: 1 }),
       { ...ctx, now: DateTime.makeUnsafe(2000) }
     );
     expect(events).toMatchObject({ rule: "stale-lease" });
   });
   it("squash ignores stale input and a new stream cannot reuse another idempotency key", () => {
     const current = queued === null ? queued : { ...queued, input: { ...input, generation: 2 } };
-    expect(V.SyncOperation.definition.decide.SquashOperation(current, V.SquashOperation.make({ input }), ctx)).toEqual(
-      []
-    );
     expect(
-      V.SyncOperation.definition.decide.QueueOperation(null, V.QueueOperation.make({ input }), {
-        ...ctx,
-        id: V.OperationId.make("documents_sync_operation_a2"),
-      })
+      V.SyncOperation.definition.decide.SquashOperation(
+        current,
+        V.SquashOperation.make({ operationId: id, input }),
+        ctx
+      )
+    ).toEqual([]);
+    expect(
+      V.SyncOperation.definition.decide.QueueOperation(
+        null,
+        V.QueueOperation.make({ operationId: V.OperationId.make("documents_sync_operation_a2"), input }),
+        {
+          ...ctx,
+          id: V.OperationId.make("documents_sync_operation_a2"),
+        }
+      )
     ).toMatchObject({ rule: "operation-key" });
   });
   it("evolve is total for events following an absent state", () => {
@@ -119,6 +143,7 @@ describe("vault sync pure transitions", () => {
     const result = V.DestinationNameReservation.definition.decide.ClaimDestinationName(
       null,
       V.ClaimDestinationName.make({
+        reservationKey: V.reservationKey({ orgId: 1, name: "other" }),
         claim: { destinationId: destination, orgId: 1, workspaceId: 1, name: " Vault ", previousName: null },
       }),
       { ...ctx, id: V.reservationKey({ orgId: 1, name: "other" }) }
@@ -153,7 +178,7 @@ describe("vault sync pure transitions", () => {
     expect(
       V.SyncItem.definition.decide.MarkItemPushFailed(
         state,
-        V.MarkItemPushFailed.make({ terminal: true, generation: 1 }),
+        V.MarkItemPushFailed.make({ itemId, terminal: true, generation: 1 }),
         { ...ctx, id: itemId }
       )
     ).toEqual([]);
@@ -173,7 +198,11 @@ describe("vault sync pure transitions", () => {
     };
     const events = V.SyncDestination.definition.decide.ReleaseItemPath(
       state,
-      V.ReleaseItemPath.make({ path: input.path, itemId: V.ItemId.make("documents_sync_item_a2") }),
+      V.ReleaseItemPath.make({
+        destinationId: destination,
+        path: input.path,
+        itemId: V.ItemId.make("documents_sync_item_a2"),
+      }),
       { ...ctx, id: destination }
     );
     expect(events).toEqual([]);
@@ -188,7 +217,7 @@ describe("vault sync pure transitions", () => {
       previousName: null,
     });
     const claimFor = (name: string, destinationId: V.DestinationId) =>
-      V.ClaimDestinationName.make({ claim: { ...claim, name, destinationId } });
+      V.ClaimDestinationName.make({ reservationKey: key.id, claim: { ...claim, name, destinationId } });
     const decide = V.DestinationNameReservation.definition.decide.ClaimDestinationName;
     expect(
       decide(claim, claimFor("vault", V.DestinationId.make("documents_sync_destination_avaultother")), key)
@@ -212,7 +241,7 @@ describe("vault sync pure transitions", () => {
       paths: H.empty(),
     };
     const rename = (orgId: number, name: string, previousName: string) =>
-      V.RenameDestination.make({ orgId, workspaceId: 1, name, previousName });
+      V.RenameDestination.make({ destinationId: destination, orgId, workspaceId: 1, name, previousName });
     const decide = (state: V.DestinationState, command: V.RenameDestination) =>
       V.SyncDestination.definition.decide.RenameDestination(state, command, { ...ctx, id: destination });
     expect(decide({ _tag: "Unregistered" }, rename(1, "renamed", "vault"))).toMatchObject({ rule: "not-registered" });
@@ -277,7 +306,7 @@ describe("vault sync pure transitions", () => {
       const decide = V.DestinationNameReservation.definition.decide.ClaimDestinationName;
       const violation = decide(
         V.NameClaim.make({ ...claim, destinationId: V.DestinationId.make("documents_sync_destination_other1") }),
-        V.ClaimDestinationName.make({ claim }),
+        V.ClaimDestinationName.make({ reservationKey: key, claim }),
         { ...ctx, id: key }
       );
       expect(violation).toMatchObject({ rule: "name-held", evidence: key });
@@ -443,14 +472,28 @@ describe("restricted genesis transitions", () => {
       resolution_status: "open",
       sync_item_id: null,
     });
-    const i = V.ImportItemGenesis.make({ importId: "genesis-v1", row: itemRow, record: itemRecord });
-    const o = V.ImportOperationGenesis.make({ importId: "genesis-v1", row: operationRow, record: operationRecord });
-    const c = V.ImportConflictGenesis.make({ importId: "genesis-v1", row: conflictRow, record: conflictRecord });
-    const d = V.ImportDestinationGenesis.make({ importId: "genesis-v1", record: destinationRecord });
-    const ie = V.ItemGenesisImported.make(Struct.omit(i, ["_tag"]));
-    const oe = V.OperationGenesisImported.make(Struct.omit(o, ["_tag"]));
-    const ce = V.ConflictGenesisImported.make(Struct.omit(c, ["_tag"]));
-    const de = V.DestinationGenesisImported.make(Struct.omit(d, ["_tag"]));
+    const i = V.ImportItemGenesis.make({ itemId, importId: "genesis-v1", row: itemRow, record: itemRecord });
+    const o = V.ImportOperationGenesis.make({
+      operationId: id,
+      importId: "genesis-v1",
+      row: operationRow,
+      record: operationRecord,
+    });
+    const c = V.ImportConflictGenesis.make({
+      conflictId,
+      importId: "genesis-v1",
+      row: conflictRow,
+      record: conflictRecord,
+    });
+    const d = V.ImportDestinationGenesis.make({
+      destinationId: destination,
+      importId: "genesis-v1",
+      record: destinationRecord,
+    });
+    const ie = V.ItemGenesisImported.make(Struct.omit(i, ["_tag", "itemId"]));
+    const oe = V.OperationGenesisImported.make(Struct.omit(o, ["_tag", "operationId"]));
+    const ce = V.ConflictGenesisImported.make(Struct.omit(c, ["_tag", "conflictId"]));
+    const de = V.DestinationGenesisImported.make(Struct.omit(d, ["_tag", "destinationId"]));
     expect(V.SyncItem.definition.decide.ImportItemGenesis(null, i, { ...ctx, id: itemId })).toEqual([ie]);
     expect(V.SyncOperation.definition.decide.ImportOperationGenesis(null, o, ctx)).toEqual([oe]);
     expect(V.SyncConflict.definition.decide.ImportConflictGenesis(null, c, { ...ctx, id: conflictId })).toEqual([ce]);
@@ -528,8 +571,14 @@ describe("restricted genesis transitions", () => {
       status: "error",
       stream_position: "opaque",
     });
-    const command = V.ImportCursorGenesis.make({ importId: "genesis-v1", row, selected: true, paused: false });
-    const event = V.CursorGenesisImported.make(Struct.omit(command, ["_tag"]));
+    const command = V.ImportCursorGenesis.make({
+      destinationId: destination,
+      importId: "genesis-v1",
+      row,
+      selected: true,
+      paused: false,
+    });
+    const event = V.CursorGenesisImported.make(Struct.omit(command, ["_tag", "destinationId"]));
     expect(
       V.SyncDestination.definition.decide.ImportCursorGenesis({ _tag: "Unregistered" }, command, {
         ...ctx,
@@ -554,7 +603,7 @@ describe("restricted genesis transitions", () => {
     ).toMatchObject({ cursor: "opaque", cursorError: "pollEvents" });
     expect(event.row.last_error, "the genesis event keeps the legacy row verbatim").toBe("old poll error");
     const duplicate = V.CursorGenesisImported.make({
-      ...Struct.omit(command, ["_tag"]),
+      ...Struct.omit(command, ["_tag", "destinationId"]),
       selected: false,
       paused: true,
     });

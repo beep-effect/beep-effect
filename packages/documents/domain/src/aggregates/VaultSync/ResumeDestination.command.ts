@@ -15,7 +15,7 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.ResumeDestination.make({});
+ * const command=V.ResumeDestination.make({destinationId:V.DestinationId.make("documents_sync_destination_avault")});
  * console.log(command._tag);
  * ```
  * @category aggregates
@@ -23,8 +23,7 @@ import * as V from "./Values.ts";
  */
 export class ResumeDestination extends Domain.Command("ResumeDestination", {
   middleware: [Session],
-  target: V.DestinationId,
-  input: {},
+  input: { destinationId: V.DestinationId },
   events: [E.DestinationConnected],
   rejects: [SyncRuleViolation],
 }) {}

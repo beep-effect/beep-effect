@@ -161,8 +161,9 @@ type ReviewTarget = {
   readonly healOperationId: V.OperationId;
 };
 
-const reviewConflictCommand = (destinationId: V.DestinationId, review: ReviewTarget) =>
+const reviewConflictCommand = (destinationId: V.DestinationId, conflictId: V.ConflictId, review: ReviewTarget) =>
   V.ReviewConflict.make({
+    conflictId,
     remoteEventId: review.remoteEventId,
     workspaceId: review.workspaceId,
     destinationId,
@@ -176,22 +177,31 @@ const predictIntentImpl = (
   intent: VaultSyncIntent,
   now: DateTime.Utc
 ): DestinationStep => {
-  const options = { id: intent.destinationId, now, commandId: intent.commandId };
+  const options = { now, commandId: intent.commandId };
   const requestId = intent.commandId;
+  const destinationId = intent.destinationId;
   return VaultSyncAction.match(intent.action, {
     "request-sync": () =>
-      step(destination, V.SyncDestination.predict(destination, V.RequestVaultSync.make({ requestId }), options)),
+      step(
+        destination,
+        V.SyncDestination.predict(destination, V.RequestVaultSync.make({ destinationId, requestId }), options)
+      ),
     probe: () =>
-      step(destination, V.SyncDestination.predict(destination, V.ProbeDestination.make({ requestId }), options)),
-    pause: () => step(destination, V.SyncDestination.predict(destination, V.PauseDestination.make({}), options)),
-    resume: () => step(destination, V.SyncDestination.predict(destination, V.ResumeDestination.make({}), options)),
+      step(
+        destination,
+        V.SyncDestination.predict(destination, V.ProbeDestination.make({ destinationId, requestId }), options)
+      ),
+    pause: () =>
+      step(destination, V.SyncDestination.predict(destination, V.PauseDestination.make({ destinationId }), options)),
+    resume: () =>
+      step(destination, V.SyncDestination.predict(destination, V.ResumeDestination.make({ destinationId }), options)),
     "review-conflict": (review): DestinationStep => {
       const record = O.getOrNull(H.get(conflicts, review.remoteEventId));
-      const prediction = V.SyncConflict.predict(record, reviewConflictCommand(intent.destinationId, review), {
-        id: review.conflictId,
-        now,
-        commandId: intent.commandId,
-      });
+      const prediction = V.SyncConflict.predict(
+        record,
+        reviewConflictCommand(destinationId, review.conflictId, review),
+        options
+      );
       return prediction._tag === "Rejected"
         ? { outcome: "rejected", destination, rejection: O.some(prediction.rejection) }
         : { outcome: prediction._tag === "Accepted" ? "accepted" : "unpredictable", destination, rejection: O.none() };

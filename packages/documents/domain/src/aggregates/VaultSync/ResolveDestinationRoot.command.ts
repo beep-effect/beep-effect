@@ -14,15 +14,14 @@ import * as V from "./Values.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.ResolveDestinationRoot.make({rootId:V.RemoteItemId.make("box1")});
+ * const command=V.ResolveDestinationRoot.make({destinationId:V.DestinationId.make("documents_sync_destination_avault"),rootId:V.RemoteItemId.make("box1")});
  * console.log(command._tag);
  * ```
  * @category aggregates
  * @since 0.0.0
  */
 export class ResolveDestinationRoot extends Domain.Command("ResolveDestinationRoot", {
-  target: V.DestinationId,
-  input: { rootId: V.RemoteItemId },
+  input: { destinationId: V.DestinationId, rootId: V.RemoteItemId },
   events: [E.RootFolderResolved],
   rejects: [SyncRuleViolation],
 }) {}

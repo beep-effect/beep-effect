@@ -26,7 +26,7 @@ import { ItemState } from "./SyncItem.events.ts";
  * **Example** (Build a command for dispatch)
  * ```ts
  * import * as V from "@beep/documents-domain/aggregates/VaultSync";
- * const command=V.ReviewConflict.make({remoteEventId:"event1",workspaceId:1,destinationId:V.DestinationId.make("documents_sync_destination_avault"),correction:null,healOperationId:V.OperationId.make("documents_sync_operation_a1")});
+ * const command=V.ReviewConflict.make({conflictId:V.ConflictId.make("documents_sync_conflict_a1"),remoteEventId:"event1",workspaceId:1,destinationId:V.DestinationId.make("documents_sync_destination_avault"),correction:null,healOperationId:V.OperationId.make("documents_sync_operation_a1")});
  * console.log(command._tag);
  * ```
  * @category aggregates
@@ -34,8 +34,8 @@ import { ItemState } from "./SyncItem.events.ts";
  */
 export class ReviewConflict extends Domain.Command("ReviewConflict", {
   middleware: [Session],
-  target: V.ConflictId,
   input: {
+    conflictId: V.ConflictId,
     remoteEventId: S.String,
     workspaceId: S.Int,
     destinationId: V.DestinationId,

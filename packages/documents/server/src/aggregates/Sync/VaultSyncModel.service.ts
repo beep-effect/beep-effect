@@ -276,8 +276,7 @@ export const ensureLegacyBoxDestination = Effect.fn($I`ensureLegacyBoxDestinatio
   if (state._tag === "Registered") return destinationId;
   const orgId = yield* ownership.orgOf(workspaceId);
   yield* destinations.send(
-    destinationId,
-    V.RegisterDestination.make({ orgId, workspaceId, name: `${mirrorRoot.name} (${workspaceId})` }),
+    V.RegisterDestination.make({ destinationId, orgId, workspaceId, name: `${mirrorRoot.name} (${workspaceId})` }),
     { commandId: `register/${destinationId}` }
   );
   return destinationId;

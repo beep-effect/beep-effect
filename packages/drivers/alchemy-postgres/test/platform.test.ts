@@ -11,6 +11,7 @@ import {
   AlchemyPostgresError,
   AlchemyPostgresPlatform,
   AlchemyPostgresTables,
+  CursorRow,
   migrate,
   ScheduleRow,
 } from "@beep/alchemy-postgres";
@@ -38,8 +39,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 const CardId = S.String.pipe(S.brand("UnitCardId"));
 class CardIssued extends Domain.Event("CardIssued", { holder: S.String }) {}
 class IssueCard extends Domain.Command("IssueCard", {
-  target: CardId,
-  input: { holder: S.String },
+  input: { cardId: CardId, holder: S.String },
   events: [CardIssued],
 }) {}
 class Card extends Domain.Aggregate("Card", {
@@ -47,6 +47,7 @@ class Card extends Domain.Aggregate("Card", {
   state: S.Union([S.TaggedStruct("Blank", {}), S.TaggedStruct("Issued", { holder: S.String })]),
   initial: { _tag: "Blank" },
   commands: [IssueCard],
+  keyOf: (command) => command.cardId,
   decide: { IssueCard: (_state, command) => [CardIssued.make({ holder: command.holder })] },
   evolve: { CardIssued: (_state, event) => ({ _tag: "Issued" as const, holder: event.holder }) },
 }) {}
@@ -112,6 +113,8 @@ describe("AlchemyPostgresPlatform", () => {
               tables.viewKey,
               tables.viewEntry,
               tables.projectionPartition,
+              tables.projectionCursor,
+              tables.hostKey,
               tables.streamKey,
               tables.streamEntry,
               tables.backfillKv,
@@ -139,6 +142,39 @@ describe("AlchemyPostgresPlatform", () => {
       })
     );
 
+    it.effect("moves a beta.87 partition's per-source intake and checkpoints into cursor rows on migrate", () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`CREATE TABLE cursorless_projection_partition (model text NOT NULL, projection text NOT NULL,
+          key text NOT NULL, intake jsonb NOT NULL, checkpoints jsonb NOT NULL, processed integer NOT NULL,
+          PRIMARY KEY (model, projection, key))`;
+        yield* sql`INSERT INTO cursorless_projection_partition VALUES
+          ('Shop', 'Ledger', 'k-1', '{"Order/a":3,"Order/b":1}'::jsonb, '{"Order/a":2}'::jsonb, 2)`;
+        const config = AlchemyPostgresConfig.make({ tablePrefix: "cursorless_" });
+        yield* migrate(config);
+        yield* migrate(config);
+        const cursors = yield* sql`SELECT source, intake, processed FROM cursorless_projection_cursor
+          WHERE model = 'Shop' AND projection = 'Ledger' AND key = 'k-1' ORDER BY source`.pipe(
+          Effect.flatMap(rowsOf(CursorRow))
+        );
+        deepStrictEqual(
+          A.map(cursors, ({ source, intake, processed }) => [source, intake, processed]),
+          [
+            ["Order/a", 3, 2],
+            ["Order/b", 1, 0],
+          ]
+        );
+        const columns = yield* sql`SELECT column_name AS tablename FROM information_schema.columns
+          WHERE table_name = 'cursorless_projection_partition' ORDER BY column_name`.pipe(
+          Effect.flatMap(decodeTableNames)
+        );
+        deepStrictEqual(
+          A.map(columns, ({ tablename }) => tablename),
+          ["key", "model", "processed", "projection"]
+        );
+      })
+    );
+
     it.effect("fails migrate with an AlchemyPostgresError when a table name is taken by another relation", () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -159,7 +195,7 @@ describe("AlchemyPostgresPlatform", () => {
           (model, producer, source, source_seq, target_kind, target_name, target_key, delivery, status, at)
           VALUES ('Unit', 'Ghost', 'Ghost/g-1', 1, 'policy', 'Haunting', 'Ghost/g-1', '{}'::jsonb, 'pending', 0)`;
         const cards = yield* Card;
-        yield* cards.send(CardId.make("wakes-the-worker"), IssueCard.make({ holder: "quin" }));
+        yield* cards.send(IssueCard.make({ cardId: CardId.make("wakes-the-worker"), holder: "quin" }));
         yield* Effect.sleep(Duration.millis(600));
         const rows = yield* sql`SELECT status, attempts, locked_until FROM alchemy_delivery
           WHERE model = 'Unit' AND producer = 'Ghost'`.pipe(Effect.flatMap(decodeOutboxRows));
@@ -176,8 +212,8 @@ describe("AlchemyPostgresPlatform", () => {
 
         yield* sql.withTransaction(
           Effect.gen(function* () {
-            yield* cards.send(flaky, IssueCard.make({ holder: "rae" }));
-            yield* cards.send(steady, IssueCard.make({ holder: "sol" }));
+            yield* cards.send(IssueCard.make({ cardId: flaky, holder: "rae" }));
+            yield* cards.send(IssueCard.make({ cardId: steady, holder: "sol" }));
           })
         );
         const runs = yield* Effect.sync(() => [auditsOf(flaky), auditsOf(steady)]).pipe(
@@ -196,7 +232,7 @@ describe("AlchemyPostgresPlatform", () => {
         const sql = yield* SqlClient.SqlClient;
         const cards = yield* Card;
         const id = CardId.make("plain");
-        yield* cards.send(id, IssueCard.make({ holder: "pat" }));
+        yield* cards.send(IssueCard.make({ cardId: id, holder: "pat" }));
         const rows = yield* sql`SELECT principal, source_kind FROM alchemy_aggregate_event
           WHERE model = 'Unit' AND aggregate = 'Card' AND id = ${id}`.pipe(Effect.flatMap(decodeStoredRows));
         deepStrictEqual(rows, [{ principal: null, source_kind: null }]);
@@ -210,13 +246,19 @@ describe("AlchemyPostgresPlatform", () => {
         const internals = yield* Internals;
         const store = yield* Effect.fromOption(O.fromUndefinedOr(internals.aggregates.get("Card")));
         const id = CardId.make("schedule-replay");
-        const command = { _tag: "IssueCard", holder: "pat" };
+        const command = { _tag: "IssueCard", cardId: id, holder: "pat" };
         const meta = { commandId: "accepted-arming", context: {} };
         yield* store.send(id, command, meta);
         const due = yield* store.schedule(id, "reminder", command, meta, { afterMillis: 50 });
-        const replayedDue = yield* store.schedule(id, "reminder", { _tag: "IssueCard", holder: "replacement" }, meta, {
-          afterMillis: 60_000,
-        });
+        const replayedDue = yield* store.schedule(
+          id,
+          "reminder",
+          { _tag: "IssueCard", cardId: id, holder: "replacement" },
+          meta,
+          {
+            afterMillis: 60_000,
+          }
+        );
         deepStrictEqual(replayedDue, due);
         const statuses = yield* sql`SELECT id, command_id, command, meta, due_at, status
           FROM alchemy_aggregate_schedule WHERE model = 'Unit' AND aggregate = 'Card'
@@ -272,7 +314,7 @@ describe("AlchemyPostgresPlatform delivery lease", () => {
         const sql = yield* SqlClient.SqlClient;
         const cards = yield* Card;
         const id = CardId.make("orphaned-lease");
-        yield* cards.send(id, IssueCard.make({ holder: "kit" }));
+        yield* cards.send(IssueCard.make({ cardId: id, holder: "kit" }));
         yield* Effect.sync(() => auditsOf(id)).pipe(
           Effect.repeat({ until: (runs) => runs === 1, schedule: Schedule.spaced(Duration.millis(20)) }),
           Effect.timeout(Duration.seconds(10))
@@ -327,7 +369,7 @@ describe("AlchemyPostgresPlatform delivery lease on close", () => {
           const id = CardId.make("closing-host");
           const scope = yield* Scope.make();
           const context = yield* Layer.buildWithScope(holding, scope);
-          yield* Context.get(context, Card).send(id, IssueCard.make({ holder: "lee" }));
+          yield* Context.get(context, Card).send(IssueCard.make({ cardId: id, holder: "lee" }));
           yield* Effect.sync(() => holdsOf(id)).pipe(
             Effect.repeat({ until: (runs) => runs === 1, schedule: Schedule.spaced(Duration.millis(20)) }),
             Effect.timeout(Duration.seconds(10))

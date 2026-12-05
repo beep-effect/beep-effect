@@ -10,6 +10,7 @@ export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/BiomeResol
 export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/BunResolver";
 export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/DockerResolver";
 export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/EffectResolver";
+export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/EffectTsgoResolver";
 export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/NodeResolver";
 export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/RootCatalog";
 export * from "@beep/repo-cli/commands/VersionSync/internal/resolvers/TurboResolver";

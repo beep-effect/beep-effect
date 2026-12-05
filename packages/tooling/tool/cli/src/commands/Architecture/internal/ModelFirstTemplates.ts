@@ -272,6 +272,7 @@ export type ${M}Id = typeof ${M}Id.Type;
 
 const commandTemplate = (names: ModelFirstContextNames): string => {
   const M = names.module;
+  const key = `${Str.uncapitalize(M)}Id`;
   return `${header(`Create${M}: the command, the event it records and the rejection only it returns.`, "commands")}
 import * as Domain from "@alchemy.run/domain";
 import { ${names.contractIdentity} } from "@beep/identity/packages";
@@ -325,8 +326,9 @@ export class ${M}Created extends Domain.Event("${M}Created", { title: S.String }
  *
  * ${fence}ts
  * import { Create${M} } from "${names.contractPackage}/${M}/Create${M}.command"
+ * import { ${M}Id } from "${names.contractPackage}/${M}/${M}.id"
  *
- * const command = Create${M}.make({ title: "First" })
+ * const command = Create${M}.make({ ${key}: ${M}Id.make("${Str.kebabCase(M)}_1"), title: "First" })
  * console.log(command.title) // "First"
  * ${fence}
  *
@@ -336,8 +338,7 @@ export class ${M}Created extends Domain.Event("${M}Created", { title: S.String }
 export class Create${M} extends Domain.Command(
   "Create${M}",
   {
-    target: ${M}Id,
-    input: { title: S.String },
+    input: { ${key}: ${M}Id, title: S.String },
     events: [${M}Created],
     rejects: [${M}AlreadyCreated],
   },
@@ -700,6 +701,7 @@ export class ${M} extends Domain.Aggregate(
     state: ${M}State,
     initial: { _tag: "Unwritten" },
     commands: [Create${M}],
+    keyOf: (command) => command.${Str.uncapitalize(M)}Id,
     decide: {
       Create${M}: (state, command) =>
         ${M}State.match(state, {
@@ -973,31 +975,36 @@ export class ${C}Api extends Domain.Api(
 const storyTestTemplate = (names: ModelFirstContextNames): string => {
   const { contextPascal: C, module: M } = names;
   const id = `${Str.kebabCase(M)}_1`;
+  const key = `${Str.uncapitalize(M)}Id`;
   return `import * as Domain from "@alchemy.run/domain";
 import { Story } from "@alchemy.run/domain/Story";
 import { Create${M}, ${M}AlreadyCreated, ${M}Created } from "${names.contractPackage}/${M}/Create${M}.command";
 import { ${M} } from "${names.modelPackage}/${M}/${M}.aggregate";
 import { ${C}Handlers } from "${names.modelPackage}/${C}.handlers";
 import { ${C}Model } from "${names.modelPackage}/${C}.model";
-import { expect, it } from "@effect/vitest";
+import { it } from "@effect/vitest";
+import * as Layer from "effect/Layer";
 
 const { given, rejected, then, when } = Story;
 
 const story = Story.make(${C}Model, { layer: ${C}Handlers });
 const subject = ${M}.ref("${id}");
 
-it("the model is well defined", () => {
-  expect(Domain.verify(${C}Model)).toEqual([]);
-});
+it.effect("the model is well defined", () =>
+  Layer.build(${C}Model.layer(${C}Handlers).pipe(Layer.provide(Domain.InMemory)))
+);
 
 it.effect("creating a ${M} records ${M}Created", () =>
-  story(when(subject, Create${M}.make({ title: "First" })), then(subject, ${M}Created.make({ title: "First" })))
+  story(
+    when(Create${M}.make({ ${key}: subject.id, title: "First" })),
+    then(subject, ${M}Created.make({ title: "First" }))
+  )
 );
 
 it.effect("a ${M} is created once", () =>
   story(
     given(subject, ${M}Created.make({ title: "First" })),
-    when(subject, Create${M}.make({ title: "Again" })),
+    when(Create${M}.make({ ${key}: subject.id, title: "Again" })),
     rejected(${M}AlreadyCreated.make({}))
   )
 );

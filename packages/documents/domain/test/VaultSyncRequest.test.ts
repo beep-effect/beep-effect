@@ -16,20 +16,26 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("public pass
   it.effect("refuse an unregistered destination, record requests, and refuse a pass while paused", () =>
     Effect.gen(function* () {
       const destinations = yield* V.SyncDestination;
-      const early = yield* Effect.flip(destinations.send(destination, V.RequestVaultSync.make({ requestId: "r0" })));
+      const early = yield* Effect.flip(
+        destinations.send(V.RequestVaultSync.make({ destinationId: destination, requestId: "r0" }))
+      );
       expect(early.rule).toBe("not-registered");
       const earlyProbe = yield* Effect.flip(
-        destinations.send(destination, V.ProbeDestination.make({ requestId: "p0" }))
+        destinations.send(V.ProbeDestination.make({ destinationId: destination, requestId: "p0" }))
       );
       expect(earlyProbe.rule).toBe("not-registered");
-      yield* destinations.send(destination, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "vault" }));
-      const pass = yield* destinations.send(destination, V.RequestVaultSync.make({ requestId: "r1" }));
+      yield* destinations.send(
+        V.RegisterDestination.make({ destinationId: destination, orgId: 1, workspaceId: 1, name: "vault" })
+      );
+      const pass = yield* destinations.send(V.RequestVaultSync.make({ destinationId: destination, requestId: "r1" }));
       expect(pass.version).toBeGreaterThan(1);
-      yield* destinations.send(destination, V.ProbeDestination.make({ requestId: "p1" }));
-      yield* destinations.send(destination, V.PauseDestination.make({}));
-      const paused = yield* Effect.flip(destinations.send(destination, V.RequestVaultSync.make({ requestId: "r2" })));
+      yield* destinations.send(V.ProbeDestination.make({ destinationId: destination, requestId: "p1" }));
+      yield* destinations.send(V.PauseDestination.make({ destinationId: destination }));
+      const paused = yield* Effect.flip(
+        destinations.send(V.RequestVaultSync.make({ destinationId: destination, requestId: "r2" }))
+      );
       expect(paused.rule).toBe("destination-paused");
-      const probe = yield* destinations.send(destination, V.ProbeDestination.make({ requestId: "p2" }));
+      const probe = yield* destinations.send(V.ProbeDestination.make({ destinationId: destination, requestId: "p2" }));
       expect(probe.version).toBeGreaterThan(pass.version);
       const state = yield* destinations.get(destination);
       expect(state._tag === "Registered" && state.paused).toBe(true);
@@ -41,9 +47,11 @@ layer(hosted, { excludeTestServices: true, timeout: "20 seconds" })("request ide
   it.effect("accept only bounded opaque request ids and principal keys (D17 F5, F8)", () =>
     Effect.gen(function* () {
       const decode = S.decodeUnknownExit(V.RequestVaultSync);
-      expect(decode({ _tag: "RequestVaultSync", requestId: "pass_01-a" })._tag).toBe("Success");
+      expect(decode({ _tag: "RequestVaultSync", destinationId: destination, requestId: "pass_01-a" })._tag).toBe(
+        "Success"
+      );
       for (const requestId of ["", "clients/acme.docx", "has space", Str.repeat(65)("x")]) {
-        expect(decode({ _tag: "RequestVaultSync", requestId })._tag).toBe("Failure");
+        expect(decode({ _tag: "RequestVaultSync", destinationId: destination, requestId })._tag).toBe("Failure");
       }
       expect(S.is(V.RequestToken)(Str.repeat(64)("x"))).toBe(true);
       const decodePrincipal = S.decodeEffect(Principal);

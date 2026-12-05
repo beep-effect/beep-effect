@@ -139,13 +139,12 @@ describe("vault-sync single-writer cutover", () => {
         const itemId = V.ItemId.make("documents_sync_item_amodel1");
         const operationId = V.OperationId.make("documents_sync_operation_amodel1");
         yield* Context.get(runtime, V.SyncDestination).send(
-          destinationId,
-          V.RegisterDestination.make({ orgId: 1, workspaceId: 3, name: "cutover" })
+          V.RegisterDestination.make({ destinationId, orgId: 1, workspaceId: 3, name: "cutover" })
         );
         const path = V.VaultRelPath.make("model.txt");
         yield* Context.get(runtime, V.SyncItem).send(
-          itemId,
           V.ObserveItem.make({
+            itemId,
             observation: {
               destinationId,
               workspaceId: 3,
@@ -162,8 +161,8 @@ describe("vault-sync single-writer cutover", () => {
         );
         const operations = Context.get(runtime, V.SyncOperation);
         yield* operations.send(
-          operationId,
           V.QueueOperation.make({
+            operationId,
             input: {
               destinationId,
               itemId,
@@ -177,8 +176,13 @@ describe("vault-sync single-writer cutover", () => {
           })
         );
         yield* operations.send(
-          operationId,
-          V.LeaseOperation.make({ holder: "pass-1", leaseMillis: 30000, parentRemoteId: null, itemRemoteId: null })
+          V.LeaseOperation.make({
+            operationId,
+            holder: "pass-1",
+            leaseMillis: 30000,
+            parentRemoteId: null,
+            itemRemoteId: null,
+          })
         );
         const projected =
           yield* sql`SELECT id, status FROM documents_sync_operation WHERE public_id = ${operationId}`.pipe(

@@ -171,6 +171,7 @@ export const makeAggregateStore = (ctx: HostContext) => (definition: Aggregate.A
           {
             ref: { source: name, id },
             model: () => ctx.plans.model,
+            targets: () => kit.targets,
             singleSource: (target) => ctx.plans.planOf(target)?.singleSource === true,
             log: (after, limit) => eventsAfter(id, after, limit),
             version: Effect.map(
@@ -214,8 +215,15 @@ export const makeAggregateStore = (ctx: HostContext) => (definition: Aggregate.A
         WHERE model = ${modelName} AND aggregate = ${name} AND id = ${id} AND command_id = ${commandId}`.pipe(
         Effect.flatMap(decodeReceipts)
       );
-      return O.map(A.head(rows), ({ result }): DomainPlatform.SendResult => result);
+      return O.map(A.head(rows), ({ result }) => result);
     });
+
+    const answerStored = (stored: AcceptedResult, meta: Aggregate.SendMeta): DomainPlatform.SendResult =>
+      P.isNotUndefined(stored.fingerprint) &&
+      P.isNotUndefined(meta.fingerprint) &&
+      stored.fingerprint !== meta.fingerprint
+        ? { _tag: "Reused", commandId: meta.commandId }
+        : { _tag: "Accepted", receipt: stored.receipt };
 
     const insertEvent = Effect.fnUntraced(function* (
       id: string,
@@ -288,16 +296,19 @@ export const makeAggregateStore = (ctx: HostContext) => (definition: Aggregate.A
       });
       if (result._tag === "Rejected") return yield* RejectedCommand.make({ rejection: result.rejection });
       yield* persist(id, current, result, context, at);
-      const sent: DomainPlatform.SendResult = {
-        _tag: "Accepted",
-        receipt: {
-          stream: stream(id),
-          version: result.version,
-          events: A.map(result.events, ({ event }) => event),
-          reply: result.reply,
-        },
+      const receipt: DomainPlatform.ReceiptJson = {
+        stream: stream(id),
+        version: result.version,
+        events: A.map(result.events, ({ event }) => event),
+        reply: result.reply,
       };
-      const encoded = yield* encodeJson(sent);
+      const sent: DomainPlatform.SendResult = { _tag: "Accepted", receipt };
+      const encoded = yield* encodeJson(
+        O.match(O.fromUndefinedOr(meta.fingerprint), {
+          onNone: () => sent,
+          onSome: (fingerprint) => ({ ...sent, fingerprint }),
+        })
+      );
       yield* sql`INSERT INTO ${sql(tables.aggregateReceipt)} (model, aggregate, id, command_id, result, at)
         VALUES (${modelName}, ${name}, ${id}, ${commandId}, ${encoded}::jsonb, ${at})`;
       return sent;
@@ -311,7 +322,7 @@ export const makeAggregateStore = (ctx: HostContext) => (definition: Aggregate.A
             const duplicate = yield* receiptOf(id, meta.commandId);
             return yield* O.match(duplicate, {
               onNone: () => commitLocked(id, current, command, meta),
-              onSome: Effect.succeed,
+              onSome: (stored) => Effect.succeed(answerStored(stored, meta)),
             });
           })
         )

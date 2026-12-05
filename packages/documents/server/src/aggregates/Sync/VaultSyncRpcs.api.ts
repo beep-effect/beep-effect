@@ -200,7 +200,7 @@ export const VaultSyncRpcsApiLive = VaultSyncRpcs.toLayer(
         function* ({ workspaceId }, { headers }) {
           const destinationId = yield* destinationOf(workspaceId, headers);
           const id = yield* requestId;
-          yield* client.RequestVaultSync(destinationId, { requestId: id }, { headers });
+          yield* client.RequestVaultSync({ destinationId, requestId: id }, { headers });
           return yield* status(destinationId, headers, false);
         },
         Effect.catch(dropped("TriggerVaultSync"))
@@ -210,7 +210,7 @@ export const VaultSyncRpcsApiLive = VaultSyncRpcs.toLayer(
           const destinationId = yield* destinationOf(workspaceId, headers);
           if (forceProbe) {
             const id = yield* requestId;
-            yield* client.ProbeDestination(destinationId, { requestId: id }, { headers });
+            yield* client.ProbeDestination({ destinationId, requestId: id }, { headers });
           }
           return yield* status(destinationId, headers, forceProbe);
         },
@@ -234,8 +234,8 @@ export const VaultSyncRpcsApiLive = VaultSyncRpcs.toLayer(
           const item = record.itemId === null || view === null ? null : O.getOrNull(H.get(view.items, record.itemId));
           const localPathReassertion = V.reviewCorrection({ record, item });
           yield* client.ReviewConflict(
-            record.publicId,
             {
+              conflictId: record.publicId,
               remoteEventId: record.remoteEventId,
               workspaceId: record.workspaceId,
               destinationId: record.destinationId,

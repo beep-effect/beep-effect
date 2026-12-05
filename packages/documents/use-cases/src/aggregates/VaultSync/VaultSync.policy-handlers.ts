@@ -33,13 +33,13 @@ const itemOperationSlots = Effect.gen(function* () {
   ) {
     const current = yield* operations.get(id);
     if (O.exists(O.fromNullOr(current), (record) => record.input.itemId === itemId))
-      yield* operations.send(id, V.SupersedeOperation.make({ reason }), { commandId });
+      yield* operations.send(V.SupersedeOperation.make({ operationId: id, reason }), { commandId });
   });
   const queue = Effect.fnUntraced(function* (itemId: V.ItemId, o: V.ItemObservation, commandId: string) {
     yield* operations
       .send(
-        o.operationId,
         V.QueueOperation.make({
+          operationId: o.operationId,
           input: {
             destinationId: o.destinationId,
             itemId,
@@ -55,7 +55,7 @@ const itemOperationSlots = Effect.gen(function* () {
       )
       .pipe(
         Effect.catchTag("SyncRuleViolation", () =>
-          items.send(itemId, V.MarkItemPushFailed.make({ terminal: true, generation: o.generation }), {
+          items.send(V.MarkItemPushFailed.make({ itemId, terminal: true, generation: o.generation }), {
             commandId: `${commandId}:refused`,
           })
         )
@@ -90,7 +90,7 @@ export const VaultSyncPolicies = Layer.mergeAll(
     Effect.gen(function* () {
       const conflicts = yield* V.SyncConflict;
       return Effect.fn(function* ({ event, envelope }) {
-        yield* conflicts.send(event.record.publicId, V.ConfirmConflict.make({ record: event.record }), {
+        yield* conflicts.send(V.ConfirmConflict.make({ conflictId: event.record.publicId, record: event.record }), {
           commandId: `${envelope.stream}:${envelope.seq}:record`,
         });
         // decision: policy-refusals-recorded-not-defects
@@ -107,23 +107,32 @@ export const VaultSyncPolicies = Layer.mergeAll(
         const options = { commandId: `${envelope.stream}:${envelope.seq}:destination` };
         const command =
           c.previousName === null
-            ? V.RegisterDestination.make({ orgId: c.orgId, workspaceId: c.workspaceId, name: c.name })
+            ? V.RegisterDestination.make({
+                destinationId: c.destinationId,
+                orgId: c.orgId,
+                workspaceId: c.workspaceId,
+                name: c.name,
+              })
             : V.RenameDestination.make({
+                destinationId: c.destinationId,
                 orgId: c.orgId,
                 workspaceId: c.workspaceId,
                 name: c.name,
                 previousName: c.previousName,
               });
-        const accepted = yield* destinations.send(c.destinationId, command, options).pipe(
+        const accepted = yield* destinations.send(command, options).pipe(
           Effect.matchEffect({
             onSuccess: () => Effect.succeed(true),
             onFailure: Effect.fnUntraced(function* () {
               const current = yield* destinations.get(c.destinationId);
               const currentKey = current._tag === "Registered" ? V.reservationKey(current) : null;
               if (currentKey !== source.id)
-                yield* claims.send(source.id, V.ReleaseDestinationName.make({ destinationId: c.destinationId }), {
-                  commandId: `${envelope.stream}:${envelope.seq}:release-rejected`,
-                });
+                yield* claims.send(
+                  V.ReleaseDestinationName.make({ reservationKey: source.id, destinationId: c.destinationId }),
+                  {
+                    commandId: `${envelope.stream}:${envelope.seq}:release-rejected`,
+                  }
+                );
               return false;
             }),
           })
@@ -131,7 +140,7 @@ export const VaultSyncPolicies = Layer.mergeAll(
         if (!accepted || c.previousName === null) return;
         const old = V.reservationKey({ orgId: c.orgId, name: c.previousName });
         if (old !== source.id)
-          yield* claims.send(old, V.ReleaseDestinationName.make({ destinationId: c.destinationId }), {
+          yield* claims.send(V.ReleaseDestinationName.make({ reservationKey: old, destinationId: c.destinationId }), {
             commandId: `${envelope.stream}:${envelope.seq}:release`,
           });
         // decision: policy-refusals-recorded-not-defects
@@ -164,7 +173,7 @@ export const VaultSyncPolicies = Layer.mergeAll(
         if (event.correction !== null) {
           const correction = event.correction;
           const queued = yield* operations
-            .send(correction.operationId, V.QueueOperation.make({ input: correction.input }), {
+            .send(V.QueueOperation.make({ operationId: correction.operationId, input: correction.input }), {
               commandId: `${envelope.stream}:${envelope.seq}:correct`,
             })
             .pipe(
@@ -180,20 +189,23 @@ export const VaultSyncPolicies = Layer.mergeAll(
           const tracked = yield* items.get(correction.input.itemId);
           if (tracked !== null)
             yield* items.send(
-              correction.input.itemId,
-              V.ReturnItemToPending.make({ operationId: correction.operationId, type: correction.input.type }),
+              V.ReturnItemToPending.make({
+                itemId: correction.input.itemId,
+                operationId: correction.operationId,
+                type: correction.input.type,
+              }),
               { commandId: `${envelope.stream}:${envelope.seq}:correct-slot` }
             );
         } else if (event.record.itemId !== null) {
           yield* items
-            .send(event.record.itemId, V.ReturnItemToPending.make({ operationId: event.healOperationId }), {
+            .send(V.ReturnItemToPending.make({ itemId: event.record.itemId, operationId: event.healOperationId }), {
               commandId: `${envelope.stream}:${envelope.seq}:heal`,
             })
             .pipe(Effect.catchTag("SyncRuleViolation", () => Effect.void));
         }
         yield* conflicts.send(
-          source.id,
           V.ConfirmConflictReview.make({
+            conflictId: source.id,
             remoteEventId: event.record.remoteEventId,
             workspaceId: event.record.workspaceId,
             destinationId: event.record.destinationId,
@@ -223,8 +235,9 @@ export const VaultSyncPolicies = Layer.mergeAll(
         const expiry = event._tag === "OperationLeased";
         const at = DateTime.makeUnsafe(expiry ? event.expiresAt : event.retryAt);
         yield* operations.schedule(
-          source.id,
-          expiry ? V.ExpireLease.make({ attempt: event.attempt }) : V.RetryOperation.make({ attempt: event.attempt }),
+          expiry
+            ? V.ExpireLease.make({ operationId: source.id, attempt: event.attempt })
+            : V.RetryOperation.make({ operationId: source.id, attempt: event.attempt }),
           { at, commandId: `${envelope.stream}:${envelope.seq}:deadline` }
         );
       });
@@ -236,10 +249,17 @@ export const VaultSyncPolicies = Layer.mergeAll(
       return Effect.fn(function* ({ state, envelope }) {
         if (state === null) return;
         yield* items
-          .send(state.input.itemId, V.MarkItemPushFailed.make({ terminal: true, generation: state.input.generation }), {
-            commandId: `${envelope.stream}:${envelope.seq}:error`,
-          })
-          .pipe(Effect.catchTag("SyncRuleViolation", () => Effect.void));
+          .send(
+            V.MarkItemPushFailed.make({
+              itemId: state.input.itemId,
+              terminal: true,
+              generation: state.input.generation,
+            }),
+            {
+              commandId: `${envelope.stream}:${envelope.seq}:error`,
+            }
+          )
+          .pipe(Effect.catchTags({ SyncRuleViolation: () => Effect.void, CommandIdReused: Effect.die }));
       });
     })
   ),
@@ -252,7 +272,7 @@ export const VaultSyncPolicies = Layer.mergeAll(
         if (O.isNone(rows)) return;
         for (const [id, s] of rows.value)
           if (s?.status === "failed")
-            yield* operations.send(id, V.ReviveOperation.make({}), {
+            yield* operations.send(V.ReviveOperation.make({ operationId: id }), {
               commandId: `${envelope.stream}:${envelope.seq}:revive:${id}`,
             });
         // decision: policy-refusals-recorded-not-defects

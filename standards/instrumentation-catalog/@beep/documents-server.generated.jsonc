@@ -36,6 +36,7 @@
     {"name":"BoxMirror.call","owner":"@beep/documents-server","family":"slice","conforms":true},
     {"name":"BoxMirrorEvidence.none","owner":"@beep/documents-server","family":"slice","conforms":true},
     {"name":"DocumentsVaultSync.admission","owner":"@beep/documents-server","family":"slice","conforms":true},
+    {"name":"DocumentsVaultSync.upgradeDeadlineKeys","owner":"@beep/documents-server","family":"slice","conforms":true},
     {"name":"LegacySyncAudit.resolve","owner":"@beep/documents-server","family":"slice","conforms":true},
     {"name":"SyncWriterEpoch.installFence","owner":"@beep/documents-server","family":"slice","conforms":true},
     {"name":"SyncWriterEpoch.read","owner":"@beep/documents-server","family":"slice","conforms":true},

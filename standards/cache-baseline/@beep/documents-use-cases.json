@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/documents-use-cases",
   "review": {
-    "reviewer": "Claude Opus 5.5 (host-budget-quality-widths lane)",
-    "reason": "Re-record the root turbo.json source digest and the test, test:property and doctest rows after the Vitest tasks gained VITEST_MAX_WORKERS as a passThroughEnv name; configuration review only, no qualification is granted.",
+    "reviewer": "Claude Opus 5.5, chore/deps-update-tsrs-sync",
+    "reason": "Record the root scripts digest change from deps:update gaining its version-sync --write step and the root turbo.json source digest after the policy fingerprint adds EffectTsgoResolver.ts, plus the BEEP_VITEST_MAX_WORKERS_PLANNED passThroughEnv name #3732 left unrecorded on package subjects; configuration review only, no qualification is granted.",
     "basis": {
-      "path": "docs/reports/host-budget-vitest-passthrough-cache-review-2026-12-03.md",
-      "sha256": "083dc92d57638c2deb52d5ab27fee8486006eba8e5168248c4839c8dd1cb28dd"
+      "path": "docs/reports/deps-update-version-sync-cache-review-2026-12-05.md",
+      "sha256": "056b34de1ea88f6797ab3611aaf63945c4c30d1c4d86c43243a1ca9ff099a4f8"
     }
   },
   "nodes": [
@@ -177,6 +177,7 @@
           "VITEST_COVERAGE_REPORT_ONLY"
         ],
         "passThroughEnv": [
+          "BEEP_VITEST_MAX_WORKERS_PLANNED",
           "VITEST_MAX_WORKERS"
         ],
         "outputs": [

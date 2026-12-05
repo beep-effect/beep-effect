@@ -85,7 +85,9 @@ export const versionSyncCommand = Command.make(
     ),
     effectOnly: Flag.Boolean("effect-only").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Only sync lockstep Effect catalog versions in the root package.json")
+      Flag.withDescription(
+        "Only sync lockstep Effect catalog versions, and a tsrs the catalog @effect/tsgo cannot patch, in the root package.json"
+      )
     ),
     turboOnly: Flag.Boolean("turbo-only").pipe(
       Flag.withDefault(false),

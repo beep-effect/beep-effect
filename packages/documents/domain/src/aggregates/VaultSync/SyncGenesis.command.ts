@@ -43,8 +43,7 @@ export class ItemGenesisImported extends Domain.Event("ItemGenesisImported", {
  * @since 0.0.0
  */
 export class ImportItemGenesis extends Domain.Command("ImportItemGenesis", {
-  target: V.ItemId,
-  input: { importId: S.NonEmptyString, row: R.LegacyItemRow, record: ItemRecord },
+  input: { itemId: V.ItemId, importId: S.NonEmptyString, row: R.LegacyItemRow, record: ItemRecord },
   events: [ItemGenesisImported],
   rejects: [SyncRuleViolation],
 }) {}
@@ -78,8 +77,7 @@ export class OperationGenesisImported extends Domain.Event("OperationGenesisImpo
  * @since 0.0.0
  */
 export class ImportOperationGenesis extends Domain.Command("ImportOperationGenesis", {
-  target: V.OperationId,
-  input: { importId: S.NonEmptyString, row: R.LegacyOperationRow, record: OperationRecord },
+  input: { operationId: V.OperationId, importId: S.NonEmptyString, row: R.LegacyOperationRow, record: OperationRecord },
   events: [OperationGenesisImported],
   rejects: [SyncRuleViolation],
 }) {}
@@ -113,8 +111,7 @@ export class ConflictGenesisImported extends Domain.Event("ConflictGenesisImport
  * @since 0.0.0
  */
 export class ImportConflictGenesis extends Domain.Command("ImportConflictGenesis", {
-  target: V.ConflictId,
-  input: { importId: S.NonEmptyString, row: R.LegacyConflictRow, record: ConflictRecord },
+  input: { conflictId: V.ConflictId, importId: S.NonEmptyString, row: R.LegacyConflictRow, record: ConflictRecord },
   events: [ConflictGenesisImported],
   rejects: [SyncRuleViolation],
 }) {}
@@ -147,8 +144,7 @@ export class DestinationGenesisImported extends Domain.Event("DestinationGenesis
  * @since 0.0.0
  */
 export class ImportDestinationGenesis extends Domain.Command("ImportDestinationGenesis", {
-  target: V.DestinationId,
-  input: { importId: S.NonEmptyString, record: DestinationState },
+  input: { destinationId: V.DestinationId, importId: S.NonEmptyString, record: DestinationState },
   events: [DestinationGenesisImported],
   rejects: [SyncRuleViolation],
 }) {}
@@ -183,8 +179,13 @@ export class CursorGenesisImported extends Domain.Event("CursorGenesisImported",
  * @since 0.0.0
  */
 export class ImportCursorGenesis extends Domain.Command("ImportCursorGenesis", {
-  target: V.DestinationId,
-  input: { importId: S.NonEmptyString, row: R.LegacyCursorRow, selected: S.Boolean, paused: S.Boolean },
+  input: {
+    destinationId: V.DestinationId,
+    importId: S.NonEmptyString,
+    row: R.LegacyCursorRow,
+    selected: S.Boolean,
+    paused: S.Boolean,
+  },
   events: [CursorGenesisImported],
   rejects: [SyncRuleViolation],
 }) {}

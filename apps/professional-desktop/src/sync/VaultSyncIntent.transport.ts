@@ -168,14 +168,16 @@ const makeApiTransport = Effect.gen(function* () {
     const options = { commandId: intent.commandId };
     return classify(
       VaultSyncAction.match(intent.action, {
-        "request-sync": () => client.RequestVaultSync(intent.destinationId, { requestId: intent.commandId }, options),
-        probe: () => client.ProbeDestination(intent.destinationId, { requestId: intent.commandId }, options),
-        pause: () => client.PauseDestination(intent.destinationId, {}, options),
-        resume: () => client.ResumeDestination(intent.destinationId, {}, options),
+        "request-sync": () =>
+          client.RequestVaultSync({ destinationId: intent.destinationId, requestId: intent.commandId }, options),
+        probe: () =>
+          client.ProbeDestination({ destinationId: intent.destinationId, requestId: intent.commandId }, options),
+        pause: () => client.PauseDestination({ destinationId: intent.destinationId }, options),
+        resume: () => client.ResumeDestination({ destinationId: intent.destinationId }, options),
         "review-conflict": (review) =>
           client.ReviewConflict(
-            review.conflictId,
             {
+              conflictId: review.conflictId,
               remoteEventId: review.remoteEventId,
               workspaceId: review.workspaceId,
               destinationId: intent.destinationId,

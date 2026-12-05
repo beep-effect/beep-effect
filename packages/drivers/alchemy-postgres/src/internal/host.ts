@@ -51,6 +51,26 @@ export const orDieAs =
 /** Decode the rows a statement returned. */
 export const rowsOf = <Schema extends S.Codec<unknown>>(row: Schema) => S.decodeUnknownEffect(S.Array(row));
 
+const unbounded = 2_147_483_647;
+
+/**
+ * The tail of a `seq`-ordered entry query for a store's `list` range, as
+ * `Platform.inRange` reads one: the `after` bound in the range's order, the
+ * order itself, and the limit.
+ */
+export const inListRange = (sql: SqlClient.SqlClient) => (range: DomainPlatform.ListRange | undefined) => {
+  const descending = range?.order === "desc";
+  const bound = O.match(O.fromUndefinedOr(range?.after), {
+    onNone: () => sql.literal("TRUE"),
+    onSome: (after) => (descending ? sql`seq < ${after}` : sql`seq > ${after}`),
+  });
+  const limit = O.getOrElse(
+    O.map(O.fromUndefinedOr(range?.limit), (requested) => Math.max(0, requested)),
+    () => unbounded
+  );
+  return sql`AND ${bound} ORDER BY ${sql.literal(descending ? "seq DESC" : "seq ASC")} LIMIT ${limit}`;
+};
+
 const trustUntyped = <A>(_: unknown): _ is A => true;
 
 const KvRow = S.Struct({ key: S.String, value: S.Unknown });
@@ -120,11 +140,9 @@ export const makeContext = (deps: HostDeps) => {
   const signalDeliveries = Queue.offer(wakeDeliveries, undefined).pipe(Effect.asVoid);
   const signalJobs = Queue.offer(wakeJobs, undefined).pipe(Effect.asVoid);
   const plans: Plans = { model: [], planOf: constUndefined };
-  // decision: backfill-waits-poll-interval
   const limits: Backfill.Limits = {
     ...Backfill.defaultLimits,
     ...O.getOrElse(config.backfill, () => ({})),
-    pollMillis: config.pollMillis,
   };
   const workers: Array<Effect.Effect<void>> = [];
   const delivers = MutableHashMap.empty<string, (delivery: DomainPlatform.Delivery) => Effect.Effect<void>>();
@@ -312,6 +330,7 @@ export const makeContext = (deps: HostDeps) => {
     run: {
       begin: (target, plan) => Effect.suspend(() => run(target).begin(target, plan)),
       phase: (target) => Effect.suspend(() => run(target).phase(target)),
+      whenReady: (target, key) => Effect.suspend(() => run(target).whenReady(target, key)),
       progress: (target) => Effect.suspend(() => run(target).progress(target)),
     },
   };

@@ -93,6 +93,12 @@ const error = BoxMirrorUnavailable;
 /**
  * Calls to Box accept path/digest references; adapters read bytes at invocation time.
  *
+ * **Details**
+ *
+ * Every `Domain.ExternalSystem` operation runs inside a hosting runtime, so
+ * each one reads `RuntimeContext` from its caller by the upstream contract
+ * (\@effect-expect-leaking RuntimeContext).
+ *
  * **Example** (Inspect declaration)
  * ```ts
  * import { BoxMirror } from "@beep/documents-use-cases/aggregates/VaultSync";

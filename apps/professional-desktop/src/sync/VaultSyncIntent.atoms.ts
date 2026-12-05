@@ -467,16 +467,17 @@ export const vaultSyncFlushAtom = Atom.family((workspaceId: WorkspaceIdentity.Wo
               registry.set(vaultSyncLinkAtom, "offline");
               return Effect.succeed(0);
             }
+            if (delivery._tag === "accepted")
+              registry.set(
+                vaultSyncConfirmingAtom,
+                A.append(registry.get(vaultSyncConfirmingAtom), VaultSyncConfirming.make({ intent, reads: 0 }))
+              );
             registry.set(
               vaultSyncIntentQueueAtom,
               removeIntent(registry.get(vaultSyncIntentQueueAtom), intent.commandId)
             );
             registry.set(vaultSyncLinkAtom, "online");
             if (delivery._tag === "accepted") {
-              registry.set(
-                vaultSyncConfirmingAtom,
-                A.append(registry.get(vaultSyncConfirmingAtom), VaultSyncConfirming.make({ intent, reads: 0 }))
-              );
               if (intent.action.kind === "probe") registry.set(vaultSyncRetryConnectionAtoms(workspaceId), undefined);
             } else {
               registry.refresh(vaultSyncServerStateAtom(workspaceId));

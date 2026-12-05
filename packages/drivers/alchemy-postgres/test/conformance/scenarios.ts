@@ -12,6 +12,7 @@ import { Internals } from "@alchemy.run/domain/Model";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, layer } from "@effect/vitest";
 import { assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -42,17 +43,15 @@ class MoneyDeposited extends Domain.Event("MoneyDeposited", { amount: S.Int }) {
 class Reminded extends Domain.Event("Reminded", {}) {}
 
 class OpenAccount extends Domain.Command("OpenAccount", {
-  target: AccountId,
-  input: { owner: S.String },
+  input: { accountId: AccountId, owner: S.String },
   events: [AccountOpened],
 }) {}
 class Deposit extends Domain.Command("Deposit", {
-  target: AccountId,
-  input: { amount: S.Int },
+  input: { accountId: AccountId, amount: S.Int },
   events: [MoneyDeposited],
   rejects: [NotOpen],
 }) {}
-class Remind extends Domain.Command("Remind", { target: AccountId, input: {}, events: [Reminded] }) {}
+class Remind extends Domain.Command("Remind", { input: { accountId: AccountId }, events: [Reminded] }) {}
 
 const AccountState = S.Union([
   S.TaggedStruct("Unopened", {}),
@@ -64,6 +63,7 @@ class Account extends Domain.Aggregate("Account", {
   state: AccountState,
   initial: { _tag: "Unopened" },
   commands: [OpenAccount, Deposit, Remind],
+  keyOf: (command) => command.accountId,
   decide: {
     OpenAccount: (_state, command) => [AccountOpened.make({ owner: command.owner })],
     Deposit: (state, command) =>
@@ -80,8 +80,7 @@ class Account extends Domain.Aggregate("Account", {
 
 class LedgerCreated extends Domain.Event("LedgerCreated", { owner: S.String }) {}
 class CreateLedger extends Domain.Command("CreateLedger", {
-  target: AccountId,
-  input: { owner: S.String },
+  input: { accountId: AccountId, owner: S.String },
   events: [LedgerCreated],
 }) {}
 class Ledger extends Domain.Aggregate("Ledger", {
@@ -89,6 +88,7 @@ class Ledger extends Domain.Aggregate("Ledger", {
   state: S.Union([S.TaggedStruct("None", {}), S.TaggedStruct("Created", { owner: S.String })]),
   initial: { _tag: "None" },
   commands: [CreateLedger],
+  keyOf: (command) => command.accountId,
   decide: { CreateLedger: (_state, command) => [LedgerCreated.make({ owner: command.owner })] },
   evolve: { LedgerCreated: (_state, event) => ({ _tag: "Created" as const, owner: event.owner }) },
 }) {}
@@ -108,7 +108,7 @@ const LedgerProvisioningLive = LedgerProvisioning.toLayer(
     return Effect.fn(function* ({ source, event }) {
       const run = countRun(source.id);
       if (Str.includes("flaky-")(source.id) && run === 1) return yield* Effect.die("flaky policy run");
-      yield* ledgers.send(AccountId.make(source.id), CreateLedger.make({ owner: event.owner }));
+      yield* ledgers.send(CreateLedger.make({ accountId: AccountId.make(source.id), owner: event.owner }));
     });
   })
 );
@@ -194,6 +194,7 @@ const refusing = <E, R>(platform: Layer.Layer<Domain.Platform, E, R>) =>
             : kit.handle(input),
       });
       return Domain.Platform.of({
+        keys: inner.keys,
         model: Effect.fn("test.refusing.model")(function* (hosted: DomainPlatform.HostedModel) {
           const host = yield* inner.model(hosted);
           return {
@@ -216,7 +217,8 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
   const hosted = Conformance.layer(LedgerProvisioningLive).pipe(
     Layer.provideMerge(refusing(target.platform)),
     Layer.provideMerge(target.base),
-    Layer.provideMerge(NodeCrypto.layer)
+    Layer.provideMerge(NodeCrypto.layer),
+    Layer.provideMerge(RuntimeContext.phantom)
   );
   describe(`Platform conformance: ${target.name}`, () => {
     const perTargetIdPrefix = Str.toLowerCase(Str.replace(/[^A-Za-z0-9]+/g, "-")(target.name));
@@ -227,7 +229,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
         Effect.gen(function* () {
           const accounts = yield* Account;
           const id = accountId("accepted");
-          const receipt = yield* accounts.send(id, OpenAccount.make({ owner: "ada" })).pipe(asUser);
+          const receipt = yield* accounts.send(OpenAccount.make({ accountId: id, owner: "ada" })).pipe(asUser);
           strictEqual(receipt.stream, `Account/${id}`);
           strictEqual(receipt.version, 1);
           deepStrictEqual(
@@ -243,9 +245,13 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
         Effect.gen(function* () {
           const accounts = yield* Account;
           const id = accountId("duplicate");
-          yield* accounts.send(id, OpenAccount.make({ owner: "bo" })).pipe(asUser);
-          const first = yield* accounts.send(id, Deposit.make({ amount: 5 }), { commandId: "dep-1" }).pipe(asUser);
-          const second = yield* accounts.send(id, Deposit.make({ amount: 5 }), { commandId: "dep-1" }).pipe(asUser);
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "bo" })).pipe(asUser);
+          const first = yield* accounts
+            .send(Deposit.make({ accountId: id, amount: 5 }), { commandId: "dep-1" })
+            .pipe(asUser);
+          const second = yield* accounts
+            .send(Deposit.make({ accountId: id, amount: 5 }), { commandId: "dep-1" })
+            .pipe(asUser);
           deepStrictEqual(second, first);
           strictEqual(first.version, 2);
           const state2 = yield* accounts.get(id);
@@ -253,15 +259,59 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
         })
       );
 
+      it.effect("a command id sent again with another input fails with CommandIdReused and applies nothing", () =>
+        Effect.gen(function* () {
+          const accounts = yield* Account;
+          const id = accountId("reused");
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "ro" })).pipe(asUser);
+          const first = yield* accounts
+            .send(Deposit.make({ accountId: id, amount: 5 }), { commandId: "dep-reused" })
+            .pipe(asUser);
+          const reused = yield* accounts
+            .send(Deposit.make({ accountId: id, amount: 6 }), { commandId: "dep-reused" })
+            .pipe(asUser, Effect.flip);
+          strictEqual(reused._tag, "CommandIdReused");
+          deepStrictEqual(reused, Domain.CommandIdReused.make({ commandId: "dep-reused" }));
+          const again = yield* accounts
+            .send(Deposit.make({ accountId: id, amount: 5 }), { commandId: "dep-reused" })
+            .pipe(asUser);
+          deepStrictEqual(again, first, "the first input under the id still answers its receipt");
+          const state = yield* accounts.get(id);
+          deepStrictEqual(state, { _tag: "Open", owner: "ro", balance: 5, reminders: 0 });
+        })
+      );
+
+      it.effect("the host keeps one key per subject: the first stored wins, and a deleted key is gone", () =>
+        Effect.gen(function* () {
+          const keys = yield* Effect.flatMap(Domain.Platform, (platform) => platform.keys);
+          const subject = accountId("vault-subject");
+          const missing = yield* keys.get(subject);
+          const created = yield* keys.create(subject, "wrapped-1");
+          const raced = yield* keys.create(subject, "wrapped-2");
+          const stored = yield* keys.get(subject);
+          yield* keys.delete(subject);
+          const shredded = yield* keys.get(subject);
+          yield* keys.delete(subject);
+          const renewed = yield* keys.create(subject, "wrapped-3");
+          yield* keys.delete(subject);
+          deepStrictEqual(missing, O.none());
+          strictEqual(created, "wrapped-1");
+          strictEqual(raced, "wrapped-1", "a second create answers the stored key");
+          deepStrictEqual(stored, O.some("wrapped-1"));
+          deepStrictEqual(shredded, O.none(), "deleting twice is not an error");
+          strictEqual(renewed, "wrapped-3", "a shredded subject takes a new key");
+        })
+      );
+
       it.effect("a rejection commits nothing", () =>
         Effect.gen(function* () {
           const accounts = yield* Account;
           const id = accountId("rejected");
-          const rejection = yield* accounts.send(id, Deposit.make({ amount: 1 })).pipe(asUser, Effect.flip);
+          const rejection = yield* accounts.send(Deposit.make({ accountId: id, amount: 1 })).pipe(asUser, Effect.flip);
           strictEqual(rejection._tag, "NotOpen");
           const state3 = yield* accounts.get(id);
           deepStrictEqual(state3, { _tag: "Unopened" });
-          const opened = yield* accounts.send(id, OpenAccount.make({ owner: "cy" })).pipe(asUser);
+          const opened = yield* accounts.send(OpenAccount.make({ accountId: id, owner: "cy" })).pipe(asUser);
           strictEqual(opened.version, 1);
         })
       );
@@ -270,10 +320,10 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
         Effect.gen(function* () {
           const accounts = yield* Account;
           const id = accountId("concurrent");
-          yield* accounts.send(id, OpenAccount.make({ owner: "di" })).pipe(asUser);
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "di" })).pipe(asUser);
           const receipts = yield* Effect.forEach(
             A.range(1, 10),
-            () => accounts.send(id, Deposit.make({ amount: 1 })).pipe(asUser),
+            () => accounts.send(Deposit.make({ accountId: id, amount: 1 })).pipe(asUser),
             { concurrency: "unbounded" }
           );
           deepStrictEqual(
@@ -293,7 +343,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           const accounts = yield* Account;
           const ledgers = yield* Ledger;
           const id = accountId("policy");
-          yield* accounts.send(id, OpenAccount.make({ owner: "eve" })).pipe(asUser);
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "eve" })).pipe(asUser);
           const ledger = yield* eventually(ledgers.get(id), (state) => state._tag === "Created");
           deepStrictEqual(ledger, { _tag: "Created", owner: "eve" });
         })
@@ -303,8 +353,8 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
         Effect.gen(function* () {
           const accounts = yield* Account;
           const id = accountId("scheduled");
-          yield* accounts.send(id, OpenAccount.make({ owner: "fay" })).pipe(asUser);
-          const scheduled = yield* accounts.schedule(id, Remind.make({}), {
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "fay" })).pipe(asUser);
+          const scheduled = yield* accounts.schedule(Remind.make({ accountId: id }), {
             after: "150 millis",
             commandId: "remind-1",
           });
@@ -317,7 +367,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
 
           const executed = yield* accounts.unschedule(id, "remind-1").pipe(Effect.flip);
           strictEqual(executed._tag, "AlreadyExecuted");
-          const again = yield* accounts.schedule(id, Remind.make({}), {
+          const again = yield* accounts.schedule(Remind.make({ accountId: id }), {
             after: "1 second",
             commandId: "remind-1",
           });
@@ -325,7 +375,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           yield* elapse(target.clock, 1000);
           yield* eventually(accounts.get(id), (state) => state._tag === "Open" && state.reminders === 2);
 
-          yield* accounts.schedule(id, Remind.make({}), { after: "1 hour", commandId: "remind-2" });
+          yield* accounts.schedule(Remind.make({ accountId: id }), { after: "1 hour", commandId: "remind-2" });
           yield* accounts.unschedule(id, "remind-2");
           const cancelled = yield* accounts.unschedule(id, "remind-2").pipe(Effect.flip);
           strictEqual(cancelled._tag, "AlreadyCancelled");
@@ -334,11 +384,11 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
 
           const now = yield* target.clock?.now ?? DateTime.now;
           const dueAtPointInTime = DateTime.add(now, { milliseconds: 100 });
-          yield* accounts.schedule(id, Remind.make({}), { at: dueAtPointInTime, commandId: "remind-at" });
+          yield* accounts.schedule(Remind.make({ accountId: id }), { at: dueAtPointInTime, commandId: "remind-at" });
           yield* elapse(target.clock, 100);
           yield* eventually(accounts.get(id), (state) => state._tag === "Open" && state.reminders >= 3);
 
-          yield* accounts.schedule(id, Remind.make({}), { after: "1 second", commandId: "remind-3" });
+          yield* accounts.schedule(Remind.make({ accountId: id }), { after: "1 second", commandId: "remind-3" });
           yield* accounts.unschedule(id, "remind-3");
           yield* elapse(target.clock, 1300);
           const state6 = yield* accounts.get(id);
@@ -369,8 +419,8 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           Effect.gen(function* () {
             const accounts = yield* Account;
             const id = accountId("durable");
-            yield* accounts.send(id, OpenAccount.make({ owner: "gus" })).pipe(asUser);
-            yield* accounts.send(id, Deposit.make({ amount: 7 })).pipe(asUser);
+            yield* accounts.send(OpenAccount.make({ accountId: id, owner: "gus" })).pipe(asUser);
+            yield* accounts.send(Deposit.make({ accountId: id, amount: 7 })).pipe(asUser);
             const freshRefusingPlatform = target.platform.pipe(refusing, Layer.fresh);
             const rebuilt = yield* Effect.gen(function* () {
               const context = yield* Layer.build(
@@ -389,9 +439,9 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
         Effect.gen(function* () {
           const accounts = yield* Account;
           const id = accountId("sent-early");
-          yield* accounts.send(id, OpenAccount.make({ owner: "jay" })).pipe(asUser);
-          yield* accounts.schedule(id, Remind.make({}), { after: "100 millis", commandId: "early" });
-          yield* accounts.send(id, Remind.make({}), { commandId: "early" }).pipe(asUser);
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "jay" })).pipe(asUser);
+          yield* accounts.schedule(Remind.make({ accountId: id }), { after: "100 millis", commandId: "early" });
+          yield* accounts.send(Remind.make({ accountId: id }), { commandId: "early" }).pipe(asUser);
           yield* elapse(target.clock, 400);
           if (target.scheduleStatus !== undefined) {
             const scheduleStatus = target.scheduleStatus;
@@ -410,8 +460,8 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           const accounts = yield* Account;
           const id = accountId("refused");
           const commandId = "refused-remind";
-          yield* accounts.send(id, OpenAccount.make({ owner: "kim" })).pipe(asUser);
-          yield* accounts.schedule(id, Remind.make({}), { after: "50 millis", commandId });
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "kim" })).pipe(asUser);
+          yield* accounts.schedule(Remind.make({ accountId: id }), { after: "50 millis", commandId });
           yield* elapse(target.clock, 50);
           if (target.scheduleStatus !== undefined) {
             const scheduleStatus = target.scheduleStatus;
@@ -433,7 +483,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
             "AlreadyCancelled",
             "the failed arming has no receipt; its retained name can still be cancelled"
           );
-          const again = yield* accounts.schedule(id, Remind.make({}), { after: "1 hour", commandId });
+          const again = yield* accounts.schedule(Remind.make({ accountId: id }), { after: "1 hour", commandId });
           strictEqual(again.commandId, commandId);
           yield* accounts.unschedule(id, commandId);
         })
@@ -448,7 +498,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
             const accounts = yield* Account;
             const ledgers = yield* Ledger;
             const id = accountId("flaky-ledger");
-            yield* accounts.send(id, OpenAccount.make({ owner: "lee" })).pipe(asUser);
+            yield* accounts.send(OpenAccount.make({ accountId: id, owner: "lee" })).pipe(asUser);
             if (target.redelivers) {
               const ledger = yield* eventually(ledgers.get(id), (state) => state._tag === "Created");
               deepStrictEqual(ledger, { _tag: "Created", owner: "lee" });
@@ -476,7 +526,8 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
             const ids = A.map(A.range(1, 12), (n) => accountId(`burst-${n}`));
             yield* Effect.forEach(
               ids,
-              (id, n) => (n % 2 === 0 ? here : there).send(id, OpenAccount.make({ owner: "mo" })).pipe(asUser),
+              (id, n) =>
+                (n % 2 === 0 ? here : there).send(OpenAccount.make({ accountId: id, owner: "mo" })).pipe(asUser),
               { concurrency: "unbounded", discard: true }
             );
             yield* Effect.forEach(ids, (id) => eventually(ledgers.get(id), (state) => state._tag === "Created"), {
@@ -521,7 +572,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           const accounts = yield* Account;
           const store = yield* storeOf("Account");
           const id = accountId("streamed");
-          yield* accounts.send(id, OpenAccount.make({ owner: "oli" })).pipe(asUser);
+          yield* accounts.send(OpenAccount.make({ accountId: id, owner: "oli" })).pipe(asUser);
           const current = yield* Stream.runCollect(store.changes(id).pipe(Stream.take(1)));
           deepStrictEqual(
             A.map(current, ({ version }) => version),
@@ -530,7 +581,7 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           const changes = yield* Stream.runCollect(store.changes(id).pipe(Stream.take(2))).pipe(Effect.forkChild);
           const tail = yield* Stream.runCollect(store.tail(id, 0).pipe(Stream.take(2))).pipe(Effect.forkChild);
           yield* Effect.sleep(Duration.millis(100));
-          yield* accounts.send(id, Deposit.make({ amount: 4 })).pipe(asUser);
+          yield* accounts.send(Deposit.make({ accountId: id, amount: 4 })).pipe(asUser);
           const versions = yield* Fiber.join(changes);
           const events = yield* Fiber.join(tail);
           deepStrictEqual(
@@ -550,9 +601,9 @@ export const conformance = <R, E, PE>(target: ConformanceTarget<R, E, PE>) => {
           Effect.gen(function* () {
             const accounts = yield* Account;
             const id = accountId("audited");
-            yield* accounts.send(id, OpenAccount.make({ owner: "hal" })).pipe(asUser);
+            yield* accounts.send(OpenAccount.make({ accountId: id, owner: "hal" })).pipe(asUser);
             yield* accounts
-              .send(id, Deposit.make({ amount: 3 }))
+              .send(Deposit.make({ accountId: id, amount: 3 }))
               .pipe(Effect.provideService(CurrentActor, { principal: "sync", sourceKind: "system" }));
             const rows = yield* auditEvents("Account", id);
             deepStrictEqual(rows, [

@@ -63,34 +63,35 @@ export class SyncItem extends Domain.Aggregate("SyncItem", {
     C.FlagItemDrift,
     C.ReturnItemToPending,
   ],
+  keyOf: (c) => c.itemId,
   decide: {
     ImportItemGenesis: (s, c) =>
       s === null
-        ? [G.ItemGenesisImported.make(Struct.omit(c, ["_tag"]))]
+        ? [G.ItemGenesisImported.make(Struct.omit(c, ["_tag", "itemId"]))]
         : SyncRuleViolation.make({ rule: "genesis-requires-empty-stream", evidence: c.importId }),
     ObserveItem: (s, c) => {
       const o = c.observation;
-      if (s === null) return [C.ItemTracked.make(Struct.omit(c, ["_tag"]))];
+      if (s === null) return [C.ItemTracked.make(Struct.omit(c, ["_tag", "itemId"]))];
       if (!sameItemScope(s, o)) return refused("item-scope");
       if (o.generation <= s.observation.generation) return [];
       if (s.observation.kind !== o.kind) return replaceItemKind(s, o);
       if (slotHeldByOther(s, o)) return refused("operation-slot-held");
       return s.observation.path !== o.path
-        ? [C.ItemMoved.make(Struct.omit(c, ["_tag"]))]
-        : [C.ItemEdited.make(Struct.omit(c, ["_tag"]))];
+        ? [C.ItemMoved.make(Struct.omit(c, ["_tag", "itemId"]))]
+        : [C.ItemEdited.make(Struct.omit(c, ["_tag", "itemId"]))];
     },
     MarkItemPushed: (s, c) =>
       s === null
         ? refused("not-tracked")
         : c.generation !== s.observation.generation
           ? refused("stale-generation")
-          : [C.ItemPushed.make(Struct.omit(c, ["_tag"]))],
+          : [C.ItemPushed.make(Struct.omit(c, ["_tag", "itemId"]))],
     MarkItemPushFailed: (s, c) =>
       s === null
         ? refused("not-tracked")
         : c.generation !== s.observation.generation
           ? []
-          : [C.ItemPushFailed.make(Struct.omit(c, ["_tag"]))],
+          : [C.ItemPushFailed.make(Struct.omit(c, ["_tag", "itemId"]))],
     FlagItemDrift: (s) => (s === null ? refused("not-tracked") : [C.ItemDriftFlagged.make({})]),
     ReturnItemToPending: (s, c) =>
       s === null

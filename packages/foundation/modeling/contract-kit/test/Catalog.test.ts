@@ -11,8 +11,7 @@ const NoteId = S.String.pipe(S.brand("NoteId"));
 class NoteCreated extends Domain.Event("NoteCreated", { title: S.String }) {}
 
 class CreateNote extends Domain.Command("CreateNote", {
-  target: NoteId,
-  input: { title: S.String },
+  input: { noteId: NoteId, title: S.String },
   events: [NoteCreated],
 }) {}
 
@@ -21,6 +20,7 @@ class Note extends Domain.Aggregate("Note", {
   state: S.Struct({ title: S.NullOr(S.String) }),
   initial: { title: null },
   commands: [CreateNote],
+  keyOf: (command) => command.noteId,
   decide: { CreateNote: (_state, command) => [NoteCreated.make({ title: command.title })] },
   evolve: { NoteCreated: (_state, event) => ({ title: event.title }) },
 }) {}

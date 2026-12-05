@@ -95,9 +95,11 @@ it.effect("routes each public request to one pass or probe run keyed by its requ
     );
     const destinations = Context.get(context, V.SyncDestination);
     const id = V.DestinationId.make("documents_sync_destination_avaultrouting");
-    yield* destinations.send(id, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "vault" }));
-    yield* destinations.send(id, V.RequestVaultSync.make({ requestId: "r1" }));
-    yield* destinations.send(id, V.ProbeDestination.make({ requestId: "p1" }));
+    yield* destinations.send(
+      V.RegisterDestination.make({ destinationId: id, orgId: 1, workspaceId: 1, name: "vault" })
+    );
+    yield* destinations.send(V.RequestVaultSync.make({ destinationId: id, requestId: "r1" }));
+    yield* destinations.send(V.ProbeDestination.make({ destinationId: id, requestId: "p1" }));
     const started = yield* Ref.get(starts).pipe(
       Effect.repeat({ until: (value) => value.length >= 2, schedule: Schedule.spaced("5 millis"), times: 400 })
     );
@@ -128,8 +130,10 @@ it.effect("records the destination on each VaultSyncRequests.start span (D17)", 
     );
     const destinations = Context.get(context, V.SyncDestination);
     const id = V.DestinationId.make("documents_sync_destination_atracedrouting");
-    yield* destinations.send(id, V.RegisterDestination.make({ orgId: 1, workspaceId: 1, name: "vault" }));
-    yield* destinations.send(id, V.RequestVaultSync.make({ requestId: "t1" }));
+    yield* destinations.send(
+      V.RegisterDestination.make({ destinationId: id, orgId: 1, workspaceId: 1, name: "vault" })
+    );
+    yield* destinations.send(V.RequestVaultSync.make({ destinationId: id, requestId: "t1" }));
     yield* Ref.get(starts).pipe(
       Effect.repeat({ until: A.isReadonlyArrayNonEmpty, schedule: Schedule.spaced("5 millis"), times: 400 })
     );

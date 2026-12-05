@@ -4,7 +4,8 @@
  * Keeps the lockstep Effect v4 package family in the root `package.json`
  * `catalog` aligned with the canonical `effect` entry, and keeps the root
  * `config.effectSource` provenance pin (version plus release commit) aligned
- * with a published exact `effect` catalog version.
+ * with a published exact `effect` catalog version. It also moves a catalog
+ * `tsrs` the catalog `@effect/tsgo` cannot patch back to one it can.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -29,7 +30,14 @@ import {
   VersionDriftItem,
   versionCategoryStatusFromDrift,
 } from "../../VersionSync.schemas.ts";
-import { readRootPackageJson } from "./RootCatalog.ts";
+import {
+  EFFECT_TSGO_PACKAGE,
+  EffectTsgoTsrsSupport,
+  fetchEffectTsgoTsrsSupport,
+  TSRS_PACKAGE,
+  tsrsSupportDrift,
+} from "./EffectTsgoResolver.ts";
+import { exactVersionFromSpecifier, readRootPackageJson } from "./RootCatalog.ts";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type { VersionSyncError } from "../../VersionSync.schemas.ts";
@@ -150,10 +158,15 @@ export class EffectCatalogState extends S.Opaque<EffectCatalogState, { readonly 
     effectSource: S.Option(EffectSourcePin).pipe(S.withConstructorDefault(Effect.succeed(O.none<EffectSourcePin>()))),
     effectSourceError: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeed(O.none<string>()))),
     releaseCommit: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeed(O.none<string>()))),
+    tsgoSpecifier: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeed(O.none<string>()))),
+    tsrsSpecifier: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeed(O.none<string>()))),
+    tsrsSupport: S.Option(EffectTsgoTsrsSupport).pipe(
+      S.withConstructorDefault(Effect.succeed(O.none<EffectTsgoTsrsSupport>()))
+    ),
   }).pipe(
     $I.annoteSchema("EffectCatalogState", {
       description:
-        "Resolved lockstep Effect catalog dependency state, the config.effectSource pin (or why it could not be decoded), and the upstream release commit of the exact catalog version.",
+        "Resolved lockstep Effect catalog dependency state, the config.effectSource pin (or why it could not be decoded), the upstream release commit of the exact catalog version, and the catalog @effect/tsgo and tsrs entries with the tsrs versions that @effect/tsgo release supports.",
     })
   )
 ) {}
@@ -262,7 +275,14 @@ export const resolveEffectCatalog: (
 
     const { effectSource, effectSourceError } = readEffectSource(pkgJson.config);
 
-    return EffectCatalogState.make({ canonicalSpecifier, packages, effectSource, effectSourceError });
+    return EffectCatalogState.make({
+      canonicalSpecifier,
+      packages,
+      effectSource,
+      effectSourceError,
+      tsgoSpecifier: R.get(catalog, EFFECT_TSGO_PACKAGE),
+      tsrsSpecifier: R.get(catalog, TSRS_PACKAGE),
+    });
   }
 );
 
@@ -392,6 +412,66 @@ export const withEffectReleaseCommit = Effect.fn("EffectResolver.withEffectRelea
   return EffectCatalogState.make({ ...state, releaseCommit });
 });
 
+/**
+ * Attach the `tsrs` versions the catalog `@effect/tsgo` release supports to
+ * resolved catalog state.
+ *
+ * **Details**
+ *
+ * Looks the table up only when the catalog has both `@effect/tsgo` and
+ * `tsrs`. With `skipNetwork`, or when the lookup fails, `tsrsSupport`
+ * stays `None` and {@link buildEffectReport} reports no `tsrs` drift.
+ *
+ * **Example** (Skip the lookup offline)
+ *
+ * ```ts
+ * import { EffectCatalogState, withEffectTsgoTsrsSupport } from "@beep/repo-cli/test/VersionSync"
+ * import * as Effect from "effect/Effect"
+ * import * as O from "effect/Option"
+ *
+ * const state = EffectCatalogState.make({ tsgoSpecifier: O.some("0.74.4"), tsrsSpecifier: O.some("7.1.0-beta.tsrs9") })
+ * console.log(Effect.isEffect(withEffectTsgoTsrsSupport(state, true))) // true
+ * ```
+ *
+ * @param state - Resolved Effect catalog state.
+ * @param skipNetwork - When `true`, no lookup is made.
+ * @returns The state with `tsrsSupport` set when the lookup succeeded.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const withEffectTsgoTsrsSupport = Effect.fn("EffectResolver.withEffectTsgoTsrsSupport")(function* (
+  state: EffectCatalogState,
+  skipNetwork: boolean
+): Effect.fn.Return<EffectCatalogState, never, HttpClient.HttpClient> {
+  const tsgoVersion = O.map(
+    O.filter(state.tsgoSpecifier, () => O.isSome(state.tsrsSpecifier)),
+    exactVersionFromSpecifier
+  );
+  if (O.isNone(tsgoVersion) || skipNetwork) {
+    return state;
+  }
+
+  const tsrsSupport = yield* fetchEffectTsgoTsrsSupport(tsgoVersion.value).pipe(
+    Effect.asSome,
+    Effect.catchTag(
+      "NetworkUnavailableError",
+      Effect.fn(function* (error) {
+        yield* Effect.logWarning(`${EFFECT_TSGO_PACKAGE} tsrs support resolution failed: ${error.message}`);
+        return O.none<EffectTsgoTsrsSupport>();
+      })
+    )
+  );
+
+  return EffectCatalogState.make({ ...state, tsrsSupport });
+});
+
+const checkTsrsSupport = (state: EffectCatalogState): ReadonlyArray<VersionDriftItem> =>
+  A.fromOption(
+    O.flatMap(state.tsrsSpecifier, (tsrsSpecifier) =>
+      O.flatMap(state.tsrsSupport, (support) => tsrsSupportDrift(tsrsSpecifier, support))
+    )
+  );
+
 type EffectSourceCheck = {
   readonly items: ReadonlyArray<VersionDriftItem>;
   readonly error: O.Option<string>;
@@ -444,7 +524,9 @@ const checkEffectSource = (state: EffectCatalogState): EffectSourceCheck => {
  *
  * **Details**
  *
- * Reports lockstep `catalog` drift and, for a bare published `effect` version,
+ * Reports lockstep `catalog` drift, a `catalog.tsrs` the catalog
+ * `@effect/tsgo` cannot patch (moved to a version it supports) and, for a
+ * bare published `effect` version,
  * `config.effectSource.version` and `config.effectSource.commit` drift. When
  * the version drifted but the release commit is unknown, or when
  * `config.effectSource` is malformed, the report is an `error` that still
@@ -504,7 +586,7 @@ export const buildEffectReport: (state: EffectCatalogState) => VersionCategoryRe
   }
 
   const effectSourceCheck = checkEffectSource(state);
-  items = A.appendAll(items, effectSourceCheck.items);
+  items = A.appendAll(A.appendAll(items, checkTsrsSupport(state)), effectSourceCheck.items);
   // A malformed pin decodes to `None`, so the check above is silent about it;
   // surface the decode error while keeping the catalog drift items.
   const error = O.orElse(state.effectSourceError, () => effectSourceCheck.error);
