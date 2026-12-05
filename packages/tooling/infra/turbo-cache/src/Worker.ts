@@ -6,6 +6,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import type * as A from "effect/Array";
 import { CachePolicy, Principal, Team } from "./CachePolicy.ts";
 import { TurboCacheOptions, turboCache } from "./TurboCache.ts";
 
@@ -40,6 +41,13 @@ export const resourceNamePrefix = "TurboCache";
  * @since 0.0.0
  */
 export const retentionDays = 30;
+
+const principalsOfEveryTeam: A.NonEmptyReadonlyArray<Principal> = [
+  Principal.make({ name: "ci-main", access: "write", rotation: 1 }),
+  Principal.make({ name: "ci-pr", access: "read", rotation: 1 }),
+  Principal.make({ name: "dankstation", access: "write", rotation: 1 }),
+  Principal.make({ name: "beep-worker", access: "write", rotation: 1 }),
+];
 
 /**
  * Who holds a token for the repository's cache.
@@ -76,20 +84,12 @@ export const cachePolicy = CachePolicy.make({
   teams: [
     Team.make({
       slug: "beep",
-      principals: [
-        Principal.make({ name: "ci-main", access: "write", rotation: 1 }),
-        Principal.make({ name: "ci-pr", access: "read", rotation: 1 }),
-        Principal.make({ name: "dankstation", access: "write", rotation: 1 }),
-        Principal.make({ name: "beep-worker", access: "write", rotation: 1 }),
-      ],
+      principals: principalsOfEveryTeam,
     }),
     Team.make({
       slug: "inventory",
       principals: [
-        Principal.make({ name: "ci-main", access: "write", rotation: 1 }),
-        Principal.make({ name: "ci-pr", access: "read", rotation: 1 }),
-        Principal.make({ name: "dankstation", access: "write", rotation: 1 }),
-        Principal.make({ name: "beep-worker", access: "write", rotation: 1 }),
+        ...principalsOfEveryTeam,
         Principal.make({ name: "dankserver", access: "write", rotation: 1 }),
         Principal.make({ name: "tbk-worker", access: "write", rotation: 1 }),
       ],
