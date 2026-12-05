@@ -15,6 +15,10 @@
 [skills]
   include_instructions = true
   [[skills.config]]
+    name = "deps-update"
+    enabled = true
+
+  [[skills.config]]
     name = "alchemy-provider"
     enabled = true
 
