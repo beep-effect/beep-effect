@@ -53,8 +53,10 @@ export const retentionDays = 30;
  * GitHub never exposes to fork pull requests, so forks stay local-only).
  * `dankstation` and `beep-worker` are the named trusted workstations that
  * write. `inventory`, the inventory-import repository: the same `ci-main` and
- * `ci-pr`, and `dankstation`, which writes there too by the owner's choice
- * (that repository's `goals/ci-speed/PLAN.md` says what keeps it honest).
+ * `ci-pr`, and its trusted machines (`dankstation`, `beep-worker`, `dankserver`
+ * and `tbk-worker`), each of which writes there with a token of its own by the
+ * owner's choice (that repository's `goals/ci-speed/PLAN.md` says what keeps a
+ * machine's result honest).
  * Adding a holder is one entry here and a `main` deploy; raising a `rotation`
  * replaces that holder's token.
  *
@@ -87,6 +89,9 @@ export const cachePolicy = CachePolicy.make({
         Principal.make({ name: "ci-main", access: "write", rotation: 1 }),
         Principal.make({ name: "ci-pr", access: "read", rotation: 1 }),
         Principal.make({ name: "dankstation", access: "write", rotation: 1 }),
+        Principal.make({ name: "beep-worker", access: "write", rotation: 1 }),
+        Principal.make({ name: "dankserver", access: "write", rotation: 1 }),
+        Principal.make({ name: "tbk-worker", access: "write", rotation: 1 }),
       ],
     }),
   ],

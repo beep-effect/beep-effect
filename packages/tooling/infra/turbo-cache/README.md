@@ -39,6 +39,9 @@ state) of one access class:
 | `inventory` | `ci-main` | write | inventory-import's `turbo-cache-write` GitHub environment (pushes to `main`), from a 1Password item |
 | `inventory` | `ci-pr` | read | inventory-import's repository secret, from a 1Password item |
 | `inventory` | `dankstation` | write | the workstation's 1Password item |
+| `inventory` | `beep-worker` | write | the worker's 1Password item in `BEEP_SECRETS` |
+| `inventory` | `dankserver` | write | its 1Password item in the vault `dankserver-worker-development` |
+| `inventory` | `tbk-worker` | write | its 1Password item in the vault `tbk-worker-development` |
 
 A principal's name may repeat across teams: the token is the team's and the
 principal's together (`TurboCacheToken-<team>-<principal>-r<n>`).
