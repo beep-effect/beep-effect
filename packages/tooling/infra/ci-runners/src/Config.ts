@@ -654,7 +654,7 @@ export const productionConfig: CiRunnersConfig.Encoded = {
   heavy: {
     name: "heavy",
     instanceTypes: RunnerInstanceType.literals,
-    maximumCount: 2,
+    maximumCount: 5,
     overlapMaximumCount: 1,
     label: "beep-fleet-heavy",
     runnerGroup: "beep-ec2-heavy",
