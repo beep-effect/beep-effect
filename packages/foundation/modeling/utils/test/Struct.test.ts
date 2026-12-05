@@ -4,6 +4,7 @@ import { assert, describe, expect, expectTypeOf } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import { identity, pipe } from "effect/Function";
+import * as Num from "effect/Number";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -132,10 +133,7 @@ describe("@beep/utils Struct.mapPathLazy", () => {
     const dataFirst = Struct.mapPathLazy(source, (value: unknown) => Str.toUpperCase(String(value)), {
       path: "profile.name",
     });
-    const dataLast = pipe(
-      source,
-      Struct.mapPathLazy((value: number) => value + 1, { path: "count" })
-    );
+    const dataLast = pipe(source, Struct.mapPathLazy(Num.increment, { path: "count" }));
 
     expect(dataFirst()).toBe("BEEP");
     expect(dataLast()).toBe(2);
