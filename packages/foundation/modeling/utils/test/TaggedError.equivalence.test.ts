@@ -26,7 +26,10 @@ const capture = (evaluate: () => unknown): unknown =>
   });
 
 const captureEffectDefect = (effect: Effect.Effect<unknown>) =>
-  Effect.map(Effect.exit(effect), (exit) => (Exit.isFailure(exit) ? Cause.squash(exit.cause) : exit.value));
+  effect.pipe(
+    Effect.exit,
+    Effect.map((exit) => (Exit.isFailure(exit) ? Cause.squash(exit.cause) : exit.value))
+  );
 
 const unwrapPlatformError = (failure: unknown): unknown =>
   PlatformError.isPlatformError(failure) ? failure.cause : failure;
@@ -68,13 +71,13 @@ describe("@beep/utils tagged-error declared equivalence", () => {
       });
 
       try {
-        const fileSystemFirst = yield* Effect.map(
-          captureEffectDefect(FileSystem.existsSync("missing")),
-          unwrapPlatformError
+        const fileSystemFirst = yield* FileSystem.existsSync("missing").pipe(
+          captureEffectDefect,
+          Effect.map(unwrapPlatformError)
         );
-        const fileSystemSecond = yield* Effect.map(
-          captureEffectDefect(FileSystem.existsSync("missing")),
-          unwrapPlatformError
+        const fileSystemSecond = yield* FileSystem.existsSync("missing").pipe(
+          captureEffectDefect,
+          Effect.map(unwrapPlatformError)
         );
         const pathFirst = capture(() => Path.join("one", "two"));
         const pathSecond = capture(() => Path.join("one", "two"));
