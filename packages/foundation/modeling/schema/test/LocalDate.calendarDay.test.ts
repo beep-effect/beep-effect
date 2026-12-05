@@ -6,6 +6,7 @@ import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -50,9 +51,8 @@ class LeapCandidates extends S.Opaque<LeapCandidates, { readonly brand: unique s
 ) {}
 
 const isOnTheCalendarModel = ({ year, month, day }: WrittenParts): boolean =>
-  year >= 1 &&
-  year <= 9999 &&
-  O.exists(A.get(monthLengthsModel(year), month - 1), (length) => day >= 1 && day <= length);
+  Num.between(year, { minimum: 1, maximum: 9999 }) &&
+  O.exists(A.get(monthLengthsModel(year), month - 1), (length) => Num.between(day, { minimum: 1, maximum: length }));
 
 const writtenModel = ({ year, month, day }: WrittenParts): string =>
   `${Str.padStart(4, "0")(String(year))}-${Str.padStart(2, "0")(String(month))}-${Str.padStart(2, "0")(String(day))}`;
