@@ -572,7 +572,7 @@ export declare namespace CiRunnersConfig {
 export const productionStage = "prod";
 
 /**
- * The repository the production fleet serves; no personal stage may name it.
+ * The Beep Effect repository served by the production fleet.
  *
  * **Example** (Read the production repository)
  *
@@ -657,7 +657,7 @@ export const productionConfig: CiRunnersConfig.Encoded = {
   },
   reaperTtlMinutes: 90,
   runnerType: "Org",
-  repositoryAllowList: [productionRepository],
+  repositoryAllowList: [productionRepository, "beep-effect/political-ontology"],
 };
 
 /**
@@ -665,7 +665,7 @@ export const productionConfig: CiRunnersConfig.Encoded = {
  *
  * **Details**
  *
- * `owner/name`, and never {@link productionRepository}: a personal stage
+ * `owner/name` outside the production fleet's allowlist. A personal stage
  * registers repository runners only, so a rehearsal cannot place a runner
  * where production jobs would pick it up.
  *
@@ -683,8 +683,8 @@ export const productionConfig: CiRunnersConfig.Encoded = {
  */
 export const RehearsalRepository = S.String.check(
   S.isPattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u),
-  S.makeFilter((repository: string) => Str.toLowerCase(repository) !== productionRepository, {
-    message: `A personal stage may not register runners to ${productionRepository}`,
+  S.makeFilter((repository: string) => !A.contains(productionConfig.repositoryAllowList, Str.toLowerCase(repository)), {
+    message: "A personal stage may not register runners to a repository served by the production fleet",
   })
 ).pipe($I.annoteSchema("RehearsalRepository", { description: "The repository a personal rehearsal serves." }));
 
