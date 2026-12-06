@@ -1264,6 +1264,24 @@ export const admitPullRequestToHeavy = Effect.fn("Yeet.admitPullRequestToHeavy")
   return YeetHeavyAdmissionLabelOutcome.make({ status: "applied", detail: A.join(result.success, ",") });
 });
 
+const labelHold = (status: "failed" | "skipped", detail: string) => O.some({ status, detail });
+
+const existingPullRequestLabelHold = Effect.fnUntraced(function* (prNumber: number) {
+  const pull = yield* Effect.result(GithubRest.use((rest) => rest.pullRequest(prNumber)));
+  if (Result.isFailure(pull)) {
+    yield* Console.error(
+      `[yeet] warning: could not read PR #${prNumber} to check ${HEAVY_ADMISSION_LABEL}\n${pull.failure.message}`
+    );
+    return labelHold("failed", `failed: could not read pull request #${prNumber}`);
+  }
+  if (pull.success.draft) {
+    return labelHold("skipped", `skipped: pull request #${prNumber} is a draft; yeet ready admits it`);
+  }
+  return A.contains(pull.success.labels, HEAVY_ADMISSION_LABEL)
+    ? labelHold("skipped", `skipped: pull request #${prNumber} already carries ${HEAVY_ADMISSION_LABEL}`)
+    : O.none();
+});
+
 /**
  * Apply the heavy-admission label to the pull request a publish created or pushed to.
  *
@@ -1322,31 +1340,10 @@ export const applyHeavyAdmissionLabel = Effect.fn("Yeet.applyHeavyAdmissionLabel
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git | YeetGithubServices
 > {
   if (O.isNone(labelStep)) return;
-  if (!pullRequest.created) {
-    const pull = yield* Effect.result(GithubRest.use((rest) => rest.pullRequest(pullRequest.number)));
-    if (Result.isFailure(pull)) {
-      yield* Console.error(
-        `[yeet] warning: could not read PR #${pullRequest.number} to check ${HEAVY_ADMISSION_LABEL}\n${pull.failure.message}`
-      );
-      yield* recordPrLabelLane(
-        recorder,
-        labelStep.value,
-        "failed",
-        `failed: could not read pull request #${pullRequest.number}`
-      );
-      return;
-    }
-    if (pull.success.draft || A.contains(pull.success.labels, HEAVY_ADMISSION_LABEL)) {
-      yield* recordPrLabelLane(
-        recorder,
-        labelStep.value,
-        "skipped",
-        pull.success.draft
-          ? `skipped: pull request #${pullRequest.number} is a draft; yeet ready admits it`
-          : `skipped: pull request #${pullRequest.number} already carries ${HEAVY_ADMISSION_LABEL}`
-      );
-      return;
-    }
+  const hold = pullRequest.created ? O.none() : yield* existingPullRequestLabelHold(pullRequest.number);
+  if (O.isSome(hold)) {
+    yield* recordPrLabelLane(recorder, labelStep.value, hold.value.status, hold.value.detail);
+    return;
   }
   const outcome = yield* admitPullRequestToHeavy(context, pullRequest.number, dependencies);
   yield* recordPrLabelLane(
