@@ -365,7 +365,7 @@ describe("Yeet pull request lifecycle boundaries", () => {
       })
     );
 
-    it.effect("admits code and empty diffs, records failures, and skips docs or existing PRs", () =>
+    it.effect("admits code and empty diffs, skips docs, and records failed reads and edits", () =>
       Effect.gen(function* () {
         for (const paths of [["package.json"], [], ["README.md"]]) {
           const recorder = yield* Ref.make<ReadonlyArray<YeetExecutedStep>>([]);
@@ -401,9 +401,9 @@ describe("Yeet pull request lifecycle boundaries", () => {
           changedPaths: () => Effect.succeed(["package.json"]),
         }).pipe(denied.provide);
         const recorderValue6 = yield* Ref.get(recorder);
-        expect(A.map(recorderValue6, (entry) => [entry.status, entry.result.exitCode])).toEqual([
-          ["skipped", 0],
-          ["failed", 1],
+        expect(A.map(recorderValue6, (entry) => [entry.status, entry.result.exitCode, entry.result.output])).toEqual([
+          ["failed", 1, "failed: could not read pull request #42"],
+          ["failed", 1, "POST /repos/{owner}/{repo}/issues/{issue_number}/labels failed (500): label denied"],
         ]);
       }).pipe(withGh(""))
     );

@@ -53,6 +53,7 @@ import {
   validateProofJobDetach,
   validateRequiredMessage,
   withYeetGithubCredentialHint,
+  YeetCommandError,
   YeetEnsuredPullRequest,
   YeetExecutedStep,
   YeetPrBodyRequest,
@@ -1271,8 +1272,9 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
     const created = YeetEnsuredPullRequest.make({ number: 7, url: O.some(PR_URL), created: true });
     const existing = YeetEnsuredPullRequest.make({ number: 7, url: O.some(PR_URL), created: false });
     const labelCommand = 'gh api -X POST repos/{owner}/{repo}/issues/7/labels labels=["ready-for-heavy"]';
+    const EXISTING_PULL_READ = "gh api repos/{owner}/{repo}/pulls/7";
 
-    it.effect("skips the edit without a planned step, for an existing pull request, and for a docs-only diff", () =>
+    it.effect("skips the edit without a planned step and for a docs-only diff", () =>
       Effect.gen(function* () {
         const commands = yield* makeCommands;
         const recorder = yield* makeRecorder;
@@ -1280,7 +1282,6 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
         yield* Effect.all(
           [
             applyHeavyAdmissionLabel(context, recorder, O.none(), created),
-            applyHeavyAdmissionLabel(context, recorder, O.some(labelStep), existing),
             applyHeavyAdmissionLabel(context, recorder, O.some(labelStep), created, {
               changedPaths: () => Effect.succeed(["docs/runbooks/ci.md", "README.md"]),
             }),
@@ -1290,9 +1291,73 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
         expect(commandLines(commands)).toEqual([]);
         const recorderValue21 = yield* Ref.get(recorder);
         expect(laneRows(recorderValue21)).toEqual([
-          [labelStep.id, "skipped", 0, "skipped: pull request #7 already existed and keeps its labels"],
           [labelStep.id, "skipped", 0, "skipped: docs-only diff needs no heavy matrix"],
         ]);
+      })
+    );
+
+    it.effect("leaves an existing pull request that already carries the label or is a draft", () =>
+      Effect.gen(function* () {
+        for (const [pull, detail] of [
+          [{ labels: [{ name: "ready-for-heavy" }] }, "skipped: pull request #7 already carries ready-for-heavy"],
+          [{ draft: true }, "skipped: pull request #7 is a draft; yeet ready admits it"],
+        ] as const) {
+          const commands = yield* makeCommands;
+          const recorder = yield* makeRecorder;
+          yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing).pipe(
+            withProcesses([[EXISTING_PULL_READ, 0, encodeJson(restPullRequest(pull))]], commands)
+          );
+          expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
+          const rows = yield* Ref.get(recorder);
+          expect(laneRows(rows)).toEqual([[labelStep.id, "skipped", 0, detail]]);
+        }
+      })
+    );
+
+    it.effect("admits an existing ready pull request opened on docs once its diff carries code", () =>
+      Effect.gen(function* () {
+        const commands = yield* makeCommands;
+        const recorder = yield* makeRecorder;
+        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing, {
+          changedPaths: () => Effect.succeed(["docs/a.md", "packages/tooling/infra/ci-runners/src/Policy.ts"]),
+        }).pipe(
+          withProcesses(
+            [
+              [EXISTING_PULL_READ, 0, encodeJson(restPullRequest({ labels: [{ name: "size/S" }] }))],
+              [labelCommand, 0, encodeJson([{ name: "size/S" }, { name: "ready-for-heavy" }])],
+            ],
+            commands
+          )
+        );
+        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ, labelCommand]);
+        const rows = yield* Ref.get(recorder);
+        expect(laneRows(rows)).toEqual([[labelStep.id, "passed", 0, "size/S,ready-for-heavy"]]);
+      })
+    );
+
+    it.effect("records a failed branch diff read as a failed label step instead of failing the publish", () =>
+      Effect.gen(function* () {
+        const commands = yield* makeCommands;
+        const recorder = yield* makeRecorder;
+        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing, {
+          changedPaths: () => Effect.fail(YeetCommandError.make({ message: "diff unreadable" })),
+        }).pipe(withProcesses([[EXISTING_PULL_READ, 0, encodeJson(restPullRequest())]], commands));
+        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
+        const rows = yield* Ref.get(recorder);
+        expect(laneRows(rows)).toEqual([[labelStep.id, "failed", 1, "failed: could not read the branch diff"]]);
+      })
+    );
+
+    it.effect("records a failed read of an existing pull request without labelling it", () =>
+      Effect.gen(function* () {
+        const commands = yield* makeCommands;
+        const recorder = yield* makeRecorder;
+        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing).pipe(
+          withProcesses([[EXISTING_PULL_READ, 1, "rate limited"]], commands)
+        );
+        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
+        const rows = yield* Ref.get(recorder);
+        expect(laneRows(rows)).toEqual([[labelStep.id, "failed", 1, "failed: could not read pull request #7"]]);
       })
     );
 

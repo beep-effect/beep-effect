@@ -1264,8 +1264,26 @@ export const admitPullRequestToHeavy = Effect.fn("Yeet.admitPullRequestToHeavy")
   return YeetHeavyAdmissionLabelOutcome.make({ status: "applied", detail: A.join(result.success, ",") });
 });
 
+const labelHold = (status: "failed" | "skipped", detail: string) => O.some({ status, detail });
+
+const existingPullRequestLabelHold = Effect.fnUntraced(function* (prNumber: number) {
+  const pull = yield* Effect.result(GithubRest.use((rest) => rest.pullRequest(prNumber)));
+  if (Result.isFailure(pull)) {
+    yield* Console.error(
+      `[yeet] warning: could not read PR #${prNumber} to check ${HEAVY_ADMISSION_LABEL}\n${pull.failure.message}`
+    );
+    return labelHold("failed", `failed: could not read pull request #${prNumber}`);
+  }
+  if (pull.success.draft) {
+    return labelHold("skipped", `skipped: pull request #${prNumber} is a draft; yeet ready admits it`);
+  }
+  return A.contains(pull.success.labels, HEAVY_ADMISSION_LABEL)
+    ? labelHold("skipped", `skipped: pull request #${prNumber} already carries ${HEAVY_ADMISSION_LABEL}`)
+    : O.none();
+});
+
 /**
- * Apply the heavy-admission label to the pull request a publish just created.
+ * Apply the heavy-admission label to the pull request a publish created or pushed to.
  *
  * **Details**
  *
@@ -1275,7 +1293,10 @@ export const admitPullRequestToHeavy = Effect.fn("Yeet.admitPullRequestToHeavy")
  * someone to add the label. A `--draft` open plans no label step, so this
  * does nothing and `yeet ready` applies the label at the flip. A diff whose
  * every path is docs-only skips the label: the heavy matrix already treats it as
- * satisfied. An existing pull request keeps the labels it has. A failed edit is
+ * satisfied. A push to an existing ready pull request without the label admits
+ * it the same way, so a pull request opened on a docs-only diff gains the label
+ * once code lands; a draft keeps the cheap tier until `yeet ready`, and a pull
+ * request already labelled is left alone. A failed read or edit is
  * recorded and warned about, never fatal: the branch is already pushed, and
  * `monitor --until-ready` names the same edit while the heavy matrix holds.
  *
@@ -1319,16 +1340,22 @@ export const applyHeavyAdmissionLabel = Effect.fn("Yeet.applyHeavyAdmissionLabel
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git | YeetGithubServices
 > {
   if (O.isNone(labelStep)) return;
-  if (!pullRequest.created) {
-    yield* recordPrLabelLane(
-      recorder,
-      labelStep.value,
-      "skipped",
-      `skipped: pull request #${pullRequest.number} already existed and keeps its labels`
-    );
+  const hold = pullRequest.created ? O.none() : yield* existingPullRequestLabelHold(pullRequest.number);
+  if (O.isSome(hold)) {
+    yield* recordPrLabelLane(recorder, labelStep.value, hold.value.status, hold.value.detail);
     return;
   }
-  const outcome = yield* admitPullRequestToHeavy(context, pullRequest.number, dependencies);
+  const outcome = yield* admitPullRequestToHeavy(context, pullRequest.number, dependencies).pipe(
+    Effect.catch((error) =>
+      Console.error(
+        `[yeet] warning: could not read the branch diff for PR #${pullRequest.number}\n${error.message}`
+      ).pipe(
+        Effect.as(
+          YeetHeavyAdmissionLabelOutcome.make({ status: "failed", detail: `failed: could not read the branch diff` })
+        )
+      )
+    )
+  );
   yield* recordPrLabelLane(
     recorder,
     labelStep.value,
