@@ -35,6 +35,7 @@ import type * as IAM from "@alchemy.run/aws/IAM";
 
 const account = "832907639880";
 const region = "us-east-1";
+const stateKeyArn = `arn:aws:kms:${region}:${account}:key/96f46b57-75a7-4da1-bf21-60b8b387d82c`;
 
 const owned = { "aws:ResourceTag/alchemy::stack": "CiRunners", "aws:ResourceTag/alchemy::stage": "prod" };
 const requested = { "aws:RequestTag/alchemy::stack": "CiRunners", "aws:RequestTag/alchemy::stage": "prod" };
@@ -604,6 +605,18 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Effect: "Allow",
     Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
     Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/CiRunners/*`],
+  },
+  {
+    Sid: "StateFormat",
+    Effect: "Allow",
+    Action: ["s3:GetObject"],
+    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/__alchemy_store__.json`],
+  },
+  {
+    Sid: "StateKey",
+    Effect: "Allow",
+    Action: ["kms:DescribeKey", "kms:GenerateDataKey", "kms:Decrypt", "kms:Encrypt"],
+    Resource: [stateKeyArn],
   },
   {
     Sid: "LambdaFleetFunctions",

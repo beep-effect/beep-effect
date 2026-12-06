@@ -44,9 +44,22 @@ is not consulted, so export the aws-vault session into the environment first:
 eval "$(aws configure export-credentials --profile elpresidank-vault --format env)"
 export AWS_REGION=us-east-1
 cd apps/beep-effect-web
-bunx alchemy state bootstrap --no-input
+bunx alchemy state bootstrap --backend aws-s3 --no-input
 bunx alchemy state list --no-input   # first read creates a missing bucket outside CI
 ```
+
+Since Alchemy 2.0.0-beta.88 the store seals state secrets under the KMS key
+`alias/alchemy-state`. Only the `--backend aws-s3` form creates that key; a
+bare `alchemy state bootstrap` adopts the store without it, and every CI plan
+then fails with "State store KMS key 'alias/alchemy-state' not found". Each
+role a deploy assumes needs `kms:DescribeKey`, `kms:GenerateDataKey`,
+`kms:Decrypt` and `kms:Encrypt` on the key (inline policy `alchemy-state-kms`).
+Every plan also reads the store-format object `__alchemy_store__.json` at the
+bucket root, so a role scoped to its own prefix needs `s3:GetObject` on that
+one object (inline policy `alchemy-state-store-format`). The CI runners role
+carries both as `StateKey` and `StateFormat` in its policy as code, which
+since then spans three managed policies. Decision: "Alchemy
+beta.88 state key alias/alchemy-state is a bootstrap singleton".
 
 `export-credentials` runs the profile's `credential_process` (aws-vault) and
 prints shell exports; `eval` keeps the values out of logs. Never `aws login`,
@@ -63,7 +76,8 @@ destroyed; the decision file that recorded the bootstrap carries the receipt.
 
 GitHub Actions assumes an IAM role through the account's GitHub OIDC provider
 (`token.actions.githubusercontent.com`). Role `beep-alchemy-state-rw` may read
-and write the state bucket and its bucket configuration, nothing else. Its
+and write the state bucket and its bucket configuration, and use the state
+key `alias/alchemy-state` for data keys, nothing else. Its
 trust policy lists one subject per deploying environment, today
 `repo:beep-effect/beep-effect:environment:beep-effect-web-prod` and
 `repo:beep-effect/beep-effect:environment:storybook-prod`.
