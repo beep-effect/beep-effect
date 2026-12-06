@@ -53,6 +53,7 @@ import {
   validateProofJobDetach,
   validateRequiredMessage,
   withYeetGithubCredentialHint,
+  YeetCommandError,
   YeetEnsuredPullRequest,
   YeetExecutedStep,
   YeetPrBodyRequest,
@@ -1331,6 +1332,19 @@ it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })("yeet pull request l
         expect(commandLines(commands)).toEqual([EXISTING_PULL_READ, labelCommand]);
         const rows = yield* Ref.get(recorder);
         expect(laneRows(rows)).toEqual([[labelStep.id, "passed", 0, "size/S,ready-for-heavy"]]);
+      })
+    );
+
+    it.effect("records a failed branch diff read as a failed label step instead of failing the publish", () =>
+      Effect.gen(function* () {
+        const commands = yield* makeCommands;
+        const recorder = yield* makeRecorder;
+        yield* applyHeavyAdmissionLabel(contextAt("/repo"), recorder, O.some(labelStep), existing, {
+          changedPaths: () => Effect.fail(YeetCommandError.make({ message: "diff unreadable" })),
+        }).pipe(withProcesses([[EXISTING_PULL_READ, 0, encodeJson(restPullRequest())]], commands));
+        expect(commandLines(commands)).toEqual([EXISTING_PULL_READ]);
+        const rows = yield* Ref.get(recorder);
+        expect(laneRows(rows)).toEqual([[labelStep.id, "failed", 1, "failed: could not read the branch diff"]]);
       })
     );
 

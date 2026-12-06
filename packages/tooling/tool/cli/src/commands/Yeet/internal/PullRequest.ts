@@ -1345,7 +1345,17 @@ export const applyHeavyAdmissionLabel = Effect.fn("Yeet.applyHeavyAdmissionLabel
     yield* recordPrLabelLane(recorder, labelStep.value, hold.value.status, hold.value.detail);
     return;
   }
-  const outcome = yield* admitPullRequestToHeavy(context, pullRequest.number, dependencies);
+  const outcome = yield* admitPullRequestToHeavy(context, pullRequest.number, dependencies).pipe(
+    Effect.catch((error) =>
+      Console.error(
+        `[yeet] warning: could not read the branch diff for PR #${pullRequest.number}\n${error.message}`
+      ).pipe(
+        Effect.as(
+          YeetHeavyAdmissionLabelOutcome.make({ status: "failed", detail: `failed: could not read the branch diff` })
+        )
+      )
+    )
+  );
   yield* recordPrLabelLane(
     recorder,
     labelStep.value,
