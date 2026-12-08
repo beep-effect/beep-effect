@@ -490,7 +490,7 @@ jobs:
         uses: ./.github/actions/setup-monorepo-ci
 
       - name: Install typos
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: typos-cli@1.50.3
 
@@ -1610,7 +1610,7 @@ jobs:
 
       - name: Setup Node.js for coverage comparison
         if: steps.lane-gate.outputs.should_run == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22.23.4"
 
@@ -2439,7 +2439,7 @@ jobs:
       #   - run: bun run beep ci lane commitlint --from <from_ref> --to <to_ref>
       #     (or `--last` when mode=last)
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -2723,7 +2723,7 @@ jobs:
 
       - name: Setup Cachix (read-only)
         if: steps.lane-gate.outputs.should_run == 'true'
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: beep-effect
         continue-on-error: true
