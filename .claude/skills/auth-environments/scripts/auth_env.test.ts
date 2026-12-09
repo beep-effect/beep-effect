@@ -367,3 +367,25 @@ test("a lone escape at a chunk end waits for the next chunk", () => {
   expect(stripAnsiChunk("", "code\x1b")).toEqual({ clean: "code", carry: "\x1b" });
   expect(stripAnsiChunk("\x1b", "[0mdone")).toEqual({ clean: "done", carry: "" });
 });
+test("an ST-terminated OSC 8 link split across chunks keeps its visible text", () => {
+  const link = "https://claude.ai/oauth/authorize?code=true";
+  const raw = `Open: \x1b]8;;${link}\x1b\\${link}\x1b]8;;\x1b\\\r\nPaste code here if prompted > `;
+  let carry = "";
+  let seen = "";
+  let from = 0;
+  for (const to of [9, 30, 47, 48, 80, raw.length]) {
+    const next = stripAnsiChunk(carry, raw.slice(from, to));
+    from = to;
+    carry = next.carry;
+    seen += next.clean;
+  }
+  expect(carry).toBe("");
+  expect(seen).toBe(`Open: ${link}\nPaste code here if prompted > `);
+  expect(URL_RE.exec(seen)?.[0]).toBe(link);
+});
+test("an escape that never ends is flushed once it passes the carry limit", () => {
+  const open = `\x1b]0;${"x".repeat(5000)}`;
+  const next = stripAnsiChunk("", `${open}tail`);
+  expect(next.carry).toBe("");
+  expect(next.clean).toContain("tail");
+});

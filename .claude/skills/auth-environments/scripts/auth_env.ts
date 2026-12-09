@@ -2,11 +2,14 @@
 /** Fleet Claude and Codex login; OAuth code bytes stay in the private FIFO and remote PTY. */
 import * as Fs from "node:fs";
 import * as Os from "node:os";
+import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as P from "effect/Predicate";
+import * as Str from "effect/String";
+import { pipe } from "effect/Function";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import { requestCode, runAdapter } from "../../plasma-sensitive-entry/scripts/transport.ts";
@@ -41,15 +44,24 @@ export const PROMPT_RE = /[Pp]aste code/;
 export const CODEX_URL_RE = /https:\/\/(?:[a-z0-9-]+\.)*openai\.com\/[^\s'"<>]+/;
 export const CODEX_CODE_RE = /one-time code[^\n]*\n\s*([A-Za-z0-9]{4,}(?:-[A-Za-z0-9]{3,})*)(?=[ \t]*\n)/;
 export const CODEX_OK_RE = /Successfully logged in/;
-export const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\r/g;
-export const ANSI_TAIL = /\x1b(?:\[[0-9;?]*|\][^\x07]*)?$/;
+export const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\r/g;
+export const ANSI_TAIL = /\x1b(?:\[[0-9;?]*|\][^\x07\x1b]*\x1b?)?$/;
+export const ANSI_CARRY_LIMIT = 4096;
 /** Strips ANSI from a PTY chunk, carrying an unfinished escape sequence over to the next chunk. */
 export const stripAnsiChunk = (carry: string, chunk: string) => {
   const text = carry + chunk;
-  const tail = ANSI_TAIL.exec(text);
-  const head = tail === null ? text : text.slice(0, tail.index);
-  const rest = tail === null || tail[0].length > 4096 ? "" : tail[0];
-  return { clean: head.replace(ANSI, ""), carry: rest };
+  return pipe(
+    text,
+    Str.match(ANSI_TAIL),
+    O.filter((tail) => tail[0].length <= ANSI_CARRY_LIMIT),
+    O.match({
+      onNone: () => ({ clean: pipe(text, Str.replace(ANSI, "")), carry: "" }),
+      onSome: (tail) => ({
+        clean: pipe(text, Str.slice(0, tail.index ?? text.length), Str.replace(ANSI, "")),
+        carry: tail[0],
+      }),
+    })
+  );
 };
 export const NO_CLI = "__auth_env_no_cli__";
 export const ACCOUNT_MARK = "__auth_env_account__=";
@@ -97,16 +109,21 @@ export const statusCommand = (provider: Provider) => {
   });
   return `${REMOTE_PATH} sh -c ${quote(script)}`;
 };
+const versionParts = (value: string) =>
+  pipe(
+    value,
+    Str.split("."),
+    A.map((part) => Number(part))
+  );
 /** True when `version` is older than `minimum`; both are dotted numbers such as `0.174.0`. */
 export const versionBelow = (version: string, minimum: string) => {
-  const have = version.split(".").map(Number),
-    need = minimum.split(".").map(Number);
-  for (let index = 0; index < Math.max(have.length, need.length); index++) {
-    const a = have[index] ?? 0,
-      b = need[index] ?? 0;
-    if (a !== b) return a < b;
-  }
-  return false;
+  const have = versionParts(version),
+    need = versionParts(minimum);
+  return pipe(
+    A.makeBy(Math.max(have.length, need.length), (index) => (have[index] ?? 0) - (need[index] ?? 0)),
+    A.findFirst((difference) => difference !== 0),
+    O.match({ onNone: () => false, onSome: (difference) => difference < 0 })
+  );
 };
 export const parseClaudeStatus = (text: string): Effect.Effect<HostAuth> =>
   Effect.gen(function* () {
@@ -121,16 +138,23 @@ export const parseClaudeStatus = (text: string): Effect.Effect<HostAuth> =>
       };
     return { installed: true, account: undefined, ok: false };
   }).pipe(Effect.catchCause(() => Effect.succeed({ installed: true, account: undefined, ok: false })));
+const firstGroup = (text: string, pattern: RegExp) =>
+  pipe(
+    text,
+    Str.match(pattern),
+    O.flatMap((found) => O.fromUndefinedOr(found[1])),
+    O.getOrUndefined
+  );
 /** Keeps only the login method; the masked key fragment after " - " is dropped. */
 export const parseCodexStatus = (text: string): HostAuth => {
-  const clean = text.replace(ANSI, "");
-  const method = /Logged in using (?:an? )?([^\n]+)/.exec(clean)?.[1];
-  const version = /codex-cli (\d+(?:\.\d+)+)/.exec(clean)?.[1];
-  const accountId = new RegExp(`${ACCOUNT_MARK}([0-9A-Za-z-]{6})`).exec(clean)?.[1];
+  const clean = pipe(text, Str.replace(ANSI, ""));
+  const method = firstGroup(clean, /Logged in using (?:an? )?([^\n]+)/);
+  const version = firstGroup(clean, /codex-cli (\d+(?:\.\d+)+)/);
+  const accountId = firstGroup(clean, new RegExp(`${ACCOUNT_MARK}([0-9A-Za-z-]{6})`));
   return {
     installed: true,
     ok: method !== undefined,
-    account: method === undefined ? undefined : method.split(" - ")[0]?.trim() || "unknown",
+    account: method === undefined ? undefined : pipe(method, Str.split(" - "), A.headNonEmpty, Str.trim) || "unknown",
     ...(version === undefined ? {} : { version }),
     ...(accountId === undefined ? {} : { accountId }),
   };
@@ -144,8 +168,13 @@ export const parseStatus = (provider: Provider, text: string): Effect.Effect<Hos
       });
 /** The URL must be an openai.com page and the code must follow the one-time-code line. */
 export const codexDevicePrompt = (text: string) => {
-  const url = CODEX_URL_RE.exec(text)?.[0]?.replace(/[).,]+$/, "");
-  const code = CODEX_CODE_RE.exec(text)?.[1];
+  const url = pipe(
+    text,
+    Str.match(CODEX_URL_RE),
+    O.map((found) => pipe(found[0], Str.replace(/[).,]+$/, ""))),
+    O.getOrUndefined
+  );
+  const code = firstGroup(text, CODEX_CODE_RE);
   return url && code ? { url, code } : undefined;
 };
 
@@ -252,7 +281,13 @@ const login = Effect.fn("Auth.login")((host: string, email: string) =>
       yield* openMaster(host);
       const { pty, terminal } = yield* remotePty(host, loginCommand(email));
       const found = yield* pollUntil(
-        () => URL_RE.exec(pty.seen)?.[0]?.replace(/[).,'"]+$/, "") ?? (pty.alive ? undefined : ("exited" as const)),
+        () =>
+          pipe(
+            pty.seen,
+            Str.match(URL_RE),
+            O.map((found) => pipe(found[0], Str.replace(/[).,'"]+$/, ""))),
+            O.getOrUndefined
+          ) ?? (pty.alive ? undefined : ("exited" as const)),
         "200 millis"
       ).pipe(Effect.timeoutOption(Duration.seconds(120)));
       if (O.isNone(found) || found.value === "exited") {
