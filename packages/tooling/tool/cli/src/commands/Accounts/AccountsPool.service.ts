@@ -1320,7 +1320,9 @@ const makeAccountsPool = Effect.gen(function* () {
  * import { AccountsPool, AccountsPoolLive } from "@beep/repo-cli/test/Accounts"
  * import * as Effect from "effect/Effect"
  *
- * const program = AccountsPool.asEffect().pipe(Effect.provide(AccountsPoolLive))
+ * const program = Effect.gen(function* () {
+ *   return yield* AccountsPool
+ * }).pipe(Effect.provide(AccountsPoolLive))
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
