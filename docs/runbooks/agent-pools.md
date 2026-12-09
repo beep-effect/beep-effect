@@ -194,8 +194,9 @@ and the Opus meter above govern, and every other gate above still applies.
 
 Each operator Claude subscription is granted promotional Console API credit ("API credit
 (Ultra)", $200) in that account's own Console org. Each grant carries its own short expiry,
-shown on the org's Console billing page under Promotional credits; the 2026-12-05 grants
-expire 2026-12-11. Unused credit is lost, so spend it inside that window. The credit is
+shown on the org's Console billing page under Promotional credits; read it there before each
+launch, because grant dates are account state, never repo state. Unused credit is lost, so
+spend it inside that window. The credit is
 separate from paid usage credits (`/usage-credits`, formerly `/extra-usage`), which bill the
 subscription and are not funded by it.
 
@@ -227,21 +228,24 @@ the org as their first argument (`pm`, `oip`, `gmail` or `krieg`) and pass the r
 Each launcher reads the key through `op` and clears `ANTHROPIC_AUTH_TOKEN` and
 `ANTHROPIC_BASE_URL` first; the auth token outranks an API key in
 [Claude Code's credential precedence](https://code.claude.com/docs/en/authentication#authentication-precedence).
-The keys are `API_CREDENTIAL` items in the `BEEP_SECRETS` vault, field `credential`:
+The keys are `API_CREDENTIAL` items in the `BEEP_SECRETS` vault, field `credential`; the
+account-to-item mapping lives in the workstation launchers, not in this repository.
 
-| Launcher account | 1Password item id |
-| --- | --- |
-| `pm` | `btqbpghn5m2fc4fp2byqnlzy2i` |
-| `oip` | `o23mpcrb73a3woo2r4ozt5uwqe` |
-| `gmail` | `abns2lhtiglpz6gwebm2uds2dy` |
-| `krieg` | `e76vzo3xb4qsqwhfyz5xfvxmn4` |
-
-- **When:** after the Opus meter shows a confirmed weekly-limit refusal on the subscription,
-  or to use a grant before it expires. Every subagent of a launcher session bills the same
-  org at API list price, so keep fan-out small.
+- **Admission:** the org's Console billing page shows a positive, unexpired promotional grant
+  and a purchased balance of $0.00. Console spends promotional credit first and purchased
+  credit after it, so an org holding purchased credit would keep billing past the grant; do
+  not launch on such an org.
+- **When:** a credit lane is a separate spend-down pool, like Junie, not a step in either
+  fallback chain. An Opus child refused on quota still steps down the Claude chain (Codex
+  `gpt-6.2-sol`, then Cursor, then grok-build) under the Opus meter above; the orchestrator
+  may also open a bounded credit lane while a grant is admitted, typically after a
+  weekly-limit refusal or to use a grant before it expires. Every subagent of a launcher
+  session bills the same org at API list price, so keep fan-out small.
 - **Side effect:** an API-key Claude Code session loads no claude.ai connectors.
-- **Money:** keep Console auto-reload off and paid usage credits off. Exhausting an org's
-  grant ends that org's lane; it is not a reason to add funds.
+- **Money:** keep Console auto-reload off and `/usage-credits` off (they bill the
+  subscription, not the Console org). The lane ends when the grant is exhausted or expires,
+  which with a $0.00 purchased balance shows as a "Credit balance too low" refusal. Never add
+  funds to continue it.
 - **Back to the subscription:** start plain `claude`. The launchers persist nothing.
 
 ## Seat map
