@@ -15,6 +15,8 @@ metadata:
 
 # Auth environments
 
+> **Note:** For T3 Code fleet machines, [`account-pool`](../account-pool/SKILL.md) (`bun run beep accounts pool`) replaces this skill. Use `auth-environments` only for legacy bare-CLI logins or hosts outside the account pool (such as `grok-bot`).
+
 Moves the Claude Code login (`--provider claude`, the default) or the Codex CLI
 login (`--provider codex`, section 4) on the fleet hosts to an account with
 quota left. The operator signs in at the workstation's own browser; the script

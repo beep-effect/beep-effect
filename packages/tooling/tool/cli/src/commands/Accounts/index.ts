@@ -38,6 +38,26 @@ export * from "./Accounts.view.ts";
  * @since 0.0.0
  */
 export * from "./Accounts.wire.schemas.ts";
+/**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./AccountsPool.command.ts";
+/**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./AccountsPool.logic.ts";
+/**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./AccountsPool.schemas.ts";
+/**
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./AccountsPool.service.ts";
 export * from "./AccountsSecretsLayout.schemas.ts";
 export * from "./AccountsSecretsLayout.service.ts";
 /**

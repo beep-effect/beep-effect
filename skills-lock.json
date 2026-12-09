@@ -1,6 +1,13 @@
 {
   "version": 2,
   "skills": {
+    "account-pool": {
+      "_tag": "local",
+      "installedTargets": [
+        ".claude/skills/account-pool",
+        ".agents/skills/account-pool"
+      ]
+    },
     "adhd": {
       "_tag": "local",
       "installedTargets": [
