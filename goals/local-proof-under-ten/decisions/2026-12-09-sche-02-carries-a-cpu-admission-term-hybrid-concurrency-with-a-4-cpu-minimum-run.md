@@ -11,4 +11,9 @@ Benjamin's rulings of 2026-12-08, asked once the fleet host budget was installed
 3. **Policy.** Hybrid: a host admits at most `max(1, floor(agent_pool_cpus / 4))` CPU-holding runs at once, widths are split only among admitted runs, and the rest queue. Rejected: strict "sum of `run_cpus` <= pool" (serializes every worker: tbk-worker, tom-pc-1-wsl and beep-worker all run one check at a time) and a fixed per-host count with today's split.
 4. **Process.** The design is written into SPEC.md's SCHE-02 CPU section and reviewed with Benjamin before implementation.
 
-Not decided here: the open questions listed in that SPEC section.
+Design review rulings, same day (SPEC.md SCHE-02 CPU section, "Settled in review"):
+
+5. **Share at start.** A run keeps the widths it computed when admitted; a later run gets the share left at its start. Brief oversubscription during overlap is accepted; a lone run never leaves CPUs idle. Rejected: a fixed `pool / slots` share.
+6. **Slot holders.** `quality-task`, `final-check-gate` and Yeet full-proof hold a slot; review-fix, publish and Cache admit on memory only. Rejected: gates only; every admitted kind.
+7. **Light tasks.** A root task holds a slot only when its planned width (turbo x vitest) is at least `minRunCpus` (4). Rejected: every root task.
+8. **Deadline.** CPU waits share SCHE-05's typed backpressure and its 600 s deadline (publish pushes to hosted; a plain local check keeps waiting and reports why). Rejected: no deadline; a shorter CPU-only deadline that starts at reduced width.

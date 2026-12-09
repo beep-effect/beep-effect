@@ -168,11 +168,10 @@ every citation below was re-checked at c90929b1ff1). Ids are the rows in
 SCHE-09 (admission history retention) was listed under this goal in MAP.md's first draft; D23 assigns it to
 certainty-scorecard and this goal consumes it.
 
-### SCHE-02 CPU admission (draft for review, 2026-12-08)
+### SCHE-02 CPU admission (design, reviewed 2026-12-08)
 
 Decision file `2026-12-09-sche-02-carries-a-cpu-admission-term-hybrid-concurrency-with-a-4-cpu-minimum-run`. This
-section is a design draft; nothing in it is implemented, and its open questions are settled with Benjamin before
-slice 13 starts.
+section is the reviewed design; nothing in it is implemented yet.
 
 **Problem.** Every fleet host carries `~/.config/beep/host-budget.json` (`fleet-host-budget/v1`, written by
 dankstation-ops `fleet-host-budget`). Root quality tasks and `yeet final-check` are never admitted: they read
@@ -218,16 +217,16 @@ was full.
 the third; a host with no budget file behaves byte-identically to today; a final-check child inside an admitted
 lease never waits (nested fixture); mixed-version decode with the `cpu` key on; shadow rows record each would-wait.
 
-**Open questions.**
+**Settled in review (2026-12-08).**
 
-1. Fixed share or share at start: a run admitted alone keeps the whole pool after a second run joins (today's
-   behaviour, bounded oversubscription), or every run takes `pool / slots` (no oversubscription, idle CPUs when alone).
-2. Which kinds hold a slot: `quality-task` and `final-check-gate` certainly; full-proof (it runs the same gates);
-   review-fix, publish and Cache probably not.
-3. Light root tasks (`lint`, `docgen`, a single-package `check`) may not need a slot; a width threshold
-   (`turbo x vitest >= minRunCpus`) is one cut.
-4. Queue deadline: a queued run under SCHE-05 backpressure pushes to hosted at 600 s; whether CPU waits share that
-   deadline.
+1. Share at start: a run keeps the widths computed at admission; a later run takes the share left at its start.
+   Overlap may briefly exceed the pool; a lone run never idles CPUs.
+2. Slot holders: `quality-task`, `final-check-gate` and Yeet full-proof. Review-fix, publish and Cache stay
+   memory-only.
+3. Light tasks: a root task holds a slot only when turbo x vitest >= `minRunCpus`; smaller tasks skip the CPU queue
+   but still count in the width split.
+4. Deadline: CPU waits use SCHE-05's typed backpressure and its 600 s deadline; publish pushes to hosted, a local
+   check keeps waiting and reports the reason.
 
 ## Constraints
 
@@ -691,7 +690,12 @@ Benjamin's rulings of 2026-12-08, asked once the fleet host budget was installed
 3. **Policy.** Hybrid: a host admits at most `max(1, floor(agent_pool_cpus / 4))` CPU-holding runs at once, widths are split only among admitted runs, and the rest queue. Rejected: strict "sum of `run_cpus` <= pool" (serializes every worker: tbk-worker, tom-pc-1-wsl and beep-worker all run one check at a time) and a fixed per-host count with today's split.
 4. **Process.** The design is written into SPEC.md's SCHE-02 CPU section and reviewed with Benjamin before implementation.
 
-Not decided here: the open questions listed in that SPEC section.
+Design review rulings, same day (SPEC.md SCHE-02 CPU section, "Settled in review"):
+
+5. **Share at start.** A run keeps the widths it computed when admitted; a later run gets the share left at its start. Brief oversubscription during overlap is accepted; a lone run never leaves CPUs idle. Rejected: a fixed `pool / slots` share.
+6. **Slot holders.** `quality-task`, `final-check-gate` and Yeet full-proof hold a slot; review-fix, publish and Cache admit on memory only. Rejected: gates only; every admitted kind.
+7. **Light tasks.** A root task holds a slot only when its planned width (turbo x vitest) is at least `minRunCpus` (4). Rejected: every root task.
+8. **Deadline.** CPU waits share SCHE-05's typed backpressure and its 600 s deadline (publish pushes to hosted; a plain local check keeps waiting and reports why). Rejected: no deadline; a shorter CPU-only deadline that starts at reduced width.
 
 Reverse: Supersede with a new decision; the protocol's cpu key defaults off, so turning it off restores memory-only admission without a code revert.
 
