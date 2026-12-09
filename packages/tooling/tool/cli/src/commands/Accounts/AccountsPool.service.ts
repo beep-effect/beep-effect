@@ -70,6 +70,14 @@ const encodePrettyJsonEffect = S.encodeUnknownEffect(PrettyUnknownJson);
 /**
  * Default path to the private account pool manifest.
  *
+ * **Example** (Read the default manifest path)
+ *
+ * ```ts
+ * import { DEFAULT_ACCOUNT_POOL_MANIFEST_PATH } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(DEFAULT_ACCOUNT_POOL_MANIFEST_PATH.endsWith("account-pool.yaml")) // true
+ * ```
+ *
  * @category constants
  * @since 0.0.0
  */
@@ -800,6 +808,19 @@ const storeTokenInOp = (reference: string, token: string): Effect.Effect<void, A
 /**
  * Service contract for `beep accounts pool`.
  *
+ * **Example** (Plan the local machine)
+ *
+ * ```ts
+ * import { AccountsPool, DEFAULT_ACCOUNT_POOL_MANIFEST_PATH } from "@beep/repo-cli/test/Accounts"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = Effect.gen(function* () {
+ *   const pool = yield* AccountsPool
+ *   return yield* pool.plan({ hosts: ["local"], manifestPath: DEFAULT_ACCOUNT_POOL_MANIFEST_PATH })
+ * })
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
  * @category services
  * @since 0.0.0
  */
@@ -1292,6 +1313,16 @@ const makeAccountsPool = Effect.gen(function* () {
 
 /**
  * Live implementation of `AccountsPool`.
+ *
+ * **Example** (Provide the live service)
+ *
+ * ```ts
+ * import { AccountsPool, AccountsPoolLive } from "@beep/repo-cli/test/Accounts"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = AccountsPool.asEffect().pipe(Effect.provide(AccountsPoolLive))
+ * console.log(Effect.isEffect(program)) // true
+ * ```
  *
  * @category layers
  * @since 0.0.0

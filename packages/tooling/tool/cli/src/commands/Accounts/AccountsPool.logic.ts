@@ -188,8 +188,6 @@ export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEnt
       "  *) usage ;;",
       "esac",
       "shift",
-      // An agent session takes no always-approve default from Grok's config, so the wrapper
-      // adds the flag itself and no caller can start an unattended agent under Auto-review.
       'if [[ "${1:-}" == agent && " $* " != *" --always-approve "* && " $* " != *" --yolo "* ]]; then',
       '  shift; set -- agent --always-approve "$@"',
       "fi",
@@ -311,8 +309,6 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
       "  *) usage ;;",
       "esac",
       "shift",
-      // An agent session takes no always-approve default from Grok's config, so the wrapper
-      // adds the flag itself and no caller can start an unattended agent under Auto-review.
       'if [[ "${1:-}" == agent && " $* " != *" --always-approve "* && " $* " != *" --yolo "* ]]; then',
       '  shift; set -- agent --always-approve "$@"',
       "fi",
@@ -451,11 +447,6 @@ const canonicalEqual = (left: unknown, right: unknown): boolean => {
   return O.isSome(encodedLeft) && O.isSome(encodedRight) && encodedLeft.value === encodedRight.value;
 };
 
-/**
- * T3 Code moves a sensitive value into its own secret store and leaves `valueRedacted: true`
- * in the file. Such a variable is the one this command wrote earlier, so it is kept as it
- * is: writing the value again would make every enroll a change.
- */
 const keepRedactedVariables = (
   existing: unknown,
   desired: ReadonlyArray<Record<string, unknown>>
@@ -468,10 +459,6 @@ const keepRedactedVariables = (
   });
 };
 
-/**
- * The desired instance laid over the one in the file, so what T3 Code or the user added to
- * it (an accent colour, usage access, a managed connection's own keys) survives an enroll.
- */
 const overlayInstance = (existing: unknown, desired: Record<string, unknown>): Record<string, unknown> => {
   if (!isPlainRecord(existing) || existing.driver !== desired.driver) return desired;
   const config =
@@ -674,8 +661,6 @@ export const mergeT3Settings = (input: {
         source: "local",
         agentId: `grokc-${credit.name}`,
         commandPath: grokcPath,
-        // Grok Build reads no always-approve default for an agent session; without the flag an
-        // unattended thread is refused pushes and helper agents by Auto-review.
         commandArgs: ["agent", "--always-approve", "stdio"],
         customModels: [...credit.customModels],
       },
@@ -727,8 +712,6 @@ export const mergeT3Settings = (input: {
         source: "local",
         agentId: `grokx-${credit.name}`,
         commandPath: grokxPath,
-        // Grok Build reads no always-approve default for an agent session; without the flag an
-        // unattended thread is refused pushes and helper agents by Auto-review.
         commandArgs: ["agent", "--always-approve", "stdio"],
         customModels: [...credit.customModels],
       },
