@@ -1,41 +1,69 @@
-import * as Fs from "node:fs";
-import * as NodePath from "node:path";
 import {
   decodeAccountPoolManifestYaml,
+  deriveProviderInstanceId,
   extractClaudeSetupToken,
+  formatHostStatusReport,
   mergeT3Settings,
   parseClaudeAuthTier,
   redactKnownSecrets,
   redactSecretReference,
   renderClaudePlanWrapper,
   renderGrokcScript,
+  renderGrokOpenAiConfigToml,
+  renderGrokxScript,
 } from "@beep/repo-cli/test/Accounts";
 import { it } from "@beep/test-runner";
+import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
+import * as BunPath from "@effect/platform-bun/BunPath";
 import { expect } from "@effect/vitest";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 
-const EXAMPLE_MANIFEST_PATH = NodePath.resolve(
-  import.meta.dirname ?? process.cwd(),
-  "../../../../../docs/examples/account-pool.example.yaml"
-);
+const BunPlatformLayer = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
+const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 
-it.effect("decodes the committed example account pool manifest", () =>
-  Effect.gen(function* () {
-    const yamlText = Fs.readFileSync(EXAMPLE_MANIFEST_PATH, "utf8");
-    const manifest = yield* decodeAccountPoolManifestYaml(yamlText);
-    expect(manifest.claudePlans).toHaveLength(4);
-    expect(manifest.consoleCredits).toHaveLength(4);
-    expect(manifest.chatgptPlans).toHaveLength(2);
-    expect(manifest.machines.map((m) => m.name)).toEqual(["local", "worker-1", "worker-2"]);
-    expect(manifest.failover.pools.map((p) => p.name)).toEqual(["claude-plans", "console-credits", "chatgpt-plans"]);
-    expect(manifest.failover.waitForReset).toBe(true);
-  })
-);
+const readExampleManifest = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const manifestPath = path.resolve(
+    import.meta.dirname ?? process.cwd(),
+    "../../../../../docs/examples/account-pool.example.yaml"
+  );
+  return yield* fs.readFileString(manifestPath);
+});
 
-it.effect("rejects grok-bot, missing sshWrapper, and invalid op:// references", () =>
-  Effect.gen(function* () {
-    const withGrokBot = `
+it.layer(BunPlatformLayer)("accounts pool", (it) => {
+  it.effect("decodes the committed example account pool manifest", () =>
+    Effect.gen(function* () {
+      const yamlText = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(yamlText);
+      expect(manifest.claudePlans).toHaveLength(4);
+      expect(manifest.consoleCredits).toHaveLength(4);
+      expect(manifest.chatgptPlans).toHaveLength(2);
+      expect(manifest.openaiCredits).toHaveLength(2);
+      expect(A.map(manifest.openaiCredits, (entry) => [entry.instanceId, entry.enabled])).toEqual([
+        ["openai_credits_acct_a", true],
+        ["openai_credits_acct_b", false],
+      ]);
+      expect(A.map(manifest.machines, (m) => m.name)).toEqual(["local", "worker-1", "worker-2"]);
+      expect(A.map(manifest.failover.pools, (p) => p.name)).toEqual([
+        "claude-plans",
+        "console-credits",
+        "chatgpt-plans",
+        "openai-credits",
+      ]);
+      expect(manifest.failover.waitForReset).toBe(true);
+    })
+  );
+
+  it.effect("rejects grok-bot, missing sshWrapper, invalid op:// references, and hyphenated instanceIds", () =>
+    Effect.gen(function* () {
+      const withGrokBot = `
 claudePlans: []
 consoleCredits: []
 chatgptPlans: []
@@ -49,9 +77,10 @@ failover:
   pools: []
   waitForReset: true
 `;
-    expect(yield* decodeAccountPoolManifestYaml(withGrokBot).pipe(Effect.isFailure)).toBe(true);
+      const grokBotFailed = yield* decodeAccountPoolManifestYaml(withGrokBot).pipe(Effect.isFailure);
+      expect(grokBotFailed).toBe(true);
 
-    const missingWrapper = `
+      const missingWrapper = `
 claudePlans: []
 consoleCredits: []
 chatgptPlans: []
@@ -64,9 +93,10 @@ failover:
   pools: []
   waitForReset: true
 `;
-    expect(yield* decodeAccountPoolManifestYaml(missingWrapper).pipe(Effect.isFailure)).toBe(true);
+      const missingWrapperFailed = yield* decodeAccountPoolManifestYaml(missingWrapper).pipe(Effect.isFailure);
+      expect(missingWrapperFailed).toBe(true);
 
-    const badOpRef = `
+      const badOpRef = `
 claudePlans:
   - name: primary
     instanceId: claude_primary
@@ -84,141 +114,208 @@ failover:
   pools: []
   waitForReset: true
 `;
-    expect(yield* decodeAccountPoolManifestYaml(badOpRef).pipe(Effect.isFailure)).toBe(true);
-  })
-);
+      const badOpRefFailed = yield* decodeAccountPoolManifestYaml(badOpRef).pipe(Effect.isFailure);
+      expect(badOpRefFailed).toBe(true);
 
-it.effect("merges T3 Code settings idempotently, preserves existing keys, and skips missing Claude tokens", () =>
-  Effect.gen(function* () {
-    const yamlText = Fs.readFileSync(EXAMPLE_MANIFEST_PATH, "utf8");
-    const manifest = yield* decodeAccountPoolManifestYaml(yamlText);
-    const existing = {
-      theme: "dark",
-      providerInstances: {
-        claudeAgent: { driver: "claudeAgent", displayName: "Default Claude", config: { launchArgs: ["--chrome"] } },
-      },
-      mcpServers: {
-        existingServer: { enabled: true, transport: { type: "http", url: "https://keep.invalid", headers: [] } },
-      },
-    };
-    const resolvedSecrets = new Map<string, string>([
-      ["op://VAULT_NAME/claude-setup-token-acct-a/credential", "synthetic-claude-token-a"],
-      ["op://VAULT_NAME/claude-setup-token-acct-b/credential", "synthetic-claude-token-b"],
-      ["op://VAULT_NAME/claude-setup-token-acct-c/credential", "synthetic-claude-token-c"],
-      ["op://VAULT_NAME/REPLACE_ALPHAXIV_ITEM/credential", "synthetic-alphaxiv-token"],
-      ["op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY", "synthetic-firecrawl-key"],
-    ]);
+      const hyphenatedInstanceId = `
+claudePlans: []
+consoleCredits: []
+chatgptPlans:
+  - name: gmail-2
+    instanceId: codex_gmail-2
+    displayName: ChatGPT (gmail-2)
+    defaultModel: gpt-6.2-sol
+openaiCredits: []
+machines:
+  - name: local
+    transport: local
+mcpServers: {}
+failover:
+  enabled: true
+  pools: []
+  waitForReset: true
+`;
+      const hyphenatedFailed = yield* decodeAccountPoolManifestYaml(hyphenatedInstanceId).pipe(Effect.isFailure);
+      expect(hyphenatedFailed).toBe(true);
+      expect(deriveProviderInstanceId({ prefix: "codex", name: "gmail-2" })).toBe("codex_gmail_2");
+      expect(deriveProviderInstanceId({ prefix: "openai_credits", name: "gmail-2" })).toBe("openai_credits_gmail_2");
+    })
+  );
 
-    const first = mergeT3Settings({
-      existing,
-      manifest,
-      remoteHome: "/home/tester",
-      resolvedSecrets,
-      redactForPlan: false,
-    });
+  it.effect("merges T3 Code settings idempotently, preserves existing keys, and skips missing Claude tokens", () =>
+    Effect.gen(function* () {
+      const yamlText = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(yamlText);
+      const existing = {
+        theme: "dark",
+        providerInstances: {
+          claudeAgent: { driver: "claudeAgent", displayName: "Default Claude", config: { launchArgs: ["--chrome"] } },
+        },
+        mcpServers: {
+          existingServer: { enabled: true, transport: { type: "http", url: "https://keep.invalid", headers: [] } },
+        },
+      };
+      const resolvedSecrets = new Map<string, string>([
+        ["op://VAULT_NAME/claude-setup-token-acct-a/credential", "synthetic-claude-token-a"],
+        ["op://VAULT_NAME/claude-setup-token-acct-b/credential", "synthetic-claude-token-b"],
+        ["op://VAULT_NAME/claude-setup-token-acct-c/credential", "synthetic-claude-token-c"],
+        ["op://VAULT_NAME/REPLACE_ALPHAXIV_ITEM/credential", "synthetic-alphaxiv-token"],
+        ["op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY", "synthetic-firecrawl-key"],
+      ]);
 
-    expect(first.changed).toBe(true);
-    expect(first.skippedPlans).toEqual(["acct-d"]);
-    expect(first.next.theme).toBe("dark");
-    const instances = first.next.providerInstances as Record<string, Record<string, unknown>>;
-    expect(instances.claudeAgent).toEqual(existing.providerInstances.claudeAgent);
-    expect(instances["claude_acct-a"]).toEqual({
-      driver: "claudeAgent",
-      displayName: "Claude (acct-a)",
-      enabled: true,
-      environment: [{ name: "CLAUDE_CODE_OAUTH_TOKEN", value: "synthetic-claude-token-a", sensitive: true }],
-    });
-    expect(instances["claude_acct-d"]).toBeUndefined();
-    expect(instances["credits_acct-a"]).toEqual({
-      driver: "acpRegistry",
-      displayName: "Console Credits (acct-a)",
-      enabled: true,
-      config: {
-        source: "local",
-        commandPath: "/home/tester/.local/bin/grokc",
-        commandArgs: ["acct-a", "agent", "stdio"],
-        customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
-      },
-    });
-    expect(instances["codex_acct-a"]).toEqual({
-      driver: "codex",
-      displayName: "ChatGPT (acct-a)",
-      enabled: true,
-      config: { setupMode: "managed" },
-    });
+      const first = mergeT3Settings({
+        existing,
+        manifest,
+        remoteHome: "/home/tester",
+        resolvedSecrets,
+        redactForPlan: false,
+      });
 
-    const mcp = first.next.mcpServers as Record<string, unknown>;
-    expect(mcp.existingServer).toEqual(existing.mcpServers.existingServer);
-    expect(mcp.alphaxiv).toEqual({
-      enabled: true,
-      transport: {
-        type: "http",
-        url: "https://api.alphaxiv.org/mcp/v1",
-        headers: [{ name: "Authorization", value: "Bearer synthetic-alphaxiv-token", sensitive: true }],
-      },
-    });
-    expect(mcp.firecrawl).toEqual({
-      enabled: true,
-      transport: {
-        type: "stdio",
-        command: "npx",
-        args: ["-y", "firecrawl-mcp"],
-        env: [{ name: "FIRECRAWL_API_KEY", value: "synthetic-firecrawl-key", sensitive: true }],
-      },
-    });
+      expect(first.changed).toBe(true);
+      expect(first.skippedPlans).toEqual(["acct-d"]);
+      expect(first.next.theme).toBe("dark");
+      const instances = first.next.providerInstances as Record<string, Record<string, unknown>>;
+      expect(instances.claudeAgent).toEqual(existing.providerInstances.claudeAgent);
+      expect(instances.claude_acct_a).toEqual({
+        driver: "claudeAgent",
+        displayName: "Claude (acct-a)",
+        enabled: true,
+        environment: [{ name: "CLAUDE_CODE_OAUTH_TOKEN", value: "synthetic-claude-token-a", sensitive: true }],
+      });
+      expect(instances.claude_acct_d).toBeUndefined();
+      expect(instances.credits_acct_a).toEqual({
+        driver: "acpRegistry",
+        displayName: "Console Credits (acct-a)",
+        enabled: true,
+        config: {
+          source: "local",
+          commandPath: "/home/tester/.local/bin/grokc",
+          commandArgs: ["acct-a", "agent", "stdio"],
+          customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
+        },
+      });
+      expect(instances.codex_acct_a).toEqual({
+        driver: "codex",
+        displayName: "ChatGPT (acct-a)",
+        enabled: true,
+        config: { setupMode: "managed" },
+      });
+      expect(instances.openai_credits_acct_a).toEqual({
+        driver: "acpRegistry",
+        displayName: "OpenAI Credits (acct-a)",
+        enabled: true,
+        config: {
+          source: "local",
+          commandPath: "/home/tester/.local/bin/grokx",
+          commandArgs: ["acct-a", "agent", "stdio"],
+          customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
+        },
+      });
+      expect(instances.openai_credits_acct_b).toBeUndefined();
+      expect(first.instanceChanges).toContainEqual({
+        instanceId: "openai_credits_acct_b",
+        action: "skipped",
+        detail: "not claimed",
+      });
 
-    const second = mergeT3Settings({
-      existing: first.next,
-      manifest,
-      remoteHome: "/home/tester",
-      resolvedSecrets,
-      redactForPlan: false,
-    });
-    expect(second.changed).toBe(false);
-    expect(second.failoverChanged).toBe(false);
-    expect(second.mcpServerChanges.every((entry) => entry.action === "unchanged")).toBe(true);
-  })
-);
+      const mcp = first.next.mcpServers as Record<string, unknown>;
+      expect(mcp.existingServer).toEqual(existing.mcpServers.existingServer);
+      expect(mcp.alphaxiv).toEqual({
+        enabled: true,
+        transport: {
+          type: "http",
+          url: "https://api.alphaxiv.org/mcp/v1",
+          headers: [{ name: "Authorization", value: "Bearer synthetic-alphaxiv-token", sensitive: true }],
+        },
+      });
+      expect(mcp.firecrawl).toEqual({
+        enabled: true,
+        transport: {
+          type: "stdio",
+          command: "npx",
+          args: ["-y", "firecrawl-mcp"],
+          env: [{ name: "FIRECRAWL_API_KEY", value: "synthetic-firecrawl-key", sensitive: true }],
+        },
+      });
 
-it.effect("redacts secrets in plan mode and extracts only subscription tier from auth status", () =>
-  Effect.gen(function* () {
-    const yamlText = Fs.readFileSync(EXAMPLE_MANIFEST_PATH, "utf8");
-    const manifest = yield* decodeAccountPoolManifestYaml(yamlText);
-    const planMerge = mergeT3Settings({
-      existing: {},
-      manifest,
-      remoteHome: "/home/tester",
-      resolvedSecrets: new Map(),
-      redactForPlan: true,
-    });
-    const serialized = JSON.stringify(planMerge.next);
-    expect(serialized).toContain(
-      redactSecretReference({ reference: "op://VAULT_NAME/claude-setup-token-acct-a/credential" })
-    );
-    expect(serialized).toContain(
-      redactSecretReference({ reference: "op://VAULT_NAME/REPLACE_ALPHAXIV_ITEM/credential", prefix: "Bearer " })
-    );
-    expect(
-      redactKnownSecrets({ text: "failed with secret-xyz and secret-abc", secrets: ["secret-xyz", "secret-abc"] })
-    ).toBe("failed with <redacted> and <redacted>");
+      const second = mergeT3Settings({
+        existing: first.next,
+        manifest,
+        remoteHome: "/home/tester",
+        resolvedSecrets,
+        redactForPlan: false,
+      });
+      expect(second.changed).toBe(false);
+      expect(second.failoverChanged).toBe(false);
+      expect(A.every(second.mcpServerChanges, (entry) => entry.action === "unchanged")).toBe(true);
+    })
+  );
 
-    const parsed = parseClaudeAuthTier(
-      '{"loggedIn":true,"email":"private@example.invalid","orgName":"Private Org","subscriptionType":"max_20x"}'
-    );
-    expect(parsed).toEqual({ signedIn: true, tier: "max_20x" });
-    expect(JSON.stringify(parsed)).not.toContain("private@example.invalid");
-    expect(JSON.stringify(parsed)).not.toContain("Private Org");
+  it.effect("redacts secrets in plan mode and extracts only subscription tier from auth status", () =>
+    Effect.gen(function* () {
+      const yamlText = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(yamlText);
+      const planMerge = mergeT3Settings({
+        existing: {},
+        manifest,
+        remoteHome: "/home/tester",
+        resolvedSecrets: new Map(),
+        redactForPlan: true,
+      });
+      const serialized = yield* encodeJson(planMerge.next);
+      expect(serialized).toContain(
+        redactSecretReference({ reference: "op://VAULT_NAME/claude-setup-token-acct-a/credential" })
+      );
+      expect(serialized).toContain(
+        redactSecretReference({ reference: "op://VAULT_NAME/REPLACE_ALPHAXIV_ITEM/credential", prefix: "Bearer " })
+      );
+      expect(
+        redactKnownSecrets({ text: "failed with secret-xyz and secret-abc", secrets: ["secret-xyz", "secret-abc"] })
+      ).toBe("failed with <redacted> and <redacted>");
 
-    expect(O.getOrUndefined(extractClaudeSetupToken("Token:\nsk-ant-oat01-abcdefghijklmnopqrstuvwxyz123456\n"))).toBe(
-      "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz123456"
-    );
+      const parsed = parseClaudeAuthTier(
+        '{"loggedIn":true,"email":"private@example.invalid","orgName":"Private Org","subscriptionType":"max_20x"}'
+      );
+      expect(parsed).toEqual({ signedIn: true, tier: "max_20x" });
+      const parsedJson = yield* encodeJson(parsed);
+      expect(parsedJson).not.toContain("private@example.invalid");
+      expect(parsedJson).not.toContain("Private Org");
 
-    const grokc = renderGrokcScript(manifest.consoleCredits);
-    expect(grokc).toContain('key_file="$HOME/.config/beep/account-pool/console-${account}.key"');
-    expect(grokc).toContain("op run --no-masking");
+      expect(O.getOrUndefined(extractClaudeSetupToken("Token:\nsk-ant-oat01-abcdefghijklmnopqrstuvwxyz123456\n"))).toBe(
+        "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz123456"
+      );
 
-    const claudeWrap = renderClaudePlanWrapper("acct-a");
-    expect(claudeWrap).toContain("claude-acct-a.token");
-    expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");
-  })
-);
+      const grokc = renderGrokcScript(manifest.consoleCredits);
+      expect(grokc).toContain('key_file="$HOME/.config/beep/account-pool/console-${account}.key"');
+      expect(grokc).toContain("op run --no-masking");
+
+      const grokx = renderGrokxScript(manifest.openaiCredits);
+      expect(grokx).toContain("usage: grokx <acct-a>");
+      expect(grokx).not.toContain("acct-b");
+      expect(grokx).toContain('key_file="$HOME/.config/beep/account-pool/openai-${account}.key"');
+      expect(grokx).toContain('GROK_HOME="$HOME/.grok-openai"');
+      expect(grokx).toContain("op run --no-masking");
+
+      const openaiToml = renderGrokOpenAiConfigToml();
+      expect(openaiToml).toContain('base_url = "https://api.openai.com/v1"');
+      expect(openaiToml).toContain('api_backend = "responses"');
+      expect(openaiToml).toContain('[model."gpt-6.2-sol"]');
+      expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
+      expect(openaiToml).toContain("[model.gpt-6-luna]");
+
+      const statusReport = formatHostStatusReport({
+        host: "local",
+        reachable: true,
+        t3Version: "t3 v0.1.15-fork.20261209.1412",
+        instances: [{ instanceId: "openai_credits_acct_a", present: true }],
+        claudeCommands: [],
+      });
+      expect(statusReport).toContain("version   t3 v0.1.15-fork.20261209.1412");
+      expect(statusReport).toContain("openai_credits_acct_a");
+
+      const claudeWrap = renderClaudePlanWrapper("acct-a");
+      expect(claudeWrap).toContain("claude-acct-a.token");
+      expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");
+    })
+  );
+});

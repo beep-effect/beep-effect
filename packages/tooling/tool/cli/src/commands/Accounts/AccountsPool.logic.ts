@@ -21,6 +21,7 @@ import type {
   AccountPoolHostPlan,
   AccountPoolHostStatus,
   ConsoleCreditEntry,
+  OpenAiCreditEntry,
   PoolMcpServerEntry,
   PoolMcpVariable,
 } from "./AccountsPool.schemas.ts";
@@ -30,6 +31,21 @@ const TOKEN_PATTERN = /sk-ant-oat01-[A-Za-z0-9_-]{20,}/;
 const UnknownJson = S.fromJsonString(S.Unknown);
 const encodeUnknownJsonOption = S.encodeUnknownOption(UnknownJson);
 const decodeUnknownJsonOption = S.decodeUnknownOption(UnknownJson);
+
+/**
+ * **Example** (Derive a hyphen-free provider instance id)
+ *
+ * ```ts
+ * import { deriveProviderInstanceId } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(deriveProviderInstanceId({ prefix: "openai_credits", name: "gmail-2" })) // "openai_credits_gmail_2"
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const deriveProviderInstanceId = (input: { readonly prefix: string; readonly name: string }): string =>
+  `${input.prefix}_${pipe(input.name, Str.replaceAll("-", "_"))}`;
 
 /**
  * **Example** (Parse a 1Password reference)
@@ -257,6 +273,105 @@ export const renderGrokConsoleConfigToml = (): string =>
   );
 
 /**
+ * **Example** (Render the grokx OpenAI-credit wrapper)
+ *
+ * ```ts
+ * import { renderGrokxScript } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(renderGrokxScript([]).startsWith("#!/usr/bin/env bash")) // true
+ * ```
+ *
+ * @category rendering
+ * @since 0.0.0
+ */
+export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry>): string => {
+  const enabled = A.filter(openaiCredits, (entry) => entry.enabled);
+  const names = A.join(
+    A.map(enabled, (entry) => entry.name),
+    "|"
+  );
+  const cases = A.join(
+    A.map(enabled, (entry) => `  ${entry.name}) ref="${entry.apiKeyRef}" ;;`),
+    "\n"
+  );
+  return A.join(
+    [
+      "#!/usr/bin/env bash",
+      "set -euo pipefail",
+      `usage() { printf 'usage: grokx <${names}> [grok args...]\\n' >&2; exit 64; }`,
+      "(( $# >= 1 )) || usage",
+      'account="$1"',
+      'case "$account" in',
+      cases,
+      "  *) usage ;;",
+      "esac",
+      "shift",
+      '[[ -r "$HOME/.grok-openai/config.toml" ]] || { printf "grokx: missing ~/.grok-openai/config.toml\\n" >&2; exit 78; }',
+      'key_file="$HOME/.config/beep/account-pool/openai-${account}.key"',
+      'if [[ -r "$key_file" ]]; then',
+      '  OPENAI_API_KEY="$(tr -d \'\\r\\n\' < "$key_file")"',
+      "  export OPENAI_API_KEY",
+      '  exec env -u XAI_API_KEY -u GROK_CODE_XAI_API_KEY -u OPENAI_BASE_URL GROK_HOME="$HOME/.grok-openai" grok "$@"',
+      "fi",
+      'op read "$ref" >/dev/null || { printf "grokx: cannot read %s (run op-doctor)\\n" "$ref" >&2; exit 78; }',
+      'export OPENAI_API_KEY="$ref"',
+      'exec op run --no-masking -- env -u XAI_API_KEY -u GROK_CODE_XAI_API_KEY -u OPENAI_BASE_URL GROK_HOME="$HOME/.grok-openai" grok "$@"',
+      "",
+    ],
+    "\n"
+  );
+};
+
+/**
+ * **Example** (Render the OpenAI Grok configuration)
+ *
+ * ```ts
+ * import { renderGrokOpenAiConfigToml } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(renderGrokOpenAiConfigToml().includes("openai-credits")) // true
+ * ```
+ *
+ * @category rendering
+ * @since 0.0.0
+ */
+export const renderGrokOpenAiConfigToml = (): string =>
+  A.join(
+    [
+      "[models]",
+      'default = "gpt-6.2-sol"',
+      'default_reasoning_effort = "medium"',
+      "",
+      "[model_providers.openai-credits]",
+      'base_url = "https://api.openai.com/v1"',
+      'api_backend = "responses"',
+      'env_key = "OPENAI_API_KEY"',
+      "",
+      '[model."gpt-6.2-sol"]',
+      'model = "gpt-6.2-sol"',
+      'model_provider = "openai-credits"',
+      'name = "GPT-6.2 Sol (OpenAI API credits)"',
+      "context_window = 400_000",
+      "",
+      '[model."gpt-6.2-astra"]',
+      'model = "gpt-6.2-astra"',
+      'model_provider = "openai-credits"',
+      'name = "GPT-6.2 Astra (OpenAI API credits)"',
+      "context_window = 400_000",
+      "",
+      "[model.gpt-6-luna]",
+      'model = "gpt-6-luna"',
+      'model_provider = "openai-credits"',
+      'name = "GPT-6 Luna (OpenAI API credits)"',
+      "context_window = 400_000",
+      "",
+      "[marketplace]",
+      "default_skills_installs_purged = true",
+      "",
+    ],
+    "\n"
+  );
+
+/**
  * **Example** (Render a per-plan Claude CLI wrapper)
  *
  * ```ts
@@ -420,6 +535,7 @@ export interface MergeT3SettingsResult {
  *     claudePlans: [],
  *     consoleCredits: [],
  *     chatgptPlans: [],
+ *     openaiCredits: [],
  *     machines: [{ name: "local", transport: "local", yubikey: false }],
  *     mcpServers: {},
  *     failover: { enabled: true, pools: [], waitForReset: true },
@@ -526,6 +642,38 @@ export const mergeT3Settings = (input: {
     });
   }
 
+  const grokxPath = `${remoteHome}/.local/bin/grokx`;
+  const disabledOpenAiInstanceIds = new Set<string>();
+  for (const credit of manifest.openaiCredits) {
+    if (!credit.enabled) {
+      disabledOpenAiInstanceIds.add(credit.instanceId);
+      instanceChanges.push({
+        instanceId: credit.instanceId,
+        action: "skipped",
+        detail: "not claimed",
+      });
+      continue;
+    }
+    const desired = {
+      driver: "acpRegistry",
+      displayName: credit.displayName,
+      enabled: true,
+      config: {
+        source: "local",
+        commandPath: grokxPath,
+        commandArgs: [credit.name, "agent", "stdio"],
+        customModels: [...credit.customModels],
+      },
+    };
+    const isUnchanged = canonicalEqual(existingInstances[credit.instanceId], desired);
+    nextInstances[credit.instanceId] = desired;
+    instanceChanges.push({
+      instanceId: credit.instanceId,
+      action: isUnchanged ? "unchanged" : "changed",
+      detail: `acpRegistry local (${grokxPath} ${credit.name} agent stdio)`,
+    });
+  }
+
   const existingMcp = isPlainRecord(existing.mcpServers) ? existing.mcpServers : {};
   const nextMcp: Record<string, unknown> = { ...existingMcp };
   const skippedMcpSecrets: Array<string> = [];
@@ -542,10 +690,13 @@ export const mergeT3Settings = (input: {
     enabled: manifest.failover.enabled,
     pools: A.map(manifest.failover.pools, (pool) => ({
       name: pool.name,
-      members: A.map(pool.members, (member) => ({
-        instanceId: member.instanceId,
-        model: member.model,
-      })),
+      members: A.map(
+        A.filter(pool.members, (member) => !disabledOpenAiInstanceIds.has(member.instanceId)),
+        (member) => ({
+          instanceId: member.instanceId,
+          model: member.model,
+        })
+      ),
     })),
     waitForReset: manifest.failover.waitForReset,
   };
@@ -641,8 +792,9 @@ export const formatHostPlanReport = (plan: AccountPoolHostPlan): string => {
 export const formatHostStatusReport = (status: AccountPoolHostStatus): string => {
   const lines: Array<string> = [`[${status.host}] ${status.reachable ? "reachable" : "unreachable"}`];
   if (status.error !== undefined) lines.push(`  error: ${status.error}`);
+  if (status.t3Version !== undefined) lines.push(`  version   ${status.t3Version}`);
   for (const instance of status.instances) {
-    lines.push(`  instance  ${Str.padEnd(16)(instance.instanceId)} ${instance.present ? "present" : "missing"}`);
+    lines.push(`  instance  ${Str.padEnd(24)(instance.instanceId)} ${instance.present ? "present" : "missing"}`);
   }
   for (const command of status.claudeCommands) {
     const summary = !command.wrapperInstalled ? "missing-wrapper" : command.signedIn ? command.tier : "signed-out";

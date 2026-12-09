@@ -35,6 +35,8 @@ import {
   renderClaudePlanWrapper,
   renderGrokConsoleConfigToml,
   renderGrokcScript,
+  renderGrokOpenAiConfigToml,
+  renderGrokxScript,
 } from "./AccountsPool.logic.ts";
 import type {
   AccountPoolHostPlan,
@@ -232,7 +234,7 @@ const items = [];
 const warnings = [];
 const grokCheck = cp.spawnSync("sh", ["-c", "command -v grok >/dev/null 2>&1"]);
 const grokPresent = grokCheck.status === 0;
-if (!grokPresent) warnings.push("no grok binary found on host; Console credit wrappers require grok");
+if (!grokPresent) warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
 
 if (payload.settingsChanged && payload.settingsJson !== null) {
   const settingsDir = path.join(home, ".t3", "userdata");
@@ -301,7 +303,10 @@ const claudeRaw = (input.claudePlans || []).map((plan) => {
   const res = cp.spawnSync(wrapper, ["auth", "status"], { encoding: "utf8", timeout: 15000 });
   return { plan, wrapperInstalled: true, stdout: (res.stdout || "") + (res.stderr || "") };
 });
-process.stdout.write(JSON.stringify({ instances, claudeRaw }));
+const t3Res = cp.spawnSync("t3", ["--version"], { encoding: "utf8", timeout: 10000 });
+const t3Line = t3Res.status === 0 ? ((t3Res.stdout || "") + (t3Res.stderr || "")).trim().split(/\\r?\\n/)[0] || "" : "";
+const t3Version = t3Line.length > 0 ? t3Line : null;
+process.stdout.write(JSON.stringify({ instances, claudeRaw, t3Version }));
 `;
 
 const probeLocal = (
@@ -355,7 +360,8 @@ const applyLocal = (
     const items: Array<AccountPoolPlanItem> = [];
     const warnings: Array<string> = [];
     const grokCheck = runSpawnSync(["sh", "-c", "command -v grok >/dev/null 2>&1"]);
-    if (grokCheck.status !== 0) warnings.push("no grok binary found on host; Console credit wrappers require grok");
+    if (grokCheck.status !== 0)
+      warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
 
     if (payload.settingsChanged && payload.settingsJson !== null) {
       const settingsDir = path.join(home, ".t3", "userdata");
@@ -426,6 +432,9 @@ const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray
   const refs = new Set<string>();
   for (const plan of manifest.claudePlans) refs.add(plan.tokenRef);
   for (const credit of manifest.consoleCredits) refs.add(credit.apiKeyRef);
+  for (const credit of manifest.openaiCredits) {
+    if (credit.enabled) refs.add(credit.apiKeyRef);
+  }
   for (const server of R.values(manifest.mcpServers)) {
     const vars = server.transport.type === "stdio" ? server.transport.env : server.transport.headers;
     for (const variable of vars) {
@@ -496,6 +505,20 @@ const buildManagedFiles = (
       dirMode: 0o755,
       isSecret: false,
     },
+    {
+      relativePath: ".local/bin/grokx",
+      content: renderGrokxScript(manifest.openaiCredits),
+      fileMode: 0o755,
+      dirMode: 0o755,
+      isSecret: false,
+    },
+    {
+      relativePath: ".grok-openai/config.toml",
+      content: renderGrokOpenAiConfigToml(),
+      fileMode: 0o644,
+      dirMode: 0o755,
+      isSecret: false,
+    },
   ];
   const skippedFiles: Array<AccountPoolPlanItem> = [];
 
@@ -512,6 +535,33 @@ const buildManagedFiles = (
     } else if (options.includeSecretFiles) {
       skippedFiles.push({
         item: `~/.config/beep/account-pool/console-${credit.name}.key`,
+        action: "skipped",
+        detail: `key missing in 1Password (${credit.apiKeyRef})`,
+      });
+    }
+  }
+
+  for (const credit of manifest.openaiCredits) {
+    if (!credit.enabled) {
+      skippedFiles.push({
+        item: `~/.config/beep/account-pool/openai-${credit.name}.key`,
+        action: "skipped",
+        detail: "not claimed",
+      });
+      continue;
+    }
+    const key = resolvedSecrets.get(credit.apiKeyRef);
+    if (options.includeSecretFiles && key !== undefined) {
+      files.push({
+        relativePath: `.config/beep/account-pool/openai-${credit.name}.key`,
+        content: `${key}\n`,
+        fileMode: 0o600,
+        dirMode: 0o700,
+        isSecret: true,
+      });
+    } else if (options.includeSecretFiles) {
+      skippedFiles.push({
+        item: `~/.config/beep/account-pool/openai-${credit.name}.key`,
         action: "skipped",
         detail: `key missing in 1Password (${credit.apiKeyRef})`,
       });
@@ -781,6 +831,10 @@ const makeAccountsPool = Effect.gen(function* () {
       const managedFiles = buildManagedFiles(manifest, new Map(), { includeSecretFiles: false });
       const secretFilePaths = [
         ...A.map(manifest.consoleCredits, (credit) => `.config/beep/account-pool/console-${credit.name}.key`),
+        ...A.map(
+          A.filter(manifest.openaiCredits, (credit) => credit.enabled),
+          (credit) => `.config/beep/account-pool/openai-${credit.name}.key`
+        ),
         ...A.map(manifest.claudePlans, (plan) => `.config/beep/account-pool/claude-${plan.name}.token`),
       ];
       const probeFilePaths = [...A.map(managedFiles.files, (file) => file.relativePath), ...secretFilePaths];
@@ -814,7 +868,7 @@ const makeAccountsPool = Effect.gen(function* () {
         const items: Array<AccountPoolPlanItem> = [];
         const warnings: Array<string> = [];
         if (!probe.grokPresent) {
-          warnings.push("no grok binary found on host; Console credit wrappers require grok");
+          warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
         }
 
         for (const change of merged.instanceChanges) {
@@ -850,6 +904,9 @@ const makeAccountsPool = Effect.gen(function* () {
             action: "would-change",
             detail: exists ? "present (redacted; verified on enroll)" : "missing (redacted; written on enroll)",
           });
+        }
+        for (const skipped of managedFiles.skippedFiles) {
+          items.push(skipped);
         }
 
         results.push({ host: machine.name, reachable: true, items, warnings });
@@ -1028,7 +1085,7 @@ const makeAccountsPool = Effect.gen(function* () {
         });
 
         const changedCount = A.filter(merged.instanceChanges, (change) => change.action === "changed").length;
-        const skippedCount = merged.skippedPlans.length;
+        const skippedCount = A.filter(merged.instanceChanges, (change) => change.action === "skipped").length;
         const settingsDetail = `${changedCount} instance change(s), ${skippedCount} skipped, failover=${merged.failoverChanged ? "update" : "same"}`;
         const settingsJson = merged.changed
           ? `${yield* encodePrettyJsonEffect(merged.next).pipe(
@@ -1074,11 +1131,14 @@ const makeAccountsPool = Effect.gen(function* () {
           continue;
         }
 
-        const skippedInstanceItems: ReadonlyArray<AccountPoolPlanItem> = A.map(merged.skippedPlans, (planName) => ({
-          item: `settings.providerInstances.claude_${planName}`,
-          action: "skipped",
-          detail: "token not in 1Password yet",
-        }));
+        const skippedInstanceItems: ReadonlyArray<AccountPoolPlanItem> = A.map(
+          A.filter(merged.instanceChanges, (change) => change.action === "skipped"),
+          (change) => ({
+            item: `settings.providerInstances.${change.instanceId}`,
+            action: "skipped",
+            detail: change.detail,
+          })
+        );
         const warnings = [
           ...appliedResult.success.warnings,
           ...A.map(merged.skippedMcpSecrets, (key) => `MCP secret missing in 1Password: ${key}`),
@@ -1102,6 +1162,10 @@ const makeAccountsPool = Effect.gen(function* () {
         ...A.map(manifest.claudePlans, (entry) => entry.instanceId),
         ...A.map(manifest.consoleCredits, (entry) => entry.instanceId),
         ...A.map(manifest.chatgptPlans, (entry) => entry.instanceId),
+        ...A.map(
+          A.filter(manifest.openaiCredits, (entry) => entry.enabled),
+          (entry) => entry.instanceId
+        ),
       ];
       const claudePlans = A.map(manifest.claudePlans, (entry) => entry.name);
 
@@ -1136,7 +1200,20 @@ const makeAccountsPool = Effect.gen(function* () {
                     claudeRaw.push({ plan, wrapperInstalled: true, stdout: `${res.stdout}${res.stderr}` });
                   }
                 }
-                return { instances, claudeRaw };
+                const t3Res = runSpawnSync(["t3", "--version"]);
+                const t3Version =
+                  t3Res.status === 0
+                    ? pipe(
+                        `${t3Res.stdout}${t3Res.stderr}`,
+                        Str.trim,
+                        Str.split(/\r?\n/),
+                        A.head,
+                        O.map(Str.trim),
+                        O.filter((line) => line.length > 0),
+                        O.getOrUndefined
+                      )
+                    : undefined;
+                return { instances, claudeRaw, t3Version: t3Version ?? null };
               })
             : runRemoteNode(fs, machine, REMOTE_STATUS_SCRIPT, { instanceIds, claudePlans }).pipe(
                 Effect.map(
@@ -1148,6 +1225,7 @@ const makeAccountsPool = Effect.gen(function* () {
                         readonly wrapperInstalled: boolean;
                         readonly stdout: string;
                       }>;
+                      readonly t3Version: string | null;
                     }
                 )
               );
@@ -1178,9 +1256,15 @@ const makeAccountsPool = Effect.gen(function* () {
           };
         });
 
+        const t3Version =
+          typeof resolved.success.t3Version === "string" && Str.trim(resolved.success.t3Version).length > 0
+            ? Str.trim(resolved.success.t3Version)
+            : undefined;
+
         results.push({
           host: machine.name,
           reachable: true,
+          ...(t3Version === undefined ? {} : { t3Version }),
           instances: resolved.success.instances,
           claudeCommands,
         });

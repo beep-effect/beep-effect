@@ -13,11 +13,11 @@ metadata:
 
 # Account pool
 
-Manages every paid subscription and Console credit organization as its own T3 Code
-provider instance across the workstation and linked T3 Code fleet machines
-(excluding `grok-bot`), driven declaratively from the private manifest at
-`~/.config/beep/account-pool.yaml` (committed example:
-`docs/examples/account-pool.example.yaml`).
+Manages every paid subscription, Anthropic Console credit organization, and
+OpenAI API credit organization as its own T3 Code provider instance across the
+workstation and linked T3 Code fleet machines (excluding `grok-bot`), driven
+declaratively from the private manifest at `~/.config/beep/account-pool.yaml`
+(committed example: `docs/examples/account-pool.example.yaml`).
 
 ## Commands
 
@@ -46,18 +46,21 @@ bun run beep accounts pool status [--host <name> ...]
   masked KDE dialog, captures the token without echoing it, and writes it into
   1Password via `op` on stdin. Prints only `stored <ref>`.
 - **`pool plan`**: Run before enrolling to confirm which T3 Code instances,
-  MCP servers, `usageLimitFailover` pools, and CLI wrappers (`grokc`,
+  MCP servers, `usageLimitFailover` pools, and CLI wrappers (`grokc`, `grokx`,
   `claude-<plan>`) differ from the manifest on each machine. Every secret is
-  redacted.
+  redacted; disabled `openaiCredits` entries are shown as `skipped` (`not
+  claimed`) and written nowhere.
 - **`pool enroll`**: Run after adding or rotating a token, changing the failover
   order, updating shared MCP servers, or bringing up a machine. Safe to re-run:
   a second run reports `unchanged` for every converged item. Plans whose token
-  is not in 1Password yet are skipped cleanly while everything else enrolls.
-  Secrets travel over SSH on standard input only.
+  is not in 1Password yet and disabled `openaiCredits` entries are skipped
+  cleanly while everything else enrolls. Secrets travel over SSH on standard
+  input only.
 - **`pool status`**: Run after enrolling or whenever verifying fleet health.
-  Reports `present` / `missing` for all ten provider instances and the plan tier
-  only (`max_20x`, `signed-out`, `missing-wrapper`) for each `claude-<plan>`
-  wrapper.
+  Reports each machine's T3 Code server version (`t3 --version`) when readable,
+  `present` / `missing` for every enabled provider instance across all four
+  pools, and the plan tier only (`max_20x`, `signed-out`, `missing-wrapper`)
+  for each `claude-<plan>` wrapper.
 
 ## Manual steps for the operator
 
@@ -66,7 +69,7 @@ bun run beep accounts pool status [--host <name> ...]
    `bun run beep accounts pool token <plan>` for `gmail`, `pm`, `oip`, and
    `krieg`.
 2. **Two ChatGPT sign-ins per machine (in T3 Code UI):**
-   After `pool enroll` creates the managed `codex_gmail` and `codex_gmail-2`
+   After `pool enroll` creates the managed `codex_gmail` and `codex_gmail_2`
    instances on each machine, open **Settings → Providers** for each environment
    in T3 Code and sign in to each managed ChatGPT connection there. `pool enroll`
    never touches ChatGPT tokens.
@@ -74,17 +77,25 @@ bun run beep accounts pool status [--host <name> ...]
 ## What `pool enroll` writes on each machine
 
 - `~/.t3/userdata/settings.json` (timestamped backup beside it, atomic rename,
-  all other keys and the default `claudeAgent` instance preserved):
+  all other keys and the default `claudeAgent` instance preserved; all T3
+  provider instance ids use `_` instead of `-`):
   - 4 `claudeAgent` instances (`claude_<plan>`) sharing `~/.claude` with
     `CLAUDE_CODE_OAUTH_TOKEN` marked `sensitive: true`
   - 4 `acpRegistry` local instances (`credits_<plan>`) invoking
     `~/.local/bin/grokc <plan> agent stdio`
   - 2 `codex` managed instances (`codex_<plan>`)
+  - Enabled `acpRegistry` local instances (`openai_credits_<plan>`) invoking
+    `~/.local/bin/grokx <plan> agent stdio` (disabled entries are skipped and
+    never written)
   - Shared `mcpServers` (`alphaxiv`, `firecrawl`)
   - `usageLimitFailover` pools in manifest order (`claude-plans`,
-    `console-credits`, `chatgpt-plans`) with `waitForReset: true`
+    `console-credits`, `chatgpt-plans`, `openai-credits` with enabled entries
+    only) with `waitForReset: true`
 - `~/.local/bin/grokc` (0755), `~/.grok-console/config.toml` (0644), and
   `~/.config/beep/account-pool/console-<plan>.key` (dir 0700, file 0600).
+- `~/.local/bin/grokx` (0755), `~/.grok-openai/config.toml` (0644), and
+  `~/.config/beep/account-pool/openai-<plan>.key` (dir 0700, file 0600, enabled
+  entries only).
   Reports a machine missing the `grok` binary instead of installing one.
 - `~/.local/bin/claude-<plan>` (0755) and
   `~/.config/beep/account-pool/claude-<plan>.token` (dir 0700, file 0600).

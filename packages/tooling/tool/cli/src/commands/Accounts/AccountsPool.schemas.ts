@@ -19,6 +19,8 @@ const DEFAULT_CONSOLE_MODELS: ReadonlyArray<string> = [
   "claude-fable-5-2",
 ];
 
+const DEFAULT_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"];
+
 /**
  * **Example** (Decode a 1Password reference)
  *
@@ -80,9 +82,9 @@ export type AccountShortName = typeof AccountShortName.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const ProviderInstanceSlug = S.NonEmptyString.check(S.isPattern(/^[a-zA-Z][a-zA-Z0-9_-]*$/)).pipe(
+export const ProviderInstanceSlug = S.NonEmptyString.check(S.isPattern(/^[a-zA-Z][a-zA-Z0-9_]*$/)).pipe(
   $I.annoteSchema("ProviderInstanceSlug", {
-    description: "T3 Code provider instance identifier.",
+    description: "T3 Code provider instance identifier without hyphens.",
   })
 );
 /**
@@ -198,6 +200,46 @@ export const ChatGptPlanEntry = S.Struct({
  * @since 0.0.0
  */
 export type ChatGptPlanEntry = typeof ChatGptPlanEntry.Type;
+
+/**
+ * **Example** (Decode an OpenAI API credit entry)
+ *
+ * ```ts
+ * import { OpenAiCreditEntry } from "@beep/repo-cli/test/Accounts"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(OpenAiCreditEntry)({
+ *   name: "gmail-2",
+ *   instanceId: "openai_credits_gmail_2",
+ *   displayName: "OpenAI Credits (gmail-2)",
+ *   apiKeyRef: "op://VAULT/openai-api-credits-gmail-2/credential",
+ *   defaultModel: "gpt-6.2-sol",
+ *   customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
+ *   enabled: true,
+ * })) // true
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const OpenAiCreditEntry = S.Struct({
+  name: AccountShortName,
+  instanceId: ProviderInstanceSlug,
+  displayName: S.NonEmptyString,
+  apiKeyRef: OpSecretReference,
+  defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.2-sol"))),
+  customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_OPENAI_MODELS))),
+  enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
+}).pipe(
+  $I.annoteSchema("OpenAiCreditEntry", {
+    description: "OpenAI API credit organization entry routed through grokx.",
+  })
+);
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type OpenAiCreditEntry = typeof OpenAiCreditEntry.Type;
 
 /**
  * **Example** (Check a machine transport kind)
@@ -509,6 +551,7 @@ const hasDuplicates = (values: ReadonlyArray<string>): boolean => new Set(values
  *   claudePlans: [],
  *   consoleCredits: [],
  *   chatgptPlans: [],
+ *   openaiCredits: [],
  *   machines: [{ name: "local", transport: "local", yubikey: false }],
  *   mcpServers: {},
  *   failover: { enabled: true, pools: [], waitForReset: true },
@@ -522,6 +565,7 @@ export const AccountPoolManifest = S.Struct({
   claudePlans: S.Array(ClaudePlanEntry),
   consoleCredits: S.Array(ConsoleCreditEntry),
   chatgptPlans: S.Array(ChatGptPlanEntry),
+  openaiCredits: S.Array(OpenAiCreditEntry).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
   machines: S.Array(PoolMachineEntry),
   mcpServers: S.Record(S.NonEmptyString, PoolMcpServerEntry),
   failover: UsageLimitFailoverConfig,
@@ -532,6 +576,7 @@ export const AccountPoolManifest = S.Struct({
         ...A.map(manifest.claudePlans, (entry) => entry.instanceId),
         ...A.map(manifest.consoleCredits, (entry) => entry.instanceId),
         ...A.map(manifest.chatgptPlans, (entry) => entry.instanceId),
+        ...A.map(manifest.openaiCredits, (entry) => entry.instanceId),
       ];
       if (hasDuplicates(instanceIds)) return "Manifest contains duplicate provider instanceId values.";
       if (hasDuplicates(A.map(manifest.machines, (machine) => machine.name)))
@@ -542,6 +587,8 @@ export const AccountPoolManifest = S.Struct({
         return "Manifest contains duplicate consoleCredits short names.";
       if (hasDuplicates(A.map(manifest.chatgptPlans, (entry) => entry.name)))
         return "Manifest contains duplicate chatgptPlans short names.";
+      if (hasDuplicates(A.map(manifest.openaiCredits, (entry) => entry.name)))
+        return "Manifest contains duplicate openaiCredits short names.";
       return true;
     })
   )
@@ -738,6 +785,7 @@ export type PoolInstanceStatus = typeof PoolInstanceStatus.Type;
 export const AccountPoolHostStatus = S.Struct({
   host: S.NonEmptyString,
   reachable: S.Boolean,
+  t3Version: S.optionalKey(S.String),
   instances: S.Array(PoolInstanceStatus),
   claudeCommands: S.Array(ClaudeCommandStatus),
   error: S.optionalKey(S.String),
