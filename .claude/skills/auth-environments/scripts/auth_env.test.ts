@@ -5,6 +5,7 @@ import * as Os from "node:os";
 import {
   URL_RE,
   ANSI,
+  stripAnsiChunk,
   OK_RE,
   BAD_RE,
   PROMPT_RE,
@@ -347,4 +348,22 @@ test("a host whose account id cannot be read is not signed in again and not fail
   expect(skipped.lines.at(-1)).toContain("account not compared");
   const forced = await run(["login", "--provider", "codex", "--force", "beep-worker"], () => Effect.succeed(unreadable));
   expect(forced.code).toBe(0);
+});
+test("an escape sequence split across PTY chunks is still removed", () => {
+  const chunks = ["2. Enter this one-time code (expires in 15 minutes)\r\n   \x1b[9", "4mWXYZ-12AB9\x1b[0", "m\r\n"];
+  let carry = "";
+  let seen = "";
+  for (const chunk of chunks) {
+    const next = stripAnsiChunk(carry, chunk);
+    carry = next.carry;
+    seen += next.clean;
+  }
+  expect(carry).toBe("");
+  expect(seen).not.toContain("\x1b");
+  expect(seen).toContain("   WXYZ-12AB9\n");
+  expect(codexDevicePrompt(`https://auth.openai.com/codex/device\n${seen}`)?.code).toBe("WXYZ-12AB9");
+});
+test("a lone escape at a chunk end waits for the next chunk", () => {
+  expect(stripAnsiChunk("", "code\x1b")).toEqual({ clean: "code", carry: "\x1b" });
+  expect(stripAnsiChunk("\x1b", "[0mdone")).toEqual({ clean: "done", carry: "" });
 });

@@ -120,6 +120,12 @@ the workstation's default browser decides which plan the host joins. Tell the
 operator which account the browser must hold before the run. A host already
 logged in to the workstation's account is left alone unless you pass
 `--force`; a host on another account, or signed out, gets a fresh login.
+When either account id cannot be read (the workstation has no ChatGPT login,
+or a host keeps its credentials elsewhere), a signed-in host is left alone
+unless `--force`, even if it is on another account, and its summary says
+`account not compared`. After a login, the account check is then best-effort:
+the run fails only when the login itself failed or the host is still signed
+out.
 
 **One login per machine.** Each host signs in through its own device login and
 holds its own tokens. Never copy `auth.json` between hosts or from the

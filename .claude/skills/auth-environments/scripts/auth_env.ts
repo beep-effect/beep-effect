@@ -42,12 +42,22 @@ export const CODEX_URL_RE = /https:\/\/(?:[a-z0-9-]+\.)*openai\.com\/[^\s'"<>]+/
 export const CODEX_CODE_RE = /one-time code[^\n]*\n\s*([A-Za-z0-9]{4,}(?:-[A-Za-z0-9]{3,})*)(?=[ \t]*\n)/;
 export const CODEX_OK_RE = /Successfully logged in/;
 export const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\r/g;
+export const ANSI_TAIL = /\x1b(?:\[[0-9;?]*|\][^\x07]*)?$/;
+/** Strips ANSI from a PTY chunk, carrying an unfinished escape sequence over to the next chunk. */
+export const stripAnsiChunk = (carry: string, chunk: string) => {
+  const text = carry + chunk;
+  const tail = ANSI_TAIL.exec(text);
+  const head = tail === null ? text : text.slice(0, tail.index);
+  const rest = tail === null || tail[0].length > 4096 ? "" : tail[0];
+  return { clean: head.replace(ANSI, ""), carry: rest };
+};
 export const NO_CLI = "__auth_env_no_cli__";
 export const ACCOUNT_MARK = "__auth_env_account__=";
 export const CODEX_MIN_VERSION = "0.174.0";
 export const CONNECT_TIMEOUT_SECONDS = 10;
 export const CODEX_APPROVAL_SECONDS = 15 * 60 + 30;
 const log = (host: string, message: string) => console.log(`[${host}] ${message}`);
+export class CodeRejected extends S.TaggedError<CodeRejected>()("CodeRejected", {}) {}
 export class CodexRetry extends S.TaggedError<CodexRetry>()("CodexRetry", {
   reason: S.String,
 }) {}
@@ -200,13 +210,16 @@ const guiEnv = Effect.fn("Auth.guiEnv")(function* () {
 });
 
 const remotePty = Effect.fn("Auth.remotePty")(function* (host: string, command: string) {
-  const pty = { seen: "", alive: true };
+  const pty = { seen: "", alive: true, carry: "" };
+  const decoder = new TextDecoder();
   // Bun's Linux PTY API supplies the same controlling terminal as openpty + SSH -tt.
   const terminal = new Bun.Terminal({
     cols: 80,
     rows: 24,
     data(_terminal, bytes) {
-      pty.seen += Buffer.from(bytes).toString("utf8").replace(ANSI, "");
+      const next = stripAnsiChunk(pty.carry, decoder.decode(bytes, { stream: true }));
+      pty.carry = next.carry;
+      pty.seen += next.clean;
       if (pty.seen.length > 65536) pty.seen = pty.seen.slice(-65536);
     },
   });
@@ -238,22 +251,23 @@ const login = Effect.fn("Auth.login")((host: string, email: string) =>
     Effect.gen(function* () {
       yield* openMaster(host);
       const { pty, terminal } = yield* remotePty(host, loginCommand(email));
-      let url: string | undefined;
-      const deadline = performance.now() + 120000;
-      while (pty.alive && !url && performance.now() < deadline) {
-        url = URL_RE.exec(pty.seen)?.[0]?.replace(/[).,'"]+$/, "");
-        if (!url) yield* Effect.sleep("200 millis");
-      }
-      if (!url) {
+      const found = yield* pollUntil(
+        () => URL_RE.exec(pty.seen)?.[0]?.replace(/[).,'"]+$/, "") ?? (pty.alive ? undefined : ("exited" as const)),
+        "200 millis"
+      ).pipe(Effect.timeoutOption(Duration.seconds(120)));
+      if (O.isNone(found) || found.value === "exited") {
         log(host, "no OAuth URL within 120 s");
         return false;
       }
+      const url = found.value;
       const env = yield* guiEnv();
       if (!env) {
         log(host, "dialog unavailable");
         return false;
       }
-      for (let attempt = 1; attempt <= 3; attempt++) {
+      let attempt = 0;
+      const once = Effect.gen(function* () {
+        attempt++;
         // xdg-open is intentionally short-lived; scoped process cleanup covers cancellation.
         yield* Effect.forkChild(runOwned(["xdg-open", url], env, 30));
         log(host, `browser + KDE code dialog opened (attempt ${attempt})`);
@@ -294,36 +308,33 @@ const login = Effect.fn("Auth.login")((host: string, email: string) =>
         } finally {
           result.answer.fill(0);
         }
-        const end = performance.now() + 120000;
-        let verdict = "timeout";
-        while (performance.now() < end) {
-          if (OK_RE.test(pty.seen)) {
-            verdict = "ok";
-            break;
-          }
-          if (BAD_RE.test(pty.seen) || PROMPT_RE.test(pty.seen)) {
-            verdict = "bad";
-            break;
-          }
-          if (!pty.alive) {
-            verdict = "eof";
-            break;
-          }
-          yield* Effect.sleep("200 millis");
-        }
+        const verdict = yield* pollUntil(
+          () =>
+            OK_RE.test(pty.seen)
+              ? ("ok" as const)
+              : BAD_RE.test(pty.seen) || PROMPT_RE.test(pty.seen)
+                ? ("bad" as const)
+                : pty.alive
+                  ? undefined
+                  : ("eof" as const),
+          "200 millis"
+        ).pipe(Effect.timeoutOption(Duration.seconds(120)));
         pty.seen = "";
-        if (verdict === "ok") {
+        if (O.isSome(verdict) && verdict.value === "ok") {
           log(host, "login successful");
           return true;
         }
-        if (verdict === "bad") {
+        if (O.isSome(verdict) && verdict.value === "bad") {
           log(host, "code rejected; reopening");
-          continue;
+          return yield* new CodeRejected();
         }
-        log(host, `no confirmation (${verdict})`);
+        log(host, `no confirmation (${O.isSome(verdict) ? verdict.value : "timeout"})`);
         return false;
-      }
-      return false;
+      });
+      return yield* once.pipe(
+        Effect.retry({ times: 2, while: (error) => error instanceof CodeRejected }),
+        Effect.catchTag("CodeRejected", () => Effect.succeed(false))
+      );
     })
   )
 );
