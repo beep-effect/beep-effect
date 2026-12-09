@@ -21,11 +21,11 @@
     "@proto/authority-contract": "workspace:*",
     "@proto/authority-model": "workspace:*",
     "@proto/kernel": "workspace:*",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.0",
-    "@effect/vitest": "4.2.0",
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
     "@proto/tooling": "workspace:*",
     "vitest": "5.0.4"
   }

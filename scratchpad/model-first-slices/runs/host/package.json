@@ -21,13 +21,13 @@
   },
   "dependencies": {
     "@alchemy.run/domain": "2.0.0-beta.87",
-    "@effect/sql-pg": "4.2.0",
+    "@effect/sql-pg": "4.2.1",
     "@proto/authority-contract": "workspace:*",
     "@proto/kernel": "workspace:*",
     "@proto/party-contract": "workspace:*",
     "@proto/runs-contract": "workspace:*",
     "@proto/runs-model": "workspace:*",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "scripts": {
     "migrations": "bun scripts/migrations.ts",
@@ -35,8 +35,8 @@
   },
   "devDependencies": {
     "@beep/pglite": "link:../../../../packages/drivers/pglite",
-    "@effect/platform-node": "4.2.0",
-    "@effect/vitest": "4.2.0",
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "4.2.1",
     "@proto/authority-host": "workspace:*",
     "@proto/authority-model": "workspace:*",
     "@proto/tooling": "workspace:*",

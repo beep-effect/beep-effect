@@ -1,5 +1,6 @@
 [
   "@biomejs/biome",
+  "@effect/tsgo",
   "@electric-sql/pglite",
   "@lexical/**",
   "@vitest/browser",
@@ -13,6 +14,7 @@
   "fast-xml-validator",
   "lexical",
   "statelyai",
+  "tsrs",
   "tstyche",
   "vitest"
 ]

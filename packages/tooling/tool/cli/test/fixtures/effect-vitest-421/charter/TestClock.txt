@@ -1,5 +1,5 @@
 // Exact declaration excerpts from packages/effect/src/testing/TestClock.ts at
-// @effect/vitest@4.2.0 (MIT; see ../LICENSE).
+// @effect/vitest@4.2.1 (MIT; see ../LICENSE).
 // Pinned full-file SHA-256: b64bb685bccdff05b59b36c252d7a4ef64e87427850d8706961ece21467ae645
 
 // @effect-vitest-anchor TestClock.adjust 665 666
