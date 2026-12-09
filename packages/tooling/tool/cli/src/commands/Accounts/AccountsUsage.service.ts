@@ -608,11 +608,12 @@ export const junieUsageOutcome = (response: UsageTextResponse): AccountUsageOutc
  *
  * **Example** (Accept a rotated refresh token)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Accept a rotated refresh token"
  * import { junieRefreshOutcome } from "@beep/repo-cli/test/Accounts"
  *
- * console.log(junieRefreshOutcome({ status: 200,
- *   body: '{"access_token":"synthetic","refresh_token":"changed","expires_in":3600}' })._tag) // "Success"
+ * const body = '{"access_token":"synthetic","refresh_token":"changed","expires_in":3600}'
+ *
+ * junieRefreshOutcome({ status: 200, body })._tag // => "Success"
  * ```
  *
  * @param response - The HTTP status and the OAuth body text.

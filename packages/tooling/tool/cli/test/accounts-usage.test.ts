@@ -1452,6 +1452,10 @@ class JunieRequests extends Context.Service<JunieRequests, Ref.Ref<ReadonlyArray
   "@beep/repo-cli/test/accounts-usage.test/JunieRequests"
 ) {}
 
+class JunieGrantRefreshTokens extends Context.Service<JunieGrantRefreshTokens, Ref.Ref<ReadonlyArray<string>>>()(
+  "@beep/repo-cli/test/accounts-usage.test/JunieGrantRefreshTokens"
+) {}
+
 const junieTestLayer = (
   files: Readonly<Record<string, string>>,
   rotated: boolean,
@@ -1472,11 +1476,15 @@ const junieTestLayer = (
   } = {}
 ) => {
   const root = "/accounts-test";
-  const requests = Layer.effect(JunieRequests, Ref.make<ReadonlyArray<ReadonlyArray<string | undefined>>>(A.empty()));
+  const requests = Layer.mergeAll(
+    Layer.effect(JunieRequests, Ref.make<ReadonlyArray<ReadonlyArray<string | undefined>>>(A.empty())),
+    Layer.effect(JunieGrantRefreshTokens, Ref.make<ReadonlyArray<string>>(A.empty()))
+  );
   const client = Layer.effect(
     HttpClient.HttpClient,
     Effect.gen(function* () {
       const seen = yield* JunieRequests;
+      const grantRefreshTokens = yield* JunieGrantRefreshTokens;
       const calls = yield* Ref.make(HashMap.empty<string, number>());
       const oauthBody = (request: HttpClientRequest.HttpClientRequest) => {
         const switched =
@@ -1536,6 +1544,10 @@ const junieTestLayer = (
               request.headers["x-accept-release-license"],
             ])
           );
+          if (Str.includes("oauth2")(request.url) && request.body._tag === "Uint8Array") {
+            const grantToken = new URLSearchParams(new TextDecoder().decode(request.body.body)).get("refresh_token");
+            if (grantToken !== null) yield* Ref.update(grantRefreshTokens, A.append(grantToken));
+          }
           const call = yield* Ref.modify(calls, (counts) => {
             const next = O.getOrElse(HashMap.get(counts, request.url), () => 0) + 1;
             return [next, HashMap.set(counts, request.url, next)] as const;
@@ -1750,6 +1762,7 @@ describe("Junie fallback poller", () => {
     it.effect("reads the balance with the fresh access token and keeps refreshing from the stored token", () =>
       Effect.gen(function* () {
         const seen = yield* JunieRequests;
+        const grantRefreshTokens = yield* JunieGrantRefreshTokens;
         const rows = yield* pollAccounts;
         expect(rows[0]?.outcome).toMatchObject({ _tag: "Ok" });
         const got13 = yield* Ref.get(seen);
@@ -1758,7 +1771,11 @@ describe("Junie fallback poller", () => {
           ["POST", "https://oauth.account.jetbrains.com/oauth2/token", undefined, undefined, undefined],
           ["GET", "https://ingrazzio-cloud-prod.labs.jb.gg/auth/test", "Bearer synthetic-fresh", "true", "true"],
         ]);
-        assertTrue(!A.some(got13, (request) => request[2] === "Bearer synthetic-rotated"));
+        yield* TestClock.adjust("3600 seconds");
+        const second = yield* pollAccounts;
+        expect(second[0]?.outcome).toMatchObject({ _tag: "Ok" });
+        const grants = yield* Ref.get(grantRefreshTokens);
+        expect(grants).toEqual(["synthetic-refresh", "synthetic-refresh"]);
       })
     );
   });
@@ -2026,9 +2043,10 @@ describe("Junie detailed cycle quota", () => {
       Effect.fnUntraced(function* () {
         yield* okOutcome();
         assertTrue((yield* countOf("ai-access-options")) === 1);
-        const JunieRequests22 = yield* JunieRequests;
-        const seen = yield* Ref.get(JunieRequests22);
-        assertTrue(!A.some(seen, (request) => request[2] === "Bearer synthetic-rotated"));
+        const grantRefreshTokens = yield* JunieGrantRefreshTokens;
+        const grants = yield* Ref.get(grantRefreshTokens);
+        assertTrue(grants.length === 2);
+        assertTrue(A.every(grants, (grantToken) => grantToken === "synthetic-refresh"));
       })
     );
   });
