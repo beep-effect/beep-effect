@@ -43,7 +43,7 @@ state) of one access class:
 | `inventory` | `dankserver` | write | its 1Password item in the vault `dankserver-worker-development` |
 | `inventory` | `tbk-worker` | write | its 1Password item in the vault `tbk-worker-development` |
 | `inventory` | `tom-pc-1-wsl` | write | its 1Password item in the vault `tom-pc-1-wsl-worker-development` |
-| `inventory` | `grok-bot-vm` | write | not placed yet: the machine is enrolled when it is next awake |
+| `inventory` | `grok-bot-vm` | write | its 1Password item in `BEEP_SECRETS` |
 
 A principal's name may repeat across teams: the token is the team's and the
 principal's together (`TurboCacheToken-<team>-<principal>-r<n>`).
