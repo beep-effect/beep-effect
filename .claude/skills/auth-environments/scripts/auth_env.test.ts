@@ -12,6 +12,10 @@ import {
   HELPER,
   HOSTS,
   NO_CLI,
+  ACCOUNT_MARK,
+  CODEX_MIN_VERSION,
+  versionBelow,
+  describeCodex,
   sshArgv,
   loginCommand,
   codexLoginCommand,
@@ -84,7 +88,7 @@ test("claude status JSON still parses through the provider switch", async () => 
 });
 test("status commands run the provider's own CLI and guard its absence", () => {
   expect(statusCommand("claude")).toContain("exec claude auth status 2>&1");
-  expect(statusCommand("codex")).toContain("exec codex login status 2>&1");
+  expect(statusCommand("codex")).toContain("; codex login status 2>&1;");
   for (const provider of ["claude", "codex"] as const) {
     expect(statusCommand(provider).startsWith(`${REMOTE_PATH} sh -c '`)).toBe(true);
     expect(statusCommand(provider)).toContain(`echo ${NO_CLI}`);
@@ -110,6 +114,8 @@ test("every ssh route bounds the connect phase", () => {
   for (const host of Object.keys(HOSTS)) expect(sshArgv(host)).toContain(`ConnectTimeout=${CONNECT_TIMEOUT_SECONDS}`);
   expect(CONNECT_TIMEOUT_SECONDS).toBeLessThanOrEqual(15);
 });
+const HOME = "d5f8aa";
+const current = { installed: true, ok: true, account: "ChatGPT", accountId: HOME, version: "0.175.0" };
 const run = async (
   argv: readonly string[],
   status: (host: string, provider: Provider) => Effect.Effect<HostAuth, HostUnreachable>
@@ -132,6 +138,7 @@ const run = async (
             logins.push(`${provider}:${host}`);
             return true;
           }),
+        workstationAccount: () => Effect.succeed<string | undefined>(HOME),
       })
     );
     return { code, lines, errors, logins };
@@ -192,30 +199,30 @@ test("a host without the codex CLI is skipped and said, not failed", async () =>
     Effect.succeed(
       host === "grok-bot"
         ? { installed: false, ok: false, account: undefined }
-        : { installed: true, ok: true, account: "ChatGPT" }
+        : current
     )
   );
   expect(code).toBe(0);
   expect(logins).toEqual([]);
   expect(lines).toContain("[grok-bot] codex CLI not installed; skipped");
   expect(lines).toContain(`  ${"grok-bot".padEnd(14)} skipped (no codex CLI)`);
-  expect(lines).toContain(`  ${"dankserver".padEnd(14)} ChatGPT (unchanged; --force signs in again)`);
+  expect(lines).toContain(
+    `  ${"dankserver".padEnd(14)} ChatGPT, account d5f8aa…, codex 0.175.0 (unchanged; --force signs in again)`
+  );
 });
 test("codex login runs on a signed-out host and on --force, and reports the result", async () => {
   let signedIn = false;
   const { code, logins, lines } = await run(["login", "--provider", "codex", "tbk-worker"], () =>
     Effect.sync(() => {
-      const state = { installed: true, ok: signedIn, account: signedIn ? "ChatGPT" : undefined };
+      const state = signedIn ? current : { installed: true, ok: false, account: undefined, version: "0.175.0" };
       signedIn = true;
       return state;
     })
   );
   expect(code).toBe(0);
   expect(logins).toEqual(["codex:tbk-worker"]);
-  expect(lines).toContain(`  ${"tbk-worker".padEnd(14)} ChatGPT`);
-  const forced = await run(["login", "--provider", "codex", "--force", "tbk-worker"], () =>
-    Effect.succeed({ installed: true, ok: true, account: "ChatGPT" })
-  );
+  expect(lines).toContain(`  ${"tbk-worker".padEnd(14)} ChatGPT, account d5f8aa…, codex 0.175.0`);
+  const forced = await run(["login", "--provider", "codex", "--force", "tbk-worker"], () => Effect.succeed(current));
   expect(forced.logins).toEqual(["codex:tbk-worker"]);
 });
 test("a codex login that leaves the host signed out fails the run", async () => {
@@ -224,4 +231,73 @@ test("a codex login that leaves the host signed out fails the run", async () => 
   );
   expect(code).toBe(1);
   expect(lines).toContain(`  ${"tbk-worker".padEnd(14)} not logged in  <-- login failed`);
+});
+test("codex status reads the CLI version and the masked account id", () => {
+  const text = `codex-cli 0.174.0\nLogged in using ChatGPT\n${ACCOUNT_MARK}e3541b\n`;
+  expect(parseCodexStatus(text)).toEqual({
+    installed: true,
+    ok: true,
+    account: "ChatGPT",
+    version: "0.174.0",
+    accountId: "e3541b",
+  });
+  expect(parseCodexStatus("codex-cli 0.117.0\nError: default_permissions requires a [permissions] table\n")).toEqual({
+    installed: true,
+    ok: false,
+    account: undefined,
+    version: "0.117.0",
+  });
+});
+test("the codex status script prints the version and only an account-id prefix", () => {
+  const command = statusCommand("codex");
+  expect(command).toContain("codex --version");
+  expect(command).toContain("codex login status");
+  expect(command).toContain("[0-9A-Za-z-]\\{6\\}");
+  expect(command).not.toMatch(/\bcat\b|access_token|refresh_token|id_token/);
+});
+test("version comparison is numeric, part by part", () => {
+  expect(versionBelow("0.117.0", CODEX_MIN_VERSION)).toBe(true);
+  expect(versionBelow("0.174.0", CODEX_MIN_VERSION)).toBe(false);
+  expect(versionBelow("0.175.0", CODEX_MIN_VERSION)).toBe(false);
+  expect(versionBelow("0.99.9", "0.100.0")).toBe(true);
+  expect(versionBelow("1.0", "0.174.0")).toBe(false);
+});
+test("a host on another account is marked, one on this workstation's is not", () => {
+  expect(describeCodex({ ...current, accountId: "e3541b" }, HOME)).toBe(
+    "ChatGPT, account e3541b… (not this workstation's), codex 0.175.0"
+  );
+  expect(describeCodex(current, HOME)).toBe("ChatGPT, account d5f8aa…, codex 0.175.0");
+});
+test("status flags a codex CLI below the minimum and says what it needs", async () => {
+  const { code, lines } = await run(["status", "--provider", "codex", "dankserver"], () =>
+    Effect.succeed({ installed: true, ok: false, account: undefined, version: "0.117.0" })
+  );
+  expect(code).toBe(1);
+  expect(lines).toContain(
+    `  ${"dankserver".padEnd(14)} not logged in, codex 0.117.0  <-- needs codex ${CODEX_MIN_VERSION} or newer: upgrade the CLI on this host before logging in`
+  );
+});
+test("login skips an outdated codex CLI instead of signing it in", async () => {
+  const { code, logins, lines } = await run(["login", "--provider", "codex", "dankserver"], () =>
+    Effect.succeed({ installed: true, ok: true, account: "ChatGPT", version: "0.117.0", accountId: "e3541b" })
+  );
+  expect(code).toBe(1);
+  expect(logins).toEqual([]);
+  expect(lines.at(-1)).toContain("upgrade the CLI on this host; login skipped");
+});
+test("a host signed in to another account gets a fresh login without --force", async () => {
+  let calls = 0;
+  const { code, logins, lines } = await run(["login", "--provider", "codex", "beep-worker"], () =>
+    Effect.sync(() => (calls++ === 0 ? { ...current, accountId: "e3541b" } : current))
+  );
+  expect(code).toBe(0);
+  expect(logins).toEqual(["codex:beep-worker"]);
+  expect(lines).toContain(`  ${"beep-worker".padEnd(14)} ChatGPT, account d5f8aa…, codex 0.175.0`);
+});
+test("a login that lands on another account fails the run", async () => {
+  const { code, lines } = await run(["login", "--provider", "codex", "beep-worker"], () =>
+    Effect.succeed({ ...current, accountId: "e3541b" })
+  );
+  expect(code).toBe(1);
+  expect(lines.at(-1)).toContain("<-- expected account d5f8aa…");
 });

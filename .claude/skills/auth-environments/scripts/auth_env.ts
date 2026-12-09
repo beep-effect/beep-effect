@@ -27,7 +27,10 @@ export const HostAuth = S.Struct({
   installed: S.Boolean,
   ok: S.Boolean,
   account: S.UndefinedOr(S.String),
+  version: S.optional(S.String),
+  accountId: S.optional(S.String),
 });
+export const CodexAuthFile = S.fromJsonString(S.Struct({ tokens: S.Struct({ account_id: S.String }) }));
 export type HostAuth = typeof HostAuth.Type;
 export const URL_RE = /https:\/\/(?:[a-z0-9.-]+\.)?(?:claude\.(?:ai|com)|anthropic\.com)\/\S*oauth\/authorize\S+/;
 export const OK_RE = /[Ll]ogin successful|[Ll]ogged in as|[Ss]uccessfully (?:logged|authenticated|signed)/;
@@ -38,6 +41,8 @@ export const CODEX_CODE_RE = /one-time code[^\n]*\n\s*([A-Za-z0-9]{4,}(?:-[A-Za-
 export const CODEX_OK_RE = /Successfully logged in/;
 export const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\r/g;
 export const NO_CLI = "__auth_env_no_cli__";
+export const ACCOUNT_MARK = "__auth_env_account__=";
+export const CODEX_MIN_VERSION = "0.174.0";
 export const CONNECT_TIMEOUT_SECONDS = 10;
 export const CODEX_APPROVAL_SECONDS = 15 * 60 + 30;
 const log = (host: string, message: string) => console.log(`[${host}] ${message}`);
@@ -67,9 +72,26 @@ export const loginCommand = (email: string) => `${REMOTE_PATH} claude auth login
 export const codexLoginCommand = () => `${REMOTE_PATH} codex login --device-auth`;
 /** Prints `NO_CLI` instead of failing when the provider's CLI is absent on the host. */
 export const statusCommand = (provider: Provider) => {
-  const name = Provider.match(provider, { claude: () => "claude", codex: () => "codex" });
-  const args = Provider.match(provider, { claude: () => "auth status", codex: () => "login status" });
-  return `${REMOTE_PATH} sh -c ${quote(`command -v ${name} >/dev/null 2>&1 || { echo ${NO_CLI}; exit 0; }; exec ${name} ${args} 2>&1`)}`;
+  const guard = (name: string) => `command -v ${name} >/dev/null 2>&1 || { echo ${NO_CLI}; exit 0; }`;
+  const script = Provider.match(provider, {
+    claude: () => `${guard("claude")}; exec claude auth status 2>&1`,
+    codex: () =>
+      `${guard("codex")}; codex --version 2>&1 | head -n 1; codex login status 2>&1; ` +
+      `grep -o '"account_id": *"[0-9A-Za-z-]\\{6\\}' "\${CODEX_HOME:-$HOME/.codex}/auth.json" 2>/dev/null` +
+      ` | head -n 1 | sed 's/.*"/${ACCOUNT_MARK}/'`,
+  });
+  return `${REMOTE_PATH} sh -c ${quote(script)}`;
+};
+/** True when `version` is older than `minimum`; both are dotted numbers such as `0.174.0`. */
+export const versionBelow = (version: string, minimum: string) => {
+  const have = version.split(".").map(Number),
+    need = minimum.split(".").map(Number);
+  for (let index = 0; index < Math.max(have.length, need.length); index++) {
+    const a = have[index] ?? 0,
+      b = need[index] ?? 0;
+    if (a !== b) return a < b;
+  }
+  return false;
 };
 export const parseClaudeStatus = (text: string): Effect.Effect<HostAuth> =>
   Effect.gen(function* () {
@@ -86,9 +108,17 @@ export const parseClaudeStatus = (text: string): Effect.Effect<HostAuth> =>
   }).pipe(Effect.catchCause(() => Effect.succeed({ installed: true, account: undefined, ok: false })));
 /** Keeps only the login method; the masked key fragment after " - " is dropped. */
 export const parseCodexStatus = (text: string): HostAuth => {
-  const method = /Logged in using (?:an? )?([^\n]+)/.exec(text.replace(ANSI, ""))?.[1];
-  if (!method) return { installed: true, account: undefined, ok: false };
-  return { installed: true, account: method.split(" - ")[0]?.trim() || "unknown", ok: true };
+  const clean = text.replace(ANSI, "");
+  const method = /Logged in using (?:an? )?([^\n]+)/.exec(clean)?.[1];
+  const version = /codex-cli (\d+(?:\.\d+)+)/.exec(clean)?.[1];
+  const accountId = new RegExp(`${ACCOUNT_MARK}([0-9A-Za-z-]{6})`).exec(clean)?.[1];
+  return {
+    installed: true,
+    ok: method !== undefined,
+    account: method === undefined ? undefined : method.split(" - ")[0]?.trim() || "unknown",
+    ...(version === undefined ? {} : { version }),
+    ...(accountId === undefined ? {} : { accountId }),
+  };
 };
 export const parseStatus = (provider: Provider, text: string): Effect.Effect<HostAuth> =>
   text.includes(NO_CLI)
@@ -129,6 +159,13 @@ const status = Effect.fn("Auth.status")(function* (host: string, provider: Provi
   yield* openMaster(host);
   const result = yield* remote(host, [...sshArgv(host), statusCommand(provider)], 120);
   return yield* parseStatus(provider, result.output.toString("utf8"));
+});
+const workstationAccount = Effect.fn("Auth.workstationAccount")(function* () {
+  const file = `${process.env.CODEX_HOME ?? `${Os.homedir()}/.codex`}/auth.json`;
+  const text = yield* Effect.try(() => Fs.readFileSync(file, "utf8")).pipe(Effect.option);
+  if (text._tag === "None") return undefined;
+  const decoded = yield* S.decodeEffect(CodexAuthFile)(text.value).pipe(Effect.option);
+  return decoded._tag === "Some" ? decoded.value.tokens.account_id.slice(0, 6) : undefined;
 });
 const guiEnv = Effect.fn("Auth.guiEnv")(function* () {
   let env: NodeJS.ProcessEnv = { ...process.env };
@@ -354,7 +391,17 @@ const codexLogin = Effect.fn("Auth.codexLogin")(function* (host: string) {
 export interface HostOps<R> {
   readonly status: (host: string, provider: Provider) => Effect.Effect<HostAuth, HostUnreachable, R>;
   readonly login: (host: string, provider: Provider, email: string) => Effect.Effect<boolean, unknown, R>;
+  readonly workstationAccount: () => Effect.Effect<string | undefined, never, R>;
 }
+/** One summary phrase per host: login method, masked account and CLI version. */
+export const describeCodex = (state: HostAuth, home: string | undefined) =>
+  [
+    state.ok ? state.account || "unknown" : "not logged in",
+    ...(state.accountId === undefined
+      ? []
+      : [`account ${state.accountId}…${home !== undefined && state.accountId !== home ? " (not this workstation's)" : ""}`]),
+    ...(state.version === undefined ? [] : [`codex ${state.version}`]),
+  ].join(", ");
 export const USAGE = "usage: auth_env.ts {status,login} [--provider claude|codex] [--email EMAIL] [--force] [HOST ...]";
 export const main = Effect.fn("Auth.main")(function* <R>(argv: readonly string[], ops: HostOps<R>) {
   const args = [...argv],
@@ -395,6 +442,7 @@ export const main = Effect.fn("Auth.main")(function* <R>(argv: readonly string[]
   }
   const summary: Record<string, string> = {};
   const failed: string[] = [];
+  const home = provider === "codex" ? yield* ops.workstationAccount() : undefined;
   for (const host of hosts) {
     summary[host] = yield* Effect.gen(function* () {
       const before = yield* ops.status(host, provider);
@@ -402,15 +450,23 @@ export const main = Effect.fn("Auth.main")(function* <R>(argv: readonly string[]
         log(host, `${provider} CLI not installed; skipped`);
         return `skipped (no ${provider} CLI)`;
       }
-      log(host, `currently ${before.account || "unknown"}${before.ok ? "" : " (not logged in)"}`);
-      if (action === "status") return before.ok ? before.account || "unknown" : "not logged in";
       if (provider === "codex") {
-        if (before.ok && !force) return `${before.account} (unchanged; --force signs in again)`;
+        log(host, `currently ${describeCodex(before, home)}`);
+        if (before.version !== undefined && versionBelow(before.version, CODEX_MIN_VERSION)) {
+          failed.push(host);
+          return `${describeCodex(before, home)}  <-- needs codex ${CODEX_MIN_VERSION} or newer: upgrade the CLI on this host${action === "login" ? "; login skipped" : " before logging in"}`;
+        }
+        if (action === "status") return describeCodex(before, home);
+        if (before.ok && before.accountId !== undefined && before.accountId === home && !force)
+          return `${describeCodex(before, home)} (unchanged; --force signs in again)`;
         yield* ops.login(host, provider, "");
         const after = yield* ops.status(host, provider);
-        if (!after.ok) failed.push(host);
-        return after.ok ? after.account || "unknown" : "not logged in  <-- login failed";
+        const landed = after.ok && (home === undefined || after.accountId === home);
+        if (!landed) failed.push(host);
+        return `${describeCodex(after, home)}${landed ? "" : after.ok ? `  <-- expected account ${home}…` : "  <-- login failed"}`;
       }
+      log(host, `currently ${before.account || "unknown"}${before.ok ? "" : " (not logged in)"}`);
+      if (action === "status") return before.ok ? before.account || "unknown" : "not logged in";
       if (before.account === email && !force) return `${before.account} (unchanged)`;
       yield* ops.login(host, provider, email ?? "");
       const after = yield* ops.status(host, provider);
@@ -435,9 +491,10 @@ export const main = Effect.fn("Auth.main")(function* <R>(argv: readonly string[]
   return failed.length ? 1 : 0;
 });
 export const hostOps = {
-  status: (host, provider) => status(host, provider),
-  login: (host, provider, email) =>
+  status: (host: string, provider: Provider) => status(host, provider),
+  login: (host: string, provider: Provider, email: string) =>
     Provider.match(provider, { claude: () => login(host, email), codex: () => codexLogin(host) }),
+  workstationAccount: () => workstationAccount(),
 };
 if (import.meta.main)
   process.exitCode = await runAdapter(main(process.argv.slice(2), hostOps).pipe(Effect.provide(BunServices.layer)), 1);

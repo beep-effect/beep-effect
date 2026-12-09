@@ -88,11 +88,27 @@ bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 bun .claude/skills/auth-environments/scripts/auth_env.ts login --provider codex [--force] [HOST ...]
 ```
 
-`status --provider codex` runs `codex login status` on each host and prints
-only the login method (`ChatGPT`, `API key`) or `not logged in`. Codex does not
-print the account, so the method is all it shows; `bun run beep accounts` reads
-the workstation's own Codex account and headroom. Never print a host's
-`~/.codex/auth.json` or any token from it.
+`status --provider codex` runs `codex --version` and `codex login status` on
+each host and prints one line per host: the login method (`ChatGPT`, `API key`)
+or `not logged in`, the first six characters of the ChatGPT account id, and the
+CLI version, for example `ChatGPT, account e3541b… (not this workstation's),
+codex 0.174.0`. The account prefix is read on the host from `auth.json`'s
+`account_id` field. Nothing else leaves the host: never print a host's
+`~/.codex/auth.json` or any token from it. The workstation's own account
+prefix, read from its local `~/.codex/auth.json`, is the reference; `bun run
+beep accounts` shows that account's headroom.
+
+`codex login status` says `Logged in using ChatGPT` even when the host's
+refresh token has expired, so a host can read as logged in and still fail every
+request. Sign it in again with `login --provider codex --force <host>`.
+
+**Minimum CLI version.** A host whose `codex` is older than `CODEX_MIN_VERSION`
+in the script (0.174.0, the oldest version the fleet ran without trouble on
+2026-12-09) shows `needs codex 0.174.0 or newer: upgrade the CLI on this host` and
+fails the run. `login` skips such a host: an old CLI cannot use the current
+models (`gpt-6.2-sol`, effort `max`) and may refuse its own config. The script
+never upgrades a CLI; tell the operator which host needs one. Raise the
+constant when the fleet's working floor moves.
 
 A host without the `codex` CLI prints `codex CLI not installed; skipped` and
 shows `skipped (no codex CLI)` in the summary; it does not fail the run.
@@ -102,8 +118,13 @@ the same way.
 `login --provider codex` takes no `--email`: the ChatGPT account signed in to
 the workstation's default browser decides which plan the host joins. Tell the
 operator which account the browser must hold before the run. A host already
-logged in is left alone unless you pass `--force`, since the script cannot
-tell which ChatGPT account it holds. For each host it:
+logged in to the workstation's account is left alone unless you pass
+`--force`; a host on another account, or signed out, gets a fresh login.
+
+**One login per machine.** Each host signs in through its own device login and
+holds its own tokens. Never copy `auth.json` between hosts or from the
+workstation. Copied tokens share one refresh chain, so one machine's refresh
+signs the others out. For each host it:
 
 1. opens the same per-host SSH ControlMaster as the Claude path;
 2. starts the official `codex login --device-auth` in a remote PTY;
@@ -114,8 +135,8 @@ tell which ChatGPT account it holds. For each host it:
 4. waits up to 15 minutes for the command's `Successfully logged in` line. If
    the command exits without it (a denied or expired code), it starts a fresh
    device login, three attempts in all; it stops on a 15-minute timeout;
-5. re-reads `codex login status` and prints a summary, flagging any host still
-   signed out.
+5. re-reads the status and prints a summary, flagging any host still signed
+   out or on an account other than the workstation's.
 
 Announce before the run: "a browser tab and a notification with a one-time code
 will open per host; touch the YubiKey when it blinks". Never ask for or repeat
