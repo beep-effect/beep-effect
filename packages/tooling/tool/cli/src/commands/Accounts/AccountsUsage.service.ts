@@ -5,8 +5,10 @@
  * **Details**
  *
  * Proxy logins are never refreshed or written. Junie is refreshed in memory
- * only; JetBrains refresh tokens are not rotated on the proven route. A
- * rotation guard rejects any changed refresh token, and nothing is persisted.
+ * only and nothing is persisted. JetBrains may answer a grant with a rotated
+ * refresh token; the stored token stays valid (Junie itself discards the
+ * replacement and keeps it), so the poller uses the returned access token and
+ * never uses or keeps the replacement.
  * Kimi rotates its refresh token on every refresh and its access token lives
  * fifteen minutes, so only the proxy's stored login is read: the proxy's own
  * refresh lead keeps it current, and the CLI's credential file is never read.
@@ -30,7 +32,6 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
 import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -244,9 +245,9 @@ const isJunieTokenRejected = (status: number): boolean =>
   isRejectedStatus(status) || status === INGRAZZIO_EXPIRED_TOKEN_STATUS;
 
 class JunieRefreshResponse extends S.Opaque<JunieRefreshResponse, { readonly brand: unique symbol }>()(
-  S.Struct({ stored: S.String.pipe(S.Redacted), status: S.Finite, body: S.String }).pipe(
+  S.Struct({ status: S.Finite, body: S.String }).pipe(
     $I.annoteSchema("JunieRefreshResponse", {
-      description: "Stored token and JetBrains OAuth response to validate without persisting.",
+      description: "JetBrains OAuth response to validate without persisting.",
     })
   )
 ) {}
@@ -436,9 +437,6 @@ const JUNIE_AI_PRO_UNITS_PER_CREDIT = 100000;
 const JUNIE_GRAZIE_AGENT = '{"name":"junie:cli","version":"3659.4"}';
 const JunieJwtClaimsJson = JsonStringCodec(S.Struct({ exp: S.Finite.pipe(S.OptionFromOptionalKey) }));
 const JUNIE_TOKEN_SKEW = Duration.seconds(60);
-const junieAudienceRotated = AccountUsageOutcome.cases.NeedsLogin.make({
-  detail: "JetBrains rotated the refresh token during cycle lookup; run `junie` and sign in again",
-});
 
 type JunieOkOutcome = (typeof AccountUsageOutcome.cases.Ok)["Type"];
 
@@ -447,12 +445,6 @@ class JunieQuotaReply extends S.Opaque<JunieQuotaReply, { readonly brand: unique
     $I.annoteSchema("JunieQuotaReply", { description: "One Grazie quota endpoint's HTTP status and body text." })
   )
 ) {}
-
-const isJunieAudienceRotation = (status: number, body: string, stored: Redacted.Redacted<string>): boolean =>
-  status === 200 &&
-  O.exists(JunieRefreshBodyJson.decodeOption(body), (decoded) =>
-    O.exists(decoded.refresh_token, (next) => Redacted.value(next) !== Redacted.value(stored))
-  );
 
 const isJunieLicenseCurrent = (validThrough: O.Option<string>, time: number): boolean =>
   !O.exists(
@@ -607,27 +599,32 @@ export const junieUsageOutcome = (response: UsageTextResponse): AccountUsageOutc
     : decodedJunieUsageOutcome(response);
 
 /**
- * Reject an OAuth response that would strand Junie's stored refresh token.
+ * Decode a JetBrains OAuth grant response for in-memory use.
  *
- * **Example** (Detect rotation using synthetic tokens)
+ * **Details**
  *
- * ```ts
+ * A rotated `refresh_token` in the body is accepted: the stored token stays
+ * valid, and the caller never uses or keeps the replacement.
+ *
+ * **Example** (Accept a rotated refresh token)
+ *
+ * ```ts import.meta.vitest name="Accept a rotated refresh token"
  * import { junieRefreshOutcome } from "@beep/repo-cli/test/Accounts"
- * import * as Redacted from "effect/Redacted"
  *
- * console.log(junieRefreshOutcome({ stored: Redacted.make("stored"), status: 200,
- *   body: '{"access_token":"synthetic","refresh_token":"changed","expires_in":3600}' })._tag) // "Failure"
+ * const body = '{"access_token":"synthetic","refresh_token":"changed","expires_in":3600}'
+ *
+ * junieRefreshOutcome({ status: 200, body })._tag // => "Success"
  * ```
  *
- * @param response - The stored refresh token, the HTTP status, and the OAuth body text.
- * @returns The decoded refresh body, or the failure outcome to report.
+ * @param response - The HTTP status and the OAuth body text.
+ * @returns The decoded grant body, or the failure outcome to report.
  * @category utilities
  * @since 0.0.0
  */
 export const junieRefreshOutcome = (
   response: S.Struct.Type<typeof JunieRefreshResponse.fields>
 ): Result.Result<JunieRefreshBody, AccountUsageOutcome> => {
-  const { stored, status, body } = response;
+  const { status, body } = response;
   if (status !== 200)
     return Result.fail(
       status === 400 || status === 401
@@ -638,13 +635,6 @@ export const junieRefreshOutcome = (
     );
   const decoded = JunieRefreshBodyJson.decodeOption(body);
   if (O.isNone(decoded)) return Result.fail(failed("JetBrains OAuth refresh is unavailable"));
-  if (O.exists(decoded.value.refresh_token, (token) => Redacted.value(token) !== Redacted.value(stored))) {
-    return Result.fail(
-      AccountUsageOutcome.cases.NeedsLogin.make({
-        detail: "JetBrains rotated the refresh token; run `junie` and sign in again",
-      })
-    );
-  }
   return Result.succeed(decoded.value);
 };
 
@@ -785,7 +775,6 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
   const junieAccessToken = yield* Ref.make(O.none<JunieAccessToken>());
   const junieExchangeToken = yield* Ref.make(O.none<JunieExchangeToken>());
   const junieLicenseByFingerprint = yield* Ref.make(HashMap.empty<string, Redacted.Redacted<string>>());
-  const junieRotatedFingerprints = yield* Ref.make(HashSet.empty<string>());
 
   const crypto = yield* Digest.Digest;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -890,8 +879,6 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
         sha256Hex,
         Effect.provideService(Digest.Digest, crypto)
       );
-      const got = yield* Ref.get(junieRotatedFingerprints);
-      if (HashSet.has(got, credentialFingerprint)) return junieAudienceRotated;
       const cached = yield* Ref.get(junieAccessToken);
       if (O.exists(cached, (value) => value.credentialFingerprint !== credentialFingerprint)) {
         yield* Ref.set(junieAccessToken, O.none());
@@ -936,16 +923,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
               })
             )
           );
-          const switchedBody = yield* switched.text;
-          if (isJunieAudienceRotation(switched.status, switchedBody, account.refresh_token)) {
-            yield* Ref.update(junieRotatedFingerprints, HashSet.add(credentialFingerprint));
-            return Result.fail(junieAudienceRotated);
-          }
-          const audience = junieRefreshOutcome({
-            stored: account.refresh_token,
-            status: switched.status,
-            body: switchedBody,
-          });
+          const audience = junieRefreshOutcome({ status: switched.status, body: yield* switched.text });
           if (Result.isFailure(audience)) return Result.succeed(O.none<Redacted.Redacted<string>>());
           const listing = yield* client.execute(
             HttpClientRequest.get("https://api.jetbrains.cloud/user-management/api/ai-access-options").pipe(
@@ -1090,11 +1068,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
           })
         )
       );
-      const refresh = junieRefreshOutcome({
-        stored: account.refresh_token,
-        status: refreshed.status,
-        body: yield* refreshed.text,
-      });
+      const refresh = junieRefreshOutcome({ status: refreshed.status, body: yield* refreshed.text });
       if (Result.isFailure(refresh)) return refresh.failure;
       yield* Ref.set(
         junieAccessToken,

@@ -1392,7 +1392,7 @@ describe("Junie direct balance", () => {
       AccountUsage.make({ account, outcome: junieUsageOutcome({ identity: O.none(), status: 200, body }) }),
     ];
     for (const status of [503, 429, 403]) {
-      const refresh = junieRefreshOutcome({ stored: Redacted.make("synthetic-stored"), status, body: "" });
+      const refresh = junieRefreshOutcome({ status, body: "" });
       assertFailure(
         refresh,
         AccountUsageOutcome.cases.Failed.make({ detail: `JetBrains OAuth refresh answered HTTP ${status}` })
@@ -1406,7 +1406,7 @@ describe("Junie direct balance", () => {
       if (retained?._tag === "Ok") assertSome(retained.asOf, DateTime.makeUnsafe(0));
     }
     for (const status of [400, 401]) {
-      const refresh = junieRefreshOutcome({ stored: Redacted.make("synthetic-stored"), status, body: "" });
+      const refresh = junieRefreshOutcome({ status, body: "" });
       assertFailure(
         refresh,
         AccountUsageOutcome.cases.NeedsLogin.make({
@@ -1417,20 +1417,9 @@ describe("Junie direct balance", () => {
       expect(retainLastGood(next, previous, DateTime.makeUnsafe(0))).toEqual(next);
     }
   });
-  it("rejects rotated refresh tokens and accepts unchanged or omitted ones", () => {
-    const stored = Redacted.make("synthetic-stored");
-    const rotated = junieRefreshOutcome({
-      stored,
-      status: 200,
-      body: '{"access_token":"synthetic-access","refresh_token":"synthetic-new","expires_in":3600}',
-    });
-    assertFailure(
-      rotated,
-      AccountUsageOutcome.cases.NeedsLogin.make({
-        detail: "JetBrains rotated the refresh token; run `junie` and sign in again",
-      })
-    );
+  it("accepts rotated, unchanged and omitted refresh tokens", () => {
     for (const body of [
+      '{"access_token":"synthetic-access","refresh_token":"synthetic-new","expires_in":3600}',
       '{"access_token":"synthetic-access","refresh_token":"synthetic-stored","expires_in":3600}',
       '{"access_token":"synthetic-access","expires_in":3600}',
     ]) {
@@ -1439,15 +1428,19 @@ describe("Junie direct balance", () => {
         decoded,
         JunieRefreshBody.make({
           access_token: Redacted.make("synthetic-access"),
-          refresh_token: Str.includes("refresh_token")(body) ? O.some(stored) : O.none(),
+          refresh_token: Str.includes("synthetic-new")(body)
+            ? O.some(Redacted.make("synthetic-new"))
+            : Str.includes("refresh_token")(body)
+              ? O.some(Redacted.make("synthetic-stored"))
+              : O.none(),
           expires_in: 3600,
           id_token: O.none(),
         })
       );
-      assertSuccess(junieRefreshOutcome({ stored, status: 200, body }), decoded.value);
+      assertSuccess(junieRefreshOutcome({ status: 200, body }), decoded.value);
     }
     assertFailure(
-      junieRefreshOutcome({ stored, status: 401, body: "" }),
+      junieRefreshOutcome({ status: 401, body: "" }),
       AccountUsageOutcome.cases.NeedsLogin.make({
         detail: "JetBrains OAuth refresh answered HTTP 401; run `junie` and sign in again",
       })
@@ -1457,6 +1450,10 @@ describe("Junie direct balance", () => {
 
 class JunieRequests extends Context.Service<JunieRequests, Ref.Ref<ReadonlyArray<ReadonlyArray<string | undefined>>>>()(
   "@beep/repo-cli/test/accounts-usage.test/JunieRequests"
+) {}
+
+class JunieGrantRefreshTokens extends Context.Service<JunieGrantRefreshTokens, Ref.Ref<ReadonlyArray<string>>>()(
+  "@beep/repo-cli/test/accounts-usage.test/JunieGrantRefreshTokens"
 ) {}
 
 const junieTestLayer = (
@@ -1479,11 +1476,15 @@ const junieTestLayer = (
   } = {}
 ) => {
   const root = "/accounts-test";
-  const requests = Layer.effect(JunieRequests, Ref.make<ReadonlyArray<ReadonlyArray<string | undefined>>>(A.empty()));
+  const requests = Layer.mergeAll(
+    Layer.effect(JunieRequests, Ref.make<ReadonlyArray<ReadonlyArray<string | undefined>>>(A.empty())),
+    Layer.effect(JunieGrantRefreshTokens, Ref.make<ReadonlyArray<string>>(A.empty()))
+  );
   const client = Layer.effect(
     HttpClient.HttpClient,
     Effect.gen(function* () {
       const seen = yield* JunieRequests;
+      const grantRefreshTokens = yield* JunieGrantRefreshTokens;
       const calls = yield* Ref.make(HashMap.empty<string, number>());
       const oauthBody = (request: HttpClientRequest.HttpClientRequest) => {
         const switched =
@@ -1543,6 +1544,10 @@ const junieTestLayer = (
               request.headers["x-accept-release-license"],
             ])
           );
+          if (Str.includes("oauth2")(request.url) && request.body._tag === "Uint8Array") {
+            const grantToken = new URLSearchParams(new TextDecoder().decode(request.body.body)).get("refresh_token");
+            if (grantToken !== null) yield* Ref.update(grantRefreshTokens, A.append(grantToken));
+          }
           const call = yield* Ref.modify(calls, (counts) => {
             const next = O.getOrElse(HashMap.get(counts, request.url), () => 0) + 1;
             return [next, HashMap.set(counts, request.url, next)] as const;
@@ -1754,27 +1759,23 @@ describe("Junie fallback poller", () => {
     );
   });
   it.layer(junieTestLayer(credential, true), { timeout: "30 seconds" })("rotated refresh", (it) => {
-    it.effect("does not request a balance after refresh token rotation", () =>
+    it.effect("reads the balance with the fresh access token and keeps refreshing from the stored token", () =>
       Effect.gen(function* () {
-        const requests = yield* JunieRequests;
+        const seen = yield* JunieRequests;
+        const grantRefreshTokens = yield* JunieGrantRefreshTokens;
         const rows = yield* pollAccounts;
-        const got13 = yield* Ref.get(requests);
-        expect(A.map(got13, (request) => request[0])).toEqual(["GET", "POST"]);
-        expect(rows[0]?.outcome).toMatchObject({
-          _tag: "NeedsLogin",
-          detail: expect.stringContaining("rotated the refresh token"),
-        });
-        const previous = A.map(rows, (row) =>
-          AccountUsage.make({
-            account: row.account,
-            outcome: junieUsageOutcome({
-              identity: O.none(),
-              status: 200,
-              body: '{"active":true,"balanceLeft":12,"balanceUnit":"CREDITS","licenseType":"AIP"}',
-            }),
-          })
-        );
-        expect(retainLastGood(rows, previous, DateTime.makeUnsafe(0))).toEqual(rows);
+        expect(rows[0]?.outcome).toMatchObject({ _tag: "Ok" });
+        const got13 = yield* Ref.get(seen);
+        expect(got13).toEqual([
+          ["GET", "https://ingrazzio-cloud-prod.labs.jb.gg/auth/test", "Bearer synthetic-old", "true", "true"],
+          ["POST", "https://oauth.account.jetbrains.com/oauth2/token", undefined, undefined, undefined],
+          ["GET", "https://ingrazzio-cloud-prod.labs.jb.gg/auth/test", "Bearer synthetic-fresh", "true", "true"],
+        ]);
+        yield* TestClock.adjust("3600 seconds");
+        const second = yield* pollAccounts;
+        expect(second[0]?.outcome).toMatchObject({ _tag: "Ok" });
+        const grants = yield* Ref.get(grantRefreshTokens);
+        expect(grants).toEqual(["synthetic-refresh", "synthetic-refresh"]);
       })
     );
   });
@@ -2038,21 +2039,14 @@ describe("Junie detailed cycle quota", () => {
 
   it.layer(detailedLayer({}, true), { timeout: "30 seconds" })("audience rotation", (it) => {
     it.effect(
-      "reports a switch_audience rotation as NeedsLogin and never retries the grant for that credential",
+      "completes the cycle lookup after a switch_audience rotation without using the rotated token",
       Effect.fnUntraced(function* () {
-        const expected = AccountUsageOutcome.cases.NeedsLogin.make({
-          detail: "JetBrains rotated the refresh token during cycle lookup; run `junie` and sign in again",
-        });
-        const pollAccounts20 = yield* pollAccounts;
-        assertSome(A.head(pollAccounts20).pipe(O.map((row) => row.outcome)), expected);
-        assertTrue((yield* countOf("oauth2")) === 2);
-        assertTrue((yield* countOf("ai-access-options")) === 0);
-        const pollAccounts21 = yield* pollAccounts;
-        assertSome(A.head(pollAccounts21).pipe(O.map((row) => row.outcome)), expected);
-        assertTrue((yield* countOf("oauth2")) === 2);
-        const JunieRequests22 = yield* JunieRequests;
-        const seen = yield* Ref.get(JunieRequests22);
-        assertTrue(!A.some(seen, (request) => request[2] === "Bearer synthetic-rotated"));
+        yield* okOutcome();
+        assertTrue((yield* countOf("ai-access-options")) === 1);
+        const grantRefreshTokens = yield* JunieGrantRefreshTokens;
+        const grants = yield* Ref.get(grantRefreshTokens);
+        assertTrue(grants.length === 2);
+        assertTrue(A.every(grants, (grantToken) => grantToken === "synthetic-refresh"));
       })
     );
   });
