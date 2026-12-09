@@ -40,7 +40,7 @@
     "@beep/identity": "link:../../packages/foundation/modeling/identity",
     "@beep/schema": "link:../../packages/foundation/modeling/schema",
     "@effect/tsgo": "0.74.4",
-    "@effect/vitest": "4.2.0",
+    "@effect/vitest": "4.2.1",
     "@types/node": "26.6.5",
     "drizzle-kit": "1.0.0-rc.5",
     "drizzle-orm": "link:../../node_modules/drizzle-orm",
@@ -48,7 +48,7 @@
     "vitest": "5.0.4"
   },
   "overrides": {
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "react": "link:../../node_modules/react",
     "react-dom": "link:../../node_modules/react-dom"
   },

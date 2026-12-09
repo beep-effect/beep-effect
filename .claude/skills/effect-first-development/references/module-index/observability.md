@@ -1,12 +1,13 @@
 # Effect module index: observability
 
-Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
 | `@effect/opentelemetry` | OpenTelemetry integration for Effect | `@beep/observability` |
 | `effect/Console` | Wraps console operations in Effect. |  |
 | `effect/ErrorReporter` | Reports Effect failures to external code. |  |
+| `effect/FiberDiagnostics` | Tracks live fibers, their parents and waits, lifecycle events, and defects from fibers that ended without an observed waiter. |  |
 | `effect/Inspectable` | Controls how values appear in logs and debugging output. |  |
 | `effect/LogLevel` | Log-level types and helpers used by Effect logging. |  |
 | `effect/Logger` | Defines loggers and log-event data for Effect programs. |  |

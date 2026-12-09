@@ -1,6 +1,6 @@
 # Effect module index: UI (components, views, routing, kit)
 
-Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -17,7 +17,9 @@ Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do no
 | `effect/ui/Router` | The `Router`: the current URL as a route value, its changes, and the navigation Commands. |  |
 | `effect/ui/RouterStack` | A screen stack on the Router: each history entry is a screen, and the screens of earlier entries stay mounted under the current one. |  |
 | `effect/ui/Subscription` | Subscriptions are keyed Streams an instance runs while it asks for them. |  |
-| `effect/ui/UiAtom` | Shares effect's Atoms with components, as owners of shared state. |  |
+| `effect/ui/UiAtom` | Shares effect's Atoms with components, as providers of shared state. |  |
+| `effect/ui/UiHttpApi` | Queries and Commands defined from an `HttpApi` endpoint. |  |
+| `effect/ui/UiRpc` | Queries and Commands defined from an RPC in an `RpcGroup`. |  |
 | `effect/ui/UiSchema` | Schemas for UI values that are built often and must stay cheap to build. |  |
 | `effect/ui/UiStruct` | Functions over plain structs, such as a Model or a struct inside one. |  |
 | `effect/ui/Validation` | Field validation for forms: Foldkit's rules, with each field's state derived from what the user did instead of stored. |  |
@@ -29,10 +31,11 @@ Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do no
 | `effect/ui/html/Html` | The HTML element vocabulary for `effect/ui`: element names on `h`, typed events with plain payloads, controlled properties, and refs typed by tag. |  |
 | `effect/ui/html/HtmlCommand` | The HTML Commands: element ref operations (`focus`, `blur`, `scrollIntoView`, `measure`, `select`, `requestSubmit`, `showPicker`, `waitForAnimations`) and `waitForPaint`. |  |
 | `effect/ui/html/HtmlFiles` | Pick files, read a `File` or `Blob` with interruption support, and request downloads of files the app creates. |  |
-| `effect/ui/html/HtmlHead` | The HTML vocabulary's head: meta and link tags, JSON-LD blocks, and the `lang`, `dir`, `class` and `data-*` attributes of `<html>` and `<body>`, on top of the host-neutral `Head.title` and `Head.titleTemplate`. |  |
+| `effect/ui/html/HtmlHead` | The HTML vocabulary's head: meta and link tags, inline styles, JSON-LD blocks, and the `lang`, `dir`, `class` and `data-*` attributes of `<html>` and `<body>`, on top of the host-neutral `Head.title` and `Head.titleTemplate`. |  |
 | `effect/ui/html/HtmlHydrate` | Hydration: mounts a component tree over the HTML `HtmlServer.renderToHtml` rendered of it, adopting the server's nodes and the Model each instance rendered with. |  |
 | `effect/ui/html/HtmlImages` | The image loader, for loading an image the page doesn't show yet. |  |
 | `effect/ui/html/HtmlKeyboard` | Pure keyboard helpers over `Html.KeyPayload`: turn a table of single-key shortcuts into a handler for `HtmlSubscription.onDocument` or an element's `keydown` handler. |  |
+| `effect/ui/html/HtmlMount` | Mounts that follow one element of the page, as opposed to `HtmlSubscription`'s, which follow the whole page. |  |
 | `effect/ui/html/HtmlScheduler` | A Scheduler for the browser, which keeps fiber work from holding up the page's rendering and input. |  |
 | `effect/ui/html/HtmlServer` | Server rendering for `effect/ui`: renders a component tree to HTML that `HtmlHydrate.hydrate` hydrates. |  |
 | `effect/ui/html/HtmlServerHttp` | Serves a routed `effect/ui` app's pages through `HttpRouter`, with `HtmlServer.renderToHtml` doing the rendering. |  |
@@ -92,6 +95,8 @@ Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do no
 | `effect/ui/kit/Select` | A button that opens a list of options, showing the selected one. |  |
 | `effect/ui/kit/Separator` | A horizontal or vertical divider between sections of content. |  |
 | `effect/ui/kit/Slider` | A controlled slider with one thumb or several. |  |
+| `effect/ui/kit/Sortable` | Tracks pointer drags within and between lists, including lists rendered by separate components. |  |
+| `effect/ui/kit/SortableGroup` | Headless lists that support moving rows within and between lists by pointer, keyboard or handle taps, including into empty lists. |  |
 | `effect/ui/kit/SortableList` | A headless list reordered by dragging rows or activating handles. |  |
 | `effect/ui/kit/Swipe` | Adds swipe-to-dismiss behavior to banners, notifications and list rows. |  |
 | `effect/ui/kit/Switch` | A control that turns a setting on or off. |  |

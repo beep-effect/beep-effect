@@ -2,6 +2,7 @@
   "@biomejs/biome",
   "@electric-sql/pglite",
   "@lexical/**",
+  "@oxlint/plugins",
   "@vitest/browser",
   "@vitest/browser-playwright",
   "@vitest/coverage-istanbul",
@@ -12,6 +13,7 @@
   "fallow",
   "fast-xml-validator",
   "lexical",
+  "oxlint",
   "statelyai",
   "tstyche",
   "vitest"
