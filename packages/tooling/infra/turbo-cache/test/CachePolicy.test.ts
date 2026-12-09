@@ -120,6 +120,8 @@ describe("the repository policy", () => {
         "inventory",
         "inventory",
         "inventory",
+        "inventory",
+        "inventory",
       ]);
       expect(byAccess("write")).toEqual([
         "beep/ci-main",
@@ -130,6 +132,8 @@ describe("the repository policy", () => {
         "inventory/beep-worker",
         "inventory/dankserver",
         "inventory/tbk-worker",
+        "inventory/tom-pc-1-wsl",
+        "inventory/grok-bot-vm",
       ]);
       expect(byAccess("read")).toEqual(["beep/ci-pr", "inventory/ci-pr"]);
     })
@@ -150,6 +154,8 @@ describe("the repository policy", () => {
         "TurboCacheToken-inventory-beep-worker-r1",
         "TurboCacheToken-inventory-dankserver-r1",
         "TurboCacheToken-inventory-tbk-worker-r1",
+        "TurboCacheToken-inventory-tom-pc-1-wsl-r1",
+        "TurboCacheToken-inventory-grok-bot-vm-r1",
       ]);
       expect(foundationId(options)).toBe("TurboCacheFoundation");
       expect(workerId(options)).toBe("TurboCache");
