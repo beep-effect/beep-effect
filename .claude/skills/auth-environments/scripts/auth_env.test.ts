@@ -118,7 +118,8 @@ const HOME = "d5f8aa";
 const current = { installed: true, ok: true, account: "ChatGPT", accountId: HOME, version: "0.175.0" };
 const run = async (
   argv: readonly string[],
-  status: (host: string, provider: Provider) => Effect.Effect<HostAuth, HostUnreachable>
+  status: (host: string, provider: Provider) => Effect.Effect<HostAuth, HostUnreachable>,
+  options: { readonly noHome?: boolean; readonly loginResult?: boolean } = {}
 ) => {
   const lines: string[] = [];
   const errors: string[] = [];
@@ -136,9 +137,9 @@ const run = async (
         login: (host, provider) =>
           Effect.sync(() => {
             logins.push(`${provider}:${host}`);
-            return true;
+            return options.loginResult ?? true;
           }),
-        workstationAccount: () => Effect.succeed<string | undefined>(HOME),
+        workstationAccount: () => Effect.succeed<string | undefined>(options.noHome ? undefined : HOME),
       })
     );
     return { code, lines, errors, logins };
@@ -300,4 +301,50 @@ test("a login that lands on another account fails the run", async () => {
   );
   expect(code).toBe(1);
   expect(lines.at(-1)).toContain("<-- expected account d5f8aa…");
+});
+test("a device code cut off mid-line is never shown", () => {
+  const clean = codexSample.replace(ANSI, "");
+  const full = clean.indexOf("WXYZ-12AB9") + "WXYZ-12AB9".length;
+  expect(codexDevicePrompt(clean.slice(0, full - 2))).toBeUndefined();
+  expect(codexDevicePrompt(clean.slice(0, full))).toBeUndefined();
+  expect(codexDevicePrompt(clean.slice(0, full + 1))?.code).toBe("WXYZ-12AB9");
+});
+test("a forced codex login that never ran fails even though the host stays signed in", async () => {
+  const { code, lines } = await run(["login", "--provider", "codex", "--force", "tbk-worker"], () => Effect.succeed(current), {
+    loginResult: false,
+  });
+  expect(code).toBe(1);
+  expect(lines.at(-1)).toContain("<-- login failed");
+});
+test("a failed claude login fails the run even when the account already matched", async () => {
+  const { code, lines } = await run(
+    ["login", "--force", "--email", "a@example.invalid", "tbk-worker"],
+    () => Effect.succeed({ installed: true, ok: true, account: "a@example.invalid" }),
+    { loginResult: false }
+  );
+  expect(code).toBe(1);
+  expect(lines.at(-1)).toContain("<-- login failed");
+});
+test("with no workstation account, signed-in hosts are left alone and said so", async () => {
+  const { code, logins, lines } = await run(
+    ["login", "--provider", "codex", "beep-worker"],
+    () => Effect.succeed({ ...current, accountId: "e3541b" }),
+    { noHome: true }
+  );
+  expect(code).toBe(0);
+  expect(logins).toEqual([]);
+  expect(lines.at(-1)).toContain("(unchanged; account not compared; --force signs in again)");
+  const forced = await run(["login", "--provider", "codex", "--force", "beep-worker"], () => Effect.succeed(current), {
+    noHome: true,
+  });
+  expect(forced.code).toBe(0);
+  expect(forced.logins).toEqual(["codex:beep-worker"]);
+});
+test("a host whose account id cannot be read is not signed in again and not failed after a login", async () => {
+  const unreadable = { installed: true, ok: true, account: "ChatGPT", version: "0.175.0" };
+  const skipped = await run(["login", "--provider", "codex", "beep-worker"], () => Effect.succeed(unreadable));
+  expect(skipped.logins).toEqual([]);
+  expect(skipped.lines.at(-1)).toContain("account not compared");
+  const forced = await run(["login", "--provider", "codex", "--force", "beep-worker"], () => Effect.succeed(unreadable));
+  expect(forced.code).toBe(0);
 });

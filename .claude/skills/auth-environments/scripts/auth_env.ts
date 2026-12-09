@@ -2,7 +2,9 @@
 /** Fleet Claude and Codex login; OAuth code bytes stay in the private FIFO and remote PTY. */
 import * as Fs from "node:fs";
 import * as Os from "node:os";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as P from "effect/Predicate";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -37,7 +39,7 @@ export const OK_RE = /[Ll]ogin successful|[Ll]ogged in as|[Ss]uccessfully (?:log
 export const BAD_RE = /[Ii]nvalid (?:code|grant)|[Aa]uthentication failed|OAuth error|[Ee]rror:/;
 export const PROMPT_RE = /[Pp]aste code/;
 export const CODEX_URL_RE = /https:\/\/(?:[a-z0-9-]+\.)*openai\.com\/[^\s'"<>]+/;
-export const CODEX_CODE_RE = /one-time code[^\n]*\n\s*([A-Za-z0-9]{4,}(?:-[A-Za-z0-9]{3,})*)(?=\s|$)/;
+export const CODEX_CODE_RE = /one-time code[^\n]*\n\s*([A-Za-z0-9]{4,}(?:-[A-Za-z0-9]{3,})*)(?=[ \t]*\n)/;
 export const CODEX_OK_RE = /Successfully logged in/;
 export const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\r/g;
 export const NO_CLI = "__auth_env_no_cli__";
@@ -46,6 +48,9 @@ export const CODEX_MIN_VERSION = "0.174.0";
 export const CONNECT_TIMEOUT_SECONDS = 10;
 export const CODEX_APPROVAL_SECONDS = 15 * 60 + 30;
 const log = (host: string, message: string) => console.log(`[${host}] ${message}`);
+export class CodexRetry extends S.TaggedError<CodexRetry>()("CodexRetry", {
+  reason: S.String,
+}) {}
 export class HostUnreachable extends S.TaggedError<HostUnreachable>()("HostUnreachable", {
   host: S.String,
   reason: S.String,
@@ -323,20 +328,25 @@ const login = Effect.fn("Auth.login")((host: string, email: string) =>
   )
 );
 
+const pollUntil = Effect.fn("Auth.pollUntil")(function* <A>(probe: () => A | undefined, every: Duration.Input) {
+  for (;;) {
+    const value = probe();
+    if (value !== undefined) return value;
+    yield* Effect.sleep(every);
+  }
+});
 const codexAttempt = Effect.fn("Auth.codexAttempt")((host: string, env: NodeJS.ProcessEnv, attempt: number) =>
   Effect.scoped(
     Effect.gen(function* () {
       const { pty } = yield* remotePty(host, codexLoginCommand());
-      let prompt: { readonly url: string; readonly code: string } | undefined;
-      const deadline = performance.now() + 120000;
-      while (pty.alive && !prompt && performance.now() < deadline) {
-        prompt = codexDevicePrompt(pty.seen);
-        if (!prompt) yield* Effect.sleep("200 millis");
-      }
-      if (!prompt) {
-        log(host, pty.alive ? "no device code within 120 s" : "codex login exited before printing a device code");
-        return "retry" as const;
-      }
+      const found = yield* pollUntil(
+        () => codexDevicePrompt(pty.seen) ?? (pty.alive ? undefined : ("exited" as const)),
+        "200 millis"
+      ).pipe(Effect.timeoutOption(Duration.seconds(120)));
+      if (O.isNone(found)) return yield* new CodexRetry({ reason: "no device code within 120 s" });
+      if (found.value === "exited")
+        return yield* new CodexRetry({ reason: "codex login exited before printing a device code" });
+      const prompt = found.value;
       yield* Effect.forkChild(runOwned(["xdg-open", prompt.url], env, 30));
       const shown = yield* runOwned(
         [
@@ -350,26 +360,22 @@ const codexAttempt = Effect.fn("Auth.codexAttempt")((host: string, env: NodeJS.P
         env,
         15
       ).pipe(Effect.catchCause(() => Effect.succeed({ status: 1, output: Buffer.alloc(0) })));
-      prompt = undefined;
       if (shown.status !== 0) {
         log(host, "notification unavailable");
-        return "stop" as const;
+        return false;
       }
       log(host, `browser + code notification opened (attempt ${attempt}); waiting for approval`);
-      const end = performance.now() + CODEX_APPROVAL_SECONDS * 1000;
-      while (performance.now() < end) {
-        if (CODEX_OK_RE.test(pty.seen)) {
-          log(host, "login successful");
-          return "ok" as const;
-        }
-        if (!pty.alive) {
-          log(host, "codex login exited without success");
-          return "retry" as const;
-        }
-        yield* Effect.sleep("500 millis");
+      const verdict = yield* pollUntil(
+        () => (CODEX_OK_RE.test(pty.seen) ? ("ok" as const) : pty.alive ? undefined : ("exited" as const)),
+        "500 millis"
+      ).pipe(Effect.timeoutOption(Duration.seconds(CODEX_APPROVAL_SECONDS)));
+      if (O.isNone(verdict)) {
+        log(host, "no approval within 15 minutes");
+        return false;
       }
-      log(host, "no approval within 15 minutes");
-      return "stop" as const;
+      if (verdict.value === "exited") return yield* new CodexRetry({ reason: "codex login exited without success" });
+      log(host, "login successful");
+      return true;
     })
   )
 );
@@ -380,12 +386,12 @@ const codexLogin = Effect.fn("Auth.codexLogin")(function* (host: string) {
     log(host, "desktop session unavailable");
     return false;
   }
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const outcome = yield* codexAttempt(host, env, attempt);
-    if (outcome === "ok") return true;
-    if (outcome === "stop") return false;
-  }
-  return false;
+  let attempt = 0;
+  return yield* Effect.suspend(() => codexAttempt(host, env, ++attempt)).pipe(
+    Effect.tapError((error) => Effect.sync(() => log(host, error instanceof CodexRetry ? error.reason : String(error)))),
+    Effect.retry({ times: 2, while: (error) => error instanceof CodexRetry }),
+    Effect.catchTag("CodexRetry", () => Effect.succeed(false))
+  );
 });
 
 export interface HostOps<R> {
@@ -457,21 +463,23 @@ export const main = Effect.fn("Auth.main")(function* <R>(argv: readonly string[]
           return `${describeCodex(before, home)}  <-- needs codex ${CODEX_MIN_VERSION} or newer: upgrade the CLI on this host${action === "login" ? "; login skipped" : " before logging in"}`;
         }
         if (action === "status") return describeCodex(before, home);
-        if (before.ok && before.accountId !== undefined && before.accountId === home && !force)
-          return `${describeCodex(before, home)} (unchanged; --force signs in again)`;
-        yield* ops.login(host, provider, "");
+        const comparable = home !== undefined && before.accountId !== undefined;
+        if (before.ok && !force && (!comparable || before.accountId === home))
+          return `${describeCodex(before, home)} (unchanged${comparable ? "" : "; account not compared"}; --force signs in again)`;
+        const signedIn = yield* ops.login(host, provider, "");
         const after = yield* ops.status(host, provider);
-        const landed = after.ok && (home === undefined || after.accountId === home);
+        const sameAccount = home === undefined || after.accountId === undefined || after.accountId === home;
+        const landed = signedIn && after.ok && sameAccount;
         if (!landed) failed.push(host);
-        return `${describeCodex(after, home)}${landed ? "" : after.ok ? `  <-- expected account ${home}…` : "  <-- login failed"}`;
+        return `${describeCodex(after, home)}${landed ? "" : !signedIn || !after.ok ? "  <-- login failed" : `  <-- expected account ${home}…`}`;
       }
       log(host, `currently ${before.account || "unknown"}${before.ok ? "" : " (not logged in)"}`);
       if (action === "status") return before.ok ? before.account || "unknown" : "not logged in";
       if (before.account === email && !force) return `${before.account} (unchanged)`;
-      yield* ops.login(host, provider, email ?? "");
+      const signedIn = yield* ops.login(host, provider, email ?? "");
       const after = yield* ops.status(host, provider);
-      if (after.account !== email) failed.push(host);
-      return `${after.account || "unknown"}${after.account === email ? "" : `  <-- expected ${email}`}`;
+      if (!signedIn || after.account !== email) failed.push(host);
+      return `${after.account || "unknown"}${!signedIn ? "  <-- login failed" : after.account === email ? "" : `  <-- expected ${email}`}`;
     }).pipe(
       Effect.catch((error) =>
         Effect.sync(() => {
