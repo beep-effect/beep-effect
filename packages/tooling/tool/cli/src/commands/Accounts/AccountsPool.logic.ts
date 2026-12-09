@@ -420,6 +420,36 @@ const canonicalEqual = (left: unknown, right: unknown): boolean => {
   return O.isSome(encodedLeft) && O.isSome(encodedRight) && encodedLeft.value === encodedRight.value;
 };
 
+/**
+ * T3 Code moves a sensitive value into its own secret store and leaves `valueRedacted: true`
+ * in the file. Such a variable is the one this command wrote earlier, so it is kept as it
+ * is: writing the value again would make every enroll a change.
+ */
+const keepRedactedVariables = (
+  existing: unknown,
+  desired: ReadonlyArray<Record<string, unknown>>
+): Array<Record<string, unknown>> => {
+  const stored = A.isArray(existing) ? A.filter(existing, isPlainRecord) : [];
+  return A.map(desired, (variable) => {
+    if (variable.sensitive !== true) return variable;
+    const kept = A.findFirst(stored, (entry) => entry.name === variable.name && entry.valueRedacted === true);
+    return O.getOrElse(kept, () => variable);
+  });
+};
+
+/**
+ * The desired instance laid over the one in the file, so what T3 Code or the user added to
+ * it (an accent colour, usage access, a managed connection's own keys) survives an enroll.
+ */
+const overlayInstance = (existing: unknown, desired: Record<string, unknown>): Record<string, unknown> => {
+  if (!isPlainRecord(existing) || existing.driver !== desired.driver) return desired;
+  const config =
+    isPlainRecord(existing.config) && isPlainRecord(desired.config)
+      ? { ...existing.config, ...desired.config }
+      : (desired.config ?? existing.config);
+  return { ...existing, ...desired, ...(config === undefined ? {} : { config }) };
+};
+
 const resolveMcpVariable = (
   variable: PoolMcpVariable,
   resolvedSecrets: ReadonlyMap<string, string>,
@@ -581,19 +611,20 @@ export const mergeT3Settings = (input: {
       });
       continue;
     }
-    const desired = {
+    const existingInstance = existingInstances[plan.instanceId];
+    const desired = overlayInstance(existingInstance, {
       driver: "claudeAgent",
       displayName: plan.displayName,
       enabled: true,
-      environment: [
+      environment: keepRedactedVariables(isPlainRecord(existingInstance) ? existingInstance.environment : undefined, [
         {
           name: "CLAUDE_CODE_OAUTH_TOKEN",
           value: token,
           sensitive: true,
         },
-      ],
-    };
-    const isUnchanged = canonicalEqual(existingInstances[plan.instanceId], desired);
+      ]),
+    });
+    const isUnchanged = canonicalEqual(existingInstance, desired);
     nextInstances[plan.instanceId] = desired;
     instanceChanges.push({
       instanceId: plan.instanceId,
@@ -604,17 +635,18 @@ export const mergeT3Settings = (input: {
 
   const grokcPath = `${remoteHome}/.local/bin/grokc`;
   for (const credit of manifest.consoleCredits) {
-    const desired = {
+    const desired = overlayInstance(existingInstances[credit.instanceId], {
       driver: "acpRegistry",
       displayName: credit.displayName,
       enabled: true,
       config: {
         source: "local",
+        agentId: `grokc-${credit.name}`,
         commandPath: grokcPath,
         commandArgs: [credit.name, "agent", "stdio"],
         customModels: [...credit.customModels],
       },
-    };
+    });
     const isUnchanged = canonicalEqual(existingInstances[credit.instanceId], desired);
     nextInstances[credit.instanceId] = desired;
     instanceChanges.push({
@@ -625,14 +657,14 @@ export const mergeT3Settings = (input: {
   }
 
   for (const chatgpt of manifest.chatgptPlans) {
-    const desired = {
+    const desired = overlayInstance(existingInstances[chatgpt.instanceId], {
       driver: "codex",
       displayName: chatgpt.displayName,
       enabled: true,
       config: {
         setupMode: "managed",
       },
-    };
+    });
     const isUnchanged = canonicalEqual(existingInstances[chatgpt.instanceId], desired);
     nextInstances[chatgpt.instanceId] = desired;
     instanceChanges.push({
@@ -654,17 +686,18 @@ export const mergeT3Settings = (input: {
       });
       continue;
     }
-    const desired = {
+    const desired = overlayInstance(existingInstances[credit.instanceId], {
       driver: "acpRegistry",
       displayName: credit.displayName,
       enabled: true,
       config: {
         source: "local",
+        agentId: `grokx-${credit.name}`,
         commandPath: grokxPath,
         commandArgs: [credit.name, "agent", "stdio"],
         customModels: [...credit.customModels],
       },
-    };
+    });
     const isUnchanged = canonicalEqual(existingInstances[credit.instanceId], desired);
     nextInstances[credit.instanceId] = desired;
     instanceChanges.push({
@@ -680,8 +713,24 @@ export const mergeT3Settings = (input: {
   const mcpServerChanges: Array<{ readonly serverName: string; readonly action: "changed" | "unchanged" }> = [];
 
   for (const [serverName, entry] of R.toEntries(manifest.mcpServers)) {
-    const desired = buildMcpServerConfig(serverName, entry, resolvedSecrets, redactForPlan, skippedMcpSecrets);
-    const isUnchanged = canonicalEqual(existingMcp[serverName], desired);
+    const built = buildMcpServerConfig(serverName, entry, resolvedSecrets, redactForPlan, skippedMcpSecrets);
+    const existingServer = existingMcp[serverName];
+    const existingTransport = isPlainRecord(existingServer) ? existingServer.transport : undefined;
+    const transport = built.transport as Record<string, unknown>;
+    const variablesKey = transport.type === "stdio" ? "env" : "headers";
+    const desired = {
+      ...built,
+      transport: {
+        ...transport,
+        [variablesKey]: keepRedactedVariables(
+          isPlainRecord(existingTransport) && existingTransport.type === transport.type
+            ? existingTransport[variablesKey]
+            : undefined,
+          transport[variablesKey] as ReadonlyArray<Record<string, unknown>>
+        ),
+      },
+    };
+    const isUnchanged = canonicalEqual(existingServer, desired);
     nextMcp[serverName] = desired;
     mcpServerChanges.push({ serverName, action: isUnchanged ? "unchanged" : "changed" });
   }

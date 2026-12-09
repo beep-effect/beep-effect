@@ -189,6 +189,7 @@ failover:
         enabled: true,
         config: {
           source: "local",
+          agentId: "grokc-acct-a",
           commandPath: "/home/tester/.local/bin/grokc",
           commandArgs: ["acct-a", "agent", "stdio"],
           customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
@@ -206,6 +207,7 @@ failover:
         enabled: true,
         config: {
           source: "local",
+          agentId: "grokx-acct-a",
           commandPath: "/home/tester/.local/bin/grokx",
           commandArgs: ["acct-a", "agent", "stdio"],
           customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
@@ -248,6 +250,47 @@ failover:
       expect(second.changed).toBe(false);
       expect(second.failoverChanged).toBe(false);
       expect(A.every(second.mcpServerChanges, (entry) => entry.action === "unchanged")).toBe(true);
+
+      // What T3 Code leaves after it loads the file: secrets moved to its store, and its own
+      // keys added to an instance. A later enroll must not write over either.
+      const redact = (variable: Record<string, unknown>) => ({ ...variable, value: "", valueRedacted: true });
+      const firstInstances = first.next.providerInstances as Record<string, Record<string, unknown>>;
+      const firstMcp = first.next.mcpServers as Record<string, { transport: Record<string, unknown> }>;
+      const rewritten = {
+        ...first.next,
+        providerInstances: {
+          ...firstInstances,
+          claude_acct_a: {
+            ...firstInstances.claude_acct_a,
+            accentColor: "#22aa66",
+            environment: A.map(firstInstances.claude_acct_a?.environment as Array<Record<string, unknown>>, redact),
+          },
+          codex_acct_a: {
+            ...firstInstances.codex_acct_a,
+            usageAccess: "allowed",
+            config: { setupMode: "managed", homePath: "/home/tester/.t3/codex/acct-a" },
+          },
+        },
+        mcpServers: {
+          ...firstMcp,
+          firecrawl: {
+            ...firstMcp.firecrawl,
+            transport: {
+              ...firstMcp.firecrawl?.transport,
+              env: A.map(firstMcp.firecrawl?.transport.env as Array<Record<string, unknown>>, redact),
+            },
+          },
+        },
+      };
+      const third = mergeT3Settings({
+        existing: rewritten,
+        manifest,
+        remoteHome: "/home/tester",
+        resolvedSecrets,
+        redactForPlan: false,
+      });
+      expect(third.changed).toBe(false);
+      expect(third.next).toEqual(rewritten);
     })
   );
 
