@@ -157,7 +157,6 @@ const guiEnv = Effect.fn("Auth.guiEnv")(function* () {
   return result.status === 0 ? env : undefined;
 });
 
-/** Remote command in a local PTY; its output stays in `pty.seen` and never reaches a transcript. */
 const remotePty = Effect.fn("Auth.remotePty")(function* (host: string, command: string) {
   const pty = { seen: "", alive: true };
   // Bun's Linux PTY API supplies the same controlling terminal as openpty + SSH -tt.
@@ -287,7 +286,6 @@ const login = Effect.fn("Auth.login")((host: string, email: string) =>
   )
 );
 
-/** One device-code round; the code is shown only in a desktop notification, never logged. */
 const codexAttempt = Effect.fn("Auth.codexAttempt")((host: string, env: NodeJS.ProcessEnv, attempt: number) =>
   Effect.scoped(
     Effect.gen(function* () {
