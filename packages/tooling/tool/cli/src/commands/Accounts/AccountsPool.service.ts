@@ -33,6 +33,7 @@ import {
   parseOpReference,
   redactKnownSecrets,
   renderClaudePlanWrapper,
+  renderCreditsAccountWrapper,
   renderGrokConsoleConfigToml,
   renderGrokcScript,
   renderGrokOpenAiConfigToml,
@@ -523,6 +524,13 @@ const buildManagedFiles = (
   const skippedFiles: Array<AccountPoolPlanItem> = [];
 
   for (const credit of manifest.consoleCredits) {
+    files.push({
+      relativePath: `.local/bin/grokc-${credit.name}`,
+      content: renderCreditsAccountWrapper({ base: "grokc", name: credit.name }),
+      fileMode: 0o755,
+      dirMode: 0o755,
+      isSecret: false,
+    });
     const key = resolvedSecrets.get(credit.apiKeyRef);
     if (options.includeSecretFiles && key !== undefined) {
       files.push({
@@ -550,6 +558,13 @@ const buildManagedFiles = (
       });
       continue;
     }
+    files.push({
+      relativePath: `.local/bin/grokx-${credit.name}`,
+      content: renderCreditsAccountWrapper({ base: "grokx", name: credit.name }),
+      fileMode: 0o755,
+      dirMode: 0o755,
+      isSecret: false,
+    });
     const key = resolvedSecrets.get(credit.apiKeyRef);
     if (options.includeSecretFiles && key !== undefined) {
       files.push({

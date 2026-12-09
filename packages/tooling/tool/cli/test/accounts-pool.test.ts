@@ -8,6 +8,7 @@ import {
   redactKnownSecrets,
   redactSecretReference,
   renderClaudePlanWrapper,
+  renderCreditsAccountWrapper,
   renderGrokcScript,
   renderGrokOpenAiConfigToml,
   renderGrokxScript,
@@ -190,8 +191,8 @@ failover:
         config: {
           source: "local",
           agentId: "grokc-acct-a",
-          commandPath: "/home/tester/.local/bin/grokc",
-          commandArgs: ["acct-a", "agent", "--always-approve", "stdio"],
+          commandPath: "/home/tester/.local/bin/grokc-acct-a",
+          commandArgs: ["agent", "--always-approve", "stdio"],
           customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
         },
       });
@@ -208,8 +209,8 @@ failover:
         config: {
           source: "local",
           agentId: "grokx-acct-a",
-          commandPath: "/home/tester/.local/bin/grokx",
-          commandArgs: ["acct-a", "agent", "--always-approve", "stdio"],
+          commandPath: "/home/tester/.local/bin/grokx-acct-a",
+          commandArgs: ["agent", "--always-approve", "stdio"],
           customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
         },
       });
@@ -358,6 +359,9 @@ failover:
       expect(statusReport).toContain("version   t3 v0.1.15-fork.20261209.1412");
       expect(statusReport).toContain("openai_credits_acct_a");
 
+      expect(renderCreditsAccountWrapper({ base: "grokx", name: "acct-a" })).toContain(
+        'exec "$HOME/.local/bin/grokx" acct-a "$@"'
+      );
       const claudeWrap = renderClaudePlanWrapper("acct-a");
       expect(claudeWrap).toContain("claude-acct-a.token");
       expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");

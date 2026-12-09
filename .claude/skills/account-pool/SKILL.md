@@ -82,10 +82,10 @@ bun run beep accounts pool status [--host <name> ...]
   - 4 `claudeAgent` instances (`claude_<plan>`) sharing `~/.claude` with
     `CLAUDE_CODE_OAUTH_TOKEN` marked `sensitive: true`
   - 4 `acpRegistry` local instances (`credits_<plan>`) invoking
-    `~/.local/bin/grokc <plan> agent stdio`
+    `~/.local/bin/grokc-<plan> agent --always-approve stdio`
   - 2 `codex` managed instances (`codex_<plan>`)
   - Enabled `acpRegistry` local instances (`openai_credits_<plan>`) invoking
-    `~/.local/bin/grokx <plan> agent stdio` (disabled entries are skipped and
+    `~/.local/bin/grokx-<plan> agent --always-approve stdio` (disabled entries are skipped and
     never written)
   - Shared `mcpServers` (`alphaxiv`, `firecrawl`)
   - `usageLimitFailover` pools in manifest order (`claude-plans`,

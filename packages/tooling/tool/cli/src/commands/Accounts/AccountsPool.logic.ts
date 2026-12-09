@@ -408,6 +408,27 @@ export const renderClaudePlanWrapper = (planName: string): string =>
     "\n"
   );
 
+/**
+ * **Example** (Render the binary of one credits account)
+ *
+ * ```ts
+ * import { renderCreditsAccountWrapper } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(renderCreditsAccountWrapper({ base: "grokc", name: "acct-a" }).includes("grokc\" acct-a")) // true
+ * ```
+ *
+ * @category rendering
+ * @since 0.0.0
+ */
+export const renderCreditsAccountWrapper = (input: {
+  readonly base: "grokc" | "grokx";
+  readonly name: string;
+}): string =>
+  A.join(
+    ["#!/usr/bin/env bash", "set -euo pipefail", `exec "$HOME/.local/bin/${input.base}" ${input.name} "$@"`, ""],
+    "\n"
+  );
+
 const isPlainRecord = (value: unknown): value is Record<string, unknown> => P.isObject(value) && !A.isArray(value);
 
 const canonicalize = (value: unknown): unknown => {
@@ -643,8 +664,8 @@ export const mergeT3Settings = (input: {
     });
   }
 
-  const grokcPath = `${remoteHome}/.local/bin/grokc`;
   for (const credit of manifest.consoleCredits) {
+    const grokcPath = `${remoteHome}/.local/bin/grokc-${credit.name}`;
     const desired = overlayInstance(existingInstances[credit.instanceId], {
       driver: "acpRegistry",
       displayName: credit.displayName,
@@ -655,7 +676,7 @@ export const mergeT3Settings = (input: {
         commandPath: grokcPath,
         // Grok Build reads no always-approve default for an agent session; without the flag an
         // unattended thread is refused pushes and helper agents by Auto-review.
-        commandArgs: [credit.name, "agent", "--always-approve", "stdio"],
+        commandArgs: ["agent", "--always-approve", "stdio"],
         customModels: [...credit.customModels],
       },
     });
@@ -664,7 +685,7 @@ export const mergeT3Settings = (input: {
     instanceChanges.push({
       instanceId: credit.instanceId,
       action: isUnchanged ? "unchanged" : "changed",
-      detail: `acpRegistry local (${grokcPath} ${credit.name} agent --always-approve stdio)`,
+      detail: `acpRegistry local (${grokcPath} agent --always-approve stdio)`,
     });
   }
 
@@ -686,7 +707,6 @@ export const mergeT3Settings = (input: {
     });
   }
 
-  const grokxPath = `${remoteHome}/.local/bin/grokx`;
   const disabledOpenAiInstanceIds = new Set<string>();
   for (const credit of manifest.openaiCredits) {
     if (!credit.enabled) {
@@ -698,6 +718,7 @@ export const mergeT3Settings = (input: {
       });
       continue;
     }
+    const grokxPath = `${remoteHome}/.local/bin/grokx-${credit.name}`;
     const desired = overlayInstance(existingInstances[credit.instanceId], {
       driver: "acpRegistry",
       displayName: credit.displayName,
@@ -708,7 +729,7 @@ export const mergeT3Settings = (input: {
         commandPath: grokxPath,
         // Grok Build reads no always-approve default for an agent session; without the flag an
         // unattended thread is refused pushes and helper agents by Auto-review.
-        commandArgs: [credit.name, "agent", "--always-approve", "stdio"],
+        commandArgs: ["agent", "--always-approve", "stdio"],
         customModels: [...credit.customModels],
       },
     });
@@ -717,7 +738,7 @@ export const mergeT3Settings = (input: {
     instanceChanges.push({
       instanceId: credit.instanceId,
       action: isUnchanged ? "unchanged" : "changed",
-      detail: `acpRegistry local (${grokxPath} ${credit.name} agent --always-approve stdio)`,
+      detail: `acpRegistry local (${grokxPath} agent --always-approve stdio)`,
     });
   }
 
