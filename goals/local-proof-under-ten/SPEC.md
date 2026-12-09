@@ -216,11 +216,14 @@ the possible double split of nested `beep` children.
 returned plan today already carries the host-runs share (a 3x3 plan shared three ways comes back 2x1), so testing
 the shared result would let a third check skip the CPU queue. Sharing applies only after admission.
 
-**Widths.** With `cpu` on, `shareQualityWidthsAmongHostRuns` divides by the count of live admitted root-run leases
+**Widths.** Where the CPU term is active (the `cpu` key on and the budget file carrying `agent_pool_cpus`),
+`shareQualityWidthsAmongHostRuns` divides by the count of live admitted root-run leases
 (`quality-task`, `final-check-gate` and Yeet full-proof; self included, ancestors excluded) instead of the registry.
 CPU-holding and light (`cpuSlots: 0`) leases both count, so a light task shares widths as settled item 3 says, and
-admission and the split read the same lease set; only the slot count is limited to CPU holders. With `cpu` off,
-#3733's registry stays as is.
+admission and the split read the same lease set; only the slot count is limited to CPU holders. Everywhere else (the key `off` or
+`shadow`, or a host whose budget has no `agent_pool_cpus` or that has no budget file) #3733's registry split stays
+as is, with its own membership: every registered quality or check run, admitted or not. The two counts are not
+assumed equal.
 
 **Rollout.** Slice 13a lands schemas, the conjunct and `shadow` with the key `off`. Slice 13 (final-check gates) and
 slice 14 (root quality tasks) admit their work after slice 10's memory gate reads (earliest 2026-12-13). The key goes
@@ -232,7 +235,7 @@ item 4). PLAN.md's slice table carries 13a, 13 and 14 with these dependencies.
 the third, the third's slot request taken from its unshared plan; a light run behind a CPU-blocked head is admitted
 when memory fits both; a host with no budget file, or one without `agent_pool_cpus`, gets no CPU term and never
 waits on a slot: its root tasks and final-check gates admit on memory only, as slices 13 and 14 do on every host
-(ruling 2), and plan the same widths as today; a final-check child inside an admitted lease never waits (nested
+(ruling 2), and split widths by #3733's registry exactly as today; a final-check child inside an admitted lease never waits (nested
 fixture); mixed-version decode with the `cpu` key on; shadow rows record each would-wait.
 
 **Settled in review (2026-12-08).**
