@@ -1,6 +1,6 @@
 # effect/Schema index: string on the wire
 
-Generated from effect 4.2.0 by `bun run beep schema-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep schema-idioms index --write`. Do not edit by hand.
 
 - S.BigDecimalFromString → BigDecimal.BigDecimal: Schema that parses a string into a `BigDecimal`.
 - S.BigIntFromString → bigint: Schema that parses a string into a `bigint`.

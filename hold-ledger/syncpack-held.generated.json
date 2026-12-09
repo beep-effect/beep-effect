@@ -1,6 +1,5 @@
 [
   "@biomejs/biome",
-  "@effect/tsgo",
   "@electric-sql/pglite",
   "@lexical/**",
   "@oxlint/plugins",
@@ -16,7 +15,6 @@
   "lexical",
   "oxlint",
   "statelyai",
-  "tsrs",
   "tstyche",
   "vitest"
 ]

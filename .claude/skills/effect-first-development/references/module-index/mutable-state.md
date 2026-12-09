@@ -1,6 +1,6 @@
 # Effect module index: mutable state & transactions (Ref, Tx*)
 
-Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -32,4 +32,4 @@ Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do no
 | `effect/reactivity/AtomRpc` | Connects typed RPC clients to atoms. |  |
 | `effect/reactivity/Hydration` | Saves and restores serializable atom state. |  |
 | `effect/reactivity/Reactivity` | Process-local invalidation for connecting writes to dependent reads. |  |
-| `effect/ui/UiAtom` | Shares effect's Atoms with components, as owners of shared state. |  |
+| `effect/ui/UiAtom` | Shares effect's Atoms with components, as providers of shared state. |  |

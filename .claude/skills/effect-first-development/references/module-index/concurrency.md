@@ -1,12 +1,13 @@
 # Effect module index: concurrency & coordination
 
-Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
 | `effect/Deferred` | One-time coordination cells for Effect programs. |  |
 | `effect/Effect` | Describes workflows that run only when executed by the Effect runtime. |  |
 | `effect/Fiber` | Operations for handles returned by forking effects. |  |
+| `effect/FiberDiagnostics` | Tracks live fibers, their parents and waits, lifecycle events, and defects from fibers that ended without an observed waiter. |  |
 | `effect/FiberHandle` | Manages at most one fiber inside a scope. |  |
 | `effect/FiberMap` | Manages fibers by key inside a scope. |  |
 | `effect/FiberSet` | Manages many fibers together inside one scope. |  |

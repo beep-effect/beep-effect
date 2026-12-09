@@ -1,6 +1,6 @@
 # Effect module index: network, HTTP & RPC
 
-Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do no
 | `effect/http-api/HttpApi` | Describes an Effect HTTP API as groups of endpoints. |  |
 | `effect/http-api/HttpApiBuilder` | Builds server routes from declarative `HttpApi` contracts. |  |
 | `effect/http-api/HttpApiClient` | Builds HTTP clients from `HttpApi` declarations. |  |
+| `effect/http-api/HttpApiClientError` | Converts transport and decode failures from an `HttpApiClient` call to errors that can be serialized without exposing request or response details. |  |
 | `effect/http-api/HttpApiEndpoint` | Defines endpoint declarations used inside an HTTP API group. |  |
 | `effect/http-api/HttpApiError` | Built-in error schemas for common HTTP API failure responses. |  |
 | `effect/http-api/HttpApiGroup` | Defines named groups of HTTP API endpoints. |  |
@@ -113,6 +114,8 @@ Generated from effect 4.2.0 by `bun run beep effect-idioms index --write`. Do no
 | `effect/socket/DatagramSocket` | Pull-based UDP sockets with scoped native handles. |  |
 | `effect/socket/Socket` | Models bidirectional socket connections in Effect. |  |
 | `effect/socket/SocketServer` | Service contract for servers that accept socket connections. |  |
+| `effect/ui/UiHttpApi` | Queries and Commands defined from an `HttpApi` endpoint. |  |
+| `effect/ui/UiRpc` | Queries and Commands defined from an RPC in an `RpcGroup`. |  |
 | `effect/ui/html/HtmlServerHttp` | Serves a routed `effect/ui` app's pages through `HttpRouter`, with `HtmlServer.renderToHtml` doing the rendering. |  |
 | `effect/workflow/WorkflowProxy` | RPC and HTTP API definitions for workflows. |  |
 | `effect/workflow/WorkflowProxyServer` | Server-side layers for workflow proxy APIs. |  |

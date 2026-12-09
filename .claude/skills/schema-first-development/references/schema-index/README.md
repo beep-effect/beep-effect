@@ -1,6 +1,6 @@
 # effect/Schema index
 
-Generated from effect 4.2.0 by `bun run beep schema-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.1 by `bun run beep schema-idioms index --write`. Do not edit by hand.
 
 What the installed `effect/Schema` ships, grouped by the wire (encoded) type a schema reads, so a field that arrives as a number is one lookup: `bun run beep schema-idioms lookup number`. Topics: `string`, `number`, `bigint`, `date`, `other`, `collections`, `constructors`, `getters`.
 
