@@ -62,8 +62,8 @@ const principalsOfEveryTeam: A.NonEmptyReadonlyArray<Principal> = [
  * GitHub never exposes to fork pull requests, so forks stay local-only).
  * `dankstation` and `beep-worker` are the named trusted workstations that
  * write. `inventory`, the inventory-import repository: the same `ci-main` and
- * `ci-pr`, and its trusted machines (`dankstation`, `beep-worker`, `dankserver`
- * and `tbk-worker`), each of which writes there with a token of its own by the
+ * `ci-pr`, and its trusted machines (`dankstation`, `beep-worker`, `dankserver`,
+ * `tbk-worker`, `tom-pc-1-wsl` and `grok-bot-vm`), each of which writes there with a token of its own by the
  * owner's choice (that repository's `goals/ci-speed/PLAN.md` says what keeps a
  * machine's result honest).
  * Adding a holder is one entry here and a `main` deploy; raising a `rotation`
@@ -93,6 +93,8 @@ export const cachePolicy = CachePolicy.make({
         ...principalsOfEveryTeam,
         Principal.make({ name: "dankserver", access: "write", rotation: 1 }),
         Principal.make({ name: "tbk-worker", access: "write", rotation: 1 }),
+        Principal.make({ name: "tom-pc-1-wsl", access: "write", rotation: 1 }),
+        Principal.make({ name: "grok-bot-vm", access: "write", rotation: 1 }),
       ],
     }),
   ],
