@@ -188,6 +188,11 @@ export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEnt
       "  *) usage ;;",
       "esac",
       "shift",
+      // An agent session takes no always-approve default from Grok's config, so the wrapper
+      // adds the flag itself and no caller can start an unattended agent under Auto-review.
+      'if [[ "${1:-}" == agent && " $* " != *" --always-approve "* && " $* " != *" --yolo "* ]]; then',
+      '  shift; set -- agent --always-approve "$@"',
+      "fi",
       '[[ -r "$HOME/.grok-console/config.toml" ]] || { printf "grokc: missing ~/.grok-console/config.toml\\n" >&2; exit 78; }',
       'key_file="$HOME/.config/beep/account-pool/console-${account}.key"',
       'if [[ -r "$key_file" ]]; then',
@@ -306,6 +311,11 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
       "  *) usage ;;",
       "esac",
       "shift",
+      // An agent session takes no always-approve default from Grok's config, so the wrapper
+      // adds the flag itself and no caller can start an unattended agent under Auto-review.
+      'if [[ "${1:-}" == agent && " $* " != *" --always-approve "* && " $* " != *" --yolo "* ]]; then',
+      '  shift; set -- agent --always-approve "$@"',
+      "fi",
       '[[ -r "$HOME/.grok-openai/config.toml" ]] || { printf "grokx: missing ~/.grok-openai/config.toml\\n" >&2; exit 78; }',
       'key_file="$HOME/.config/beep/account-pool/openai-${account}.key"',
       'if [[ -r "$key_file" ]]; then',

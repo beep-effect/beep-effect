@@ -331,6 +331,7 @@ failover:
       const grokc = renderGrokcScript(manifest.consoleCredits);
       expect(grokc).toContain('key_file="$HOME/.config/beep/account-pool/console-${account}.key"');
       expect(grokc).toContain("op run --no-masking");
+      expect(grokc).toContain('set -- agent --always-approve "$@"');
 
       const grokx = renderGrokxScript(manifest.openaiCredits);
       expect(grokx).toContain("usage: grokx <acct-a>");
@@ -338,6 +339,7 @@ failover:
       expect(grokx).toContain('key_file="$HOME/.config/beep/account-pool/openai-${account}.key"');
       expect(grokx).toContain('GROK_HOME="$HOME/.grok-openai"');
       expect(grokx).toContain("op run --no-masking");
+      expect(grokx).toContain('set -- agent --always-approve "$@"');
 
       const openaiToml = renderGrokOpenAiConfigToml();
       expect(openaiToml).toContain('base_url = "https://api.openai.com/v1"');
