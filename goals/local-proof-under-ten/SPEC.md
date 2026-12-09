@@ -168,6 +168,88 @@ every citation below was re-checked at c90929b1ff1). Ids are the rows in
 SCHE-09 (admission history retention) was listed under this goal in MAP.md's first draft; D23 assigns it to
 certainty-scorecard and this goal consumes it.
 
+### SCHE-02 CPU admission (design, reviewed 2026-12-08)
+
+Decision file `2026-12-09-sche-02-carries-a-cpu-admission-term-hybrid-concurrency-with-a-4-cpu-minimum-run`. This
+section is the reviewed design; nothing in it is implemented yet.
+
+**Problem.** Every fleet host carries `~/.config/beep/host-budget.json` (`fleet-host-budget/v1`, written by
+dankstation-ops `fleet-host-budget`). Root quality tasks and `yeet final-check` are never admitted: they read
+`scheduler.observe()` to scale widths (`Quality.plan.ts:809-856`), and #3733's registry under `~/.cache/beep/host-runs/`
+splits widths by the run count taken once at start (`QualityHostRuns.service.ts:66`). Nothing makes a run wait, so
+ten sessions each starting a check on tbk-worker (pool 10) share ten CPUs ten ways.
+
+**Policy (ruled).** `cpuSlots = max(1, floor(agent_pool_cpus / 4))`. Each CPU-holding admitted run holds one slot;
+a run that finds every slot held queues like a memory wait. Current hosts: DankStation 48 → 12, tbk-worker 10 → 2,
+tom-pc-1-wsl 5 → 1, beep-worker 3 → 1, dankserver 2 → 1.
+
+**Schema first.**
+
+| Schema | Change | Notes |
+| --- | --- | --- |
+| `QualityHostBudgetFile` (`Quality.schemas.ts:592`) | Decode optional `agent_pool_cpus` | Absent or unreadable → no CPU term on that host (memory only, as today) |
+| `AdmissionCpuPolicy` (new, in `QualityScheduler.schemas.ts`) | `minRunCpus` (default 4), `poolCpus`, derived `slots` | Built from the budget file at admission time, never persisted as config |
+| `AdmissionUnit` (SCHE-08) | Optional `cpuSlots: 0 \| 1` on tickets and leases | Written only while the protocol's `cpu` key is not `off` (the SCHE-08 units gate rule) |
+| `RecordedAdmissionWorkKind` | New kinds `quality-task` and `final-check-gate` | Behind the units gate, like slice 6's Cache kind |
+| Protocol marker v2 | Additive `cpu: off \| shadow \| on`, default `off` | `shadow` computes the verdict and journals "would wait" without blocking |
+| `AdmissionSnapshot`, `AdmissionPressureStamp` | `cpuSlotsActive`, `cpuSlotsCapacity` | `quality scheduler status` prints them |
+
+**Service contract.** `QualityScheduler.admit` keeps its signature; the request carries the unit. `selfMayAttempt`
+(`QualityScheduler.ts:2050-2072`) gains one conjunct, `activeCpuSlots + ticket.cpuSlots <= cpuSlots`, mirrored in the
+overshoot re-check (`:3105-3118`), `isOvershootLoser` (`:2933`) and the SCHE-06 verdicts. Memory and CPU are both
+required; neither replaces the other.
+
+**Light tickets past a CPU-blocked head.** With backfill off, `selfMayAttempt` stops at the first ticket ahead that
+is not skippable, so a heavy ticket waiting on a slot would hold back a light ticket (`cpuSlots: 0`) behind it. A
+light ticket therefore passes a ticket ahead that is blocked on CPU slots alone (its memory would fit now), and is
+admitted when `activeTokenTotal + self.weightTokens + (weightTokens of every passed ticket) <= capacityTokens`: the
+memory a passed ticket needs stays free, so passing never delays its memory fit. A ticket ahead that waits on memory
+still blocks the light ticket. With backfill on, SCHE-06's projected-start reservation applies unchanged.
+
+**Nested capability.** A process that holds a lease exports its nonce (`BEEP_ADMISSION_LEASE`). A descendant whose
+ancestor chain holds that lease does not enqueue, does not take a slot and does not rejoin the host-runs split. This
+reuses the ancestor exclusion `resolveLiveQualityConcurrencyPlan` already applies (`Quality.plan.ts:849`) and closes
+the possible double split of nested `beep` children.
+
+**Slot eligibility.** A run's slot request is decided from its unshared plan: the turbo x vitest widths
+`resolveQualityConcurrencyPlan` returns with `hostRuns = 1` and no lease split, before any peer is counted. The
+returned plan today already carries the host-runs share (a 3x3 plan shared three ways comes back 2x1), so testing
+the shared result would let a third check skip the CPU queue. Sharing applies only after admission.
+
+**Widths.** Where the CPU term is active (the `cpu` key on and the budget file carrying `agent_pool_cpus`),
+`shareQualityWidthsAmongHostRuns` divides by the count of live admitted root-run leases
+(`quality-task`, `final-check-gate` and Yeet full-proof; self included, ancestors excluded) instead of the registry.
+CPU-holding and light (`cpuSlots: 0`) leases both count, so a light task shares widths as settled item 3 says, and
+admission and the split read the same lease set; only the slot count is limited to CPU holders. Everywhere else (the key `off` or
+`shadow`, or a host whose budget has no `agent_pool_cpus` or that has no budget file) #3733's registry split stays
+as is, with its own membership: every registered quality or check run, admitted or not. The two counts are not
+assumed equal.
+
+**Rollout.** Slice 13a lands schemas, the conjunct and `shadow` with the key `off`. Slice 13 (final-check gates) and
+slice 14 (root quality tasks) admit their work after slice 10's memory gate reads (earliest 2026-12-13). The key goes
+`shadow` on DankStation and tbk-worker for a week, then `on` once the shadow journal shows waits only where the pool
+was full and slice 16 (SCHE-05's typed backpressure) has landed, since CPU waits use its 600 s deadline (settled
+item 4). PLAN.md's slice table carries 13a, 13 and 14 with these dependencies.
+
+**Acceptance (in addition to SCHE-02's row).** Three concurrent `check` runs on a 10-CPU pool admit two and queue
+the third, the third's slot request taken from its unshared plan; a light run behind a CPU-blocked head is admitted
+when memory fits both; a host with no budget file, or one without `agent_pool_cpus`, gets no CPU term and never
+waits on a slot: its root tasks and final-check gates admit on memory only, as slices 13 and 14 do on every host
+(ruling 2), and split widths by #3733's registry exactly as today; a final-check child inside an admitted lease never waits (nested
+fixture); mixed-version decode with the `cpu` key on; shadow rows record each would-wait.
+
+**Settled in review (2026-12-08).**
+
+1. Share at start: a run keeps the widths computed at admission; a later run takes the share left at its start.
+   Overlap may briefly exceed the pool; a lone run never idles CPUs.
+2. Slot holders: `quality-task`, `final-check-gate` and Yeet full-proof. Review-fix, publish and Cache stay
+   memory-only.
+3. Light tasks: a root task holds a slot only when turbo x vitest of its unshared plan >= `minRunCpus`; smaller
+   tasks skip the CPU queue (they pass a CPU-blocked head, never a memory-blocked one) but still count in the width
+   split.
+4. Deadline: CPU waits use SCHE-05's typed backpressure and its 600 s deadline; publish pushes to hosted, a local
+   check keeps waiting and reports the reason.
+
 ## Constraints
 
 - **One admission shape, one owner (D3).** Every admission change extends `QualityScheduler`. YEET-03 is folded
@@ -620,6 +702,24 @@ The pressure-stamped window since 2026-11-17T23:46:54Z holds only 12 chains. The
 Lane t3/local-proof-backfill-self-may-attempt
 
 Reverse: Leave both protocol keys off (the default) or run `quality scheduler protocol --backfill off --fairness off`; delete the SCHE-06 section of QualityScheduler.ts and QualityScheduler.schemas.ts and the gated branch of selfMayAttempt to remove the code.
+
+### SCHE-02 carries a CPU admission term: hybrid concurrency with a 4-CPU minimum run, 2026-12-09
+
+Benjamin's rulings of 2026-12-08, asked once the fleet host budget was installed on every host (dankstation-ops `chg-fleet-host-budget-rollout-20261208`) and concurrent quality runs already split the host's widths (#3733):
+
+1. **Placement.** A limit on how many heavy local runs start at once lives in `QualityScheduler`, not in T3 Code, consistent with `2026-11-09-extend-quality-scheduler`. Rejected: T3 Code admission (covers every repo but has no per-host settings), waiting for more data.
+2. **Scope.** It is built as SCHE-02 plus a CPU term: root quality tasks and `yeet final-check` go through `QualityScheduler.admit`, with nested children passing through their parent's lease. Rejected: admitting root `check` alone and leaving final-check for later.
+3. **Policy.** Hybrid: a host admits at most `max(1, floor(agent_pool_cpus / 4))` CPU-holding runs at once, widths are split only among admitted runs, and the rest queue. Rejected: strict "sum of `run_cpus` <= pool" (serializes every worker: tbk-worker, tom-pc-1-wsl and beep-worker all run one check at a time) and a fixed per-host count with today's split.
+4. **Process.** The design is written into SPEC.md's SCHE-02 CPU section and reviewed with Benjamin before implementation.
+
+Design review rulings, same day (SPEC.md SCHE-02 CPU section, "Settled in review"):
+
+5. **Share at start.** A run keeps the widths it computed when admitted; a later run gets the share left at its start. Brief oversubscription during overlap is accepted; a lone run never leaves CPUs idle. Rejected: a fixed `pool / slots` share.
+6. **Slot holders.** `quality-task`, `final-check-gate` and Yeet full-proof hold a slot; review-fix, publish and Cache admit on memory only. Rejected: gates only; every admitted kind.
+7. **Light tasks.** A root task holds a slot only when its planned width (turbo x vitest) is at least `minRunCpus` (4). Rejected: every root task.
+8. **Deadline.** CPU waits share SCHE-05's typed backpressure and its 600 s deadline (publish pushes to hosted; a plain local check keeps waiting and reports why). Rejected: no deadline; a shorter CPU-only deadline that starts at reduced width.
+
+Reverse: Supersede with a new decision; the protocol's cpu key defaults off, so turning it off restores memory-only admission without a code revert.
 
 <!-- beep:decisions:end -->
 
