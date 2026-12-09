@@ -190,6 +190,64 @@ lane clears those gates. If the balance is absent (never claimed or granted), ze
 confirmed spent, do not prefer cloud: cloud work is then ordinary plan usage, ordinary admission
 and the Opus meter above govern, and every other gate above still applies.
 
+### Console API credits (included with each subscription)
+
+Each operator Claude subscription is granted promotional Console API credit ("API credit
+(Ultra)", $200) in that account's own Console org. Each grant carries its own short expiry,
+shown on the org's Console billing page under Promotional credits; read it there before each
+launch, because grant dates are account state, never repo state. Unused credit is lost, so
+spend it inside that window. The credit is
+separate from paid usage credits (`/usage-credits`, formerly `/extra-usage`), which bill the
+subscription and are not funded by it.
+
+The grant's "Applies to" list (Agent SDK, API, Batch API, Playground, Managed Agents) is
+enforced per product. Verified 2026-12-05 against an org with a $0.00 purchased balance:
+
+| Route | Result |
+| --- | --- |
+| Interactive Claude Code on the org's key | Refused: "Credit balance too low · Add funds" |
+| Headless `claude -p` on the org's key (Haiku and Opus 5.5) | Accepted |
+| Grok Build on the Messages API (`grokc`) | Accepted, tool calls included |
+| OpenCode with the `anthropic` provider (`opencode-credits`) | Accepted |
+
+Three workstation launchers (in the workstation user bin directory, not tracked here) take
+the org as their first argument (`pm`, `oip`, `gmail` or `krieg`) and pass the rest through:
+
+- **`grokc <account>`**: the interactive route. Grok Build with an isolated `GROK_HOME`
+  whose config defines one provider (`base_url = "https://api.anthropic.com/v1"`,
+  `api_backend = "messages"`, the `x-api-key` header read from `ANTHROPIC_API_KEY` through
+  `env_http_headers`, `anthropic-version: 2023-06-01`) and the Opus, Sonnet and Haiku 5.5
+  and Fable 5.2 models, Opus by default. It does not use CLIProxyAPI, which holds no Claude
+  credential.
+- **`opencode-credits <account>`**: OpenCode with `ANTHROPIC_API_KEY` set, for example
+  `opencode-credits krieg run -m anthropic/claude-opus-5-5 "<prompt>"`.
+- **`claude-credits <account> -p ...`**: headless Claude Code through
+  `--settings '{"apiKeyHelper":"op read <ref>"}'`. The `-p` init event reports
+  `apiKeySource: "apiKeyHelper"`.
+
+Each launcher reads the key through `op` and clears `ANTHROPIC_AUTH_TOKEN` and
+`ANTHROPIC_BASE_URL` first; the auth token outranks an API key in
+[Claude Code's credential precedence](https://code.claude.com/docs/en/authentication#authentication-precedence).
+The keys are `API_CREDENTIAL` items in the `BEEP_SECRETS` vault, field `credential`; the
+account-to-item mapping lives in the workstation launchers, not in this repository.
+
+- **Admission:** the org's Console billing page shows a positive, unexpired promotional grant
+  and a purchased balance of $0.00. Console spends promotional credit first and purchased
+  credit after it, so an org holding purchased credit would keep billing past the grant; do
+  not launch on such an org.
+- **When:** a credit lane is a separate spend-down pool, like Junie, not a step in either
+  fallback chain. An Opus child refused on quota still steps down the Claude chain (Codex
+  `gpt-6.2-sol`, then Cursor, then grok-build) under the Opus meter above; the orchestrator
+  may also open a bounded credit lane while a grant is admitted, typically after a
+  weekly-limit refusal or to use a grant before it expires. Every subagent of a launcher
+  session bills the same org at API list price, so keep fan-out small.
+- **Side effect:** an API-key Claude Code session loads no claude.ai connectors.
+- **Money:** keep Console auto-reload off and `/usage-credits` off (they bill the
+  subscription, not the Console org). The lane ends when the grant is exhausted or expires,
+  which with a $0.00 purchased balance shows as a "Credit balance too low" refusal. Never add
+  funds to continue it.
+- **Back to the subscription:** start plain `claude`. The launchers persist nothing.
+
 ## Seat map
 
 Ultra meters API-list-price dollars in two buckets
