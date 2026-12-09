@@ -191,7 +191,7 @@ failover:
           source: "local",
           agentId: "grokc-acct-a",
           commandPath: "/home/tester/.local/bin/grokc",
-          commandArgs: ["acct-a", "agent", "stdio"],
+          commandArgs: ["acct-a", "agent", "--always-approve", "stdio"],
           customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
         },
       });
@@ -209,7 +209,7 @@ failover:
           source: "local",
           agentId: "grokx-acct-a",
           commandPath: "/home/tester/.local/bin/grokx",
-          commandArgs: ["acct-a", "agent", "stdio"],
+          commandArgs: ["acct-a", "agent", "--always-approve", "stdio"],
           customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
         },
       });

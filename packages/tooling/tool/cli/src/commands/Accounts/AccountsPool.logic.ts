@@ -643,7 +643,9 @@ export const mergeT3Settings = (input: {
         source: "local",
         agentId: `grokc-${credit.name}`,
         commandPath: grokcPath,
-        commandArgs: [credit.name, "agent", "stdio"],
+        // Grok Build reads no always-approve default for an agent session; without the flag an
+        // unattended thread is refused pushes and helper agents by Auto-review.
+        commandArgs: [credit.name, "agent", "--always-approve", "stdio"],
         customModels: [...credit.customModels],
       },
     });
@@ -652,7 +654,7 @@ export const mergeT3Settings = (input: {
     instanceChanges.push({
       instanceId: credit.instanceId,
       action: isUnchanged ? "unchanged" : "changed",
-      detail: `acpRegistry local (${grokcPath} ${credit.name} agent stdio)`,
+      detail: `acpRegistry local (${grokcPath} ${credit.name} agent --always-approve stdio)`,
     });
   }
 
@@ -694,7 +696,9 @@ export const mergeT3Settings = (input: {
         source: "local",
         agentId: `grokx-${credit.name}`,
         commandPath: grokxPath,
-        commandArgs: [credit.name, "agent", "stdio"],
+        // Grok Build reads no always-approve default for an agent session; without the flag an
+        // unattended thread is refused pushes and helper agents by Auto-review.
+        commandArgs: [credit.name, "agent", "--always-approve", "stdio"],
         customModels: [...credit.customModels],
       },
     });
@@ -703,7 +707,7 @@ export const mergeT3Settings = (input: {
     instanceChanges.push({
       instanceId: credit.instanceId,
       action: isUnchanged ? "unchanged" : "changed",
-      detail: `acpRegistry local (${grokxPath} ${credit.name} agent stdio)`,
+      detail: `acpRegistry local (${grokxPath} ${credit.name} agent --always-approve stdio)`,
     });
   }
 
