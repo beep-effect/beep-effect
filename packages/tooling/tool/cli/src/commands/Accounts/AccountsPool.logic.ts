@@ -449,23 +449,29 @@ export const renderCreditsAccountWrapper = (input: {
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> => P.isObject(value) && !A.isArray(value);
 
-const canonicalize = (value: unknown): unknown => {
-  if (A.isArray(value)) return A.map(value, canonicalize);
+const comparisonRecord = (value: Record<string, unknown>, maskSecrets: boolean) =>
+  maskSecrets && value.sensitive === true && typeof value.value === "string"
+    ? { ...value, value: "<unverified>" }
+    : value;
+
+const canonicalize = (value: unknown, maskSecrets = false): unknown => {
+  if (A.isArray(value)) return A.map(value, (entry) => canonicalize(entry, maskSecrets));
   if (isPlainRecord(value)) {
     const sorted: Record<string, unknown> = {};
-    for (const key of A.sort(R.keys(value), Order.String)) {
-      const entry = value[key];
-      if (entry !== undefined) sorted[key] = canonicalize(entry);
+    const record = comparisonRecord(value, maskSecrets);
+    for (const key of A.sort(R.keys(record), Order.String)) {
+      const entry = record[key];
+      if (entry !== undefined) sorted[key] = canonicalize(entry, maskSecrets);
     }
     return sorted;
   }
   return value;
 };
 
-const canonicalEqual = (left: unknown, right: unknown): boolean => {
+const canonicalEqual = (left: unknown, right: unknown, maskSecrets = false): boolean => {
   if (left === undefined || right === undefined) return left === right;
-  const encodedLeft = encodeUnknownJsonOption(canonicalize(left));
-  const encodedRight = encodeUnknownJsonOption(canonicalize(right));
+  const encodedLeft = encodeUnknownJsonOption(canonicalize(left, maskSecrets));
+  const encodedRight = encodeUnknownJsonOption(canonicalize(right, maskSecrets));
   return O.isSome(encodedLeft) && O.isSome(encodedRight) && encodedLeft.value === encodedRight.value;
 };
 
@@ -625,13 +631,13 @@ const buildMcpServerConfig = (
 };
 
 interface InstanceChangeEntry {
-  readonly action: "changed" | "unchanged" | "skipped";
+  readonly action: "changed" | "unchanged" | "skipped" | "unverified";
   readonly detail: string;
   readonly instanceId: string;
 }
 
 interface McpServerChangeEntry {
-  readonly action: "changed" | "unchanged" | "skipped";
+  readonly action: "changed" | "unchanged" | "skipped" | "unverified";
   readonly serverName: string;
 }
 
@@ -700,11 +706,11 @@ const mergeSingleClaudePlan = (input: {
       redactForPlan: input.redactForPlan,
     }),
   });
-  const isUnchanged = canonicalEqual(existingInstance, desired);
+  const isUnchanged = canonicalEqual(existingInstance, desired, input.redactForPlan);
   input.nextInstances[input.plan.instanceId] = desired;
   input.instanceChanges.push({
     instanceId: input.plan.instanceId,
-    action: isUnchanged ? "unchanged" : "changed",
+    action: !isUnchanged ? "changed" : input.redactForPlan ? "unverified" : "unchanged",
     detail: `claudeAgent (${input.plan.displayName})`,
   });
 };
@@ -840,12 +846,18 @@ const mergeSingleMcpServer = (input: {
   readonly mcpServerChanges: Array<McpServerChangeEntry>;
 }): void => {
   const built = buildMcpServerConfig(input.serverName, input.entry, input.resolvedSecrets, input.redactForPlan);
+  const existingServer = input.existingMcp[input.serverName];
   if (built.skipped.length > 0) {
+    if (!input.entry.enabled && isPlainRecord(existingServer) && existingServer.enabled !== false) {
+      input.nextMcp[input.serverName] = { ...existingServer, enabled: false };
+      input.mcpServerChanges.push({ serverName: input.serverName, action: "changed" });
+      input.skippedMcpSecrets.push(...built.skipped);
+      return;
+    }
     input.skippedMcpSecrets.push(...built.skipped);
     input.mcpServerChanges.push({ serverName: input.serverName, action: "skipped" });
     return;
   }
-  const existingServer = input.existingMcp[input.serverName];
   const desired = {
     enabled: built.enabled,
     transport: {
@@ -860,9 +872,16 @@ const mergeSingleMcpServer = (input: {
       }),
     },
   };
-  const isUnchanged = canonicalEqual(existingServer, desired);
+  const isUnchanged = canonicalEqual(existingServer, desired, input.redactForPlan);
   input.nextMcp[input.serverName] = desired;
-  input.mcpServerChanges.push({ serverName: input.serverName, action: isUnchanged ? "unchanged" : "changed" });
+  input.mcpServerChanges.push({
+    serverName: input.serverName,
+    action: !isUnchanged
+      ? "changed"
+      : input.redactForPlan && A.some(built.variables, (variable) => variable.sensitive)
+        ? "unverified"
+        : "unchanged",
+  });
 };
 
 const mergeMcpServers = (input: {
@@ -1005,7 +1024,7 @@ export const mergeT3Settings = (input: {
 
   return {
     next,
-    changed: !canonicalEqual(existing, next),
+    changed: !canonicalEqual(existing, next, redactForPlan),
     skippedPlans,
     skippedMcpSecrets,
     instanceChanges,

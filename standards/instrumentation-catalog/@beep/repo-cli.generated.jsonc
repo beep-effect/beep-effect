@@ -97,6 +97,7 @@
     {"name":"AccountsPool.detectGuiEnv","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.enroll","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.ensureSshMaster","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"AccountsPool.openOauthUrl","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.plan","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.probeMachine","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.readExistingSettingsLocal","owner":"@beep/repo-cli","family":"tooling","conforms":true},

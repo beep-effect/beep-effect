@@ -162,7 +162,14 @@ process.exit(1);
   yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
   vi.stubEnv("HOME", fakeHome);
   vi.stubEnv("PATH", `${fakeBin}:${priorPath}`);
-  return { tmpRoot, fakeHome, manifestFile, writeSecrets, fs };
+  return {
+    tmpRoot,
+    fakeHome,
+    manifestFile,
+    writeSecrets,
+    fs,
+    sandboxEnv: { HOME: fakeHome, PATH: `${fakeBin}:${priorPath}` },
+  };
 });
 
 it.layer(Layer.merge(NodeServices.layer, AccountsPoolLive))("accounts pool", (it) => {
@@ -458,6 +465,17 @@ failover:
       >;
       expect(fourthMcp.firecrawl?.transport.env?.[0]?.value).toBe("synthetic-firecrawl-key-rotated");
 
+      const preview = mergeT3Settings({
+        existing: first.next,
+        manifest,
+        remoteHome: "/home/alice",
+        resolvedSecrets: new Map(),
+        redactForPlan: true,
+      });
+      expect(preview.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "unverified" })
+      );
+      expect(preview.mcpServerChanges).toContainEqual({ serverName: "firecrawl", action: "unverified" });
       const missingMcpSecrets = new Map(resolvedSecrets);
       missingMcpSecrets.delete("op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY");
       const fifth = mergeT3Settings({
@@ -470,6 +488,15 @@ failover:
       });
       expect(fifth.skippedMcpSecrets).toContain("firecrawl.FIRECRAWL_API_KEY");
       expect((fifth.next.mcpServers as Record<string, unknown>).firecrawl).toEqual(rewritten.mcpServers.firecrawl);
+      const server = manifest.mcpServers.firecrawl;
+      assert.isDefined(server);
+      const disabled = mergeT3Settings({
+        existing: rewritten,
+        manifest: { ...manifest, mcpServers: { ...manifest.mcpServers, firecrawl: { ...server, enabled: false } } },
+        resolvedSecrets: missingMcpSecrets,
+        remoteHome: "/home/alice",
+      });
+      expect(disabled.next.mcpServers).toMatchObject({ firecrawl: { enabled: false } });
     })
   );
 
@@ -599,7 +626,7 @@ failover:
 
   it.effect("runs AccountsPoolLive plan, enroll, permission repair, and secret rotation", () =>
     Effect.gen(function* () {
-      const { fakeHome, manifestFile, writeSecrets, fs } = yield* createPoolTestSandbox;
+      const { fakeHome, manifestFile, writeSecrets, fs, sandboxEnv } = yield* createPoolTestSandbox;
       yield* Effect.gen(function* () {
         const pool = yield* AccountsPool;
 
@@ -706,6 +733,10 @@ failover:
           manifestFile,
           Str.replace(manifest, "op://TEST/console-alpha/credential", replacementRef)
         );
+        const oldKey = `${fakeHome}/.config/beep/account-pool/console-alpha-607bb3bbc78f151bf1cbc07ba2897c4934b6c1dc126e7df212b94af748c9d0da.key`;
+        yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
+        const keptInDryRun = yield* fs.exists(oldKey);
+        expect(keptInDryRun).toBe(true);
         const transition = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
         expect(transition.hosts[0]?.items).toContainEqual(
           expect.objectContaining({
@@ -713,7 +744,9 @@ failover:
             detail: `key missing in 1Password (${replacementRef})`,
           })
         );
-        const launch = Bun.spawnSync([`${fakeHome}/.local/bin/grokc`, "alpha", "--version"]);
+        const keptAfterApply = yield* fs.exists(oldKey);
+        expect(keptAfterApply).toBe(false);
+        const launch = Bun.spawnSync([`${fakeHome}/.local/bin/grokc`, "alpha", "--version"], { env: sandboxEnv });
         expect(launch.exitCode).toBe(78);
         expect(launch.stderr.toString()).toContain(replacementRef);
       }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
@@ -722,7 +755,7 @@ failover:
 
   it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
     Effect.gen(function* () {
-      const { tmpRoot, fakeHome, manifestFile, fs } = yield* createPoolTestSandbox;
+      const { tmpRoot, fakeHome, manifestFile, fs, sandboxEnv } = yield* createPoolTestSandbox;
       yield* Effect.gen(function* () {
         const pool = yield* AccountsPool;
         yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
@@ -777,24 +810,27 @@ failover:
         );
         yield* fs.writeFileString(
           `${tmpRoot}/bin/sandbox-ssh`,
-          '#!/bin/bash\nlast="${!#}"\n[[ "$last" == "-fN" ]] && exit 0\nexec sh -c "$last"\n',
+          '#!/bin/bash\nlast="${!#}"\n[[ "$last" == "check" ]] && exit 1\n[[ "$last" == "-fN" ]] && exit 0\nexec sh -c "$last"\n',
           { mode: 0o755 }
         );
         yield* fs.symlink(process.execPath, `${fakeHome}/.local/bin/node`);
         const runRemote = () =>
-          Bun.spawnSync([
-            "bun",
-            `${import.meta.dirname}/../src/bin.ts`,
-            "--",
-            "accounts",
-            "pool",
-            "enroll",
-            "--dry-run",
-            "--host",
-            "remote",
-            "--manifest",
-            manifestFile,
-          ]);
+          Bun.spawnSync(
+            [
+              "bun",
+              `${import.meta.dirname}/../src/bin.ts`,
+              "--",
+              "accounts",
+              "pool",
+              "enroll",
+              "--dry-run",
+              "--host",
+              "remote",
+              "--manifest",
+              manifestFile,
+            ],
+            { env: sandboxEnv }
+          );
         const remote = runRemote();
         expect(remote.exitCode, remote.stdout.toString() + remote.stderr.toString()).toBe(0);
         expect(remote.stdout.toString()).toContain("remote");

@@ -132,7 +132,7 @@ const runSpawnSync = (
     stdin: options?.stdin === undefined ? "ignore" : Buffer.from(options.stdin, "utf8"),
     stdout: "pipe",
     stderr: "pipe",
-    ...(options?.env === undefined ? {} : { env: options.env }),
+    env: options?.env ?? Bun.env,
   });
   return {
     status: result.exitCode,
@@ -151,6 +151,7 @@ const runSsh = Effect.fn("AccountsPool.runSsh")((argv: ReadonlyArray<string>, st
   Effect.tryPromise({
     try: (signal) => {
       const child = Bun.spawn([...argv], {
+        env: Bun.env,
         signal,
         killSignal: "SIGKILL",
         stdin: stdin === undefined ? "ignore" : Buffer.from(stdin, "utf8"),
@@ -183,7 +184,7 @@ const sshArgvForMachine = (machine: PoolMachineEntry, home: string): ReadonlyArr
   "-o",
   "ControlPersist=1h",
   "-o",
-  `ControlPath=${home}/.ssh/cm-pool-${machine.name}`,
+  `ControlPath=${home}/.ssh/cm-pool-%C`,
 ];
 
 const ensureSshMaster = Effect.fn("AccountsPool.ensureSshMaster")(
@@ -196,9 +197,8 @@ const ensureSshMaster = Effect.fn("AccountsPool.ensureSshMaster")(
           yield* runSsh([sshWrapperPath("ssh-dankserver-yubi", home), "-G"]);
         }
       }
-      const controlPath = `${home}/.ssh/cm-pool-${machine.name}`;
-      const hasControl = yield* fs.exists(controlPath).pipe(Effect.orElseSucceed(() => false));
-      if (hasControl) return;
+      const check = yield* runSsh([...sshArgvForMachine(machine, home), "-O", "check"]);
+      if (check.status === 0) return;
       const result = yield* runSsh([...sshArgvForMachine(machine, home), "-fN"]);
       if (result.status !== 0) {
         return yield* hostIoError(`ssh exited ${result.status}`);
@@ -254,6 +254,7 @@ const runRemoteNode = Effect.fn("AccountsPool.runRemoteNode")(
 const T3_SECRET_FINGERPRINTS_REL_PATH = ".config/beep/account-pool/t3-secret-fingerprints.json";
 
 interface HostProbeResult {
+  readonly cacheNames: ReadonlyArray<string>;
   readonly fileHashes: Record<string, string | null>;
   readonly grokPresent: boolean;
   readonly home: string;
@@ -316,7 +317,9 @@ for (const rel of input.files || []) {
     fileHashes[rel] = null;
   }
 }
-process.stdout.write(JSON.stringify({ home, grokPresent: grokCheck.status === 0, settings, secretFingerprints, fileHashes }));
+const cacheDir = path.dirname(fpPath);
+const cacheNames = fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir) : [];
+process.stdout.write(JSON.stringify({ home, cacheNames, grokPresent: grokCheck.status === 0, settings, secretFingerprints, fileHashes }));
 `;
 
 interface ManagedFileSpec {
@@ -340,6 +343,10 @@ const grokCheck = cp.spawnSync("sh", ["-c", "command -v grok >/dev/null 2>&1"]);
 const grokPresent = grokCheck.status === 0;
 if (!grokPresent) warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
 
+for (const rel of payload.retire) {
+  if (!payload.dryRun) fs.rmSync(path.join(home, rel), {force:true});
+  items.push({item: "~/" + rel, action: payload.dryRun ? "would-change" : "changed", detail: "retire cached key"});
+}
 if (payload.settingsChanged && payload.settingsJson !== null) {
   const settingsDir = path.join(home, ".t3", "userdata");
   const settingsPath = path.join(settingsDir, "settings.json");
@@ -490,7 +497,10 @@ const probeLocal = (
         fileHashes[rel] = null;
       }
     }
-    return { home, grokPresent: grokCheck.status === 0, settings, secretFingerprints, fileHashes };
+    const cacheNames = yield* fs
+      .readDirectory(path.dirname(path.join(home, T3_SECRET_FINGERPRINTS_REL_PATH)))
+      .pipe(Effect.catch((cause) => (cause.reason._tag === "NotFound" ? Effect.succeed([]) : hostIoError(cause))));
+    return { home, cacheNames, grokPresent: grokCheck.status === 0, settings, secretFingerprints, fileHashes };
   });
 
 const applyLocalSettings = (
@@ -598,6 +608,13 @@ const applyLocalFile = (
     };
   });
 
+const retiredKeyItems = (paths: ReadonlyArray<string>, dryRun: boolean): Array<AccountPoolPlanItem> =>
+  A.map(paths, (rel) => ({
+    item: `~/${rel}`,
+    action: dryRun ? "would-change" : "changed",
+    detail: "retire cached key",
+  }));
+
 const applyLocal = (
   fs: FileSystem.FileSystem,
   path: Path.Path,
@@ -606,6 +623,7 @@ const applyLocal = (
     readonly settingsChanged: boolean;
     readonly settingsJson: string | null;
     readonly settingsDetail: string;
+    readonly retire: ReadonlyArray<string>;
     readonly files: ReadonlyArray<ManagedFileSpec>;
   }
 ): Effect.Effect<
@@ -619,8 +637,11 @@ const applyLocal = (
     if (grokCheck.status !== 0) {
       warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
     }
+    for (const rel of payload.retire) {
+      if (!payload.dryRun) yield* fs.remove(path.join(home, rel), { force: true }).pipe(Effect.mapError(hostIoError));
+    }
     const settingsItem = yield* applyLocalSettings(fs, path, home, payload);
-    const items: Array<AccountPoolPlanItem> = [settingsItem];
+    const items: Array<AccountPoolPlanItem> = [settingsItem, ...retiredKeyItems(payload.retire, payload.dryRun)];
     for (const file of payload.files) {
       const fileItem = yield* applyLocalFile(fs, path, home, file, payload.dryRun);
       items.push(fileItem);
@@ -701,6 +722,18 @@ const selectMachines = (
 
 const creditKeyPath = (provider: string, name: string, reference: string): string =>
   `.config/beep/account-pool/${provider}-${name}-${sha256Hex(reference)}.key`;
+
+const staleCreditKeys = (names: ReadonlyArray<string>, manifest: AccountPoolManifest, keep: ReadonlyArray<string>) => {
+  const accounts = new Set([
+    ...A.map(manifest.consoleCredits, (entry) => `console-${entry.name}`),
+    ...A.map(manifest.openaiCredits, (entry) => `openai-${entry.name}`),
+  ]);
+  return A.flatMap(names, (name) => {
+    const match = /^((?:console|openai)-[a-z0-9-]+)-[0-9a-f]{64}\.key$/.exec(name);
+    const rel = `.config/beep/account-pool/${name}`;
+    return match !== null && accounts.has(match[1] ?? "") && !keep.includes(rel) ? [rel] : [];
+  });
+};
 
 const appendCreditManagedFiles = (input: {
   readonly files: Array<ManagedFileSpec>;
@@ -1209,10 +1242,11 @@ const buildPlanItemsForProbe = (input: {
       const exists = (input.probe.fileHashes[secretPath] ?? null) !== null;
       return {
         item: `~/${secretPath}`,
-        action: "would-change" as const,
+        action: exists ? ("unverified" as const) : ("would-change" as const),
         detail: exists ? "present (redacted; verified on enroll)" : "missing (redacted; written on enroll)",
       };
     }),
+    ...retiredKeyItems(staleCreditKeys(input.probe.cacheNames, input.manifest, input.secretFilePaths), true),
     ...input.managedFiles.skippedFiles,
   ];
   return { items, warnings };
@@ -1244,18 +1278,20 @@ const planSingleMachine = (input: {
     return { plan: { host: input.machine.name, reachable: true, items, warnings }, failed: false };
   });
 
-const maybeOpenOauthUrl = (seen: string, guiEnv: NodeJS.ProcessEnv): boolean => {
+const maybeOpenOauthUrl = Effect.fn("AccountsPool.openOauthUrl")(function* (seen: string, guiEnv: NodeJS.ProcessEnv) {
   const urlMatch = Str.match(URL_RE)(seen);
   if (O.isNone(urlMatch)) return false;
   const url = Str.replace(/[).,'"]+$/, "")(urlMatch.value[0]);
-  Bun.spawn(["xdg-open", url], {
-    env: guiEnv,
-    stdin: "ignore",
-    stdout: "ignore",
-    stderr: "ignore",
-  });
+  const failed = () =>
+    AccountsError.make({ reason: "login", message: "Could not open the authorization URL with xdg-open." });
+  const status = yield* Effect.tryPromise({
+    try: (signal) =>
+      Bun.spawn(["xdg-open", url], { signal, env: guiEnv, stdin: "ignore", stdout: "ignore", stderr: "ignore" }).exited,
+    catch: failed,
+  }).pipe(Effect.timeoutOrElse({ duration: "30 seconds", orElse: failed }));
+  if (status !== 0) return yield* failed();
   return true;
-};
+});
 
 const promptAndWriteAuthCode = (input: {
   readonly helperPath: string;
@@ -1301,7 +1337,7 @@ const pollSetupTokenTick = (input: {
       return captured;
     }
     if (!input.state.openedUrl) {
-      input.state.openedUrl = maybeOpenOauthUrl(input.pty.seen, input.guiEnv);
+      input.state.openedUrl = yield* maybeOpenOauthUrl(input.pty.seen, input.guiEnv);
     }
     if (input.state.openedUrl && !input.state.promptedCode && PROMPT_RE.test(input.pty.seen)) {
       input.state.promptedCode = true;
@@ -1444,6 +1480,7 @@ const applyHostPayload = (
     readonly settingsChanged: boolean;
     readonly settingsJson: string | null;
     readonly settingsDetail: string;
+    readonly retire: ReadonlyArray<string>;
     readonly files: ReadonlyArray<ManagedFileSpec>;
   }
 ): Effect.Effect<
@@ -1503,7 +1540,19 @@ const enrollSingleMachine = (input: {
 
     const fingerprintFile = yield* buildFingerprintFileSpec(merged.secretFingerprints);
     const files = O.isSome(fingerprintFile) ? [...input.managed.files, fingerprintFile.value] : input.managed.files;
-    const payload = { dryRun: input.dryRun, settingsChanged: merged.changed, settingsJson, settingsDetail, files };
+    const retire = staleCreditKeys(
+      probe.cacheNames,
+      input.manifest,
+      A.map(files, (f) => f.relativePath)
+    );
+    const payload = {
+      retire,
+      dryRun: input.dryRun,
+      settingsChanged: merged.changed,
+      settingsJson,
+      settingsDetail,
+      files,
+    };
 
     const appliedResult = yield* applyHostPayload(input.fs, input.path, input.machine, payload).pipe(Effect.result);
     if (Result.isFailure(appliedResult)) {

@@ -659,6 +659,7 @@ export const AccountPoolItemAction = LiteralKit([
   "changed",
   "unchanged",
   "would-change",
+  "unverified",
   "skipped",
   "missing",
   "error",
