@@ -727,13 +727,20 @@ failover:
           "sk-ant-oat01-rotatedtoken9876543210"
         );
 
+        const oldKey = `${fakeHome}/.config/beep/account-pool/console-alpha-607bb3bbc78f151bf1cbc07ba2897c4934b6c1dc126e7df212b94af748c9d0da.key`;
+        const cached = yield* fs.readFileString(oldKey);
+        yield* writeSecrets({ "op://TEST/console-alpha/credential": "" });
+        const unavailable = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(unavailable.hadFailure).toBe(false);
+        const preserved = yield* fs.readFileString(oldKey);
+        expect(preserved).toBe(cached);
+
         const replacementRef = "op://TEST/O'Brien-$HOME/credential";
         const manifest = yield* fs.readFileString(manifestFile);
         yield* fs.writeFileString(
           manifestFile,
           Str.replace(manifest, "op://TEST/console-alpha/credential", replacementRef)
         );
-        const oldKey = `${fakeHome}/.config/beep/account-pool/console-alpha-607bb3bbc78f151bf1cbc07ba2897c4934b6c1dc126e7df212b94af748c9d0da.key`;
         yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
         const keptInDryRun = yield* fs.exists(oldKey);
         expect(keptInDryRun).toBe(true);

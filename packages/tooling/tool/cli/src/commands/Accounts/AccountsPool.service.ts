@@ -723,7 +723,8 @@ const selectMachines = (
 const creditKeyPath = (provider: string, name: string, reference: string): string =>
   `.config/beep/account-pool/${provider}-${name}-${sha256Hex(reference)}.key`;
 
-const staleCreditKeys = (names: ReadonlyArray<string>, manifest: AccountPoolManifest, keep: ReadonlyArray<string>) => {
+const staleCreditKeys = (names: ReadonlyArray<string>, manifest: AccountPoolManifest) => {
+  const currentPaths = new Set(collectSecretFilePaths(manifest));
   const accounts = new Set([
     ...A.map(manifest.consoleCredits, (entry) => `console-${entry.name}`),
     ...A.map(manifest.openaiCredits, (entry) => `openai-${entry.name}`),
@@ -731,7 +732,7 @@ const staleCreditKeys = (names: ReadonlyArray<string>, manifest: AccountPoolMani
   return A.flatMap(names, (name) => {
     const match = /^((?:console|openai)-[a-z0-9-]+)-[0-9a-f]{64}\.key$/.exec(name);
     const rel = `.config/beep/account-pool/${name}`;
-    return match !== null && accounts.has(match[1] ?? "") && !keep.includes(rel) ? [rel] : [];
+    return match !== null && accounts.has(match[1] ?? "") && !currentPaths.has(rel) ? [rel] : [];
   });
 };
 
@@ -1246,7 +1247,7 @@ const buildPlanItemsForProbe = (input: {
         detail: exists ? "present (redacted; verified on enroll)" : "missing (redacted; written on enroll)",
       };
     }),
-    ...retiredKeyItems(staleCreditKeys(input.probe.cacheNames, input.manifest, input.secretFilePaths), true),
+    ...retiredKeyItems(staleCreditKeys(input.probe.cacheNames, input.manifest), true),
     ...input.managedFiles.skippedFiles,
   ];
   return { items, warnings };
@@ -1540,11 +1541,7 @@ const enrollSingleMachine = (input: {
 
     const fingerprintFile = yield* buildFingerprintFileSpec(merged.secretFingerprints);
     const files = O.isSome(fingerprintFile) ? [...input.managed.files, fingerprintFile.value] : input.managed.files;
-    const retire = staleCreditKeys(
-      probe.cacheNames,
-      input.manifest,
-      A.map(files, (f) => f.relativePath)
-    );
+    const retire = staleCreditKeys(probe.cacheNames, input.manifest);
     const payload = {
       retire,
       dryRun: input.dryRun,
