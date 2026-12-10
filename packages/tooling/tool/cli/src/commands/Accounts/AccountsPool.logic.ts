@@ -155,9 +155,7 @@ export const redactKnownSecrets = (input: { readonly text: string; readonly secr
  *
  * ```ts
  * import { extractClaudeSetupToken } from "@beep/repo-cli/test/Accounts"
- * import * as HashMap from "effect/HashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option"
+ * import * as O from "effect/Option"
  *
  * console.log(O.isSome(extractClaudeSetupToken("Your token: sk-ant-oat01-abcdefghijklmnopqrstuvwxyz"))) // true
  * ```
