@@ -120,7 +120,7 @@ export const decodeAccountPoolManifestYaml = (yamlText: string): Effect.Effect<A
  *
  * @param input - Reference and optional prefix.
  * @returns Redacted placeholder string.
- * @category redaction
+ * @category formatting
  * @since 0.0.0
  */
 export const redactSecretReference = (input: { readonly reference: string; readonly prefix?: string }): string =>
@@ -137,7 +137,7 @@ export const redactSecretReference = (input: { readonly reference: string; reado
  *
  * @param input - Text to scrub and known literal secret values.
  * @returns Text with every known secret replaced by `<redacted>`.
- * @category redaction
+ * @category formatting
  * @since 0.0.0
  */
 export const redactKnownSecrets = (input: { readonly text: string; readonly secrets: ReadonlyArray<string> }): string =>
@@ -180,7 +180,7 @@ export const extractClaudeSetupToken = (text: string): O.Option<string> =>
  *
  * @param consoleCredits - Configured Console credit accounts.
  * @returns Rendered `grokc` bash wrapper script.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEntry>): string => {
@@ -233,7 +233,7 @@ export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEnt
  * ```
  *
  * @returns Rendered `~/.grok-console/config.toml` content.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderGrokConsoleConfigToml = (): string =>
@@ -303,7 +303,7 @@ export const renderGrokConsoleConfigToml = (): string =>
  *
  * @param openaiCredits - Configured OpenAI credit accounts.
  * @returns Rendered `grokx` bash wrapper script.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry>): string => {
@@ -357,7 +357,7 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
  * ```
  *
  * @returns Rendered `~/.grok-openai/config.toml` content.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderGrokOpenAiConfigToml = (): string =>
@@ -408,7 +408,7 @@ export const renderGrokOpenAiConfigToml = (): string =>
  *
  * @param planName - Claude plan short name.
  * @returns Rendered `claude-<plan>` bash wrapper script.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderClaudePlanWrapper = (planName: string): string =>
@@ -437,7 +437,7 @@ export const renderClaudePlanWrapper = (planName: string): string =>
  *
  * @param input - Base wrapper name (`grokc` or `grokx`) and account short name.
  * @returns Rendered per-account wrapper script.
- * @category rendering
+ * @category formatting
  * @since 0.0.0
  */
 export const renderCreditsAccountWrapper = (input: {
@@ -919,7 +919,7 @@ const buildDesiredFailover = (
  *
  * @param input - Existing settings, manifest, home path, secrets, and optional fingerprints.
  * @returns Merged settings object, change summaries, and updated secret fingerprints.
- * @category merging
+ * @category combinators
  * @since 0.0.0
  */
 export const mergeT3Settings = (input: {
