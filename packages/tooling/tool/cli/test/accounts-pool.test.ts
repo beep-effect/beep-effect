@@ -31,6 +31,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -642,9 +643,13 @@ failover:
           "~/.config/beep/account-pool/openai-beta.key",
           "settings.providerInstances.openai_credits_beta",
         ];
-        expect(A.map(host?.items ?? [], ({ item, action }) => [item, action]).sort()).toEqual(
-          [...A.map(unchanged, (item) => [item, "unchanged"]), ...A.map(skipped, (item) => [item, "skipped"])].sort()
-        );
+        const actual = A.map(host?.items ?? [], ({ item, action }) => [item, action]);
+        const expected = [
+          ...A.map(unchanged, (item) => [item, "unchanged"]),
+          ...A.map(skipped, (item) => [item, "skipped"]),
+        ];
+        const byItemAndAction = Order.Array(Order.String);
+        expect(A.sort(actual, byItemAndAction)).toEqual(A.sort(expected, byItemAndAction));
 
         yield* fs.chmod(tokenPath, 0o644);
         const dryRepair = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
