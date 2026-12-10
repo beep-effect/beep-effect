@@ -1,0 +1,171 @@
+# Example account pool manifest for `beep accounts pool`.
+# Copy to ~/.config/beep/account-pool.yaml (mode 0600, never committed) and
+# replace the placeholder names and op:// references with your own values.
+
+claudePlans:
+  - name: acct-a
+    instanceId: claude_acct_a
+    displayName: "Claude (acct-a)"
+    defaultModel: claude-opus-5-5
+    tokenRef: op://VAULT_NAME/claude-setup-token-acct-a/credential
+  - name: acct-b
+    instanceId: claude_acct_b
+    displayName: "Claude (acct-b)"
+    defaultModel: claude-opus-5-5
+    tokenRef: op://VAULT_NAME/claude-setup-token-acct-b/credential
+  - name: acct-c
+    instanceId: claude_acct_c
+    displayName: "Claude (acct-c)"
+    defaultModel: claude-opus-5-5
+    tokenRef: op://VAULT_NAME/claude-setup-token-acct-c/credential
+  - name: acct-d
+    instanceId: claude_acct_d
+    displayName: "Claude (acct-d)"
+    defaultModel: claude-opus-5-5
+    tokenRef: op://VAULT_NAME/claude-setup-token-acct-d/credential
+
+consoleCredits:
+  - name: acct-a
+    instanceId: credits_acct_a
+    displayName: "Console Credits (acct-a)"
+    apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_A/credential
+    defaultModel: claude-opus-5-5
+    customModels:
+      - claude-opus-5-5
+      - claude-sonnet-5-5
+      - claude-haiku-5-5
+      - claude-fable-5-2
+  - name: acct-b
+    instanceId: credits_acct_b
+    displayName: "Console Credits (acct-b)"
+    apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_B/credential
+    defaultModel: claude-opus-5-5
+    customModels:
+      - claude-opus-5-5
+      - claude-sonnet-5-5
+      - claude-haiku-5-5
+      - claude-fable-5-2
+  - name: acct-c
+    instanceId: credits_acct_c
+    displayName: "Console Credits (acct-c)"
+    apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_C/credential
+    defaultModel: claude-opus-5-5
+    customModels:
+      - claude-opus-5-5
+      - claude-sonnet-5-5
+      - claude-haiku-5-5
+      - claude-fable-5-2
+  - name: acct-d
+    instanceId: credits_acct_d
+    displayName: "Console Credits (acct-d)"
+    apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_D/credential
+    defaultModel: claude-opus-5-5
+    customModels:
+      - claude-opus-5-5
+      - claude-sonnet-5-5
+      - claude-haiku-5-5
+      - claude-fable-5-2
+
+chatgptPlans:
+  - name: acct-a
+    instanceId: codex_acct_a
+    displayName: "ChatGPT (acct-a)"
+    defaultModel: gpt-6.2-sol
+  - name: acct-b
+    instanceId: codex_acct_b
+    displayName: "ChatGPT (acct-b)"
+    defaultModel: gpt-6.2-sol
+
+openaiCredits:
+  - name: acct-a
+    instanceId: openai_credits_acct_a
+    displayName: "OpenAI Credits (acct-a)"
+    apiKeyRef: op://VAULT_NAME/openai-api-credits-acct-a/credential
+    defaultModel: gpt-6.2-sol
+    customModels:
+      - gpt-6.2-sol
+      - gpt-6.2-astra
+      - gpt-6-luna
+    enabled: true
+  - name: acct-b
+    instanceId: openai_credits_acct_b
+    displayName: "OpenAI Credits (acct-b)"
+    apiKeyRef: op://VAULT_NAME/openai-api-credits-acct-b/credential
+    defaultModel: gpt-6.2-sol
+    customModels:
+      - gpt-6.2-sol
+      - gpt-6.2-astra
+      - gpt-6-luna
+    enabled: false
+
+machines:
+  - name: local
+    transport: local
+    yubikey: false
+  - name: worker-1
+    transport: ssh
+    sshWrapper: ssh-worker-1
+    yubikey: true
+  - name: worker-2
+    transport: ssh
+    sshWrapper: ssh-worker-2
+    yubikey: true
+
+mcpServers:
+  alphaxiv:
+    enabled: true
+    transport:
+      type: http
+      url: https://api.alphaxiv.org/mcp/v1
+      headers:
+        - name: Authorization
+          secretRef: op://VAULT_NAME/REPLACE_ALPHAXIV_ITEM/credential
+          prefix: "Bearer "
+          sensitive: true
+  firecrawl:
+    enabled: true
+    transport:
+      type: stdio
+      command: npx
+      args:
+        - "-y"
+        - firecrawl-mcp
+      env:
+        - name: FIRECRAWL_API_KEY
+          secretRef: op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY
+          sensitive: true
+
+failover:
+  enabled: true
+  waitForReset: true
+  pools:
+    - name: claude-plans
+      members:
+        - instanceId: claude_acct_a
+          model: claude-opus-5-5
+        - instanceId: claude_acct_b
+          model: claude-opus-5-5
+        - instanceId: claude_acct_c
+          model: claude-opus-5-5
+        - instanceId: claude_acct_d
+          model: claude-opus-5-5
+    - name: console-credits
+      members:
+        - instanceId: credits_acct_a
+          model: claude-opus-5-5
+        - instanceId: credits_acct_b
+          model: claude-opus-5-5
+        - instanceId: credits_acct_c
+          model: claude-opus-5-5
+        - instanceId: credits_acct_d
+          model: claude-opus-5-5
+    - name: chatgpt-plans
+      members:
+        - instanceId: codex_acct_a
+          model: gpt-6.2-sol
+        - instanceId: codex_acct_b
+          model: gpt-6.2-sol
+    - name: openai-credits
+      members:
+        - instanceId: openai_credits_acct_a
+          model: gpt-6.2-sol

@@ -11022,6 +11022,28 @@
       "reason": "Real temporary filesystem behavior is the subject: ledger path overlap, persisted output, or SQLite reopen. Test scope cleans temporary directories. Owner: @beep/repo-cli. Exit: remove if these integration tests no longer exercise disk behavior."
     },
     {
+      "id": "EV010:packages/tooling/tool/cli/test/accounts-pool.test.ts:24:@effect/platform-node/NodeServices@0#1",
+      "lens": "resource",
+      "ruleId": "EV010",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/accounts-pool.test.ts",
+      "line": 24,
+      "endLine": 24,
+      "symbol": "@effect/platform-node/NodeServices",
+      "occurrence": "v2:fb7d6bba929488197f859519d08aea3efcf9ac097f647f2bbff02362d70850d7",
+      "class": "platform-resource-provenance-review",
+      "evidence": "import * as NodeServices from \"@effect/platform-node/NodeServices\";",
+      "replacement": {
+        "primitive": "it.layer",
+        "sketch": "Review opaque platform resource provenance; filesystem use is unproven. Preserve the subject and identify actual services before selecting a filesystem layer. it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
+      },
+      "severity": "info",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "Enrollment subprocesses share a temporary home with the test. Permission repair, atomic file replacement, and dangling symlinks require a real filesystem. Owner: @beep/repo-cli. Exit: retire if the suite stops exercising the host filesystem."
+    },
+    {
       "id": "EV010:packages/tooling/tool/cli/test/accounts-usage.test.ts:72:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",

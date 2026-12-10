@@ -33,6 +33,7 @@ const MeasuredSequencer = makeMeasuredSequencer(shardPlan);
  * - env writes: `process.env.<NAME> =`, `delete process.env.<NAME>`
  */
 const isolatedSuites = [
+  "test/accounts-pool.test.ts",
   "test/bin-ci-entry.test.ts",
   "test/bun-runtime-version.test.ts",
   "test/cache-acceptance.test.ts",
