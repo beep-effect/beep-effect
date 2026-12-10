@@ -169,6 +169,9 @@ export const extractClaudeSetupToken = (text: string): O.Option<string> =>
     O.map((match) => match[0])
   );
 
+const renderCreditCase = (entry: ConsoleCreditEntry | OpenAiCreditEntry): string =>
+  `  ${entry.name}) ref='${Str.replaceAll(entry.apiKeyRef, "'", "'\\''")}'; ref_hash=${sha256Hex(entry.apiKeyRef)} ;;`;
+
 /**
  * **Example** (Render the grokc Console-credit wrapper)
  *
@@ -188,10 +191,7 @@ export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEnt
     A.map(consoleCredits, (entry) => entry.name),
     "|"
   );
-  const cases = A.join(
-    A.map(consoleCredits, (entry) => `  ${entry.name}) ref="${entry.apiKeyRef}" ;;`),
-    "\n"
-  );
+  const cases = A.join(A.map(consoleCredits, renderCreditCase), "\n");
   return A.join(
     [
       "#!/usr/bin/env bash",
@@ -208,7 +208,7 @@ export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEnt
       '  shift; set -- agent --always-approve "$@"',
       "fi",
       '[[ -r "$HOME/.grok-console/config.toml" ]] || { printf "grokc: missing ~/.grok-console/config.toml\\n" >&2; exit 78; }',
-      'key_file="$HOME/.config/beep/account-pool/console-${account}.key"',
+      'key_file="$HOME/.config/beep/account-pool/console-${account}-${ref_hash}.key"',
       'if [[ -r "$key_file" ]]; then',
       '  ANTHROPIC_API_KEY="$(tr -d \'\\r\\n\' < "$key_file")"',
       "  export ANTHROPIC_API_KEY",
@@ -312,10 +312,7 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
     A.map(enabled, (entry) => entry.name),
     "|"
   );
-  const cases = A.join(
-    A.map(enabled, (entry) => `  ${entry.name}) ref="${entry.apiKeyRef}" ;;`),
-    "\n"
-  );
+  const cases = A.join(A.map(enabled, renderCreditCase), "\n");
   return A.join(
     [
       "#!/usr/bin/env bash",
@@ -332,7 +329,7 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
       '  shift; set -- agent --always-approve "$@"',
       "fi",
       '[[ -r "$HOME/.grok-openai/config.toml" ]] || { printf "grokx: missing ~/.grok-openai/config.toml\\n" >&2; exit 78; }',
-      'key_file="$HOME/.config/beep/account-pool/openai-${account}.key"',
+      'key_file="$HOME/.config/beep/account-pool/openai-${account}-${ref_hash}.key"',
       'if [[ -r "$key_file" ]]; then',
       '  OPENAI_API_KEY="$(tr -d \'\\r\\n\' < "$key_file")"',
       "  export OPENAI_API_KEY",

@@ -139,8 +139,33 @@ const runSpawnSync = (
   };
 };
 
+const sshWrapperPath = (name: string, home: string): string =>
+  Bun.which(name, { PATH: `${home}/.local/bin` }) ?? Bun.which(name) ?? name;
+
+const runSsh = (argv: ReadonlyArray<string>, stdin?: string, applying = false) =>
+  Effect.tryPromise({
+    try: (signal) => {
+      const child = Bun.spawn([...argv], {
+        signal,
+        killSignal: "SIGKILL",
+        stdin: stdin === undefined ? "ignore" : Buffer.from(stdin, "utf8"),
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      return Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    },
+    catch: (cause) => `SSH command failed: ${String(cause)}`,
+  }).pipe(
+    Effect.map(([status, stdout, stderr]) => ({ status, stdout, stderr })),
+    Effect.timeoutOrElse({
+      duration: "2 minutes",
+      orElse: () =>
+        Effect.fail(applying ? "SSH command timed out; remote enrollment outcome unknown" : "SSH command timed out"),
+    })
+  );
+
 const sshArgvForMachine = (machine: PoolMachineEntry, home: string): ReadonlyArray<string> => [
-  `${home}/.local/bin/${machine.sshWrapper ?? ""}`,
+  sshWrapperPath(machine.sshWrapper ?? "", home),
   "-o",
   `ConnectTimeout=${CONNECT_TIMEOUT_SECONDS}`,
   "-o",
@@ -161,13 +186,13 @@ const ensureSshMaster = (
     if (machine.agent === "dankserver-agent") {
       const hasAgent = yield* fs.exists(agentSock).pipe(Effect.orElseSucceed(() => false));
       if (!hasAgent) {
-        runSpawnSync([`${home}/.local/bin/ssh-dankserver-yubi`, "-G"]);
+        yield* runSsh([sshWrapperPath("ssh-dankserver-yubi", home), "-G"]);
       }
     }
     const controlPath = `${home}/.ssh/cm-pool-${machine.name}`;
     const hasControl = yield* fs.exists(controlPath).pipe(Effect.orElseSucceed(() => false));
     if (hasControl) return;
-    const result = runSpawnSync([...sshArgvForMachine(machine, home), "-fN"]);
+    const result = yield* runSsh([...sshArgvForMachine(machine, home), "-fN"]);
     if (result.status !== 0) {
       return yield* Effect.fail(`ssh exited ${result.status}`);
     }
@@ -184,16 +209,18 @@ const runRemoteNode = (
       ensureSshMaster(fs, machine, home).pipe(
         Effect.flatMap(() => encodeUnknownJsonEffect(stdinJson).pipe(Effect.mapError(String))),
         Effect.flatMap((stdinPayload) =>
-          Effect.sync(() => {
+          Effect.gen(function* () {
             const encodedScript = Buffer.from(script, "utf8").toString("base64");
             const remoteCommand =
               `${REMOTE_PATH_PREFIX} sh -c '` +
               `if command -v node >/dev/null 2>&1; then R=node; elif command -v bun >/dev/null 2>&1; then R=bun; else echo "__NO_JS_RUNTIME__" >&2; exit 127; fi; ` +
               `S=$(printf "%s" "${encodedScript}" | base64 -d); ` +
               `exec "$R" -e "$S"'`;
-            const result = runSpawnSync([...sshArgvForMachine(machine, home), remoteCommand], {
-              stdin: stdinPayload,
-            });
+            const result = yield* runSsh(
+              [...sshArgvForMachine(machine, home), remoteCommand],
+              stdinPayload,
+              script === REMOTE_APPLY_SCRIPT
+            );
             if (result.status === 255) return Result.fail("ssh exited 255 (unreachable)");
             if (result.status !== 0) {
               const detail = Str.trim(result.stderr);
@@ -235,7 +262,7 @@ let raw;
 try {
   raw = fs.readFileSync(settingsPath, "utf8");
 } catch (err) {
-  if (err.code !== "ENOENT") {
+  if (err.code !== "ENOENT" || fs.lstatSync(settingsPath, { throwIfNoEntry: false })) {
     process.stderr.write("Cannot read existing ~/.t3/userdata/settings.json: " + String(err) + "\\n");
     process.exit(1);
   }
@@ -391,15 +418,13 @@ const readExistingSettingsLocal = (
   settingsPath: string
 ): Effect.Effect<Record<string, unknown>, string> =>
   Effect.gen(function* () {
+    const entry = yield* fs
+      .lstat(settingsPath)
+      .pipe(Effect.catch((cause) => (cause.reason._tag === "NotFound" ? Effect.void : Effect.fail(String(cause)))));
+    if (entry === undefined) return {};
     const raw = yield* fs
       .readFileString(settingsPath)
-      .pipe(
-        Effect.catch((cause) =>
-          cause.reason._tag === "NotFound"
-            ? Effect.succeed("{}")
-            : Effect.fail(`Cannot read existing ~/.t3/userdata/settings.json: ${String(cause)}`)
-        )
-      );
+      .pipe(Effect.mapError((cause) => `Cannot read existing ~/.t3/userdata/settings.json: ${String(cause)}`));
     const parsed = decodeUnknownJsonOption(raw);
     if (O.isNone(parsed) || !P.isObject(parsed.value) || A.isArray(parsed.value)) {
       return yield* Effect.fail(
@@ -659,6 +684,9 @@ const selectMachines = (
   return Effect.succeed(selected);
 };
 
+const creditKeyPath = (provider: string, name: string, reference: string): string =>
+  `.config/beep/account-pool/${provider}-${name}-${sha256Hex(reference)}.key`;
+
 const appendCreditManagedFiles = (input: {
   readonly files: Array<ManagedFileSpec>;
   readonly skippedFiles: Array<AccountPoolPlanItem>;
@@ -680,7 +708,7 @@ const appendCreditManagedFiles = (input: {
   const key = input.resolvedSecrets.get(input.apiKeyRef);
   if (key !== undefined) {
     input.files.push({
-      relativePath: `.config/beep/account-pool/${input.keyPrefix}-${input.name}.key`,
+      relativePath: creditKeyPath(input.keyPrefix, input.name, input.apiKeyRef),
       content: `${key}\n`,
       fileMode: 0o600,
       dirMode: 0o700,
@@ -689,7 +717,7 @@ const appendCreditManagedFiles = (input: {
     return;
   }
   input.skippedFiles.push({
-    item: `~/.config/beep/account-pool/${input.keyPrefix}-${input.name}.key`,
+    item: `~/${creditKeyPath(input.keyPrefix, input.name, input.apiKeyRef)}`,
     action: "skipped",
     detail: `key missing in 1Password (${input.apiKeyRef})`,
   });
@@ -1100,10 +1128,10 @@ const unreachableHostPlan = (host: string, error: string): AccountPoolHostPlan =
 });
 
 const collectSecretFilePaths = (manifest: AccountPoolManifest): ReadonlyArray<string> => [
-  ...A.map(manifest.consoleCredits, (credit) => `.config/beep/account-pool/console-${credit.name}.key`),
+  ...A.map(manifest.consoleCredits, (credit) => creditKeyPath("console", credit.name, credit.apiKeyRef)),
   ...A.map(
     A.filter(manifest.openaiCredits, (credit) => credit.enabled),
-    (credit) => `.config/beep/account-pool/openai-${credit.name}.key`
+    (credit) => creditKeyPath("openai", credit.name, credit.apiKeyRef)
   ),
   ...A.map(manifest.claudePlans, (plan) => `.config/beep/account-pool/claude-${plan.name}.token`),
 ];

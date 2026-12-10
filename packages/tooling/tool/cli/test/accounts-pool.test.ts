@@ -23,20 +23,17 @@ import {
   renderGrokxScript,
 } from "@beep/repo-cli/test/Accounts";
 import { it } from "@beep/test-runner";
-import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
-import * as BunPath from "@effect/platform-bun/BunPath";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 
-const BunPlatformLayer = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const encodeJsonSync = S.encodeUnknownSync(S.fromJsonString(S.Unknown));
 const encodePrettyJsonSync = S.encodeUnknownSync(S.fromJsonString(S.Unknown, { space: 2 }));
@@ -177,7 +174,7 @@ process.exit(1);
   return { tmpRoot, fakeHome, manifestFile, writeSecrets, homeConfigLayer, cleanup };
 };
 
-it.layer(BunPlatformLayer)("accounts pool", (it) => {
+it.layer(NodeServices.layer)("accounts pool", (it) => {
   it.effect("decodes the committed example account pool manifest", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -520,14 +517,14 @@ failover:
       );
 
       const grokc = renderGrokcScript(manifest.consoleCredits);
-      expect(grokc).toContain('key_file="$HOME/.config/beep/account-pool/console-${account}.key"');
+      expect(grokc).toContain('key_file="$HOME/.config/beep/account-pool/console-${account}-${ref_hash}.key"');
       expect(grokc).toContain("op run --no-masking");
       expect(grokc).toContain('set -- agent --always-approve "$@"');
 
       const grokx = renderGrokxScript(manifest.openaiCredits);
       expect(grokx).toContain("usage: grokx <acct-a>");
       expect(grokx).not.toContain("acct-b");
-      expect(grokx).toContain('key_file="$HOME/.config/beep/account-pool/openai-${account}.key"');
+      expect(grokx).toContain('key_file="$HOME/.config/beep/account-pool/openai-${account}-${ref_hash}.key"');
       expect(grokx).toContain('GROK_HOME="$HOME/.grok-openai"');
       expect(grokx).toContain("op run --no-masking");
       expect(grokx).toContain('set -- agent --always-approve "$@"');
@@ -633,7 +630,21 @@ failover:
 
           const enrolledAgain = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
           expect(enrolledAgain.hadFailure).toBe(false);
-          expect(A.every(enrolledAgain.hosts[0]?.items ?? [], (item) => item.action !== "changed")).toBe(true);
+          const [host] = enrolledAgain.hosts;
+          expect(host?.host).toBe("local");
+          expect(host?.items.map((item) => item.item).sort()).toEqual(
+            enrolled.hosts[0]?.items.map((item) => item.item).sort()
+          );
+          expect(host?.items).toContainEqual(
+            expect.objectContaining({ item: "~/.t3/userdata/settings.json", action: "unchanged" })
+          );
+          const skipped = [
+            "~/.config/beep/account-pool/openai-beta.key",
+            "settings.providerInstances.openai_credits_beta",
+          ];
+          for (const item of host?.items ?? []) {
+            expect(item.action).toBe(skipped.includes(item.item) ? "skipped" : "unchanged");
+          }
 
           NodeFS.chmodSync(tokenPath, 0o644);
           const dryRepair = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
@@ -681,6 +692,20 @@ failover:
           expect(updatedSettings.providerInstances.claude_alpha.environment[0]?.value).toBe(
             "sk-ant-oat01-rotatedtoken9876543210"
           );
+
+          const replacementRef = "op://TEST/O'Brien-$HOME/credential";
+          const manifest = NodeFS.readFileSync(manifestFile, "utf8");
+          NodeFS.writeFileSync(manifestFile, manifest.replace("op://TEST/console-alpha/credential", replacementRef));
+          const transition = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(transition.hosts[0]?.items).toContainEqual(
+            expect.objectContaining({
+              action: "skipped",
+              detail: `key missing in 1Password (${replacementRef})`,
+            })
+          );
+          const launch = Bun.spawnSync([`${fakeHome}/.local/bin/grokc`, "alpha", "--version"]);
+          expect(launch.exitCode).toBe(78);
+          expect(launch.stderr.toString()).toContain(replacementRef);
         }).pipe(Effect.provide(homeConfigLayer));
       } finally {
         cleanup();
@@ -734,11 +759,50 @@ failover:
 
           const settingsPath = `${fakeHome}/.t3/userdata/settings.json`;
           NodeFS.unlinkSync(settingsPath);
-          NodeFS.symlinkSync("settings.json", settingsPath);
-          const unreadableEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-          expect(unreadableEnroll.hadFailure).toBe(true);
-          expect(unreadableEnroll.hosts[0]?.reachable).toBe(false);
-          expect(NodeFS.readlinkSync(settingsPath)).toBe("settings.json");
+          const manifest = NodeFS.readFileSync(manifestFile, "utf8");
+          NodeFS.writeFileSync(
+            manifestFile,
+            manifest.replace(
+              "machines:",
+              "machines:\n  - name: remote\n    transport: ssh\n    sshWrapper: sandbox-ssh"
+            )
+          );
+          NodeFS.writeFileSync(
+            `${tmpRoot}/bin/sandbox-ssh`,
+            '#!/bin/bash\nlast="${!#}"\n[[ "$last" == "-fN" ]] && exit 0\nexec sh -c "$last"\n',
+            { mode: 0o755 }
+          );
+          NodeFS.symlinkSync(process.execPath, `${fakeHome}/.local/bin/node`);
+          const runRemote = () =>
+            Bun.spawnSync([
+              "bun",
+              `${import.meta.dirname}/../src/bin.ts`,
+              "--",
+              "accounts",
+              "pool",
+              "enroll",
+              "--dry-run",
+              "--host",
+              "remote",
+              "--manifest",
+              manifestFile,
+            ]);
+          const remote = runRemote();
+          expect(remote.exitCode, remote.stdout.toString() + remote.stderr.toString()).toBe(0);
+          expect(remote.stdout.toString()).toContain("remote");
+          for (const target of ["settings.json", "absent-target.json"]) {
+            NodeFS.symlinkSync(target, settingsPath);
+            const unreadableEnroll = yield* pool.enroll({
+              hosts: ["local"],
+              dryRun: false,
+              manifestPath: manifestFile,
+            });
+            expect(unreadableEnroll.hadFailure).toBe(true);
+            expect(unreadableEnroll.hosts[0]?.reachable).toBe(false);
+            expect(runRemote().exitCode).toBe(1);
+            expect(NodeFS.readlinkSync(settingsPath)).toBe(target);
+            NodeFS.unlinkSync(settingsPath);
+          }
         }).pipe(Effect.provide(homeConfigLayer));
       } finally {
         cleanup();
