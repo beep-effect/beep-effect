@@ -9,6 +9,8 @@ import { Yaml } from "@beep/yaml/Yaml";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
+import * as HashMap from "effect/HashMap";
+import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
@@ -153,7 +155,9 @@ export const redactKnownSecrets = (input: { readonly text: string; readonly secr
  *
  * ```ts
  * import { extractClaudeSetupToken } from "@beep/repo-cli/test/Accounts"
- * import * as O from "effect/Option"
+ * import * as HashMap from "effect/HashMap";
+import * as MutableHashSet from "effect/MutableHashSet";
+import * as O from "effect/Option"
  *
  * console.log(O.isSome(extractClaudeSetupToken("Your token: sk-ant-oat01-abcdefghijklmnopqrstuvwxyz"))) // true
  * ```
@@ -450,9 +454,7 @@ export const renderCreditsAccountWrapper = (input: {
 const isPlainRecord = (value: unknown): value is Record<string, unknown> => P.isObject(value) && !A.isArray(value);
 
 const comparisonRecord = (value: Record<string, unknown>, maskSecrets: boolean) =>
-  maskSecrets && value.sensitive === true && typeof value.value === "string"
-    ? { ...value, value: "<unverified>" }
-    : value;
+  maskSecrets && value.sensitive === true && P.isString(value.value) ? { ...value, value: "<unverified>" } : value;
 
 const canonicalize = (value: unknown, maskSecrets = false): unknown => {
   if (A.isArray(value)) return A.map(value, (entry) => canonicalize(entry, maskSecrets));
@@ -519,7 +521,10 @@ const overlayInstance = (existing: unknown, desired: Record<string, unknown>): R
   return { ...existing, ...desired, ...(config === undefined ? {} : { config }) };
 };
 
-type ResolvedSecrets = ReadonlyMap<string, string | Redacted.Redacted<string>>;
+type SecretValue = string | Redacted.Redacted<string>;
+type ResolvedSecrets = ReadonlyMap<string, SecretValue> | HashMap.HashMap<string, SecretValue>;
+const lookupSecret = (secrets: ResolvedSecrets, reference: string) =>
+  HashMap.isHashMap(secrets) ? O.getOrUndefined(HashMap.get(secrets, reference)) : secrets.get(reference);
 
 const resolveSecretMcpVariable = (
   variable: PoolMcpVariable,
@@ -534,7 +539,7 @@ const resolveSecretMcpVariable = (
     });
     return O.some({ name: variable.name, value, sensitive: true });
   }
-  const secret = resolvedSecrets.get(secretRef);
+  const secret = lookupSecret(resolvedSecrets, secretRef);
   return secret === undefined
     ? O.none()
     : O.some({
@@ -650,16 +655,7 @@ interface McpServerChangeEntry {
  * @category type-level
  * @since 0.0.0
  */
-export interface MergeT3SettingsResult {
-  readonly changed: boolean;
-  readonly failoverChanged: boolean;
-  readonly instanceChanges: ReadonlyArray<InstanceChangeEntry>;
-  readonly mcpServerChanges: ReadonlyArray<McpServerChangeEntry>;
-  readonly next: Record<string, unknown>;
-  readonly secretFingerprints: Readonly<Record<string, string>>;
-  readonly skippedMcpSecrets: ReadonlyArray<string>;
-  readonly skippedPlans: ReadonlyArray<string>;
-}
+export type MergeT3SettingsResult = ReturnType<typeof mergeT3Settings>;
 
 const mergeSingleClaudePlan = (input: {
   readonly plan: AccountPoolManifest["claudePlans"][number];
@@ -670,15 +666,15 @@ const mergeSingleClaudePlan = (input: {
   readonly knownSecretFingerprints: Readonly<Record<string, string>>;
   readonly nextSecretFingerprints: Record<string, string>;
   readonly skippedPlans: Array<string>;
-  readonly skippedInstanceIds: Set<string>;
+  readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
   readonly instanceChanges: Array<InstanceChangeEntry>;
 }): void => {
   const token = input.redactForPlan
     ? redactSecretReference({ reference: input.plan.tokenRef })
-    : input.resolvedSecrets.get(input.plan.tokenRef);
+    : lookupSecret(input.resolvedSecrets, input.plan.tokenRef);
   if (token === undefined) {
     input.skippedPlans.push(input.plan.name);
-    input.skippedInstanceIds.add(input.plan.instanceId);
+    MutableHashSet.add(input.skippedInstanceIds, input.plan.instanceId);
     input.instanceChanges.push({
       instanceId: input.plan.instanceId,
       action: "skipped",
@@ -724,7 +720,7 @@ const mergeClaudePlanInstances = (input: {
   readonly knownSecretFingerprints: Readonly<Record<string, string>>;
   readonly nextSecretFingerprints: Record<string, string>;
   readonly skippedPlans: Array<string>;
-  readonly skippedInstanceIds: Set<string>;
+  readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
   readonly instanceChanges: Array<InstanceChangeEntry>;
 }): void => {
   for (const plan of input.manifest.claudePlans) {
@@ -773,13 +769,13 @@ const mergeOpenAiCreditInstances = (input: {
   readonly existingInstances: Readonly<Record<string, unknown>>;
   readonly nextInstances: Record<string, unknown>;
   readonly instanceChanges: Array<InstanceChangeEntry>;
-  readonly skippedInstanceIds: Set<string>;
+  readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
   readonly remoteHome: string;
   readonly entries: ReadonlyArray<OpenAiCreditEntry>;
 }): void => {
   for (const credit of input.entries) {
     if (!credit.enabled) {
-      input.skippedInstanceIds.add(credit.instanceId);
+      MutableHashSet.add(input.skippedInstanceIds, credit.instanceId);
       input.instanceChanges.push({
         instanceId: credit.instanceId,
         action: "skipped",
@@ -909,13 +905,13 @@ const mergeMcpServers = (input: {
 
 const buildDesiredFailover = (
   manifest: AccountPoolManifest,
-  skippedInstanceIds: ReadonlySet<string>
+  skippedInstanceIds: MutableHashSet.MutableHashSet<string>
 ): Record<string, unknown> => ({
   enabled: manifest.failover.enabled,
   pools: A.map(manifest.failover.pools, (pool) => ({
     name: pool.name,
     members: A.map(
-      A.filter(pool.members, (member) => !skippedInstanceIds.has(member.instanceId)),
+      A.filter(pool.members, (member) => !MutableHashSet.has(skippedInstanceIds, member.instanceId)),
       (member) => ({ instanceId: member.instanceId, model: member.model })
     ),
   })),
@@ -926,11 +922,12 @@ const buildDesiredFailover = (
  * **Example** (Merge account pool settings into an existing settings object)
  *
  * ```ts
- * import { mergeT3Settings } from "@beep/repo-cli/test/Accounts"
+ * import * as S from "effect/Schema"
+ * import { AccountPoolManifest, mergeT3Settings } from "@beep/repo-cli/test/Accounts"
  *
  * const merged = mergeT3Settings({
  *   existing: { theme: "dark" },
- *   manifest: {
+ *   manifest: S.decodeUnknownSync(AccountPoolManifest)({
  *     claudePlans: [],
  *     consoleCredits: [],
  *     chatgptPlans: [],
@@ -938,7 +935,7 @@ const buildDesiredFailover = (
  *     machines: [{ name: "local", transport: "local", yubikey: false }],
  *     mcpServers: {},
  *     failover: { enabled: true, pools: [], waitForReset: true },
- *   },
+ *   }),
  *   remoteHome: "/home/user",
  *   resolvedSecrets: new Map(),
  *   redactForPlan: true,
@@ -958,7 +955,7 @@ export const mergeT3Settings = (input: {
   readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan?: boolean;
   readonly knownSecretFingerprints?: Readonly<Record<string, string>>;
-}): MergeT3SettingsResult => {
+}) => {
   const { existing, manifest, remoteHome, resolvedSecrets } = input;
   const redactForPlan = input.redactForPlan ?? false;
   const knownSecretFingerprints = input.knownSecretFingerprints ?? {};
@@ -966,7 +963,7 @@ export const mergeT3Settings = (input: {
   const existingInstances = isPlainRecord(existing.providerInstances) ? existing.providerInstances : {};
   const nextInstances: Record<string, unknown> = { ...existingInstances };
   const skippedPlans: Array<string> = [];
-  const skippedInstanceIds = new Set<string>();
+  const skippedInstanceIds = MutableHashSet.empty<string>();
   const instanceChanges: Array<InstanceChangeEntry> = [];
 
   mergeClaudePlanInstances({
@@ -1085,7 +1082,7 @@ export const parseClaudeAuthTier = (stdout: string): { readonly signedIn: boolea
  * @category formatting
  * @since 0.0.0
  */
-export const formatHostPlanReport = (plan: AccountPoolHostPlan): string => {
+export const formatHostPlanReport = (plan: typeof AccountPoolHostPlan.Encoded): string => {
   const lines: Array<string> = [`[${plan.host}] ${plan.reachable ? "reachable" : "unreachable"}`];
   if (plan.error !== undefined) lines.push(`  error: ${plan.error}`);
   for (const warning of plan.warnings) lines.push(`  warning: ${warning}`);
@@ -1095,10 +1092,10 @@ export const formatHostPlanReport = (plan: AccountPoolHostPlan): string => {
   return A.join(lines, "\n");
 };
 
-const formatInstanceStatusLine = (instance: PoolInstanceStatus): string =>
+const formatInstanceStatusLine = (instance: typeof PoolInstanceStatus.Encoded): string =>
   `  instance  ${Str.padEnd(24)(instance.instanceId)} ${instance.present ? "present" : "missing"}`;
 
-const formatClaudeCommandLine = (command: ClaudeCommandStatus): string => {
+const formatClaudeCommandLine = (command: typeof ClaudeCommandStatus.Encoded): string => {
   const summary = !command.wrapperInstalled ? "missing-wrapper" : command.signedIn ? command.tier : "signed-out";
   return `  command   claude-${Str.padEnd(9)(command.plan)} ${summary}`;
 };
@@ -1117,7 +1114,7 @@ const formatClaudeCommandLine = (command: ClaudeCommandStatus): string => {
  * @category formatting
  * @since 0.0.0
  */
-export const formatHostStatusReport = (status: AccountPoolHostStatus): string => {
+export const formatHostStatusReport = (status: typeof AccountPoolHostStatus.Encoded): string => {
   const lines: Array<string> = [`[${status.host}] ${status.reachable ? "reachable" : "unreachable"}`];
   if (status.error !== undefined) lines.push(`  error: ${status.error}`);
   if (status.t3Version !== undefined) lines.push(`  version   ${status.t3Version}`);

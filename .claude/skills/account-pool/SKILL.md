@@ -76,26 +76,28 @@ bun run beep accounts pool status [--host <name> ...]
 
 ## What `pool enroll` writes on each machine
 
-- `~/.t3/userdata/settings.json` (timestamped backup beside it, atomic rename,
+All paths below are relative to the enrolled user’s home directory. In credit key filenames, `<ref-hash>` is the SHA-256 hash of the 1Password reference.
+
+- `.t3/userdata/settings.json` (timestamped backup beside it, atomic rename,
   all other keys and the default `claudeAgent` instance preserved; all T3
   provider instance ids use `_` instead of `-`):
-  - 4 `claudeAgent` instances (`claude_<plan>`) sharing `~/.claude` with
+  - 4 `claudeAgent` instances (`claude_<plan>`) sharing `.claude` with
     `CLAUDE_CODE_OAUTH_TOKEN` marked `sensitive: true`
   - 4 `acpRegistry` local instances (`credits_<plan>`) invoking
-    `~/.local/bin/grokc-<plan> agent --always-approve stdio`
+    `.local/bin/grokc-<plan> agent --always-approve stdio`
   - 2 `codex` managed instances (`codex_<plan>`)
   - Enabled `acpRegistry` local instances (`openai_credits_<plan>`) invoking
-    `~/.local/bin/grokx-<plan> agent --always-approve stdio` (disabled entries are skipped and
+    `.local/bin/grokx-<plan> agent --always-approve stdio` (disabled entries are skipped and
     never written)
   - Shared `mcpServers` (`alphaxiv`, `firecrawl`)
   - `usageLimitFailover` pools in manifest order (`claude-plans`,
     `console-credits`, `chatgpt-plans`, `openai-credits` with enabled entries
     only) with `waitForReset: true`
-- `~/.local/bin/grokc` (0755), `~/.grok-console/config.toml` (0644), and
-  `~/.config/beep/account-pool/console-<plan>.key` (dir 0700, file 0600).
-- `~/.local/bin/grokx` (0755), `~/.grok-openai/config.toml` (0644), and
-  `~/.config/beep/account-pool/openai-<plan>.key` (dir 0700, file 0600, enabled
+- `.local/bin/grokc` (0755), `.grok-console/config.toml` (0644), and
+  `.config/beep/account-pool/console-<plan>-<ref-hash>.key` (dir 0700, file 0600).
+- `.local/bin/grokx` (0755), `.grok-openai/config.toml` (0644), and
+  `.config/beep/account-pool/openai-<plan>-<ref-hash>.key` (dir 0700, file 0600, enabled
   entries only).
   Reports a machine missing the `grok` binary instead of installing one.
-- `~/.local/bin/claude-<plan>` (0755) and
-  `~/.config/beep/account-pool/claude-<plan>.token` (dir 0700, file 0600).
+- `.local/bin/claude-<plan>` (0755) and
+  `.config/beep/account-pool/claude-<plan>.token` (dir 0700, file 0600).

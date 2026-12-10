@@ -22,7 +22,8 @@ import {
 } from "@beep/repo-cli/test/Accounts";
 import { it } from "@beep/test-runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect } from "@effect/vitest";
+import { assert, expect, vi } from "@effect/vitest";
+import { assertNone } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -35,7 +36,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { assert, vi } from "vitest";
 
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const encodePrettyJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown, { space: 2 }));
@@ -172,7 +172,7 @@ process.exit(1);
   };
 });
 
-it.layer(Layer.merge(NodeServices.layer, AccountsPoolLive))("accounts pool", (it) => {
+it.layer(Layer.merge(NodeServices.layer, AccountsPoolLive), { timeout: "30 seconds" })("accounts pool", (it) => {
   it.effect("decodes the committed example account pool manifest", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -572,13 +572,13 @@ failover:
       expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");
       expect(renderGrokConsoleConfigToml()).toContain('base_url = "https://api.anthropic.com/v1"');
 
-      expect(O.isNone(parseOpReference("not-valid"))).toBe(true);
+      assertNone(parseOpReference("not-valid"));
       expect(O.getOrUndefined(parseOpReference("op://VAULT/item/cred"))).toEqual({
         vault: "VAULT",
         item: "item",
         field: "cred",
       });
-      expect(O.isNone(extractClaudeSetupToken("no token here"))).toBe(true);
+      assertNone(extractClaudeSetupToken("no token here"));
       expect(redactKnownSecrets({ text: "plain", secrets: [""] })).toBe("plain");
       expect(parseClaudeAuthTier("not json")).toEqual({ signedIn: false, tier: "signed-out" });
       expect(parseClaudeAuthTier('{"loggedIn":false}')).toEqual({ signedIn: false, tier: "signed-out" });

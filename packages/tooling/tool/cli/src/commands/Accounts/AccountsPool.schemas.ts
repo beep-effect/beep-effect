@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { Fn, LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
@@ -112,22 +112,19 @@ export type ProviderInstanceSlug = typeof ProviderInstanceSlug.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const ClaudePlanEntry = S.Struct({
-  name: AccountShortName,
-  instanceId: ProviderInstanceSlug,
-  displayName: S.NonEmptyString,
-  defaultModel: S.NonEmptyString,
-  tokenRef: OpSecretReference,
-}).pipe(
-  $I.annoteSchema("ClaudePlanEntry", {
-    description: "Claude subscription entry in the account pool manifest.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type ClaudePlanEntry = typeof ClaudePlanEntry.Type;
+export class ClaudePlanEntry extends S.Opaque<ClaudePlanEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: AccountShortName,
+    instanceId: ProviderInstanceSlug,
+    displayName: S.NonEmptyString,
+    defaultModel: S.NonEmptyString,
+    tokenRef: OpSecretReference,
+  }).pipe(
+    $I.annoteSchema("ClaudePlanEntry", {
+      description: "Claude subscription entry in the account pool manifest.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Decode a Console credit entry)
@@ -149,23 +146,20 @@ export type ClaudePlanEntry = typeof ClaudePlanEntry.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const ConsoleCreditEntry = S.Struct({
-  name: AccountShortName,
-  instanceId: ProviderInstanceSlug,
-  displayName: S.NonEmptyString,
-  apiKeyRef: OpSecretReference,
-  defaultModel: S.NonEmptyString,
-  customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_CONSOLE_MODELS))),
-}).pipe(
-  $I.annoteSchema("ConsoleCreditEntry", {
-    description: "Anthropic Console credit organization entry routed through grokc.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type ConsoleCreditEntry = typeof ConsoleCreditEntry.Type;
+export class ConsoleCreditEntry extends S.Opaque<ConsoleCreditEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: AccountShortName,
+    instanceId: ProviderInstanceSlug,
+    displayName: S.NonEmptyString,
+    apiKeyRef: OpSecretReference,
+    defaultModel: S.NonEmptyString,
+    customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_CONSOLE_MODELS))),
+  }).pipe(
+    $I.annoteSchema("ConsoleCreditEntry", {
+      description: "Anthropic Console credit organization entry routed through grokc.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Decode a ChatGPT plan entry)
@@ -185,21 +179,18 @@ export type ConsoleCreditEntry = typeof ConsoleCreditEntry.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const ChatGptPlanEntry = S.Struct({
-  name: AccountShortName,
-  instanceId: ProviderInstanceSlug,
-  displayName: S.NonEmptyString,
-  defaultModel: S.NonEmptyString,
-}).pipe(
-  $I.annoteSchema("ChatGptPlanEntry", {
-    description: "Managed ChatGPT Codex connection entry in the account pool manifest.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type ChatGptPlanEntry = typeof ChatGptPlanEntry.Type;
+export class ChatGptPlanEntry extends S.Opaque<ChatGptPlanEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: AccountShortName,
+    instanceId: ProviderInstanceSlug,
+    displayName: S.NonEmptyString,
+    defaultModel: S.NonEmptyString,
+  }).pipe(
+    $I.annoteSchema("ChatGptPlanEntry", {
+      description: "Managed ChatGPT Codex connection entry in the account pool manifest.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Decode an OpenAI API credit entry)
@@ -222,24 +213,21 @@ export type ChatGptPlanEntry = typeof ChatGptPlanEntry.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const OpenAiCreditEntry = S.Struct({
-  name: AccountShortName,
-  instanceId: ProviderInstanceSlug,
-  displayName: S.NonEmptyString,
-  apiKeyRef: OpSecretReference,
-  defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.2-sol"))),
-  customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_OPENAI_MODELS))),
-  enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
-}).pipe(
-  $I.annoteSchema("OpenAiCreditEntry", {
-    description: "OpenAI API credit organization entry routed through grokx.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type OpenAiCreditEntry = typeof OpenAiCreditEntry.Type;
+export class OpenAiCreditEntry extends S.Opaque<OpenAiCreditEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: AccountShortName,
+    instanceId: ProviderInstanceSlug,
+    displayName: S.NonEmptyString,
+    apiKeyRef: OpSecretReference,
+    defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.2-sol"))),
+    customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_OPENAI_MODELS))),
+    enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
+  }).pipe(
+    $I.annoteSchema("OpenAiCreditEntry", {
+      description: "OpenAI API credit organization entry routed through grokx.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a machine transport kind)
@@ -281,32 +269,29 @@ export type PoolMachineTransport = typeof PoolMachineTransport.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PoolMachineEntry = S.Struct({
-  name: AccountShortName,
-  transport: PoolMachineTransport,
-  sshWrapper: S.optionalKey(S.NonEmptyString),
-  yubikey: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(false))),
-  agent: S.optionalKey(S.NonEmptyString),
-})
-  .check(
-    S.makeFilter((machine) =>
-      machine.name === "grok-bot"
-        ? "grok-bot is excluded from the account pool fleet."
-        : machine.transport === "ssh" && machine.sshWrapper === undefined
-          ? `SSH machine "${machine.name}" requires sshWrapper.`
-          : true
+export class PoolMachineEntry extends S.Opaque<PoolMachineEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: AccountShortName,
+    transport: PoolMachineTransport,
+    sshWrapper: S.optionalKey(S.NonEmptyString),
+    yubikey: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(false))),
+    agent: S.optionalKey(S.NonEmptyString),
+  })
+    .check(
+      S.makeFilter((machine) =>
+        machine.name === "grok-bot"
+          ? "grok-bot is excluded from the account pool fleet."
+          : machine.transport === "ssh" && machine.sshWrapper === undefined
+            ? `SSH machine "${machine.name}" requires sshWrapper.`
+            : true
+      )
     )
-  )
-  .pipe(
-    $I.annoteSchema("PoolMachineEntry", {
-      description: "Target machine definition for account pool enrollment.",
-    })
-  );
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PoolMachineEntry = typeof PoolMachineEntry.Type;
+    .pipe(
+      $I.annoteSchema("PoolMachineEntry", {
+        description: "Target machine definition for account pool enrollment.",
+      })
+    )
+) {}
 
 /**
  * **Example** (Decode an MCP variable entry)
@@ -325,30 +310,27 @@ export type PoolMachineEntry = typeof PoolMachineEntry.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PoolMcpVariable = S.Struct({
-  name: S.NonEmptyString,
-  value: S.optionalKey(S.String),
-  secretRef: S.optionalKey(OpSecretReference),
-  prefix: S.optionalKey(S.String),
-  sensitive: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(false))),
-})
-  .check(
-    S.makeFilter((entry) =>
-      entry.value === undefined && entry.secretRef === undefined
-        ? `MCP variable "${entry.name}" requires either value or secretRef.`
-        : true
+export class PoolMcpVariable extends S.Opaque<PoolMcpVariable, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.NonEmptyString,
+    value: S.optionalKey(S.String),
+    secretRef: S.optionalKey(OpSecretReference),
+    prefix: S.optionalKey(S.String),
+    sensitive: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(false))),
+  })
+    .check(
+      S.makeFilter((entry) =>
+        entry.value === undefined && entry.secretRef === undefined
+          ? `MCP variable "${entry.name}" requires either value or secretRef.`
+          : true
+      )
     )
-  )
-  .pipe(
-    $I.annoteSchema("PoolMcpVariable", {
-      description: "Environment variable or HTTP header on a shared T3 Code MCP server.",
-    })
-  );
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PoolMcpVariable = typeof PoolMcpVariable.Type;
+    .pipe(
+      $I.annoteSchema("PoolMcpVariable", {
+        description: "Environment variable or HTTP header on a shared T3 Code MCP server.",
+      })
+    )
+) {}
 
 /**
  * **Example** (Check a stdio MCP transport)
@@ -368,21 +350,18 @@ export type PoolMcpVariable = typeof PoolMcpVariable.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PoolMcpStdioTransport = S.Struct({
-  type: S.Literal("stdio"),
-  command: S.NonEmptyString,
-  args: S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
-  env: S.Array(PoolMcpVariable).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
-}).pipe(
-  $I.annoteSchema("PoolMcpStdioTransport", {
-    description: "Stdio transport configuration for a shared MCP server.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PoolMcpStdioTransport = typeof PoolMcpStdioTransport.Type;
+export class PoolMcpStdioTransport extends S.Opaque<PoolMcpStdioTransport, { readonly brand: unique symbol }>()(
+  S.Struct({
+    type: S.tag("stdio"),
+    command: S.NonEmptyString,
+    args: S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
+    env: S.Array(PoolMcpVariable).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
+  }).pipe(
+    $I.annoteSchema("PoolMcpStdioTransport", {
+      description: "Stdio transport configuration for a shared MCP server.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check an HTTP MCP transport)
@@ -401,20 +380,17 @@ export type PoolMcpStdioTransport = typeof PoolMcpStdioTransport.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PoolMcpHttpTransport = S.Struct({
-  type: S.Literal("http"),
-  url: S.NonEmptyString,
-  headers: S.Array(PoolMcpVariable).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
-}).pipe(
-  $I.annoteSchema("PoolMcpHttpTransport", {
-    description: "HTTP transport configuration for a shared MCP server.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PoolMcpHttpTransport = typeof PoolMcpHttpTransport.Type;
+export class PoolMcpHttpTransport extends S.Opaque<PoolMcpHttpTransport, { readonly brand: unique symbol }>()(
+  S.Struct({
+    type: S.tag("http"),
+    url: S.NonEmptyString,
+    headers: S.Array(PoolMcpVariable).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
+  }).pipe(
+    $I.annoteSchema("PoolMcpHttpTransport", {
+      description: "HTTP transport configuration for a shared MCP server.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check an MCP server entry)
@@ -432,19 +408,16 @@ export type PoolMcpHttpTransport = typeof PoolMcpHttpTransport.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PoolMcpServerEntry = S.Struct({
-  enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
-  transport: S.Union([PoolMcpStdioTransport, PoolMcpHttpTransport]),
-}).pipe(
-  $I.annoteSchema("PoolMcpServerEntry", {
-    description: "Shared MCP server definition in T3 Code settings.mcpServers shape.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PoolMcpServerEntry = typeof PoolMcpServerEntry.Type;
+export class PoolMcpServerEntry extends S.Opaque<PoolMcpServerEntry, { readonly brand: unique symbol }>()(
+  S.Struct({
+    enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
+    transport: S.Union([PoolMcpStdioTransport, PoolMcpHttpTransport]),
+  }).pipe(
+    $I.annoteSchema("PoolMcpServerEntry", {
+      description: "Shared MCP server definition in T3 Code settings.mcpServers shape.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a failover member)
@@ -462,19 +435,16 @@ export type PoolMcpServerEntry = typeof PoolMcpServerEntry.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const FailoverMember = S.Struct({
-  instanceId: ProviderInstanceSlug,
-  model: S.NonEmptyString,
-}).pipe(
-  $I.annoteSchema("FailoverMember", {
-    description: "ModelSelection entry inside a usage-limit failover pool.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type FailoverMember = typeof FailoverMember.Type;
+export class FailoverMember extends S.Opaque<FailoverMember, { readonly brand: unique symbol }>()(
+  S.Struct({
+    instanceId: ProviderInstanceSlug,
+    model: S.NonEmptyString,
+  }).pipe(
+    $I.annoteSchema("FailoverMember", {
+      description: "ModelSelection entry inside a usage-limit failover pool.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a failover pool)
@@ -492,19 +462,16 @@ export type FailoverMember = typeof FailoverMember.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const FailoverPool = S.Struct({
-  name: S.NonEmptyString,
-  members: S.Array(FailoverMember),
-}).pipe(
-  $I.annoteSchema("FailoverPool", {
-    description: "Ordered group of failover members sharing a tier.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type FailoverPool = typeof FailoverPool.Type;
+export class FailoverPool extends S.Opaque<FailoverPool, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.NonEmptyString,
+    members: S.Array(FailoverMember),
+  }).pipe(
+    $I.annoteSchema("FailoverPool", {
+      description: "Ordered group of failover members sharing a tier.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a failover config)
@@ -523,22 +490,35 @@ export type FailoverPool = typeof FailoverPool.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const UsageLimitFailoverConfig = S.Struct({
-  enabled: S.Boolean,
-  pools: S.Array(FailoverPool),
-  waitForReset: S.Boolean,
-}).pipe(
-  $I.annoteSchema("UsageLimitFailoverConfig", {
-    description: "T3 Code usageLimitFailover setting written to each machine.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type UsageLimitFailoverConfig = typeof UsageLimitFailoverConfig.Type;
+export class UsageLimitFailoverConfig extends S.Opaque<UsageLimitFailoverConfig, { readonly brand: unique symbol }>()(
+  S.Struct({
+    enabled: S.Boolean,
+    pools: S.Array(FailoverPool),
+    waitForReset: S.Boolean,
+  }).pipe(
+    $I.annoteSchema("UsageLimitFailoverConfig", {
+      description: "T3 Code usageLimitFailover setting written to each machine.",
+    })
+  )
+) {}
 
-const hasDuplicates = (values: ReadonlyArray<string>): boolean => new Set(values).size !== values.length;
+const hasDuplicates = (values: ReadonlyArray<string>): boolean => A.dedupe(values).length !== values.length;
+
+const InstanceIdEntry = S.Struct({ instanceId: ProviderInstanceSlug });
+const CollectManifestInstanceIds = Fn({
+  input: S.Struct({
+    manifest: S.Struct({
+      claudePlans: S.Array(InstanceIdEntry),
+      consoleCredits: S.Array(InstanceIdEntry),
+      chatgptPlans: S.Array(InstanceIdEntry),
+      openaiCredits: S.Array(S.Struct({ ...InstanceIdEntry.fields, enabled: S.Boolean })),
+    }),
+    onlyEnabledOpenAi: S.optionalKey(S.Boolean),
+  }),
+  output: S.Array(ProviderInstanceSlug),
+}).pipe(
+  $I.annoteSchema("CollectManifestInstanceIds", { description: "Collects provider instance IDs in manifest order." })
+);
 
 /**
  * Collect all provider instance ids declared in a manifest.
@@ -565,15 +545,7 @@ const hasDuplicates = (values: ReadonlyArray<string>): boolean => new Set(values
  * @category utilities
  * @since 0.0.0
  */
-export const collectManifestInstanceIds = (input: {
-  readonly manifest: {
-    readonly claudePlans: ReadonlyArray<{ readonly instanceId: string }>;
-    readonly consoleCredits: ReadonlyArray<{ readonly instanceId: string }>;
-    readonly chatgptPlans: ReadonlyArray<{ readonly instanceId: string }>;
-    readonly openaiCredits: ReadonlyArray<{ readonly instanceId: string; readonly enabled: boolean }>;
-  };
-  readonly onlyEnabledOpenAi?: boolean;
-}): ReadonlyArray<string> => [
+export const collectManifestInstanceIds = CollectManifestInstanceIds.implementSync((input) => [
   ...A.map(input.manifest.claudePlans, (entry) => entry.instanceId),
   ...A.map(input.manifest.consoleCredits, (entry) => entry.instanceId),
   ...A.map(input.manifest.chatgptPlans, (entry) => entry.instanceId),
@@ -583,7 +555,7 @@ export const collectManifestInstanceIds = (input: {
       : input.manifest.openaiCredits,
     (entry) => entry.instanceId
   ),
-];
+]);
 
 /**
  * **Example** (Validate a minimal manifest)
@@ -606,42 +578,39 @@ export const collectManifestInstanceIds = (input: {
  * @category schemas
  * @since 0.0.0
  */
-export const AccountPoolManifest = S.Struct({
-  claudePlans: S.Array(ClaudePlanEntry),
-  consoleCredits: S.Array(ConsoleCreditEntry),
-  chatgptPlans: S.Array(ChatGptPlanEntry),
-  openaiCredits: S.Array(OpenAiCreditEntry).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
-  machines: S.Array(PoolMachineEntry),
-  mcpServers: S.Record(S.NonEmptyString, PoolMcpServerEntry),
-  failover: UsageLimitFailoverConfig,
-})
-  .check(
-    S.makeFilter((manifest) => {
-      const instanceIds = collectManifestInstanceIds({ manifest });
-      if (hasDuplicates(instanceIds)) return "Manifest contains duplicate provider instanceId values.";
-      if (hasDuplicates(A.map(manifest.machines, (machine) => machine.name)))
-        return "Manifest contains duplicate machine names.";
-      if (hasDuplicates(A.map(manifest.claudePlans, (entry) => entry.name)))
-        return "Manifest contains duplicate claudePlans short names.";
-      if (hasDuplicates(A.map(manifest.consoleCredits, (entry) => entry.name)))
-        return "Manifest contains duplicate consoleCredits short names.";
-      if (hasDuplicates(A.map(manifest.chatgptPlans, (entry) => entry.name)))
-        return "Manifest contains duplicate chatgptPlans short names.";
-      if (hasDuplicates(A.map(manifest.openaiCredits, (entry) => entry.name)))
-        return "Manifest contains duplicate openaiCredits short names.";
-      return true;
-    })
-  )
-  .pipe(
-    $I.annoteSchema("AccountPoolManifest", {
-      description: "Desired state manifest for the fleet account pool.",
-    })
-  );
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type AccountPoolManifest = typeof AccountPoolManifest.Type;
+export class AccountPoolManifest extends S.Opaque<AccountPoolManifest, { readonly brand: unique symbol }>()(
+  S.Struct({
+    claudePlans: S.Array(ClaudePlanEntry),
+    consoleCredits: S.Array(ConsoleCreditEntry),
+    chatgptPlans: S.Array(ChatGptPlanEntry),
+    openaiCredits: S.Array(OpenAiCreditEntry).pipe(S.withDecodingDefaultKey(Effect.succeed([]))),
+    machines: S.Array(PoolMachineEntry),
+    mcpServers: S.Record(S.NonEmptyString, PoolMcpServerEntry),
+    failover: UsageLimitFailoverConfig,
+  })
+    .check(
+      S.makeFilter((manifest) => {
+        const instanceIds = collectManifestInstanceIds({ manifest });
+        if (hasDuplicates(instanceIds)) return "Manifest contains duplicate provider instanceId values.";
+        if (hasDuplicates(A.map(manifest.machines, (machine) => machine.name)))
+          return "Manifest contains duplicate machine names.";
+        if (hasDuplicates(A.map(manifest.claudePlans, (entry) => entry.name)))
+          return "Manifest contains duplicate claudePlans short names.";
+        if (hasDuplicates(A.map(manifest.consoleCredits, (entry) => entry.name)))
+          return "Manifest contains duplicate consoleCredits short names.";
+        if (hasDuplicates(A.map(manifest.chatgptPlans, (entry) => entry.name)))
+          return "Manifest contains duplicate chatgptPlans short names.";
+        if (hasDuplicates(A.map(manifest.openaiCredits, (entry) => entry.name)))
+          return "Manifest contains duplicate openaiCredits short names.";
+        return true;
+      })
+    )
+    .pipe(
+      $I.annoteSchema("AccountPoolManifest", {
+        description: "Desired state manifest for the fleet account pool.",
+      })
+    )
+) {}
 
 /**
  * **Example** (Check a plan action literal)
@@ -691,20 +660,17 @@ export type AccountPoolItemAction = typeof AccountPoolItemAction.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const AccountPoolPlanItem = S.Struct({
-  item: S.NonEmptyString,
-  action: AccountPoolItemAction,
-  detail: S.String,
-}).pipe(
-  $I.annoteSchema("AccountPoolPlanItem", {
-    description: "Single planned or applied change on a host.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type AccountPoolPlanItem = typeof AccountPoolPlanItem.Type;
+export class AccountPoolPlanItem extends S.Opaque<AccountPoolPlanItem, { readonly brand: unique symbol }>()(
+  S.Struct({
+    item: S.NonEmptyString,
+    action: AccountPoolItemAction,
+    detail: S.String,
+  }).pipe(
+    $I.annoteSchema("AccountPoolPlanItem", {
+      description: "Single planned or applied change on a host.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a host plan result)
@@ -724,22 +690,19 @@ export type AccountPoolPlanItem = typeof AccountPoolPlanItem.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const AccountPoolHostPlan = S.Struct({
-  host: S.NonEmptyString,
-  reachable: S.Boolean,
-  items: S.Array(AccountPoolPlanItem),
-  warnings: S.Array(S.String),
-  error: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("AccountPoolHostPlan", {
-    description: "Plan or enroll result for one target host.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type AccountPoolHostPlan = typeof AccountPoolHostPlan.Type;
+export class AccountPoolHostPlan extends S.Opaque<AccountPoolHostPlan, { readonly brand: unique symbol }>()(
+  S.Struct({
+    host: S.NonEmptyString,
+    reachable: S.Boolean,
+    items: S.Array(AccountPoolPlanItem),
+    warnings: S.Array(S.String),
+    error: S.optionalKey(S.String),
+  }).pipe(
+    $I.annoteSchema("AccountPoolHostPlan", {
+      description: "Plan or enroll result for one target host.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a Claude command status)
@@ -759,21 +722,18 @@ export type AccountPoolHostPlan = typeof AccountPoolHostPlan.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const ClaudeCommandStatus = S.Struct({
-  plan: AccountShortName,
-  wrapperInstalled: S.Boolean,
-  signedIn: S.Boolean,
-  tier: S.String,
-}).pipe(
-  $I.annoteSchema("ClaudeCommandStatus", {
-    description: "Subscription status reported by claude-<plan> auth status without account identifiers.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type ClaudeCommandStatus = typeof ClaudeCommandStatus.Type;
+export class ClaudeCommandStatus extends S.Opaque<ClaudeCommandStatus, { readonly brand: unique symbol }>()(
+  S.Struct({
+    plan: AccountShortName,
+    wrapperInstalled: S.Boolean,
+    signedIn: S.Boolean,
+    tier: S.String,
+  }).pipe(
+    $I.annoteSchema("ClaudeCommandStatus", {
+      description: "Subscription status reported by claude-<plan> auth status without account identifiers.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check an instance presence record)
@@ -791,19 +751,16 @@ export type ClaudeCommandStatus = typeof ClaudeCommandStatus.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const PoolInstanceStatus = S.Struct({
-  instanceId: ProviderInstanceSlug,
-  present: S.Boolean,
-}).pipe(
-  $I.annoteSchema("PoolInstanceStatus", {
-    description: "Presence check for one provider instance in settings.json.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type PoolInstanceStatus = typeof PoolInstanceStatus.Type;
+export class PoolInstanceStatus extends S.Opaque<PoolInstanceStatus, { readonly brand: unique symbol }>()(
+  S.Struct({
+    instanceId: ProviderInstanceSlug,
+    present: S.Boolean,
+  }).pipe(
+    $I.annoteSchema("PoolInstanceStatus", {
+      description: "Presence check for one provider instance in settings.json.",
+    })
+  )
+) {}
 
 /**
  * **Example** (Check a host status report)
@@ -823,20 +780,17 @@ export type PoolInstanceStatus = typeof PoolInstanceStatus.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const AccountPoolHostStatus = S.Struct({
-  host: S.NonEmptyString,
-  reachable: S.Boolean,
-  t3Version: S.optionalKey(S.String),
-  instances: S.Array(PoolInstanceStatus),
-  claudeCommands: S.Array(ClaudeCommandStatus),
-  error: S.optionalKey(S.String),
-}).pipe(
-  $I.annoteSchema("AccountPoolHostStatus", {
-    description: "Read-back status for one target host.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type AccountPoolHostStatus = typeof AccountPoolHostStatus.Type;
+export class AccountPoolHostStatus extends S.Opaque<AccountPoolHostStatus, { readonly brand: unique symbol }>()(
+  S.Struct({
+    host: S.NonEmptyString,
+    reachable: S.Boolean,
+    t3Version: S.optionalKey(S.String),
+    instances: S.Array(PoolInstanceStatus),
+    claudeCommands: S.Array(ClaudeCommandStatus),
+    error: S.optionalKey(S.String),
+  }).pipe(
+    $I.annoteSchema("AccountPoolHostStatus", {
+      description: "Read-back status for one target host.",
+    })
+  )
+) {}
