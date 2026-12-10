@@ -4628,6 +4628,7 @@
     {"name":"readRootPackageJson","owner":"@beep/repo-cli","family":"tooling","conforms":false},
     {"name":"readTurboConfigFile","owner":"@beep/repo-cli","family":"tooling","conforms":false},
     {"name":"releaseProofLock","owner":"@beep/repo-cli","family":"tooling","conforms":false},
+    {"name":"repairFileModesIfNeeded","owner":"@beep/repo-cli","family":"tooling","conforms":false},
     {"name":"reportCommentApply","owner":"@beep/repo-cli","family":"tooling","conforms":false},
     {"name":"reportCommentLaw","owner":"@beep/repo-cli","family":"tooling","conforms":false},
     {"name":"reportLawSummary","owner":"@beep/repo-cli","family":"tooling","conforms":false},

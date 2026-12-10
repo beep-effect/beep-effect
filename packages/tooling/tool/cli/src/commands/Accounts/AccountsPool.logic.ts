@@ -20,8 +20,10 @@ import { AccountPoolManifest } from "./AccountsPool.schemas.ts";
 import type {
   AccountPoolHostPlan,
   AccountPoolHostStatus,
+  ClaudeCommandStatus,
   ConsoleCreditEntry,
   OpenAiCreditEntry,
+  PoolInstanceStatus,
   PoolMcpServerEntry,
   PoolMcpVariable,
 } from "./AccountsPool.schemas.ts";
@@ -41,6 +43,8 @@ const decodeUnknownJsonOption = S.decodeUnknownOption(UnknownJson);
  * console.log(deriveProviderInstanceId({ prefix: "openai_credits", name: "gmail-2" })) // "openai_credits_gmail_2"
  * ```
  *
+ * @param input - Prefix and short account name.
+ * @returns Hyphen-free provider instance id.
  * @category utilities
  * @since 0.0.0
  */
@@ -56,6 +60,8 @@ export const deriveProviderInstanceId = (input: { readonly prefix: string; reado
  * console.log(parseOpReference("op://VAULT/item/credential"))
  * ```
  *
+ * @param reference - 1Password `op://vault/item/field` reference string.
+ * @returns Parsed vault, item, and field tuple when valid.
  * @category utilities
  * @since 0.0.0
  */
@@ -83,6 +89,8 @@ export const parseOpReference = (
  * console.log(Effect.isEffect(effect)) // true
  * ```
  *
+ * @param yamlText - Raw YAML manifest text.
+ * @returns Effect decoding and validating an `AccountPoolManifest`.
  * @category decoding
  * @since 0.0.0
  */
@@ -110,6 +118,8 @@ export const decodeAccountPoolManifestYaml = (yamlText: string): Effect.Effect<A
  * // "Bearer <redacted:op://VAULT/item/credential>"
  * ```
  *
+ * @param input - Reference and optional prefix.
+ * @returns Redacted placeholder string.
  * @category redaction
  * @since 0.0.0
  */
@@ -125,6 +135,8 @@ export const redactSecretReference = (input: { readonly reference: string; reado
  * console.log(redactKnownSecrets({ text: "token=abc123456", secrets: ["abc123456"] })) // "token=<redacted>"
  * ```
  *
+ * @param input - Text to scrub and known literal secret values.
+ * @returns Text with every known secret replaced by `<redacted>`.
  * @category redaction
  * @since 0.0.0
  */
@@ -145,6 +157,8 @@ export const redactKnownSecrets = (input: { readonly text: string; readonly secr
  * console.log(O.isSome(extractClaudeSetupToken("Your token: sk-ant-oat01-abcdefghijklmnopqrstuvwxyz"))) // true
  * ```
  *
+ * @param text - Terminal output text to scan.
+ * @returns Extracted Claude setup-token when present.
  * @category parsing
  * @since 0.0.0
  */
@@ -164,6 +178,8 @@ export const extractClaudeSetupToken = (text: string): O.Option<string> =>
  * console.log(renderGrokcScript([]).startsWith("#!/usr/bin/env bash")) // true
  * ```
  *
+ * @param consoleCredits - Configured Console credit accounts.
+ * @returns Rendered `grokc` bash wrapper script.
  * @category rendering
  * @since 0.0.0
  */
@@ -216,6 +232,7 @@ export const renderGrokcScript = (consoleCredits: ReadonlyArray<ConsoleCreditEnt
  * console.log(renderGrokConsoleConfigToml().includes("anthropic-console")) // true
  * ```
  *
+ * @returns Rendered `~/.grok-console/config.toml` content.
  * @category rendering
  * @since 0.0.0
  */
@@ -284,6 +301,8 @@ export const renderGrokConsoleConfigToml = (): string =>
  * console.log(renderGrokxScript([]).startsWith("#!/usr/bin/env bash")) // true
  * ```
  *
+ * @param openaiCredits - Configured OpenAI credit accounts.
+ * @returns Rendered `grokx` bash wrapper script.
  * @category rendering
  * @since 0.0.0
  */
@@ -337,6 +356,7 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
  * console.log(renderGrokOpenAiConfigToml().includes("openai-credits")) // true
  * ```
  *
+ * @returns Rendered `~/.grok-openai/config.toml` content.
  * @category rendering
  * @since 0.0.0
  */
@@ -386,6 +406,8 @@ export const renderGrokOpenAiConfigToml = (): string =>
  * console.log(renderClaudePlanWrapper("primary").includes("claude-primary.token")) // true
  * ```
  *
+ * @param planName - Claude plan short name.
+ * @returns Rendered `claude-<plan>` bash wrapper script.
  * @category rendering
  * @since 0.0.0
  */
@@ -413,6 +435,8 @@ export const renderClaudePlanWrapper = (planName: string): string =>
  * console.log(renderCreditsAccountWrapper({ base: "grokc", name: "acct-a" }).includes("grokc\" acct-a")) // true
  * ```
  *
+ * @param input - Base wrapper name (`grokc` or `grokx`) and account short name.
+ * @returns Rendered per-account wrapper script.
  * @category rendering
  * @since 0.0.0
  */
@@ -447,15 +471,38 @@ const canonicalEqual = (left: unknown, right: unknown): boolean => {
   return O.isSome(encodedLeft) && O.isSome(encodedRight) && encodedLeft.value === encodedRight.value;
 };
 
-const keepRedactedVariables = (
-  existing: unknown,
-  desired: ReadonlyArray<Record<string, unknown>>
-): Array<Record<string, unknown>> => {
-  const stored = A.isArray(existing) ? A.filter(existing, isPlainRecord) : [];
-  return A.map(desired, (variable) => {
-    if (variable.sensitive !== true) return variable;
+interface ResolvedMcpVariable {
+  readonly name: string;
+  readonly sensitive: boolean;
+  readonly value: string;
+}
+
+const sha256Hex = (value: string): string => {
+  const hasher = new Bun.CryptoHasher("sha256");
+  hasher.update(value);
+  return hasher.digest("hex");
+};
+
+const keepRedactedVariables = (input: {
+  readonly existing: unknown;
+  readonly desired: ReadonlyArray<ResolvedMcpVariable>;
+  readonly fingerprintPrefix: string;
+  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
+  readonly nextSecretFingerprints: Record<string, string>;
+  readonly redactForPlan: boolean;
+}): Array<Record<string, unknown>> => {
+  const stored = A.isArray(input.existing) ? A.filter(input.existing, isPlainRecord) : [];
+  return A.map(input.desired, (variable) => {
+    if (!variable.sensitive) return { ...variable };
+    const fpKey = `${input.fingerprintPrefix}:${variable.name}`;
+    const digest = sha256Hex(variable.value);
+    if (!input.redactForPlan) {
+      input.nextSecretFingerprints[fpKey] = digest;
+    }
+    const unchangedSecret = input.redactForPlan || input.knownSecretFingerprints[fpKey] === digest;
+    if (!unchangedSecret) return { ...variable };
     const kept = A.findFirst(stored, (entry) => entry.name === variable.name && entry.valueRedacted === true);
-    return O.getOrElse(kept, () => variable);
+    return O.getOrElse(kept, () => ({ ...variable }));
   });
 };
 
@@ -468,88 +515,127 @@ const overlayInstance = (existing: unknown, desired: Record<string, unknown>): R
   return { ...existing, ...desired, ...(config === undefined ? {} : { config }) };
 };
 
+const resolveSecretMcpVariable = (
+  variable: PoolMcpVariable,
+  secretRef: string,
+  resolvedSecrets: ReadonlyMap<string, string>,
+  redactForPlan: boolean
+): O.Option<ResolvedMcpVariable> => {
+  if (redactForPlan) {
+    const value = redactSecretReference({
+      reference: secretRef,
+      ...(variable.prefix === undefined ? {} : { prefix: variable.prefix }),
+    });
+    return O.some({ name: variable.name, value, sensitive: true });
+  }
+  const secret = resolvedSecrets.get(secretRef);
+  return secret === undefined
+    ? O.none()
+    : O.some({ name: variable.name, value: `${variable.prefix ?? ""}${secret}`, sensitive: true });
+};
+
 const resolveMcpVariable = (
   variable: PoolMcpVariable,
   resolvedSecrets: ReadonlyMap<string, string>,
   redactForPlan: boolean
-): O.Option<{ readonly name: string; readonly value: string; readonly sensitive: boolean }> => {
-  if (variable.secretRef !== undefined) {
-    if (redactForPlan) {
-      return O.some({
+): O.Option<ResolvedMcpVariable> =>
+  variable.secretRef !== undefined
+    ? resolveSecretMcpVariable(variable, variable.secretRef, resolvedSecrets, redactForPlan)
+    : O.some({
         name: variable.name,
-        value: redactSecretReference({
-          reference: variable.secretRef,
-          ...(variable.prefix === undefined ? {} : { prefix: variable.prefix }),
-        }),
-        sensitive: true,
+        value: `${variable.prefix ?? ""}${variable.value ?? ""}`,
+        sensitive: variable.sensitive,
       });
+
+const resolveMcpVariableList = (
+  serverName: string,
+  variables: ReadonlyArray<PoolMcpVariable>,
+  resolvedSecrets: ReadonlyMap<string, string>,
+  redactForPlan: boolean
+): { readonly resolved: ReadonlyArray<ResolvedMcpVariable>; readonly skipped: ReadonlyArray<string> } => {
+  const resolved: Array<ResolvedMcpVariable> = [];
+  const skipped: Array<string> = [];
+  for (const variable of variables) {
+    const value = resolveMcpVariable(variable, resolvedSecrets, redactForPlan);
+    if (O.isNone(value)) {
+      skipped.push(`${serverName}.${variable.name}`);
+    } else {
+      resolved.push(value.value);
     }
-    const secret = resolvedSecrets.get(variable.secretRef);
-    if (secret === undefined) return O.none();
-    return O.some({
-      name: variable.name,
-      value: `${variable.prefix ?? ""}${secret}`,
-      sensitive: true,
-    });
   }
-  return O.some({
-    name: variable.name,
-    value: `${variable.prefix ?? ""}${variable.value ?? ""}`,
-    sensitive: variable.sensitive,
-  });
+  return { resolved, skipped };
 };
+
+interface BuiltMcpServer {
+  readonly enabled: boolean;
+  readonly skipped: ReadonlyArray<string>;
+  readonly transportBase: Record<string, unknown>;
+  readonly transportType: "stdio" | "http";
+  readonly variables: ReadonlyArray<ResolvedMcpVariable>;
+  readonly variablesKey: "env" | "headers";
+}
 
 const buildMcpServerConfig = (
   serverName: string,
   entry: PoolMcpServerEntry,
   resolvedSecrets: ReadonlyMap<string, string>,
-  redactForPlan: boolean,
-  skippedSecrets: Array<string>
-): Record<string, unknown> => {
+  redactForPlan: boolean
+): BuiltMcpServer => {
   if (entry.transport.type === "stdio") {
-    const env: Array<Record<string, unknown>> = [];
-    for (const variable of entry.transport.env) {
-      const resolved = resolveMcpVariable(variable, resolvedSecrets, redactForPlan);
-      if (O.isNone(resolved)) {
-        skippedSecrets.push(`${serverName}.${variable.name}`);
-      } else {
-        env.push(resolved.value);
-      }
-    }
+    const { resolved, skipped } = resolveMcpVariableList(
+      serverName,
+      entry.transport.env,
+      resolvedSecrets,
+      redactForPlan
+    );
     return {
       enabled: entry.enabled,
-      transport: {
+      skipped,
+      transportType: "stdio",
+      variablesKey: "env",
+      variables: resolved,
+      transportBase: {
         type: "stdio",
         command: entry.transport.command,
         args: [...entry.transport.args],
-        env,
       },
     };
   }
-  const headers: Array<Record<string, unknown>> = [];
-  for (const header of entry.transport.headers) {
-    const resolved = resolveMcpVariable(header, resolvedSecrets, redactForPlan);
-    if (O.isNone(resolved)) {
-      skippedSecrets.push(`${serverName}.${header.name}`);
-    } else {
-      headers.push(resolved.value);
-    }
-  }
+  const { resolved, skipped } = resolveMcpVariableList(
+    serverName,
+    entry.transport.headers,
+    resolvedSecrets,
+    redactForPlan
+  );
   return {
     enabled: entry.enabled,
-    transport: {
+    skipped,
+    transportType: "http",
+    variablesKey: "headers",
+    variables: resolved,
+    transportBase: {
       type: "http",
       url: entry.transport.url,
-      headers,
     },
   };
 };
+
+interface InstanceChangeEntry {
+  readonly action: "changed" | "unchanged" | "skipped";
+  readonly detail: string;
+  readonly instanceId: string;
+}
+
+interface McpServerChangeEntry {
+  readonly action: "changed" | "unchanged" | "skipped";
+  readonly serverName: string;
+}
 
 /**
  * **Details**
  *
  * Returned by `mergeT3Settings` so callers can inspect per-instance diffs,
- * skipped plans, and whether the merged JSON differs from disk.
+ * skipped plans, secret fingerprints, and whether the merged JSON differs from disk.
  *
  * @category type-level
  * @since 0.0.0
@@ -557,19 +643,255 @@ const buildMcpServerConfig = (
 export interface MergeT3SettingsResult {
   readonly changed: boolean;
   readonly failoverChanged: boolean;
-  readonly instanceChanges: ReadonlyArray<{
-    readonly instanceId: string;
-    readonly action: "changed" | "unchanged" | "skipped";
-    readonly detail: string;
-  }>;
-  readonly mcpServerChanges: ReadonlyArray<{
-    readonly serverName: string;
-    readonly action: "changed" | "unchanged";
-  }>;
+  readonly instanceChanges: ReadonlyArray<InstanceChangeEntry>;
+  readonly mcpServerChanges: ReadonlyArray<McpServerChangeEntry>;
   readonly next: Record<string, unknown>;
+  readonly secretFingerprints: Readonly<Record<string, string>>;
   readonly skippedMcpSecrets: ReadonlyArray<string>;
   readonly skippedPlans: ReadonlyArray<string>;
 }
+
+const mergeSingleClaudePlan = (input: {
+  readonly plan: AccountPoolManifest["claudePlans"][number];
+  readonly existingInstances: Readonly<Record<string, unknown>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly redactForPlan: boolean;
+  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
+  readonly nextSecretFingerprints: Record<string, string>;
+  readonly skippedPlans: Array<string>;
+  readonly skippedInstanceIds: Set<string>;
+  readonly instanceChanges: Array<InstanceChangeEntry>;
+}): void => {
+  const token = input.redactForPlan
+    ? redactSecretReference({ reference: input.plan.tokenRef })
+    : input.resolvedSecrets.get(input.plan.tokenRef);
+  if (token === undefined) {
+    input.skippedPlans.push(input.plan.name);
+    input.skippedInstanceIds.add(input.plan.instanceId);
+    input.instanceChanges.push({
+      instanceId: input.plan.instanceId,
+      action: "skipped",
+      detail: `token missing in 1Password (${input.plan.tokenRef})`,
+    });
+    return;
+  }
+  const existingInstance = input.existingInstances[input.plan.instanceId];
+  const desired = overlayInstance(existingInstance, {
+    driver: "claudeAgent",
+    displayName: input.plan.displayName,
+    enabled: true,
+    environment: keepRedactedVariables({
+      existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
+      desired: [{ name: "CLAUDE_CODE_OAUTH_TOKEN", value: token, sensitive: true }],
+      fingerprintPrefix: `instance:${input.plan.instanceId}`,
+      knownSecretFingerprints: input.knownSecretFingerprints,
+      nextSecretFingerprints: input.nextSecretFingerprints,
+      redactForPlan: input.redactForPlan,
+    }),
+  });
+  const isUnchanged = canonicalEqual(existingInstance, desired);
+  input.nextInstances[input.plan.instanceId] = desired;
+  input.instanceChanges.push({
+    instanceId: input.plan.instanceId,
+    action: isUnchanged ? "unchanged" : "changed",
+    detail: `claudeAgent (${input.plan.displayName})`,
+  });
+};
+
+const mergeClaudePlanInstances = (input: {
+  readonly existingInstances: Readonly<Record<string, unknown>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly manifest: AccountPoolManifest;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly redactForPlan: boolean;
+  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
+  readonly nextSecretFingerprints: Record<string, string>;
+  readonly skippedPlans: Array<string>;
+  readonly skippedInstanceIds: Set<string>;
+  readonly instanceChanges: Array<InstanceChangeEntry>;
+}): void => {
+  for (const plan of input.manifest.claudePlans) {
+    mergeSingleClaudePlan({ ...input, plan });
+  }
+};
+
+const mergeAcpCreditInstance = (input: {
+  readonly existingInstances: Readonly<Record<string, unknown>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly instanceChanges: Array<InstanceChangeEntry>;
+  readonly remoteHome: string;
+  readonly wrapperPrefix: "grokc" | "grokx";
+  readonly credit: {
+    readonly name: string;
+    readonly instanceId: string;
+    readonly displayName: string;
+    readonly customModels: ReadonlyArray<string>;
+  };
+}): void => {
+  const wrapperName = `${input.wrapperPrefix}-${input.credit.name}`;
+  const wrapperPath = `${input.remoteHome}/.local/bin/${wrapperName}`;
+  const existingInstance = input.existingInstances[input.credit.instanceId];
+  const desired = overlayInstance(existingInstance, {
+    driver: "acpRegistry",
+    displayName: input.credit.displayName,
+    enabled: true,
+    config: {
+      source: "local",
+      agentId: wrapperName,
+      commandPath: wrapperPath,
+      commandArgs: ["agent", "--always-approve", "stdio"],
+      customModels: [...input.credit.customModels],
+    },
+  });
+  const isUnchanged = canonicalEqual(existingInstance, desired);
+  input.nextInstances[input.credit.instanceId] = desired;
+  input.instanceChanges.push({
+    instanceId: input.credit.instanceId,
+    action: isUnchanged ? "unchanged" : "changed",
+    detail: `acpRegistry local (${wrapperPath} agent --always-approve stdio)`,
+  });
+};
+
+const mergeOpenAiCreditInstances = (input: {
+  readonly existingInstances: Readonly<Record<string, unknown>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly instanceChanges: Array<InstanceChangeEntry>;
+  readonly skippedInstanceIds: Set<string>;
+  readonly remoteHome: string;
+  readonly entries: ReadonlyArray<OpenAiCreditEntry>;
+}): void => {
+  for (const credit of input.entries) {
+    if (!credit.enabled) {
+      input.skippedInstanceIds.add(credit.instanceId);
+      input.instanceChanges.push({
+        instanceId: credit.instanceId,
+        action: "skipped",
+        detail: "not claimed",
+      });
+      continue;
+    }
+    mergeAcpCreditInstance({
+      existingInstances: input.existingInstances,
+      nextInstances: input.nextInstances,
+      instanceChanges: input.instanceChanges,
+      remoteHome: input.remoteHome,
+      wrapperPrefix: "grokx",
+      credit,
+    });
+  }
+};
+
+const mergeChatGptInstances = (input: {
+  readonly existingInstances: Readonly<Record<string, unknown>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly instanceChanges: Array<InstanceChangeEntry>;
+  readonly manifest: AccountPoolManifest;
+}): void => {
+  for (const chatgpt of input.manifest.chatgptPlans) {
+    const existingInstance = input.existingInstances[chatgpt.instanceId];
+    const desired = overlayInstance(existingInstance, {
+      driver: "codex",
+      displayName: chatgpt.displayName,
+      enabled: true,
+      config: { setupMode: "managed" },
+    });
+    const isUnchanged = canonicalEqual(existingInstance, desired);
+    input.nextInstances[chatgpt.instanceId] = desired;
+    input.instanceChanges.push({
+      instanceId: chatgpt.instanceId,
+      action: isUnchanged ? "unchanged" : "changed",
+      detail: `codex managed (${chatgpt.displayName})`,
+    });
+  }
+};
+
+const extractExistingTransportVars = (
+  existingServer: unknown,
+  transportType: "stdio" | "http",
+  variablesKey: "env" | "headers"
+): unknown => {
+  const existingTransport = isPlainRecord(existingServer) ? existingServer.transport : undefined;
+  return isPlainRecord(existingTransport) && existingTransport.type === transportType
+    ? existingTransport[variablesKey]
+    : undefined;
+};
+
+const mergeSingleMcpServer = (input: {
+  readonly serverName: string;
+  readonly entry: PoolMcpServerEntry;
+  readonly existingMcp: Readonly<Record<string, unknown>>;
+  readonly nextMcp: Record<string, unknown>;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly redactForPlan: boolean;
+  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
+  readonly nextSecretFingerprints: Record<string, string>;
+  readonly skippedMcpSecrets: Array<string>;
+  readonly mcpServerChanges: Array<McpServerChangeEntry>;
+}): void => {
+  const built = buildMcpServerConfig(input.serverName, input.entry, input.resolvedSecrets, input.redactForPlan);
+  if (built.skipped.length > 0) {
+    input.skippedMcpSecrets.push(...built.skipped);
+    input.mcpServerChanges.push({ serverName: input.serverName, action: "skipped" });
+    return;
+  }
+  const existingServer = input.existingMcp[input.serverName];
+  const desired = {
+    enabled: built.enabled,
+    transport: {
+      ...built.transportBase,
+      [built.variablesKey]: keepRedactedVariables({
+        existing: extractExistingTransportVars(existingServer, built.transportType, built.variablesKey),
+        desired: built.variables,
+        fingerprintPrefix: `mcp:${input.serverName}`,
+        knownSecretFingerprints: input.knownSecretFingerprints,
+        nextSecretFingerprints: input.nextSecretFingerprints,
+        redactForPlan: input.redactForPlan,
+      }),
+    },
+  };
+  const isUnchanged = canonicalEqual(existingServer, desired);
+  input.nextMcp[input.serverName] = desired;
+  input.mcpServerChanges.push({ serverName: input.serverName, action: isUnchanged ? "unchanged" : "changed" });
+};
+
+const mergeMcpServers = (input: {
+  readonly existingMcp: Readonly<Record<string, unknown>>;
+  readonly manifest: AccountPoolManifest;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly redactForPlan: boolean;
+  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
+  readonly nextSecretFingerprints: Record<string, string>;
+}): {
+  readonly nextMcp: Record<string, unknown>;
+  readonly skippedMcpSecrets: ReadonlyArray<string>;
+  readonly mcpServerChanges: ReadonlyArray<McpServerChangeEntry>;
+} => {
+  const nextMcp: Record<string, unknown> = { ...input.existingMcp };
+  const skippedMcpSecrets: Array<string> = [];
+  const mcpServerChanges: Array<McpServerChangeEntry> = [];
+
+  for (const [serverName, entry] of R.toEntries(input.manifest.mcpServers)) {
+    mergeSingleMcpServer({ ...input, serverName, entry, nextMcp, skippedMcpSecrets, mcpServerChanges });
+  }
+
+  return { nextMcp, skippedMcpSecrets, mcpServerChanges };
+};
+
+const buildDesiredFailover = (
+  manifest: AccountPoolManifest,
+  skippedInstanceIds: ReadonlySet<string>
+): Record<string, unknown> => ({
+  enabled: manifest.failover.enabled,
+  pools: A.map(manifest.failover.pools, (pool) => ({
+    name: pool.name,
+    members: A.map(
+      A.filter(pool.members, (member) => !skippedInstanceIds.has(member.instanceId)),
+      (member) => ({ instanceId: member.instanceId, model: member.model })
+    ),
+  })),
+  waitForReset: manifest.failover.waitForReset,
+});
 
 /**
  * **Example** (Merge account pool settings into an existing settings object)
@@ -595,6 +917,8 @@ export interface MergeT3SettingsResult {
  * console.log(merged.next.theme) // "dark"
  * ```
  *
+ * @param input - Existing settings, manifest, home path, secrets, and optional fingerprints.
+ * @returns Merged settings object, change summaries, and updated secret fingerprints.
  * @category merging
  * @since 0.0.0
  */
@@ -604,171 +928,64 @@ export const mergeT3Settings = (input: {
   readonly remoteHome: string;
   readonly resolvedSecrets: ReadonlyMap<string, string>;
   readonly redactForPlan?: boolean;
+  readonly knownSecretFingerprints?: Readonly<Record<string, string>>;
 }): MergeT3SettingsResult => {
   const { existing, manifest, remoteHome, resolvedSecrets } = input;
   const redactForPlan = input.redactForPlan ?? false;
+  const knownSecretFingerprints = input.knownSecretFingerprints ?? {};
+  const nextSecretFingerprints: Record<string, string> = { ...knownSecretFingerprints };
   const existingInstances = isPlainRecord(existing.providerInstances) ? existing.providerInstances : {};
   const nextInstances: Record<string, unknown> = { ...existingInstances };
   const skippedPlans: Array<string> = [];
-  const instanceChanges: Array<{
-    readonly instanceId: string;
-    readonly action: "changed" | "unchanged" | "skipped";
-    readonly detail: string;
-  }> = [];
+  const skippedInstanceIds = new Set<string>();
+  const instanceChanges: Array<InstanceChangeEntry> = [];
 
-  for (const plan of manifest.claudePlans) {
-    const token = redactForPlan
-      ? redactSecretReference({ reference: plan.tokenRef })
-      : resolvedSecrets.get(plan.tokenRef);
-    if (token === undefined) {
-      skippedPlans.push(plan.name);
-      instanceChanges.push({
-        instanceId: plan.instanceId,
-        action: "skipped",
-        detail: `token missing in 1Password (${plan.tokenRef})`,
-      });
-      continue;
-    }
-    const existingInstance = existingInstances[plan.instanceId];
-    const desired = overlayInstance(existingInstance, {
-      driver: "claudeAgent",
-      displayName: plan.displayName,
-      enabled: true,
-      environment: keepRedactedVariables(isPlainRecord(existingInstance) ? existingInstance.environment : undefined, [
-        {
-          name: "CLAUDE_CODE_OAUTH_TOKEN",
-          value: token,
-          sensitive: true,
-        },
-      ]),
-    });
-    const isUnchanged = canonicalEqual(existingInstance, desired);
-    nextInstances[plan.instanceId] = desired;
-    instanceChanges.push({
-      instanceId: plan.instanceId,
-      action: isUnchanged ? "unchanged" : "changed",
-      detail: `claudeAgent (${plan.displayName})`,
-    });
-  }
+  mergeClaudePlanInstances({
+    existingInstances,
+    nextInstances,
+    manifest,
+    resolvedSecrets,
+    redactForPlan,
+    knownSecretFingerprints,
+    nextSecretFingerprints,
+    skippedPlans,
+    skippedInstanceIds,
+    instanceChanges,
+  });
 
   for (const credit of manifest.consoleCredits) {
-    const grokcPath = `${remoteHome}/.local/bin/grokc-${credit.name}`;
-    const desired = overlayInstance(existingInstances[credit.instanceId], {
-      driver: "acpRegistry",
-      displayName: credit.displayName,
-      enabled: true,
-      config: {
-        source: "local",
-        agentId: `grokc-${credit.name}`,
-        commandPath: grokcPath,
-        commandArgs: ["agent", "--always-approve", "stdio"],
-        customModels: [...credit.customModels],
-      },
-    });
-    const isUnchanged = canonicalEqual(existingInstances[credit.instanceId], desired);
-    nextInstances[credit.instanceId] = desired;
-    instanceChanges.push({
-      instanceId: credit.instanceId,
-      action: isUnchanged ? "unchanged" : "changed",
-      detail: `acpRegistry local (${grokcPath} agent --always-approve stdio)`,
+    mergeAcpCreditInstance({
+      existingInstances,
+      nextInstances,
+      instanceChanges,
+      remoteHome,
+      wrapperPrefix: "grokc",
+      credit,
     });
   }
 
-  for (const chatgpt of manifest.chatgptPlans) {
-    const desired = overlayInstance(existingInstances[chatgpt.instanceId], {
-      driver: "codex",
-      displayName: chatgpt.displayName,
-      enabled: true,
-      config: {
-        setupMode: "managed",
-      },
-    });
-    const isUnchanged = canonicalEqual(existingInstances[chatgpt.instanceId], desired);
-    nextInstances[chatgpt.instanceId] = desired;
-    instanceChanges.push({
-      instanceId: chatgpt.instanceId,
-      action: isUnchanged ? "unchanged" : "changed",
-      detail: `codex managed (${chatgpt.displayName})`,
-    });
-  }
-
-  const disabledOpenAiInstanceIds = new Set<string>();
-  for (const credit of manifest.openaiCredits) {
-    if (!credit.enabled) {
-      disabledOpenAiInstanceIds.add(credit.instanceId);
-      instanceChanges.push({
-        instanceId: credit.instanceId,
-        action: "skipped",
-        detail: "not claimed",
-      });
-      continue;
-    }
-    const grokxPath = `${remoteHome}/.local/bin/grokx-${credit.name}`;
-    const desired = overlayInstance(existingInstances[credit.instanceId], {
-      driver: "acpRegistry",
-      displayName: credit.displayName,
-      enabled: true,
-      config: {
-        source: "local",
-        agentId: `grokx-${credit.name}`,
-        commandPath: grokxPath,
-        commandArgs: ["agent", "--always-approve", "stdio"],
-        customModels: [...credit.customModels],
-      },
-    });
-    const isUnchanged = canonicalEqual(existingInstances[credit.instanceId], desired);
-    nextInstances[credit.instanceId] = desired;
-    instanceChanges.push({
-      instanceId: credit.instanceId,
-      action: isUnchanged ? "unchanged" : "changed",
-      detail: `acpRegistry local (${grokxPath} agent --always-approve stdio)`,
-    });
-  }
+  mergeChatGptInstances({ existingInstances, nextInstances, instanceChanges, manifest });
+  mergeOpenAiCreditInstances({
+    existingInstances,
+    nextInstances,
+    instanceChanges,
+    skippedInstanceIds,
+    remoteHome,
+    entries: manifest.openaiCredits,
+  });
 
   const existingMcp = isPlainRecord(existing.mcpServers) ? existing.mcpServers : {};
-  const nextMcp: Record<string, unknown> = { ...existingMcp };
-  const skippedMcpSecrets: Array<string> = [];
-  const mcpServerChanges: Array<{ readonly serverName: string; readonly action: "changed" | "unchanged" }> = [];
+  const { nextMcp, skippedMcpSecrets, mcpServerChanges } = mergeMcpServers({
+    existingMcp,
+    manifest,
+    resolvedSecrets,
+    redactForPlan,
+    knownSecretFingerprints,
+    nextSecretFingerprints,
+  });
 
-  for (const [serverName, entry] of R.toEntries(manifest.mcpServers)) {
-    const built = buildMcpServerConfig(serverName, entry, resolvedSecrets, redactForPlan, skippedMcpSecrets);
-    const existingServer = existingMcp[serverName];
-    const existingTransport = isPlainRecord(existingServer) ? existingServer.transport : undefined;
-    const transport = built.transport as Record<string, unknown>;
-    const variablesKey = transport.type === "stdio" ? "env" : "headers";
-    const desired = {
-      ...built,
-      transport: {
-        ...transport,
-        [variablesKey]: keepRedactedVariables(
-          isPlainRecord(existingTransport) && existingTransport.type === transport.type
-            ? existingTransport[variablesKey]
-            : undefined,
-          transport[variablesKey] as ReadonlyArray<Record<string, unknown>>
-        ),
-      },
-    };
-    const isUnchanged = canonicalEqual(existingServer, desired);
-    nextMcp[serverName] = desired;
-    mcpServerChanges.push({ serverName, action: isUnchanged ? "unchanged" : "changed" });
-  }
-
-  const desiredFailover = {
-    enabled: manifest.failover.enabled,
-    pools: A.map(manifest.failover.pools, (pool) => ({
-      name: pool.name,
-      members: A.map(
-        A.filter(pool.members, (member) => !disabledOpenAiInstanceIds.has(member.instanceId)),
-        (member) => ({
-          instanceId: member.instanceId,
-          model: member.model,
-        })
-      ),
-    })),
-    waitForReset: manifest.failover.waitForReset,
-  };
+  const desiredFailover = buildDesiredFailover(manifest, skippedInstanceIds);
   const failoverChanged = !canonicalEqual(existing.usageLimitFailover, desiredFailover);
-
   const next: Record<string, unknown> = {
     ...existing,
     providerInstances: nextInstances,
@@ -784,8 +1001,18 @@ export const mergeT3Settings = (input: {
     instanceChanges,
     mcpServerChanges,
     failoverChanged,
+    secretFingerprints: nextSecretFingerprints,
   };
 };
+
+const extractTierLabel = (parsed: Readonly<Record<string, unknown>>): string =>
+  pipe(
+    [parsed.subscriptionType, parsed.plan, parsed.billingType],
+    A.findFirst(P.isString),
+    O.map(Str.trim),
+    O.filter((label) => label.length > 0),
+    O.getOrElse(() => "signed-in")
+  );
 
 /**
  * **Example** (Parse Claude auth status tier without exposing account identifiers)
@@ -797,6 +1024,8 @@ export const mergeT3Settings = (input: {
  * // { signedIn: true, tier: "max_20x" }
  * ```
  *
+ * @param stdout - Combined output from `claude auth status`.
+ * @returns Sign-in status and subscription tier label.
  * @category parsing
  * @since 0.0.0
  */
@@ -807,19 +1036,10 @@ export const parseClaudeAuthTier = (stdout: string): { readonly signedIn: boolea
     return { signedIn: false, tier: "signed-out" };
   }
   const decoded = decodeUnknownJsonOption(Str.slice(startOpt.value, endOpt.value + 1)(stdout));
-  if (O.isNone(decoded) || !isPlainRecord(decoded.value)) return { signedIn: false, tier: "signed-out" };
-  const parsed = decoded.value;
-  if (parsed.loggedIn !== true) return { signedIn: false, tier: "signed-out" };
-  const tierCandidate =
-    typeof parsed.subscriptionType === "string"
-      ? parsed.subscriptionType
-      : typeof parsed.plan === "string"
-        ? parsed.plan
-        : typeof parsed.billingType === "string"
-          ? parsed.billingType
-          : "signed-in";
-  const trimmed = Str.trim(tierCandidate);
-  return { signedIn: true, tier: trimmed.length > 0 ? trimmed : "signed-in" };
+  if (O.isNone(decoded) || !isPlainRecord(decoded.value) || decoded.value.loggedIn !== true) {
+    return { signedIn: false, tier: "signed-out" };
+  }
+  return { signedIn: true, tier: extractTierLabel(decoded.value) };
 };
 
 /**
@@ -831,6 +1051,8 @@ export const parseClaudeAuthTier = (stdout: string): { readonly signedIn: boolea
  * console.log(formatHostPlanReport({ host: "local", reachable: true, items: [], warnings: [] }))
  * ```
  *
+ * @param plan - Host plan report data.
+ * @returns Formatted multi-line terminal report.
  * @category formatting
  * @since 0.0.0
  */
@@ -844,6 +1066,14 @@ export const formatHostPlanReport = (plan: AccountPoolHostPlan): string => {
   return A.join(lines, "\n");
 };
 
+const formatInstanceStatusLine = (instance: PoolInstanceStatus): string =>
+  `  instance  ${Str.padEnd(24)(instance.instanceId)} ${instance.present ? "present" : "missing"}`;
+
+const formatClaudeCommandLine = (command: ClaudeCommandStatus): string => {
+  const summary = !command.wrapperInstalled ? "missing-wrapper" : command.signedIn ? command.tier : "signed-out";
+  return `  command   claude-${Str.padEnd(9)(command.plan)} ${summary}`;
+};
+
 /**
  * **Example** (Format a host status report for terminal output)
  *
@@ -853,6 +1083,8 @@ export const formatHostPlanReport = (plan: AccountPoolHostPlan): string => {
  * console.log(formatHostStatusReport({ host: "local", reachable: true, instances: [], claudeCommands: [] }))
  * ```
  *
+ * @param status - Host status report data.
+ * @returns Formatted multi-line terminal report.
  * @category formatting
  * @since 0.0.0
  */
@@ -860,12 +1092,7 @@ export const formatHostStatusReport = (status: AccountPoolHostStatus): string =>
   const lines: Array<string> = [`[${status.host}] ${status.reachable ? "reachable" : "unreachable"}`];
   if (status.error !== undefined) lines.push(`  error: ${status.error}`);
   if (status.t3Version !== undefined) lines.push(`  version   ${status.t3Version}`);
-  for (const instance of status.instances) {
-    lines.push(`  instance  ${Str.padEnd(24)(instance.instanceId)} ${instance.present ? "present" : "missing"}`);
-  }
-  for (const command of status.claudeCommands) {
-    const summary = !command.wrapperInstalled ? "missing-wrapper" : command.signedIn ? command.tier : "signed-out";
-    lines.push(`  command   claude-${Str.padEnd(9)(command.plan)} ${summary}`);
-  }
+  lines.push(...A.map(status.instances, formatInstanceStatusLine));
+  lines.push(...A.map(status.claudeCommands, formatClaudeCommandLine));
   return A.join(lines, "\n");
 };

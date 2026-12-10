@@ -15,7 +15,13 @@ import { formatHostPlanReport, formatHostStatusReport } from "./AccountsPool.log
 import { AccountsPool, AccountsPoolLive, DEFAULT_ACCOUNT_POOL_MANIFEST_PATH } from "./AccountsPool.service.ts";
 
 const reportFailure = <A, R>(effect: Effect.Effect<A, AccountsError, R>) =>
-  effect.pipe(Effect.catchTag("AccountsError", (error) => failWithReportedExit(`[accounts pool] ${error.message}`)));
+  effect.pipe(
+    Effect.catchTag("AccountsError", (error) =>
+      Console.error(`[accounts pool] ${error.message}`).pipe(
+        Effect.andThen(failWithReportedExit(`[accounts pool] ${error.message}`))
+      )
+    )
+  );
 
 const hostFlag = Flag.String("host").pipe(
   Flag.atLeast(0),

@@ -541,6 +541,51 @@ export type UsageLimitFailoverConfig = typeof UsageLimitFailoverConfig.Type;
 const hasDuplicates = (values: ReadonlyArray<string>): boolean => new Set(values).size !== values.length;
 
 /**
+ * Collect all provider instance ids declared in a manifest.
+ *
+ * **Example** (Collect instance ids from a manifest)
+ *
+ * ```ts
+ * import { collectManifestInstanceIds } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(
+ *   collectManifestInstanceIds({
+ *     manifest: {
+ *       claudePlans: [],
+ *       consoleCredits: [],
+ *       chatgptPlans: [],
+ *       openaiCredits: [],
+ *     },
+ *   })
+ * ) // []
+ * ```
+ *
+ * @param input - Manifest sections and optional OpenAI filter flag.
+ * @returns Provider instance ids declared in the manifest.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const collectManifestInstanceIds = (input: {
+  readonly manifest: {
+    readonly claudePlans: ReadonlyArray<{ readonly instanceId: string }>;
+    readonly consoleCredits: ReadonlyArray<{ readonly instanceId: string }>;
+    readonly chatgptPlans: ReadonlyArray<{ readonly instanceId: string }>;
+    readonly openaiCredits: ReadonlyArray<{ readonly instanceId: string; readonly enabled: boolean }>;
+  };
+  readonly onlyEnabledOpenAi?: boolean;
+}): ReadonlyArray<string> => [
+  ...A.map(input.manifest.claudePlans, (entry) => entry.instanceId),
+  ...A.map(input.manifest.consoleCredits, (entry) => entry.instanceId),
+  ...A.map(input.manifest.chatgptPlans, (entry) => entry.instanceId),
+  ...A.map(
+    input.onlyEnabledOpenAi === true
+      ? A.filter(input.manifest.openaiCredits, (entry) => entry.enabled)
+      : input.manifest.openaiCredits,
+    (entry) => entry.instanceId
+  ),
+];
+
+/**
  * **Example** (Validate a minimal manifest)
  *
  * ```ts
@@ -572,12 +617,7 @@ export const AccountPoolManifest = S.Struct({
 })
   .check(
     S.makeFilter((manifest) => {
-      const instanceIds = [
-        ...A.map(manifest.claudePlans, (entry) => entry.instanceId),
-        ...A.map(manifest.consoleCredits, (entry) => entry.instanceId),
-        ...A.map(manifest.chatgptPlans, (entry) => entry.instanceId),
-        ...A.map(manifest.openaiCredits, (entry) => entry.instanceId),
-      ];
+      const instanceIds = collectManifestInstanceIds({ manifest });
       if (hasDuplicates(instanceIds)) return "Manifest contains duplicate provider instanceId values.";
       if (hasDuplicates(A.map(manifest.machines, (machine) => machine.name)))
         return "Manifest contains duplicate machine names.";

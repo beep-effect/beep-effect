@@ -39,6 +39,7 @@ import {
   renderGrokOpenAiConfigToml,
   renderGrokxScript,
 } from "./AccountsPool.logic.ts";
+import { collectManifestInstanceIds } from "./AccountsPool.schemas.ts";
 import type {
   AccountPoolHostPlan,
   AccountPoolHostStatus,
@@ -56,7 +57,8 @@ const CONNECT_TIMEOUT_SECONDS = 10;
 const REMOTE_PATH_PREFIX =
   "PATH=$HOME/.local/bin:$HOME/.bun/bin:$HOME/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin:$PATH";
 const URL_RE = /https:\/\/(?:[a-z0-9.-]+\.)?(?:claude\.(?:ai|com)|anthropic\.com)\/\S*oauth\/authorize\S+/;
-const PROMPT_RE = /[Pp]aste code/;
+const PROMPT_RE = /[Pp]aste\s*code/;
+const OAUTH_ERROR_RE = /OAuth\s*error|Press\s*Enter\s*to\s*retry|wasn't\s*accepted/i;
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\r/g;
 const ANSI_TAIL = /\x1b(?:\[[0-9;?]*|\][^\x07\x1b]*\x1b?)?$/;
 const ANSI_CARRY_LIMIT = 4096;
@@ -66,6 +68,11 @@ const PrettyUnknownJson = S.fromJsonString(S.Unknown, { space: 2 });
 const decodeUnknownJsonOption = S.decodeUnknownOption(UnknownJson);
 const encodeUnknownJsonEffect = S.encodeUnknownEffect(UnknownJson);
 const encodePrettyJsonEffect = S.encodeUnknownEffect(PrettyUnknownJson);
+
+const localHomedir = (): string => {
+  const envHome = process.env.HOME;
+  return envHome !== undefined && envHome.length > 0 ? envHome : Os.homedir();
+};
 
 /**
  * Default path to the private account pool manifest.
@@ -81,7 +88,7 @@ const encodePrettyJsonEffect = S.encodeUnknownEffect(PrettyUnknownJson);
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_ACCOUNT_POOL_MANIFEST_PATH = `${Os.homedir()}/.config/beep/account-pool.yaml`;
+export const DEFAULT_ACCOUNT_POOL_MANIFEST_PATH = `${localHomedir()}/.config/beep/account-pool.yaml`;
 
 const stripAnsiChunk = (carry: string, chunk: string): { readonly clean: string; readonly carry: string } => {
   const text = carry + chunk;
@@ -128,7 +135,7 @@ const runSpawnSync = (
 };
 
 const sshArgvForMachine = (machine: PoolMachineEntry): ReadonlyArray<string> => [
-  `${Os.homedir()}/.local/bin/${machine.sshWrapper ?? ""}`,
+  `${localHomedir()}/.local/bin/${machine.sshWrapper ?? ""}`,
   "-o",
   `ConnectTimeout=${CONNECT_TIMEOUT_SECONDS}`,
   "-o",
@@ -136,19 +143,19 @@ const sshArgvForMachine = (machine: PoolMachineEntry): ReadonlyArray<string> => 
   "-o",
   "ControlPersist=1h",
   "-o",
-  `ControlPath=${Os.homedir()}/.ssh/cm-pool-${machine.name}`,
+  `ControlPath=${localHomedir()}/.ssh/cm-pool-${machine.name}`,
 ];
 
 const ensureSshMaster = (fs: FileSystem.FileSystem, machine: PoolMachineEntry): Effect.Effect<void, string> =>
   Effect.gen(function* () {
-    const agentSock = `${Os.homedir()}/.ssh/agent-dankserver.sock`;
+    const agentSock = `${localHomedir()}/.ssh/agent-dankserver.sock`;
     if (machine.agent === "dankserver-agent") {
       const hasAgent = yield* fs.exists(agentSock).pipe(Effect.orElseSucceed(() => false));
       if (!hasAgent) {
-        runSpawnSync([`${Os.homedir()}/.local/bin/ssh-dankserver-yubi`, "-G"]);
+        runSpawnSync([`${localHomedir()}/.local/bin/ssh-dankserver-yubi`, "-G"]);
       }
     }
-    const controlPath = `${Os.homedir()}/.ssh/cm-pool-${machine.name}`;
+    const controlPath = `${localHomedir()}/.ssh/cm-pool-${machine.name}`;
     const hasControl = yield* fs.exists(controlPath).pipe(Effect.orElseSucceed(() => false));
     if (hasControl) return;
     const result = runSpawnSync([...sshArgvForMachine(machine), "-fN"]);
@@ -191,10 +198,13 @@ const runRemoteNode = (
     Effect.flatMap(Effect.fromResult)
   );
 
+const T3_SECRET_FINGERPRINTS_REL_PATH = ".config/beep/account-pool/t3-secret-fingerprints.json";
+
 interface HostProbeResult {
   readonly fileHashes: Record<string, string | null>;
   readonly grokPresent: boolean;
   readonly home: string;
+  readonly secretFingerprints: Record<string, string>;
   readonly settings: Record<string, unknown>;
 }
 
@@ -209,7 +219,37 @@ const home = os.homedir();
 const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
 let settings = {};
 if (fs.existsSync(settingsPath)) {
-  try { settings = JSON.parse(fs.readFileSync(settingsPath, "utf8")); } catch { settings = {}; }
+  let raw;
+  try {
+    raw = fs.readFileSync(settingsPath, "utf8");
+  } catch (err) {
+    process.stderr.write("Cannot read existing ~/.t3/userdata/settings.json: " + String(err) + "\\n");
+    process.exit(1);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    process.stderr.write("Existing ~/.t3/userdata/settings.json is invalid JSON; refusing to overwrite it.\\n");
+    process.exit(1);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    process.stderr.write("Existing ~/.t3/userdata/settings.json is not a JSON object; refusing to overwrite it.\\n");
+    process.exit(1);
+  }
+  settings = parsed;
+}
+const fpPath = path.join(home, ".config", "beep", "account-pool", "t3-secret-fingerprints.json");
+let secretFingerprints = {};
+if (fs.existsSync(fpPath)) {
+  try {
+    const parsedFp = JSON.parse(fs.readFileSync(fpPath, "utf8"));
+    if (parsedFp && typeof parsedFp === "object" && !Array.isArray(parsedFp)) {
+      for (const [k, v] of Object.entries(parsedFp)) {
+        if (typeof v === "string") secretFingerprints[k] = v;
+      }
+    }
+  } catch {}
 }
 const grokCheck = cp.spawnSync("sh", ["-c", "command -v grok >/dev/null 2>&1"]);
 const fileHashes = {};
@@ -221,7 +261,7 @@ for (const rel of input.files || []) {
     fileHashes[rel] = null;
   }
 }
-process.stdout.write(JSON.stringify({ home, grokPresent: grokCheck.status === 0, settings, fileHashes }));
+process.stdout.write(JSON.stringify({ home, grokPresent: grokCheck.status === 0, settings, secretFingerprints, fileHashes }));
 `;
 
 interface ManagedFileSpec {
@@ -266,9 +306,22 @@ if (payload.settingsChanged && payload.settingsJson !== null) {
 for (const file of payload.files || []) {
   const full = path.join(home, file.relativePath);
   const dir = path.dirname(full);
-  const current = fs.existsSync(full) ? fs.readFileSync(full, "utf8") : null;
+  const exists = fs.existsSync(full);
+  const current = exists ? fs.readFileSync(full, "utf8") : null;
   if (current === file.content) {
-    items.push({ item: "~/" + file.relativePath, action: "unchanged", detail: "" });
+    const fileModeActual = fs.statSync(full).mode & 0o777;
+    const dirModeActual = fs.statSync(dir).mode & 0o777;
+    const fileModeMismatch = fileModeActual !== file.fileMode;
+    const dirModeMismatch = file.dirMode === 0o700 && dirModeActual !== 0o700;
+    if (!fileModeMismatch && !dirModeMismatch) {
+      items.push({ item: "~/" + file.relativePath, action: "unchanged", detail: "" });
+      continue;
+    }
+    if (!payload.dryRun) {
+      if (dirModeMismatch) fs.chmodSync(dir, 0o700);
+      if (fileModeMismatch) fs.chmodSync(full, file.fileMode);
+    }
+    items.push({ item: "~/" + file.relativePath, action: payload.dryRun ? "would-change" : "changed", detail: "permissions" });
     continue;
   }
   if (!payload.dryRun) {
@@ -318,23 +371,54 @@ const t3Version = t3Line.length > 0 ? t3Line : null;
 process.stdout.write(JSON.stringify({ instances, claudeRaw, t3Version }));
 `;
 
+const readExistingSettingsLocal = (
+  fs: FileSystem.FileSystem,
+  settingsPath: string
+): Effect.Effect<Record<string, unknown>, string> =>
+  Effect.gen(function* () {
+    const settingsExists = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
+    if (!settingsExists) return {};
+    const raw = yield* fs
+      .readFileString(settingsPath)
+      .pipe(Effect.mapError((cause) => `Cannot read existing ~/.t3/userdata/settings.json: ${String(cause)}`));
+    const parsed = decodeUnknownJsonOption(raw);
+    if (O.isNone(parsed) || !P.isObject(parsed.value) || A.isArray(parsed.value)) {
+      return yield* Effect.fail(
+        "Existing ~/.t3/userdata/settings.json is not a valid JSON object; refusing to overwrite it."
+      );
+    }
+    return parsed.value as Record<string, unknown>;
+  });
+
+const readSecretFingerprintsLocal = (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  home: string
+): Effect.Effect<Record<string, string>> =>
+  Effect.gen(function* () {
+    const fpPath = path.join(home, T3_SECRET_FINGERPRINTS_REL_PATH);
+    const exists = yield* fs.exists(fpPath).pipe(Effect.orElseSucceed(() => false));
+    if (!exists) return {};
+    const raw = yield* fs.readFileString(fpPath).pipe(Effect.orElseSucceed(() => ""));
+    const parsed = decodeUnknownJsonOption(raw);
+    if (O.isNone(parsed) || !P.isObject(parsed.value) || A.isArray(parsed.value)) return {};
+    const result: Record<string, string> = {};
+    for (const [key, value] of R.toEntries(parsed.value as Record<string, unknown>)) {
+      if (P.isString(value)) result[key] = value;
+    }
+    return result;
+  });
+
 const probeLocal = (
   fs: FileSystem.FileSystem,
   path: Path.Path,
   relativeFiles: ReadonlyArray<string>
-): Effect.Effect<HostProbeResult> =>
+): Effect.Effect<HostProbeResult, string> =>
   Effect.gen(function* () {
-    const home = Os.homedir();
+    const home = localHomedir();
     const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
-    let settings: Record<string, unknown> = {};
-    const settingsExists = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
-    if (settingsExists) {
-      const raw = yield* fs.readFileString(settingsPath).pipe(Effect.orElseSucceed(() => ""));
-      const parsed = decodeUnknownJsonOption(raw);
-      if (O.isSome(parsed) && P.isObject(parsed.value) && !A.isArray(parsed.value)) {
-        settings = parsed.value as Record<string, unknown>;
-      }
-    }
+    const settings = yield* readExistingSettingsLocal(fs, settingsPath);
+    const secretFingerprints = yield* readSecretFingerprintsLocal(fs, path, home);
     const grokCheck = runSpawnSync(["sh", "-c", "command -v grok >/dev/null 2>&1"]);
     const fileHashes: Record<string, string | null> = {};
     for (const rel of relativeFiles) {
@@ -347,7 +431,112 @@ const probeLocal = (
         fileHashes[rel] = null;
       }
     }
-    return { home, grokPresent: grokCheck.status === 0, settings, fileHashes };
+    return { home, grokPresent: grokCheck.status === 0, settings, secretFingerprints, fileHashes };
+  });
+
+const applyLocalSettings = (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  home: string,
+  payload: {
+    readonly dryRun: boolean;
+    readonly settingsChanged: boolean;
+    readonly settingsJson: string | null;
+    readonly settingsDetail: string;
+  }
+): Effect.Effect<AccountPoolPlanItem, string> =>
+  Effect.gen(function* () {
+    if (!payload.settingsChanged || payload.settingsJson === null) {
+      return { item: "~/.t3/userdata/settings.json", action: "unchanged", detail: payload.settingsDetail };
+    }
+    const settingsDir = path.join(home, ".t3", "userdata");
+    const settingsPath = path.join(settingsDir, "settings.json");
+    if (!payload.dryRun) {
+      yield* fs.makeDirectory(settingsDir, { recursive: true, mode: 0o700 }).pipe(Effect.mapError(String));
+      const hasSettings = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
+      if (hasSettings) {
+        const now = yield* DateTime.now;
+        const stamp = pipe(DateTime.formatIso(now), Str.replace(/[:.]/g, "-"));
+        yield* fs.copyFile(settingsPath, `${settingsPath}.bak.${stamp}`).pipe(Effect.mapError(String));
+      }
+      const tmpPath = path.join(settingsDir, `.settings.json.tmp.${process.pid}`);
+      yield* fs.writeFileString(tmpPath, payload.settingsJson, { mode: 0o600 }).pipe(Effect.mapError(String));
+      yield* fs.rename(tmpPath, settingsPath).pipe(Effect.mapError(String));
+    }
+    return {
+      item: "~/.t3/userdata/settings.json",
+      action: payload.dryRun ? "would-change" : "changed",
+      detail: payload.settingsDetail,
+    };
+  });
+
+const repairFileModesIfNeeded = Effect.fn("repairFileModesIfNeeded")(function* (
+  fs: FileSystem.FileSystem,
+  full: string,
+  dir: string,
+  fileMode: number,
+  fileModeMismatch: boolean,
+  dirModeMismatch: boolean
+) {
+  if (dirModeMismatch) yield* fs.chmod(dir, 0o700);
+  if (fileModeMismatch) yield* fs.chmod(full, fileMode);
+});
+
+const checkAndRepairFileModes = (
+  fs: FileSystem.FileSystem,
+  full: string,
+  dir: string,
+  file: ManagedFileSpec,
+  dryRun: boolean
+): Effect.Effect<AccountPoolPlanItem, string> =>
+  Effect.gen(function* () {
+    const fileInfo = yield* fs.stat(full);
+    const dirInfo = yield* fs.stat(dir);
+    const fileModeMismatch = (fileInfo.mode & 0o777) !== file.fileMode;
+    const dirModeMismatch = file.dirMode === 0o700 && (dirInfo.mode & 0o777) !== 0o700;
+    if (!fileModeMismatch && !dirModeMismatch) {
+      return { item: `~/${file.relativePath}`, action: "unchanged" as const, detail: "" };
+    }
+    if (!dryRun) {
+      yield* repairFileModesIfNeeded(fs, full, dir, file.fileMode, fileModeMismatch, dirModeMismatch);
+    }
+    return {
+      item: `~/${file.relativePath}`,
+      action: dryRun ? ("would-change" as const) : ("changed" as const),
+      detail: "permissions",
+    };
+  }).pipe(Effect.mapError(String));
+
+const applyLocalFile = (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  home: string,
+  file: ManagedFileSpec,
+  dryRun: boolean
+): Effect.Effect<AccountPoolPlanItem, string> =>
+  Effect.gen(function* () {
+    const full = path.join(home, file.relativePath);
+    const dir = path.dirname(full);
+    const exists = yield* fs.exists(full).pipe(Effect.orElseSucceed(() => false));
+    const current = exists ? yield* fs.readFileString(full).pipe(Effect.orElseSucceed(() => null)) : null;
+    if (current === file.content) {
+      return yield* checkAndRepairFileModes(fs, full, dir, file, dryRun);
+    }
+    if (!dryRun) {
+      yield* fs.makeDirectory(dir, { recursive: true, mode: file.dirMode }).pipe(Effect.mapError(String));
+      if (file.dirMode === 0o700) {
+        yield* fs.chmod(dir, 0o700).pipe(Effect.mapError(String));
+      }
+      const tmpPath = path.join(dir, `.${path.basename(full)}.tmp.${process.pid}`);
+      yield* fs.writeFileString(tmpPath, file.content, { mode: file.fileMode }).pipe(Effect.mapError(String));
+      yield* fs.chmod(tmpPath, file.fileMode).pipe(Effect.mapError(String));
+      yield* fs.rename(tmpPath, full).pipe(Effect.mapError(String));
+    }
+    return {
+      item: `~/${file.relativePath}`,
+      action: dryRun ? "would-change" : "changed",
+      detail: "",
+    };
   });
 
 const applyLocal = (
@@ -365,67 +554,18 @@ const applyLocal = (
   string
 > =>
   Effect.gen(function* () {
-    const home = Os.homedir();
-    const items: Array<AccountPoolPlanItem> = [];
+    const home = localHomedir();
     const warnings: Array<string> = [];
     const grokCheck = runSpawnSync(["sh", "-c", "command -v grok >/dev/null 2>&1"]);
-    if (grokCheck.status !== 0)
+    if (grokCheck.status !== 0) {
       warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
-
-    if (payload.settingsChanged && payload.settingsJson !== null) {
-      const settingsDir = path.join(home, ".t3", "userdata");
-      const settingsPath = path.join(settingsDir, "settings.json");
-      if (!payload.dryRun) {
-        yield* fs.makeDirectory(settingsDir, { recursive: true, mode: 0o700 }).pipe(Effect.mapError(String));
-        const hasSettings = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
-        if (hasSettings) {
-          const now = yield* DateTime.now;
-          const stamp = pipe(DateTime.formatIso(now), Str.replace(/[:.]/g, "-"));
-          yield* fs.copyFile(settingsPath, `${settingsPath}.bak.${stamp}`).pipe(Effect.mapError(String));
-        }
-        const tmpPath = path.join(settingsDir, `.settings.json.tmp.${process.pid}`);
-        yield* fs.writeFileString(tmpPath, payload.settingsJson, { mode: 0o600 }).pipe(Effect.mapError(String));
-        yield* fs.rename(tmpPath, settingsPath).pipe(Effect.mapError(String));
-      }
-      items.push({
-        item: "~/.t3/userdata/settings.json",
-        action: payload.dryRun ? "would-change" : "changed",
-        detail: payload.settingsDetail,
-      });
-    } else {
-      items.push({
-        item: "~/.t3/userdata/settings.json",
-        action: "unchanged",
-        detail: payload.settingsDetail,
-      });
     }
-
+    const settingsItem = yield* applyLocalSettings(fs, path, home, payload);
+    const items: Array<AccountPoolPlanItem> = [settingsItem];
     for (const file of payload.files) {
-      const full = path.join(home, file.relativePath);
-      const dir = path.dirname(full);
-      const exists = yield* fs.exists(full).pipe(Effect.orElseSucceed(() => false));
-      const current = exists ? yield* fs.readFileString(full).pipe(Effect.orElseSucceed(() => null)) : null;
-      if (current === file.content) {
-        items.push({ item: `~/${file.relativePath}`, action: "unchanged", detail: "" });
-        continue;
-      }
-      if (!payload.dryRun) {
-        yield* fs.makeDirectory(dir, { recursive: true, mode: file.dirMode }).pipe(Effect.mapError(String));
-        if (file.dirMode === 0o700) {
-          yield* fs.chmod(dir, 0o700).pipe(Effect.mapError(String));
-        }
-        const tmpPath = path.join(dir, `.${path.basename(full)}.tmp.${process.pid}`);
-        yield* fs.writeFileString(tmpPath, file.content, { mode: file.fileMode }).pipe(Effect.mapError(String));
-        yield* fs.chmod(tmpPath, file.fileMode).pipe(Effect.mapError(String));
-        yield* fs.rename(tmpPath, full).pipe(Effect.mapError(String));
-      }
-      items.push({
-        item: `~/${file.relativePath}`,
-        action: payload.dryRun ? "would-change" : "changed",
-        detail: "",
-      });
+      const fileItem = yield* applyLocalFile(fs, path, home, file, payload.dryRun);
+      items.push(fileItem);
     }
-
     return { items, warnings };
   });
 
@@ -437,21 +577,27 @@ const readOpSecret = (reference: string): Effect.Effect<O.Option<string>> =>
     return trimmed.length > 0 ? O.some(trimmed) : O.none();
   });
 
-const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray<string> => {
-  const refs = new Set<string>();
-  for (const plan of manifest.claudePlans) refs.add(plan.tokenRef);
-  for (const credit of manifest.consoleCredits) refs.add(credit.apiKeyRef);
-  for (const credit of manifest.openaiCredits) {
-    if (credit.enabled) refs.add(credit.apiKeyRef);
-  }
-  for (const server of R.values(manifest.mcpServers)) {
+const collectMcpSecretRefs = (mcpServers: AccountPoolManifest["mcpServers"]): ReadonlyArray<string> =>
+  A.flatMap(R.values(mcpServers), (server) => {
     const vars = server.transport.type === "stdio" ? server.transport.env : server.transport.headers;
-    for (const variable of vars) {
-      if (variable.secretRef !== undefined) refs.add(variable.secretRef);
-    }
-  }
-  return Array.from(refs);
-};
+    return A.filter(
+      A.map(vars, (variable) => variable.secretRef),
+      P.isString
+    );
+  });
+
+const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray<string> =>
+  Array.from(
+    new Set([
+      ...A.map(manifest.claudePlans, (plan) => plan.tokenRef),
+      ...A.map(manifest.consoleCredits, (credit) => credit.apiKeyRef),
+      ...A.map(
+        A.filter(manifest.openaiCredits, (credit) => credit.enabled),
+        (credit) => credit.apiKeyRef
+      ),
+      ...collectMcpSecretRefs(manifest.mcpServers),
+    ])
+  );
 
 const loadManifestFromPath = (
   fs: FileSystem.FileSystem,
@@ -494,6 +640,88 @@ const selectMachines = (
   return Effect.succeed(selected);
 };
 
+const appendCreditManagedFiles = (input: {
+  readonly files: Array<ManagedFileSpec>;
+  readonly skippedFiles: Array<AccountPoolPlanItem>;
+  readonly base: "grokc" | "grokx";
+  readonly keyPrefix: "console" | "openai";
+  readonly name: string;
+  readonly apiKeyRef: string;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly includeSecretFiles: boolean;
+}): void => {
+  input.files.push({
+    relativePath: `.local/bin/${input.base}-${input.name}`,
+    content: renderCreditsAccountWrapper({ base: input.base, name: input.name }),
+    fileMode: 0o755,
+    dirMode: 0o755,
+    isSecret: false,
+  });
+  if (!input.includeSecretFiles) return;
+  const key = input.resolvedSecrets.get(input.apiKeyRef);
+  if (key !== undefined) {
+    input.files.push({
+      relativePath: `.config/beep/account-pool/${input.keyPrefix}-${input.name}.key`,
+      content: `${key}\n`,
+      fileMode: 0o600,
+      dirMode: 0o700,
+      isSecret: true,
+    });
+    return;
+  }
+  input.skippedFiles.push({
+    item: `~/.config/beep/account-pool/${input.keyPrefix}-${input.name}.key`,
+    action: "skipped",
+    detail: `key missing in 1Password (${input.apiKeyRef})`,
+  });
+};
+
+const appendClaudePlanFiles = (input: {
+  readonly files: Array<ManagedFileSpec>;
+  readonly skippedFiles: Array<AccountPoolPlanItem>;
+  readonly manifest: AccountPoolManifest;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly includeSecretFiles: boolean;
+}): void => {
+  for (const plan of input.manifest.claudePlans) {
+    if (!input.includeSecretFiles) {
+      input.files.push({
+        relativePath: `.local/bin/claude-${plan.name}`,
+        content: renderClaudePlanWrapper(plan.name),
+        fileMode: 0o755,
+        dirMode: 0o755,
+        isSecret: false,
+      });
+      continue;
+    }
+    const token = input.resolvedSecrets.get(plan.tokenRef);
+    if (token === undefined) {
+      input.skippedFiles.push({
+        item: `~/.config/beep/account-pool/claude-${plan.name}.token`,
+        action: "skipped",
+        detail: `token missing in 1Password (${plan.tokenRef})`,
+      });
+      continue;
+    }
+    input.files.push(
+      {
+        relativePath: `.config/beep/account-pool/claude-${plan.name}.token`,
+        content: `${token}\n`,
+        fileMode: 0o600,
+        dirMode: 0o700,
+        isSecret: true,
+      },
+      {
+        relativePath: `.local/bin/claude-${plan.name}`,
+        content: renderClaudePlanWrapper(plan.name),
+        fileMode: 0o755,
+        dirMode: 0o755,
+        isSecret: false,
+      }
+    );
+  }
+};
+
 const buildManagedFiles = (
   manifest: AccountPoolManifest,
   resolvedSecrets: ReadonlyMap<string, string>,
@@ -532,29 +760,16 @@ const buildManagedFiles = (
   const skippedFiles: Array<AccountPoolPlanItem> = [];
 
   for (const credit of manifest.consoleCredits) {
-    files.push({
-      relativePath: `.local/bin/grokc-${credit.name}`,
-      content: renderCreditsAccountWrapper({ base: "grokc", name: credit.name }),
-      fileMode: 0o755,
-      dirMode: 0o755,
-      isSecret: false,
+    appendCreditManagedFiles({
+      files,
+      skippedFiles,
+      base: "grokc",
+      keyPrefix: "console",
+      name: credit.name,
+      apiKeyRef: credit.apiKeyRef,
+      resolvedSecrets,
+      includeSecretFiles: options.includeSecretFiles,
     });
-    const key = resolvedSecrets.get(credit.apiKeyRef);
-    if (options.includeSecretFiles && key !== undefined) {
-      files.push({
-        relativePath: `.config/beep/account-pool/console-${credit.name}.key`,
-        content: `${key}\n`,
-        fileMode: 0o600,
-        dirMode: 0o700,
-        isSecret: true,
-      });
-    } else if (options.includeSecretFiles) {
-      skippedFiles.push({
-        item: `~/.config/beep/account-pool/console-${credit.name}.key`,
-        action: "skipped",
-        detail: `key missing in 1Password (${credit.apiKeyRef})`,
-      });
-    }
   }
 
   for (const credit of manifest.openaiCredits) {
@@ -566,64 +781,25 @@ const buildManagedFiles = (
       });
       continue;
     }
-    files.push({
-      relativePath: `.local/bin/grokx-${credit.name}`,
-      content: renderCreditsAccountWrapper({ base: "grokx", name: credit.name }),
-      fileMode: 0o755,
-      dirMode: 0o755,
-      isSecret: false,
+    appendCreditManagedFiles({
+      files,
+      skippedFiles,
+      base: "grokx",
+      keyPrefix: "openai",
+      name: credit.name,
+      apiKeyRef: credit.apiKeyRef,
+      resolvedSecrets,
+      includeSecretFiles: options.includeSecretFiles,
     });
-    const key = resolvedSecrets.get(credit.apiKeyRef);
-    if (options.includeSecretFiles && key !== undefined) {
-      files.push({
-        relativePath: `.config/beep/account-pool/openai-${credit.name}.key`,
-        content: `${key}\n`,
-        fileMode: 0o600,
-        dirMode: 0o700,
-        isSecret: true,
-      });
-    } else if (options.includeSecretFiles) {
-      skippedFiles.push({
-        item: `~/.config/beep/account-pool/openai-${credit.name}.key`,
-        action: "skipped",
-        detail: `key missing in 1Password (${credit.apiKeyRef})`,
-      });
-    }
   }
 
-  for (const plan of manifest.claudePlans) {
-    const token = resolvedSecrets.get(plan.tokenRef);
-    if (options.includeSecretFiles && token !== undefined) {
-      files.push({
-        relativePath: `.config/beep/account-pool/claude-${plan.name}.token`,
-        content: `${token}\n`,
-        fileMode: 0o600,
-        dirMode: 0o700,
-        isSecret: true,
-      });
-      files.push({
-        relativePath: `.local/bin/claude-${plan.name}`,
-        content: renderClaudePlanWrapper(plan.name),
-        fileMode: 0o755,
-        dirMode: 0o755,
-        isSecret: false,
-      });
-    } else if (options.includeSecretFiles) {
-      skippedFiles.push({
-        item: `~/.config/beep/account-pool/claude-${plan.name}.token`,
-        action: "skipped",
-        detail: `token missing in 1Password (${plan.tokenRef})`,
-      });
-    } else {
-      files.push({
-        relativePath: `.local/bin/claude-${plan.name}`,
-        content: renderClaudePlanWrapper(plan.name),
-        fileMode: 0o755,
-        dirMode: 0o755,
-        isSecret: false,
-      });
-    }
-  }
+  appendClaudePlanFiles({
+    files,
+    skippedFiles,
+    manifest,
+    resolvedSecrets,
+    includeSecretFiles: options.includeSecretFiles,
+  });
 
   return { files, skippedFiles };
 };
@@ -640,25 +816,37 @@ const probeMachine = (
         Effect.map((raw) => raw as HostProbeResult)
       );
 
+const hasNonEmptyEnvVar = (env: NodeJS.ProcessEnv, key: string): boolean => {
+  const value = env[key];
+  return value !== undefined && value.length > 0;
+};
+
+const hasGuiSessionEnv = (env: NodeJS.ProcessEnv): boolean =>
+  hasNonEmptyEnvVar(env, "DBUS_SESSION_BUS_ADDRESS") &&
+  (hasNonEmptyEnvVar(env, "DISPLAY") || hasNonEmptyEnvVar(env, "WAYLAND_DISPLAY"));
+
+const discoverUserBusEnv = (
+  fs: FileSystem.FileSystem,
+  env: NodeJS.ProcessEnv
+): Effect.Effect<O.Option<NodeJS.ProcessEnv>> =>
+  Effect.gen(function* () {
+    const uid = process.geteuid?.();
+    const ruid = process.getuid?.();
+    if (uid === undefined || uid === 0 || uid !== ruid) return O.none();
+    const runtime = `/run/user/${uid}`;
+    const bus = `${runtime}/bus`;
+    const hasBus = yield* fs.exists(bus).pipe(Effect.orElseSucceed(() => false));
+    if (!hasBus) return O.none();
+    return O.some({ ...env, XDG_RUNTIME_DIR: runtime, DBUS_SESSION_BUS_ADDRESS: `unix:path=${bus}` });
+  });
+
 const detectGuiEnv = (fs: FileSystem.FileSystem): Effect.Effect<O.Option<NodeJS.ProcessEnv>> =>
   Effect.gen(function* () {
-    let env: NodeJS.ProcessEnv = { ...process.env };
-    const hasDbus = env.DBUS_SESSION_BUS_ADDRESS !== undefined && env.DBUS_SESSION_BUS_ADDRESS.length > 0;
-    const hasDisplay =
-      (env.DISPLAY !== undefined && env.DISPLAY.length > 0) ||
-      (env.WAYLAND_DISPLAY !== undefined && env.WAYLAND_DISPLAY.length > 0);
-    if (!(hasDbus && hasDisplay)) {
-      const uid = process.geteuid?.();
-      const ruid = process.getuid?.();
-      if (uid === undefined || uid === 0 || uid !== ruid) return O.none();
-      const runtime = `/run/user/${uid}`;
-      const bus = `${runtime}/bus`;
-      const hasBus = yield* fs.exists(bus).pipe(Effect.orElseSucceed(() => false));
-      if (!hasBus) return O.none();
-      env = { ...env, XDG_RUNTIME_DIR: runtime, DBUS_SESSION_BUS_ADDRESS: `unix:path=${bus}` };
-    }
-    const check = runSpawnSync(["busctl", "--user", "status"], { env });
-    return check.status === 0 ? O.some(env) : O.none();
+    const baseEnv: NodeJS.ProcessEnv = { ...process.env };
+    const envOpt = hasGuiSessionEnv(baseEnv) ? O.some(baseEnv) : yield* discoverUserBusEnv(fs, baseEnv);
+    if (O.isNone(envOpt)) return O.none();
+    const check = runSpawnSync(["busctl", "--user", "status"], { env: envOpt.value });
+    return check.status === 0 ? envOpt : O.none();
   });
 
 const findPlasmaHelper = (fs: FileSystem.FileSystem, path: Path.Path): Effect.Effect<O.Option<string>> =>
@@ -684,31 +872,136 @@ const requestCodeViaPlasmaDialog = (
   timeoutSeconds: number,
   env: NodeJS.ProcessEnv
 ): Effect.Effect<O.Option<Buffer>> =>
-  Effect.sync(() => {
-    const result = Bun.spawnSync({
-      cmd: [
-        process.execPath,
-        "--no-env-file",
-        "--config=/dev/null",
-        helperPath,
-        "--write-fd",
-        "1",
-        "--title",
-        title,
-        "--label",
-        label,
-        "--timeout",
-        `${timeoutSeconds}`,
-      ],
-      env,
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "ignore",
-    });
-    if (result.exitCode === 0 && result.stdout.length > 0) {
-      return O.some(Buffer.from(result.stdout));
+  Effect.gen(function* () {
+    const transportPath = Str.replace(/prompt\.ts$/, "transport.ts")(helperPath);
+    const mod = yield* Effect.tryPromise({
+      try: () =>
+        import(transportPath) as Promise<{
+          readonly requestCode: (
+            title: string,
+            label: string,
+            timeout: number,
+            env: NodeJS.ProcessEnv
+          ) => Effect.Effect<{ readonly status: number; readonly answer: Buffer }>;
+        }>,
+      catch: () => undefined,
+    }).pipe(Effect.option);
+    if (O.isNone(mod)) return O.none();
+    const result = yield* mod.value
+      .requestCode(title, label, timeoutSeconds, env)
+      .pipe(Effect.catchCause(() => Effect.succeed({ status: 2, answer: Buffer.alloc(0) })));
+    if (result.status === 0 && result.answer.length > 0) {
+      return O.some(result.answer);
     }
+    result.answer.fill(0);
     return O.none();
+  });
+
+const upsertOpItemField = (
+  existingFields: ReadonlyArray<Record<string, unknown>>,
+  field: string,
+  token: string
+): Array<Record<string, unknown>> => {
+  let updated = false;
+  const nextFields: Array<Record<string, unknown>> = A.map(existingFields, (entry) => {
+    if (entry.id === field || entry.label === field) {
+      updated = true;
+      return { ...entry, value: token };
+    }
+    return entry;
+  });
+  if (!updated) {
+    nextFields.push({ id: field, label: field, type: "CONCEALED", value: token });
+  }
+  return nextFields;
+};
+
+const updateExistingOpItem = (input: {
+  readonly reference: string;
+  readonly vault: string;
+  readonly item: string;
+  readonly field: string;
+  readonly token: string;
+  readonly existingStdout: string;
+}): Effect.Effect<void, AccountsError> =>
+  Effect.gen(function* () {
+    const decoded = yield* S.decodeEffect(UnknownJson)(input.existingStdout).pipe(
+      Effect.mapError((cause) =>
+        AccountsError.make({
+          reason: "decode",
+          message: `Failed to decode existing 1Password item for ${input.reference}.`,
+          cause,
+        })
+      )
+    );
+    if (!P.isObject(decoded) || A.isArray(decoded)) {
+      return yield* AccountsError.make({
+        reason: "decode",
+        message: `Existing 1Password item for ${input.reference} is not a JSON object.`,
+      });
+    }
+    const itemJson = decoded as Record<string, unknown>;
+    const existingFields = A.isArray(itemJson.fields)
+      ? (itemJson.fields as ReadonlyArray<Record<string, unknown>>)
+      : [];
+    const nextFields = upsertOpItemField(existingFields, input.field, input.token);
+    const editStdin = yield* encodeUnknownJsonEffect({ ...itemJson, fields: nextFields }).pipe(
+      Effect.mapError((cause) =>
+        AccountsError.make({
+          reason: "decode",
+          message: `Failed to encode 1Password edit payload for ${input.reference}.`,
+          cause,
+        })
+      )
+    );
+    const editResult = runSpawnSync(["op", "item", "edit", input.item, "--vault", input.vault, "-"], {
+      stdin: editStdin,
+    });
+    if (editResult.status !== 0) {
+      return yield* AccountsError.make({
+        reason: "io",
+        message: `Failed to update 1Password item for ${input.reference}: ${redactKnownSecrets({
+          text: Str.trim(editResult.stderr),
+          secrets: [input.token],
+        })}`,
+      });
+    }
+  });
+
+const createNewOpItem = (input: {
+  readonly reference: string;
+  readonly vault: string;
+  readonly item: string;
+  readonly field: string;
+  readonly token: string;
+}): Effect.Effect<void, AccountsError> =>
+  Effect.gen(function* () {
+    const template = {
+      title: input.item,
+      category: "API_CREDENTIAL",
+      fields: [{ id: input.field, label: input.field, type: "CONCEALED", value: input.token }],
+    };
+    const createStdin = yield* encodeUnknownJsonEffect(template).pipe(
+      Effect.mapError((cause) =>
+        AccountsError.make({
+          reason: "decode",
+          message: `Failed to encode 1Password create payload for ${input.reference}.`,
+          cause,
+        })
+      )
+    );
+    const createResult = runSpawnSync(["op", "item", "create", "--vault", input.vault, "--template", "/dev/stdin"], {
+      stdin: createStdin,
+    });
+    if (createResult.status !== 0) {
+      return yield* AccountsError.make({
+        reason: "io",
+        message: `Failed to create 1Password item for ${input.reference}: ${redactKnownSecrets({
+          text: Str.trim(createResult.stderr),
+          secrets: [input.token],
+        })}`,
+      });
+    }
   });
 
 const storeTokenInOp = (reference: string, token: string): Effect.Effect<void, AccountsError> =>
@@ -723,86 +1016,9 @@ const storeTokenInOp = (reference: string, token: string): Effect.Effect<void, A
     const { vault, item, field } = parsed.value;
     const existing = runSpawnSync(["op", "item", "get", item, "--vault", vault, "--format", "json"]);
     if (existing.status === 0) {
-      const decoded = yield* S.decodeEffect(UnknownJson)(existing.stdout).pipe(
-        Effect.mapError((cause) =>
-          AccountsError.make({
-            reason: "decode",
-            message: `Failed to decode existing 1Password item for ${reference}.`,
-            cause,
-          })
-        )
-      );
-      if (!P.isObject(decoded) || A.isArray(decoded)) {
-        return yield* AccountsError.make({
-          reason: "decode",
-          message: `Existing 1Password item for ${reference} is not a JSON object.`,
-        });
-      }
-      const itemJson = decoded as Record<string, unknown>;
-      const existingFields = A.isArray(itemJson.fields)
-        ? (itemJson.fields as ReadonlyArray<Record<string, unknown>>)
-        : [];
-      let updated = false;
-      const nextFields: Array<Record<string, unknown>> = A.map(existingFields, (entry) => {
-        if (entry.id === field || entry.label === field) {
-          updated = true;
-          return { ...entry, value: token };
-        }
-        return entry;
-      });
-      if (!updated) {
-        nextFields.push({ id: field, label: field, type: "CONCEALED", value: token });
-      }
-      const editStdin = yield* encodeUnknownJsonEffect({ ...itemJson, fields: nextFields }).pipe(
-        Effect.mapError((cause) =>
-          AccountsError.make({
-            reason: "decode",
-            message: `Failed to encode 1Password edit payload for ${reference}.`,
-            cause,
-          })
-        )
-      );
-      const editResult = runSpawnSync(["op", "item", "edit", item, "--vault", vault, "-"], {
-        stdin: editStdin,
-      });
-      if (editResult.status !== 0) {
-        return yield* AccountsError.make({
-          reason: "io",
-          message: `Failed to update 1Password item for ${reference}: ${redactKnownSecrets({
-            text: Str.trim(editResult.stderr),
-            secrets: [token],
-          })}`,
-        });
-      }
-      return;
+      return yield* updateExistingOpItem({ reference, vault, item, field, token, existingStdout: existing.stdout });
     }
-
-    const template = {
-      title: item,
-      category: "API_CREDENTIAL",
-      fields: [{ id: field, label: field, type: "CONCEALED", value: token }],
-    };
-    const createStdin = yield* encodeUnknownJsonEffect(template).pipe(
-      Effect.mapError((cause) =>
-        AccountsError.make({
-          reason: "decode",
-          message: `Failed to encode 1Password create payload for ${reference}.`,
-          cause,
-        })
-      )
-    );
-    const createResult = runSpawnSync(["op", "item", "create", "--vault", vault, "-"], {
-      stdin: createStdin,
-    });
-    if (createResult.status !== 0) {
-      return yield* AccountsError.make({
-        reason: "io",
-        message: `Failed to create 1Password item for ${reference}: ${redactKnownSecrets({
-          text: Str.trim(createResult.stderr),
-          secrets: [token],
-        })}`,
-      });
-    }
+    return yield* createNewOpItem({ reference, vault, item, field, token });
   });
 
 /**
@@ -856,6 +1072,507 @@ export class AccountsPool extends Context.Service<
   }
 >()($I`AccountsPool`) {}
 
+const unreachableHostPlan = (host: string, error: string): AccountPoolHostPlan => ({
+  host,
+  reachable: false,
+  items: [],
+  warnings: [],
+  error,
+});
+
+const collectSecretFilePaths = (manifest: AccountPoolManifest): ReadonlyArray<string> => [
+  ...A.map(manifest.consoleCredits, (credit) => `.config/beep/account-pool/console-${credit.name}.key`),
+  ...A.map(
+    A.filter(manifest.openaiCredits, (credit) => credit.enabled),
+    (credit) => `.config/beep/account-pool/openai-${credit.name}.key`
+  ),
+  ...A.map(manifest.claudePlans, (plan) => `.config/beep/account-pool/claude-${plan.name}.token`),
+];
+
+const buildPlanItemsForProbe = (input: {
+  readonly manifest: AccountPoolManifest;
+  readonly probe: HostProbeResult;
+  readonly managedFiles: {
+    readonly files: ReadonlyArray<ManagedFileSpec>;
+    readonly skippedFiles: ReadonlyArray<AccountPoolPlanItem>;
+  };
+  readonly secretFilePaths: ReadonlyArray<string>;
+}): { readonly items: ReadonlyArray<AccountPoolPlanItem>; readonly warnings: ReadonlyArray<string> } => {
+  const merged = mergeT3Settings({
+    existing: input.probe.settings,
+    manifest: input.manifest,
+    remoteHome: input.probe.home,
+    resolvedSecrets: new Map(),
+    redactForPlan: true,
+    knownSecretFingerprints: input.probe.secretFingerprints,
+  });
+  const warnings: Array<string> = input.probe.grokPresent
+    ? []
+    : ["no grok binary found on host; Console and OpenAI credit wrappers require grok"];
+  const items: Array<AccountPoolPlanItem> = [
+    ...A.map(merged.instanceChanges, (change) => ({
+      item: `settings.providerInstances.${change.instanceId}`,
+      action: (change.action === "changed" ? "would-change" : change.action) as AccountPoolItemAction,
+      detail: change.detail,
+    })),
+    ...A.map(merged.mcpServerChanges, (mcp) => ({
+      item: `settings.mcpServers.${mcp.serverName}`,
+      action: (mcp.action === "changed" ? "would-change" : mcp.action) as AccountPoolItemAction,
+      detail: "secrets redacted",
+    })),
+    {
+      item: "settings.usageLimitFailover",
+      action: merged.failoverChanged ? "would-change" : "unchanged",
+      detail: `${input.manifest.failover.pools.length} pools, waitForReset=${input.manifest.failover.waitForReset}`,
+    },
+    ...A.map(input.managedFiles.files, (file) => {
+      const currentHash = input.probe.fileHashes[file.relativePath] ?? null;
+      const desiredHash = sha256Hex(file.content);
+      return {
+        item: `~/${file.relativePath}`,
+        action: (currentHash === desiredHash ? "unchanged" : "would-change") as AccountPoolItemAction,
+        detail: `mode 0${file.fileMode.toString(8)}`,
+      };
+    }),
+    ...A.map(input.secretFilePaths, (secretPath) => {
+      const exists = (input.probe.fileHashes[secretPath] ?? null) !== null;
+      return {
+        item: `~/${secretPath}`,
+        action: "would-change" as const,
+        detail: exists ? "present (redacted; verified on enroll)" : "missing (redacted; written on enroll)",
+      };
+    }),
+    ...input.managedFiles.skippedFiles,
+  ];
+  return { items, warnings };
+};
+
+const planSingleMachine = (input: {
+  readonly fs: FileSystem.FileSystem;
+  readonly path: Path.Path;
+  readonly manifest: AccountPoolManifest;
+  readonly machine: PoolMachineEntry;
+  readonly managedFiles: {
+    readonly files: ReadonlyArray<ManagedFileSpec>;
+    readonly skippedFiles: ReadonlyArray<AccountPoolPlanItem>;
+  };
+  readonly secretFilePaths: ReadonlyArray<string>;
+  readonly probeFilePaths: ReadonlyArray<string>;
+}): Effect.Effect<{ readonly plan: AccountPoolHostPlan; readonly failed: boolean }> =>
+  Effect.gen(function* () {
+    const probed = yield* probeMachine(input.fs, input.path, input.machine, input.probeFilePaths).pipe(Effect.result);
+    if (Result.isFailure(probed)) {
+      return { plan: unreachableHostPlan(input.machine.name, probed.failure), failed: true };
+    }
+    const { items, warnings } = buildPlanItemsForProbe({
+      manifest: input.manifest,
+      probe: probed.success,
+      managedFiles: input.managedFiles,
+      secretFilePaths: input.secretFilePaths,
+    });
+    return { plan: { host: input.machine.name, reachable: true, items, warnings }, failed: false };
+  });
+
+const maybeOpenOauthUrl = (seen: string, guiEnv: NodeJS.ProcessEnv): boolean => {
+  const urlMatch = Str.match(URL_RE)(seen);
+  if (O.isNone(urlMatch)) return false;
+  const url = Str.replace(/[).,'"]+$/, "")(urlMatch.value[0]);
+  Bun.spawn(["xdg-open", url], {
+    env: guiEnv,
+    stdin: "ignore",
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+  return true;
+};
+
+const promptAndWriteAuthCode = (input: {
+  readonly helperPath: string;
+  readonly planName: string;
+  readonly guiEnv: NodeJS.ProcessEnv;
+  readonly terminal: Bun.Terminal;
+}): Effect.Effect<void, AccountsError> =>
+  Effect.gen(function* () {
+    const codeOpt = yield* requestCodeViaPlasmaDialog(
+      input.helperPath,
+      `Claude setup-token (${input.planName})`,
+      `Paste the authorization code for Claude plan "${input.planName}"; it goes only to claude setup-token.`,
+      300,
+      input.guiEnv
+    );
+    if (O.isNone(codeOpt)) {
+      return yield* AccountsError.make({
+        reason: "login",
+        message: `Cancelled or timed out waiting for authorization code for plan "${input.planName}".`,
+      });
+    }
+    try {
+      input.terminal.write(codeOpt.value);
+      yield* Effect.sleep(Duration.millis(250));
+      input.terminal.write("\r");
+    } finally {
+      codeOpt.value.fill(0);
+    }
+  });
+
+const pollSetupTokenTick = (input: {
+  readonly pty: { seen: string; alive: boolean; carry: string };
+  readonly terminal: Bun.Terminal;
+  readonly helperPath: string;
+  readonly planName: string;
+  readonly guiEnv: NodeJS.ProcessEnv;
+  readonly state: { openedUrl: boolean; promptedCode: boolean };
+}): Effect.Effect<O.Option<string>, AccountsError> =>
+  Effect.gen(function* () {
+    const captured = extractClaudeSetupToken(input.pty.seen);
+    if (O.isSome(captured)) {
+      input.pty.seen = "";
+      return captured;
+    }
+    if (!input.state.openedUrl) {
+      input.state.openedUrl = maybeOpenOauthUrl(input.pty.seen, input.guiEnv);
+    }
+    if (input.state.openedUrl && !input.state.promptedCode && PROMPT_RE.test(input.pty.seen)) {
+      input.state.promptedCode = true;
+      yield* promptAndWriteAuthCode({
+        helperPath: input.helperPath,
+        planName: input.planName,
+        guiEnv: input.guiEnv,
+        terminal: input.terminal,
+      });
+    }
+    if (input.state.promptedCode && OAUTH_ERROR_RE.test(input.pty.seen)) {
+      input.pty.seen = "";
+      return yield* AccountsError.make({
+        reason: "login",
+        message: `claude setup-token rejected the authorization code for plan "${input.planName}" (expired, already used, or from an earlier tab).`,
+      });
+    }
+    return O.none();
+  });
+
+const pollSetupToken = (input: {
+  readonly pty: { seen: string; alive: boolean; carry: string };
+  readonly terminal: Bun.Terminal;
+  readonly helperPath: string;
+  readonly planName: string;
+  readonly guiEnv: NodeJS.ProcessEnv;
+}): Effect.Effect<string, AccountsError> =>
+  Effect.gen(function* () {
+    const state = { openedUrl: false, promptedCode: false };
+    const deadline = (yield* Clock.currentTimeMillis) + 300_000;
+
+    while ((yield* Clock.currentTimeMillis) < deadline) {
+      const captured = yield* pollSetupTokenTick({ ...input, state });
+      if (O.isSome(captured)) return captured.value;
+      if (!input.pty.alive) break;
+      yield* Effect.sleep(Duration.millis(200));
+    }
+
+    const finalToken = extractClaudeSetupToken(input.pty.seen);
+    input.pty.seen = "";
+    if (O.isSome(finalToken)) return finalToken.value;
+    return yield* AccountsError.make({
+      reason: "login",
+      message: `claude setup-token exited without emitting a token for plan "${input.planName}".`,
+    });
+  });
+
+const captureClaudeSetupToken = (input: {
+  readonly helperPath: string;
+  readonly planName: string;
+  readonly guiEnv: NodeJS.ProcessEnv;
+}): Effect.Effect<string, AccountsError> =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const pty = { seen: "", alive: true, carry: "" };
+      const decoder = new TextDecoder();
+      const terminal = new Bun.Terminal({
+        cols: 240,
+        rows: 32,
+        data(_terminal, bytes) {
+          const next = stripAnsiChunk(pty.carry, decoder.decode(bytes, { stream: true }));
+          pty.carry = next.carry;
+          pty.seen += next.clean;
+          if (pty.seen.length > 65_536) pty.seen = Str.slice(-65_536)(pty.seen);
+        },
+      });
+      const child = Bun.spawn(["claude", "setup-token"], {
+        terminal,
+        env: { ...process.env, BROWSER: "true" },
+      });
+      child.exited.then(() => {
+        pty.alive = false;
+      });
+      yield* Effect.addFinalizer(() =>
+        Effect.gen(function* () {
+          if (pty.alive) child.kill("SIGTERM");
+          yield* Effect.tryPromise({
+            try: () => child.exited,
+            catch: () => undefined,
+          }).pipe(
+            Effect.timeout("5 seconds"),
+            Effect.catchCause(() =>
+              Effect.sync(() => {
+                child.kill("SIGKILL");
+              })
+            )
+          );
+          terminal.close();
+          pty.seen = "";
+        })
+      );
+      return yield* pollSetupToken({
+        pty,
+        terminal,
+        helperPath: input.helperPath,
+        planName: input.planName,
+        guiEnv: input.guiEnv,
+      });
+    })
+  );
+
+const resolveManifestSecrets = (manifest: AccountPoolManifest): Effect.Effect<ReadonlyMap<string, string>> =>
+  Effect.gen(function* () {
+    const refs = collectManifestSecretRefs(manifest);
+    const resolvedSecrets = new Map<string, string>();
+    for (const ref of refs) {
+      const value = yield* readOpSecret(ref);
+      if (O.isSome(value)) resolvedSecrets.set(ref, value.value);
+    }
+    return resolvedSecrets;
+  });
+
+const buildFingerprintFileSpec = (
+  fingerprints: Readonly<Record<string, string>>
+): Effect.Effect<O.Option<ManagedFileSpec>, AccountsError> =>
+  Effect.gen(function* () {
+    if (R.keys(fingerprints).length === 0) return O.none();
+    const content = `${yield* encodePrettyJsonEffect(fingerprints).pipe(
+      Effect.mapError((cause) =>
+        AccountsError.make({ reason: "decode", message: "Failed to encode secret fingerprints JSON.", cause })
+      )
+    )}\n`;
+    return O.some({
+      relativePath: T3_SECRET_FINGERPRINTS_REL_PATH,
+      content,
+      fileMode: 0o600,
+      dirMode: 0o700,
+      isSecret: true,
+    });
+  });
+
+const applyHostPayload = (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  machine: PoolMachineEntry,
+  payload: {
+    readonly dryRun: boolean;
+    readonly settingsChanged: boolean;
+    readonly settingsJson: string | null;
+    readonly settingsDetail: string;
+    readonly files: ReadonlyArray<ManagedFileSpec>;
+  }
+): Effect.Effect<
+  { readonly items: ReadonlyArray<AccountPoolPlanItem>; readonly warnings: ReadonlyArray<string> },
+  string
+> =>
+  machine.transport === "local"
+    ? applyLocal(fs, path, payload)
+    : runRemoteNode(fs, machine, REMOTE_APPLY_SCRIPT, payload).pipe(
+        Effect.map(
+          (raw) =>
+            raw as {
+              readonly items: ReadonlyArray<AccountPoolPlanItem>;
+              readonly warnings: ReadonlyArray<string>;
+            }
+        )
+      );
+
+const enrollSingleMachine = (input: {
+  readonly fs: FileSystem.FileSystem;
+  readonly path: Path.Path;
+  readonly manifest: AccountPoolManifest;
+  readonly machine: PoolMachineEntry;
+  readonly dryRun: boolean;
+  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly managed: {
+    readonly files: ReadonlyArray<ManagedFileSpec>;
+    readonly skippedFiles: ReadonlyArray<AccountPoolPlanItem>;
+  };
+}): Effect.Effect<{ readonly plan: AccountPoolHostPlan; readonly failed: boolean }, AccountsError> =>
+  Effect.gen(function* () {
+    const probed = yield* probeMachine(input.fs, input.path, input.machine, []).pipe(Effect.result);
+    if (Result.isFailure(probed)) {
+      return { plan: unreachableHostPlan(input.machine.name, probed.failure), failed: true };
+    }
+
+    const probe = probed.success;
+    const merged = mergeT3Settings({
+      existing: probe.settings,
+      manifest: input.manifest,
+      remoteHome: probe.home,
+      resolvedSecrets: input.resolvedSecrets,
+      redactForPlan: false,
+      knownSecretFingerprints: probe.secretFingerprints,
+    });
+
+    const changedCount = A.filter(merged.instanceChanges, (change) => change.action === "changed").length;
+    const skippedCount = A.filter(merged.instanceChanges, (change) => change.action === "skipped").length;
+    const settingsDetail = `${changedCount} instance change(s), ${skippedCount} skipped, failover=${merged.failoverChanged ? "update" : "same"}`;
+    const settingsJson = merged.changed
+      ? `${yield* encodePrettyJsonEffect(merged.next).pipe(
+          Effect.mapError((cause) =>
+            AccountsError.make({ reason: "decode", message: "Failed to encode merged T3 settings JSON.", cause })
+          )
+        )}\n`
+      : null;
+
+    const fingerprintFile = yield* buildFingerprintFileSpec(merged.secretFingerprints);
+    const files = O.isSome(fingerprintFile) ? [...input.managed.files, fingerprintFile.value] : input.managed.files;
+    const payload = { dryRun: input.dryRun, settingsChanged: merged.changed, settingsJson, settingsDetail, files };
+
+    const appliedResult = yield* applyHostPayload(input.fs, input.path, input.machine, payload).pipe(Effect.result);
+    if (Result.isFailure(appliedResult)) {
+      const scrubbed = redactKnownSecrets({
+        text: appliedResult.failure,
+        secrets: Array.from(input.resolvedSecrets.values()),
+      });
+      return { plan: unreachableHostPlan(input.machine.name, scrubbed), failed: true };
+    }
+
+    const skippedInstanceItems: ReadonlyArray<AccountPoolPlanItem> = A.map(
+      A.filter(merged.instanceChanges, (change) => change.action === "skipped"),
+      (change) => ({
+        item: `settings.providerInstances.${change.instanceId}`,
+        action: "skipped",
+        detail: change.detail,
+      })
+    );
+    const warnings = [
+      ...appliedResult.success.warnings,
+      ...A.map(merged.skippedMcpSecrets, (key) => `MCP secret missing in 1Password: ${key}`),
+    ];
+
+    return {
+      plan: {
+        host: input.machine.name,
+        reachable: true,
+        items: [...appliedResult.success.items, ...skippedInstanceItems, ...input.managed.skippedFiles],
+        warnings,
+      },
+      failed: false,
+    };
+  });
+
+interface RawHostStatus {
+  readonly claudeRaw: ReadonlyArray<{
+    readonly plan: string;
+    readonly stdout: string;
+    readonly wrapperInstalled: boolean;
+  }>;
+  readonly instances: ReadonlyArray<PoolInstanceStatus>;
+  readonly t3Version: string | null;
+}
+
+const probeLocalStatus = (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  instanceIds: ReadonlyArray<string>,
+  claudePlans: ReadonlyArray<string>
+): Effect.Effect<RawHostStatus, string> =>
+  Effect.gen(function* () {
+    const probe = yield* probeLocal(fs, path, []);
+    const providerInstances =
+      P.isObject(probe.settings.providerInstances) && !A.isArray(probe.settings.providerInstances)
+        ? (probe.settings.providerInstances as Record<string, unknown>)
+        : {};
+    const instances: ReadonlyArray<PoolInstanceStatus> = A.map(instanceIds, (instanceId) => ({
+      instanceId,
+      present: R.has(providerInstances, instanceId),
+    }));
+    const claudeRaw: Array<{ readonly plan: string; readonly wrapperInstalled: boolean; readonly stdout: string }> = [];
+    for (const plan of claudePlans) {
+      const wrapper = path.join(probe.home, ".local", "bin", `claude-${plan}`);
+      const hasWrapper = yield* fs.exists(wrapper).pipe(Effect.orElseSucceed(() => false));
+      if (!hasWrapper) {
+        claudeRaw.push({ plan, wrapperInstalled: false, stdout: "" });
+      } else {
+        const res = runSpawnSync([wrapper, "auth", "status"]);
+        claudeRaw.push({ plan, wrapperInstalled: true, stdout: `${res.stdout}${res.stderr}` });
+      }
+    }
+    const t3Res = runSpawnSync(["t3", "--version"]);
+    const t3Version =
+      t3Res.status === 0
+        ? pipe(
+            `${t3Res.stdout}${t3Res.stderr}`,
+            Str.trim,
+            Str.split(/\r?\n/),
+            A.head,
+            O.map(Str.trim),
+            O.filter((line) => line.length > 0),
+            O.getOrUndefined
+          )
+        : undefined;
+    return { instances, claudeRaw, t3Version: t3Version ?? null };
+  });
+
+const statusSingleMachine = (input: {
+  readonly fs: FileSystem.FileSystem;
+  readonly path: Path.Path;
+  readonly machine: PoolMachineEntry;
+  readonly instanceIds: ReadonlyArray<string>;
+  readonly claudePlans: ReadonlyArray<string>;
+}): Effect.Effect<{ readonly status: AccountPoolHostStatus; readonly failed: boolean }> =>
+  Effect.gen(function* () {
+    const rawStatus: Effect.Effect<RawHostStatus, string> =
+      input.machine.transport === "local"
+        ? probeLocalStatus(input.fs, input.path, input.instanceIds, input.claudePlans)
+        : runRemoteNode(input.fs, input.machine, REMOTE_STATUS_SCRIPT, {
+            instanceIds: input.instanceIds,
+            claudePlans: input.claudePlans,
+          }).pipe(Effect.map((raw) => raw as RawHostStatus));
+
+    const resolved = yield* rawStatus.pipe(Effect.result);
+    if (Result.isFailure(resolved)) {
+      return {
+        status: {
+          host: input.machine.name,
+          reachable: false,
+          instances: [],
+          claudeCommands: [],
+          error: resolved.failure,
+        },
+        failed: true,
+      };
+    }
+
+    const claudeCommands: ReadonlyArray<ClaudeCommandStatus> = A.map(resolved.success.claudeRaw, (entry) => {
+      if (!entry.wrapperInstalled) {
+        return { plan: entry.plan, wrapperInstalled: false, signedIn: false, tier: "missing" };
+      }
+      const parsed = parseClaudeAuthTier(entry.stdout);
+      return { plan: entry.plan, wrapperInstalled: true, signedIn: parsed.signedIn, tier: parsed.tier };
+    });
+
+    const t3Version =
+      P.isString(resolved.success.t3Version) && Str.trim(resolved.success.t3Version).length > 0
+        ? Str.trim(resolved.success.t3Version)
+        : undefined;
+
+    return {
+      status: {
+        host: input.machine.name,
+        reachable: true,
+        ...(t3Version === undefined ? {} : { t3Version }),
+        instances: resolved.success.instances,
+        claudeCommands,
+      },
+      failed: false,
+    };
+  });
+
 const makeAccountsPool = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -865,89 +1582,24 @@ const makeAccountsPool = Effect.gen(function* () {
       const manifest = yield* loadManifestFromPath(fs, manifestPath);
       const machines = yield* selectMachines(manifest, hosts);
       const managedFiles = buildManagedFiles(manifest, new Map(), { includeSecretFiles: false });
-      const secretFilePaths = [
-        ...A.map(manifest.consoleCredits, (credit) => `.config/beep/account-pool/console-${credit.name}.key`),
-        ...A.map(
-          A.filter(manifest.openaiCredits, (credit) => credit.enabled),
-          (credit) => `.config/beep/account-pool/openai-${credit.name}.key`
-        ),
-        ...A.map(manifest.claudePlans, (plan) => `.config/beep/account-pool/claude-${plan.name}.token`),
-      ];
+      const secretFilePaths = collectSecretFilePaths(manifest);
       const probeFilePaths = [...A.map(managedFiles.files, (file) => file.relativePath), ...secretFilePaths];
 
       const results: Array<AccountPoolHostPlan> = [];
       let hadFailure = false;
-
       for (const machine of machines) {
-        const probed = yield* probeMachine(fs, path, machine, probeFilePaths).pipe(Effect.result);
-        if (Result.isFailure(probed)) {
-          hadFailure = true;
-          results.push({
-            host: machine.name,
-            reachable: false,
-            items: [],
-            warnings: [],
-            error: probed.failure,
-          });
-          continue;
-        }
-
-        const probe = probed.success;
-        const merged = mergeT3Settings({
-          existing: probe.settings,
+        const outcome = yield* planSingleMachine({
+          fs,
+          path,
           manifest,
-          remoteHome: probe.home,
-          resolvedSecrets: new Map(),
-          redactForPlan: true,
+          machine,
+          managedFiles,
+          secretFilePaths,
+          probeFilePaths,
         });
-
-        const items: Array<AccountPoolPlanItem> = [];
-        const warnings: Array<string> = [];
-        if (!probe.grokPresent) {
-          warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
-        }
-
-        for (const change of merged.instanceChanges) {
-          const action: AccountPoolItemAction = change.action === "changed" ? "would-change" : change.action;
-          items.push({ item: `settings.providerInstances.${change.instanceId}`, action, detail: change.detail });
-        }
-        for (const mcp of merged.mcpServerChanges) {
-          items.push({
-            item: `settings.mcpServers.${mcp.serverName}`,
-            action: mcp.action === "changed" ? "would-change" : "unchanged",
-            detail: "secrets redacted",
-          });
-        }
-        items.push({
-          item: "settings.usageLimitFailover",
-          action: merged.failoverChanged ? "would-change" : "unchanged",
-          detail: `${manifest.failover.pools.length} pools, waitForReset=${manifest.failover.waitForReset}`,
-        });
-
-        for (const file of managedFiles.files) {
-          const currentHash = probe.fileHashes[file.relativePath] ?? null;
-          const desiredHash = sha256Hex(file.content);
-          items.push({
-            item: `~/${file.relativePath}`,
-            action: currentHash === desiredHash ? "unchanged" : "would-change",
-            detail: `mode 0${file.fileMode.toString(8)}`,
-          });
-        }
-        for (const secretPath of secretFilePaths) {
-          const exists = (probe.fileHashes[secretPath] ?? null) !== null;
-          items.push({
-            item: `~/${secretPath}`,
-            action: "would-change",
-            detail: exists ? "present (redacted; verified on enroll)" : "missing (redacted; written on enroll)",
-          });
-        }
-        for (const skipped of managedFiles.skippedFiles) {
-          items.push(skipped);
-        }
-
-        results.push({ host: machine.name, reachable: true, items, warnings });
+        if (outcome.failed) hadFailure = true;
+        results.push(outcome.plan);
       }
-
       return { hosts: results, hadFailure };
     }),
 
@@ -978,105 +1630,11 @@ const makeAccountsPool = Effect.gen(function* () {
         });
       }
 
-      const tokenValue = yield* Effect.scoped(
-        Effect.gen(function* () {
-          const pty = { seen: "", alive: true, carry: "" };
-          const decoder = new TextDecoder();
-          const terminal = new Bun.Terminal({
-            cols: 120,
-            rows: 32,
-            data(_terminal, bytes) {
-              const next = stripAnsiChunk(pty.carry, decoder.decode(bytes, { stream: true }));
-              pty.carry = next.carry;
-              pty.seen += next.clean;
-              if (pty.seen.length > 65_536) pty.seen = Str.slice(-65_536)(pty.seen);
-            },
-          });
-          const child = Bun.spawn(["claude", "setup-token"], {
-            terminal,
-            env: { ...process.env, BROWSER: "true" },
-          });
-          child.exited.then(() => {
-            pty.alive = false;
-          });
-          yield* Effect.addFinalizer(() =>
-            Effect.gen(function* () {
-              if (pty.alive) child.kill("SIGTERM");
-              yield* Effect.tryPromise({
-                try: () => child.exited,
-                catch: () => undefined,
-              }).pipe(
-                Effect.timeout("5 seconds"),
-                Effect.catchCause(() =>
-                  Effect.sync(() => {
-                    child.kill("SIGKILL");
-                  })
-                )
-              );
-              terminal.close();
-              pty.seen = "";
-            })
-          );
-
-          let openedUrl = false;
-          let promptedCode = false;
-          const startedAt = yield* Clock.currentTimeMillis;
-          const deadline = startedAt + 300_000;
-
-          while ((yield* Clock.currentTimeMillis) < deadline) {
-            const captured = extractClaudeSetupToken(pty.seen);
-            if (O.isSome(captured)) {
-              pty.seen = "";
-              return captured.value;
-            }
-            if (!openedUrl) {
-              const urlMatch = Str.match(URL_RE)(pty.seen);
-              if (O.isSome(urlMatch)) {
-                openedUrl = true;
-                const url = Str.replace(/[).,'"]+$/, "")(urlMatch.value[0]);
-                Bun.spawn(["xdg-open", url], {
-                  env: envOpt.value,
-                  stdin: "ignore",
-                  stdout: "ignore",
-                  stderr: "ignore",
-                });
-              }
-            }
-            if (openedUrl && !promptedCode && PROMPT_RE.test(pty.seen)) {
-              promptedCode = true;
-              const codeOpt = yield* requestCodeViaPlasmaDialog(
-                helperOpt.value,
-                `Claude setup-token (${planName})`,
-                `Paste the authorization code for Claude plan "${planName}"; it goes only to claude setup-token.`,
-                300,
-                envOpt.value
-              );
-              if (O.isNone(codeOpt)) {
-                return yield* AccountsError.make({
-                  reason: "login",
-                  message: `Cancelled or timed out waiting for authorization code for plan "${planName}".`,
-                });
-              }
-              try {
-                terminal.write(codeOpt.value);
-                terminal.write("\n");
-              } finally {
-                codeOpt.value.fill(0);
-              }
-            }
-            if (!pty.alive) break;
-            yield* Effect.sleep(Duration.millis(200));
-          }
-
-          const finalToken = extractClaudeSetupToken(pty.seen);
-          pty.seen = "";
-          if (O.isSome(finalToken)) return finalToken.value;
-          return yield* AccountsError.make({
-            reason: "login",
-            message: `claude setup-token exited without emitting a token for plan "${planName}".`,
-          });
-        })
-      );
+      const tokenValue = yield* captureClaudeSetupToken({
+        helperPath: helperOpt.value,
+        planName,
+        guiEnv: envOpt.value,
+      });
 
       yield* storeTokenInOp(plan.value.tokenRef, tokenValue);
       return { reference: plan.value.tokenRef };
@@ -1085,227 +1643,40 @@ const makeAccountsPool = Effect.gen(function* () {
     enroll: Effect.fn("AccountsPool.enroll")(function* ({ hosts, dryRun, manifestPath }) {
       const manifest = yield* loadManifestFromPath(fs, manifestPath);
       const machines = yield* selectMachines(manifest, hosts);
-
-      const refs = collectManifestSecretRefs(manifest);
-      const resolvedSecrets = new Map<string, string>();
-      for (const ref of refs) {
-        const value = yield* readOpSecret(ref);
-        if (O.isSome(value)) resolvedSecrets.set(ref, value.value);
-      }
-
+      const resolvedSecrets = yield* resolveManifestSecrets(manifest);
       const managed = buildManagedFiles(manifest, resolvedSecrets, { includeSecretFiles: true });
+
       const results: Array<AccountPoolHostPlan> = [];
       let hadFailure = false;
-
       for (const machine of machines) {
-        const probed = yield* probeMachine(fs, path, machine, []).pipe(Effect.result);
-        if (Result.isFailure(probed)) {
-          hadFailure = true;
-          results.push({
-            host: machine.name,
-            reachable: false,
-            items: [],
-            warnings: [],
-            error: probed.failure,
-          });
-          continue;
-        }
-
-        const probe = probed.success;
-        const merged = mergeT3Settings({
-          existing: probe.settings,
+        const outcome = yield* enrollSingleMachine({
+          fs,
+          path,
           manifest,
-          remoteHome: probe.home,
-          resolvedSecrets,
-          redactForPlan: false,
-        });
-
-        const changedCount = A.filter(merged.instanceChanges, (change) => change.action === "changed").length;
-        const skippedCount = A.filter(merged.instanceChanges, (change) => change.action === "skipped").length;
-        const settingsDetail = `${changedCount} instance change(s), ${skippedCount} skipped, failover=${merged.failoverChanged ? "update" : "same"}`;
-        const settingsJson = merged.changed
-          ? `${yield* encodePrettyJsonEffect(merged.next).pipe(
-              Effect.mapError((cause) =>
-                AccountsError.make({ reason: "decode", message: "Failed to encode merged T3 settings JSON.", cause })
-              )
-            )}\n`
-          : null;
-        const payload = {
+          machine,
           dryRun,
-          settingsChanged: merged.changed,
-          settingsJson,
-          settingsDetail,
-          files: managed.files,
-        };
-
-        const applied =
-          machine.transport === "local"
-            ? applyLocal(fs, path, payload)
-            : runRemoteNode(fs, machine, REMOTE_APPLY_SCRIPT, payload).pipe(
-                Effect.map(
-                  (raw) =>
-                    raw as {
-                      readonly items: ReadonlyArray<AccountPoolPlanItem>;
-                      readonly warnings: ReadonlyArray<string>;
-                    }
-                )
-              );
-
-        const appliedResult = yield* applied.pipe(Effect.result);
-        if (Result.isFailure(appliedResult)) {
-          hadFailure = true;
-          results.push({
-            host: machine.name,
-            reachable: false,
-            items: [],
-            warnings: [],
-            error: redactKnownSecrets({
-              text: appliedResult.failure,
-              secrets: Array.from(resolvedSecrets.values()),
-            }),
-          });
-          continue;
-        }
-
-        const skippedInstanceItems: ReadonlyArray<AccountPoolPlanItem> = A.map(
-          A.filter(merged.instanceChanges, (change) => change.action === "skipped"),
-          (change) => ({
-            item: `settings.providerInstances.${change.instanceId}`,
-            action: "skipped",
-            detail: change.detail,
-          })
-        );
-        const warnings = [
-          ...appliedResult.success.warnings,
-          ...A.map(merged.skippedMcpSecrets, (key) => `MCP secret missing in 1Password: ${key}`),
-        ];
-
-        results.push({
-          host: machine.name,
-          reachable: true,
-          items: [...appliedResult.success.items, ...skippedInstanceItems, ...managed.skippedFiles],
-          warnings,
+          resolvedSecrets,
+          managed,
         });
+        if (outcome.failed) hadFailure = true;
+        results.push(outcome.plan);
       }
-
       return { hosts: results, hadFailure };
     }),
 
     status: Effect.fn("AccountsPool.status")(function* ({ hosts, manifestPath }) {
       const manifest = yield* loadManifestFromPath(fs, manifestPath);
       const machines = yield* selectMachines(manifest, hosts);
-      const instanceIds = [
-        ...A.map(manifest.claudePlans, (entry) => entry.instanceId),
-        ...A.map(manifest.consoleCredits, (entry) => entry.instanceId),
-        ...A.map(manifest.chatgptPlans, (entry) => entry.instanceId),
-        ...A.map(
-          A.filter(manifest.openaiCredits, (entry) => entry.enabled),
-          (entry) => entry.instanceId
-        ),
-      ];
+      const instanceIds = collectManifestInstanceIds({ manifest, onlyEnabledOpenAi: true });
       const claudePlans = A.map(manifest.claudePlans, (entry) => entry.name);
 
       const results: Array<AccountPoolHostStatus> = [];
       let hadFailure = false;
-
       for (const machine of machines) {
-        const rawStatus =
-          machine.transport === "local"
-            ? Effect.gen(function* () {
-                const probe = yield* probeLocal(fs, path, []);
-                const providerInstances =
-                  P.isObject(probe.settings.providerInstances) && !A.isArray(probe.settings.providerInstances)
-                    ? (probe.settings.providerInstances as Record<string, unknown>)
-                    : {};
-                const instances: ReadonlyArray<PoolInstanceStatus> = A.map(instanceIds, (instanceId) => ({
-                  instanceId,
-                  present: R.has(providerInstances, instanceId),
-                }));
-                const claudeRaw: Array<{
-                  readonly plan: string;
-                  readonly wrapperInstalled: boolean;
-                  readonly stdout: string;
-                }> = [];
-                for (const plan of claudePlans) {
-                  const wrapper = path.join(probe.home, ".local", "bin", `claude-${plan}`);
-                  const hasWrapper = yield* fs.exists(wrapper).pipe(Effect.orElseSucceed(() => false));
-                  if (!hasWrapper) {
-                    claudeRaw.push({ plan, wrapperInstalled: false, stdout: "" });
-                  } else {
-                    const res = runSpawnSync([wrapper, "auth", "status"]);
-                    claudeRaw.push({ plan, wrapperInstalled: true, stdout: `${res.stdout}${res.stderr}` });
-                  }
-                }
-                const t3Res = runSpawnSync(["t3", "--version"]);
-                const t3Version =
-                  t3Res.status === 0
-                    ? pipe(
-                        `${t3Res.stdout}${t3Res.stderr}`,
-                        Str.trim,
-                        Str.split(/\r?\n/),
-                        A.head,
-                        O.map(Str.trim),
-                        O.filter((line) => line.length > 0),
-                        O.getOrUndefined
-                      )
-                    : undefined;
-                return { instances, claudeRaw, t3Version: t3Version ?? null };
-              })
-            : runRemoteNode(fs, machine, REMOTE_STATUS_SCRIPT, { instanceIds, claudePlans }).pipe(
-                Effect.map(
-                  (raw) =>
-                    raw as {
-                      readonly instances: ReadonlyArray<PoolInstanceStatus>;
-                      readonly claudeRaw: ReadonlyArray<{
-                        readonly plan: string;
-                        readonly wrapperInstalled: boolean;
-                        readonly stdout: string;
-                      }>;
-                      readonly t3Version: string | null;
-                    }
-                )
-              );
-
-        const resolved = yield* rawStatus.pipe(Effect.result);
-        if (Result.isFailure(resolved)) {
-          hadFailure = true;
-          results.push({
-            host: machine.name,
-            reachable: false,
-            instances: [],
-            claudeCommands: [],
-            error: resolved.failure,
-          });
-          continue;
-        }
-
-        const claudeCommands: ReadonlyArray<ClaudeCommandStatus> = A.map(resolved.success.claudeRaw, (entry) => {
-          if (!entry.wrapperInstalled) {
-            return { plan: entry.plan, wrapperInstalled: false, signedIn: false, tier: "missing" };
-          }
-          const parsed = parseClaudeAuthTier(entry.stdout);
-          return {
-            plan: entry.plan,
-            wrapperInstalled: true,
-            signedIn: parsed.signedIn,
-            tier: parsed.tier,
-          };
-        });
-
-        const t3Version =
-          typeof resolved.success.t3Version === "string" && Str.trim(resolved.success.t3Version).length > 0
-            ? Str.trim(resolved.success.t3Version)
-            : undefined;
-
-        results.push({
-          host: machine.name,
-          reachable: true,
-          ...(t3Version === undefined ? {} : { t3Version }),
-          instances: resolved.success.instances,
-          claudeCommands,
-        });
+        const outcome = yield* statusSingleMachine({ fs, path, machine, instanceIds, claudePlans });
+        if (outcome.failed) hadFailure = true;
+        results.push(outcome.status);
       }
-
       return { hosts: results, hadFailure };
     }),
   };

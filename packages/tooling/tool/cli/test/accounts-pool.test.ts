@@ -1,14 +1,23 @@
+import * as Fs from "node:fs";
+import * as Os from "node:os";
 import {
+  AccountsPool,
+  AccountsPoolLive,
+  accountsPoolCommand,
+  collectManifestInstanceIds,
   decodeAccountPoolManifestYaml,
   deriveProviderInstanceId,
   extractClaudeSetupToken,
+  formatHostPlanReport,
   formatHostStatusReport,
   mergeT3Settings,
   parseClaudeAuthTier,
+  parseOpReference,
   redactKnownSecrets,
   redactSecretReference,
   renderClaudePlanWrapper,
   renderCreditsAccountWrapper,
+  renderGrokConsoleConfigToml,
   renderGrokcScript,
   renderGrokOpenAiConfigToml,
   renderGrokxScript,
@@ -18,6 +27,7 @@ import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
+import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -37,6 +47,129 @@ const readExampleManifest = Effect.gen(function* () {
   );
   return yield* fs.readFileString(manifestPath);
 });
+
+const createPoolTestSandbox = () => {
+  const tmpRoot = Fs.mkdtempSync(`${Os.tmpdir()}/beep-account-pool-test-`);
+  const fakeHome = `${tmpRoot}/home`;
+  const fakeBin = `${tmpRoot}/bin`;
+  Fs.mkdirSync(fakeHome, { recursive: true });
+  Fs.mkdirSync(fakeBin, { recursive: true });
+
+  const manifestFile = `${tmpRoot}/account-pool.yaml`;
+  const manifestYaml = `
+claudePlans:
+  - name: alpha
+    instanceId: claude_alpha
+    displayName: Claude (alpha)
+    defaultModel: claude-opus-5-5
+    tokenRef: op://TEST/claude-alpha/credential
+consoleCredits:
+  - name: alpha
+    instanceId: credits_alpha
+    displayName: Console (alpha)
+    defaultModel: claude-opus-5-5
+    apiKeyRef: op://TEST/console-alpha/credential
+    customModels:
+      - claude-opus-5-5
+chatgptPlans:
+  - name: alpha
+    instanceId: codex_alpha
+    displayName: ChatGPT (alpha)
+    defaultModel: gpt-6.2-sol
+openaiCredits:
+  - name: alpha
+    instanceId: openai_credits_alpha
+    displayName: OpenAI (alpha)
+    defaultModel: gpt-6.2-sol
+    apiKeyRef: op://TEST/openai-alpha/credential
+    enabled: true
+    customModels:
+      - gpt-6.2-sol
+  - name: beta
+    instanceId: openai_credits_beta
+    displayName: OpenAI (beta)
+    defaultModel: gpt-6.2-sol
+    apiKeyRef: op://TEST/openai-beta/credential
+    enabled: false
+    customModels:
+      - gpt-6.2-sol
+machines:
+  - name: local
+    transport: local
+    yubikey: false
+mcpServers:
+  demo:
+    enabled: true
+    transport:
+      type: http
+      url: https://mcp.example.invalid/v1
+      headers:
+        - name: Authorization
+          prefix: "Bearer "
+          secretRef: op://TEST/demo-mcp/credential
+          sensitive: true
+failover:
+  enabled: true
+  waitForReset: true
+  pools:
+    - name: claude-plans
+      members:
+        - instanceId: claude_alpha
+          model: claude-opus-5-5
+`;
+  Fs.writeFileSync(manifestFile, manifestYaml, "utf8");
+
+  const secretFile = `${tmpRoot}/op-secrets.json`;
+  const writeSecrets = (overrides?: Readonly<Record<string, string>>) => {
+    Fs.writeFileSync(
+      secretFile,
+      JSON.stringify({
+        "op://TEST/claude-alpha/credential": "sk-ant-oat01-initialtoken1234567890",
+        "op://TEST/console-alpha/credential": "sk-ant-api03-consolekey",
+        "op://TEST/openai-alpha/credential": "sk-proj-openaikey",
+        "op://TEST/demo-mcp/credential": "demo-mcp-secret-v1",
+        ...overrides,
+      }),
+      "utf8"
+    );
+  };
+  writeSecrets();
+
+  const opScript = `#!/usr/bin/env bun
+import * as fs from "node:fs";
+if (process.argv[2] === "read") {
+  const d = JSON.parse(fs.readFileSync(${JSON.stringify(secretFile)}, "utf8"));
+  const v = d[process.argv[3]];
+  if (!v) process.exit(1);
+  process.stdout.write(v);
+  process.exit(0);
+}
+process.exit(1);
+`;
+  Fs.writeFileSync(`${fakeBin}/op`, opScript, { mode: 0o755 });
+  Fs.writeFileSync(`${fakeBin}/grok`, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  Fs.writeFileSync(`${fakeBin}/t3`, '#!/bin/sh\necho "t3 v0.1.15-test"\n', { mode: 0o755 });
+  Fs.writeFileSync(
+    `${fakeBin}/claude`,
+    '#!/bin/sh\nif [ "$1" = "auth" ] && [ "$2" = "status" ]; then echo \'{"loggedIn":true,"subscriptionType":"max_5x"}\'; exit 0; fi\nexit 0\n',
+    { mode: 0o755 }
+  );
+
+  const prevHome = process.env.HOME;
+  const prevPath = process.env.PATH;
+  process.env.HOME = fakeHome;
+  process.env.PATH = `${fakeBin}:${prevPath ?? ""}`;
+
+  const cleanup = () => {
+    if (prevHome === undefined) delete process.env.HOME;
+    else process.env.HOME = prevHome;
+    if (prevPath === undefined) delete process.env.PATH;
+    else process.env.PATH = prevPath;
+    Fs.rmSync(tmpRoot, { recursive: true, force: true });
+  };
+
+  return { tmpRoot, fakeHome, manifestFile, writeSecrets, cleanup };
+};
 
 it.layer(BunPlatformLayer)("accounts pool", (it) => {
   it.effect("decodes the committed example account pool manifest", () =>
@@ -287,9 +420,62 @@ failover:
         remoteHome: "/home/alice",
         resolvedSecrets,
         redactForPlan: false,
+        knownSecretFingerprints: first.secretFingerprints,
       });
       expect(third.changed).toBe(false);
       expect(third.next).toEqual(rewritten);
+
+      const failover = first.next.usageLimitFailover as {
+        readonly pools: ReadonlyArray<{
+          readonly name: string;
+          readonly members: ReadonlyArray<{ readonly instanceId: string }>;
+        }>;
+      };
+      const claudePoolMembers = A.map(
+        A.findFirst(failover.pools, (p) => p.name === "claude-plans").pipe(
+          O.map((p) => p.members),
+          O.getOrElse(() => [])
+        ),
+        (m) => m.instanceId
+      );
+      expect(claudePoolMembers).not.toContain("claude_acct_d");
+      expect(claudePoolMembers).toContain("claude_acct_a");
+
+      const rotatedSecrets = new Map(resolvedSecrets);
+      rotatedSecrets.set("op://VAULT_NAME/claude-setup-token-acct-a/credential", "synthetic-claude-token-a-rotated");
+      rotatedSecrets.set("op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY", "synthetic-firecrawl-key-rotated");
+      const fourth = mergeT3Settings({
+        existing: rewritten,
+        manifest,
+        remoteHome: "/home/alice",
+        resolvedSecrets: rotatedSecrets,
+        redactForPlan: false,
+        knownSecretFingerprints: first.secretFingerprints,
+      });
+      expect(fourth.changed).toBe(true);
+      const fourthInstances = fourth.next.providerInstances as Record<
+        string,
+        { readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }> }
+      >;
+      expect(fourthInstances.claude_acct_a?.environment?.[0]?.value).toBe("synthetic-claude-token-a-rotated");
+      const fourthMcp = fourth.next.mcpServers as Record<
+        string,
+        { readonly transport: { readonly env?: ReadonlyArray<{ readonly name: string; readonly value: string }> } }
+      >;
+      expect(fourthMcp.firecrawl?.transport.env?.[0]?.value).toBe("synthetic-firecrawl-key-rotated");
+
+      const missingMcpSecrets = new Map(resolvedSecrets);
+      missingMcpSecrets.delete("op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY");
+      const fifth = mergeT3Settings({
+        existing: rewritten,
+        manifest,
+        remoteHome: "/home/alice",
+        resolvedSecrets: missingMcpSecrets,
+        redactForPlan: false,
+        knownSecretFingerprints: first.secretFingerprints,
+      });
+      expect(fifth.skippedMcpSecrets).toContain("firecrawl.FIRECRAWL_API_KEY");
+      expect((fifth.next.mcpServers as Record<string, unknown>).firecrawl).toEqual(rewritten.mcpServers.firecrawl);
     })
   );
 
@@ -363,6 +549,178 @@ failover:
       const claudeWrap = renderClaudePlanWrapper("acct-a");
       expect(claudeWrap).toContain("claude-acct-a.token");
       expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");
+      expect(renderGrokConsoleConfigToml()).toContain('base_url = "https://api.anthropic.com/v1"');
+
+      expect(O.isNone(parseOpReference("not-valid"))).toBe(true);
+      expect(O.getOrUndefined(parseOpReference("op://VAULT/item/cred"))).toEqual({
+        vault: "VAULT",
+        item: "item",
+        field: "cred",
+      });
+      expect(O.isNone(extractClaudeSetupToken("no token here"))).toBe(true);
+      expect(redactKnownSecrets({ text: "plain", secrets: [""] })).toBe("plain");
+      expect(parseClaudeAuthTier("not json")).toEqual({ signedIn: false, tier: "signed-out" });
+      expect(parseClaudeAuthTier('{"loggedIn":false}')).toEqual({ signedIn: false, tier: "signed-out" });
+      expect(parseClaudeAuthTier('{"loggedIn":true,"plan":"pro"}')).toEqual({ signedIn: true, tier: "pro" });
+      expect(parseClaudeAuthTier('{"loggedIn":true,"billingType":"enterprise"}')).toEqual({
+        signedIn: true,
+        tier: "enterprise",
+      });
+      expect(parseClaudeAuthTier('{"loggedIn":true}')).toEqual({ signedIn: true, tier: "signed-in" });
+
+      expect(collectManifestInstanceIds({ manifest })).toContain("openai_credits_acct_b");
+      expect(collectManifestInstanceIds({ manifest, onlyEnabledOpenAi: true })).not.toContain("openai_credits_acct_b");
+
+      const planReport = formatHostPlanReport({
+        host: "local",
+        reachable: false,
+        error: "boom",
+        warnings: ["warn-1"],
+        items: [
+          { item: "a", action: "changed", detail: "updated" },
+          { item: "b", action: "unchanged", detail: "" },
+        ],
+      });
+      expect(planReport).toContain("unreachable");
+      expect(planReport).toContain("error: boom");
+      expect(planReport).toContain("warning: warn-1");
+      expect(planReport).toContain("a — updated");
+
+      const detailedStatus = formatHostStatusReport({
+        host: "worker-1",
+        reachable: false,
+        error: "ssh failed",
+        instances: [{ instanceId: "claude_acct_a", present: false }],
+        claudeCommands: [
+          { plan: "acct-a", wrapperInstalled: false, signedIn: false, tier: "missing" },
+          { plan: "acct-b", wrapperInstalled: true, signedIn: false, tier: "signed-out" },
+          { plan: "acct-c", wrapperInstalled: true, signedIn: true, tier: "max_20x" },
+        ],
+      });
+      expect(detailedStatus).toContain("missing-wrapper");
+      expect(detailedStatus).toContain("signed-out");
+      expect(detailedStatus).toContain("max_20x");
+    })
+  );
+
+  it.effect("runs AccountsPoolLive plan, enroll, permission repair, and secret rotation", () =>
+    Effect.gen(function* () {
+      const { fakeHome, manifestFile, writeSecrets, cleanup } = createPoolTestSandbox();
+      try {
+        const pool = yield* AccountsPool.pipe(Effect.provide(AccountsPoolLive));
+
+        const planned = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
+        expect(planned.hadFailure).toBe(false);
+        expect(planned.hosts[0]?.reachable).toBe(true);
+
+        const dryEnrolled = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
+        expect(dryEnrolled.hadFailure).toBe(false);
+        expect(Fs.existsSync(`${fakeHome}/.t3/userdata/settings.json`)).toBe(false);
+
+        const enrolled = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(enrolled.hadFailure).toBe(false);
+        expect(Fs.existsSync(`${fakeHome}/.t3/userdata/settings.json`)).toBe(true);
+        expect(Fs.existsSync(`${fakeHome}/.config/beep/account-pool/t3-secret-fingerprints.json`)).toBe(true);
+        const tokenPath = `${fakeHome}/.config/beep/account-pool/claude-alpha.token`;
+        expect(Fs.statSync(tokenPath).mode & 0o777).toBe(0o600);
+
+        const enrolledAgain = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(enrolledAgain.hadFailure).toBe(false);
+        expect(A.every(enrolledAgain.hosts[0]?.items ?? [], (item) => item.action !== "changed")).toBe(true);
+
+        Fs.chmodSync(tokenPath, 0o644);
+        const dryRepair = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
+        expect(dryRepair.hosts[0]?.items).toContainEqual({
+          item: "~/.config/beep/account-pool/claude-alpha.token",
+          action: "would-change",
+          detail: "permissions",
+        });
+        const liveRepair = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(liveRepair.hosts[0]?.items).toContainEqual({
+          item: "~/.config/beep/account-pool/claude-alpha.token",
+          action: "changed",
+          detail: "permissions",
+        });
+        expect(Fs.statSync(tokenPath).mode & 0o777).toBe(0o600);
+
+        const currentSettings = JSON.parse(Fs.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")) as {
+          providerInstances: { claude_alpha: { environment: Array<Record<string, unknown>> } };
+        };
+        currentSettings.providerInstances.claude_alpha.environment[0] = {
+          name: "CLAUDE_CODE_OAUTH_TOKEN",
+          value: "",
+          sensitive: true,
+          valueRedacted: true,
+        };
+        Fs.writeFileSync(`${fakeHome}/.t3/userdata/settings.json`, JSON.stringify(currentSettings, null, 2), "utf8");
+
+        const unchangedRedacted = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(unchangedRedacted.hosts[0]?.items).toContainEqual({
+          item: "~/.t3/userdata/settings.json",
+          action: "unchanged",
+          detail: "0 instance change(s), 1 skipped, failover=same",
+        });
+
+        writeSecrets({ "op://TEST/claude-alpha/credential": "sk-ant-oat01-rotatedtoken9876543210" });
+        const rotatedEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(rotatedEnroll.hadFailure).toBe(false);
+        const updatedSettings = JSON.parse(Fs.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")) as {
+          providerInstances: { claude_alpha: { environment: Array<{ value: string }> } };
+        };
+        expect(updatedSettings.providerInstances.claude_alpha.environment[0]?.value).toBe(
+          "sk-ant-oat01-rotatedtoken9876543210"
+        );
+      } finally {
+        cleanup();
+      }
+    })
+  );
+
+  it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
+    Effect.gen(function* () {
+      const { tmpRoot, fakeHome, manifestFile, cleanup } = createPoolTestSandbox();
+      try {
+        const pool = yield* AccountsPool.pipe(Effect.provide(AccountsPoolLive));
+        yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+
+        const statusRes = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
+        expect(statusRes.hadFailure).toBe(false);
+        expect(statusRes.hosts[0]?.t3Version).toBe("t3 v0.1.15-test");
+        expect(statusRes.hosts[0]?.claudeCommands[0]).toEqual({
+          plan: "alpha",
+          wrapperInstalled: true,
+          signedIn: true,
+          tier: "max_5x",
+        });
+
+        const runCli = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
+        yield* runCli(["plan", "--host", "local", "--manifest", manifestFile]);
+        yield* runCli(["enroll", "--dry-run", "--host", "local", "--manifest", manifestFile]);
+        yield* runCli(["status", "--host", "local", "--manifest", manifestFile]);
+
+        const unknownHostFailed = yield* pool
+          .plan({ hosts: ["nope"], manifestPath: manifestFile })
+          .pipe(Effect.isFailure);
+        expect(unknownHostFailed).toBe(true);
+
+        const missingManifestFailed = yield* pool
+          .plan({ hosts: ["local"], manifestPath: `${tmpRoot}/does-not-exist.yaml` })
+          .pipe(Effect.isFailure);
+        expect(missingManifestFailed).toBe(true);
+
+        const unknownPlanFailed = yield* pool
+          .token({ planName: "missing-plan", manifestPath: manifestFile })
+          .pipe(Effect.isFailure);
+        expect(unknownPlanFailed).toBe(true);
+
+        Fs.writeFileSync(`${fakeHome}/.t3/userdata/settings.json`, "{corrupt-json", "utf8");
+        const corruptEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        expect(corruptEnroll.hadFailure).toBe(true);
+        expect(corruptEnroll.hosts[0]?.reachable).toBe(false);
+        expect(Fs.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")).toBe("{corrupt-json");
+      } finally {
+        cleanup();
+      }
     })
   );
 });
