@@ -731,6 +731,14 @@ failover:
           expect(corruptEnroll.hadFailure).toBe(true);
           expect(corruptEnroll.hosts[0]?.reachable).toBe(false);
           expect(NodeFS.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")).toBe("{corrupt-json");
+
+          const settingsPath = `${fakeHome}/.t3/userdata/settings.json`;
+          NodeFS.unlinkSync(settingsPath);
+          NodeFS.symlinkSync("settings.json", settingsPath);
+          const unreadableEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(unreadableEnroll.hadFailure).toBe(true);
+          expect(unreadableEnroll.hosts[0]?.reachable).toBe(false);
+          expect(NodeFS.readlinkSync(settingsPath)).toBe("settings.json");
         }).pipe(Effect.provide(homeConfigLayer));
       } finally {
         cleanup();

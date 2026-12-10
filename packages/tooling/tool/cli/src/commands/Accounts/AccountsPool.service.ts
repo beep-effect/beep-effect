@@ -231,14 +231,16 @@ const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const home = os.homedir();
 const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
 let settings = {};
-if (fs.existsSync(settingsPath)) {
-  let raw;
-  try {
-    raw = fs.readFileSync(settingsPath, "utf8");
-  } catch (err) {
+let raw;
+try {
+  raw = fs.readFileSync(settingsPath, "utf8");
+} catch (err) {
+  if (err.code !== "ENOENT") {
     process.stderr.write("Cannot read existing ~/.t3/userdata/settings.json: " + String(err) + "\\n");
     process.exit(1);
   }
+}
+if (raw !== undefined) {
   let parsed;
   try {
     parsed = JSON.parse(raw);
@@ -389,11 +391,15 @@ const readExistingSettingsLocal = (
   settingsPath: string
 ): Effect.Effect<Record<string, unknown>, string> =>
   Effect.gen(function* () {
-    const settingsExists = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
-    if (!settingsExists) return {};
     const raw = yield* fs
       .readFileString(settingsPath)
-      .pipe(Effect.mapError((cause) => `Cannot read existing ~/.t3/userdata/settings.json: ${String(cause)}`));
+      .pipe(
+        Effect.catch((cause) =>
+          cause.reason._tag === "NotFound"
+            ? Effect.succeed("{}")
+            : Effect.fail(`Cannot read existing ~/.t3/userdata/settings.json: ${String(cause)}`)
+        )
+      );
     const parsed = decodeUnknownJsonOption(raw);
     if (O.isNone(parsed) || !P.isObject(parsed.value) || A.isArray(parsed.value)) {
       return yield* Effect.fail(
