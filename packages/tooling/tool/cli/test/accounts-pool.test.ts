@@ -553,7 +553,8 @@ failover:
 
   it.effect("withdraws only the managed OpenAI provider and reports repeat withdrawal as unchanged", () =>
     Effect.gen(function* () {
-      const manifest = yield* decodeAccountPoolManifestYaml(yield* readExampleManifest);
+      const yaml = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(yaml);
       const options = { manifest, remoteHome: "/home/fixture", resolvedSecrets: new Map<string, string>() };
       const id = "openai_credits_acct_b";
       for (const prior of [

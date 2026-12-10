@@ -778,28 +778,28 @@ const mergeOpenAiCreditInstances = (input: {
   readonly entries: ReadonlyArray<OpenAiCreditEntry>;
 }): void => {
   for (const credit of input.entries) {
-    if (!credit.enabled) {
-      MutableHashSet.add(input.skippedInstanceIds, credit.instanceId);
-      const existing = input.existingInstances[credit.instanceId];
-      if (isManagedOpenAiProvider(existing, credit.name)) {
-        input.nextInstances[credit.instanceId] = { ...existing, enabled: false };
-        input.instanceChanges.push({
-          instanceId: credit.instanceId,
-          action: existing.enabled === false ? "unchanged" : "changed",
-          detail: "disabled",
-        });
-      } else {
-        input.instanceChanges.push({ instanceId: credit.instanceId, action: "skipped", detail: "not claimed" });
-      }
+    if (credit.enabled) {
+      mergeAcpCreditInstance({
+        existingInstances: input.existingInstances,
+        nextInstances: input.nextInstances,
+        instanceChanges: input.instanceChanges,
+        remoteHome: input.remoteHome,
+        wrapperPrefix: "grokx",
+        credit,
+      });
       continue;
     }
-    mergeAcpCreditInstance({
-      existingInstances: input.existingInstances,
-      nextInstances: input.nextInstances,
-      instanceChanges: input.instanceChanges,
-      remoteHome: input.remoteHome,
-      wrapperPrefix: "grokx",
-      credit,
+    MutableHashSet.add(input.skippedInstanceIds, credit.instanceId);
+    const existing = input.existingInstances[credit.instanceId];
+    if (!isManagedOpenAiProvider(existing, credit.name)) {
+      input.instanceChanges.push({ instanceId: credit.instanceId, action: "skipped", detail: "not claimed" });
+      continue;
+    }
+    input.nextInstances[credit.instanceId] = { ...existing, enabled: false };
+    input.instanceChanges.push({
+      instanceId: credit.instanceId,
+      action: existing.enabled === false ? "unchanged" : "changed",
+      detail: "disabled",
     });
   }
 };
