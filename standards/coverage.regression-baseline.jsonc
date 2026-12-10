@@ -39458,15 +39458,15 @@
           }
         },
         "packages/tooling/tool/cli/src/commands/Accounts/AccountsPool.service.ts": {
-          "lines": 63.65,
-          "statements": 60.95,
-          "branches": 46.58,
-          "functions": 51.31,
+          "lines": 63.36,
+          "statements": 60.71,
+          "branches": 46.12,
+          "functions": 50.64,
           "uncovered": {
-            "lines": 193,
-            "statements": 228,
-            "branches": 133,
-            "functions": 74
+            "lines": 196,
+            "statements": 231,
+            "branches": 132,
+            "functions": 77
           }
         },
         "packages/tooling/tool/cli/src/commands/Accounts/AccountsSecretsLayout.schemas.ts": {

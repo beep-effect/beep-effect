@@ -1,5 +1,5 @@
-import * as Fs from "node:fs";
-import * as Os from "node:os";
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
 import {
   AccountsPool,
   AccountsPoolLive,
@@ -27,6 +27,7 @@ import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -37,6 +38,9 @@ import * as S from "effect/Schema";
 
 const BunPlatformLayer = Layer.mergeAll(BunFileSystem.layer, BunPath.layer);
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
+const encodeJsonSync = S.encodeUnknownSync(S.fromJsonString(S.Unknown));
+const encodePrettyJsonSync = S.encodeUnknownSync(S.fromJsonString(S.Unknown, { space: 2 }));
+const decodeJsonSync = S.decodeUnknownSync(S.fromJsonString(S.Unknown));
 
 const readExampleManifest = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -49,11 +53,11 @@ const readExampleManifest = Effect.gen(function* () {
 });
 
 const createPoolTestSandbox = () => {
-  const tmpRoot = Fs.mkdtempSync(`${Os.tmpdir()}/beep-account-pool-test-`);
+  const tmpRoot = NodeFS.mkdtempSync(`${NodeOS.tmpdir()}/beep-account-pool-test-`);
   const fakeHome = `${tmpRoot}/home`;
   const fakeBin = `${tmpRoot}/bin`;
-  Fs.mkdirSync(fakeHome, { recursive: true });
-  Fs.mkdirSync(fakeBin, { recursive: true });
+  NodeFS.mkdirSync(fakeHome, { recursive: true });
+  NodeFS.mkdirSync(fakeBin, { recursive: true });
 
   const manifestFile = `${tmpRoot}/account-pool.yaml`;
   const manifestYaml = `
@@ -117,13 +121,13 @@ failover:
         - instanceId: claude_alpha
           model: claude-opus-5-5
 `;
-  Fs.writeFileSync(manifestFile, manifestYaml, "utf8");
+  NodeFS.writeFileSync(manifestFile, manifestYaml, "utf8");
 
   const secretFile = `${tmpRoot}/op-secrets.json`;
   const writeSecrets = (overrides?: Readonly<Record<string, string>>) => {
-    Fs.writeFileSync(
+    NodeFS.writeFileSync(
       secretFile,
-      JSON.stringify({
+      encodeJsonSync({
         "op://TEST/claude-alpha/credential": "sk-ant-oat01-initialtoken1234567890",
         "op://TEST/console-alpha/credential": "sk-ant-api03-consolekey",
         "op://TEST/openai-alpha/credential": "sk-proj-openaikey",
@@ -138,7 +142,7 @@ failover:
   const opScript = `#!/usr/bin/env bun
 import * as fs from "node:fs";
 if (process.argv[2] === "read") {
-  const d = JSON.parse(fs.readFileSync(${JSON.stringify(secretFile)}, "utf8"));
+  const d = JSON.parse(fs.readFileSync(${encodeJsonSync(secretFile)}, "utf8"));
   const v = d[process.argv[3]];
   if (!v) process.exit(1);
   process.stdout.write(v);
@@ -146,10 +150,10 @@ if (process.argv[2] === "read") {
 }
 process.exit(1);
 `;
-  Fs.writeFileSync(`${fakeBin}/op`, opScript, { mode: 0o755 });
-  Fs.writeFileSync(`${fakeBin}/grok`, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-  Fs.writeFileSync(`${fakeBin}/t3`, '#!/bin/sh\necho "t3 v0.1.15-test"\n', { mode: 0o755 });
-  Fs.writeFileSync(
+  NodeFS.writeFileSync(`${fakeBin}/op`, opScript, { mode: 0o755 });
+  NodeFS.writeFileSync(`${fakeBin}/grok`, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  NodeFS.writeFileSync(`${fakeBin}/t3`, '#!/bin/sh\necho "t3 v0.1.15-test"\n', { mode: 0o755 });
+  NodeFS.writeFileSync(
     `${fakeBin}/claude`,
     '#!/bin/sh\nif [ "$1" = "auth" ] && [ "$2" = "status" ]; then echo \'{"loggedIn":true,"subscriptionType":"max_5x"}\'; exit 0; fi\nexit 0\n',
     { mode: 0o755 }
@@ -165,10 +169,12 @@ process.exit(1);
     else process.env.HOME = prevHome;
     if (prevPath === undefined) delete process.env.PATH;
     else process.env.PATH = prevPath;
-    Fs.rmSync(tmpRoot, { recursive: true, force: true });
+    NodeFS.rmSync(tmpRoot, { recursive: true, force: true });
   };
 
-  return { tmpRoot, fakeHome, manifestFile, writeSecrets, cleanup };
+  const homeConfigLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({ HOME: fakeHome }));
+
+  return { tmpRoot, fakeHome, manifestFile, writeSecrets, homeConfigLayer, cleanup };
 };
 
 it.layer(BunPlatformLayer)("accounts pool", (it) => {
@@ -605,71 +611,77 @@ failover:
 
   it.effect("runs AccountsPoolLive plan, enroll, permission repair, and secret rotation", () =>
     Effect.gen(function* () {
-      const { fakeHome, manifestFile, writeSecrets, cleanup } = createPoolTestSandbox();
+      const { fakeHome, manifestFile, writeSecrets, homeConfigLayer, cleanup } = createPoolTestSandbox();
       try {
-        const pool = yield* AccountsPool.pipe(Effect.provide(AccountsPoolLive));
+        yield* Effect.gen(function* () {
+          const pool = yield* AccountsPool.pipe(Effect.provide(AccountsPoolLive));
 
-        const planned = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
-        expect(planned.hadFailure).toBe(false);
-        expect(planned.hosts[0]?.reachable).toBe(true);
+          const planned = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
+          expect(planned.hadFailure).toBe(false);
+          expect(planned.hosts[0]?.reachable).toBe(true);
 
-        const dryEnrolled = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
-        expect(dryEnrolled.hadFailure).toBe(false);
-        expect(Fs.existsSync(`${fakeHome}/.t3/userdata/settings.json`)).toBe(false);
+          const dryEnrolled = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
+          expect(dryEnrolled.hadFailure).toBe(false);
+          expect(NodeFS.existsSync(`${fakeHome}/.t3/userdata/settings.json`)).toBe(false);
 
-        const enrolled = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-        expect(enrolled.hadFailure).toBe(false);
-        expect(Fs.existsSync(`${fakeHome}/.t3/userdata/settings.json`)).toBe(true);
-        expect(Fs.existsSync(`${fakeHome}/.config/beep/account-pool/t3-secret-fingerprints.json`)).toBe(true);
-        const tokenPath = `${fakeHome}/.config/beep/account-pool/claude-alpha.token`;
-        expect(Fs.statSync(tokenPath).mode & 0o777).toBe(0o600);
+          const enrolled = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(enrolled.hadFailure).toBe(false);
+          expect(NodeFS.existsSync(`${fakeHome}/.t3/userdata/settings.json`)).toBe(true);
+          expect(NodeFS.existsSync(`${fakeHome}/.config/beep/account-pool/t3-secret-fingerprints.json`)).toBe(true);
+          const tokenPath = `${fakeHome}/.config/beep/account-pool/claude-alpha.token`;
+          expect(NodeFS.statSync(tokenPath).mode & 0o777).toBe(0o600);
 
-        const enrolledAgain = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-        expect(enrolledAgain.hadFailure).toBe(false);
-        expect(A.every(enrolledAgain.hosts[0]?.items ?? [], (item) => item.action !== "changed")).toBe(true);
+          const enrolledAgain = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(enrolledAgain.hadFailure).toBe(false);
+          expect(A.every(enrolledAgain.hosts[0]?.items ?? [], (item) => item.action !== "changed")).toBe(true);
 
-        Fs.chmodSync(tokenPath, 0o644);
-        const dryRepair = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
-        expect(dryRepair.hosts[0]?.items).toContainEqual({
-          item: "~/.config/beep/account-pool/claude-alpha.token",
-          action: "would-change",
-          detail: "permissions",
-        });
-        const liveRepair = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-        expect(liveRepair.hosts[0]?.items).toContainEqual({
-          item: "~/.config/beep/account-pool/claude-alpha.token",
-          action: "changed",
-          detail: "permissions",
-        });
-        expect(Fs.statSync(tokenPath).mode & 0o777).toBe(0o600);
+          NodeFS.chmodSync(tokenPath, 0o644);
+          const dryRepair = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });
+          expect(dryRepair.hosts[0]?.items).toContainEqual({
+            item: "~/.config/beep/account-pool/claude-alpha.token",
+            action: "would-change",
+            detail: "permissions",
+          });
+          const liveRepair = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(liveRepair.hosts[0]?.items).toContainEqual({
+            item: "~/.config/beep/account-pool/claude-alpha.token",
+            action: "changed",
+            detail: "permissions",
+          });
+          expect(NodeFS.statSync(tokenPath).mode & 0o777).toBe(0o600);
 
-        const currentSettings = JSON.parse(Fs.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")) as {
-          providerInstances: { claude_alpha: { environment: Array<Record<string, unknown>> } };
-        };
-        currentSettings.providerInstances.claude_alpha.environment[0] = {
-          name: "CLAUDE_CODE_OAUTH_TOKEN",
-          value: "",
-          sensitive: true,
-          valueRedacted: true,
-        };
-        Fs.writeFileSync(`${fakeHome}/.t3/userdata/settings.json`, JSON.stringify(currentSettings, null, 2), "utf8");
+          const currentSettings = decodeJsonSync(
+            NodeFS.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")
+          ) as {
+            providerInstances: { claude_alpha: { environment: Array<Record<string, unknown>> } };
+          };
+          currentSettings.providerInstances.claude_alpha.environment[0] = {
+            name: "CLAUDE_CODE_OAUTH_TOKEN",
+            value: "",
+            sensitive: true,
+            valueRedacted: true,
+          };
+          NodeFS.writeFileSync(`${fakeHome}/.t3/userdata/settings.json`, encodePrettyJsonSync(currentSettings), "utf8");
 
-        const unchangedRedacted = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-        expect(unchangedRedacted.hosts[0]?.items).toContainEqual({
-          item: "~/.t3/userdata/settings.json",
-          action: "unchanged",
-          detail: "0 instance change(s), 1 skipped, failover=same",
-        });
+          const unchangedRedacted = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(unchangedRedacted.hosts[0]?.items).toContainEqual({
+            item: "~/.t3/userdata/settings.json",
+            action: "unchanged",
+            detail: "0 instance change(s), 1 skipped, failover=same",
+          });
 
-        writeSecrets({ "op://TEST/claude-alpha/credential": "sk-ant-oat01-rotatedtoken9876543210" });
-        const rotatedEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-        expect(rotatedEnroll.hadFailure).toBe(false);
-        const updatedSettings = JSON.parse(Fs.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")) as {
-          providerInstances: { claude_alpha: { environment: Array<{ value: string }> } };
-        };
-        expect(updatedSettings.providerInstances.claude_alpha.environment[0]?.value).toBe(
-          "sk-ant-oat01-rotatedtoken9876543210"
-        );
+          writeSecrets({ "op://TEST/claude-alpha/credential": "sk-ant-oat01-rotatedtoken9876543210" });
+          const rotatedEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(rotatedEnroll.hadFailure).toBe(false);
+          const updatedSettings = decodeJsonSync(
+            NodeFS.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")
+          ) as {
+            providerInstances: { claude_alpha: { environment: Array<{ value: string }> } };
+          };
+          expect(updatedSettings.providerInstances.claude_alpha.environment[0]?.value).toBe(
+            "sk-ant-oat01-rotatedtoken9876543210"
+          );
+        }).pipe(Effect.provide(homeConfigLayer));
       } finally {
         cleanup();
       }
@@ -678,46 +690,48 @@ failover:
 
   it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
     Effect.gen(function* () {
-      const { tmpRoot, fakeHome, manifestFile, cleanup } = createPoolTestSandbox();
+      const { tmpRoot, fakeHome, manifestFile, homeConfigLayer, cleanup } = createPoolTestSandbox();
       try {
-        const pool = yield* AccountsPool.pipe(Effect.provide(AccountsPoolLive));
-        yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        yield* Effect.gen(function* () {
+          const pool = yield* AccountsPool.pipe(Effect.provide(AccountsPoolLive));
+          yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
 
-        const statusRes = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
-        expect(statusRes.hadFailure).toBe(false);
-        expect(statusRes.hosts[0]?.t3Version).toBe("t3 v0.1.15-test");
-        expect(statusRes.hosts[0]?.claudeCommands[0]).toEqual({
-          plan: "alpha",
-          wrapperInstalled: true,
-          signedIn: true,
-          tier: "max_5x",
-        });
+          const statusRes = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
+          expect(statusRes.hadFailure).toBe(false);
+          expect(statusRes.hosts[0]?.t3Version).toBe("t3 v0.1.15-test");
+          expect(statusRes.hosts[0]?.claudeCommands[0]).toEqual({
+            plan: "alpha",
+            wrapperInstalled: true,
+            signedIn: true,
+            tier: "max_5x",
+          });
 
-        const runCli = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
-        yield* runCli(["plan", "--host", "local", "--manifest", manifestFile]);
-        yield* runCli(["enroll", "--dry-run", "--host", "local", "--manifest", manifestFile]);
-        yield* runCli(["status", "--host", "local", "--manifest", manifestFile]);
+          const runCli = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
+          yield* runCli(["plan", "--host", "local", "--manifest", manifestFile]);
+          yield* runCli(["enroll", "--dry-run", "--host", "local", "--manifest", manifestFile]);
+          yield* runCli(["status", "--host", "local", "--manifest", manifestFile]);
 
-        const unknownHostFailed = yield* pool
-          .plan({ hosts: ["nope"], manifestPath: manifestFile })
-          .pipe(Effect.isFailure);
-        expect(unknownHostFailed).toBe(true);
+          const unknownHostFailed = yield* pool
+            .plan({ hosts: ["nope"], manifestPath: manifestFile })
+            .pipe(Effect.isFailure);
+          expect(unknownHostFailed).toBe(true);
 
-        const missingManifestFailed = yield* pool
-          .plan({ hosts: ["local"], manifestPath: `${tmpRoot}/does-not-exist.yaml` })
-          .pipe(Effect.isFailure);
-        expect(missingManifestFailed).toBe(true);
+          const missingManifestFailed = yield* pool
+            .plan({ hosts: ["local"], manifestPath: `${tmpRoot}/does-not-exist.yaml` })
+            .pipe(Effect.isFailure);
+          expect(missingManifestFailed).toBe(true);
 
-        const unknownPlanFailed = yield* pool
-          .token({ planName: "missing-plan", manifestPath: manifestFile })
-          .pipe(Effect.isFailure);
-        expect(unknownPlanFailed).toBe(true);
+          const unknownPlanFailed = yield* pool
+            .token({ planName: "missing-plan", manifestPath: manifestFile })
+            .pipe(Effect.isFailure);
+          expect(unknownPlanFailed).toBe(true);
 
-        Fs.writeFileSync(`${fakeHome}/.t3/userdata/settings.json`, "{corrupt-json", "utf8");
-        const corruptEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-        expect(corruptEnroll.hadFailure).toBe(true);
-        expect(corruptEnroll.hosts[0]?.reachable).toBe(false);
-        expect(Fs.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")).toBe("{corrupt-json");
+          NodeFS.writeFileSync(`${fakeHome}/.t3/userdata/settings.json`, "{corrupt-json", "utf8");
+          const corruptEnroll = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+          expect(corruptEnroll.hadFailure).toBe(true);
+          expect(corruptEnroll.hosts[0]?.reachable).toBe(false);
+          expect(NodeFS.readFileSync(`${fakeHome}/.t3/userdata/settings.json`, "utf8")).toBe("{corrupt-json");
+        }).pipe(Effect.provide(homeConfigLayer));
       } finally {
         cleanup();
       }

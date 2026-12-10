@@ -10,6 +10,7 @@ import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -69,10 +70,14 @@ const decodeUnknownJsonOption = S.decodeUnknownOption(UnknownJson);
 const encodeUnknownJsonEffect = S.encodeUnknownEffect(UnknownJson);
 const encodePrettyJsonEffect = S.encodeUnknownEffect(PrettyUnknownJson);
 
-const localHomedir = (): string => {
-  const envHome = process.env.HOME;
-  return envHome !== undefined && envHome.length > 0 ? envHome : Os.homedir();
-};
+const localHomedir: Effect.Effect<string> = Effect.gen(function* () {
+  const opt = yield* Config.option(Config.String("HOME"));
+  return pipe(
+    opt,
+    O.filter((home) => home.length > 0),
+    O.getOrElse(() => Os.homedir())
+  );
+}).pipe(Effect.orElseSucceed(() => Os.homedir()));
 
 /**
  * Default path to the private account pool manifest.
@@ -88,7 +93,7 @@ const localHomedir = (): string => {
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_ACCOUNT_POOL_MANIFEST_PATH = `${localHomedir()}/.config/beep/account-pool.yaml`;
+export const DEFAULT_ACCOUNT_POOL_MANIFEST_PATH = `${Os.homedir()}/.config/beep/account-pool.yaml`;
 
 const stripAnsiChunk = (carry: string, chunk: string): { readonly clean: string; readonly carry: string } => {
   const text = carry + chunk;
@@ -134,8 +139,8 @@ const runSpawnSync = (
   };
 };
 
-const sshArgvForMachine = (machine: PoolMachineEntry): ReadonlyArray<string> => [
-  `${localHomedir()}/.local/bin/${machine.sshWrapper ?? ""}`,
+const sshArgvForMachine = (machine: PoolMachineEntry, home: string): ReadonlyArray<string> => [
+  `${home}/.local/bin/${machine.sshWrapper ?? ""}`,
   "-o",
   `ConnectTimeout=${CONNECT_TIMEOUT_SECONDS}`,
   "-o",
@@ -143,22 +148,26 @@ const sshArgvForMachine = (machine: PoolMachineEntry): ReadonlyArray<string> => 
   "-o",
   "ControlPersist=1h",
   "-o",
-  `ControlPath=${localHomedir()}/.ssh/cm-pool-${machine.name}`,
+  `ControlPath=${home}/.ssh/cm-pool-${machine.name}`,
 ];
 
-const ensureSshMaster = (fs: FileSystem.FileSystem, machine: PoolMachineEntry): Effect.Effect<void, string> =>
+const ensureSshMaster = (
+  fs: FileSystem.FileSystem,
+  machine: PoolMachineEntry,
+  home: string
+): Effect.Effect<void, string> =>
   Effect.gen(function* () {
-    const agentSock = `${localHomedir()}/.ssh/agent-dankserver.sock`;
+    const agentSock = `${home}/.ssh/agent-dankserver.sock`;
     if (machine.agent === "dankserver-agent") {
       const hasAgent = yield* fs.exists(agentSock).pipe(Effect.orElseSucceed(() => false));
       if (!hasAgent) {
-        runSpawnSync([`${localHomedir()}/.local/bin/ssh-dankserver-yubi`, "-G"]);
+        runSpawnSync([`${home}/.local/bin/ssh-dankserver-yubi`, "-G"]);
       }
     }
-    const controlPath = `${localHomedir()}/.ssh/cm-pool-${machine.name}`;
+    const controlPath = `${home}/.ssh/cm-pool-${machine.name}`;
     const hasControl = yield* fs.exists(controlPath).pipe(Effect.orElseSucceed(() => false));
     if (hasControl) return;
-    const result = runSpawnSync([...sshArgvForMachine(machine), "-fN"]);
+    const result = runSpawnSync([...sshArgvForMachine(machine, home), "-fN"]);
     if (result.status !== 0) {
       return yield* Effect.fail(`ssh exited ${result.status}`);
     }
@@ -170,32 +179,36 @@ const runRemoteNode = (
   script: string,
   stdinJson: unknown
 ): Effect.Effect<unknown, string> =>
-  ensureSshMaster(fs, machine).pipe(
-    Effect.flatMap(() => encodeUnknownJsonEffect(stdinJson).pipe(Effect.mapError(String))),
-    Effect.flatMap((stdinPayload) =>
-      Effect.sync(() => {
-        const encodedScript = Buffer.from(script, "utf8").toString("base64");
-        const remoteCommand =
-          `${REMOTE_PATH_PREFIX} sh -c '` +
-          `if command -v node >/dev/null 2>&1; then R=node; elif command -v bun >/dev/null 2>&1; then R=bun; else echo "__NO_JS_RUNTIME__" >&2; exit 127; fi; ` +
-          `S=$(printf "%s" "${encodedScript}" | base64 -d); ` +
-          `exec "$R" -e "$S"'`;
-        const result = runSpawnSync([...sshArgvForMachine(machine), remoteCommand], {
-          stdin: stdinPayload,
-        });
-        if (result.status === 255) return Result.fail("ssh exited 255 (unreachable)");
-        if (result.status !== 0) {
-          const detail = Str.trim(result.stderr);
-          return Result.fail(detail.length > 0 ? detail : `remote command exited ${result.status}`);
-        }
-        const parsed = decodeUnknownJsonOption(Str.trim(result.stdout));
-        return O.match(parsed, {
-          onNone: () => Result.fail("invalid JSON response from remote host"),
-          onSome: (value) => Result.succeed(value),
-        });
-      })
-    ),
-    Effect.flatMap(Effect.fromResult)
+  localHomedir.pipe(
+    Effect.flatMap((home) =>
+      ensureSshMaster(fs, machine, home).pipe(
+        Effect.flatMap(() => encodeUnknownJsonEffect(stdinJson).pipe(Effect.mapError(String))),
+        Effect.flatMap((stdinPayload) =>
+          Effect.sync(() => {
+            const encodedScript = Buffer.from(script, "utf8").toString("base64");
+            const remoteCommand =
+              `${REMOTE_PATH_PREFIX} sh -c '` +
+              `if command -v node >/dev/null 2>&1; then R=node; elif command -v bun >/dev/null 2>&1; then R=bun; else echo "__NO_JS_RUNTIME__" >&2; exit 127; fi; ` +
+              `S=$(printf "%s" "${encodedScript}" | base64 -d); ` +
+              `exec "$R" -e "$S"'`;
+            const result = runSpawnSync([...sshArgvForMachine(machine, home), remoteCommand], {
+              stdin: stdinPayload,
+            });
+            if (result.status === 255) return Result.fail("ssh exited 255 (unreachable)");
+            if (result.status !== 0) {
+              const detail = Str.trim(result.stderr);
+              return Result.fail(detail.length > 0 ? detail : `remote command exited ${result.status}`);
+            }
+            const parsed = decodeUnknownJsonOption(Str.trim(result.stdout));
+            return O.match(parsed, {
+              onNone: () => Result.fail("invalid JSON response from remote host"),
+              onSome: (value) => Result.succeed(value),
+            });
+          })
+        ),
+        Effect.flatMap(Effect.fromResult)
+      )
+    )
   );
 
 const T3_SECRET_FINGERPRINTS_REL_PATH = ".config/beep/account-pool/t3-secret-fingerprints.json";
@@ -415,7 +428,7 @@ const probeLocal = (
   relativeFiles: ReadonlyArray<string>
 ): Effect.Effect<HostProbeResult, string> =>
   Effect.gen(function* () {
-    const home = localHomedir();
+    const home = yield* localHomedir;
     const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
     const settings = yield* readExistingSettingsLocal(fs, settingsPath);
     const secretFingerprints = yield* readSecretFingerprintsLocal(fs, path, home);
@@ -554,7 +567,7 @@ const applyLocal = (
   string
 > =>
   Effect.gen(function* () {
-    const home = localHomedir();
+    const home = yield* localHomedir;
     const warnings: Array<string> = [];
     const grokCheck = runSpawnSync(["sh", "-c", "command -v grok >/dev/null 2>&1"]);
     if (grokCheck.status !== 0) {
