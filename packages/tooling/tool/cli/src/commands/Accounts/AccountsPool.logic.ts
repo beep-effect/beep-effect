@@ -774,11 +774,22 @@ const mergeOpenAiCreditInstances = (input: {
   for (const credit of input.entries) {
     if (!credit.enabled) {
       MutableHashSet.add(input.skippedInstanceIds, credit.instanceId);
-      input.instanceChanges.push({
-        instanceId: credit.instanceId,
-        action: "skipped",
-        detail: "not claimed",
-      });
+      const existing = input.existingInstances[credit.instanceId];
+      if (
+        isPlainRecord(existing) &&
+        existing.driver === "acpRegistry" &&
+        isPlainRecord(existing.config) &&
+        existing.config.agentId === `grokx-${credit.name}`
+      ) {
+        input.nextInstances[credit.instanceId] = { ...existing, enabled: false };
+        input.instanceChanges.push({
+          instanceId: credit.instanceId,
+          action: existing.enabled === false ? "unchanged" : "changed",
+          detail: "disabled",
+        });
+      } else {
+        input.instanceChanges.push({ instanceId: credit.instanceId, action: "skipped", detail: "not claimed" });
+      }
       continue;
     }
     mergeAcpCreditInstance({
@@ -827,6 +838,19 @@ const extractExistingTransportVars = (
     : undefined;
 };
 
+const previewMcpValues = (entry: PoolMcpServerEntry, prior: unknown): McpServerChangeEntry["action"] => {
+  const stored = A.isArray(prior) ? A.filter(prior, isPlainRecord) : [];
+  const transport = entry.transport;
+  let uncertain = false;
+  for (const variable of transport.type === "stdio" ? transport.env : transport.headers) {
+    if (!variable.sensitive && variable.secretRef === undefined) continue;
+    const previous = O.getOrUndefined(A.findFirst(stored, (candidate) => candidate.name === variable.name));
+    if (variable.secretRef !== undefined || previous?.valueRedacted === true) uncertain = true;
+    else if (previous?.value !== `${variable.prefix ?? ""}${variable.value ?? ""}`) return "changed";
+  }
+  return uncertain ? "unverified" : "unchanged";
+};
+
 const mergeSingleMcpServer = (input: {
   readonly serverName: string;
   readonly entry: PoolMcpServerEntry;
@@ -866,16 +890,16 @@ const mergeSingleMcpServer = (input: {
       }),
     },
   };
-  const isUnchanged = canonicalEqual(existingServer, desired, input.redactForPlan);
+  const action = canonicalEqual(existingServer, desired, input.redactForPlan)
+    ? input.redactForPlan
+      ? previewMcpValues(
+          input.entry,
+          extractExistingTransportVars(existingServer, built.transportType, built.variablesKey)
+        )
+      : "unchanged"
+    : "changed";
   input.nextMcp[input.serverName] = desired;
-  input.mcpServerChanges.push({
-    serverName: input.serverName,
-    action: !isUnchanged
-      ? "changed"
-      : input.redactForPlan && A.some(built.variables, (variable) => variable.sensitive)
-        ? "unverified"
-        : "unchanged",
-  });
+  input.mcpServerChanges.push({ serverName: input.serverName, action });
 };
 
 const mergeMcpServers = (input: {
@@ -1019,7 +1043,9 @@ export const mergeT3Settings = (input: {
 
   return {
     next,
-    changed: !canonicalEqual(existing, next, redactForPlan),
+    changed:
+      !canonicalEqual(existing, next, redactForPlan) ||
+      A.some(mcpServerChanges, (change) => change.action === "changed"),
     skippedPlans,
     skippedMcpSecrets,
     instanceChanges,

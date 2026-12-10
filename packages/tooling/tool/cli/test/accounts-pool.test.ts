@@ -476,6 +476,16 @@ failover:
         expect.objectContaining({ instanceId: "claude_acct_a", action: "unverified" })
       );
       expect(preview.mcpServerChanges).toContainEqual({ serverName: "firecrawl", action: "unverified" });
+      const withdrawn = mergeT3Settings({
+        existing: first.next,
+        manifest: {
+          ...manifest,
+          openaiCredits: A.map(manifest.openaiCredits, (credit) => ({ ...credit, enabled: false })),
+        },
+        remoteHome: "/home/alice",
+        resolvedSecrets,
+      });
+      expect(withdrawn.next.providerInstances).toMatchObject({ openai_credits_acct_a: { enabled: false } });
       const missingMcpSecrets = new Map(resolvedSecrets);
       missingMcpSecrets.delete("op://VAULT_NAME/REPLACE_FIRECRAWL_ITEM/FIRECRAWL_API_KEY");
       const fifth = mergeT3Settings({
@@ -841,7 +851,8 @@ failover:
         const remote = runRemote();
         expect(remote.exitCode, remote.stdout.toString() + remote.stderr.toString()).toBe(0);
         expect(remote.stdout.toString()).toContain("remote");
-        for (const target of ["settings.json", "absent-target.json"]) {
+        yield* fs.writeFileString(`${fakeHome}/.t3/userdata/valid-target.json`, "{}");
+        for (const target of ["settings.json", "absent-target.json", "valid-target.json"]) {
           yield* fs.symlink(target, settingsPath);
           const unreadableEnroll = yield* pool.enroll({
             hosts: ["local"],

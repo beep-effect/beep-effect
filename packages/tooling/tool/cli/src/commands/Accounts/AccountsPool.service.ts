@@ -268,12 +268,14 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const cp = require("child_process");
+if (os.hostname().split(".")[0].toLowerCase() === "grok-bot") throw new Error("grok-bot is excluded from enrollment");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const home = os.homedir();
 const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
 let settings = {};
 let raw;
 try {
+  if (fs.lstatSync(settingsPath, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("settings.json is a symlink");
   raw = fs.readFileSync(settingsPath, "utf8");
 } catch (err) {
   if (err.code !== "ENOENT" || fs.lstatSync(settingsPath, { throwIfNoEntry: false })) {
@@ -343,21 +345,19 @@ const grokCheck = cp.spawnSync("sh", ["-c", "command -v grok >/dev/null 2>&1"]);
 const grokPresent = grokCheck.status === 0;
 if (!grokPresent) warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
 
-for (const rel of payload.retire) {
-  if (!payload.dryRun) fs.rmSync(path.join(home, rel), {force:true});
-  items.push({item: "~/" + rel, action: payload.dryRun ? "would-change" : "changed", detail: "retire cached key"});
-}
 if (payload.settingsChanged && payload.settingsJson !== null) {
   const settingsDir = path.join(home, ".t3", "userdata");
   const settingsPath = path.join(settingsDir, "settings.json");
   if (!payload.dryRun) {
     fs.mkdirSync(settingsDir, { recursive: true, mode: 0o700 });
+    if (fs.lstatSync(settingsPath, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("settings.json is a symlink");
     if (fs.existsSync(settingsPath)) {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       fs.copyFileSync(settingsPath, settingsPath + ".bak." + stamp);
     }
     const tmpPath = path.join(settingsDir, ".settings.json.tmp." + process.pid);
     fs.writeFileSync(tmpPath, payload.settingsJson, { encoding: "utf8", mode: 0o600 });
+    fs.rmSync(path.join(home, ".config", "beep", "account-pool", "t3-secret-fingerprints.json"), { force: true });
     fs.renameSync(tmpPath, settingsPath);
   }
   items.push({ item: "~/.t3/userdata/settings.json", action: payload.dryRun ? "would-change" : "changed", detail: payload.settingsDetail });
@@ -397,6 +397,10 @@ for (const file of payload.files || []) {
   items.push({ item: "~/" + file.relativePath, action: payload.dryRun ? "would-change" : "changed", detail: "" });
 }
 
+for (const rel of payload.retire) {
+  if (!payload.dryRun) fs.rmSync(path.join(home, rel), {force:true});
+  items.push({item: "~/" + rel, action: payload.dryRun ? "would-change" : "changed", detail: "retire cached key"});
+}
 process.stdout.write(JSON.stringify({ items, warnings, grokPresent }));
 `;
 
@@ -440,6 +444,7 @@ const readExistingSettingsLocal = Effect.fn("AccountsPool.readExistingSettingsLo
         .lstat(settingsPath)
         .pipe(Effect.catch((cause) => (cause.reason._tag === "NotFound" ? Effect.void : hostIoError(cause))));
       if (entry === undefined) return {};
+      if (entry.type === "SymbolicLink") return yield* hostIoError("settings.json is a symlink");
       const raw = yield* fs
         .readFileString(settingsPath)
         .pipe(
@@ -479,6 +484,8 @@ const probeLocal = Effect.fn("AccountsPool.probeLocal")(function* (
   path: Path.Path,
   relativeFiles: ReadonlyArray<string>
 ): Effect.fn.Return<HostProbeResult, HostError> {
+  if (Os.hostname().split(".")[0]?.toLowerCase() === "grok-bot")
+    return yield* hostIoError("grok-bot is excluded from enrollment");
   const home = yield* localHomedir;
   const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
   const settings = yield* readExistingSettingsLocal(fs, settingsPath);
@@ -523,14 +530,20 @@ const applyLocalSettings = Effect.fn("AccountsPool.applyLocalSettings")(function
   const settingsPath = path.join(settingsDir, "settings.json");
   if (!payload.dryRun) {
     yield* fs.makeDirectory(settingsDir, { recursive: true, mode: 0o700 }).pipe(Effect.mapError(hostIoError));
-    const hasSettings = yield* fs.exists(settingsPath).pipe(Effect.orElseSucceed(() => false));
-    if (hasSettings) {
+    const entry = yield* fs
+      .lstat(settingsPath)
+      .pipe(Effect.catch((cause) => (cause.reason._tag === "NotFound" ? Effect.void : hostIoError(cause))));
+    if (entry?.type === "SymbolicLink") return yield* hostIoError("settings.json is a symlink");
+    if (entry !== undefined) {
       const now = yield* DateTime.now;
       const stamp = pipe(DateTime.formatIso(now), Str.replace(/[:.]/g, "-"));
       yield* fs.copyFile(settingsPath, `${settingsPath}.bak.${stamp}`).pipe(Effect.mapError(hostIoError));
     }
     const tmpPath = path.join(settingsDir, `.settings.json.tmp.${process.pid}`);
     yield* fs.writeFileString(tmpPath, payload.settingsJson, { mode: 0o600 }).pipe(Effect.mapError(hostIoError));
+    yield* fs
+      .remove(path.join(home, T3_SECRET_FINGERPRINTS_REL_PATH), { force: true })
+      .pipe(Effect.mapError(hostIoError));
     yield* fs.rename(tmpPath, settingsPath).pipe(Effect.mapError(hostIoError));
   }
   return AccountPoolPlanItem.make({
@@ -638,15 +651,16 @@ const applyLocal = Effect.fn("AccountsPool.applyLocal")(function* (
   if (grokCheck.status !== 0) {
     warnings.push("no grok binary found on host; Console and OpenAI credit wrappers require grok");
   }
-  for (const rel of payload.retire) {
-    if (!payload.dryRun) yield* fs.remove(path.join(home, rel), { force: true }).pipe(Effect.mapError(hostIoError));
-  }
   const settingsItem = yield* applyLocalSettings(fs, path, home, payload);
-  const items: Array<AccountPoolPlanItem> = [settingsItem, ...retiredKeyItems(payload.retire, payload.dryRun)];
+  const items: Array<AccountPoolPlanItem> = [settingsItem];
   for (const file of payload.files) {
     const fileItem = yield* applyLocalFile(fs, path, home, file, payload.dryRun);
     items.push(fileItem);
   }
+  for (const rel of payload.retire) {
+    if (!payload.dryRun) yield* fs.remove(path.join(home, rel), { force: true }).pipe(Effect.mapError(hostIoError));
+  }
+  items.push(...retiredKeyItems(payload.retire, payload.dryRun));
   return { items, warnings };
 });
 
@@ -962,18 +976,12 @@ const findPlasmaHelper = Effect.fn("AccountsPool.findPlasmaHelper")(function* (
   fs: FileSystem.FileSystem,
   path: Path.Path
 ): Effect.fn.Return<O.Option<string>> {
-  const candidates = [
-    path.resolve(process.cwd(), ".claude/skills/plasma-sensitive-entry/scripts/prompt.ts"),
-    path.resolve(
-      import.meta.dirname ?? process.cwd(),
-      "../../../../../../.claude/skills/plasma-sensitive-entry/scripts/prompt.ts"
-    ),
-  ];
-  for (const candidate of candidates) {
-    const exists = yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false));
-    if (exists) return O.some(candidate);
-  }
-  return O.none();
+  const candidate = path.resolve(
+    import.meta.dirname,
+    "../../../../../../../.claude/skills/plasma-sensitive-entry/scripts/transport.ts"
+  );
+  const exists = yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false));
+  return exists ? O.some(candidate) : O.none();
 });
 
 const requestCodeViaPlasmaDialog = Effect.fn("AccountsPool.requestCodeViaPlasmaDialog")(function* (
@@ -983,10 +991,9 @@ const requestCodeViaPlasmaDialog = Effect.fn("AccountsPool.requestCodeViaPlasmaD
   timeoutSeconds: number,
   env: NodeJS.ProcessEnv
 ): Effect.fn.Return<O.Option<Buffer>> {
-  const transportPath = Str.replace(/prompt\.ts$/, "transport.ts")(helperPath);
   const mod = yield* Effect.tryPromise({
     try: () =>
-      import(transportPath) as Promise<{
+      import(helperPath) as Promise<{
         readonly requestCode: (
           title: string,
           label: string,
@@ -1014,7 +1021,7 @@ const upsertOpItemField = (
 ): Array<Record<string, unknown>> => {
   let updated = false;
   const nextFields: Array<Record<string, unknown>> = A.map(existingFields, (entry) => {
-    if (entry.id === field || entry.label === field) {
+    if (entry.section == null && (entry.id === field || entry.label === field)) {
       updated = true;
       return { ...entry, value: token };
     }
@@ -1125,6 +1132,23 @@ const storeTokenInOp = Effect.fn("AccountsPool.storeTokenInOp")(function* (
   const existing = runSpawnSync(["op", "item", "get", item, "--vault", vault, "--format", "json"]);
   if (existing.status === 0) {
     return yield* updateExistingOpItem({ reference, vault, item, field, token, existingStdout: existing.stdout });
+  }
+  const inventory = runSpawnSync(["op", "item", "list", "--vault", vault, "--format", "json"]);
+  const listed = decodeUnknownJsonOption(inventory.stdout);
+  if (
+    inventory.status !== 0 ||
+    O.isNone(listed) ||
+    !A.isArray(listed.value) ||
+    /^[a-z0-9]{26}$/i.test(item) ||
+    A.some(
+      listed.value,
+      (row) => !P.isObject(row) || !("id" in row && "title" in row) || row.id === item || row.title === item
+    )
+  ) {
+    return yield* AccountsError.make({
+      reason: "io",
+      message: `Could not confirm that the item for ${reference} is absent.`,
+    });
   }
   return yield* createNewOpItem({ reference, vault, item, field, token });
 });
@@ -1386,6 +1410,9 @@ const pollSetupToken = Effect.fn("AccountsPool.pollSetupToken")(function* (input
 
   const finalToken = extractClaudeSetupToken(input.pty.seen);
   input.pty.seen = "";
+  if ((yield* Clock.currentTimeMillis) >= deadline) {
+    return yield* AccountsError.make({ reason: "login", message: "Claude token capture timed out." });
+  }
   if (O.isSome(finalToken)) return finalToken.value;
   return yield* AccountsError.make({
     reason: "login",
@@ -1443,7 +1470,13 @@ const captureClaudeSetupToken = (input: {
         helperPath: input.helperPath,
         planName: input.planName,
         guiEnv: input.guiEnv,
-      });
+      }).pipe(
+        Effect.timeoutOrElse({
+          duration: "5 minutes",
+          orElse: () =>
+            Effect.fail(AccountsError.make({ reason: "login", message: "Claude token capture timed out." })),
+        })
+      );
     })
   );
 
@@ -1606,10 +1639,11 @@ const probeLocalStatus = Effect.fn("AccountsPool.probeLocalStatus")(function* (
   instanceIds: ReadonlyArray<string>,
   claudePlans: ReadonlyArray<string>
 ): Effect.fn.Return<RawHostStatus, HostError> {
-  const probe = yield* probeLocal(fs, path, []);
+  const home = yield* localHomedir;
+  const settings = yield* readExistingSettingsLocal(fs, path.join(home, ".t3", "userdata", "settings.json"));
   const providerInstances =
-    P.isObject(probe.settings.providerInstances) && !A.isArray(probe.settings.providerInstances)
-      ? (probe.settings.providerInstances as Record<string, unknown>)
+    P.isObject(settings.providerInstances) && !A.isArray(settings.providerInstances)
+      ? (settings.providerInstances as Record<string, unknown>)
       : {};
   const instances: ReadonlyArray<PoolInstanceStatus> = A.map(instanceIds, (instanceId) =>
     PoolInstanceStatus.make({
@@ -1619,7 +1653,7 @@ const probeLocalStatus = Effect.fn("AccountsPool.probeLocalStatus")(function* (
   );
   const claudeRaw: Array<{ readonly plan: string; readonly wrapperInstalled: boolean; readonly stdout: string }> = [];
   for (const plan of claudePlans) {
-    const wrapper = path.join(probe.home, ".local", "bin", `claude-${plan}`);
+    const wrapper = path.join(home, ".local", "bin", `claude-${plan}`);
     const hasWrapper = yield* fs.exists(wrapper).pipe(Effect.orElseSucceed(() => false));
     if (!hasWrapper) {
       claudeRaw.push({ plan, wrapperInstalled: false, stdout: "" });
@@ -1750,6 +1784,13 @@ const makeAccountsPool = Effect.gen(function* () {
           )}`,
         });
       }
+      const reference = parseOpReference(plan.value.tokenRef);
+      if (O.isNone(reference) || reference.value.field.includes("/")) {
+        return yield* AccountsError.make({
+          reason: "usage",
+          message: "Token capture requires an unsectioned 1Password field.",
+        });
+      }
       const envOpt = yield* detectGuiEnv(fs);
       if (O.isNone(envOpt)) {
         return yield* AccountsError.make({
@@ -1761,7 +1802,7 @@ const makeAccountsPool = Effect.gen(function* () {
       if (O.isNone(helperOpt)) {
         return yield* AccountsError.make({
           reason: "io",
-          message: "Cannot locate .claude/skills/plasma-sensitive-entry/scripts/prompt.ts.",
+          message: "Cannot locate .claude/skills/plasma-sensitive-entry/scripts/transport.ts.",
         });
       }
 

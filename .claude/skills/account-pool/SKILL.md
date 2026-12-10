@@ -74,6 +74,10 @@ bun run beep accounts pool status [--host <name> ...]
    in T3 Code and sign in to each managed ChatGPT connection there. `pool enroll`
    never touches ChatGPT tokens.
 
+Token capture writes to an unsectioned `op://vault/item/field` reference. Enrollment can read section-qualified references. Each SSH wrapper must connect to its intended account and host. Use `pool plan` for a preview that keeps resolved credentials on the workstation. Remote `enroll --dry-run` sends the enrollment payload to the selected host for comparison.
+
+Changing a credit reference withdraws the old key after a successful apply. If the new key is unavailable, the wrapper reports the missing reference. A temporary vault failure for an unchanged reference preserves its cached key.
+
 ## What `pool enroll` writes on each machine
 
 All paths below are relative to the enrolled user’s home directory. In credit key filenames, `<ref-hash>` is the SHA-256 hash of the 1Password reference.
@@ -87,8 +91,7 @@ All paths below are relative to the enrolled user’s home directory. In credit 
     `.local/bin/grokc-<plan> agent --always-approve stdio`
   - 2 `codex` managed instances (`codex_<plan>`)
   - Enabled `acpRegistry` local instances (`openai_credits_<plan>`) invoking
-    `.local/bin/grokx-<plan> agent --always-approve stdio` (disabled entries are skipped and
-    never written)
+    `.local/bin/grokx-<plan> agent --always-approve stdio` (previously installed managed entries are disabled when withdrawn)
   - Shared `mcpServers` (`alphaxiv`, `firecrawl`)
   - `usageLimitFailover` pools in manifest order (`claude-plans`,
     `console-credits`, `chatgpt-plans`, `openai-credits` with enabled entries
