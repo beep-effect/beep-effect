@@ -35,7 +35,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { vi } from "vitest";
+import { assert, vi } from "vitest";
 
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const encodePrettyJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown, { space: 2 }));
@@ -624,7 +624,8 @@ failover:
         const enrolledAgain = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
         expect(enrolledAgain.hadFailure).toBe(false);
         const [host] = enrolledAgain.hosts;
-        expect(host?.host).toBe("local");
+        assert.isDefined(host);
+        expect(host.host).toBe("local");
         const unchanged = [
           "~/.t3/userdata/settings.json",
           "~/.grok-console/config.toml",
@@ -643,7 +644,7 @@ failover:
           "~/.config/beep/account-pool/openai-beta.key",
           "settings.providerInstances.openai_credits_beta",
         ];
-        const actual = A.map(host?.items ?? [], ({ item, action }) => [item, action]);
+        const actual = A.map(host.items, ({ item, action }) => [item, action]);
         const expected = [
           ...A.map(unchanged, (item) => [item, "unchanged"]),
           ...A.map(skipped, (item) => [item, "skipped"]),
