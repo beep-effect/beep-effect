@@ -632,19 +632,27 @@ failover:
           expect(enrolledAgain.hadFailure).toBe(false);
           const [host] = enrolledAgain.hosts;
           expect(host?.host).toBe("local");
-          expect(host?.items.map((item) => item.item).sort()).toEqual(
-            enrolled.hosts[0]?.items.map((item) => item.item).sort()
-          );
-          expect(host?.items).toContainEqual(
-            expect.objectContaining({ item: "~/.t3/userdata/settings.json", action: "unchanged" })
-          );
+          const unchanged = [
+            "~/.t3/userdata/settings.json",
+            "~/.grok-console/config.toml",
+            "~/.grok-openai/config.toml",
+            "~/.local/bin/grokc",
+            "~/.local/bin/grokx",
+            "~/.local/bin/grokc-alpha",
+            "~/.local/bin/grokx-alpha",
+            "~/.local/bin/claude-alpha",
+            "~/.config/beep/account-pool/claude-alpha.token",
+            "~/.config/beep/account-pool/t3-secret-fingerprints.json",
+            "~/.config/beep/account-pool/console-alpha-607bb3bbc78f151bf1cbc07ba2897c4934b6c1dc126e7df212b94af748c9d0da.key",
+            "~/.config/beep/account-pool/openai-alpha-f584d7c0214ff8cbf3859623b3c55ad329965732af62e87a6ac7c4820f062418.key",
+          ];
           const skipped = [
             "~/.config/beep/account-pool/openai-beta.key",
             "settings.providerInstances.openai_credits_beta",
           ];
-          for (const item of host?.items ?? []) {
-            expect(item.action).toBe(skipped.includes(item.item) ? "skipped" : "unchanged");
-          }
+          expect(host?.items.map(({ item, action }) => [item, action]).sort()).toEqual(
+            [...unchanged.map((item) => [item, "unchanged"]), ...skipped.map((item) => [item, "skipped"])].sort()
+          );
 
           NodeFS.chmodSync(tokenPath, 0o644);
           const dryRepair = yield* pool.enroll({ hosts: ["local"], dryRun: true, manifestPath: manifestFile });

@@ -13,6 +13,7 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
+import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { AccountsError } from "./Accounts.errors.ts";
@@ -512,10 +513,12 @@ const overlayInstance = (existing: unknown, desired: Record<string, unknown>): R
   return { ...existing, ...desired, ...(config === undefined ? {} : { config }) };
 };
 
+type ResolvedSecrets = ReadonlyMap<string, string | Redacted.Redacted<string>>;
+
 const resolveSecretMcpVariable = (
   variable: PoolMcpVariable,
   secretRef: string,
-  resolvedSecrets: ReadonlyMap<string, string>,
+  resolvedSecrets: ResolvedSecrets,
   redactForPlan: boolean
 ): O.Option<ResolvedMcpVariable> => {
   if (redactForPlan) {
@@ -528,12 +531,16 @@ const resolveSecretMcpVariable = (
   const secret = resolvedSecrets.get(secretRef);
   return secret === undefined
     ? O.none()
-    : O.some({ name: variable.name, value: `${variable.prefix ?? ""}${secret}`, sensitive: true });
+    : O.some({
+        name: variable.name,
+        value: `${variable.prefix ?? ""}${Redacted.isRedacted(secret) ? Redacted.value(secret) : secret}`,
+        sensitive: true,
+      });
 };
 
 const resolveMcpVariable = (
   variable: PoolMcpVariable,
-  resolvedSecrets: ReadonlyMap<string, string>,
+  resolvedSecrets: ResolvedSecrets,
   redactForPlan: boolean
 ): O.Option<ResolvedMcpVariable> =>
   variable.secretRef !== undefined
@@ -547,7 +554,7 @@ const resolveMcpVariable = (
 const resolveMcpVariableList = (
   serverName: string,
   variables: ReadonlyArray<PoolMcpVariable>,
-  resolvedSecrets: ReadonlyMap<string, string>,
+  resolvedSecrets: ResolvedSecrets,
   redactForPlan: boolean
 ): { readonly resolved: ReadonlyArray<ResolvedMcpVariable>; readonly skipped: ReadonlyArray<string> } => {
   const resolved: Array<ResolvedMcpVariable> = [];
@@ -575,7 +582,7 @@ interface BuiltMcpServer {
 const buildMcpServerConfig = (
   serverName: string,
   entry: PoolMcpServerEntry,
-  resolvedSecrets: ReadonlyMap<string, string>,
+  resolvedSecrets: ResolvedSecrets,
   redactForPlan: boolean
 ): BuiltMcpServer => {
   if (entry.transport.type === "stdio") {
@@ -652,7 +659,7 @@ const mergeSingleClaudePlan = (input: {
   readonly plan: AccountPoolManifest["claudePlans"][number];
   readonly existingInstances: Readonly<Record<string, unknown>>;
   readonly nextInstances: Record<string, unknown>;
-  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan: boolean;
   readonly knownSecretFingerprints: Readonly<Record<string, string>>;
   readonly nextSecretFingerprints: Record<string, string>;
@@ -680,7 +687,13 @@ const mergeSingleClaudePlan = (input: {
     enabled: true,
     environment: keepRedactedVariables({
       existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
-      desired: [{ name: "CLAUDE_CODE_OAUTH_TOKEN", value: token, sensitive: true }],
+      desired: [
+        {
+          name: "CLAUDE_CODE_OAUTH_TOKEN",
+          value: Redacted.isRedacted(token) ? Redacted.value(token) : token,
+          sensitive: true,
+        },
+      ],
       fingerprintPrefix: `instance:${input.plan.instanceId}`,
       knownSecretFingerprints: input.knownSecretFingerprints,
       nextSecretFingerprints: input.nextSecretFingerprints,
@@ -700,7 +713,7 @@ const mergeClaudePlanInstances = (input: {
   readonly existingInstances: Readonly<Record<string, unknown>>;
   readonly nextInstances: Record<string, unknown>;
   readonly manifest: AccountPoolManifest;
-  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan: boolean;
   readonly knownSecretFingerprints: Readonly<Record<string, string>>;
   readonly nextSecretFingerprints: Record<string, string>;
@@ -819,7 +832,7 @@ const mergeSingleMcpServer = (input: {
   readonly entry: PoolMcpServerEntry;
   readonly existingMcp: Readonly<Record<string, unknown>>;
   readonly nextMcp: Record<string, unknown>;
-  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan: boolean;
   readonly knownSecretFingerprints: Readonly<Record<string, string>>;
   readonly nextSecretFingerprints: Record<string, string>;
@@ -855,7 +868,7 @@ const mergeSingleMcpServer = (input: {
 const mergeMcpServers = (input: {
   readonly existingMcp: Readonly<Record<string, unknown>>;
   readonly manifest: AccountPoolManifest;
-  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan: boolean;
   readonly knownSecretFingerprints: Readonly<Record<string, string>>;
   readonly nextSecretFingerprints: Record<string, string>;
@@ -923,7 +936,7 @@ export const mergeT3Settings = (input: {
   readonly existing: Readonly<Record<string, unknown>>;
   readonly manifest: AccountPoolManifest;
   readonly remoteHome: string;
-  readonly resolvedSecrets: ReadonlyMap<string, string>;
+  readonly resolvedSecrets: ResolvedSecrets;
   readonly redactForPlan?: boolean;
   readonly knownSecretFingerprints?: Readonly<Record<string, string>>;
 }): MergeT3SettingsResult => {
