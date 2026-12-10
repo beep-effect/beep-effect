@@ -510,6 +510,93 @@ failover:
     })
   );
 
+  it.effect("distinguishes changed, unchanged and redacted MCP literals in plan output", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const literalYaml = Str.replace(
+        yaml,
+        "secretRef: op://VAULT_NAME/REPLACE_ALPHAXIV_ITEM/credential",
+        "value: first"
+      );
+      const manifest = yield* decodeAccountPoolManifestYaml(literalYaml);
+      const options = { manifest, remoteHome: "/home/fixture", resolvedSecrets: new Map<string, string>() };
+      const installed = mergeT3Settings({ ...options, existing: {} }).next;
+      const preview = { ...options, existing: installed, redactForPlan: true };
+      expect(mergeT3Settings(preview).mcpServerChanges).toContainEqual({ serverName: "alphaxiv", action: "unchanged" });
+      const rotated = yield* decodeAccountPoolManifestYaml(Str.replace(literalYaml, "value: first", "value: second"));
+      expect(mergeT3Settings({ ...preview, manifest: rotated }).mcpServerChanges).toContainEqual({
+        serverName: "alphaxiv",
+        action: "changed",
+      });
+      const transport = {
+        type: "http",
+        url: "https://api.alphaxiv.org/mcp/v1",
+        headers: [{ name: "Authorization", sensitive: true, value: "", valueRedacted: true }],
+      };
+      const redacted = { ...installed, mcpServers: { alphaxiv: { enabled: true, transport } } };
+      expect(mergeT3Settings({ ...preview, existing: redacted }).mcpServerChanges).toContainEqual({
+        serverName: "alphaxiv",
+        action: "unverified",
+      });
+      const plain = yield* decodeAccountPoolManifestYaml(
+        Str.replace(literalYaml, "sensitive: true", "sensitive: false")
+      );
+      const plainSettings = mergeT3Settings({ ...options, manifest: plain, existing: {} }).next;
+      expect(mergeT3Settings({ ...preview, manifest: plain, existing: plainSettings }).mcpServerChanges).toContainEqual(
+        {
+          serverName: "alphaxiv",
+          action: "unchanged",
+        }
+      );
+    })
+  );
+
+  it.effect("withdraws only the managed OpenAI provider and reports repeat withdrawal as unchanged", () =>
+    Effect.gen(function* () {
+      const manifest = yield* decodeAccountPoolManifestYaml(yield* readExampleManifest);
+      const options = { manifest, remoteHome: "/home/fixture", resolvedSecrets: new Map<string, string>() };
+      const id = "openai_credits_acct_b";
+      for (const prior of [
+        { driver: "codex" },
+        { driver: "acpRegistry", config: null },
+        { driver: "acpRegistry", config: { agentId: "unrelated" } },
+      ]) {
+        const result = mergeT3Settings({ ...options, existing: { providerInstances: { [id]: prior } } });
+        expect(result.next.providerInstances).toMatchObject({ [id]: prior });
+        expect(result.instanceChanges).toContainEqual({ instanceId: id, action: "skipped", detail: "not claimed" });
+      }
+      const prior = { driver: "acpRegistry", config: { agentId: "grokx-acct-b" }, enabled: false };
+      const repeat = mergeT3Settings({ ...options, existing: { providerInstances: { [id]: prior } } });
+      expect(repeat.instanceChanges).toContainEqual({ instanceId: id, action: "unchanged", detail: "disabled" });
+    })
+  );
+
+  it.effect("refuses token capture for an unavailable desktop or a section-qualified write reference", () =>
+    Effect.gen(function* () {
+      const { tmpRoot, fakeHome, fs, manifestFile } = yield* createPoolTestSandbox;
+      yield* fs.writeFileString(`${tmpRoot}/bin/busctl`, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      const pool = yield* AccountsPool;
+      const capture = pool.token({ manifestPath: manifestFile, planName: "alpha" }).pipe(
+        Effect.flip,
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown({
+            HOME: fakeHome,
+            DISPLAY: ":fixture",
+            DBUS_SESSION_BUS_ADDRESS: "unix:path=/fixture",
+          })
+        )
+      );
+      expect((yield* capture).message).toContain("Desktop GUI session unavailable");
+      const yaml = yield* fs.readFileString(manifestFile);
+      yield* fs.writeFileString(
+        manifestFile,
+        Str.replace(yaml, "claude-alpha/credential", "claude-alpha/Auth/credential")
+      );
+      expect((yield* capture).message).toContain("unsectioned 1Password field");
+    })
+  );
+
   it.effect("redacts secrets in plan mode and extracts only subscription tier from auth status", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;

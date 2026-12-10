@@ -484,8 +484,7 @@ const probeLocal = Effect.fn("AccountsPool.probeLocal")(function* (
   path: Path.Path,
   relativeFiles: ReadonlyArray<string>
 ): Effect.fn.Return<HostProbeResult, HostError> {
-  if (Os.hostname().split(".")[0]?.toLowerCase() === "grok-bot")
-    return yield* hostIoError("grok-bot is excluded from enrollment");
+  if (/^grok-bot(?:\.|$)/i.test(Os.hostname())) return yield* hostIoError("grok-bot is excluded from enrollment");
   const home = yield* localHomedir;
   const settingsPath = path.join(home, ".t3", "userdata", "settings.json");
   const settings = yield* readExistingSettingsLocal(fs, settingsPath);
@@ -1785,7 +1784,7 @@ const makeAccountsPool = Effect.gen(function* () {
         });
       }
       const reference = parseOpReference(plan.value.tokenRef);
-      if (O.isNone(reference) || reference.value.field.includes("/")) {
+      if (O.isNone(reference) || Str.includes(reference.value.field, "/")) {
         return yield* AccountsError.make({
           reason: "usage",
           message: "Token capture requires an unsectioned 1Password field.",

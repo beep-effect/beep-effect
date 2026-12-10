@@ -763,6 +763,12 @@ const mergeAcpCreditInstance = (input: {
   });
 };
 
+const isManagedOpenAiProvider = (existing: unknown, name: string): existing is Record<string, unknown> =>
+  isPlainRecord(existing) &&
+  existing.driver === "acpRegistry" &&
+  isPlainRecord(existing.config) &&
+  existing.config.agentId === `grokx-${name}`;
+
 const mergeOpenAiCreditInstances = (input: {
   readonly existingInstances: Readonly<Record<string, unknown>>;
   readonly nextInstances: Record<string, unknown>;
@@ -775,12 +781,7 @@ const mergeOpenAiCreditInstances = (input: {
     if (!credit.enabled) {
       MutableHashSet.add(input.skippedInstanceIds, credit.instanceId);
       const existing = input.existingInstances[credit.instanceId];
-      if (
-        isPlainRecord(existing) &&
-        existing.driver === "acpRegistry" &&
-        isPlainRecord(existing.config) &&
-        existing.config.agentId === `grokx-${credit.name}`
-      ) {
+      if (isManagedOpenAiProvider(existing, credit.name)) {
         input.nextInstances[credit.instanceId] = { ...existing, enabled: false };
         input.instanceChanges.push({
           instanceId: credit.instanceId,
@@ -838,17 +839,25 @@ const extractExistingTransportVars = (
     : undefined;
 };
 
+const previewMcpVariable = (
+  variable: PoolMcpVariable,
+  prior: Record<string, unknown> | undefined
+): McpServerChangeEntry["action"] => {
+  if (variable.secretRef !== undefined) return "unverified";
+  if (!variable.sensitive) return "unchanged";
+  if (prior?.valueRedacted === true) return "unverified";
+  return prior?.value === `${variable.prefix ?? ""}${variable.value ?? ""}` ? "unchanged" : "changed";
+};
+
 const previewMcpValues = (entry: PoolMcpServerEntry, prior: unknown): McpServerChangeEntry["action"] => {
   const stored = A.isArray(prior) ? A.filter(prior, isPlainRecord) : [];
   const transport = entry.transport;
-  let uncertain = false;
-  for (const variable of transport.type === "stdio" ? transport.env : transport.headers) {
-    if (!variable.sensitive && variable.secretRef === undefined) continue;
-    const previous = O.getOrUndefined(A.findFirst(stored, (candidate) => candidate.name === variable.name));
-    if (variable.secretRef !== undefined || previous?.valueRedacted === true) uncertain = true;
-    else if (previous?.value !== `${variable.prefix ?? ""}${variable.value ?? ""}`) return "changed";
-  }
-  return uncertain ? "unverified" : "unchanged";
+  const variables = transport.type === "stdio" ? transport.env : transport.headers;
+  const actions = A.map(variables, (variable) =>
+    previewMcpVariable(variable, O.getOrUndefined(A.findFirst(stored, (candidate) => candidate.name === variable.name)))
+  );
+  if (A.contains(actions, "changed")) return "changed";
+  return A.contains(actions, "unverified") ? "unverified" : "unchanged";
 };
 
 const mergeSingleMcpServer = (input: {
