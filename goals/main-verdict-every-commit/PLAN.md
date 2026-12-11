@@ -10,7 +10,7 @@ Status: `in-progress`
 | --- | --- | --- | --- |
 | P0 Research | complete | Land the cancel ban (slice 1) and settle the facts the later slices need: which scorecard fields report main verdicts, first-wave pickup, heavy wait and cancel attribution; whether the re-run API accepts a cancelled push run. | Slice 1 merged; each fact recorded as a decision file or a `history/` note with its evidence. |
 | P1 Implement | in-progress | Slice 4 re-dispatch implementation follows the replay admission at the approved cap of 5. | Each slice merged, or refused by its gate and the refusal recorded. |
-| P2 Verify | pending | Read the 7-day (and 14-day) windows from the scorecard. | Acceptance numbers recorded under `history/`, the residual against the 95% bar named as `merge-queue-activation`'s. |
+| P2 Verify | in-progress | Read the 7-day (and 14-day) windows from the scorecard. | Acceptance numbers recorded under `history/`, the residual against the 95% bar named as `merge-queue-activation`'s. |
 | P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
 | P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
