@@ -3,10 +3,11 @@
 2026-11-29T13:24:48Z to 2026-12-06T13:24:48Z.
 
 ```sh
-gh api rate_limit
-d=~/.cache/beep/main-verdict-replay
+git fetch origin main:refs/remotes/origin/main &&
+gh api rate_limit &&
+d=~/.cache/beep/main-verdict-replay &&
 bun run beep ci certainty --since 2026-11-29T13:24:48Z --until 2026-12-06T13:24:48Z \
-  --json --write-corpus "$d/corpus-2026-11-29_12-06.json"
+  --json --write-corpus "$d/corpus-2026-11-29_12-06.json" &&
 bun run beep ci main-replay --corpus "$d/corpus-2026-11-29_12-06.json" --heavy-slots 5 --json
 ```
 
