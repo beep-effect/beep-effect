@@ -46,6 +46,8 @@ ban) merged 2026-11-10. Slice 2 (`beep ci main-replay`, #3667) and slice 3 (thro
 
 ## Latest Evidence
 
+- 2026-12-13: 70 of 83 non-docs main commits had a verdict (84.34%). The residual to 95% is 10.66 percentage points (9 additional verdicts at this denominator) and belongs to merge-queue-activation. The scheduled P2 layout reads are complete. P2b is pending until slice 4 deploys and its seven-day production read is recorded. [Fourteen-day read](./history/2026-12-13-14-day-verdict-read.md) and [reflection](./history/reflections/2026-12-13-codex.md).
+
 - 2026-11-29: the operator approved cap 5 and the CI goals driver applied it live. At cap 5 and a 7-minute
   boot, the replay projects 85 of 192 main verdicts in the current layout and 129 of 192 with re-dispatch,
   which adds 3.41 offered heavy job-hours per day. The cap-2 comparison returned 13 of 192 in both scenarios.
