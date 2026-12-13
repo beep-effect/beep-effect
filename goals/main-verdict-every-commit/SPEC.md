@@ -236,7 +236,7 @@ Read from the certainty scorecard unless stated; windows are UTC days.
 - [ ] Re-dispatch decides from tests: a cancelled or missing non-docs main verdict is re-run only when no main
       Check run is queued or pending; docs-only SHAs, pull-request runs and SHAs at the attempt ceiling are not;
       the kill switch disables it.
-- [ ] The 14-day main verdict rate is recorded for the smoke-replay gated candidate (D9), whatever its value.
+- [x] The 14-day main verdict rate is recorded for the smoke-replay gated candidate (D9), whatever its value.
 - [ ] Each workflow slice's PR names its revert and was merged by its owner on the workflow-scoped token.
 - [ ] No unrelated refactors or formatting churn.
 

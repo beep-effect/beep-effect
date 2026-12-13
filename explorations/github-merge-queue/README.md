@@ -100,3 +100,4 @@ build per-SHA concurrency groups; that stage is `merge-queue-activation` here.
   `main` while its gated candidates are open. Read the gates: the lab is go,
   no other gate has fired. `goals/merge-queue-lab` merged its closeout
   (#3146) and awaits completion refresh and status adoption.
+- 2026-12-13: The main throughput layout landed in #3669. The merge-timestamp replay shipped in #3667 and the re-dispatch scenario in #3676. 70 of 83 non-docs main commits had a verdict (84.34%). The residual to 95% is 10.66 percentage points (9 additional verdicts at this denominator) and belongs to merge-queue-activation. [Fourteen-day hosted read](../../goals/main-verdict-every-commit/history/2026-12-13-14-day-verdict-read.md).
