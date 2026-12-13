@@ -9,8 +9,9 @@ Status: `in-progress`
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Land the cancel ban (slice 1) and settle the facts the later slices need: which scorecard fields report main verdicts, first-wave pickup, heavy wait and cancel attribution; whether the re-run API accepts a cancelled push run. | Slice 1 merged; each fact recorded as a decision file or a `history/` note with its evidence. |
-| P1 Implement | in-progress | Slice 4 re-dispatch implementation follows the replay admission at the approved cap of 5. | Each slice merged, or refused by its gate and the refusal recorded. When slice 4 ships, record its deployment time and reopen P2 for the seven-day production read before goal closeout. |
-| P2 Verify | complete | Record the seven- and fourteen-day layout reads. After re-dispatch ships, measure seven full days of non-docs main verdicts, PR first-wave pickup p95 and heavy-wait p95. Compare both latencies with the seven days before the layout (at most one minute of regression). | Acceptance numbers recorded under `history/`, the residual against the 95% bar named as `merge-queue-activation`'s. |
+| P1 Implement | in-progress | Slice 4 re-dispatch implementation follows the replay admission at the approved cap of 5. | Each slice merged, or refused by its gate and the refusal recorded. When slice 4 ships, record its deployment time as the start of P2b for the seven-day production read before goal closeout. |
+| P2 Verify layout | complete | Measure the deployed layout over seven and fourteen days. | Both hosted reads are recorded under `history/` with the residual to 95% assigned to `merge-queue-activation`. |
+| P2b Verify re-dispatch | pending | Measure the first seven full days after slice 4 deploys. | Record the non-docs main verdict rate and its residual to 95% under `history/`. Compare PR first-wave pickup p95 and heavy-wait p95 with the seven days before the layout. Each may regress by at most one minute. |
 | P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
 | P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
@@ -151,7 +152,7 @@ Reverse: Supersede with the fourteen-day hosted read on December 13.
 
 ### Fourteen-day main verdict rate reached 70 of 83, 2026-12-13
 
-70 of 83 non-docs main commits had a verdict (84.34%). The residual to 95% is 10.66 percentage points (9 additional verdicts at this denominator) and belongs to merge-queue-activation. The D9 smoke-per-PR candidate remains gated. Of 13 cancelled main runs, 13 were attributed to the GitHub concurrency queue, 0 to explicit cancellation, 0 were unattributed and 0 unread. The seven- and fourteen-day reads complete the scheduled P2 layout verification. When slice 4 ships, reopen P2 and record the next seven full days of main verdicts, PR first-wave pickup p95 and heavy-wait p95 under history/ before closing the goal. P1 remains in progress under the November 29 cap-five decision until slice 4 re-dispatch ships.
+70 of 83 non-docs main commits had a verdict (84.34%). The residual to 95% is 10.66 percentage points (9 additional verdicts at this denominator) and belongs to merge-queue-activation. The D9 smoke-per-PR candidate remains gated. Of 13 cancelled main runs, 13 were attributed to the GitHub concurrency queue, 0 to explicit cancellation, 0 were unattributed and 0 unread. The seven- and fourteen-day reads complete the scheduled P2 layout verification. P2b is pending. When slice 4 ships, record the next seven full days of main verdicts, PR first-wave pickup p95 and heavy-wait p95 under history/ before closing the goal. P1 remains in progress under the November 29 cap-five decision until slice 4 re-dispatch ships.
 
 Reverse: Supersede with a certified read anchored at the next deployment.
 
