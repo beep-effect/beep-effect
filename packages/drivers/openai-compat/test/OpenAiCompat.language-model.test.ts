@@ -160,9 +160,7 @@ const headerClientsLayer = Layer.effect(
     const capturedHeaders = yield* Ref.make<ReadonlyArray<Record<string, string>>>([]);
     const jsonBody =
       '{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"ok","role":"assistant","tool_calls":[]}}],"usage":{"completion_tokens":2,"prompt_tokens":1,"total_tokens":3}}';
-    const defaultLayer = OpenAiCompatClient.makeLayer(
-      OpenAiCompatClientOptions.make({ apiKey: O.some(Redacted.make("test-key")) })
-    ).pipe(
+    const defaultLayer = OpenAiCompatClient.makeLayer().pipe(
       Layer.provide(
         makeHttpClientLayer((request) =>
           pipe(
@@ -914,7 +912,7 @@ describe("OpenAiCompat language model", () => {
 
   it.layer(headerClientsLayer, { timeout: "5 seconds" })("Accept header clients", (it) => {
     it.effect(
-      "sets operation-specific Accept headers and allows configured overrides",
+      "sets operation-specific Accept headers and sends bearer authorization only with a configured API key",
       Effect.fnUntraced(function* () {
         const { capturedHeaders, overrideHeaders, defaultClient, overrideClient } = yield* HeaderClients;
         const request = OpenAiCompatChatCompletionRequest.make({
@@ -928,11 +926,14 @@ describe("OpenAiCompat language model", () => {
         const defaults = yield* Ref.get(capturedHeaders);
         expect(defaults[0]?.accept).toBe("application/json");
         expect(defaults[1]?.accept).toBe("text/event-stream");
+        expect(defaults[0]).not.toHaveProperty("authorization");
+        expect(defaults[1]).not.toHaveProperty("authorization");
 
         yield* overrideClient.createChatCompletion(request);
 
         const overridden = yield* Ref.get(overrideHeaders);
         expect(overridden[0]?.accept).toBe("application/vnd.compat+json");
+        expect(overridden[0]?.authorization).toBe("Bearer test-key");
       })
     );
   });
