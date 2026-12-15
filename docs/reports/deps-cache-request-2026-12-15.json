@@ -1,0 +1,17 @@
+{
+  "previous": {
+    "//": "f0633c96e034978aa4bdf8c74066f91d9ffd14efd9acc3f70211ca476ddd72ec"
+  },
+  "review": {
+    "reviewer": "Codex, December dependency update",
+    "reason": "Refresh workspace manifest inputs for the policy fingerprint. No qualification granted.",
+    "basis": {
+      "path": "docs/reports/deps-cache-review-2026-12-15.md",
+      "sha256": "cf7543bdc03b17dbf5edcc0a5cdfc2504c233a70792164b58e64b14116724708"
+    }
+  },
+  "subjects": ["//"],
+  "scope": ["@beep/identity#lint", "@beep/types#lint"],
+  "profile": "local-linux-x64-bun1.4.5",
+  "epoch": "qualification-v3"
+}

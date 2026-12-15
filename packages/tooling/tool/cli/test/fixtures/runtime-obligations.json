@@ -186,7 +186,6 @@
     "@beep/shared-tables",
     "@beep/shared-use-cases",
     "@beep/skill-contract",
-    "@beep/social-mapper",
     "@beep/spdx",
     "@beep/tailscale",
     "@beep/technical-drawing",

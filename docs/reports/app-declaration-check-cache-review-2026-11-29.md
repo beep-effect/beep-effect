@@ -41,5 +41,5 @@ adds no exception row.
 `@beep/lane-cockpit`, `@beep/lejeune-bolt-workbench`, `@beep/oip-web`,
 `@beep/practice-claude-mod`, `@beep/practice-identify`, `@beep/practice-m365-contacts`,
 `@beep/practice-mail-tagging`, `@beep/practice-review-hub`, `@beep/practice-setup`,
-`@beep/professional-desktop`, `@beep/semantica`, `@beep/social-mapper`, `@beep/storybook`,
+`@beep/professional-desktop`, `@beep/semantica`, `@beep/storybook`,
 `@beep/todox`, `@beep/trustgraph-workbench`.
