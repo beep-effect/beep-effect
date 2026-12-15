@@ -657,7 +657,7 @@ export const productionConfig: CiRunnersConfig.Encoded = {
   },
   reaperTtlMinutes: 90,
   runnerType: "Org",
-  repositoryAllowList: [productionRepository, "beep-effect/political-ontology"],
+  repositoryAllowList: [productionRepository, "beep-effect/political-ontology", "beep-effect/inventory-import"],
 };
 
 /**
