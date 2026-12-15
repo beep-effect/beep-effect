@@ -1020,7 +1020,10 @@ of the workflow PR.
 
 Outside IaC, owned by the operator: the org runner groups `beep-ec2-heavy` and
 `beep-shard-overflow` (selected workflows only; the jobs in them request
-`beep-fleet-heavy` and `beep-fleet-overflow`) and the GitHub App and webhook
+`beep-fleet-heavy` and `beep-fleet-overflow`; `beep-shard-overflow` admits
+exactly this repository's `shard-overflow.yml` and the seven `fleet-*.yml`
+workflows of `beep-effect/inventory-import`, all at `refs/heads/main`, and
+exactly those two repositories, which the preflight checks) and the GitHub App and webhook
 that deliver `workflow_job` events to the fleet's function URL. Cutover order,
 checks and rollback: decision "CI runners cutover from the Pulumi fleet".
 

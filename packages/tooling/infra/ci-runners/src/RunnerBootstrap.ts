@@ -1,7 +1,7 @@
 /**
- * The runner post-install the live fleet runs, ported verbatim: the
- * toolbelt fallback, the per-job IMDS hook and the fail-closed IMDS
- * workload boundary.
+ * The runner post-install: the toolbelt fallback (ported from the live
+ * fleet, plus Playwright Chromium's shared libraries),
+ * the per-job IMDS hook and the fail-closed IMDS workload boundary.
  *
  * **Details**
  *
@@ -26,6 +26,36 @@ import type * as IAM from "@alchemy.run/aws/IAM";
 // The runner agent and every job step both run as this user (ImageSettings.runAs in prod).
 const runnerRunAs = "ec2-user";
 
+// Playwright Chromium's shared libraries, by their Amazon Linux 2023 package names, so a job's
+// `playwright install chromium` needs no root (`playwright install-deps` knows no dnf). Unlike the
+// toolbelt, they install on every boot, baked image or not: the production image is baked without them.
+const playwrightChromiumLibraries = A.join(
+  [
+    "atk",
+    "at-spi2-atk",
+    "cairo",
+    "cups-libs",
+    "dbus-libs",
+    "expat",
+    "fontconfig",
+    "libdrm",
+    "libX11",
+    "libXcomposite",
+    "libXdamage",
+    "libXext",
+    "libXfixes",
+    "libXrandr",
+    "libxcb",
+    "libxkbcommon",
+    "mesa-libgbm",
+    "nspr",
+    "nss",
+    "pango",
+    "alsa-lib",
+  ],
+  " "
+);
+
 const runnerToolbeltPostInstall = `(
   set -eu
   if [ -f /etc/beep-ci/baked-runner ]; then
@@ -34,6 +64,8 @@ const runnerToolbeltPostInstall = `(
     dnf install -y git unzip zip jq
     logger -t beep-ci-toolbelt "installed git unzip zip jq for heavy lanes"
   fi
+  dnf install -y ${playwrightChromiumLibraries}
+  logger -t beep-ci-toolbelt "installed Playwright Chromium's libraries: ${playwrightChromiumLibraries}"
 )
 `;
 
@@ -428,8 +460,11 @@ BEEP_RUNNER_SHIM
  *
  * **Details**
  *
- * Byte-identical to the live fleet's post-install before its Terraform HCL
- * escaping. It assumes Amazon Linux 2023 (`dnf`, `iptables-nft`) and the
+ * The live fleet's post-install before its Terraform HCL escaping, plus one
+ * addition: on every boot, baked image or not, it installs Playwright
+ * Chromium's shared libraries after the toolbelt (the decision is
+ * `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`).
+ * It assumes Amazon Linux 2023 (`dnf`, `iptables-nft`) and the
  * `ec2-user` run-as user; a pool on another image needs its own script.
  *
  * **Example** (Check the boundary is present)

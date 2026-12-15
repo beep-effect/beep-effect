@@ -83,8 +83,10 @@ export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow";
  *
  * **Details**
  *
- * The group admits only `shard-overflow.yml` at `refs/heads/main`, which is
- * what `beep ci shard-overflow-preflight` reads back. Jobs never name it: they
+ * Of this repository's workflows the group admits only `shard-overflow.yml`
+ * at `refs/heads/main`; its one other repository is
+ * `beep-effect/inventory-import`, for that repository's fleet workflows at
+ * `refs/heads/main`. `beep ci shard-overflow-preflight` reads both back. Jobs never name it: they
  * request {@link SHARD_OVERFLOW_RUNNER_LABEL}.
  *
  * **Example** (Print the overflow runner group)
@@ -199,8 +201,8 @@ const JOBS_READ_CONCURRENCY = 8;
  *
  * **Details**
  *
- * The overflow runner group admits only `shard-overflow.yml` at
- * `refs/heads/main`. A `local` call (`./.github/workflows/shard-overflow.yml`)
+ * Of this repository's workflows the overflow runner group admits only
+ * `shard-overflow.yml` at `refs/heads/main`. A `local` call (`./.github/workflows/shard-overflow.yml`)
  * resolves to that ref only on a push to `main`; on a pull request it resolves
  * to the pull request's merge ref, which the group refuses, so a `local`
  * caller routes push runs only. A `pinned` call (`...@main`) resolves to `main`

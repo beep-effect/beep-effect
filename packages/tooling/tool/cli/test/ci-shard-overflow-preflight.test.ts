@@ -11,7 +11,10 @@ import {
   ShardOverflowPreflightProblem,
   ShardOverflowRepositoryHook,
   ShardOverflowRunnerGroup,
+  shardOverflowAllowedRepositories,
   shardOverflowAllowedWorkflow,
+  shardOverflowAllowedWorkflows,
+  shardOverflowPartner,
 } from "@beep/repo-cli/commands/Ci";
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
 import { it } from "@beep/test-runner";
@@ -40,6 +43,12 @@ const REPOSITORY = "beep-effect/beep-effect";
 const ENDPOINT = "https://fixturefleetwebhook.lambda-url.us-east-1.on.aws/";
 const LIVE_ENDPOINT = "https://heavy.execute-api.us-east-1.amazonaws.com/webhook";
 const ALLOWED = shardOverflowAllowedWorkflow(REPOSITORY);
+const PARTNER = "beep-effect/inventory-import";
+// The named sets the group must admit: this repository's shard-overflow.yml and the partner's fleet workflows.
+const WORKFLOWS = shardOverflowAllowedWorkflows(REPOSITORY);
+const REPOSITORIES = shardOverflowAllowedRepositories(REPOSITORY);
+const PARTNER_CI = `${PARTNER}/.github/workflows/fleet-ci.yml@refs/heads/main`;
+const without = (entries: ReadonlyArray<string>, dropped: string) => A.filter(entries, (entry) => entry !== dropped);
 // A webhook secret as GitHub would redact it, plus a fixture value no output may echo.
 const HOOK_SECRET = "fixture-hook-secret-never-printed";
 
@@ -50,7 +59,7 @@ const group = (values: Partial<ShardOverflowRunnerGroup> = {}) =>
     visibility: "selected",
     allows_public_repositories: true,
     restricted_to_workflows: true,
-    selected_workflows: [ALLOWED],
+    selected_workflows: WORKFLOWS,
     ...values,
   });
 const hook = (values: Partial<ShardOverflowRepositoryHook> = {}) =>
@@ -59,7 +68,7 @@ const facts = (values: Partial<ShardOverflowPreflightFacts> = {}) =>
   ShardOverflowPreflightFacts.make({
     repository: REPOSITORY,
     group: O.some(group()),
-    repositories: [REPOSITORY],
+    repositories: REPOSITORIES,
     hooks: [hook({ url: LIVE_ENDPOINT }), hook()],
     webhookUrl: ENDPOINT,
     ...values,
@@ -67,8 +76,19 @@ const facts = (values: Partial<ShardOverflowPreflightFacts> = {}) =>
 const withGroup = (values: Partial<ShardOverflowRunnerGroup>) => facts({ group: O.some(group(values)) });
 
 describe("decideShardOverflowPreflight", () => {
-  it("passes a group restricted to exactly shard-overflow.yml on main, for this repository only", () => {
+  it("passes a group restricted to exactly the named workflows on main, for this repository and the partner", () => {
     expect(decideShardOverflowPreflight(facts())).toStrictEqual([]);
+  });
+
+  it("compares the named sets without regard to order or repeats", () => {
+    expect(
+      decideShardOverflowPreflight(
+        facts({
+          group: O.some(group({ selected_workflows: A.reverse([...WORKFLOWS, ALLOWED, PARTNER_CI]) })),
+          repositories: [PARTNER, REPOSITORY, PARTNER],
+        })
+      )
+    ).toStrictEqual([]);
   });
 
   it("refuses a missing group", () => {
@@ -86,14 +106,17 @@ describe("decideShardOverflowPreflight", () => {
   });
 
   it("refuses the wrong workflow, the wrong ref, a short ref and any extra entry", () => {
+    const partnerOnly = shardOverflowPartner.workflows;
     for (const selected of [
-      [`${REPOSITORY}/.github/workflows/heavy.yml@refs/heads/main`],
-      [`${REPOSITORY}/.github/workflows/check.yml@refs/heads/main`],
-      [`${REPOSITORY}/.github/workflows/shard-overflow.yml@refs/heads/feat/ci-shard-overflow-routing`],
-      [`${REPOSITORY}/.github/workflows/shard-overflow.yml@refs/pull/3256/merge`],
-      [`${REPOSITORY}/.github/workflows/shard-overflow.yml@main`],
-      [`someone/beep-effect/.github/workflows/shard-overflow.yml@refs/heads/main`],
-      [ALLOWED, `${REPOSITORY}/.github/workflows/check.yml@refs/heads/main`],
+      [`${REPOSITORY}/.github/workflows/heavy.yml@refs/heads/main`, ...partnerOnly],
+      [`${REPOSITORY}/.github/workflows/check.yml@refs/heads/main`, ...partnerOnly],
+      [`${REPOSITORY}/.github/workflows/shard-overflow.yml@refs/heads/feat/ci-shard-overflow-routing`, ...partnerOnly],
+      [`${REPOSITORY}/.github/workflows/shard-overflow.yml@refs/pull/3256/merge`, ...partnerOnly],
+      [`${REPOSITORY}/.github/workflows/shard-overflow.yml@main`, ...partnerOnly],
+      [`someone/beep-effect/.github/workflows/shard-overflow.yml@refs/heads/main`, ...partnerOnly],
+      [...WORKFLOWS, `${REPOSITORY}/.github/workflows/check.yml@refs/heads/main`],
+      [...without(WORKFLOWS, PARTNER_CI), `${PARTNER}/.github/workflows/fleet-ci.yml@refs/heads/feat/x`],
+      [ALLOWED],
       [ALLOWED, ALLOWED],
       [],
     ]) {
@@ -108,9 +131,9 @@ describe("decideShardOverflowPreflight", () => {
     expect(decideShardOverflowPreflight(withGroup({ visibility: "private" }))).toStrictEqual([
       "visibility-not-selected",
     ]);
-    expect(decideShardOverflowPreflight(facts({ repositories: [REPOSITORY, "beep-effect/other"] }))).toStrictEqual([
-      "wrong-repositories",
-    ]);
+    expect(decideShardOverflowPreflight(facts({ repositories: [...REPOSITORIES, "beep-effect/other"] }))).toStrictEqual(
+      ["wrong-repositories"]
+    );
     expect(decideShardOverflowPreflight(facts({ repositories: [] }))).toStrictEqual(["wrong-repositories"]);
     expect(decideShardOverflowPreflight(withGroup({ allows_public_repositories: false }))).toStrictEqual([
       "public-repositories-refused",
@@ -171,8 +194,47 @@ describe("decideShardOverflowPreflight", () => {
     ]);
   });
 
-  it("names exactly shard-overflow.yml at refs/heads/main", () => {
+  it("refuses a group missing one partner workflow", () => {
+    for (const missing of shardOverflowPartner.workflows) {
+      expect(
+        decideShardOverflowPreflight(withGroup({ selected_workflows: without(WORKFLOWS, missing) }))
+      ).toStrictEqual(["wrong-workflows"]);
+    }
+  });
+
+  it("refuses a group admitting one workflow more than the named set", () => {
+    expect(
+      decideShardOverflowPreflight(
+        withGroup({ selected_workflows: [...WORKFLOWS, `${PARTNER}/.github/workflows/deploy.yml@refs/heads/main`] })
+      )
+    ).toStrictEqual(["wrong-workflows"]);
+  });
+
+  it("refuses a group missing the partner repository", () => {
+    expect(decideShardOverflowPreflight(facts({ repositories: [REPOSITORY] }))).toStrictEqual(["wrong-repositories"]);
+    expect(decideShardOverflowPreflight(facts({ repositories: [PARTNER] }))).toStrictEqual(["wrong-repositories"]);
+  });
+
+  it("refuses a group admitting one repository more than the named set", () => {
+    expect(
+      decideShardOverflowPreflight(facts({ repositories: [...REPOSITORIES, "beep-effect/inventory-import-fork"] }))
+    ).toStrictEqual(["wrong-repositories"]);
+  });
+
+  it("names shard-overflow.yml and the partner's seven fleet workflows, all at refs/heads/main", () => {
     expect(ALLOWED).toBe("beep-effect/beep-effect/.github/workflows/shard-overflow.yml@refs/heads/main");
+    expect(shardOverflowPartner.repository).toBe(PARTNER);
+    expect(REPOSITORIES).toStrictEqual([REPOSITORY, PARTNER]);
+    expect(WORKFLOWS).toStrictEqual([
+      ALLOWED,
+      "beep-effect/inventory-import/.github/workflows/fleet-auth-integration.yml@refs/heads/main",
+      "beep-effect/inventory-import/.github/workflows/fleet-ci.yml@refs/heads/main",
+      "beep-effect/inventory-import/.github/workflows/fleet-deploy.yml@refs/heads/main",
+      "beep-effect/inventory-import/.github/workflows/fleet-fallow.yml@refs/heads/main",
+      "beep-effect/inventory-import/.github/workflows/fleet-hold.yml@refs/heads/main",
+      "beep-effect/inventory-import/.github/workflows/fleet-proofs-nightly.yml@refs/heads/main",
+      "beep-effect/inventory-import/.github/workflows/fleet-reference.yml@refs/heads/main",
+    ]);
   });
 });
 
@@ -185,7 +247,7 @@ const groupRest = (values: Record<string, unknown> = {}) => ({
   inherited: false,
   allows_public_repositories: true,
   restricted_to_workflows: true,
-  selected_workflows: [ALLOWED],
+  selected_workflows: WORKFLOWS,
   workflow_restrictions_read_only: false,
   runners_url: "https://api.github.com/orgs/beep-effect/actions/runner-groups/7/runners",
   ...values,
@@ -221,7 +283,7 @@ const respond = (routes: Routes) => (call: GithubFetchCall) =>
   call.url.pathname in routes ? routes[call.url.pathname] : reply(404)({ message: `unscripted ${call.url.pathname}` });
 const correctRoutes: Routes = {
   [GROUPS_PATH]: groupsRest([defaultGroupRest, groupRest()]),
-  [REPOSITORIES_PATH]: repositoriesRest([REPOSITORY]),
+  [REPOSITORIES_PATH]: repositoriesRest(REPOSITORIES),
   [HOOKS_PATH]: [hookRest(LIVE_ENDPOINT), hookRest(ENDPOINT)],
 };
 
@@ -292,9 +354,9 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
       expect(read.repository).toBe(REPOSITORY);
       assertSome(
         O.map(read.group, (found) => found.selected_workflows),
-        [ALLOWED]
+        WORKFLOWS
       );
-      expect(read.repositories).toStrictEqual([REPOSITORY]);
+      expect(read.repositories).toStrictEqual(REPOSITORIES);
       // Only the active flag, events and payload URL survive the decode; the secret never does.
       expect(read.hooks).toStrictEqual([hook({ url: LIVE_ENDPOINT }), hook()]);
       expect(decideShardOverflowPreflight(read)).toStrictEqual([]);
@@ -332,7 +394,9 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
       const seen: Array<string> = [];
       yield* runCommand(["--webhook-url", ENDPOINT]).pipe(withApi(correctRoutes, seen), withEnv);
       const output = yield* printed;
-      expect(output).toContain(`shard-overflow-preflight: ok; ${SHARD_OVERFLOW_RUNNER_GROUP} admits only ${ALLOWED}`);
+      expect(output).toContain(
+        `shard-overflow-preflight: ok; ${SHARD_OVERFLOW_RUNNER_GROUP} admits only ${A.join(WORKFLOWS, ", ")} for ${REPOSITORY}, ${PARTNER}`
+      );
       expect(output).not.toContain(HOOK_SECRET);
     })
   );
@@ -419,10 +483,10 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
             ...correctRoutes,
             [GROUPS_PATH]: groupsRest([
               groupRest({
-                selected_workflows: [ALLOWED, `${REPOSITORY}/.github/workflows/check.yml@refs/heads/main`],
+                selected_workflows: [...WORKFLOWS, `${REPOSITORY}/.github/workflows/check.yml@refs/heads/main`],
               }),
             ]),
-            [REPOSITORIES_PATH]: repositoriesRest([REPOSITORY, "beep-effect/other"]),
+            [REPOSITORIES_PATH]: repositoriesRest([...REPOSITORIES, "beep-effect/other"]),
           },
           seen
         ),
@@ -439,6 +503,13 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
       }
       expect(output).toContain("4 problem(s)");
       expect(output).toContain("2 problem(s)");
+      // The lines name what is expected: every workflow and both repositories.
+      expect(output).toContain(
+        `must admit exactly these 8 workflows, no more and no fewer: ${A.join(WORKFLOWS, ", ")}`
+      );
+      expect(output).toContain(
+        `must admit exactly these 2 repositories, no more and no fewer: ${REPOSITORY}, ${PARTNER}`
+      );
     })
   );
 });
