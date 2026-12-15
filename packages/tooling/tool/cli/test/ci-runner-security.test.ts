@@ -2793,6 +2793,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // A Test Unit partition Test Plan routed to the overflow pool; the Test Unit aggregate judges it
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
+        "shard-overflow-usage.yml:Count shared runner demand",
         "check.yml:Coverage Artifact Migration",
         "cache-warm.yml:Warm Turbo cache",
         // Scheduled read-only scorecard of hosted runs (goals/certainty-scorecard MEAS-01); it judges no head.

@@ -252,10 +252,9 @@ export const shardOverflowAllowedWorkflow = (repository: string): string =>
  *
  * **Details**
  *
- * `beep-effect/inventory-import` is private, so GitHub's hosted runners refuse
- * its jobs; its fleet workflows join the overflow group instead. Each entry is
- * a file on its `main` (`refs/heads/main`), as GitHub lists a runner group's
- * selected workflows. The decision is
+ * Each entry names an Inventory Import workflow pinned to `refs/heads/main`.
+ * The shared pool counts this private repository's demand before Beep
+ * routes its own shards. The admission decision is
  * `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`.
  *
  * **Example** (The partner's admitted workflows)
@@ -300,7 +299,7 @@ export const shardOverflowPartner: {
  * ```
  *
  * @param repository - This repository's `owner/name`.
- * @returns {@link shardOverflowAllowedWorkflow} followed by the partner's workflows.
+ * @returns The local entry from {@link shardOverflowAllowedWorkflow}, followed by the partner's workflows.
  * @category constants
  * @since 0.0.0
  */
@@ -320,7 +319,7 @@ export const shardOverflowAllowedWorkflows = (repository: string): ReadonlyArray
  * ```
  *
  * @param repository - This repository's `owner/name`.
- * @returns This repository, then {@link shardOverflowPartner}'s.
+ * @returns This repository followed by the repository in {@link shardOverflowPartner}.
  * @category constants
  * @since 0.0.0
  */
@@ -329,8 +328,7 @@ export const shardOverflowAllowedRepositories = (repository: string): ReadonlyAr
   shardOverflowPartner.repository,
 ];
 
-// Set equality: a repeated entry is not an extra one, and order never matters; a missing or another entry fails.
-const isExactlySet =
+const hasExactlyTheSameMembers =
   (expected: ReadonlyArray<string>) =>
   (entries: ReadonlyArray<string>): boolean => {
     const want = HashSet.fromIterable(expected);
@@ -368,7 +366,7 @@ const preflightGates: ReadonlyArray<
     groupFails(
       (group, facts) =>
         group.restricted_to_workflows &&
-        !isExactlySet(shardOverflowAllowedWorkflows(facts.repository))(group.selected_workflows)
+        !hasExactlyTheSameMembers(shardOverflowAllowedWorkflows(facts.repository))(group.selected_workflows)
     ),
   ],
   ["visibility-not-selected", groupFails((group) => group.visibility !== "selected")],
@@ -377,7 +375,7 @@ const preflightGates: ReadonlyArray<
     groupFails(
       (group, facts) =>
         group.visibility === "selected" &&
-        !isExactlySet(shardOverflowAllowedRepositories(facts.repository))(facts.repositories)
+        !hasExactlyTheSameMembers(shardOverflowAllowedRepositories(facts.repository))(facts.repositories)
     ),
   ],
   ["public-repositories-refused", groupFails((group) => !group.allows_public_repositories)],

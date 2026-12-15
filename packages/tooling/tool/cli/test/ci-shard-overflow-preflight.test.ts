@@ -44,7 +44,6 @@ const ENDPOINT = "https://fixturefleetwebhook.lambda-url.us-east-1.on.aws/";
 const LIVE_ENDPOINT = "https://heavy.execute-api.us-east-1.amazonaws.com/webhook";
 const ALLOWED = shardOverflowAllowedWorkflow(REPOSITORY);
 const PARTNER = "beep-effect/inventory-import";
-// The named sets the group must admit: this repository's shard-overflow.yml and the partner's fleet workflows.
 const WORKFLOWS = shardOverflowAllowedWorkflows(REPOSITORY);
 const REPOSITORIES = shardOverflowAllowedRepositories(REPOSITORY);
 const PARTNER_CI = `${PARTNER}/.github/workflows/fleet-ci.yml@refs/heads/main`;
@@ -476,8 +475,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
         Effect.exit
       );
       expect(defaults._tag).toBe("Failure");
-      // A restricted group that admits another workflow, open to a second repository.
-      const widened = yield* runCommand(["--webhook-url", ENDPOINT]).pipe(
+      const additionalWorkflowAndRepository = yield* runCommand(["--webhook-url", ENDPOINT]).pipe(
         withApi(
           {
             ...correctRoutes,
@@ -493,7 +491,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
         withEnv,
         Effect.exit
       );
-      expect(widened._tag).toBe("Failure");
+      expect(additionalWorkflowAndRepository._tag).toBe("Failure");
       const output = yield* printed;
       for (const problem of ShardOverflowPreflightProblem.literals) {
         expect(
@@ -503,7 +501,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
       }
       expect(output).toContain("4 problem(s)");
       expect(output).toContain("2 problem(s)");
-      // The lines name what is expected: every workflow and both repositories.
       expect(output).toContain(
         `must admit exactly these 8 workflows, no more and no fewer: ${A.join(WORKFLOWS, ", ")}`
       );

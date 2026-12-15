@@ -1027,6 +1027,28 @@ exactly those two repositories, which the preflight checks) and the GitHub App a
 that deliver `workflow_job` events to the fleet's function URL. Cutover order,
 checks and rollback: decision "CI runners cutover from the Pulumi fleet".
 
+Shared overflow accounting. Test Plan predicts hosted wait from this repository
+alone. For each Check request, `shard-overflow-usage.yml` runs the default
+branch's definition without a checkout. It counts the private partner's queued
+and running `beep-fleet-overflow` jobs. The only published value is a count.
+Check accepts a single unexpired count from the matching successful workflow
+run on main, for its exact run id and attempt, within two minutes of that
+workflow starting. Both queues share the 48-runner ceiling. This observation
+is a snapshot and cannot reserve capacity against concurrent submissions.
+
+Before enabling the reader, the fleet owner restricts the
+`shard-overflow-usage` environment to main and provides
+`OVERFLOW_PARTNER_ACTIONS_READ` there with Actions read access to Inventory
+Import alone. Keep this credential out of repository secrets and Check.
+Enable the repository variable `BEEP_SHARD_OVERFLOW_USAGE=on` after the
+merged CI binary with `--partner-jobs` is pinned. The existing
+`BEEP_SHARD_OVERFLOW` switch still applies. There is no private lookup
+on forks. A disabled reader, a missing credential, a failed or partial
+listing, an expired count, a rerun without a new observation or an old
+binary leaves Beep's shards hosted. A measured zero permits normal
+routing. Turning the usage variable off restores the hosted fallback
+without changing the partner's runner access.
+
 Runner image. `productionConfig.image.amiId` in `src/Config.ts` pins the AMI.
 `bun run beep runners bake` writes a fresh image's id there and its receipt to
 `runner-image.json` beside it; the merge of that pin deploys it through the

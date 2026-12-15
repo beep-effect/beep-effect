@@ -26,9 +26,6 @@ import type * as IAM from "@alchemy.run/aws/IAM";
 // The runner agent and every job step both run as this user (ImageSettings.runAs in prod).
 const runnerRunAs = "ec2-user";
 
-// Playwright Chromium's shared libraries, by their Amazon Linux 2023 package names, so a job's
-// `playwright install chromium` needs no root (`playwright install-deps` knows no dnf). Unlike the
-// toolbelt, they install on every boot, baked image or not: the production image is baked without them.
 const playwrightChromiumLibraries = A.join(
   [
     "atk",
@@ -460,12 +457,11 @@ BEEP_RUNNER_SHIM
  *
  * **Details**
  *
- * The live fleet's post-install before its Terraform HCL escaping, plus one
- * addition: on every boot, baked image or not, it installs Playwright
- * Chromium's shared libraries after the toolbelt (the decision is
- * `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`).
- * It assumes Amazon Linux 2023 (`dnf`, `iptables-nft`) and the
- * `ec2-user` run-as user; a pool on another image needs its own script.
+ * The baked Amazon Linux 2023 image includes the toolbelt but lacks
+ * Chromium's shared libraries. The bootstrap installs the RPMs with
+ * `dnf` on every boot so `ec2-user` can install the browser without root.
+ * See `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`.
+ * A pool with a different image or job user needs its own bootstrap.
  *
  * **Example** (Check the boundary is present)
  *

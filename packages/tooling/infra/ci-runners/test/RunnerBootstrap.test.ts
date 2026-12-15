@@ -94,10 +94,16 @@ describe("CiRunners runner bootstrap", () => {
     const chromium = Str.indexOf(`\n  dnf install -y ${chromiumLibraries}\n`)(runnerPostInstall);
     const baked = Str.indexOf("if [ -f /etc/beep-ci/baked-runner ]; then")(runnerPostInstall);
     const guardEnd = Str.indexOf("\n  fi\n  dnf install -y ")(runnerPostInstall);
-    // The toolbelt sits in the else branch of the baked-image guard; Chromium's libraries follow the guard.
-    expect(
-      O.all([baked, toolbelt, chromium, guardEnd]).pipe(O.map(([b, t, c, e]) => b < t && t < e && e < c))
-    ).toStrictEqual(O.some(true));
+    const fallback = Str.indexOf("\n  else\n    dnf install -y git unzip zip jq")(runnerPostInstall);
+    assertSome(
+      O.all([baked, fallback, toolbelt, guardEnd, chromium]).pipe(
+        O.map(
+          ([start, otherwise, tools, end, libraries]) =>
+            start < otherwise && otherwise < tools && tools < end && end < libraries
+        )
+      ),
+      true
+    );
     expect(runnerPostInstall).toContain(
       `logger -t beep-ci-toolbelt "installed Playwright Chromium's libraries: ${chromiumLibraries}"`
     );
