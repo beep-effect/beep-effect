@@ -59,7 +59,11 @@ describe("CiRunners configuration", () => {
       expect(config.overflow.maximumCount).toBe(48);
       expect(config.image.amiId).toBe("ami-07af50c345b5ba065");
       expect(config.runnerType).toBe("Org");
-      expect(config.repositoryAllowList).toEqual(["beep-effect/beep-effect", "beep-effect/political-ontology"]);
+      expect(config.repositoryAllowList).toEqual([
+        "beep-effect/beep-effect",
+        "beep-effect/political-ontology",
+        "beep-effect/inventory-import",
+      ]);
     })
   );
 
