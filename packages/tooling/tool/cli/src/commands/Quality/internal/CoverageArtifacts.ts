@@ -662,12 +662,8 @@ export const writeCoverageProducerArtifact = Effect.fn("CoverageArtifacts.writeP
     concurrency: 1,
   });
   const manifest = CoverageProducerManifest.make({
-    schemaVersion: "coverage-producer/v1",
     identity: options.identity,
     partitionId: options.partitionId,
-    rawFormat: "istanbul",
-    coverageLibraryVersion: "2.1.1",
-    producerRuntime: "bun",
     producerRuntimeVersion: runtimeVersion.value,
     packages,
     unsealedRuns: options.unsealedRuns,
