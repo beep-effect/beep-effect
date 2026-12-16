@@ -6,18 +6,17 @@
  *
  * Operator decision 2026-11-13 (goals/ci-lane-economics): shards stay on
  * GitHub-hosted runners, and a shard runs on the self-hosted pool only when
- * the hosted wait would pass ten minutes. Test Plan decides once per run, when
- * its partition plan is ready, from the one signal that job can read with its
- * own `GITHUB_TOKEN`: how many jobs wait for a hosted runner across this
- * repository's queued and in-progress workflow runs. The predicted wait is that
+ * the hosted wait would pass ten minutes. Test Plan counts this repository's
+ * hosted queue with its own `GITHUB_TOKEN`. The predicted wait is that
  * count times the measured mean hosted body divided by the hosted concurrency
  * ({@link predictedHostedWaitSeconds}); the replay in
  * `research/shard-overflow-routing-2026-11-13.md` calibrates it.
  *
- * The same listing counts the overflow jobs already queued or running, so a
- * run routes only into free overflow VMs and keeps the rest of its partitions
- * hosted. A routed shard therefore never waits behind a full pool, which is
- * what keeps the rule from doing worse than staying hosted.
+ * The shared pool also serves a private repository. A separate workflow on
+ * main counts that repository's queued and running overflow jobs. Test Plan
+ * supplies only the fresh count for this run and attempt. Add it to local
+ * demand before routing. Neither a partial listing nor a missing observation
+ * can establish spare capacity. The snapshot does not reserve runners.
  *
  * {@link decideShardOverflow} is the whole decision and is pure; the command
  * only reads the queue (spawning `gh api`) and writes the outputs. Every way
@@ -29,9 +28,8 @@
  * **Gotchas**
  *
  * The command belongs to the pre-toolchain bootstrap set, so it runs from the
- * compiled CI binary on push runs, where Test Plan installs nothing. A pinned
- * binary that predates it does not have the command; `check.yml` therefore
- * runs the step only while the `BEEP_SHARD_OVERFLOW` variable is `on`.
+ * compiled CI binary on push runs, where Test Plan installs nothing. Until
+ * that binary supports `--partner-jobs`, Check keeps the whole plan hosted.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -83,8 +81,10 @@ export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow";
  *
  * **Details**
  *
- * The group admits only `shard-overflow.yml` at `refs/heads/main`, which is
- * what `beep ci shard-overflow-preflight` reads back. Jobs never name it: they
+ * Of this repository's workflows the group admits only `shard-overflow.yml`
+ * at `refs/heads/main`; its one other repository is
+ * `beep-effect/inventory-import`, for that repository's fleet workflows at
+ * `refs/heads/main`. `beep ci shard-overflow-preflight` reads both back. Jobs never name it: they
  * request {@link SHARD_OVERFLOW_RUNNER_LABEL}.
  *
  * **Example** (Print the overflow runner group)
@@ -174,9 +174,8 @@ export const SHARD_OVERFLOW_HOSTED_BODY_SECONDS = 330;
  *
  * **Details**
  *
- * The listing costs two run reads plus one jobs read per run. The busiest hour
- * of 2026-11-10..13 had at most 17 other Check runs in flight; at 40 runs the
- * hosted queue is saturated and the newest 40 already carry the verdict.
+ * The listing costs two run reads plus one jobs read per run. Above this
+ * bound, an omitted run could occupy the remaining capacity. Stay hosted.
  *
  * **Example** (Print the run bound)
  *
@@ -199,8 +198,8 @@ const JOBS_READ_CONCURRENCY = 8;
  *
  * **Details**
  *
- * The overflow runner group admits only `shard-overflow.yml` at
- * `refs/heads/main`. A `local` call (`./.github/workflows/shard-overflow.yml`)
+ * Of this repository's workflows the overflow runner group admits only
+ * `shard-overflow.yml` at `refs/heads/main`. A `local` call (`./.github/workflows/shard-overflow.yml`)
  * resolves to that ref only on a push to `main`; on a pull request it resolves
  * to the pull request's merge ref, which the group refuses, so a `local`
  * caller routes push runs only. A `pinned` call (`...@main`) resolves to `main`
@@ -758,13 +757,13 @@ const runJobs = (runId: number) =>
   );
 
 /**
- * Read both queues through `gh api` with the job's `GITHUB_TOKEN`.
+ * Read this repository's hosted and overflow jobs with its own `GITHUB_TOKEN`.
  *
  * **Details**
  *
- * Lists this repository's in-progress and queued workflow runs (two calls),
- * keeps the newest {@link SHARD_OVERFLOW_MAX_RUNS_READ}, and lists each one's
- * latest jobs (one call per run, eight at a time). `gh` resolves
+ * Read queued runs before running ones so a run that starts between reads
+ * appears in at least one listing. Deduplicate before requesting jobs.
+ * Above {@link SHARD_OVERFLOW_MAX_RUNS_READ} the read fails closed. `gh` resolves
  * `{owner}/{repo}` from `GH_REPO` and authenticates with `GH_TOKEN`. Any
  * failed call, non-zero exit or unexpected line yields `None`, which keeps the
  * whole plan hosted.
@@ -786,9 +785,12 @@ export const readShardOverflowQueue: Effect.Effect<
   never,
   ChildProcessSpawner.ChildProcessSpawner
 > = Effect.gen(function* () {
-  const inProgress = yield* runIdsWithStatus("in_progress");
   const queued = yield* runIdsWithStatus("queued");
-  const runIds = A.take(A.dedupe(A.appendAll(inProgress, queued)), SHARD_OVERFLOW_MAX_RUNS_READ);
+  const inProgress = yield* runIdsWithStatus("in_progress");
+  const runIds = A.dedupe(A.appendAll(queued, inProgress));
+  if (A.length(runIds) > SHARD_OVERFLOW_MAX_RUNS_READ) {
+    return yield* Effect.fail("too many active runs for a complete queue read");
+  }
   const jobs = yield* Effect.forEach(runIds, runJobs, { concurrency: JOBS_READ_CONCURRENCY });
   return shardOverflowQueueOf(A.flatten(jobs), A.length(runIds));
 }).pipe(
@@ -814,8 +816,9 @@ const setting = (raw: string, fallback: number): O.Option<number> =>
  * Reads `BEEP_SHARD_OVERFLOW` (`on` enables), `BEEP_SHARD_OVERFLOW_WAIT_SECONDS`
  * and `BEEP_SHARD_OVERFLOW_POOL_SIZE` (empty takes the default),
  * `GITHUB_EVENT_NAME`, `GITHUB_REF`, `GITHUB_REPOSITORY` and
- * `BEEP_CI_HEAD_REPOSITORY`. The queue is read only once every cheaper gate
- * passed, so a disabled, untrusted or unpinned run makes no API call. A plan
+ * `BEEP_CI_HEAD_REPOSITORY`. The partner count comes from the isolated
+ * usage workflow. Missing or invalid counts keep every partition hosted.
+ * A disabled, untrusted or unpinned run makes no API call. A plan
  * that is not a JSON array of unique partition ids fails the command.
  *
  * **Example** (Build the routing program)
@@ -824,10 +827,10 @@ const setting = (raw: string, fallback: number): O.Option<number> =>
  * import { runShardOverflow } from "@beep/repo-cli/commands/Ci"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(runShardOverflow({ partitions: '["unit-a"]', callee: "local" }))) // true
+ * console.log(Effect.isEffect(runShardOverflow({ partitions: '["unit-a"]', callee: "local", partnerJobs: "1" }))) // true
  * ```
  *
- * @param input - The plan JSON and the caller's callee form.
+ * @param input - The plan JSON, callee form and observed partner demand.
  * @returns The published decision.
  * @category use-cases
  * @since 0.0.0
@@ -835,6 +838,7 @@ const setting = (raw: string, fallback: number): O.Option<number> =>
 export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (input: {
   readonly partitions: string;
   readonly callee: ShardOverflowCallee;
+  readonly partnerJobs?: string;
 }) {
   const partitions = yield* decodePlan(input.partitions).pipe(
     CiCommandError.mapError("shard-overflow: --partitions must be a JSON array of partition ids")
@@ -859,11 +863,20 @@ export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (inpu
     partitions,
     queue: O.none(),
     waitLimitSeconds: setting(waitLimit, SHARD_OVERFLOW_WAIT_LIMIT_SECONDS),
-    poolSize: O.filter(setting(poolSize, SHARD_OVERFLOW_POOL_SIZE), (size) => size >= 1),
+    poolSize: O.filter(
+      setting(poolSize, SHARD_OVERFLOW_POOL_SIZE),
+      (size) => size >= 1 && size <= SHARD_OVERFLOW_POOL_SIZE
+    ),
   });
   const gated = decideShardOverflow(gates);
-  // The queue is read only once every cheaper gate passed: a disabled, untrusted or unpinned run makes no call.
-  const queue = gated.reason === "queue-unreadable" ? yield* readShardOverflowQueue : O.none<ShardOverflowQueue>();
+  const partner = input.partnerJobs ?? "";
+  const localQueue =
+    gated.reason === "queue-unreadable" && /^(?:0|[1-9][0-9]{0,4})$/u.test(partner)
+      ? yield* readShardOverflowQueue
+      : O.none<ShardOverflowQueue>();
+  const queue = O.map(localQueue, (local) =>
+    ShardOverflowQueue.make({ ...local, overflowJobs: local.overflowJobs + Number(partner) })
+  );
   const decision = O.isSome(queue) ? decideShardOverflow(ShardOverflowFacts.make({ ...gates, queue })) : gated;
   const target = yield* optionalText("GITHUB_OUTPUT");
   if (Str.isNonEmpty(target)) {
@@ -895,6 +908,10 @@ export const ciShardOverflowCommand = Command.make(
   "shard-overflow",
   {
     partitions: Flag.String("partitions").pipe(Flag.withDescription("The run's Test Unit plan, a JSON array")),
+    partnerJobs: Flag.String("partner-jobs").pipe(
+      Flag.withDefault(""),
+      Flag.withDescription("Queued and running overflow jobs in the private partner repository")
+    ),
     callee: Flag.Literals("callee", ShardOverflowCallee.literals).pipe(
       Flag.withDescription("How check.yml calls shard-overflow.yml: local path or pinned to main")
     ),

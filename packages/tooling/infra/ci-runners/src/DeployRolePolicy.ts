@@ -717,6 +717,12 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     ],
     Resource: [`arn:aws:ssm:${region}:${account}:parameter/beep-fleet/prod/*`],
   },
+  {
+    Sid: "SsmFleetFunctionSecretEnv",
+    Effect: "Allow",
+    Action: ["ssm:GetParameter", "ssm:PutParameter", "ssm:DeleteParameter", "ssm:AddTagsToResource"],
+    Resource: [`arn:aws:ssm:${region}:${account}:parameter/alchemy/lambda/beep-fleet-prod-*`],
+  },
   { Sid: "SsmDescribe", Effect: "Allow", Action: ["ssm:DescribeParameters"], Resource: ["*"] },
   // Tag on create needs kms:TagResource on keys generally (the KMS developer guide: "an IAM policy that isn't
   // restricted to particular KMS keys"), so the tag grant cannot be held to the new key. It is held to the stack's

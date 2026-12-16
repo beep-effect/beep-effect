@@ -293,6 +293,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       const decision = yield* runShardOverflow({
         partitions: '["repo-cli-1","repo-cli-2","unit-a"]',
         callee: "pinned",
+        partnerJobs: "0",
       }).pipe(
         provideSpawner(spawner),
         environment({ GITHUB_OUTPUT: OUTPUT, BEEP_SHARD_OVERFLOW_POOL_SIZE: "48" }),
@@ -314,6 +315,60 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     })
   );
 
+  it.effect("subtracts the partner and local load from one cap without inflating the hosted wait", () =>
+    Effect.gen(function* () {
+      const listing = ghScript({
+        "repos/{owner}/{repo}/actions/runs?status=queued": runsAnswer([42]),
+        "repos/{owner}/{repo}/actions/runs?status=in_progress": runsAnswer([42]),
+        "repos/{owner}/{repo}/actions/runs/42/jobs": jobsAnswer([
+          ...queuedHosted(120),
+          ["queued", SHARD_OVERFLOW_RUNNER_LABEL],
+          ["in_progress", SHARD_OVERFLOW_RUNNER_LABEL],
+        ]),
+      });
+      const cases: ReadonlyArray<readonly [string, string, number]> = [
+        ["45", "48", 1],
+        ["46", "48", 0],
+        ["48", "48", 0],
+        ["86", "48", 0],
+        ["3", "7", 2],
+      ];
+      for (const [partnerJobs, limit, free] of cases) {
+        const spawner = ScriptedSpawner.make(listing);
+        const result = yield* runShardOverflow({
+          partitions: '["unit-a","unit-b","unit-c"]',
+          callee: "pinned",
+          partnerJobs,
+        }).pipe(provideSpawner(spawner), environment({ BEEP_SHARD_OVERFLOW_POOL_SIZE: limit }));
+        assertSome(result.predictedWaitSeconds, 660);
+        assertSome(result.freeVms, free);
+        expect(result.reason).toBe(free === 0 ? "pool-full" : "routed");
+        expect(A.length(result.overflow)).toBe(free);
+        expect(A.appendAll(result.overflow, result.hosted)).toStrictEqual(["unit-a", "unit-b", "unit-c"]);
+        expect(A.length(spawner.spawns)).toBe(3);
+      }
+    })
+  );
+
+  it.effect("keeps the plan hosted without a valid observation, including when the flag is omitted", () =>
+    Effect.gen(function* () {
+      const spawner = ScriptedSpawner.make(ghScript({}));
+      const invalid = ["", " ", "-1", "0.5", "1e2", "01", "unknown", "1\n0", "100000"];
+      for (const observation of [{}, ...A.map(invalid, (partnerJobs) => ({ partnerJobs }))]) {
+        const result = yield* runShardOverflow({
+          ...observation,
+          partitions: '["unit-a"]',
+          callee: "pinned",
+        }).pipe(provideSpawner(spawner), environment({}));
+        expect(result.reason).toBe("queue-unreadable");
+        expect(result.hosted).toStrictEqual(["unit-a"]);
+        expect(result.overflow).toStrictEqual([]);
+        assertNone(result.freeVms);
+      }
+      expect(spawner.spawns).toStrictEqual([]);
+    })
+  );
+
   it.effect("makes no API call when a cheaper gate refuses", () =>
     Effect.gen(function* () {
       for (const values of [
@@ -323,9 +378,10 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         { BEEP_SHARD_OVERFLOW_WAIT_SECONDS: "ten minutes" },
         { BEEP_SHARD_OVERFLOW_POOL_SIZE: "0" },
         { BEEP_SHARD_OVERFLOW_POOL_SIZE: "-3" },
+        { BEEP_SHARD_OVERFLOW_POOL_SIZE: "49" },
       ]) {
         const spawner = ScriptedSpawner.make(ghScript({}));
-        const decision = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned" }).pipe(
+        const decision = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned", partnerJobs: "0" }).pipe(
           provideSpawner(spawner),
           environment(values)
         );
@@ -355,7 +411,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         }),
       ];
       for (const script of failing) {
-        const decision = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned" }).pipe(
+        const decision = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned", partnerJobs: "0" }).pipe(
           provideSpawner(ScriptedSpawner.make(script)),
           environment({})
         );
@@ -365,9 +421,9 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     })
   );
 
-  it.effect("reads at most the newest runs and reports a short queue as below the limit", () =>
+  it.effect("reads a complete bounded local queue and refuses to infer capacity from a partial one", () =>
     Effect.gen(function* () {
-      const ids = A.makeBy(SHARD_OVERFLOW_MAX_RUNS_READ + 5, (index) => 100 + index);
+      const ids = A.makeBy(SHARD_OVERFLOW_MAX_RUNS_READ, (index) => 100 + index);
       const answers = R.fromEntries([
         ["repos/{owner}/{repo}/actions/runs?status=in_progress", runsAnswer(ids)] as const,
         ["repos/{owner}/{repo}/actions/runs?status=queued", runsAnswer([])] as const,
@@ -377,13 +433,23 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         ),
       ]);
       const spawner = ScriptedSpawner.make(ghScript(answers));
-      const decision = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned" }).pipe(
+      const decision = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned", partnerJobs: "0" }).pipe(
         provideSpawner(spawner),
         environment({ BEEP_SHARD_OVERFLOW_WAIT_SECONDS: "" })
       );
       expect(decision.reason).toBe("below-limit");
       assertSome(decision.predictedWaitSeconds, SHARD_OVERFLOW_MAX_RUNS_READ * 5.5);
       expect(A.length(spawner.spawns)).toBe(2 + SHARD_OVERFLOW_MAX_RUNS_READ);
+      const partial = ScriptedSpawner.make(
+        ghScript({ ...answers, "repos/{owner}/{repo}/actions/runs?status=queued": runsAnswer([99]) })
+      );
+      const hosted = yield* runShardOverflow({ partitions: '["unit-a"]', callee: "pinned", partnerJobs: "0" }).pipe(
+        provideSpawner(partial),
+        environment({})
+      );
+      expect(hosted.reason).toBe("queue-unreadable");
+      expect(hosted.hosted).toStrictEqual(["unit-a"]);
+      expect(A.length(partial.spawns)).toBe(2);
     })
   );
 
@@ -405,7 +471,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     Effect.gen(function* () {
       // The suite's file system refuses every write, as a missing or read-only output file does.
       const error = yield* Effect.flip(
-        runShardOverflow({ partitions: '["unit-a"]', callee: "pinned" }).pipe(
+        runShardOverflow({ partitions: '["unit-a"]', callee: "pinned", partnerJobs: "0" }).pipe(
           provideSpawner(ScriptedSpawner.make(ghScript({}))),
           environment({ BEEP_SHARD_OVERFLOW: "", GITHUB_OUTPUT: OUTPUT })
         )
@@ -423,7 +489,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     })
   );
 
-  it.effect("runs as `beep ci shard-overflow` with its two flags", () =>
+  it.effect("accepts an observed partner count through the CLI", () =>
     Effect.gen(function* () {
       const appended: Array<Appended> = [];
       const spawner = ScriptedSpawner.make(ghScript({}));
@@ -432,6 +498,8 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         '["unit-a"]',
         "--callee",
         "local",
+        "--partner-jobs",
+        "0",
       ]).pipe(provideSpawner(spawner), environment({ GITHUB_OUTPUT: OUTPUT }), recordingOutputs(appended));
       expect(A.map(appended, (entry) => entry.data)).toStrictEqual([
         'test_unit_hosted=["unit-a"]\ntest_unit_overflow=[]\nshard_overflow_reason=callee-not-pinned\n',
@@ -537,6 +605,41 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     })
   );
 
+  it.effect("isolates the private read on main and consumes only this attempt's fresh numeric artifact", () =>
+    Effect.gen(function* () {
+      const { document, text } = readWorkflow("shard-overflow-usage.yml");
+      expect(yamlAt(document, ["on"])).toStrictEqual({ workflow_run: { workflows: ["Check"], types: ["requested"] } });
+      expect(yamlAt(document, ["permissions"])).toStrictEqual({});
+      expect(yamlAt(document, ["jobs", "count", "environment"])).toBe("shard-overflow-usage");
+      expect(yamlAt(document, ["jobs", "count", "if"])).toContain("head_repository.full_name == github.repository");
+      expect(text).not.toContain("actions/checkout");
+      expect(text).toContain("repos/beep-effect/inventory-import/actions/runs");
+      expect(text).toContain(SHARD_OVERFLOW_RUNNER_LABEL);
+      const { document: check, text: caller } = readWorkflow("check.yml");
+      expect(caller).not.toContain("OVERFLOW_PARTNER_ACTIONS_READ");
+      const steps = yamlAt(check, ["jobs", "test-plan", "steps"]);
+      assertTrue(isStepList(steps));
+      const usage = yield* Effect.fromOption(A.findFirst(steps, (step) => yamlAt(step, ["id"]) === "partner-usage"));
+      expect(yamlAt(usage, ["env", "GH_TOKEN"])).toBe("${{ github.token }}");
+      const read = yamlAt(usage, ["run"]);
+      assertTrue(isText(read));
+      expect(read).toContain("Overflow usage for Check $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT");
+      expect(read).toContain('select(.display_title == $title and .event == "workflow_run"');
+      expect(read).toContain('.path == ".github/workflows/shard-overflow-usage.yml"');
+      expect(yamlAt(usage, ["if"])).toContain("github.run_attempt == '1'");
+      expect(yamlAt(usage, ["timeout-minutes"])).toBe(1);
+      expect(read).toContain("for delay in 0 2 4 6 8 10 10");
+      const [lookup, receipt] = Str.split('count="$(gh api')(read);
+      expect(lookup).not.toContain("created_at");
+      expect(lookup).toContain("length != 1 or .[0].run_attempt != 1");
+      expect(lookup).toContain('.[0].conclusion == "success"');
+      expect(receipt).toContain(".total_count == 1");
+      expect(receipt).toContain(".artifacts[0] | select(.expired == false)");
+      expect(receipt).toContain("select((now - (.created_at | fromdateiso8601?)) | . >= 0 and . <= 120)");
+      expect(read).toContain('echo "count=$count"');
+    })
+  );
+
   it.effect("routes only while the switch is on, through the caller pinned to shard-overflow.yml at main", () =>
     Effect.gen(function* () {
       const { document: check } = readWorkflow("check.yml");
@@ -546,9 +649,11 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       expect(yamlAt(route, ["if"])).toBe("vars.BEEP_SHARD_OVERFLOW == 'on' && steps.plan.outputs.test_unit != '[]'");
       expect(yamlAt(route, ["continue-on-error"])).toBe(true);
       expect(yamlAt(route, ["env", "BEEP_SHARD_OVERFLOW"])).toBe("${{ vars.BEEP_SHARD_OVERFLOW }}");
+      expect(yamlAt(route, ["env", "PARTNER_JOBS"])).toBe("${{ steps.partner-usage.outputs.count }}");
       expect(yamlAt(check, ["jobs", "test-plan", "permissions"])).toStrictEqual({ contents: "read", actions: "read" });
       const run = yamlAt(route, ["run"]);
       assertTrue(isText(run));
+      expect(run).toContain('--partner-jobs "$PARTNER_JOBS"');
       const callee = O.getOrElse(
         O.flatMap(O.fromNullishOr(/--callee (local|pinned)/u.exec(run)), (match) => O.fromUndefinedOr(match[1])),
         () => ""

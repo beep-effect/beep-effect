@@ -988,10 +988,49 @@ jobs:
           publish test_unit "$test_unit" "$ALL_TEST_UNIT_PARTITIONS"
           publish test_integration "$test_integration" "$ALL_TEST_INTEGRATION_PARTITIONS"
 
-      # `--callee pinned`: check.yml calls shard-overflow.yml@main, the one
-      # definition the overflow runner group admits, so pull requests from this
-      # repository route too. The flag and the `uses:` reference change together
-      # (ci-shard-overflow.test.ts).
+      - name: Read the isolated partner count for this Check attempt
+        id: partner-usage
+        if: >-
+          vars.BEEP_SHARD_OVERFLOW == 'on' && vars.BEEP_SHARD_OVERFLOW_USAGE == 'on' &&
+          github.run_attempt == '1' && steps.plan.outputs.test_unit != '[]' &&
+          (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Overflow usage for Check $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+          runs="repos/{owner}/{repo}/actions/workflows/shard-overflow-usage.yml/runs"
+          for delay in 0 2 4 6 8 10 10; do
+            if (( delay > 0 )); then sleep "$delay"; fi
+            run_id="$(gh api "$runs?event=workflow_run&branch=main&per_page=100" |
+              jq -r --arg title "$title" '
+                [.workflow_runs[] | select(.display_title == $title and .event == "workflow_run" and
+                  .path == ".github/workflows/shard-overflow-usage.yml" and .head_branch == "main")] |
+                if length == 0 then empty
+                elif length != 1 or .[0].run_attempt != 1 then "unavailable"
+                elif .[0].status != "completed" then empty
+                elif .[0].conclusion == "success" then .[0].id
+                else "unavailable" end')"
+            if [[ -z "$run_id" ]]; then continue; fi
+            if [[ ! "$run_id" =~ ^[1-9][0-9]*$ ]]; then break; fi
+            count="$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/artifacts" |
+              jq -r 'select(.total_count == 1 and (.artifacts | length) == 1) |
+                .artifacts[0] | select(.expired == false) |
+                select((now - (.created_at | fromdateiso8601?)) | . >= 0 and . <= 120) |
+                .name | capture("^overflow-jobs-(?<count>0|[1-9][0-9]{0,4})$").count')"
+            if [[ "$count" =~ ^(0|[1-9][0-9]{0,4})$ ]]; then
+              echo "count=$count" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            break
+          done
+          echo "No fresh partner count for this attempt. Keeping the plan hosted."
+
+      # This repository reaches the group only through the pinned workflow.
       - name: Route shard overflow
         id: overflow
         if: vars.BEEP_SHARD_OVERFLOW == 'on' && steps.plan.outputs.test_unit != '[]'
@@ -1005,7 +1044,15 @@ jobs:
           BEEP_SHARD_OVERFLOW_WAIT_SECONDS: ${{ vars.BEEP_SHARD_OVERFLOW_WAIT_SECONDS }}
           BEEP_SHARD_OVERFLOW_POOL_SIZE: ${{ vars.BEEP_SHARD_OVERFLOW_POOL_SIZE }}
           PLANNED_TEST_UNIT: ${{ steps.plan.outputs.test_unit }}
-        run: beep ci shard-overflow --partitions "$PLANNED_TEST_UNIT" --callee pinned
+          PARTNER_JOBS: ${{ steps.partner-usage.outputs.count }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PARTNER_JOBS" =~ ^(0|[1-9][0-9]{0,4})$ ]] ||
+             ! beep ci shard-overflow --help | grep -F -- '--partner-jobs' >/dev/null; then
+            echo "Partner count or shared-pool binary unavailable. Keeping the plan hosted."
+            exit 0
+          fi
+          beep ci shard-overflow --partitions "$PLANNED_TEST_UNIT" --callee pinned --partner-jobs "$PARTNER_JOBS"
 
       # The two Test Unit halves hold the plan exactly once, by construction:
       # the routed split is published only when it partitions the plan, and

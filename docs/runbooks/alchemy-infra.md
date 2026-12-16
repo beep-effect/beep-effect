@@ -1020,9 +1020,41 @@ of the workflow PR.
 
 Outside IaC, owned by the operator: the org runner groups `beep-ec2-heavy` and
 `beep-shard-overflow` (selected workflows only; the jobs in them request
-`beep-fleet-heavy` and `beep-fleet-overflow`) and the GitHub App and webhook
+`beep-fleet-heavy` and `beep-fleet-overflow`; `beep-shard-overflow` admits
+exactly this repository's `shard-overflow.yml` and the seven `fleet-*.yml`
+workflows of `beep-effect/inventory-import`, all at `refs/heads/main`, and
+exactly those two repositories, which the preflight checks) and the GitHub App and webhook
 that deliver `workflow_job` events to the fleet's function URL. Cutover order,
 checks and rollback: decision "CI runners cutover from the Pulumi fleet".
+
+Shared overflow accounting. Test Plan predicts hosted wait from this repository
+alone. For each Check request, `shard-overflow-usage.yml` runs the default
+branch's definition without a checkout. It counts the private partner's queued
+and running `beep-fleet-overflow` jobs. The only published value is a count.
+Check accepts one unexpired count from a single successful workflow run on
+main for the exact Check run ID and attempt. It measures the two-minute
+limit from GitHub's creation time for the count artifact. Time spent waiting
+for a runner before collecting the count does not age it. A genuinely old
+count still leaves every shard hosted, even if the workflow just completed.
+
+Test Plan checks immediately and can wait another 40 seconds for a queued
+collector, subject to a one-minute step timeout. Reruns skip the lookup
+because GitHub does not send another `workflow_run: requested` event.
+Both queues share the 48-runner ceiling. The snapshot cannot reserve
+capacity against concurrent submissions.
+
+Before enabling the reader, the fleet owner restricts the
+`shard-overflow-usage` environment to main and provides
+`OVERFLOW_PARTNER_ACTIONS_READ` there with Actions read access to Inventory
+Import alone. Keep this credential out of repository secrets and Check.
+Enable the repository variable `BEEP_SHARD_OVERFLOW_USAGE=on` after the
+merged CI binary with `--partner-jobs` is pinned. The existing
+`BEEP_SHARD_OVERFLOW` switch still applies. There is no private lookup
+on forks. A disabled reader, a missing credential, a failed or partial
+listing, an expired count, a rerun without a new observation or an old
+binary leaves Beep's shards hosted. A measured zero permits normal
+routing. Turning the usage variable off restores the hosted fallback
+without changing the partner's runner access.
 
 Runner image. `productionConfig.image.amiId` in `src/Config.ts` pins the AMI.
 `bun run beep runners bake` writes a fresh image's id there and its receipt to
