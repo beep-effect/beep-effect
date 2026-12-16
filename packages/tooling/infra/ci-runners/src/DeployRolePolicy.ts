@@ -717,9 +717,6 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     ],
     Resource: [`arn:aws:ssm:${region}:${account}:parameter/beep-fleet/prod/*`],
   },
-  // Alchemy keeps a function's Redacted env in its own SecureString, /alchemy/lambda/<function name>, and on every
-  // update converges it: written when the function has secrets, deleted when it has none (as every fleet function
-  // has today). Held to the fleet's own function names.
   {
     Sid: "SsmFleetFunctionSecretEnv",
     Effect: "Allow",
