@@ -517,6 +517,10 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
   const FORK_GUARD =
     "github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository";
 
+  const OVERFLOW_RUNNER =
+    "${{ github.run_attempt == '1' && vars.BEEP_SHARD_OVERFLOW == 'on' && " +
+    `vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' && '${SHARD_OVERFLOW_RUNNER_LABEL}' || 'ubuntu-24.04' }}`;
+
   // `file:job:label` for every job whose runner is not a GitHub-hosted image.
   const jobsOf = (document: unknown): Readonly<Record<string, unknown>> =>
     O.getOrElse(decodeJobs(yamlAt(document, ["jobs"])), () => ({}));
@@ -548,12 +552,12 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         "heavy.yml:producer-execute:beep-fleet-heavy",
         "heavy.yml:local-pilot-observe:beep-fleet-heavy",
         "release-desktop.yml:release-desktop:${{ matrix.os }}",
-        `shard-overflow.yml:test-unit-shard:${SHARD_OVERFLOW_RUNNER_LABEL}`,
+        `shard-overflow.yml:test-unit-shard:${OVERFLOW_RUNNER}`,
       ]);
     })
   );
 
-  it.effect("guards the overflow job against forks at main and in the caller", () =>
+  it.effect("refuses forks and runs inherited overflow shards on hosted runners on every retry", () =>
     Effect.gen(function* () {
       const { document: overflow } = readWorkflow("shard-overflow.yml");
       const { document: check } = readWorkflow("check.yml");
@@ -561,7 +565,8 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       expect(yamlAt(overflow, ["on", "pull_request"])).toBeUndefined();
       expect(yamlAt(overflow, ["on", "push"])).toBeUndefined();
       expect(yamlAt(overflow, ["jobs", "test-unit-shard", "if"])).toBe(FORK_GUARD);
-      expect(yamlAt(overflow, ["jobs", "test-unit-shard", "runs-on"])).toBe(SHARD_OVERFLOW_RUNNER_LABEL);
+      expect(yamlAt(overflow, ["jobs", "test-unit-shard", "runs-on"])).toBe(OVERFLOW_RUNNER);
+      expect(yamlAt(check, ["jobs", "test-unit-shard", "runs-on"])).toBe("ubuntu-24.04");
       expect(yamlAt(overflow, ["permissions"])).toStrictEqual({ contents: "read" });
       const caller = yamlAt(check, ["jobs", "test-unit-overflow", "if"]);
       assertTrue(isText(caller));
@@ -612,6 +617,8 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       expect(yamlAt(document, ["permissions"])).toStrictEqual({});
       expect(yamlAt(document, ["jobs", "count", "environment"])).toBe("shard-overflow-usage");
       expect(yamlAt(document, ["jobs", "count", "if"])).toContain("head_repository.full_name == github.repository");
+      expect(yamlAt(document, ["jobs", "count", "if"])).toContain("vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count'");
+      expect(yamlAt(document, ["jobs", "count", "if"])).toContain("github.run_attempt == '1'");
       expect(text).not.toContain("actions/checkout");
       expect(text).toContain("repos/beep-effect/inventory-import/actions/runs");
       expect(text).toContain(SHARD_OVERFLOW_RUNNER_LABEL);
@@ -627,6 +634,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       expect(read).toContain('select(.display_title == $title and .event == "workflow_run"');
       expect(read).toContain('.path == ".github/workflows/shard-overflow-usage.yml"');
       expect(yamlAt(usage, ["if"])).toContain("github.run_attempt == '1'");
+      expect(yamlAt(usage, ["if"])).toContain("vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count'");
       expect(yamlAt(usage, ["timeout-minutes"])).toBe(1);
       expect(read).toContain("for delay in 0 2 4 6 8 10 10");
       const [lookup, receipt] = Str.split('count="$(gh api')(read);
