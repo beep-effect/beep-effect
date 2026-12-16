@@ -1,9 +1,0 @@
-{
-  "$schema": "https://v2-11-14.turborepo.dev/schema.json",
-  "extends": ["//"],
-  "tasks": {
-    "check": {
-      "dependsOn": ["^build"]
-    }
-  }
-}

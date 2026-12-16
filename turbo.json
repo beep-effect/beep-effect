@@ -231,7 +231,6 @@
         "apps/labs/lane-cockpit/package.json",
         "apps/labs/lejeune-bolt-workbench/package.json",
         "apps/labs/semantica/package.json",
-        "apps/labs/social-mapper/package.json",
         "apps/labs/trustgraph-workbench/package.json",
         "apps/oip-web/package.json",
         "apps/practice-claude-mod/package.json",

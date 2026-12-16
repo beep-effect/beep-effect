@@ -15,7 +15,6 @@
     "@beep/practice-setup": "d3eafba99e1557847289fa1ab4c21d736f22902b01b29bf69ece92e1c153ccda",
     "@beep/professional-desktop": "08b6a51dfbb23f47ca9485f29a038bdda528248029b1de980918b6835c2a5ba7",
     "@beep/semantica": "54dd515d871a32b944083286bda41372ca3a0f561957b7d4c4aceb0020f4baf8",
-    "@beep/social-mapper": "9e566b269cbe8c7c4fbd65d08a7b28121a04ceba1d38f1dec1b37927f0c8af9b",
     "@beep/storybook": "9a7badb7af3e11d8525b844977e51ac1cdea017a82159def80eecadb818f92fc",
     "@beep/todox": "83e7344ca7408c410cc922d67237799f90847d9fd40bcd8c67b8f08577e8fe66",
     "@beep/trustgraph-workbench": "942db149e27e3774fa00ee1246d43b18d1272fa1aaf00cdcc3aba2f97d323a76"
@@ -25,7 +24,7 @@
     "reason": "Re-record the nineteen app subjects whose generated check script now leads with the declaration program, which moves every task commandDigest, and record the four new generated doctest tasks. Configuration review only; no qualification is granted.",
     "basis": {
       "path": "docs/reports/app-declaration-check-cache-review-2026-11-29.md",
-      "sha256": "7e8eb1650d4cb7c797e33e244635f0e067386c70ad3f4be82c344ac1e6273f80"
+      "sha256": "5d4063d9d16de508c23f3992651e0f2a24bc68d8f5c094cd6daa645b15887be9"
     }
   },
   "subjects": [
@@ -44,7 +43,6 @@
     "@beep/practice-setup",
     "@beep/professional-desktop",
     "@beep/semantica",
-    "@beep/social-mapper",
     "@beep/storybook",
     "@beep/todox",
     "@beep/trustgraph-workbench"

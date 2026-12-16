@@ -1067,13 +1067,13 @@
       "reason": "The case provides a Context it built itself with Layer.build or buildWithScope, so it can close that runtime and rebuild another over the same PGlite store (restart, replay or reversal); a shared it.layer would hide the rebuild under test. Owner: @beep/documents-server. Exit: retire when EV002 recognises a Context built inside the case."
     },
     {
-      "id": "EV002:packages/documents/server/test/SyncCutoverAdmission.pglite.test.ts:229:provide@70#1",
+      "id": "EV002:packages/documents/server/test/SyncCutoverAdmission.pglite.test.ts:233:provide@70#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/documents-server",
       "file": "packages/documents/server/test/SyncCutoverAdmission.pglite.test.ts",
-      "line": 229,
-      "endLine": 229,
+      "line": 233,
+      "endLine": 233,
       "symbol": "provide",
       "occurrence": "v2:69eb812cf04e274aac1300edaee64958b3f573801a26f68c9956a52e8fcc40b7",
       "class": "unresolved-layer-provide",
@@ -4872,13 +4872,13 @@
       "reason": "Public layers own services. inTempRepo and inTempCheckout keep per-invocation root lifetimes; checkout release ownership precedes seeding, restores cwd and exposes remove failures. See goals/effect-vitest-canon/research/inbox-porcelain-scope-proof.md. Owner: @beep/repo-cli. Exit: the yeet inbox runners resolve the checkout through an injected working-directory service instead of process.cwd(). #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/yeet-sweep-retire.test.ts:180:withCwd@16#1",
+      "id": "EV003:packages/tooling/tool/cli/test/yeet-sweep-retire.test.ts:181:withCwd@16#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/yeet-sweep-retire.test.ts",
-      "line": 180,
-      "endLine": 192,
+      "line": 181,
+      "endLine": 193,
       "symbol": "withCwd",
       "occurrence": "v2:c55984fbcf10c081484c5805aa7166d6e13183c57231d3ada98dc1debb5ca046",
       "class": "resource-wrapper",
@@ -4894,13 +4894,13 @@
       "reason": "Overrides process.cwd for one sweep or retire call: the command resolves the lane and its owning clone from process.cwd(). A cwd override is process state, and it.layer would leak it across the block. Owner: @beep/repo-cli. Exit: yeet sweep and retire take their invoking directory from an injected working-directory service. #1855 wave 5 register."
     },
     {
-      "id": "EV003:packages/tooling/tool/cli/test/yeet-sweep-retire.test.ts:290:withRealCwd@20#1",
+      "id": "EV003:packages/tooling/tool/cli/test/yeet-sweep-retire.test.ts:291:withRealCwd@20#1",
       "lens": "detector",
       "ruleId": "EV003",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/yeet-sweep-retire.test.ts",
-      "line": 290,
-      "endLine": 302,
+      "line": 291,
+      "endLine": 303,
       "symbol": "withRealCwd",
       "occurrence": "v2:ceb0422a9fb2c8dd5a338c7271c22f036cf3e2b631055a5b4adc055cab912b64",
       "class": "resource-wrapper",
@@ -5465,13 +5465,13 @@
       "status": "open"
     },
     {
-      "id": "EV004:packages/tooling/tool/cli/test/agent-effectiveness-eval-scorer.test.ts:211:scoped@21#1",
+      "id": "EV004:packages/tooling/tool/cli/test/agent-effectiveness-eval-scorer.test.ts:215:scoped@21#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/agent-effectiveness-eval-scorer.test.ts",
-      "line": 211,
-      "endLine": 225,
+      "line": 215,
+      "endLine": 229,
       "symbol": "scoped",
       "occurrence": "v2:a6f4a48b82c9b09baa08c30ebd733abf52c3674a0db7a05c6a75055ac5b40bbc",
       "class": "inner-helper-scope-lifetime-review",
@@ -5985,28 +5985,6 @@
       "confidence": 0.55,
       "mechanization": "judgment",
       "status": "open"
-    },
-    {
-      "id": "EV008:apps/labs/social-mapper/test/App.test.tsx:550:spaced@36#1",
-      "lens": "resource",
-      "ruleId": "EV008",
-      "package": "@beep/social-mapper",
-      "file": "apps/labs/social-mapper/test/App.test.tsx",
-      "line": 550,
-      "endLine": 550,
-      "symbol": "spaced",
-      "occurrence": "v2:bf98190d16075a8419c2af773f96a6f227fd098be64db990d263d204edaa1677",
-      "class": "deferred-clock-wait-review",
-      "evidence": "Schedule.spaced(Duration.millis(100))",
-      "replacement": {
-        "primitive": "readme.testclock",
-        "sketch": "Review deferred or uncertain helper/service execution and its clock owner; this wait is not proven to stall direct registration execution. readme.testclock: Use for test-clock-stall-risk findings (EV008, candidate class test-clock-stall-risk) by coordinating scheduled work with TestClock advancement in the same effect test. Diagnose the root cause first (D6). Only a bounded external-system wait that actually requires live time should use the TestClock.withLive alternative; wrap that wait and its timeout without replacing the surrounding test clock. TestClock.withLive: Use for test-clock-stall-risk findings (EV008, candidate class test-clock-stall-risk) only when a bounded external-system wait actually requires live time. Wrap that wait, including its timeout, with TestClock.withLive while retaining the surrounding test clock. Effect and default layer testers install TestClock; explicit provision can supply one elsewhere. Diagnose the wait's root cause first (D6)."
-      },
-      "severity": "major",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The 100 ms spacing is the Patience schedule handed to the window's own AtomRegistry runtime through the transport layer, so the retry it paces runs on that runtime's live clock, not on the test's TestClock; each test awaits the rendered result with Testing Library and completes without advancing TestClock. Owner: @beep/social-mapper. Exit: retire when EV008 recognises a schedule consumed inside a separately built runtime."
     },
     {
       "id": "EV008:apps/professional-desktop/test/browser-failure-atoms.test.ts:26:sleep@76#1",
@@ -6995,28 +6973,6 @@
       "mechanization": "judgment",
       "status": "exception",
       "reason": "Native Bun/EYE child processes, bounded stdout/stderr, cancellation and post-close PGlite recovery are the subjects; a fake spawner or memory filesystem cannot prove them. Owner: @beep/semantica. Exit: retire when the reasoner runs behind a scripted spawner and an in-memory PGlite."
-    },
-    {
-      "id": "EV010:apps/labs/social-mapper/test/gallery.test.ts:2:@effect/platform-node/NodeFileSystem@0#1",
-      "lens": "resource",
-      "ruleId": "EV010",
-      "package": "@beep/social-mapper",
-      "file": "apps/labs/social-mapper/test/gallery.test.ts",
-      "line": 2,
-      "endLine": 2,
-      "symbol": "@effect/platform-node/NodeFileSystem",
-      "occurrence": "v2:1e14fe3983e1b10ec8ca10f275771b44fe07b6efae5f900877c3f472b89c0872",
-      "class": "platform-filesystem-candidate",
-      "evidence": "import * as NodeFileSystem from \"@effect/platform-node/NodeFileSystem\";",
-      "replacement": {
-        "primitive": "it.layer",
-        "sketch": "it.layer: Use for per-test-layer-provide candidates (EV002, candidate class per-test-layer-provide), resource-wrapper candidates (EV003, candidate class resource-wrapper), and platform-filesystem-candidate judgments (EV010, candidate class platform-filesystem-candidate)."
-      },
-      "severity": "info",
-      "confidence": 0.55,
-      "mechanization": "judgment",
-      "status": "exception",
-      "reason": "The layer writes a gallery-dl stub shell script to a temp directory that the real child-process spawner then executes; a memory filesystem cannot hold an executable a process runs. Owner: @beep/social-mapper. Exit: retire when GalleryDl runs behind a scripted spawner in this test."
     },
     {
       "id": "EV010:apps/practice-identify/test/PracticeIdentify.runtime.test.ts:2:@effect/platform-node/NodeServices@0#1",
@@ -14754,13 +14710,13 @@
       "reason": "Owner: @beep/law-practice-server. This public-boundary control deliberately advances TestClock across 800 ms of queued admission and 9500 ms of resolver subject work; the resolver sleep is virtual subject behavior. Separate advances prove engine-before-admission versus extractor-after-admission timing and exact refusal labels with zero native children. Exit: retire when the harness can prove this quantitative ordering without virtual-time advancement. Reviewed in goals/citation-engine-install-once/decisions/2026-11-13-advance-virtual-time-to-prove-the-two-admission-deadline-contracts.md."
     },
     {
-      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:352:TestClock.adjust@15#1",
+      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:355:TestClock.adjust@15#1",
       "lens": "resource",
       "ruleId": "EV015",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 352,
-      "endLine": 352,
+      "line": 355,
+      "endLine": 355,
       "symbol": "TestClock.adjust",
       "occurrence": "v2:593cc7e237415be656b27b8c2bf78989faab3ca73aae1a1c12a393e7da35eea8",
       "class": "shared-test-clock-adjustment",
@@ -14776,13 +14732,13 @@
       "reason": "The REST-runner case forks one runner call whose first artifact listing fails, then advances its own TestClock past the runner's one-second retry backoff; nothing else in the case shares the clock or forks work, so the adjustment owns the only waiting fiber. Owner: @beep/repo-cli. Exit: retire when the route runner takes its retry schedule from an injectable service the test can make immediate."
     },
     {
-      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:478:TestClock.adjust@13#1",
+      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:481:TestClock.adjust@13#1",
       "lens": "resource",
       "ruleId": "EV015",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 478,
-      "endLine": 478,
+      "line": 481,
+      "endLine": 481,
       "symbol": "TestClock.adjust",
       "occurrence": "v2:32fa76db919c065610e8464d5c24a592381eb3c43b43b92ddae803210142eea2",
       "class": "shared-test-clock-adjustment",
@@ -14798,13 +14754,13 @@
       "reason": "The REST-runner case forks one runner call whose first artifact listing fails, then advances its own TestClock past the runner's one-second retry backoff; nothing else in the case shares the clock or forks work, so the adjustment owns the only waiting fiber. Owner: @beep/repo-cli. Exit: retire when the route runner takes its retry schedule from an injectable service the test can make immediate."
     },
     {
-      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:729:TestClock.adjust@13#1",
+      "id": "EV015:packages/tooling/tool/cli/test/ci-task-outcomes.test.ts:732:TestClock.adjust@13#1",
       "lens": "resource",
       "ruleId": "EV015",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-task-outcomes.test.ts",
-      "line": 729,
-      "endLine": 729,
+      "line": 732,
+      "endLine": 732,
       "symbol": "TestClock.adjust",
       "occurrence": "v2:dd3524ced37cf691299c171901b94d5d3a2f75e0ade270d64404fd6af7030e28",
       "class": "shared-test-clock-adjustment",

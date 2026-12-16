@@ -4,14 +4,6 @@
   "scope": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
   "entries": [
     {
-      "file": "apps/labs/social-mapper/src/core/browser.ts",
-      "symbol": "Exchange",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/social-mapper",
-      "reason": "Runtime handle for one browser response whose body is a lazily run Effect that reads the response only when a rule asks for it, which cannot be schema data; the status, retry hint and URL travel with that handle."
-    },
-    {
       "file": "apps/oip-web/src/content/OipSeo.ts",
       "symbol": "oipTwitterHandle",
       "kind": "schema-policy-advisory",
