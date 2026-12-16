@@ -684,6 +684,20 @@ describe("CiRunners fleet boundary", () => {
     })
   );
 
+  it.effect("lets Alchemy converge a fleet function's secret env, and only the fleet's", () =>
+    Effect.sync(() => {
+      const secretEnv = A.filter(v2.Statement, (statement) => statement.Sid === "SsmFleetFunctionSecretEnv");
+      expect(secretEnv).toStrictEqual([
+        {
+          Sid: "SsmFleetFunctionSecretEnv",
+          Effect: "Allow",
+          Action: ["ssm:GetParameter", "ssm:PutParameter", "ssm:DeleteParameter", "ssm:AddTagsToResource"],
+          Resource: ["arn:aws:ssm:us-east-1:832907639880:parameter/alchemy/lambda/beep-fleet-prod-*"],
+        },
+      ]);
+    })
+  );
+
   it.effect("keeps every action the fleet's own role policies grant", () =>
     Effect.sync(() => {
       for (const action of [
