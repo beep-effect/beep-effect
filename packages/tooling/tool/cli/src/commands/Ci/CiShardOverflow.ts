@@ -870,12 +870,13 @@ export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (inpu
   });
   const gated = decideShardOverflow(gates);
   const partner = input.partnerJobs ?? "";
-  const queue =
+  const localQueue =
     gated.reason === "queue-unreadable" && /^(?:0|[1-9][0-9]{0,4})$/u.test(partner)
-      ? O.map(yield* readShardOverflowQueue, (local) =>
-          ShardOverflowQueue.make({ ...local, overflowJobs: local.overflowJobs + Number(partner) })
-        )
+      ? yield* readShardOverflowQueue
       : O.none<ShardOverflowQueue>();
+  const queue = O.map(localQueue, (local) =>
+    ShardOverflowQueue.make({ ...local, overflowJobs: local.overflowJobs + Number(partner) })
+  );
   const decision = O.isSome(queue) ? decideShardOverflow(ShardOverflowFacts.make({ ...gates, queue })) : gated;
   const target = yield* optionalText("GITHUB_OUTPUT");
   if (Str.isNonEmpty(target)) {

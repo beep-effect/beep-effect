@@ -626,9 +626,16 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       expect(read).toContain("Overflow usage for Check $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT");
       expect(read).toContain('select(.display_title == $title and .event == "workflow_run"');
       expect(read).toContain('.path == ".github/workflows/shard-overflow-usage.yml"');
-      expect(read).toContain(". >= 0 and . <= 120");
-      expect(read).toContain(".total_count == 1");
-      expect(read).toContain(".expired == false");
+      expect(yamlAt(usage, ["if"])).toContain("github.run_attempt == '1'");
+      expect(yamlAt(usage, ["timeout-minutes"])).toBe(1);
+      expect(read).toContain("for delay in 0 2 4 6 8 10 10");
+      const [lookup, receipt] = Str.split('count="$(gh api')(read);
+      expect(lookup).not.toContain("created_at");
+      expect(lookup).toContain("length != 1 or .[0].run_attempt != 1");
+      expect(lookup).toContain('.[0].conclusion == "success"');
+      expect(receipt).toContain(".total_count == 1");
+      expect(receipt).toContain(".artifacts[0] | select(.expired == false)");
+      expect(receipt).toContain("select((now - (.created_at | fromdateiso8601?)) | . >= 0 and . <= 120)");
       expect(read).toContain('echo "count=$count"');
     })
   );

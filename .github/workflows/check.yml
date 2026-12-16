@@ -992,7 +992,7 @@ jobs:
         id: partner-usage
         if: >-
           vars.BEEP_SHARD_OVERFLOW == 'on' && vars.BEEP_SHARD_OVERFLOW_USAGE == 'on' &&
-          steps.plan.outputs.test_unit != '[]' &&
+          github.run_attempt == '1' && steps.plan.outputs.test_unit != '[]' &&
           (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
         continue-on-error: true
         timeout-minutes: 1
@@ -1004,24 +1004,29 @@ jobs:
           set -euo pipefail
           title="Overflow usage for Check $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
           runs="repos/{owner}/{repo}/actions/workflows/shard-overflow-usage.yml/runs"
-          for attempt in 1 2 3 4; do
+          for delay in 0 2 4 6 8 10 10; do
+            if (( delay > 0 )); then sleep "$delay"; fi
             run_id="$(gh api "$runs?event=workflow_run&branch=main&per_page=100" |
               jq -r --arg title "$title" '
                 [.workflow_runs[] | select(.display_title == $title and .event == "workflow_run" and
-                  .path == ".github/workflows/shard-overflow-usage.yml" and .head_branch == "main" and
-                  .status == "completed" and .conclusion == "success" and .run_attempt == 1) |
-                  select((now - (.created_at | fromdateiso8601)) | . >= 0 and . <= 120)] |
-                if length == 1 then .[0].id else empty end')"
-            if [[ "$run_id" =~ ^[1-9][0-9]*$ ]]; then
-              count="$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/artifacts" |
-                jq -er 'select(.total_count == 1 and (.artifacts | length) == 1) |
-                  .artifacts[0] | select(.expired == false) | .name |
-                  capture("^overflow-jobs-(?<count>0|[1-9][0-9]{0,4})$").count')"
-              [[ "$count" =~ ^(0|[1-9][0-9]{0,4})$ ]]
+                  .path == ".github/workflows/shard-overflow-usage.yml" and .head_branch == "main")] |
+                if length == 0 then empty
+                elif length != 1 or .[0].run_attempt != 1 then "unavailable"
+                elif .[0].status != "completed" then empty
+                elif .[0].conclusion == "success" then .[0].id
+                else "unavailable" end')"
+            if [[ -z "$run_id" ]]; then continue; fi
+            if [[ ! "$run_id" =~ ^[1-9][0-9]*$ ]]; then break; fi
+            count="$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/artifacts" |
+              jq -r 'select(.total_count == 1 and (.artifacts | length) == 1) |
+                .artifacts[0] | select(.expired == false) |
+                select((now - (.created_at | fromdateiso8601?)) | . >= 0 and . <= 120) |
+                .name | capture("^overflow-jobs-(?<count>0|[1-9][0-9]{0,4})$").count')"
+            if [[ "$count" =~ ^(0|[1-9][0-9]{0,4})$ ]]; then
               echo "count=$count" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if [[ "$attempt" != 4 ]]; then sleep 3; fi
+            break
           done
           echo "No fresh partner count for this attempt. Keeping the plan hosted."
 

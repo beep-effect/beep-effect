@@ -1031,10 +1031,17 @@ Shared overflow accounting. Test Plan predicts hosted wait from this repository
 alone. For each Check request, `shard-overflow-usage.yml` runs the default
 branch's definition without a checkout. It counts the private partner's queued
 and running `beep-fleet-overflow` jobs. The only published value is a count.
-Check accepts a single unexpired count from the matching successful workflow
-run on main, for its exact run id and attempt, within two minutes of that
-workflow starting. Both queues share the 48-runner ceiling. This observation
-is a snapshot and cannot reserve capacity against concurrent submissions.
+Check accepts one unexpired count from a single successful workflow run on
+main for the exact Check run ID and attempt. It measures the two-minute
+limit from GitHub's creation time for the count artifact. Time spent waiting
+for a runner before collecting the count does not age it. A genuinely old
+count still leaves every shard hosted, even if the workflow just completed.
+
+Test Plan checks immediately and can wait another 40 seconds for a queued
+collector, subject to a one-minute step timeout. Reruns skip the lookup
+because GitHub does not send another `workflow_run: requested` event.
+Both queues share the 48-runner ceiling. The snapshot cannot reserve
+capacity against concurrent submissions.
 
 Before enabling the reader, the fleet owner restricts the
 `shard-overflow-usage` environment to main and provides
