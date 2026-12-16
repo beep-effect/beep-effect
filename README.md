@@ -22,7 +22,8 @@ until the exact source span checks out and the attorney says yes.
 ## How it is built
 
 The product is the reason this repo exists. The engineering practice is what a
-visitor can actually read today.
+visitor can actually read today. People operate this repository and agents
+write its code.
 
 - **Every change passes gates before it lands.** Change profiling and
   heavy-tier admission, coverage regression, property laws, a JSDoc ratchet,
