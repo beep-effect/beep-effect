@@ -660,7 +660,10 @@ describe("CiRunners fleet boundary", () => {
   it.effect("scopes SSM, S3, logs, SQS and Lambda to fleet ARNs, never the alchemy state bucket", () =>
     Effect.sync(() => {
       const fleetScoped = [
-        ["ssm:", /^arn:aws:ssm:us-east-1:832907639880:parameter\/beep-fleet\/prod\/\*$/u],
+        [
+          "ssm:",
+          /^arn:aws:ssm:us-east-1:832907639880:parameter\/(?:beep-fleet\/prod\/|alchemy\/lambda\/beep-fleet-prod-)\*$/u,
+        ],
         ["s3:", /^arn:aws:s3:::(?:beep-fleet-prod-binaries-\*|cirunners-\*-prod-\*)\/\*$/u],
         [
           "logs:",
@@ -681,6 +684,20 @@ describe("CiRunners fleet boundary", () => {
           assertFalse(Str.includes("alchemy-state")(resource));
         }
       }
+    })
+  );
+
+  it.effect("lets Alchemy converge a fleet function's secret env, and only the fleet's", () =>
+    Effect.sync(() => {
+      const secretEnv = A.filter(v2.Statement, (statement) => statement.Sid === "SsmFleetFunctionSecretEnv");
+      expect(secretEnv).toStrictEqual([
+        {
+          Sid: "SsmFleetFunctionSecretEnv",
+          Effect: "Allow",
+          Action: ["ssm:GetParameter", "ssm:PutParameter", "ssm:DeleteParameter", "ssm:AddTagsToResource"],
+          Resource: ["arn:aws:ssm:us-east-1:832907639880:parameter/alchemy/lambda/beep-fleet-prod-*"],
+        },
+      ]);
     })
   );
 
