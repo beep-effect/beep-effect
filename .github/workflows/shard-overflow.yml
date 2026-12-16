@@ -6,8 +6,8 @@ name: Shard Overflow
 # hosted `Test Unit (<partition>)` shard with `runs-on` swapped for the
 # overflow label (`beep-fleet-overflow`), and ci-runner-security.test.ts fails
 # when the two drift apart. The organization runner group `beep-shard-overflow`
-# (the group keeps its name; the label moved) admits only this file at
-# refs/heads/main, so a pull request cannot replace the definition,
+# admits only this file from Beep and seven named partner workflows, all at
+# refs/heads/main. A pull request cannot replace this definition,
 # and the job condition below refuses a fork's pull request even if a caller
 # routes one. Secrets reach the job the way they reach the hosted shard:
 # write credentials only on a push through the `turbo-cache-write`

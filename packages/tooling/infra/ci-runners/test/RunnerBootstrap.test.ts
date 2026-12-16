@@ -86,6 +86,29 @@ it.layer(BashSpawner)("CiRunners runner EXIT traps in bash", (it) => {
 });
 
 describe("CiRunners runner bootstrap", () => {
+  it("installs the toolbelt unless the image is baked, and Playwright Chromium's libraries on every boot", () => {
+    const chromiumLibraries =
+      "atk at-spi2-atk cairo cups-libs dbus-libs expat fontconfig libdrm libX11 libXcomposite libXdamage libXext " +
+      "libXfixes libXrandr libxcb libxkbcommon mesa-libgbm nspr nss pango alsa-lib";
+    const toolbelt = Str.indexOf("    dnf install -y git unzip zip jq\n")(runnerPostInstall);
+    const chromium = Str.indexOf(`\n  dnf install -y ${chromiumLibraries}\n`)(runnerPostInstall);
+    const baked = Str.indexOf("if [ -f /etc/beep-ci/baked-runner ]; then")(runnerPostInstall);
+    const guardEnd = Str.indexOf("\n  fi\n  dnf install -y ")(runnerPostInstall);
+    const fallback = Str.indexOf("\n  else\n    dnf install -y git unzip zip jq")(runnerPostInstall);
+    assertSome(
+      O.all([baked, fallback, toolbelt, guardEnd, chromium]).pipe(
+        O.map(
+          ([start, otherwise, tools, end, libraries]) =>
+            start < otherwise && otherwise < tools && tools < end && end < libraries
+        )
+      ),
+      true
+    );
+    expect(runnerPostInstall).toContain(
+      `logger -t beep-ci-toolbelt "installed Playwright Chromium's libraries: ${chromiumLibraries}"`
+    );
+  });
+
   it.effect("keeps the rendered user data under EC2's 16 KiB limit", () =>
     Effect.gen(function* () {
       const loader = yield* packPostInstall(runnerPostInstall);

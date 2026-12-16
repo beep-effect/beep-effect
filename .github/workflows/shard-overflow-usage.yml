@@ -1,0 +1,92 @@
+name: Shard Overflow Usage
+run-name: Overflow usage for Check ${{ github.event.workflow_run.id }} attempt ${{ github.event.workflow_run.run_attempt }}
+
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [requested]
+
+permissions: {}
+
+jobs:
+  count:
+    name: Count shared runner demand
+    if: >-
+      vars.BEEP_SHARD_OVERFLOW == 'on' &&
+      vars.BEEP_SHARD_OVERFLOW_USAGE == 'on' &&
+      github.repository == 'beep-effect/beep-effect' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/check.yml' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: shard-overflow-usage
+    steps:
+      - name: Count partner demand without checking out either repository
+        id: usage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.OVERFLOW_PARTNER_ACTIONS_READ }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { appendFileSync, writeFileSync } from 'node:fs'
+          const { GH_TOKEN, GITHUB_OUTPUT, RUNNER_TEMP } = process.env
+          const base = 'https://api.github.com/repos/beep-effect/inventory-import/actions/runs'
+          const requireComplete = ok => { if (!ok) throw new Error('incomplete listing') }
+          async function list(path, field, max) {
+            const rows = []
+            let expected
+            for (let page = 1; page <= 10; page++) {
+              const res = await fetch(base + path + '&per_page=100&page=' + page, {
+                headers: { Authorization: 'Bearer ' + GH_TOKEN, Accept: 'application/vnd.github+json' },
+                redirect: 'error', signal: AbortSignal.timeout(10000)
+              })
+              requireComplete(res.ok)
+              const body = await res.json()
+              const batch = body[field]
+              expected ??= body.total_count
+              requireComplete(Number.isSafeInteger(expected) && expected >= 0 && expected <= max &&
+                body.total_count === expected && Array.isArray(batch) && rows.length + batch.length <= expected)
+              rows.push(...batch)
+              if (rows.length === expected) {
+                requireComplete(rows.every(row => Number.isSafeInteger(row.id) && row.id > 0))
+                requireComplete(new Set(rows.map(row => row.id)).size === expected)
+                return rows
+              }
+              requireComplete(batch.length === 100)
+            }
+            throw new Error('page limit')
+          }
+          try {
+            requireComplete(Boolean(GH_TOKEN))
+            const queued = await list('?status=queued', 'workflow_runs', 40)
+            const running = await list('?status=in_progress', 'workflow_runs', 40)
+            const runs = [...new Set([...queued, ...running].map(run => run.id))]
+            requireComplete(runs.length <= 40)
+            let count = 0
+            for (let i = 0; i < runs.length; i += 8) {
+              const pages = await Promise.all(runs.slice(i, i + 8).map(id =>
+                list('/' + id + '/jobs?filter=latest', 'jobs', 1000)))
+              for (const job of pages.flat()) {
+                requireComplete(typeof job.status === 'string' && job.status.length > 0)
+                if (job.status !== 'queued' && job.status !== 'in_progress') continue
+                requireComplete(Array.isArray(job.labels) && job.labels.length > 0 &&
+                  job.labels.every(label => typeof label === 'string' && label.length > 0))
+                if (job.labels.includes('beep-fleet-overflow')) count++
+              }
+            }
+            writeFileSync(RUNNER_TEMP + '/overflow-jobs.txt', String(count), { flag: 'wx' })
+            appendFileSync(GITHUB_OUTPUT, 'count=' + count + '\n')
+          } catch {
+            console.log('Partner usage unavailable. Beep shards stay hosted.')
+          }
+          NODE
+      - name: Publish only the count
+        if: steps.usage.outputs.count != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: overflow-jobs-${{ steps.usage.outputs.count }}
+          path: ${{ runner.temp }}/overflow-jobs.txt
+          if-no-files-found: error
+          retention-days: 1

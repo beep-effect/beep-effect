@@ -5,9 +5,12 @@
  *
  * Fork safety for the overflow pool rests on two things: the fork guard inside
  * `shard-overflow.yml` on `main`, and the organization runner group
- * `beep-shard-overflow` admitting only that file at `refs/heads/main`. This
- * repository is public, and a fork's pull request runs its own copy of
- * `check.yml`, so the guard alone is not enough: a group that admits every
+ * `beep-shard-overflow` admitting only a named set of workflow files at
+ * `refs/heads/main`: that file, and the fleet workflows of the one partner
+ * repository, `beep-effect/inventory-import` ({@link shardOverflowPartner}).
+ * The group admits exactly those two repositories as well, no more and no
+ * fewer. This repository is public, and a fork's pull request runs its own
+ * copy of `check.yml`, so the guard alone is not enough: a group that admits every
  * workflow (GitHub's default) would let a fork write
  * `runs-on: beep-fleet-overflow` in its copy and reach the pool. Jobs request
  * the pool's label (`SHARD_OVERFLOW_RUNNER_LABEL`) while the group kept its
@@ -39,6 +42,7 @@ import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
+import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -55,11 +59,15 @@ const $I = $RepoCliId.create("commands/Ci/CiShardOverflowPreflight");
  * - `missing-group`: no organization runner group is named `beep-shard-overflow`.
  * - `workflows-unrestricted`: the group admits every workflow, so a fork's own
  *   copy of a workflow could put a job on the pool.
- * - `wrong-workflows`: the group admits something other than exactly
- *   `shard-overflow.yml` at `refs/heads/main` (another file, another ref, or more).
+ * - `wrong-workflows`: the group's workflows are not exactly the named set
+ *   ({@link shardOverflowAllowedWorkflows}): one is missing, or another file,
+ *   another ref or another repository's file is admitted. Order and repeats do
+ *   not matter.
  * - `visibility-not-selected`: the group is open to every repository of the
  *   organization instead of selected ones.
- * - `wrong-repositories`: the selected repositories are not exactly this one.
+ * - `wrong-repositories`: the selected repositories are not exactly this one and
+ *   the partner ({@link shardOverflowAllowedRepositories}): one is missing or
+ *   another is admitted.
  * - `public-repositories-refused`: the group refuses public repositories, so a
  *   routed shard would never get a runner.
  * - `missing-webhook`: no active repository webhook delivers `workflow_job`
@@ -99,7 +107,7 @@ export type ShardOverflowPreflightProblem = typeof ShardOverflowPreflightProblem
 /**
  * One organization runner group, as `GET /orgs/{org}/actions/runner-groups` lists it.
  *
- * **Example** (A correctly restricted group)
+ * **Example** (A group restricted to selected workflows)
  *
  * ```ts
  * import { ShardOverflowRunnerGroup } from "@beep/repo-cli/commands/Ci"
@@ -220,7 +228,7 @@ export class ShardOverflowPreflightFacts extends S.Opaque<
 ) {}
 
 /**
- * The only workflow the overflow runner group may admit.
+ * This repository's own workflow in the overflow runner group's named set.
  *
  * **Example** (The allowed workflow of this repository)
  *
@@ -232,17 +240,101 @@ export class ShardOverflowPreflightFacts extends S.Opaque<
  * ```
  *
  * @param repository - This repository's `owner/name`.
- * @returns The selected-workflow entry the group must list, and nothing else.
+ * @returns The selected-workflow entry the group must list for this repository.
  * @category constants
  * @since 0.0.0
  */
 export const shardOverflowAllowedWorkflow = (repository: string): string =>
   `${repository}/.github/workflows/shard-overflow.yml@refs/heads/main`;
 
-const isExactly =
-  (expected: string) =>
-  (entries: ReadonlyArray<string>): boolean =>
-    A.length(entries) === 1 && A.contains(entries, expected);
+/**
+ * The one other repository whose jobs may run on the overflow pool, and its workflows the group admits.
+ *
+ * **Details**
+ *
+ * Each entry names an Inventory Import workflow pinned to `refs/heads/main`.
+ * The shared pool counts this private repository's demand before Beep
+ * routes its own shards. The admission decision is
+ * `goals/ci-lane-economics/decisions/2026-12-15-inventory-import-jobs-join-the-overflow-group.md`.
+ *
+ * **Example** (The partner's admitted workflows)
+ *
+ * ```ts
+ * import { shardOverflowPartner } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(shardOverflowPartner.repository) // "beep-effect/inventory-import"
+ * console.log(shardOverflowPartner.workflows.length) // 7
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const shardOverflowPartner: {
+  readonly repository: string;
+  readonly workflows: ReadonlyArray<string>;
+} = {
+  repository: "beep-effect/inventory-import",
+  workflows: [
+    "beep-effect/inventory-import/.github/workflows/fleet-auth-integration.yml@refs/heads/main",
+    "beep-effect/inventory-import/.github/workflows/fleet-ci.yml@refs/heads/main",
+    "beep-effect/inventory-import/.github/workflows/fleet-deploy.yml@refs/heads/main",
+    "beep-effect/inventory-import/.github/workflows/fleet-fallow.yml@refs/heads/main",
+    "beep-effect/inventory-import/.github/workflows/fleet-hold.yml@refs/heads/main",
+    "beep-effect/inventory-import/.github/workflows/fleet-proofs-nightly.yml@refs/heads/main",
+    "beep-effect/inventory-import/.github/workflows/fleet-reference.yml@refs/heads/main",
+  ],
+};
+
+/**
+ * Every workflow the overflow runner group must admit, and nothing else.
+ *
+ * **Example** (This repository's file first, then the partner's)
+ *
+ * ```ts
+ * import { shardOverflowAllowedWorkflows } from "@beep/repo-cli/commands/Ci"
+ *
+ * const workflows = shardOverflowAllowedWorkflows("beep-effect/beep-effect")
+ * console.log(workflows.length) // 8
+ * console.log(workflows[0]) // beep-effect/beep-effect/.github/workflows/shard-overflow.yml@refs/heads/main
+ * ```
+ *
+ * @param repository - This repository's `owner/name`.
+ * @returns The local entry from {@link shardOverflowAllowedWorkflow}, followed by the partner's workflows.
+ * @category constants
+ * @since 0.0.0
+ */
+export const shardOverflowAllowedWorkflows = (repository: string): ReadonlyArray<string> =>
+  A.prepend(shardOverflowPartner.workflows, shardOverflowAllowedWorkflow(repository));
+
+/**
+ * Every repository the overflow runner group must admit, and nothing else.
+ *
+ * **Example** (This repository and the partner)
+ *
+ * ```ts
+ * import { shardOverflowAllowedRepositories } from "@beep/repo-cli/commands/Ci"
+ *
+ * console.log(shardOverflowAllowedRepositories("beep-effect/beep-effect"))
+ * // ["beep-effect/beep-effect", "beep-effect/inventory-import"]
+ * ```
+ *
+ * @param repository - This repository's `owner/name`.
+ * @returns This repository followed by the repository in {@link shardOverflowPartner}.
+ * @category constants
+ * @since 0.0.0
+ */
+export const shardOverflowAllowedRepositories = (repository: string): ReadonlyArray<string> => [
+  repository,
+  shardOverflowPartner.repository,
+];
+
+const hasExactlyTheSameMembers =
+  (expected: ReadonlyArray<string>) =>
+  (entries: ReadonlyArray<string>): boolean => {
+    const want = HashSet.fromIterable(expected);
+    const got = HashSet.fromIterable(entries);
+    return HashSet.size(got) === HashSet.size(want) && HashSet.isSubset(got, want);
+  };
 
 const groupFails =
   (failing: (group: ShardOverflowRunnerGroup, facts: ShardOverflowPreflightFacts) => boolean) =>
@@ -274,13 +366,17 @@ const preflightGates: ReadonlyArray<
     groupFails(
       (group, facts) =>
         group.restricted_to_workflows &&
-        !isExactly(shardOverflowAllowedWorkflow(facts.repository))(group.selected_workflows)
+        !hasExactlyTheSameMembers(shardOverflowAllowedWorkflows(facts.repository))(group.selected_workflows)
     ),
   ],
   ["visibility-not-selected", groupFails((group) => group.visibility !== "selected")],
   [
     "wrong-repositories",
-    groupFails((group, facts) => group.visibility === "selected" && !isExactly(facts.repository)(facts.repositories)),
+    groupFails(
+      (group, facts) =>
+        group.visibility === "selected" &&
+        !hasExactlyTheSameMembers(shardOverflowAllowedRepositories(facts.repository))(facts.repositories)
+    ),
   ],
   ["public-repositories-refused", groupFails((group) => !group.allows_public_repositories)],
   ["missing-webhook", (facts) => !A.some(facts.hooks, deliversJobsTo(facts.webhookUrl))],
@@ -411,14 +507,18 @@ export const readShardOverflowPreflightFacts = Effect.fn("Ci.readShardOverflowPr
   });
 });
 
+const listed = (entries: ReadonlyArray<string>): string => A.join(entries, ", ");
+
 const problemLines: { readonly [Problem in ShardOverflowPreflightProblem]: (repository: string) => string } = {
   "missing-group": () => `no organization runner group is named ${SHARD_OVERFLOW_RUNNER_GROUP}`,
   "workflows-unrestricted": (repository) =>
-    `the runner group admits every workflow; restrict it to ${shardOverflowAllowedWorkflow(repository)} so a fork's own workflow cannot reach the pool`,
-  "wrong-workflows": (repository) => `the runner group must admit exactly ${shardOverflowAllowedWorkflow(repository)}`,
+    `the runner group admits every workflow; restrict it to the ${A.length(shardOverflowAllowedWorkflows(repository))} named workflows (${listed(shardOverflowAllowedWorkflows(repository))}) so a fork's own workflow cannot reach the pool`,
+  "wrong-workflows": (repository) =>
+    `the runner group must admit exactly these ${A.length(shardOverflowAllowedWorkflows(repository))} workflows, no more and no fewer: ${listed(shardOverflowAllowedWorkflows(repository))}`,
   "visibility-not-selected": (repository) =>
-    `the runner group must be limited to selected repositories (${repository})`,
-  "wrong-repositories": (repository) => `the runner group must admit exactly one repository, ${repository}`,
+    `the runner group must be limited to selected repositories (${listed(shardOverflowAllowedRepositories(repository))})`,
+  "wrong-repositories": (repository) =>
+    `the runner group must admit exactly these ${A.length(shardOverflowAllowedRepositories(repository))} repositories, no more and no fewer: ${listed(shardOverflowAllowedRepositories(repository))}`,
   "public-repositories-refused": () =>
     "the runner group refuses public repositories, so routed shards would never get a runner",
   "missing-webhook": () => "no active repository webhook delivers workflow_job events to the given --webhook-url",
@@ -454,7 +554,7 @@ export const runShardOverflowPreflight = Effect.fn("Ci.runShardOverflowPreflight
     });
   }
   yield* Console.log(
-    `shard-overflow-preflight: ok; ${SHARD_OVERFLOW_RUNNER_GROUP} admits only ${shardOverflowAllowedWorkflow(facts.repository)} for ${facts.repository}, and an active workflow_job webhook delivers to ${webhookUrl}`
+    `shard-overflow-preflight: ok; ${SHARD_OVERFLOW_RUNNER_GROUP} admits only ${listed(shardOverflowAllowedWorkflows(facts.repository))} for ${listed(shardOverflowAllowedRepositories(facts.repository))}, and an active workflow_job webhook delivers to ${webhookUrl}`
   );
 });
 
