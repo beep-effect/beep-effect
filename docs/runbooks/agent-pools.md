@@ -8,24 +8,20 @@ signatures. Goal B (`beep agent-pool pick`) automates the picker; until then, ch
 
 ## Pool order
 
-The approved model defaults and delegation policy (operator, 2026-10-01, amended 2026-10-14,
-2026-10-18 and 2026-11-29) replaced the three-step pool order of 2026-09-24 (Opus only →
-authorized Cursor → hold). Two chains now
-exist, keyed by the orchestrator that started the work, and each step runs at medium effort
-where the route supports it:
+[R16](../../goals/agent-pool-doctrine/history/2026-12-16-neon-astra.md) governs every orchestrator.
+Check `bun run beep accounts status --json` before selection. Retest stale readings before declaring exhaustion.
 
-| Originator | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- |
-| Codex | `gpt-6.2-sol` medium through the Codex CLI, plugin, or `claudex` proxy | `cursor-agent --model claude-opus-5-5-medium` | grok-build (`grok -m grok-4.7 --effort medium`) | — |
-| Claude Code | `claude-opus-5-5` medium child (Agent tool, Workflow child, `claude -p`) | Codex `gpt-6.2-sol` medium through the Codex lane recipe (R11, 2026-10-18; GPT-6.2 since R13) | `cursor-agent --model claude-opus-5-5-medium` | grok-build (`grok -m grok-4.7 --effort medium`) |
+| Order | Orchestrator | Launch |
+| --- | --- | --- |
+| 1 | Antigravity, Orchestrator (Neon) | `agy --model gemini-pro-orchestrator-neon -p "<prompt>"` |
+| 2 | GPT 6.3 Astra | `codex exec --model gpt-6.3-astra -c 'model_reasoning_effort="medium"' "<prompt>"` |
+| 3 | Claude Fable 5.2 | `claude --model claude-fable-5-2 --effort medium` |
+| 4 | Claude Opus 5.5 | `claude --model claude-opus-5-5 --effort medium` |
 
-Defaults: Codex `gpt-6.2-sol` medium (`$HOME/.codex/config.toml`, since 2026-11-27; R13); the
-Claude Code orchestrator runs `claude-fable-5-1` medium (`$HOME/.claude/settings.json`) and every
-Claude child runs `claude-opus-5-5` medium. Within these routes same-provider substitution
-(`gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-astra`, `claude-opus-5`, the `fable`/`opus` aliases) is a
-drift, not a fallback. Named roles are not substitutions: the `review.panel` members
-(`gpt-6.2-astra`, `claude-fable-5-1`, `grok-4.7`, all xhigh) and the Junie volume pool below. The
-lightweight route (`gpt-6-luna` default children) keeps its lightweight tasks.
+Direct Claude starts on Fable. Native Claude children use Opus medium.
+Delegate implementation and proxy Workflow work to Astra medium.
+The assigned review panel runs independent `gpt-6.3-astra`, `claude-fable-5-2` and `grok-4.7` sessions at xhigh.
+Never substitute aliases or retired models. Cursor and Grok retain their worker roles.
 
 **Junie volume pool (2026-10-14).** JetBrains AI Pro credits are a separate, chronically
 unspent pool. While `bun run beep accounts` shows JetBrains credits left in the cycle, route
@@ -34,14 +30,10 @@ below). Junie is not a chain step: a quota failure elsewhere still steps the ori
 down, and a Junie worker never delegates onward.
 
 Keep GPT-6 Luna lightweight routes and Grok 4.7 web research. Junie is a bounded spend-down pool when JetBrains
-credits remain, not a fallback; Muse remains opt-in. The manifest's separate
-JSDoc title-migration specialist uses Grok 4.7. Historical probes below retain
+credits remain, not a fallback; Muse remains opt-in. Historical probes below retain
 their dates and results; current recipes use the live declared pins.
 
-Step down a chain only on a confirmed quota, availability, or unsupported-model failure. Direct
-Claude never appears in the Codex chain; Codex (`gpt-6.2-sol` medium) is the first step down the
-Claude chain since 2026-10-18 (`goals/agent-pool-doctrine/history/2026-10-18-codex-claude-fallback.md`),
-before Cursor and grok-build. Cursor and
+Step down only on confirmed quota, availability or unsupported-model failure. Cursor and
 grok-build workers never delegate onward: they return a result or blocker to the originating
 orchestrator, which owns every cross-provider decision and launch. From a T3 session that launch
 is `delegate_task` (or `t3_thread_launch`) with the pinned provider, model and effort from
@@ -51,9 +43,6 @@ explicitly authorized API billing are used; when a chain is exhausted, report th
 blockers and hold the dependent work. Every route may implement, explore, research, and review
 (goal admission reviews included) under the same reviewer separation, source-bound evidence,
 and acceptance gates.
-
-**Codex is no longer opt-in.** The 2026-09-24 restriction is superseded; a Codex orchestrator
-runs its own chain. The meter and recipe below describe that route.
 
 ## Meters
 
@@ -86,12 +75,7 @@ and one whose login the provider rejects shows as
 `needs login`. The usage endpoints are undocumented and can change without notice, so inside a
 running lane the signal is still the request itself. A delegation that fails with `rate_limit_error` ("This request would exceed your
 account's rate limit") marks the Opus pool below floor for the session: finish what is already
-running, then step the Claude chain down (2026-10-01 policy, amended 2026-10-18 by R11): read
-the Codex probe below first and, while Codex is admissible (`ordinaryUsageAllowed` is `true` and
-`usedPercent` < 95), launch the next bounded lane through the Codex lane recipe (`gpt-6.2-sol`
-medium, argv captured); when the gate is `false`/`null` or the pool is below floor, on
-`cursor-agent --model claude-opus-5-5-medium`; and when Cursor is below floor too, on grok-build
-`grok -m grok-4.7 --effort medium`. Hold and notify only when all three fallbacks are exhausted.
+running and report exhausted routes to the orchestrator.
 `claude` shows the live windows with `/usage`.
 
 ### Codex
@@ -114,7 +98,7 @@ hold stdin for about 40 s.
 | Field | Meaning |
 | --- | --- |
 | `ordinaryUsageAllowed` | Boolean gate. `null` means unavailable — do not infer availability from percentages alone. |
-| `rateLimits.primary.usedPercent` | Primary window consumption (0–100). Codex is at or below the floor when `usedPercent` ≥ 95. For a Codex orchestrator that means: finish running lanes, then step the Codex chain down to `cursor-agent --model claude-opus-5-5-medium`, then grok-build; never onto direct Claude. Hold and notify once both fallbacks are exhausted. For a Claude orchestrator stepping down under R11, a below-floor pool or an `ordinaryUsageAllowed` that is not `true` skips the Codex step before admission and the lane goes straight to Cursor. |
+| `rateLimits.primary.usedPercent` | Primary window consumption (0–100). Codex is at or below the floor when `usedPercent` ≥ 95. Confirm exhaustion before moving the orchestrator to Fable. |
 | `rateLimits.primary.resetsAt` | ISO timestamp when the primary window resets. |
 | `rateLimits.primary.windowDurationMins` | Window length in minutes (CLI account: 10080 = weekly). |
 | `rateLimits.secondary` | Secondary window with the same shape when present. |
@@ -125,12 +109,7 @@ CLIProxyAPI management API when it exposes quota, else probe fallback (D8).
 
 ### Cursor
 
-**Fail-open (D17, amended 2026-10-01).** Cursor is step 2 of the Codex chain and step 3 of the
-Claude chain (after Codex, R11), so a confirmed quota,
-availability, or unsupported-model failure on step 1 is the only trigger that moves a lane onto
-it; Cursor then counts as available until a lane proves otherwise, unless the dashboard already
-shows less than 5% remaining in the target bucket (see Human meter). A below-floor bucket marks
-Cursor below floor before admission, and the lane steps straight to grok-build. Ordinary code
+**Cursor admission.** Check the target bucket before launching. Hold the worker when less than 5% remains. Ordinary code
 failures and unfavorable reviews never move a lane. No official per-account usage endpoint exists for individual Ultra.
 Team Admin API routes (`/teams/spend`, `/teams/daily-usage-data`) are team-scoped. `cursor-agent
 about`/`status` carry no usage. stream-json emits no usage or rate-limit events
@@ -170,7 +149,7 @@ below; the article wins on conflict.
 | Eligible work | Cloud sessions only, started from web, desktop, CLI or mobile. |
 | Excluded work | Projects, Routines, Remote Control sessions (they run locally), chat, Cowork, and any Claude use outside a cloud session. Do not count those against the credit. |
 | Order of spend | Once claimed or granted, the bonus applies automatically when a cloud session starts and is spent first. While it lasts, cloud usage does not count toward the plan's usage limits; after it runs out, cloud sessions count against those limits like local sessions. |
-| Weekly-limit banner | A weekly-limit banner **alone** is not enough to hold a cloud lane for quota. Grounding: the article says that while credit remains, cloud session usage is paid for by the credit and does not count toward the plan's usage limits, so a plan-limit banner does not show the credit is spent. Treat a lane as quota-blocked only on an actual quota or rate-limit refusal from the session, attributed as such; it then steps down the Claude chain like any other quota failure. A refusal does not prove the bonus is exhausted, and this row waives no other admission gate (see Admission). |
+| Weekly-limit banner | A weekly-limit banner **alone** is not enough to hold a cloud lane for quota. Grounding: the article says that while credit remains, cloud session usage is paid for by the credit and does not count toward the plan's usage limits, so a plan-limit banner does not show the credit is spent. Treat a lane as quota-blocked only on an actual quota or rate-limit refusal from the session, attributed as such; it then steps down the orchestrator chain like any other quota failure. A refusal does not prove the bonus is exhausted, and this row waives no other admission gate (see Admission). |
 | Usage credits (paid) | Not needed for the bonus. Keep paid usage credits off, keep auto-reload off, and make no purchase, reload, plan change or billing change to extend cloud work: those are operator money decisions (`AGENTS.md` Autonomy). On Pro, selecting Fable requires usage credits, so a Pro-account cloud lane runs `claude-opus-5-5`. |
 | Expiry | November 4, 2026, 11:59 PM PT, which is `2026-11-05T07:59Z` (PST, after daylight time ended November 1). Unused credit is not stated to carry over; plan for none. |
 
@@ -235,9 +214,7 @@ account-to-item mapping lives in the workstation launchers, not in this reposito
   and a purchased balance of $0.00. Console spends promotional credit first and purchased
   credit after it, so an org holding purchased credit would keep billing past the grant; do
   not launch on such an org.
-- **When:** a credit lane is a separate spend-down pool, like Junie, not a step in either
-  fallback chain. An Opus child refused on quota still steps down the Claude chain (Codex
-  `gpt-6.2-sol`, then Cursor, then grok-build) under the Opus meter above; the orchestrator
+- **When:** a credit lane is a separate spend-down pool, like Junie, outside the orchestrator chain. The orchestrator
   may also open a bounded credit lane while a grant is admitted, typically after a
   weekly-limit refusal or to use a grant before it expires. Every subagent of a launcher
   session bills the same org at API list price, so keep fan-out small.
@@ -276,7 +253,7 @@ Manifest projection of the Cursor seats (tool-owned block):
 | cursor.review | cursor-seat | `claude-opus-5-5-high` | — |
 | cursor.mechanical | cursor-seat | `composer-2.5` | — |
 
-superseded: gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
+superseded: gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end cursor-seats -->
 
 **Never list (D16, D18):** any `-fast` id (`composer-2.5-fast` is 6× input), `auto`, `kimi-k3-*`,
@@ -637,11 +614,7 @@ Workflow child:
 await agent("<bounded task>", { model: "claude-opus-5-5", phase: "Implement" })
 ```
 
-Codex fallback (Claude chain step 2, R11 2026-10-18): when the Opus child fails on quota or
-availability and the Codex probe shows `ordinaryUsageAllowed: true` with `usedPercent` below 95,
-run the Codex lane recipe below with the same bounded task; when the gate is `false`/`null` or
-the pool is below floor, skip straight to Cursor. Cursor fallback (Codex chain
-step 2, Claude chain step 3), verified 2026-10-14:
+Cursor worker, verified 2026-10-14
 
 ```sh
 timeout 1800 cursor-agent -p --trust --force --sandbox enabled --workspace "$PWD" \
@@ -664,7 +637,7 @@ unshare --user --map-root-user true && echo ok    # unprivileged user namespaces
 cursor-agent sandbox run echo sandbox-ok          # Cursor's own sandbox, no model call
 ```
 
-Only when `apparmor` is listed and `unshare` fails does the host fix below apply. grok-build fallback (final step of both chains):
+Only when `apparmor` is listed and `unshare` fails does the host fix below apply. Grok Build worker
 
 ```sh
 grok -m grok-4.7 --effort medium --always-approve --no-subagents --max-turns 60 \
@@ -678,9 +651,7 @@ Bounded scope, files written early and refined in place, and the orchestrator st
 the same prompt contract as the Cursor lane. Continue related follow-ups on the same subagent
 (SendMessage) instead of spawning fresh ones.
 
-**Proxy sessions.** `claudex`, `claudeg`, `claudep`, and `claudem` children use the same id.
-CLIProxyAPI did not route `claude-opus-5-5` on 2026-09-27 (`unknown provider for model`); its
-`GET /v1/models` lists the id since 2026-10-14, so proxy Workflow children can take the Opus pin.
+**Proxy sessions.** Use `gpt-6.3-astra(medium)` for Workflow workers. Claude credentials were removed on 2026-12-03.
 Do not set `CLAUDE_CODE_SUBAGENT_MODEL` in proxy wrappers.
 
 ## Junie lane recipe
@@ -709,12 +680,10 @@ Cursor data boundary (D11).
 
 ## Codex lane recipe
 
-A Codex orchestrator, a Claude orchestrator stepping down its chain (step 2 under R11, once the
-Codex probe shows `ordinaryUsageAllowed: true` and `usedPercent` < 95), or a task the operator
-names Codex for launches the volume lane:
+Use Astra medium for delegated work after checking headroom.
 
 ```sh
-codex exec --model gpt-6.2-sol -c 'model_reasoning_effort="medium"' \
+codex exec --model gpt-6.3-astra -c 'model_reasoning_effort="medium"' \
   "<bounded task prompt>" </dev/null
 ```
 
@@ -722,7 +691,7 @@ Run it from the lane's worktree root. Working-directory, sandbox, `--add-dir`, a
 flags follow the operator's Codex rules; this runbook does not restate them.
 
 Pin model and reasoning effort per `AGENTS.md` "Volume pools". The Codex plugin/companion
-(`--model gpt-6.2-sol --effort medium`) and proxy Workflow children (`gpt-6.2-sol(medium)`) use
+(`--model gpt-6.3-astra --effort medium`) and proxy Workflow children (`gpt-6.3-astra(medium)`) use
 the same pins. Verified 2026-10-01 for the then-default `gpt-6.1-sol`: the session rollout
 recorded `model=gpt-6.1-sol`, `reasoning_effort=medium` while `$HOME/.codex/models_cache.json` had
 not yet listed the id, so the interactive picker may lag a new id while `-m <id>` works. The
@@ -740,7 +709,7 @@ and the proxy ([R13](../../goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-
 | Stuck subagent holds `-p` | Single-turn `-p` waits for delegated subagents; kill or avoid Explore subagents. |
 | Cursor Models spill zeros Other | Floor-check dashboard; stop Cursor-bucket lanes before 100%. |
 | `Total usage limit reached` | Mark Cursor below floor; step to grok-build (`grok -m grok-4.7 --effort medium`), then hold and notify when that is exhausted too. |
-| `rate_limit_error` on a `claude-opus-5-5` delegation | Opus pool below floor: finish running children, then step the Claude chain to Codex `gpt-6.2-sol` medium (Codex probe `ordinaryUsageAllowed: true`, `usedPercent` < 95), then `cursor-agent --model claude-opus-5-5-medium`, then grok-build; hold and notify only after all three. |
+| `rate_limit_error` on a `claude-opus-5-5` delegation | Finish running children and report exhaustion to the orchestrator. Hold when the last route is exhausted. |
 | Sudo / YubiKey prompt hang | `Shell(sudo)` and `Shell(pkexec)` in deny list (D21). |
 | Workspace trust hang | `--trust` on every headless lane. |
 | Missing `result/success` + exit 0 | Treat as failure; inspect stderr. |

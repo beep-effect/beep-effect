@@ -70,31 +70,29 @@ chatgptPlans:
   - name: acct-a
     instanceId: codex_acct_a
     displayName: "ChatGPT (acct-a)"
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
   - name: acct-b
     instanceId: codex_acct_b
     displayName: "ChatGPT (acct-b)"
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
 
 openaiCredits:
   - name: acct-a
     instanceId: openai_credits_acct_a
     displayName: "OpenAI Credits (acct-a)"
     apiKeyRef: op://VAULT_NAME/openai-api-credits-acct-a/credential
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
     customModels:
-      - gpt-6.2-sol
-      - gpt-6.2-astra
+      - gpt-6.3-astra
       - gpt-6-luna
     enabled: true
   - name: acct-b
     instanceId: openai_credits_acct_b
     displayName: "OpenAI Credits (acct-b)"
     apiKeyRef: op://VAULT_NAME/openai-api-credits-acct-b/credential
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
     customModels:
-      - gpt-6.2-sol
-      - gpt-6.2-astra
+      - gpt-6.3-astra
       - gpt-6-luna
     enabled: false
 
@@ -162,10 +160,10 @@ failover:
     - name: chatgpt-plans
       members:
         - instanceId: codex_acct_a
-          model: gpt-6.2-sol
+          model: gpt-6.3-astra
         - instanceId: codex_acct_b
-          model: gpt-6.2-sol
+          model: gpt-6.3-astra
     - name: openai-credits
       members:
         - instanceId: openai_credits_acct_a
-          model: gpt-6.2-sol
+          model: gpt-6.3-astra

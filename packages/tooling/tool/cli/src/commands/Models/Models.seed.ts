@@ -10,9 +10,7 @@
  * very first `check` run is expected to report the `xhigh` and `high` copies
  * as `stale` rather than silently adopting them.
  *
- * The 2026-10-14 rulings pin Fable 5.1 orchestration, Opus 5.5 children,
- * the Cursor medium id, and Grok 4.7 research; R13 (2026-11-29) moves Codex
- * work to GPT-6.2-Sol medium and the Codex review seat to GPT-6.2-Astra.
+ * R16 (2026-12-16) pins Neon orchestration, Astra workers and direct Fable sessions.
  * Separate review-panel sessions use Astra, Fable, and Grok at xhigh; Muse is
  * opt-in only, and Junie launch and volume routes sit outside fallback chains.
  *
@@ -78,20 +76,11 @@ const binding = (
     note,
   });
 
-const codexDefault = O.some(
-  "Codex default; GPT-6.2-Sol since 2026-11-27 (GPT-6.1-Sol 2026-10-01..11-26); step 2 of the Claude chain since 2026-10-18 (R11). Codex uses only GPT-6.2-Sol for substantive work."
-);
-const cursorFallback = O.some(
-  "Step 2 of the Codex chain and step 3 of the Claude chain (R11, 2026-10-18); the listed id reports Claude Opus 5.5 300K Medium (verified 2026-10-14)."
-);
-const grokFallback = O.some("Final step of both chains since 2026-10-01; the grok CLI reports grok-4.7-build.");
-const opusChildren = O.some(
-  "Every Claude sub-agent, delegation, and Workflow child; explicit id, never the opus alias."
-);
-const opusProxy = O.some("Proxy sessions route claude-opus-5-5 since 2026-10-14 (CLIProxyAPI /v1/models lists it).");
-const fableOrchestrator = O.some(
-  "Operator ruling 2026-10-14: Fable 5.1 orchestrates at medium; every child stays claude-opus-5-5."
-);
+const codexDefault = O.some("R16: Astra medium for delegated work and planning.");
+const cursorFallback = O.some("Cursor worker on the medium seat.");
+const grokFallback = O.some("Grok Build worker at medium.");
+const opusChildren = O.some("Direct Claude children use the full Opus id.");
+const fableOrchestrator = O.some("Direct Claude Code default under R16.");
 const reviewPanel = O.some(
   "Independent review panel member; a session separate from the orchestrator, effort passed at launch."
 );
@@ -202,50 +191,57 @@ const agentRollout = (id: string, path: string): ModelSyncTarget =>
   ]);
 
 const seedBindings: ReadonlyArray<ModelBinding> = [
-  binding("child.heavy", "claude-code", "claude-opus-5-5", O.none(), [], opusChildren),
-  binding("child.heavy", "proxy-workflow", "claude-opus-5-5", O.none(), [], opusProxy),
+  binding("child.heavy", "claude-code", "claude-opus-5-5", O.some("medium"), [], opusChildren),
   binding(
     "codex.heavy",
     "codex-cli",
-    "gpt-6.2-sol",
+    "gpt-6.3-astra",
     O.some("medium"),
-    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
     codexDefault
   ),
   binding(
     "codex.heavy",
     "codex-plugin",
-    "gpt-6.2-sol",
+    "gpt-6.3-astra",
     O.some("medium"),
-    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
     codexDefault
   ),
   binding(
     "codex.heavy",
     "proxy-workflow",
-    "gpt-6.2-sol",
+    "gpt-6.3-astra",
     O.some("medium"),
-    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
     codexDefault
   ),
   binding(
     "codex.heavy",
     "jetbrains-codex",
-    "gpt-6.2-sol",
+    "gpt-6.3-astra",
     O.some("medium"),
-    ["gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
+    ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol", "gpt-5.6-sol"],
     codexDefault
   ),
-  binding("codex.plan", "codex-cli", "gpt-6.2-sol", O.some("medium"), ["gpt-6.1-sol", "gpt-6-sol"], codexDefault),
+  binding(
+    "codex.plan",
+    "codex-cli",
+    "gpt-6.3-astra",
+    O.some("medium"),
+    ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol"],
+    codexDefault
+  ),
   binding("fallback.cursor", "cursor-seat", "claude-opus-5-5-medium", O.none(), [], cursorFallback),
   binding("fallback.grok", "grok-cli", "grok-4.7", O.some("medium"), [], grokFallback),
   binding("child.lightweight", "proxy-workflow", "gpt-6-luna", O.none(), ["gpt-5.6-luna"]),
   binding("research.web", "grok-cli", "grok-4.7", O.some("xhigh"), ["grok-4.6", "grok-4.5"], x47),
   binding("research.web", "proxy-workflow", "grok-4.7", O.none(), ["grok-4.6", "grok-4.5"], x47),
-  binding("orchestrator", "claude-code", "claude-fable-5-1", O.some("medium"), [], fableOrchestrator),
-  binding("orchestrator", "proxy-workflow", "claude-fable-5-1", O.none(), [], fableOrchestrator),
-  binding("review.panel", "codex-cli", "gpt-6.2-astra", O.some("xhigh"), ["gpt-6-astra"], reviewPanel),
-  binding("review.panel", "claude-code", "claude-fable-5-1", O.some("xhigh"), [], reviewPanel),
+  binding("orchestrator", "claude-code", "claude-fable-5-2", O.some("medium"), ["claude-fable-5-1"], fableOrchestrator),
+  binding("orchestrator", "antigravity", "gemini-pro-orchestrator-neon", O.none()),
+  binding("orchestrator", "codex-cli", "gpt-6.3-astra", O.some("medium")),
+  binding("review.panel", "codex-cli", "gpt-6.3-astra", O.some("xhigh"), ["gpt-6.2-astra", "gpt-6-astra"], reviewPanel),
+  binding("review.panel", "claude-code", "claude-fable-5-2", O.some("xhigh"), ["claude-fable-5-1"], reviewPanel),
   binding("review.panel", "grok-cli", "grok-4.7", O.some("xhigh"), [], reviewPanel),
   binding("muse.opt-in", "proxy-workflow", "muse-wonder-1.0", O.some("medium"), ["muse-spark-1.3"], museOptIn),
   binding("junie.default", "junie-cli", "gemini-3-flash-preview", O.none(), [], junieDefault),
@@ -261,29 +257,45 @@ const retiredAt = DateTime.makeUnsafe("2026-09-22T00:00:00Z");
 
 const seedSuperseded: ReadonlyArray<SupersededModel> = [
   SupersededModel.make({
+    id: modelId("gpt-6.2-sol"),
+    retiredAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
+    replacedBy: O.some(modelId("gpt-6.3-astra")),
+    note: O.some("Superseded by R16."),
+  }),
+  SupersededModel.make({
+    id: modelId("gpt-6.2-astra"),
+    retiredAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
+    replacedBy: O.some(modelId("gpt-6.3-astra")),
+    note: O.some("Superseded by R16."),
+  }),
+  SupersededModel.make({
+    id: modelId("claude-fable-5-1"),
+    retiredAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
+    replacedBy: O.some(modelId("claude-fable-5-2")),
+    note: O.some("Superseded by R16."),
+  }),
+  SupersededModel.make({
     id: modelId("gpt-6.1-sol"),
     retiredAt: DateTime.makeUnsafe("2026-11-27T00:00:00Z"),
-    replacedBy: O.some(modelId("gpt-6.2-sol")),
-    note: O.some("Previous generation per the Codex catalog; GPT-6.2-Sol is the Codex default since 2026-11-27."),
+    replacedBy: O.some(modelId("gpt-6.3-astra")),
+    note: O.some("Superseded by the Codex default."),
   }),
   SupersededModel.make({
     id: modelId("gpt-6-astra"),
     retiredAt: DateTime.makeUnsafe("2026-11-29T00:00:00Z"),
-    replacedBy: O.some(modelId("gpt-6.2-astra")),
-    note: O.some(
-      "Previous generation per the Codex catalog; GPT-6.2-Astra holds the review.panel Codex seat since 2026-11-29."
-    ),
+    replacedBy: O.some(modelId("gpt-6.3-astra")),
+    note: O.some("Superseded by the Codex review seat."),
   }),
   SupersededModel.make({
     id: modelId("gpt-5.6-sol"),
     retiredAt,
-    replacedBy: O.some(modelId("gpt-6.2-sol")),
+    replacedBy: O.some(modelId("gpt-6.3-astra")),
     note: O.some("Superseded as the token-heavy Codex default on 2026-09-08."),
   }),
   SupersededModel.make({
     id: modelId("gpt-6-sol"),
     retiredAt: DateTime.makeUnsafe("2026-10-14T00:00:00Z"),
-    replacedBy: O.some(modelId("gpt-6.2-sol")),
+    replacedBy: O.some(modelId("gpt-6.3-astra")),
     note: O.some("Previous-generation workhorse per the Codex catalog; picker drift 2026-10-14."),
   }),
   SupersededModel.make({
@@ -356,17 +368,11 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
     [block("qa-judge", onlyRoles(["qa.judge"]), false)]
   ),
 
-  target("home.claude.doctrine", "home", "$HOME/.claude/CLAUDE.md", true, [
+  target("home.routing-skill", "home", "$HOME/.claude/skills/model-routing/SKILL.md", true, [
     block("routing-doctrine", allBindings, true),
   ]),
-  target("home.claude.rules.working-style", "home", "$HOME/.claude/rules/working-style.md", true, [
-    block("codex-delegation", onlyRoles(["codex.heavy", "codex.plan"]), false),
-    doctrineEffort,
-  ]),
-  target("home.codex.agents-md", "home", "$HOME/.codex/AGENTS.md", true, [
-    block("codex-lane", onlyRoles(["codex.heavy", "codex.plan"]), false),
-    doctrineEffort,
-  ]),
+  target("home.claude.rules.working-style", "home", "$HOME/.claude/rules/working-style.md", true, [doctrineEffort]),
+  target("home.codex.agents-md", "home", "$HOME/.codex/AGENTS.md", true, [doctrineEffort]),
   target("home.cliproxyapi.dankstation", "home", "$HOME/YeeBois/workstation-apps/CLIProxyAPI/DANKSTATION.md", true, [
     block("deprecated-routable", onlyRoles(["deprecated.routable"]), true),
   ]),
@@ -404,6 +410,13 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
       pointer: ["modelSettings", BOUND_MODEL_SEGMENT, "effortLevel"],
       fallbacks: [["effortLevel"]],
     },
+    {
+      _tag: "json-key",
+      binding: at("child.heavy", "claude-code", "effort"),
+      render: verbatim,
+      pointer: ["modelSettings", BOUND_MODEL_SEGMENT, "effortLevel"],
+      fallbacks: [],
+    },
   ]),
   target("home.junie.settings", "home", "$HOME/.junie/settings.json", true, [
     {
@@ -414,10 +427,7 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
       fallbacks: [],
     },
   ]),
-  target("home.junie.agents-md", "home", "$HOME/.junie/AGENTS.md", true, [
-    block("routing-doctrine", allBindings, true),
-  ]),
-  target("home.zshrc", "home", "$HOME/.zshrc", true, [
+  target("home.proxy-wrappers", "home", "$HOME/.config/beep/proxy-wrappers.zsh", true, [
     {
       _tag: "shell-assign",
       binding: at("codex.heavy", "proxy-workflow", "model-effort-suffix"),
@@ -431,13 +441,6 @@ const seedTargets: ReadonlyArray<ModelSyncTarget> = [
       render: verbatim,
       variable: "--model",
       within: O.some("claudeg"),
-    },
-    {
-      _tag: "shell-assign",
-      binding: at("orchestrator", "proxy-workflow", "model"),
-      render: verbatim,
-      variable: "--model",
-      within: O.some("claudep"),
     },
     {
       _tag: "shell-assign",

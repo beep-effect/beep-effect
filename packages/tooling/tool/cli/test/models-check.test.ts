@@ -102,19 +102,31 @@ const models = Layer.mergeAll(
 ).pipe(Layer.provide(platform));
 
 layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
-  it.effect("keeps task-assigned panels separate from October 14 defaults and specialist routes", () =>
+  it.effect("keeps task-assigned panels separate from R16 defaults and specialist routes", () =>
     Effect.gen(function* () {
       const pin = (role: string, surface: string) =>
         A.findFirst(seedModelsManifest.bindings, (entry) => entry.role === role && entry.surface === surface);
+      assertSome(
+        O.map(pin("orchestrator", "antigravity"), (entry) => entry.modelId),
+        yield* decodeModelId("gemini-pro-orchestrator-neon")
+      );
+      strictEqual(
+        A.some(seedModelsManifest.bindings, (entry) => entry.modelId === "gpt-6.2-sol"),
+        false
+      );
+      strictEqual(
+        A.some(seedModelsManifest.superseded, (entry) => entry.id === "gpt-6.2-sol"),
+        true
+      );
       const argument = O.map(pin("codex.heavy", "codex-cli"), (entry) => entry.modelId);
-      const decodedModelId = yield* decodeModelId("gpt-6.2-sol");
+      const decodedModelId = yield* decodeModelId("gpt-6.3-astra");
       assertSome(argument, decodedModelId);
       assertSome(
         O.flatMap(pin("codex.heavy", "codex-cli"), (entry) => entry.effort),
         "medium"
       );
       const argument1 = O.map(pin("orchestrator", "claude-code"), (entry) => entry.modelId);
-      const decodedModelId1 = yield* decodeModelId("claude-fable-5-1");
+      const decodedModelId1 = yield* decodeModelId("claude-fable-5-2");
       assertSome(argument1, decodedModelId1);
       const argument2 = O.map(pin("child.heavy", "claude-code"), (entry) => entry.modelId);
       const decodedModelId2 = yield* decodeModelId("claude-opus-5-5");
@@ -129,7 +141,7 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
       const decodedModelId5 = yield* decodeModelId("grok-4.7");
       assertSome(argument5, decodedModelId5);
       const argument6 = O.map(pin("review.panel", "codex-cli"), (entry) => entry.modelId);
-      const decodedModelId6 = yield* decodeModelId("gpt-6.2-astra");
+      const decodedModelId6 = yield* decodeModelId("gpt-6.3-astra");
       assertSome(argument6, decodedModelId6);
       assertSome(
         O.flatMap(pin("review.panel", "codex-cli"), (entry) => entry.effort),
@@ -143,7 +155,7 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
       assertSome(argument8, decodedModelId8);
       strictEqual(
         A.some(seedModelsManifest.superseded, (entry) => entry.id === "gpt-6.2-astra"),
-        false
+        true
       );
       strictEqual(
         A.some(seedModelsManifest.superseded, (entry) => entry.id === "gpt-6-astra"),

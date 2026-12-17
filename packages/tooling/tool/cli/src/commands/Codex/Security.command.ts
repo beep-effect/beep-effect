@@ -170,7 +170,7 @@ const scanArguments = (input: {
   "--mode",
   "standard",
   "--model",
-  "gpt-6.2-sol",
+  "gpt-6.3-astra",
   "--effort",
   "medium",
   "--output-dir",

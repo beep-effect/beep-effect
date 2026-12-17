@@ -79,24 +79,24 @@ chatgptPlans:
   - name: alpha
     instanceId: codex_alpha
     displayName: ChatGPT (alpha)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
 openaiCredits:
   - name: alpha
     instanceId: openai_credits_alpha
     displayName: OpenAI (alpha)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
     apiKeyRef: op://TEST/openai-alpha/credential
     enabled: true
     customModels:
-      - gpt-6.2-sol
+      - gpt-6.3-astra
   - name: beta
     instanceId: openai_credits_beta
     displayName: OpenAI (beta)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
     apiKeyRef: op://TEST/openai-beta/credential
     enabled: false
     customModels:
-      - gpt-6.2-sol
+      - gpt-6.3-astra
 machines:
   - name: local
     transport: local
@@ -259,7 +259,7 @@ chatgptPlans:
   - name: gmail-2
     instanceId: codex_gmail-2
     displayName: ChatGPT (gmail-2)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
 openaiCredits: []
 machines:
   - name: local
@@ -345,7 +345,7 @@ failover:
           agentId: "grokx-acct-a",
           commandPath: "/home/alice/.local/bin/grokx-acct-a",
           commandArgs: ["agent", "--always-approve", "stdio"],
-          customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
+          customModels: ["gpt-6.3-astra", "gpt-6-luna"],
         },
       });
       expect(instances.openai_credits_acct_b).toBeUndefined();
@@ -648,8 +648,7 @@ failover:
       const openaiToml = renderGrokOpenAiConfigToml();
       expect(openaiToml).toContain('base_url = "https://api.openai.com/v1"');
       expect(openaiToml).toContain('api_backend = "responses"');
-      expect(openaiToml).toContain('[model."gpt-6.2-sol"]');
-      expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
+      expect(openaiToml).toContain('[model."gpt-6.3-astra"]');
       expect(openaiToml).toContain("[model.gpt-6-luna]");
 
       const statusReport = formatHostStatusReport({

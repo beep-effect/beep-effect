@@ -8,14 +8,8 @@ Source: [`ops/manifest.json`](./ops/manifest.json)
 
 ## Mission
 
-Make the model defaults and per-orchestrator fallback chains binding — Codex on `gpt-6.2-sol`
-medium (since 2026-11-27; `gpt-6.1-sol` from 2026-10-01), the Claude Code orchestrator on
-`claude-fable-5-1` medium with every Claude child on `claude-opus-5-5` medium, the Codex chain falling back to the Cursor agent on Opus 5.5 and then to
-grok-build on `grok-4.7`, the Claude chain to Codex first and then the same two (policy of 2026-10-01,
-amended 2026-10-14 with the review panel, Muse opt-in and the Junie volume pool, 2026-10-18
-with R11, and 2026-11-29 with R13, the GPT-6.2 generation: `gpt-6.2-sol` and the `gpt-6.2-astra`
-review-panel seat) — and make the Cursor lane a measurable, structurally guarded pool: pulse hooks,
-a committed deny list, and a runbook every orchestrator can copy from.
+Apply [R16](history/2026-12-16-neon-astra.md) across model defaults, fallback order and review seats.
+Keep the Cursor pool measurable with pulse hooks, a committed deny list and reusable launch recipes.
 
 ## Launch
 

@@ -142,6 +142,7 @@ const RoutingSurfaceKit = LiteralKit([
   "claude-code",
   "jetbrains-codex",
   "junie-cli",
+  "antigravity",
 ]);
 
 /**
@@ -186,7 +187,7 @@ export type RoutingSurface = typeof RoutingSurface.Type;
  * ```ts
  * import { RoutingSurfaceOptions } from "@beep/repo-cli/commands/Models/Models.manifest.schemas"
  *
- * console.log(RoutingSurfaceOptions.length) // 7
+ * console.log(RoutingSurfaceOptions.length) // 9
  * ```
  *
  * @category models
@@ -265,6 +266,7 @@ export const SurfaceEffortDomain: HashMap.HashMap<
   ["codex-cli", effortSet("low", "medium", "high", "xhigh", "max", "ultra")],
   ["codex-plugin", effortSet("low", "medium", "high", "xhigh", "max", "ultra")],
   ["proxy-workflow", effortSet("minimal", "low", "medium", "high", "xhigh", "max")],
+  ["antigravity", effortSet()],
   ["junie-cli", effortSet("low", "medium", "high")],
   ["cursor-seat", effortSet()],
   ["grok-cli", effortSet("low", "medium", "high", "xhigh")],
