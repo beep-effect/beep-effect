@@ -106,9 +106,10 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
     Effect.gen(function* () {
       const pin = (role: string, surface: string) =>
         A.findFirst(seedModelsManifest.bindings, (entry) => entry.role === role && entry.surface === surface);
+      const neon = yield* decodeModelId("gemini-pro-orchestrator-neon");
       assertSome(
         O.map(pin("orchestrator", "antigravity"), (entry) => entry.modelId),
-        yield* decodeModelId("gemini-pro-orchestrator-neon")
+        neon
       );
       strictEqual(
         A.some(seedModelsManifest.bindings, (entry) => entry.modelId === "gpt-6.2-sol"),
