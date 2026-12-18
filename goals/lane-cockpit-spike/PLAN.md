@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `in-progress` (P3)
+Status: `in-progress` (P4, waiting on the operator's keep-test verdict)
 
 ## Phases
 
@@ -11,8 +11,8 @@ Status: `in-progress` (P3)
 | P0 Research | complete | Create the lab; prove `render` from `@textjs/react/testing` under the repo's Vitest; capture one real `session open --json` report as a fixture. | The test runner question is settled and a fixture exists, or the circuit breaker fired. |
 | P1 Implement | complete | Report schema, lanes service, then the board: ordering, detail pane, keys, filter, error state. | `SPEC.md` acceptance criteria for behaviour are met. |
 | P2 Verify | complete | Frame tests, `quality package-verify`, one manual run against the live ledger. | Verification matrix rows are green or a blocker is documented. |
-| P3 Yeet: PR to mergeable | in-progress | Publish through yeet and drive the PR to mergeable, then merge. | PR merged; zero unresolved review threads. |
-| P4 Close | pending | Run the keep test for one working day, record the verdict, delete the lab on kill, update the exploration's map, write the reflection. | Verdict decision file, reflection and packet state landed. |
+| P3 Yeet: PR to mergeable | complete | Publish through yeet and drive the PR to mergeable, then merge. | PR merged; zero unresolved review threads. |
+| P4 Close | in-progress | Run the keep test for one working day, record the verdict, delete the lab on kill, update the exploration's map, write the reflection. | Verdict decision file, reflection and packet state landed. |
 
 ## Closeout Checklist
 
