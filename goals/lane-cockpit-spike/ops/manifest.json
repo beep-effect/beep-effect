@@ -6,7 +6,7 @@
     "title": "Lane Cockpit Spike",
     "status": "active",
     "created": "2026-11-10",
-    "updated": "2026-11-10",
+    "updated": "2026-12-18",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/lane-cockpit-spike",
@@ -65,12 +65,12 @@
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "in-progress"
     }
   ],
   "verificationCommands": [
@@ -85,5 +85,5 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "Graduated 2026-11-10 from explorations/textjs-console-ui. Not started. Unblocked: nothing gates P0."
+  "statusNote": "P0-P3 done: the lab merged in #3107 on 2026-11-12. P4 waits on the operator's keep-or-kill verdict; no usage found by 2026-12-18 (decisions/2026-12-18-p4-keep-test-waits-on-the-operator-verdict.md)."
 }
