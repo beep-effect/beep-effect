@@ -19,6 +19,8 @@ A headless `agy --model gemini-pro-orchestrator-neon --mode plan -p` probe retur
 The separate Gemini 4 Neon entry has its own identifier. The Codex cache reported medium as the Astra default.
 The local proxy accepted `gpt-6.3-astra(medium)` on its Messages endpoint and returned OK with model `gpt-6.3-astra`.
 The model listing omitted this id during verification, so the successful request is the routing evidence.
+On 2026-12-18 the listing included `gpt-6.3-astra` with proxy availability, and `bun run beep models check --json`
+reported no findings.
 
 Back up workstation targets before adoption. Use `bun run beep models init --adopt` for the manifest,
 `bun run beep models apply --target <id> --write` for native fields and the expected values from

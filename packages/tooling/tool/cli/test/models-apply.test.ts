@@ -256,6 +256,68 @@ layer(modelsTestExchangeLayer.pipe(Layer.provideMerge(Layer.mergeAll(NodeService
     })
   );
 
+  it.effect("creates absent nested effort entries for every bound model in one write", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "json-create-" });
+      const file = path.join(root, "settings.json");
+      const backups = path.join(root, "backups");
+      const content = '{\n  "model": "claude-fable-5-2",\n  "effortLevel": "medium"\n}\n';
+      yield* fs.writeFileString(file, content);
+      const effort = (model: string) =>
+        write(
+          { _tag: "json-key", pointer: ["modelSettings", model, "effortLevel"], fallbacks: [], binding, render },
+          "medium"
+        );
+      const writer = yield* writerWithFs(fs);
+      const applied = yield* writer.apply(
+        file,
+        [effort("claude-fable-5-2"), effort("claude-opus-5-5")],
+        "write",
+        backups
+      );
+      const written = yield* fs.readFileString(file);
+      expect(written).toBe(
+        '{\n  "model": "claude-fable-5-2",\n  "effortLevel": "medium",\n  "modelSettings": {\n' +
+          '    "claude-fable-5-2": {\n      "effortLevel": "medium"\n    },\n' +
+          '    "claude-opus-5-5": {\n      "effortLevel": "medium"\n    }\n  }\n}\n'
+      );
+      const again = yield* writer.apply(
+        file,
+        [effort("claude-fable-5-2"), effort("claude-opus-5-5")],
+        "check",
+        backups
+      );
+      assertNone(again);
+      const journal = O.getOrThrow(applied);
+      yield* writer.restore(path.join(backups, `${journal.id}.json`), backups);
+      const restored = yield* fs.readFileString(file);
+      expect(restored).toBe(content);
+    })
+  );
+
+  it.effect("refuses to create a JSON pointer under a non-object parent", () =>
+    Effect.gen(function* () {
+      const request = write(
+        {
+          _tag: "json-key",
+          pointer: ["modelSettings", "claude-opus-5-5", "effortLevel"],
+          fallbacks: [],
+          binding,
+          render,
+        },
+        "medium"
+      );
+      const error = yield* Effect.flip(modelsWriteSpans('{"modelSettings":"flat"}', request));
+      expect(error.message).toContain("non-object parent");
+      const existing = yield* Effect.flip(
+        modelsWriteSpans('{"modelSettings":{"claude-opus-5-5":{"effortLevel":3}}}', request)
+      );
+      expect(existing.message).toContain("requires a string");
+    })
+  );
+
   it.effect("refuses locator and canonical extension mismatches in apply and historical restore", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

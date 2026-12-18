@@ -608,7 +608,7 @@ Every delegation carries the explicit id and medium effort. Native subagent thro
 Agent({ subagent_type: "general-purpose", model: "claude-opus-5-5", prompt: "<bounded task>" })
 ```
 
-Workflow child:
+Workflow child in a direct Claude session (proxy sessions use the Astra pin under **Proxy sessions** below):
 
 ```js
 await agent("<bounded task>", { model: "claude-opus-5-5", phase: "Implement" })
@@ -637,7 +637,9 @@ unshare --user --map-root-user true && echo ok    # unprivileged user namespaces
 cursor-agent sandbox run echo sandbox-ok          # Cursor's own sandbox, no model call
 ```
 
-Only when `apparmor` is listed and `unshare` fails does the host fix below apply. Grok Build worker
+Only when `apparmor` is listed and `unshare` fails does the host fix below apply.
+
+Grok Build worker:
 
 ```sh
 grok -m grok-4.7 --effort medium --always-approve --no-subagents --max-turns 60 \

@@ -30,6 +30,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -598,6 +599,30 @@ failover:
     })
   );
 
+  it.effect("defines every advertised OpenAI credit model in the shared Grok runtime", () =>
+    Effect.gen(function* () {
+      const yamlText = yield* readExampleManifest;
+      const legacy = pipe(
+        yamlText,
+        Str.replaceAll("gpt-6.3-astra", "gpt-6.2-sol"),
+        Str.replace(
+          "      - gpt-6-luna\n    enabled: true",
+          "      - gpt-6.2-astra\n      - gpt-6-luna\n    enabled: true"
+        )
+      );
+      const manifest = yield* decodeAccountPoolManifestYaml(legacy);
+      const openaiToml = renderGrokOpenAiConfigToml(manifest.openaiCredits);
+      expect(openaiToml).toContain('default = "gpt-6.2-sol"');
+      expect(openaiToml).toContain('[model."gpt-6.2-sol"]');
+      expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
+      expect(openaiToml).toContain("[model.gpt-6-luna]");
+      expect(openaiToml).not.toContain("gpt-6.3-astra");
+      const fallback = renderGrokOpenAiConfigToml([]);
+      expect(fallback).toContain('default = "gpt-6.3-astra"');
+      expect(fallback).toContain("[model.gpt-6-luna]");
+    })
+  );
+
   it.effect("redacts secrets in plan mode and extracts only subscription tier from auth status", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -645,9 +670,10 @@ failover:
       expect(grokx).toContain("op run --no-masking");
       expect(grokx).toContain('set -- agent --always-approve "$@"');
 
-      const openaiToml = renderGrokOpenAiConfigToml();
+      const openaiToml = renderGrokOpenAiConfigToml(manifest.openaiCredits);
       expect(openaiToml).toContain('base_url = "https://api.openai.com/v1"');
       expect(openaiToml).toContain('api_backend = "responses"');
+      expect(openaiToml).toContain('default = "gpt-6.3-astra"');
       expect(openaiToml).toContain('[model."gpt-6.3-astra"]');
       expect(openaiToml).toContain("[model.gpt-6-luna]");
 

@@ -347,24 +347,43 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
   );
 };
 
+const R16_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.3-astra", "gpt-6-luna"];
+
+const tomlString = (value: string): string => `"${Str.replace(/[\\"]/g, "\\$&")(value)}"`;
+
+const tomlTableKey = (id: string): string => (/^[A-Za-z0-9_-]+$/.test(id) ? id : tomlString(id));
+
 /**
+ * **Details**
+ * The model table and default come from the enabled OpenAI credit entries, so
+ * every id T3 advertises through an entry's `customModels` has a definition in
+ * the shared Grok runtime and the default is one of them.
+ *
  * **Example** (Render the OpenAI Grok configuration)
  *
  * ```ts
  * import { renderGrokOpenAiConfigToml } from "@beep/repo-cli/test/Accounts"
  *
- * console.log(renderGrokOpenAiConfigToml().includes("openai-credits")) // true
+ * console.log(renderGrokOpenAiConfigToml([]).includes("openai-credits")) // true
  * ```
  *
+ * @param openaiCredits - Configured OpenAI credit accounts.
  * @returns Rendered `~/.grok-openai/config.toml` content.
  * @category formatting
  * @since 0.0.0
  */
-export const renderGrokOpenAiConfigToml = (): string =>
-  A.join(
+export const renderGrokOpenAiConfigToml = (openaiCredits: ReadonlyArray<OpenAiCreditEntry>): string => {
+  const enabled = A.filter(openaiCredits, (entry) => entry.enabled);
+  const defaultModel = O.getOrElse(
+    O.map(A.head(enabled), (entry) => entry.defaultModel),
+    () => "gpt-6.3-astra"
+  );
+  const advertised = A.flatMap(enabled, (entry) => [entry.defaultModel, ...entry.customModels]);
+  const models = A.dedupe(A.isReadonlyArrayNonEmpty(advertised) ? advertised : R16_OPENAI_MODELS);
+  return A.join(
     [
       "[models]",
-      'default = "gpt-6.3-astra"',
+      `default = ${tomlString(defaultModel)}`,
       'default_reasoning_effort = "medium"',
       "",
       "[model_providers.openai-credits]",
@@ -372,24 +391,21 @@ export const renderGrokOpenAiConfigToml = (): string =>
       'api_backend = "responses"',
       'env_key = "OPENAI_API_KEY"',
       "",
-      '[model."gpt-6.3-astra"]',
-      'model = "gpt-6.3-astra"',
-      'model_provider = "openai-credits"',
-      'name = "GPT-6.3 Astra (OpenAI API credits)"',
-      "context_window = 400_000",
-      "",
-      "[model.gpt-6-luna]",
-      'model = "gpt-6-luna"',
-      'model_provider = "openai-credits"',
-      'name = "GPT-6 Luna (OpenAI API credits)"',
-      "context_window = 400_000",
-      "",
+      ...A.flatMap(models, (id) => [
+        `[model.${tomlTableKey(id)}]`,
+        `model = ${tomlString(id)}`,
+        'model_provider = "openai-credits"',
+        `name = ${tomlString(`${id} (OpenAI API credits)`)}`,
+        "context_window = 400_000",
+        "",
+      ]),
       "[marketplace]",
       "default_skills_installs_purged = true",
       "",
     ],
     "\n"
   );
+};
 
 /**
  * **Example** (Render a per-plan Claude CLI wrapper)

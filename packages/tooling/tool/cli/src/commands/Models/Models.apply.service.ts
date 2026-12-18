@@ -14,7 +14,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
+import { constant, dual } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
@@ -105,9 +105,13 @@ const maskOwned = (value: unknown, paths: ReadonlyArray<ReadonlyArray<string>>):
     );
   if (A.isArray(value)) return A.map(value, (child, index) => maskOwned(child, childPaths(`${index}`)));
   if (S.is(nativeFields)(value))
-    return R.map(
-      R.filter(value, (_, key) => !A.some(childPaths(key), A.isReadonlyArrayEmpty)),
-      (child, key) => maskOwned(child, childPaths(key))
+    return R.filter(
+      R.map(
+        R.filter(value, (_, key) => !A.some(childPaths(key), A.isReadonlyArrayEmpty)),
+        (child, key) => maskOwned(child, childPaths(key))
+      ),
+      (child, key) =>
+        !(A.isReadonlyArrayNonEmpty(childPaths(key)) && S.is(nativeFields)(child) && R.isEmptyRecord(child))
     );
   return value;
 };
@@ -167,6 +171,19 @@ const assertParsedProjection = Effect.fnUntraced(function* (after: string, write
   }
 });
 
+const assertStableProjection = Effect.fnUntraced(function* (after: string, writes: ReadonlyArray<ModelsLocatorWrite>) {
+  yield* assertParsedProjection(after, writes);
+  for (const write of writes) {
+    const resolved = yield* modelsWriteSpans(after, write);
+    if (write.remove === true && A.isReadonlyArrayNonEmpty(resolved)) {
+      return yield* failure("Removed native key returned during projection.");
+    }
+    if ((yield* modelsApplySpans(after, resolved)) !== after) {
+      return yield* failure("Owned projection is not stable after re-resolving its addresses.");
+    }
+  }
+});
+
 const assertOwnedBytes = Effect.fnUntraced(function* (
   before: string,
   after: string,
@@ -188,19 +205,17 @@ const assertOwnedBytes = Effect.fnUntraced(function* (
       after: previous.before,
     });
   });
-  yield* assertParsedProjection(after, writes);
-  for (const write of writes) {
-    const resolved = yield* modelsWriteSpans(after, write);
-    if (write.remove === true && A.isReadonlyArrayNonEmpty(resolved)) {
-      return yield* failure("Removed native key returned during projection.");
-    }
-    if ((yield* modelsApplySpans(after, resolved)) !== after) {
-      return yield* failure("Owned projection is not stable after re-resolving its addresses.");
-    }
-  }
+  yield* assertStableProjection(after, writes);
   if ((yield* modelsApplySpans(after, reversed)) !== before) {
     return yield* failure("Non-owned native bytes changed.");
   }
+});
+
+const applyOwnedWrite = Effect.fnUntraced(function* (current: string, write: ModelsLocatorWrite) {
+  const spans = yield* modelsWriteSpans(current, write);
+  const next = yield* modelsApplySpans(current, spans);
+  yield* assertOwnedBytes(current, next, [write], spans);
+  return next;
 });
 
 /**
@@ -833,7 +848,7 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     file: string,
     writes: ReadonlyArray<ModelsLocatorWrite>,
     sourceFile = file,
-    operation: "apply" | "restore" = "apply"
+    operation: "apply" | "restore" | "preimage" = "apply"
   ) =>
     modelsEligibility(file, writes, sourceFile, operation).pipe(
       Effect.filterOrFail(ModelsEligibilityResult.guards.eligible, (result) =>
@@ -1404,13 +1419,10 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
         );
         return O.none();
       }
-      const spans = yield* Effect.forEach(nativeWrites, (write) => modelsWriteSpans(before, write), {
-        concurrency: 1,
-      }).pipe(Effect.map(A.flatten));
-      const after = yield* modelsApplySpans(before, spans);
+      const after = yield* Effect.reduce(nativeWrites, constant(before), applyOwnedWrite);
       yield* validate(after, writes);
       yield* assertNativeFields(before, after, writes);
-      yield* assertOwnedBytes(before, after, nativeWrites, spans);
+      yield* assertStableProjection(after, nativeWrites);
       if (after === before) return O.none();
       if (mode === "dry-run") return O.none();
       if (!A.isReadonlyArrayNonEmpty(writes)) {
@@ -1493,7 +1505,7 @@ const makeApply = Effect.fn("ModelsApply.make")(function* () {
     if (currentHash !== journal.afterHash) {
       return yield* failure("Native file changed since apply; restore would overwrite new state.");
     }
-    const { content: original } = yield* eligibility(journal.file, writes, backup, "restore");
+    const { content: original } = yield* eligibility(journal.file, writes, backup, "preimage");
     if ((yield* hash(original)) !== journal.beforeHash) {
       return yield* failure("Recovery backup hash does not match.");
     }

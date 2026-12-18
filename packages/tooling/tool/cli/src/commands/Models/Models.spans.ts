@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 import { Jsonc, JsoncParseOptions } from "@beep/jsonc/Jsonc";
+import { JsoncModifier } from "@beep/jsonc/JsoncModifier";
 import { decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec";
 import { A, O, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
@@ -216,10 +217,13 @@ export const modelsNativeText = (bytes: Uint8Array) =>
     catch: () => error("Native configuration must be valid UTF-8; refusing byte normalization."),
   });
 
+const absenceSatisfies = (locator: Locator, removal: boolean, operation: "apply" | "restore" | "preimage") =>
+  removal ? operation === "apply" : locator._tag === "json-key" && operation !== "restore";
+
 const ownedPathsEligibility = Effect.fnUntraced(function* (
   parsed: unknown,
   writes: ReadonlyArray<ModelsLocatorWrite>,
-  operation: "apply" | "restore"
+  operation: "apply" | "restore" | "preimage"
 ) {
   const cases = ModelsEligibilityResult.cases;
   let removalsPresent = false;
@@ -237,7 +241,7 @@ const ownedPathsEligibility = Effect.fnUntraced(function* (
     );
     yield* removalShapeEligibility(owned, remove);
     removalsPresent = removalsPresent || (remove === true && O.isSome(owned));
-    if (O.isNone(owned) && !(operation === "apply" && remove === true))
+    if (O.isNone(owned) && !absenceSatisfies(locator, remove === true, operation))
       return yield* Effect.fail(
         cases["absent-owned-path"].make({ message: "Owned path is absent from the parsed native document." })
       );
@@ -251,8 +255,10 @@ const ownedPathsEligibility = Effect.fnUntraced(function* (
  * **Details**
  * Recovery supplies a backup source while retaining the live canonical format.
  * Live removals accept an absent owned path as their satisfied post-state.
- * Set operations and recovery require parsed ownership. No lexical span or
- * journal assertion establishes ownership.
+ * A JSON set may own an absent path: `apply` creates it, and the `preimage`
+ * check of a restore backup accepts its absence. TOML sets and the live file
+ * a restore replaces require parsed ownership. No lexical span or journal
+ * assertion establishes ownership.
  *
  * **Example** (Check native eligibility)
  *
@@ -265,7 +271,8 @@ const ownedPathsEligibility = Effect.fnUntraced(function* (
  * @param file - The requested live target whose canonical extension owns the format.
  * @param writes - Every owned operation to validate, including removals.
  * @param sourceFile - The byte source, normally the live target or a recovery backup.
- * @param operation - Apply accepts completed removals; restore requires owned pre-images.
+ * @param operation - Apply accepts completed removals and absent JSON sets; restore requires
+ * live ownership; preimage accepts absent JSON sets in a restore backup.
  * @returns A tagged eligibility outcome, with canonical identity and text on success.
  * @category parsing
  * @since 0.0.0
@@ -274,7 +281,7 @@ export const modelsEligibility = Effect.fn("Models.eligibility")(function* (
   file: string,
   writes: ReadonlyArray<ModelsLocatorWrite>,
   sourceFile = file,
-  operation: "apply" | "restore" = "apply"
+  operation: "apply" | "restore" | "preimage" = "apply"
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -637,6 +644,35 @@ const tomlSpans = Effect.fnUntraced(function* (
   return spans;
 });
 
+const jsonNodeAt = (tree: JsoncNode, pointer: ReadonlyArray<string>): O.Option<JsoncNode> =>
+  A.reduce(pointer, O.some(tree), (current, segment) =>
+    O.flatMap(current, (parent) => {
+      const address: O.Option<string | number> =
+        parent.type === "array" ? S.decodeOption(S.FiniteFromString)(segment) : O.some(segment);
+      return O.flatMap(address, (key) => parent.find([key]));
+    })
+  );
+
+const jsonCreationSpans = Effect.fnUntraced(function* (
+  content: string,
+  tree: JsoncNode,
+  pointer: ReadonlyArray<string>,
+  expected: string
+) {
+  const present = O.getOrElse(
+    A.findLast(A.range(0, A.length(pointer) - 1), (depth) => O.isSome(jsonNodeAt(tree, A.take(pointer, depth)))),
+    () => 0
+  );
+  if (!O.exists(jsonNodeAt(tree, A.take(pointer, present)), (node) => node.type === "object"))
+    return yield* error("JSON write cannot create its primary pointer under a non-object parent.");
+  const leaf: unknown = expected;
+  const value = A.reduceRight(A.drop(pointer, present + 1), leaf, (inner, segment) => ({ [segment]: inner }));
+  const edits = yield* JsoncModifier.modify(content, A.take(pointer, present + 1), value).pipe(
+    ModelsLocatorError.mapError("JSON write cannot create its primary pointer under a non-object parent.")
+  );
+  return A.map(edits, (edit) => span(content, edit.offset, edit.offset + edit.length, edit.content));
+});
+
 const jsonSpans = Effect.fnUntraced(function* (
   content: string,
   pointer: ReadonlyArray<string>,
@@ -644,15 +680,9 @@ const jsonSpans = Effect.fnUntraced(function* (
   expected: string
 ) {
   const tree = yield* modelsParseJson(content);
-  const node = A.reduce(pointer, O.some(tree), (current, segment) =>
-    O.flatMap(current, (parent) => {
-      const address: O.Option<string | number> =
-        parent.type === "array" ? S.decodeOption(S.FiniteFromString)(segment) : O.some(segment);
-      return O.flatMap(address, (key) => parent.find([key]));
-    })
-  );
-  if (O.isNone(node) || node.value.type !== "string")
-    return yield* error("JSON write requires an existing string at its primary pointer.");
+  const node = jsonNodeAt(tree, pointer);
+  if (O.isNone(node)) return yield* jsonCreationSpans(content, tree, pointer, expected);
+  if (node.value.type !== "string") return yield* error("JSON write requires a string at its primary pointer.");
   return node.value.value === expected
     ? []
     : [span(content, node.value.offset, node.value.offset + node.value.length, after)];
@@ -690,7 +720,8 @@ const tomlRemovalSpans = Effect.fnUntraced(function* (
 
 /**
  * Resolve the complete owned range set, rejecting missing or ambiguous addresses.
- * JSON fallbacks are read compatibility only: writes own the primary pointer.
+ * JSON fallbacks are read compatibility only: writes own the primary pointer,
+ * creating it and any missing parent objects when it is absent.
  * Regex captures are resolved by their match indices, never by searching for
  * the captured value, which a native file can hold in several unowned places.
  *

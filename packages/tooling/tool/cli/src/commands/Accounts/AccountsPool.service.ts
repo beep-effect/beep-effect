@@ -863,7 +863,7 @@ const buildManagedFiles = (
     },
     {
       relativePath: ".grok-openai/config.toml",
-      content: renderGrokOpenAiConfigToml(),
+      content: renderGrokOpenAiConfigToml(manifest.openaiCredits),
       fileMode: 0o644,
       dirMode: 0o755,
       isSecret: false,

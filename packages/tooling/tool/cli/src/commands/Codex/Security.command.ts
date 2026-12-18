@@ -24,6 +24,7 @@ import { runSecurityCli, securityRuntime } from "./Security.runtime.ts";
 import {
   RepoRelativePath,
   SECURITY_PACKAGE_VERSION,
+  SECURITY_SCAN_MODEL,
   SecurityScanMode,
   SecurityScanOptions,
   SecuritySourceReceipt,
@@ -170,7 +171,7 @@ const scanArguments = (input: {
   "--mode",
   "standard",
   "--model",
-  "gpt-6.3-astra",
+  SECURITY_SCAN_MODEL,
   "--effort",
   "medium",
   "--output-dir",

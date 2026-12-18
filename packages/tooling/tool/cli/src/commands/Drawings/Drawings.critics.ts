@@ -1462,9 +1462,10 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
 
 /**
  * The five-reviewer sequence the operator ruled on 2026-10-14, in order:
- * Codex gpt-6.3-astra, Grok 4.7, Claude Fable 5.1, Kimi K3 (synthetic scope),
+ * Codex gpt-6.3-astra, Grok 4.7, Claude Fable 5.2, Kimi K3 (synthetic scope),
  * Claude Opus 5.5, every route at its highest effort. The Codex seat moved
- * from gpt-6-astra to gpt-6.3-astra with operator ruling R13 (2026-11-29).
+ * from gpt-6-astra to gpt-6.2-astra with operator ruling R13 (2026-11-29) and
+ * to gpt-6.3-astra with R16 (2026-12-16).
  *
  * **Example** (The default order)
  *
