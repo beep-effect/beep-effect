@@ -349,11 +349,31 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
 
 const R16_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.3-astra", "gpt-6-luna"];
 
-const tomlString = (value: string): string => `"${Str.replace(/[\\"]/g, "\\$&")(value)}"`;
+const TOML_SHORT_ESCAPES: Readonly<Record<string, string>> = {
+  "\\": "\\\\",
+  '"': '\\"',
+  "\b": "\\b",
+  "\t": "\\t",
+  "\n": "\\n",
+  "\f": "\\f",
+  "\r": "\\r",
+};
+
+const tomlEscape = (character: string): string =>
+  O.getOrElse(R.get(TOML_SHORT_ESCAPES, character), () => {
+    const code = O.getOrElse(Str.charCodeAt(0)(character), () => 0x20);
+    return code < 0x20 || code === 0x7f
+      ? `\\u${Str.slice(-4)(`0000${Str.toUpperCase(code.toString(16))}`)}`
+      : character;
+  });
+
+const tomlString = (value: string): string => `"${A.join(A.map(Str.split("")(value), tomlEscape), "")}"`;
 
 const tomlTableKey = (id: string): string => (/^[A-Za-z0-9_-]+$/.test(id) ? id : tomlString(id));
 
 /**
+ * Renders the shared Grok configuration for enabled OpenAI credit accounts.
+ *
  * **Details**
  * The model table and default come from the enabled OpenAI credit entries, so
  * every id T3 advertises through an entry's `customModels` has a definition in

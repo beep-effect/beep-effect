@@ -617,6 +617,11 @@ failover:
       expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
       expect(openaiToml).toContain("[model.gpt-6-luna]");
       expect(openaiToml).not.toContain("gpt-6.3-astra");
+      const escaped = renderGrokOpenAiConfigToml(
+        A.map(manifest.openaiCredits, (entry) => ({ ...entry, defaultModel: 'odd"\\id\n\u0001' }))
+      );
+      expect(escaped).toContain('default = "odd\\"\\\\id\\n\\u0001"');
+      expect(escaped).toContain('[model."odd\\"\\\\id\\n\\u0001"]');
       const fallback = renderGrokOpenAiConfigToml([]);
       expect(fallback).toContain('default = "gpt-6.3-astra"');
       expect(fallback).toContain("[model.gpt-6-luna]");

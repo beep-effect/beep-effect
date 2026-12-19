@@ -309,6 +309,14 @@ layer(modelsTestExchangeLayer.pipe(Layer.provideMerge(Layer.mergeAll(NodeService
         },
         "medium"
       );
+      const listed = write(
+        { _tag: "json-key", pointer: ["models", "0", "effortLevel"], fallbacks: [], binding, render },
+        "medium"
+      );
+      const arrayContent = '{"models":[{}]}';
+      const arraySpans = yield* modelsWriteSpans(arrayContent, listed);
+      const arrayWritten = yield* modelsApplySpans(arrayContent, arraySpans);
+      expect(arrayWritten).toBe('{"models":[{\n      "effortLevel": "medium"\n    }]}');
       const error = yield* Effect.flip(modelsWriteSpans('{"modelSettings":"flat"}', request));
       expect(error.message).toContain("non-object parent");
       const existing = yield* Effect.flip(

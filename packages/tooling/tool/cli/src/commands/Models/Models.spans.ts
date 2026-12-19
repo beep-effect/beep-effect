@@ -667,7 +667,12 @@ const jsonCreationSpans = Effect.fnUntraced(function* (
     return yield* error("JSON write cannot create its primary pointer under a non-object parent.");
   const leaf: unknown = expected;
   const value = A.reduceRight(A.drop(pointer, present + 1), leaf, (inner, segment) => ({ [segment]: inner }));
-  const edits = yield* JsoncModifier.modify(content, A.take(pointer, present + 1), value).pipe(
+  const modifierPath = A.map(A.take(pointer, present + 1), (segment, depth) =>
+    O.exists(jsonNodeAt(tree, A.take(pointer, depth)), (parent) => parent.type === "array")
+      ? O.getOrElse(S.decodeOption(S.FiniteFromString)(segment), () => segment)
+      : segment
+  );
+  const edits = yield* JsoncModifier.modify(content, modifierPath, value).pipe(
     ModelsLocatorError.mapError("JSON write cannot create its primary pointer under a non-object parent.")
   );
   return A.map(edits, (edit) => span(content, edit.offset, edit.offset + edit.length, edit.content));
