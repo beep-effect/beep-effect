@@ -360,12 +360,16 @@ const TOML_SHORT_ESCAPES: Readonly<Record<string, string>> = {
 };
 
 const tomlEscape = (character: string): string =>
-  O.getOrElse(R.get(TOML_SHORT_ESCAPES, character), () => {
-    const code = O.getOrElse(Str.charCodeAt(0)(character), () => 0x20);
-    return code < 0x20 || code === 0x7f
-      ? `\\u${Str.slice(-4)(`0000${Str.toUpperCase(code.toString(16))}`)}`
-      : character;
-  });
+  O.getOrElse(R.get(TOML_SHORT_ESCAPES, character), () =>
+    pipe(
+      Str.charCodeAt(0)(character),
+      O.filter((code) => code < 0x20 || code === 0x7f),
+      O.match({
+        onNone: () => character,
+        onSome: (code) => `\\u${Str.slice(-4)(`0000${Str.toUpperCase(code.toString(16))}`)}`,
+      })
+    )
+  );
 
 const tomlString = (value: string): string => `"${A.join(A.map(Str.split("")(value), tomlEscape), "")}"`;
 

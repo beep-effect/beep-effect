@@ -653,26 +653,30 @@ const jsonNodeAt = (tree: JsoncNode, pointer: ReadonlyArray<string>): O.Option<J
     })
   );
 
+const isJsonArray = (node: JsoncNode): boolean => node.type === "array";
+
 const jsonCreationSpans = Effect.fnUntraced(function* (
   content: string,
   tree: JsoncNode,
   pointer: ReadonlyArray<string>,
   expected: string
 ) {
-  const present = O.getOrElse(
-    A.findLast(A.range(0, A.length(pointer) - 1), (depth) => O.isSome(jsonNodeAt(tree, A.take(pointer, depth)))),
-    () => 0
+  const present = A.length(
+    A.takeWhile(A.range(1, A.length(pointer) - 1), (depth) => O.isSome(jsonNodeAt(tree, A.take(pointer, depth))))
   );
   if (!O.exists(jsonNodeAt(tree, A.take(pointer, present)), (node) => node.type === "object"))
     return yield* error("JSON write cannot create its primary pointer under a non-object parent.");
   const leaf: unknown = expected;
   const value = A.reduceRight(A.drop(pointer, present + 1), leaf, (inner, segment) => ({ [segment]: inner }));
-  const modifierPath = A.map(A.take(pointer, present + 1), (segment, depth) =>
-    O.exists(jsonNodeAt(tree, A.take(pointer, depth)), (parent) => parent.type === "array")
-      ? O.getOrElse(S.decodeOption(S.FiniteFromString)(segment), () => segment)
-      : segment
-  );
-  const edits = yield* JsoncModifier.modify(content, modifierPath, value).pipe(
+  const edits = yield* Effect.forEach(
+    A.take(pointer, present + 1),
+    (segment, depth) =>
+      O.exists(jsonNodeAt(tree, A.take(pointer, depth)), isJsonArray)
+        ? S.decodeEffect(S.FiniteFromString)(segment)
+        : Effect.succeed<string | number>(segment),
+    { concurrency: 1 }
+  ).pipe(
+    Effect.flatMap((modifierPath) => JsoncModifier.modify(content, modifierPath, value)),
     ModelsLocatorError.mapError("JSON write cannot create its primary pointer under a non-object parent.")
   );
   return A.map(edits, (edit) => span(content, edit.offset, edit.offset + edit.length, edit.content));
