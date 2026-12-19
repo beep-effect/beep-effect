@@ -25,6 +25,7 @@ import type {
   AccountPoolHostStatus,
   ClaudeCommandStatus,
   ConsoleCreditEntry,
+  FailoverMember,
   OpenAiCreditEntry,
   PoolInstanceStatus,
   PoolMcpServerEntry,
@@ -381,28 +382,41 @@ const tomlTableKey = (id: string): string => (/^[A-Za-z0-9_-]+$/.test(id) ? id :
  * **Details**
  * The model table and default come from the enabled OpenAI credit entries, so
  * every id T3 advertises through an entry's `customModels` has a definition in
- * the shared Grok runtime and the default is one of them.
+ * the shared Grok runtime and the default is one of them. A failover member
+ * that selects an enabled entry's instance adds its model too, so T3 never
+ * fails over to a model the runtime does not define.
  *
  * **Example** (Render the OpenAI Grok configuration)
  *
  * ```ts
  * import { renderGrokOpenAiConfigToml } from "@beep/repo-cli/test/Accounts"
  *
- * console.log(renderGrokOpenAiConfigToml([]).includes("openai-credits")) // true
+ * console.log(renderGrokOpenAiConfigToml({ openaiCredits: [], failoverMembers: [] }).includes("openai-credits")) // true
  * ```
  *
- * @param openaiCredits - Configured OpenAI credit accounts.
+ * @param input - The OpenAI credit accounts and the usage-limit failover members across every pool.
  * @returns Rendered `~/.grok-openai/config.toml` content.
  * @category formatting
  * @since 0.0.0
  */
-export const renderGrokOpenAiConfigToml = (openaiCredits: ReadonlyArray<OpenAiCreditEntry>): string => {
+export const renderGrokOpenAiConfigToml = ({
+  openaiCredits,
+  failoverMembers,
+}: {
+  readonly openaiCredits: ReadonlyArray<OpenAiCreditEntry>;
+  readonly failoverMembers: ReadonlyArray<FailoverMember>;
+}): string => {
   const enabled = A.filter(openaiCredits, (entry) => entry.enabled);
+  const enabledInstances = A.map(enabled, (entry) => entry.instanceId);
+  const failoverModels = A.map(
+    A.filter(failoverMembers, (member) => A.contains(enabledInstances, member.instanceId)),
+    (member) => member.model
+  );
   const defaultModel = O.getOrElse(
     O.map(A.head(enabled), (entry) => entry.defaultModel),
     () => "gpt-6.3-astra"
   );
-  const advertised = A.flatMap(enabled, (entry) => [entry.defaultModel, ...entry.customModels]);
+  const advertised = [...A.flatMap(enabled, (entry) => [entry.defaultModel, ...entry.customModels]), ...failoverModels];
   const models = A.dedupe(A.isReadonlyArrayNonEmpty(advertised) ? advertised : R16_OPENAI_MODELS);
   return A.join(
     [

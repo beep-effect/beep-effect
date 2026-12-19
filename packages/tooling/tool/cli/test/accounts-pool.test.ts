@@ -6,6 +6,7 @@ import {
   decodeAccountPoolManifestYaml,
   deriveProviderInstanceId,
   extractClaudeSetupToken,
+  FailoverMember,
   formatHostPlanReport,
   formatHostStatusReport,
   mergeT3Settings,
@@ -611,18 +612,28 @@ failover:
         )
       );
       const manifest = yield* decodeAccountPoolManifestYaml(legacy);
-      const openaiToml = renderGrokOpenAiConfigToml(manifest.openaiCredits);
+      const openaiToml = renderGrokOpenAiConfigToml({ openaiCredits: manifest.openaiCredits, failoverMembers: [] });
       expect(openaiToml).toContain('default = "gpt-6.2-sol"');
       expect(openaiToml).toContain('[model."gpt-6.2-sol"]');
       expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
       expect(openaiToml).toContain("[model.gpt-6-luna]");
       expect(openaiToml).not.toContain("gpt-6.3-astra");
-      const escaped = renderGrokOpenAiConfigToml(
-        A.map(manifest.openaiCredits, (entry) => ({ ...entry, defaultModel: 'odd"\\id\n\u0001' }))
-      );
+      const escaped = renderGrokOpenAiConfigToml({
+        openaiCredits: A.map(manifest.openaiCredits, (entry) => ({ ...entry, defaultModel: 'odd"\\id\n\u0001' })),
+        failoverMembers: [],
+      });
       expect(escaped).toContain('default = "odd\\"\\\\id\\n\\u0001"');
       expect(escaped).toContain('[model."odd\\"\\\\id\\n\\u0001"]');
-      const fallback = renderGrokOpenAiConfigToml([]);
+      const withFailover = renderGrokOpenAiConfigToml({
+        openaiCredits: manifest.openaiCredits,
+        failoverMembers: [
+          FailoverMember.make({ instanceId: "openai_credits_acct_a", model: "gpt-6.1-sol" }),
+          FailoverMember.make({ instanceId: "openai_credits_acct_b", model: "gpt-disabled-only" }),
+        ],
+      });
+      expect(withFailover).toContain('[model."gpt-6.1-sol"]');
+      expect(withFailover).not.toContain("gpt-disabled-only");
+      const fallback = renderGrokOpenAiConfigToml({ openaiCredits: [], failoverMembers: [] });
       expect(fallback).toContain('default = "gpt-6.3-astra"');
       expect(fallback).toContain("[model.gpt-6-luna]");
     })
@@ -675,7 +686,7 @@ failover:
       expect(grokx).toContain("op run --no-masking");
       expect(grokx).toContain('set -- agent --always-approve "$@"');
 
-      const openaiToml = renderGrokOpenAiConfigToml(manifest.openaiCredits);
+      const openaiToml = renderGrokOpenAiConfigToml({ openaiCredits: manifest.openaiCredits, failoverMembers: [] });
       expect(openaiToml).toContain('base_url = "https://api.openai.com/v1"');
       expect(openaiToml).toContain('api_backend = "responses"');
       expect(openaiToml).toContain('default = "gpt-6.3-astra"');
