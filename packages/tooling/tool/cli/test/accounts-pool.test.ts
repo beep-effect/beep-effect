@@ -6,6 +6,7 @@ import {
   decodeAccountPoolManifestYaml,
   deriveProviderInstanceId,
   extractClaudeSetupToken,
+  FailoverMember,
   formatHostPlanReport,
   formatHostStatusReport,
   mergeT3Settings,
@@ -30,6 +31,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -79,24 +81,24 @@ chatgptPlans:
   - name: alpha
     instanceId: codex_alpha
     displayName: ChatGPT (alpha)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
 openaiCredits:
   - name: alpha
     instanceId: openai_credits_alpha
     displayName: OpenAI (alpha)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
     apiKeyRef: op://TEST/openai-alpha/credential
     enabled: true
     customModels:
-      - gpt-6.2-sol
+      - gpt-6.3-astra
   - name: beta
     instanceId: openai_credits_beta
     displayName: OpenAI (beta)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
     apiKeyRef: op://TEST/openai-beta/credential
     enabled: false
     customModels:
-      - gpt-6.2-sol
+      - gpt-6.3-astra
 machines:
   - name: local
     transport: local
@@ -259,7 +261,7 @@ chatgptPlans:
   - name: gmail-2
     instanceId: codex_gmail-2
     displayName: ChatGPT (gmail-2)
-    defaultModel: gpt-6.2-sol
+    defaultModel: gpt-6.3-astra
 openaiCredits: []
 machines:
   - name: local
@@ -345,7 +347,7 @@ failover:
           agentId: "grokx-acct-a",
           commandPath: "/home/alice/.local/bin/grokx-acct-a",
           commandArgs: ["agent", "--always-approve", "stdio"],
-          customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
+          customModels: ["gpt-6.3-astra", "gpt-6-luna"],
         },
       });
       expect(instances.openai_credits_acct_b).toBeUndefined();
@@ -598,6 +600,45 @@ failover:
     })
   );
 
+  it.effect("defines every advertised OpenAI credit model in the shared Grok runtime", () =>
+    Effect.gen(function* () {
+      const yamlText = yield* readExampleManifest;
+      const legacy = pipe(
+        yamlText,
+        Str.replaceAll("gpt-6.3-astra", "gpt-6.2-sol"),
+        Str.replace(
+          "      - gpt-6-luna\n    enabled: true",
+          "      - gpt-6.2-astra\n      - gpt-6-luna\n    enabled: true"
+        )
+      );
+      const manifest = yield* decodeAccountPoolManifestYaml(legacy);
+      const openaiToml = renderGrokOpenAiConfigToml({ openaiCredits: manifest.openaiCredits, failoverMembers: [] });
+      expect(openaiToml).toContain('default = "gpt-6.2-sol"');
+      expect(openaiToml).toContain('[model."gpt-6.2-sol"]');
+      expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
+      expect(openaiToml).toContain("[model.gpt-6-luna]");
+      expect(openaiToml).not.toContain("gpt-6.3-astra");
+      const escaped = renderGrokOpenAiConfigToml({
+        openaiCredits: A.map(manifest.openaiCredits, (entry) => ({ ...entry, defaultModel: 'odd"\\id\n\u0001' })),
+        failoverMembers: [],
+      });
+      expect(escaped).toContain('default = "odd\\"\\\\id\\n\\u0001"');
+      expect(escaped).toContain('[model."odd\\"\\\\id\\n\\u0001"]');
+      const withFailover = renderGrokOpenAiConfigToml({
+        openaiCredits: manifest.openaiCredits,
+        failoverMembers: [
+          FailoverMember.make({ instanceId: "openai_credits_acct_a", model: "gpt-6.1-sol" }),
+          FailoverMember.make({ instanceId: "openai_credits_acct_b", model: "gpt-disabled-only" }),
+        ],
+      });
+      expect(withFailover).toContain('[model."gpt-6.1-sol"]');
+      expect(withFailover).not.toContain("gpt-disabled-only");
+      const fallback = renderGrokOpenAiConfigToml({ openaiCredits: [], failoverMembers: [] });
+      expect(fallback).toContain('default = "gpt-6.3-astra"');
+      expect(fallback).toContain("[model.gpt-6-luna]");
+    })
+  );
+
   it.effect("redacts secrets in plan mode and extracts only subscription tier from auth status", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -645,11 +686,11 @@ failover:
       expect(grokx).toContain("op run --no-masking");
       expect(grokx).toContain('set -- agent --always-approve "$@"');
 
-      const openaiToml = renderGrokOpenAiConfigToml();
+      const openaiToml = renderGrokOpenAiConfigToml({ openaiCredits: manifest.openaiCredits, failoverMembers: [] });
       expect(openaiToml).toContain('base_url = "https://api.openai.com/v1"');
       expect(openaiToml).toContain('api_backend = "responses"');
-      expect(openaiToml).toContain('[model."gpt-6.2-sol"]');
-      expect(openaiToml).toContain('[model."gpt-6.2-astra"]');
+      expect(openaiToml).toContain('default = "gpt-6.3-astra"');
+      expect(openaiToml).toContain('[model."gpt-6.3-astra"]');
       expect(openaiToml).toContain("[model.gpt-6-luna]");
 
       const statusReport = formatHostStatusReport({

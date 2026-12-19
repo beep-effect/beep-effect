@@ -322,7 +322,7 @@ const missingSeatLines = (runs: ReadonlyArray<CriticRunRecord>): ReadonlyArray<s
  *
  * const run = CriticRunRecord.make({
  *   order: 3,
- *   reviewer: CriticReviewer.make({ name: "claude-fable-5.1", idPrefix: "F", route: "claude", model: "claude-fable-5-1", scope: "matter" }),
+ *   reviewer: CriticReviewer.make({ name: "claude-fable-5.2", idPrefix: "F", route: "claude", model: "claude-fable-5-2", scope: "matter" }),
  *   exitCode: 124,
  *   report: O.none(),
  *   reportSha256: O.none(),
@@ -338,7 +338,7 @@ const missingSeatLines = (runs: ReadonlyArray<CriticRunRecord>): ReadonlyArray<s
  *     })
  *   ),
  * })
- * console.log(criticRunLine(run)) // "3. claude-fable-5.1: stopped at its time limit, no report (the seat ran past its 90-minute limit and was stopped)"
+ * console.log(criticRunLine(run)) // "3. claude-fable-5.2: stopped at its time limit, no report (the seat ran past its 90-minute limit and was stopped)"
  * ```
  *
  * @param run - One seat's run record from a loop.
@@ -1462,9 +1462,10 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
 
 /**
  * The five-reviewer sequence the operator ruled on 2026-10-14, in order:
- * Codex gpt-6.2-astra, Grok 4.7, Claude Fable 5.1, Kimi K3 (synthetic scope),
+ * Codex gpt-6.3-astra, Grok 4.7, Claude Fable 5.2, Kimi K3 (synthetic scope),
  * Claude Opus 5.5, every route at its highest effort. The Codex seat moved
- * from gpt-6-astra to gpt-6.2-astra with operator ruling R13 (2026-11-29).
+ * from gpt-6-astra to gpt-6.2-astra with operator ruling R13 (2026-11-29) and
+ * to gpt-6.3-astra with R16 (2026-12-16).
  *
  * **Example** (The default order)
  *
@@ -1479,10 +1480,10 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
  */
 export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
   CriticReviewer.make({
-    name: "codex-gpt-6.2-astra",
+    name: "codex-gpt-6.3-astra",
     idPrefix: "A",
     route: "codex",
-    model: "gpt-6.2-astra",
+    model: "gpt-6.3-astra",
     effort: O.some("xhigh"),
     scope: "matter",
   }),
@@ -1495,10 +1496,10 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     scope: "matter",
   }),
   CriticReviewer.make({
-    name: "claude-fable-5.1",
+    name: "claude-fable-5.2",
     idPrefix: "F",
     route: "claude",
-    model: "claude-fable-5-1",
+    model: "claude-fable-5-2",
     effort: O.some("xhigh"),
     scope: "matter",
   }),

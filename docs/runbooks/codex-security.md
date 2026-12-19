@@ -40,7 +40,10 @@ bun run beep codex security scan \
 ```
 
 Preflight invokes upstream dry-run without starting a scan. Standard scans use
-gpt-6.2-sol with medium reasoning and docs/security/threat-model.md. The adapter
+gpt-6-astra with medium reasoning and docs/security/threat-model.md. The pinned
+scanner refuses a budgeted scan on a model missing from its price table, and
+0.1.27 prices gpt-6-astra but not gpt-6.3-astra, so the scan model moves only
+with the package pin. The adapter
 does not patch, publish, or create a PR. Cost is an estimate, not a hard cap;
 the local timeout bounds execution separately. Budgets must be positive and at
 most $100; timeout must be 1–120 minutes. Nonzero upstream results remain

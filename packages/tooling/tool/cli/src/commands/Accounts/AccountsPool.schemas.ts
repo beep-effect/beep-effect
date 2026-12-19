@@ -19,7 +19,7 @@ const DEFAULT_CONSOLE_MODELS: ReadonlyArray<string> = [
   "claude-fable-5-2",
 ];
 
-const DEFAULT_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"];
+const DEFAULT_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.3-astra", "gpt-6-luna"];
 
 /**
  * **Example** (Decode a 1Password reference)
@@ -172,7 +172,7 @@ export class ConsoleCreditEntry extends S.Opaque<ConsoleCreditEntry, { readonly 
  *   name: "primary",
  *   instanceId: "codex_primary",
  *   displayName: "ChatGPT (primary)",
- *   defaultModel: "gpt-6.2-sol",
+ *   defaultModel: "gpt-6.3-astra",
  * })) // true
  * ```
  *
@@ -204,8 +204,8 @@ export class ChatGptPlanEntry extends S.Opaque<ChatGptPlanEntry, { readonly bran
  *   instanceId: "openai_credits_gmail_2",
  *   displayName: "OpenAI Credits (gmail-2)",
  *   apiKeyRef: "op://VAULT/openai-api-credits-gmail-2/credential",
- *   defaultModel: "gpt-6.2-sol",
- *   customModels: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"],
+ *   defaultModel: "gpt-6.3-astra",
+ *   customModels: ["gpt-6.3-astra", "gpt-6-luna"],
  *   enabled: true,
  * })) // true
  * ```
@@ -219,7 +219,7 @@ export class OpenAiCreditEntry extends S.Opaque<OpenAiCreditEntry, { readonly br
     instanceId: ProviderInstanceSlug,
     displayName: S.NonEmptyString,
     apiKeyRef: OpSecretReference,
-    defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.2-sol"))),
+    defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.3-astra"))),
     customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_OPENAI_MODELS))),
     enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
   }).pipe(

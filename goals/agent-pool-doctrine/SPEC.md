@@ -54,6 +54,7 @@ copied).
   medium, and each orchestrator steps down its own chain to Cursor on Opus 5.5, then grok-build.
   Amended 2026-11-29 (R13, `history/2026-11-29-gpt-6-2-generation.md`): the Codex route is
   `gpt-6.2-sol` medium (since 2026-11-27) and the `review.panel` Codex seat `gpt-6.2-astra` xhigh.
+  R16 supersedes these earlier routing decisions on 2026-12-16.
 - Hooks (D9, D13): pulse rows must flow for preToolUse, postToolUse, postToolUseFailure, sessionEnd;
   `stop`/`beforeSubmitPrompt` are registered but recorded as headless GAPs; Notification is a GAP.
 - Permission hooks must answer `{"permission":"allow"}` (empty stdout on a permission event blocks), and
@@ -90,11 +91,7 @@ and hard-stop boundaries for standing authority.
 
 ## Acceptance Criteria
 
-- `AGENTS.md` states the three-step order (Opus 5.5 sub-agents, operator-authorized Cursor, hold),
-  floors, seat map, never-list, deny list, corpus rule, and points at the runbook; Codex is opt-in
-  (amended 2026-10-01: default route `gpt-6.1-sol` with per-orchestrator fallback chains;
-  amended 2026-11-29, R13: default route `gpt-6.2-sol` medium)
-  only and its pins are unchanged in wording for that case (amended 2026-09-24).
+- `AGENTS.md` states the [R16](history/2026-12-16-neon-astra.md) orchestrator order, worker and panel pins, corpus safeguards and runbook link.
 - `docs/runbooks/agent-pools.md` contains the Codex meter probe (copy-paste), the Cursor recipe v2 with
   success rule and jq cookbook, the seat map with list prices and buckets, the deny list rationale, the
   hooks/GAPs section, sandbox notes, failure signatures, and cited sources.
