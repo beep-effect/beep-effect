@@ -13,14 +13,25 @@ import {
   ExportOntologyProvenanceResult,
   OntologyFilePath,
   OntologyFileStore,
+  OntologyReasonerLive,
+  OntologySparqlRunner,
   OntologyValidationRunner,
   OntologyValidationRunnerLive,
   ParseTurtleResult,
+  ReadOntologyFileRequest,
   ReadOntologyFileResult,
   RunOntologyValidationInput,
+  readCommittedOntologyEvidence,
   SerializeTurtleResult,
+  SessionUseCasesLayer,
   TurtleCodec,
 } from "@beep/ontology-use-cases/aggregates/Session";
+import {
+  OntologyFingerprint,
+  OntologyToolService,
+  OntologyToolServiceLive,
+  ProposeChangeBatchRequest,
+} from "@beep/ontology-use-cases/tools";
 import {
   Literal,
   makeBlankNode,
@@ -48,6 +59,8 @@ import {
   SH_TARGET_NODE,
 } from "@beep/rdf/Vocab/Shacl";
 import { XSD_INTEGER } from "@beep/rdf/Vocab/Xsd";
+import { Sha256Hex } from "@beep/schema";
+import { CanonicalizationService, DatasetFingerprint } from "@beep/semantic-web/services/canonicalization";
 import {
   ShaclValidationResult,
   ShaclValidationService,
@@ -58,11 +71,15 @@ import { it } from "@beep/test-runner";
 import { A, O } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import { assertFalse, assertSome, assertTrue } from "@effect/vitest/utils";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
+import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import type { Quad } from "@beep/rdf/Rdf";
 
 const quadLines = (quads: Iterable<Quad>): ReadonlyArray<string> =>
@@ -123,13 +140,74 @@ describe("Ontology validation and provenance", () => {
   });
   const fileStore = OntologyFileStore.of({
     read: Effect.fn("OntologyFileStore.read")((request) =>
-      Effect.succeed(ReadOntologyFileResult.make({ path: request.path, source: "" }))
+      Effect.succeed(ReadOntologyFileResult.make({ path: request.path, source: writes.get(request.path) ?? "" }))
     ),
     write: Effect.fn("OntologyFileStore.write")((request) =>
       Effect.sync(() => {
         writes.set(request.path, request.source);
       })
     ),
+  });
+  const fingerprint = Sha256Hex.make(Str.repeat(64)("0"));
+  const tools = OntologyToolServiceLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        SessionUseCasesLayer,
+        OntologyValidationRunnerLive,
+        OntologyReasonerLive,
+        Layer.mock(OntologySparqlRunner, {}),
+        Layer.mock(CanonicalizationService, {
+          fingerprint: () => Effect.succeed(DatasetFingerprint.make({ canonicalText: "", fingerprint })),
+        })
+      )
+    ),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Layer.succeed(TurtleCodec, turtle),
+        Layer.succeed(OntologyFileStore, fileStore),
+        ShaclValidationServiceLive,
+        ConfigProvider.layer(ConfigProvider.fromUnknown({ ONTOLOGY_WORKSPACE_ROOT: "." })),
+        Path.layer,
+        FileSystem.layerNoop({ realPath: () => Effect.succeed("/workspace") })
+      )
+    )
+  );
+  it.layer(tools, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "only a trusted decision supplied to a saved batch enters the provenance journal",
+      Effect.fnUntraced(function* () {
+        const service = yield* OntologyToolService;
+        const trusted = IRI.make("urn:beep:test:trusted");
+        const claimed = IRI.make("urn:beep:test:claimed");
+        for (const authorizedBy of [trusted, undefined]) {
+          const path = OntologyFilePath.make(authorizedBy === undefined ? "legacy.ttl" : "approved.ttl");
+          const response = yield* service.proposeChangeBatch(
+            ProposeChangeBatchRequest.make({
+              path,
+              expectedFingerprint: OntologyFingerprint.make(fingerprint),
+              operations: [
+                ChangeOperation.make({
+                  kind: "addQuad",
+                  partition: "asserted",
+                  quad: makeQuad(material, marker, markerValue),
+                  authorizedBy: claimed,
+                }),
+              ],
+            }),
+            testActor,
+            authorizedBy
+          );
+          expect(response.appliedOperations[0]?.authorizedBy).toBe(authorizedBy);
+          const history = yield* readCommittedOntologyEvidence(ReadOntologyFileRequest.make({ path }));
+          expect(history).toHaveLength(1);
+          const journal = writes.get(O.getOrThrow(A.head(history)).provPath);
+          expect(journal).toBeDefined();
+          expect(journal).not.toContain(claimed);
+          if (authorizedBy === undefined) expect(journal).not.toContain("wasInfluencedBy");
+          else expect(journal).toContain(`<http://www.w3.org/ns/prov#wasInfluencedBy> <${trusted}>`);
+        }
+      })
+    );
   });
   const ValidationTestLayer = OntologyValidationRunnerLive.pipe(
     Layer.provide(
