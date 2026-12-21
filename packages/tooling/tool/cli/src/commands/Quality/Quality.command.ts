@@ -53,6 +53,7 @@ import {
   ADMISSION_JOURNAL_ARCHIVE_RETENTION_MILLIS,
   AdmissionBackfillMode,
   AdmissionConfig,
+  AdmissionCpuMode,
   AdmissionFairnessMode,
   AdmissionJournalEvent,
   AdmissionJournalHistory,
@@ -4136,6 +4137,10 @@ const renderAdmissionJournalHistoryLines = (history: AdmissionJournalHistory): R
 const encodeAdmissionJournalHistory = S.encodeEffect(AdmissionJournalHistory);
 
 const renderAdmissionSnapshotLines = (snapshot: AdmissionSnapshot, nowMillis: number): ReadonlyArray<string> => [
+  ...O.match(O.all([snapshot.cpuSlotsActive, snapshot.cpuSlotsCapacity]), {
+    onNone: () => [],
+    onSome: ([active, capacity]) => [`admission CPU slots: ${active}/${capacity}`],
+  }),
   `admission capacity: ${snapshot.activeTokens}/${snapshot.capacityTokens} tokens (MemAvailable ${snapshot.memAvailableGib.toFixed(1)} GiB${snapshot.hardFloorEngaged ? ", HARD FLOOR ENGAGED" : ""})`,
   ...A.map(snapshot.leases, (lease) => {
     const suspect =
@@ -4318,6 +4323,12 @@ const schedulerProtocolCommand = Command.make(
         "Turn the capacity and host-pressure stamp on admitted and released journal rows on, or off; every reader ignores it, so it can go on at any time"
       )
     ),
+    cpu: Flag.Literals("cpu", AdmissionCpuMode.literals).pipe(
+      Flag.optional,
+      Flag.withDescription(
+        "Inspect or set the default-off CPU admission term; activation requires the packet rollout gates"
+      )
+    ),
     backfill: Flag.Literals("backfill", AdmissionBackfillMode.literals).pipe(
       Flag.optional,
       Flag.withDescription(
@@ -4331,7 +4342,7 @@ const schedulerProtocolCommand = Command.make(
       )
     ),
   },
-  Effect.fn(function* ({ backfill, disableEvictions, enableEvictions, fairness, pressure, units }) {
+  Effect.fn(function* ({ cpu, backfill, disableEvictions, enableEvictions, fairness, pressure, units }) {
     if (disableEvictions && enableEvictions) {
       return yield* QualityScriptCommandError.make({
         message: "Choose only one of --enable-evictions or --disable-evictions.",
@@ -4357,11 +4368,16 @@ const schedulerProtocolCommand = Command.make(
       onNone: () => Effect.succeed(pressureProtocol),
       onSome: scheduler.setBackfillProtocol,
     });
-    const protocol = yield* O.match(fairness, {
+    const fairnessProtocol = yield* O.match(fairness, {
       onNone: () => Effect.succeed(backfillProtocol),
       onSome: scheduler.setFairnessProtocol,
     });
+    const protocol = yield* O.match(cpu, {
+      onNone: () => Effect.succeed(fairnessProtocol),
+      onSome: scheduler.setCpuProtocol,
+    });
     yield* printLines([
+      `admission CPU slots: ${protocol.cpu}`,
       `admission eviction rows: ${protocol.eviction}`,
       "Enable only after every live checkout runs the preservation release.",
       `admission unit fields: ${protocol.units}`,

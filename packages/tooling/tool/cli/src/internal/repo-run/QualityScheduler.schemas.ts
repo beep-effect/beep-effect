@@ -50,7 +50,15 @@ const $I = $RepoCliId.create("internal/repo-run/QualityScheduler.schemas");
  * @category models
  * @since 0.0.0
  */
-export const AdmissionWorkKind = LiteralKit(["full-proof", "merged-preview", "review-fix", "publish", "cache"]).pipe(
+export const AdmissionWorkKind = LiteralKit([
+  "full-proof",
+  "merged-preview",
+  "review-fix",
+  "publish",
+  "cache",
+  "quality-task",
+  "final-check-gate",
+]).pipe(
   $I.annoteSchema("AdmissionWorkKind", {
     description: "Class of heavyweight repository work admitted through the machine-wide scheduler.",
   })
@@ -63,6 +71,115 @@ export const AdmissionWorkKind = LiteralKit(["full-proof", "merged-preview", "re
 export type AdmissionWorkKind = typeof AdmissionWorkKind.Type;
 
 const isKnownAdmissionWorkKind = S.is(AdmissionWorkKind);
+
+/**
+ * **Example** (Synthetic CPU policy)
+ *
+ * ```ts
+ * import { AdmissionCpuMode } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(AdmissionCpuMode.is.off("off")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const AdmissionCpuMode = LiteralKit(["off", "shadow", "on"]).pipe(
+  $I.annoteSchema("AdmissionCpuMode", { description: "Default-off CPU admission rollout mode." })
+);
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type AdmissionCpuMode = typeof AdmissionCpuMode.Type;
+
+/**
+ * **Example** (Synthetic CPU policy)
+ *
+ * ```ts
+ * import { AdmissionCpuPolicy } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(AdmissionCpuPolicy.make({ poolCpus: 10 }).slots) // 2
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AdmissionCpuPolicy extends S.Class<AdmissionCpuPolicy, { readonly brand: unique symbol }>(
+  $I`AdmissionCpuPolicy`
+)(
+  {
+    minRunCpus: S.Int.check(S.isGreaterThan(0)).pipe(
+      S.withConstructorDefault(Effect.succeed(4)),
+      S.withDecodingDefaultKey(Effect.succeed(4))
+    ),
+    poolCpus: S.Int.check(S.isGreaterThan(0)),
+  },
+  $I.annote("AdmissionCpuPolicy", { description: "Host CPU pool and minimum run width; slot capacity is derived." })
+) {
+  /**
+   * Capacity derived from the host pool, with one slot on a pool smaller than the minimum run.
+   */
+  get slots(): number {
+    return Math.max(1, Math.floor(this.poolCpus / this.minRunCpus));
+  }
+}
+
+/**
+ * **Details**
+ *
+ * Pass the unshared plan (hostRuns = 1, before any admission or registry split).
+ * Sharing a 3 x 3 check three ways can reduce it to 2 x 1; classifying that
+ * shared width would incorrectly let the third check skip the CPU queue.
+ *
+ * **Example** (Classify an unshared check)
+ *
+ * ```ts
+ * import { AdmissionCpuPolicy, admissionCpuSlotsForPlan } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(admissionCpuSlotsForPlan("quality-task", 3, 3, AdmissionCpuPolicy.make({ poolCpus: 10 }))) // 1
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const admissionCpuSlotsForPlan: {
+  (kind: AdmissionWorkKind, turbo: number, vitest: number, policy: AdmissionCpuPolicy): 0 | 1;
+  (turbo: number, vitest: number, policy: AdmissionCpuPolicy): (kind: AdmissionWorkKind) => 0 | 1;
+} = dual(4, (kind: AdmissionWorkKind, turbo: number, vitest: number, policy: AdmissionCpuPolicy): 0 | 1 =>
+  kind === "full-proof" ||
+  ((kind === "quality-task" || kind === "final-check-gate") && turbo * vitest >= policy.minRunCpus)
+    ? 1
+    : 0
+);
+
+/**
+ * **Example** (A full synthetic pool)
+ *
+ * ```ts
+ * import { AdmissionCpuShadow } from "@beep/repo-cli/test/RepoRun"
+ *
+ * const row = AdmissionCpuShadow.make({ observedAtMillis: 0, cpuSlotsActive: 2, cpuSlotsCapacity: 2, requestedSlots: 1, wouldWait: true })
+ * console.log(row.wouldWait) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AdmissionCpuShadow extends S.Opaque<AdmissionCpuShadow, { readonly brand: unique symbol }>()(
+  S.Struct({
+    observedAtMillis: S.Finite,
+    cpuSlotsActive: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    cpuSlotsCapacity: S.Int.check(S.isGreaterThan(0)),
+    requestedSlots: S.Literals([0, 1]),
+    wouldWait: S.Boolean,
+  }).pipe(
+    $I.annoteSchema("AdmissionCpuShadow", {
+      description: "Synthetic-compatible CPU verdict evidence on an existing admission lifecycle row.",
+    })
+  )
+) {}
 
 /**
  * A work kind this revision does not know, kept verbatim from a newer writer.
@@ -355,6 +472,8 @@ export const admissionTokenWeight = (kind: AdmissionWorkKind): number =>
     "review-fix": () => 1,
     publish: () => 1,
     cache: () => 1,
+    "quality-task": () => 3,
+    "final-check-gate": () => 3,
   });
 
 const admissionOwnerFields = {
@@ -401,9 +520,9 @@ const admissionOwnerFields = {
  * @since 0.0.0
  */
 export const AdmissionUnit = S.TaggedUnion({
-  tier: {},
-  lane: { lane: GateRouteId },
-  package: { packageName: ScopedPackageName, task: S.NonEmptyString },
+  tier: { cpuSlots: S.optionalKey(S.Literals([0, 1])) },
+  lane: { lane: GateRouteId, cpuSlots: S.optionalKey(S.Literals([0, 1])) },
+  package: { packageName: ScopedPackageName, task: S.NonEmptyString, cpuSlots: S.optionalKey(S.Literals([0, 1])) },
 }).pipe(
   $I.annoteSchema("AdmissionUnit", {
     description: "The work one admission charges for: a whole tier, one gate-family lane, or one package Turbo task.",
@@ -530,13 +649,18 @@ const unrecognizedAsNone = () => Effect.succeedSome(O.none());
  * ```ts
  * import { admissionUnitFields } from "@beep/repo-cli/test/RepoRun"
  *
- * console.log(Object.keys(admissionUnitFields)) // ["unit", "weightSource", "owner"]
+ * console.log(Object.keys(admissionUnitFields).includes("unit")) // true
  * ```
  *
  * @category models
  * @since 0.0.0
  */
 export const admissionUnitFields = {
+  cpuShadow: AdmissionCpuShadow.pipe(
+    S.OptionFromOptionalKey,
+    S.catchDecoding(unrecognizedAsNone),
+    S.withConstructorDefault(Effect.succeedNone)
+  ),
   unit: AdmissionUnit.pipe(
     S.OptionFromOptionalKey,
     S.catchDecoding(unrecognizedAsNone),
@@ -666,6 +790,8 @@ const PressureSome10 = PressureStats.fields.avg10.pipe(
 export class AdmissionPressureStamp extends S.Opaque<AdmissionPressureStamp, { readonly brand: unique symbol }>()(
   S.Struct({
     // The same scalar types as the scheduler's snapshot: a stamp never refuses what the scan read.
+    cpuSlotsActive: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    cpuSlotsCapacity: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     capacityTokens: S.Finite,
     activeTokens: S.Finite,
     queuedTokens: S.Finite,
@@ -1289,6 +1415,8 @@ export class AdmissionRequest extends S.Opaque<AdmissionRequest, { readonly bran
  */
 export class AdmissionSnapshot extends S.Opaque<AdmissionSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
+    cpuSlotsActive: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    cpuSlotsCapacity: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     capacityTokens: S.Finite,
     activeTokens: S.Finite,
     memAvailableGib: S.Finite,
@@ -1668,6 +1796,7 @@ export class AdmissionBackfillPolicy extends S.Opaque<AdmissionBackfillPolicy, {
     protectAfterMillis: S.Finite,
     fairnessWindowMillis: PositiveMillis,
     promotionOverheadMillis: S.Finite,
+    cpu: AdmissionCpuPolicy.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     backfill: AdmissionBackfillMode,
     fairness: AdmissionFairnessMode,
   }).pipe(

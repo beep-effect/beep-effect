@@ -11,3 +11,20 @@ and `effectFnOpportunity` that the stock compiler had missed.
 the hosted type gate.
 
 [Hosted strict Effect diagnostic](https://github.com/beep-effect/beep-effect/actions/runs/46314836527/job/141511346249)
+
+## SCHE-02 slice 13a: format the final edits before package proof
+
+The scoped scheduler fixtures passed on both runtimes, but
+`bun run beep quality package-verify @beep/repo-cli --quick` rejected the final
+optional CPU-pool field with `Formatter would have printed the following content`.
+The package lint scanned 1,989 files in about 40 seconds for that one formatting
+mismatch. The field was formatted with the existing Biome command and the normal
+package proof was rerun. A focused formatter pass over every owned source path
+after the last edit would have prevented the failed proof. No baseline, exception
+or gate changed.
+
+The commit also stopped with `Author identity unknown` because the worker account
+had no Git identity. A command-scoped identity matching the public author already
+on `origin/main` avoids changing machine settings. Provisioning the worker account's
+Git identity as described by the existing agent-pools runbook would prevent this
+stop; it does not require a repository policy exception.

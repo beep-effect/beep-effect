@@ -32,6 +32,7 @@ import type { MemoryStats } from "./MemoryStats.service.ts";
 import type {
   AdmissionBackfillMode,
   AdmissionConfig,
+  AdmissionCpuMode,
   AdmissionFairnessMode,
   AdmissionRequest,
   AdmissionRoute,
@@ -92,6 +93,9 @@ export interface QualitySchedulerShape {
   /** Turn the SCHE-06 EASY backfill verdict on (`easy`) or off; the other gates keep their state. */
   readonly setBackfillProtocol: (
     backfill: AdmissionBackfillMode
+  ) => Effect.Effect<AdmissionProtocol, QualitySchedulerError, AdmissionJournalServices>;
+  readonly setCpuProtocol: (
+    cpu: AdmissionCpuMode
   ) => Effect.Effect<AdmissionProtocol, QualitySchedulerError, AdmissionJournalServices>;
   /** Turn eviction rows on or off; the unit gate keeps its state. */
   readonly setEvictionProtocol: (

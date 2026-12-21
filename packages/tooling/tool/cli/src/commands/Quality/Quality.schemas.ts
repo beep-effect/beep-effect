@@ -593,6 +593,7 @@ export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { rea
   S.Struct({
     schema: S.tag("fleet-host-budget/v1"),
     budget: S.Struct({
+      agent_pool_cpus: S.optionalKey(QualityPositiveWidth).pipe(S.catchDecoding(() => EffectRuntime.succeedNone)),
       run_cpus: QualityPositiveWidth,
       turbo_concurrency: QualityPositiveWidth,
       vitest_max_workers: QualityPositiveWidth,
