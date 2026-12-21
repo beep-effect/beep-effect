@@ -58,7 +58,7 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P3 Identity and observation — implementation candidate under verification;
+P3 Identity and observation — locally verified implementation candidate;
 publication and merge remain with the orchestrator. P2 completed in PR #3184
 (merged as f25ed5ed30b): op capture against the exported base, live store-side
 admission (per-node compare-and-set at row and list-item granularity, the
@@ -81,8 +81,10 @@ all 130 physical nodes and every byte remain present after restart, and the
 near-duplicate identifier controls have 0/1,010 false flags at distance 2
 (`3/n` 0.297%). These are conditional synthetic regression measurements;
 real capture coverage and population false-flag rates are not inferred.
-The focused write-path and schema regression has 62 passing tests. Bounded
-package verification and the committed-head final check remain in progress.
+The focused write-path and schema regression has 62 passing tests. The final
+history, frozen-wire and live deferral/index recovery run passes 10 tests.
+Full package verification passes lint, audit and docgen. The worker final
+check passes its local gates; hosted-only gates remain for CI.
 P4 stays pending until P3 merges.
 
 2026-11-13, P2 lane, on the adversarial concurrent-edit fixture this lane

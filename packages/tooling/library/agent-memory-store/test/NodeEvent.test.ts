@@ -74,6 +74,7 @@ describe("NodeEvent events", () => {
         "NodeRevised",
         "NodeStatusChanged",
         "WriteHeld",
+        "WriteIdentified",
       ]);
     })
   );

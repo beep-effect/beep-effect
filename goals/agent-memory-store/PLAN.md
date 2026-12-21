@@ -142,9 +142,14 @@ The focused suite initially passed 15 tests, and the selected P2 admission,
 agent-write, event-schema and P3 regression passed 62 tests. Bounded package
 verification first caught an introduced Digest dependency escaping the SCIP
 resolver closure; it was captured and provided inside the returned method.
-The current scoped package proof and the committed-head final check are still
-pending. This checkpoint will be updated with their final receipts before
-handoff; publication, independent review and merge remain the parent's work.
+The full package verification now passes lint, audit (build, type checking,
+unit and integration tests) and docgen. The complete unit run caught the
+intentional new WriteIdentified tag missing from the schema tag-list test;
+that list now includes the companion event. Original replay expectations,
+timeouts and frozen fixtures remain unchanged. The worker final check passes
+its local gates; cheap-gates, lint-policy, check, docgen, doctest, fallow and
+coverage remain deferred to hosted CI by the worker profile. Publication,
+independent review, hosted verification and merge remain the parent's work.
 
 Final remediation evidence: the history-only main control passes in 68.51 s;
 the candidate's unchanged history hook now passes, alongside frozen occurrence
