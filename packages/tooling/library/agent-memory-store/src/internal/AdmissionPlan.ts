@@ -16,9 +16,10 @@ import { dual } from "effect/Function";
 import * as O from "effect/Option";
 import { MemoryGateViolation } from "../Admission.models.ts";
 import type { LazyArg } from "effect/Function";
-import type { MemoryViolationCode } from "../Admission.models.ts";
+import type { AdmissionOutcome, MemoryViolationCode } from "../Admission.models.ts";
 import type { MemoryEvent } from "../NodeEvent.events.ts";
 import type { NodeId, RevisionId } from "../NodeIdentity.models.ts";
+import type { WriteIdentified } from "../WriteIdentity.events.ts";
 
 /** The admission decision for one operation. */
 export type Plan = Data.TaggedEnum<{
@@ -33,7 +34,13 @@ export type Plan = Data.TaggedEnum<{
   /** Refuse the write outright. */
   Refuse: { readonly violation: MemoryGateViolation };
   /** Append `event`, which produces `revisionId` on `nodeId`. */
-  Write: { readonly event: MemoryEvent; readonly nodeId: NodeId; readonly revisionId: RevisionId };
+  Write: {
+    readonly outcome?: AdmissionOutcome;
+    readonly identityRecord?: WriteIdentified;
+    readonly event: MemoryEvent;
+    readonly nodeId: NodeId;
+    readonly revisionId: RevisionId;
+  };
 }>;
 
 /** Constructors and matcher of {@link Plan}. */

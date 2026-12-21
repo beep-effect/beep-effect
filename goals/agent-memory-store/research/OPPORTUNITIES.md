@@ -131,3 +131,50 @@ identifiers are redacted.
 - **Would have prevented it:** a cached base partition in op capture (the
   base kinds of an export never change), and a documented way to snapshot an
   imported in-memory store for test replays instead of copying a file.
+
+## 2026-12-21: P3 lane started without dependency links
+
+- **Doing:** preparing the P3 candidate on current main after preserving stale
+  lane wiring changes.
+- **Evidence:** `vitest run` could not load its config: `Could not resolve
+  'vitest/config'`, with workspace imports unresolved as well. Bun source CLI
+  commands can resolve through the package cache, masking the missing install.
+- **Would have prevented it:** a lane bootstrap preflight distinguishing Bun's
+  automatic cache resolution from the dependency links required by Vite and
+  package quality tools. Dependency installation is coordinated with the parent
+  before using shared worker resources.
+
+## 2026-12-21: shared-host proof interruption needs a bounded process tree
+
+- **Doing:** verifying P3 alongside other implementation lanes on the shared
+  worker, with heavyweight commands serialized through one lock.
+- **Evidence:** two server-restart notifications interrupted this lane's tool
+  sessions before their results returned. The parent attributed host pressure
+  to another package's full docgen and supplied a shared bounded-check wrapper
+  with a 6 GiB memory limit, limited swap and CPU quota. This lane adopted that
+  wrapper for package verification and final-check; the interruption alone is
+  not evidence of a defect in the memory-store package.
+- **Would have prevented it:** the shared resource lock and bounded process tree
+  as the default proof entry point for every lane, with durable result logs.
+
+## 2026-12-21: write-time identity cannot fold the full journal per replay store
+
+- **Doing:** replaying P2's unchanged AC-2 and AC-3 fixtures after adding P3
+  identity and exact deferral.
+- **Evidence:** both fixture hooks hit their existing 120-second limit. The
+  first implementation rebuilt a whole-log in-memory identity view in each
+  admission instance before scanning candidates, repeated by every replay
+  store. Focused P3 tests had not exposed that cost.
+- **Would have prevented it:** an indexed current-node projection maintained in
+  the journal writer transaction, exact-hash lookup before similarity, and an
+  early run of the existing large replay. The remediation keeps the original
+  timeouts, expected numbers and acceptance bars; a fresh replay is required.
+
+## 2026-12-21: schema defaults can change frozen journal bytes
+
+- **Doing:** persisting new identity metadata while preserving existing events.
+- **Evidence:** the frozen occurrence roundtrip rejected added optional/default
+  fields on node schemas because binary re-encoding changed. The unchanged
+  fixtures pass with atomic WriteIdentified companion events instead.
+- **Would have prevented it:** running frozen-wire regression before extending
+  a durable payload, and treating companion records as the additive path.

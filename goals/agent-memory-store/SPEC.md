@@ -224,7 +224,7 @@ test suite, titled with its id.
       landing 3,267/3,364, met; typed status 0 held and 0 wrong, every
       backward move rejected, met; resolver-needed 40/275 against 26/279, not
       met.
-- [ ] **AC-4 Identity tiers (S2, pre-registered).** False continuation at or
+- [x] **AC-4 Identity tiers (S2, pre-registered).** False continuation at or
       below 1% (`3/n`) on each synthetic stratum (S2: UB95 at or below 0.70%
       on six strata); the similarity tier never transfers a claim without a
       candidate edge; on the delete-and-rewrite control, which the similarity
@@ -234,10 +234,20 @@ test suite, titled with its id.
       true continuations on single-block edits in every stratum (S2: at most
       11.29% on the synthetic strata; 1/16 on the real single-block sample,
       UB95 26.4%), so a resolver cannot pass by minting everything.
-- [ ] **AC-5 Prevalence out of rank (S9, ruling).** No retrieval or gate code path
+      P3 candidate proof: `WriteIdentity.acceptance.test.ts`, six labelled
+      synthetic strata, 0/512 false continuations per stratum (`3/n` 0.586%),
+      103/512 abstentions (20.12%), and 1,100/1,100 independent rewrites
+      minted with candidate edges. The declared evidence-availability envelope
+      is in decision `p3-identity-fixtures-declare-evidence-availability-and-score-non-exact-edits`;
+      this does not estimate real-session capture coverage.
+- [x] **AC-5 Prevalence out of rank (S9, ruling).** No retrieval or gate code path
       reads a count; a lint or test proves it. The observation log records
       `read`, `write`, `restate`, `update` as typed events and exposes
       distinct-lineage counts only.
+      P3 candidate proof: `ObservationLog.test.ts` records all four kinds,
+      counts each lineage once across kinds and layer rebuilds, checks journal
+      isolation on a shared SQL client, and traverses admission/retrieval
+      dependencies to prohibit observation-service and count-access paths.
 - [ ] **AC-6 Retrieval (S7, measured).** On the lure-strata fixture,
       cross-encoder plus gate cuts macro lure acceptance by at least 50% at
       zero recall loss against the fused candidate pool alone (S7 measured
@@ -245,11 +255,15 @@ test suite, titled with its id.
       pool the packet adopts and records both); the typed identity lookup
       closes the renamed stratum to 0 of its items (S7: 10/57 to 0/57); no
       relevance stage exists in the pipeline.
-- [ ] **AC-7 Dedupe (S10, measured).** Exact-hash deferral carries at least
+- [x] **AC-7 Dedupe (S10, measured).** Exact-hash deferral carries at least
       70% of duplicate writes to a tier-0 pointer with 0 dropped (S10: 73.0%;
       stricter than the pre-registered 60% because set from the measurement).
       The near-duplicate filter flags only, with a false-flag rate at or below
       2% at simhash t=2 (S10: 1.78%, 18/1010).
+      P3 candidate proof: `Dedupe.acceptance.test.ts` measures 129/130 exact
+      deferrals (99.23%), all 130 physical nodes and every byte preserved after
+      restart; `WriteIdentity.acceptance.test.ts` measures 0/1,010 false flags
+      at t=2 on the synthetic identifier controls (`3/n` 0.297%).
 - [ ] **AC-8 Agent write path (P5, no spike).** An agent edit to a memory file through
       the planned `memory admit` command is captured as operations against the
       exported base and admitted store-side; the `MEMORY.md` index is a
@@ -782,6 +796,164 @@ StatusValue is any nonempty string, so a manifest lifecycle can hold values such
 Lane agent-memory-store-p2
 
 Reverse: Refuse lifecycles whose values are not whole tokens or overlap, by a StatusLifecycle check, and drop the longest-occurrence rule
+
+### P3 identity fixtures declare evidence availability and score non-exact edits, 2026-12-21
+
+Labeller: the agent-memory-store-p3 implementation lane, for every synthetic
+fixture in WriteIdentity.acceptance.test.ts, ObservationLog.test.ts and the P3
+write-path tests. Six synthetic strata are split, merge, move+edit, reorder,
+duplicate and paraphrase. Each has 512 non-exact true continuations and 512
+independent rewrites. A split's retained child and a merge's retained source
+claim are the continuation target; siblings are new claims. Before measurement,
+every fifth true continuation is assigned no capture or handle (103/512);
+others alternate captured operation and explicit handle. Independent rewrites
+have no such evidence. We report abstention separately and do not treat
+similarity candidate edges as continuation. This measures the declared evidence
+availability envelope; it does not estimate capture coverage in real sessions.
+The delete-and-rewrite control has 1,100 independent rewrites. No do-nothing
+exact matches enter the AC-4 stratum denominator.
+
+The near-duplicate negative sample has 1,010 distinct pairs whose goal id, path,
+version and value differ. A reorder of the same tokens is a positive advisory
+control. These tests are synthetic regression measurements, not a substitute
+for the original spike's private data or a population-general false-flag claim.
+
+The strengthened near-duplicate regression fixes four identifier strata before
+its final measurement: count, path, version and symbol. Each pair changes only
+that identifier token while retaining the same four-token context, instead of
+changing every identifier at once. This makes boilerplate collisions visible.
+Candidate similarity fuses token Jaccard (0.7) and character-trigram Jaccard
+(0.3), with a 0.5 candidate threshold; it remains advisory at every score.
+
+Reverse: Replace the declared synthetic fixture with a newly labelled public goals replay and record both measurements
+
+### P3 indexes current node identity in the journal transaction, 2026-12-21
+
+The first identity implementation made both existing P2 replay fixture hooks
+exceed 120 seconds: each reopened admission store folded the complete journal
+and scanned its current nodes. The replacement keeps agent_memory_identity as
+a disposable current-node projection with node id, file, kind, revision, exact
+content hash, bytes and liveness. NodeCreated, NodeRevised, NodeStatusChanged
+and NodeRetired update it in the same writer transaction as their journal
+entry and heads. No observation count appears in it. Exact lookups use a
+(kind, content_hash, live) index and compare the exact bytes as well.
+
+A pre-P3 or cleared projection is backfilled from the immutable journal in one
+transaction, in batches of 100 rows. A consistency check compares the number
+of physical nodes and projected rows before a non-gap insert. It runs in the
+writer transaction rather than caching successful initialization across a
+rollback. The test clears the derived rows, reopens the store and confirms an
+exact deferral after the log-only rebuild. The log and every physical node
+remain intact throughout.
+
+Non-exact candidate lookup uses the written file as its locality clue and
+keeps the Markdown kind fixed. Fused-text candidate edges remain advisory;
+only those candidate edges enter the t=2 simhash flag check. This is a
+conservative flag prefilter, not a claim-transfer rule or a near-duplicate
+recall promise. Explicit handle and operation resolution still takes its
+caller's validated live candidate set. The synthetic acceptance labels,
+original replay expected counts, timeouts and every SPEC threshold stay fixed.
+The successful replay evidence below verifies this remediation locally.
+
+The integrity check compares projection row coverage and its committed journal
+cursor. recordOrder advances the projection cursor only when it was already
+contiguous; an older writer leaves a gap that later writes cannot conceal.
+A stale cursor triggers a log-only rebuild in the writer transaction. This
+avoids a full scan of every node head for each insert. The test forces a
+same-cardinality stale projection and checks that all projected heads agree
+after rebuilding. A deliberately aborted journal append leaves the journal
+cursor, heads and identity rows unchanged. The first exact deferral in a newly
+created file is asserted to point into the previously imported file.
+
+Pure token and trigram sets are cached per admission layer. Jaccard overlap
+counts the intersection without allocating union/intersection sets, with a
+mathematically equivalent token upper-bound check. Simhash masks are immutable
+constants, and a fingerprint is computed only when an advisory candidate edge
+exists. None of these caches is authority, module-global mutable state or a
+prevalence signal; matching thresholds and fingerprint values are unchanged.
+
+A reversible control using main's admission/log implementations passed the
+history replay in 68.51 seconds on this worker. The final indexed/companion
+candidate passes the same three history tests under the unchanged 120-second
+fixture hook; the combined history, frozen-occurrence and live deferral run
+passes 10 tests in 121.27 seconds. The expected replay numbers, zero-loss oracle
+and every SPEC bar are unchanged. Control implementation files were restored
+byte-for-byte; no baseline source substitution remains.
+
+Reverse: Drop the derived identity projection and rebuild it from immutable journal entries while retaining every physical node
+
+### P3 preserves physical nodes while exact duplicates defer claim identity, 2026-12-21
+
+An exact duplicate is a claim-identity deferral, not deletion of a physical
+Markdown node. Admission still appends the submitted node, with its exact bytes,
+file and predecessor, and records a tier-0 pointer in a WriteIdentified companion event in
+the same transaction. Its deferred outcome names the existing node. This preserves
+the ordered partition, dependent inserts and log-only reconstruction. Gap nodes
+never defer or flag. Near-duplicate flags persist in WriteIdentified.flags and
+return on landed outcomes; they never change admission or text. The frozen
+NodeCreated, NodeRevised and NodeStatusChanged payloads remain byte-identical; existing journal bytes are never regenerated.
+
+Captured replacements and status moves record operation continuation on their
+existing node in the same companion-event transaction. The standalone resolver
+checks explicit handles and captured operations against live candidate revision and kind. Without that authority,
+exact text defers, symbol identity or token similarity creates candidate edges,
+and all other writes mint. Symbol and similarity decisions cannot encode claim
+transfer. The API takes an already validated live candidate set; it is not a
+trust boundary for untrusted caller evidence.
+
+The observation layer owns separate SqlEventJournal tables and supports the
+four typed event kinds. Counts are computed from the journal as distinct
+lineages across kinds. Rebuilding the layer preserves them. No admission,
+retrieval, ranking or gate dependency may import the observation service or
+read its count accessor; a transitive source-dependency test enforces that.
+
+Current-node lookup uses the rebuildable SQLite projection described in
+`p3-indexes-current-node-identity-in-the-journal-transaction`, avoiding a full
+journal fold per replay store. Only live nodes of the same Markdown kind
+participate. Fingerprints are cached inside each admission layer; no
+module-global state or prevalence enters them.
+
+The observation runtime is Layer.fresh so composing it with MemoryLogLayer on
+one SQL client cannot memoize the memory EventLog runtime under the wrong
+journal. A shared-client integration test checks both raw journal tables as
+well as the service outputs; the journals remain separate on composition.
+
+The existing P2 replay counters use the pre-existing toClaimGateResult
+projection when tallying successful operations: both landed and deferred are
+admitted. A deferred insert still has its own physical node in the export.
+The independent byte/content-loss oracle, all expected replay counts and every
+AC-3 threshold stay unchanged; held and rejected operations still do not count
+as successful. The resolver-needed judgment remains at P5.
+
+Frozen occurrence tests rejected optional metadata fields on the old node
+schemas: even defaults changed their binary re-encoding. The final design
+therefore leaves those schemas untouched and appends WriteIdentified with the
+physical node id, revision, author, identity decision and flags. Admission and
+hold resolution append the node event and companion in one journal transaction.
+Gap insertions have no claim companion. Projectors ignore companion content
+while advancing their normal journal cursor. The original frozen fixtures pass
+without regeneration.
+
+Reverse: Remove write-time identity metadata by a versioned migration preserving every physical node and parent chain
+
+### P3 SCIP adapter owns a decoded JSON index and hashes only definition spans, 2026-12-21
+
+The first local adapter lives beside the existing SymbolResolver contract and
+consumes the JSON document form of an existing SCIP index. This narrows the
+P0 plan's separate binary-driver work: no indexer, subprocess or external
+provider is needed for P3. A future binary loader goes through create-package
+in the driver family, without changing this port. The layer loads and owns
+its index; exact SCIP symbols, including re-export occurrences, resolve only
+through unique Definition-role occurrences. Bare names and ambiguous symbols
+stay unresolved. Paths cannot escape the source root by lexical traversal.
+
+The adapter reads only the definition span, using SCIP's zero-based UTF-16
+three- or four-integer range. Whitespace-v1 collapses whitespace in that span
+before hashing; it makes no AST-equivalence claim. A changed hash returns
+reverify with both hashes, never stale. References must use this same named
+normalization. No whole-file digest participates in symbol liveness.
+
+Reverse: Move the adapter to a generated driver package when a binary SCIP loader is needed, keeping the SymbolResolver contract
 
 <!-- beep:decisions:end -->
 

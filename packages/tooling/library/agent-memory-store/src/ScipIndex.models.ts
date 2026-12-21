@@ -1,0 +1,73 @@
+/**
+ * The JSON form of the SCIP documents consumed by the local resolver.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+import { $AgentMemoryStoreId } from "@beep/identity/packages";
+import * as S from "effect/Schema";
+import { ScipSymbol } from "./Scip.models.ts";
+
+const $I = $AgentMemoryStoreId.create("ScipIndex.models");
+
+/**
+ * **Example** (Check a globally qualified symbol)
+ * ```ts
+ * import { GlobalScipSymbol } from "@beep/agent-memory-store"
+ * import * as S from "effect/Schema"
+ * console.log(S.is(GlobalScipSymbol)("goal")) // false
+ * ```
+ * @category schemas
+ * @since 0.0.0
+ */
+export const GlobalScipSymbol = ScipSymbol.check(S.isPattern(/^\S+ \S+ \S+ \S+ .+$/)).pipe(
+  $I.annoteSchema("GlobalScipSymbol", {
+    description:
+      "A global SCIP symbol with scheme, manager, package, version and descriptor; bare and document-local names are excluded.",
+  })
+);
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type GlobalScipSymbol = typeof GlobalScipSymbol.Type;
+
+const RelativeDocumentPath = S.NonEmptyString.check(S.isPattern(/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[^\\]+$/)).pipe(
+  $I.annoteSchema("RelativeDocumentPath", {
+    description: "SCIP document path inside the source root, without traversal or backslashes.",
+  })
+);
+const OccurrenceRange = S.Union([
+  S.Tuple([S.Natural, S.Natural, S.Natural]),
+  S.Tuple([S.Natural, S.Natural, S.Natural, S.Natural]),
+]).pipe(
+  $I.annoteSchema("OccurrenceRange", {
+    description: "SCIP zero-based UTF-16 range in its three- or four-integer wire form.",
+  })
+);
+const ScipOccurrence = S.Struct({
+  symbol: ScipSymbol,
+  range: OccurrenceRange,
+  symbolRoles: S.Natural,
+});
+const ScipDocument = S.Struct({ relativePath: RelativeDocumentPath, occurrences: S.Array(ScipOccurrence) });
+
+/**
+ * **Details**
+ * Decode the JSON representation of an existing SCIP index. A definition is an
+ * occurrence with the Definition role bit set. No bare-name or path fallback
+ * is performed; ambiguous definitions stay unresolved.
+ * **Example** (Construct an empty index)
+ * ```ts
+ * import { ScipIndex } from "@beep/agent-memory-store"
+ * console.log(ScipIndex.make({ documents: [] }).documents.length)
+ * ```
+ * @category models
+ * @since 0.0.0
+ */
+export class ScipIndex extends S.Opaque<ScipIndex, { readonly brand: unique symbol }>()(
+  S.Struct({ documents: S.Array(ScipDocument) }).pipe(
+    $I.annoteSchema("ScipIndex", {
+      description: "Decoded SCIP JSON document index owned by the symbol resolver layer.",
+    })
+  )
+) {}

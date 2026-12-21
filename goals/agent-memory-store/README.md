@@ -58,7 +58,8 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P3 Identity and observation — next, not started. P2 completed in PR #3184
+P3 Identity and observation — implementation candidate under verification;
+publication and merge remain with the orchestrator. P2 completed in PR #3184
 (merged as f25ed5ed30b): op capture against the exported base, live store-side
 admission (per-node compare-and-set at row and list-item granularity, the
 whole-node three-way merge, held writes as log events with both texts, per-op
@@ -68,6 +69,21 @@ PR #3058 (merged as 6fc960063d4). AC-3's resolver-needed ratio is judged at
 P5's exit (decision `ac3-resolver-needed-bar-is-judged-in-p5`).
 
 ## Latest Evidence
+
+2026-12-21, P3 implementation candidate, synthetic fixtures only, labelled by
+one implementation lane. AC-4: six strata each have 0/512 false continuations
+(`3/n` 0.586%) and 103/512 abstentions (20.12%); the delete-and-rewrite
+control mints with candidate edges in 1,100/1,100 cases. AC-5: typed durable
+observations count distinct lineages across all four kinds and survive layer
+rebuilds; a transitive dependency guard excludes count access from admission
+and retrieval. AC-7: 129/130 duplicate claims defer to existing exact records,
+all 130 physical nodes and every byte remain present after restart, and the
+near-duplicate identifier controls have 0/1,010 false flags at distance 2
+(`3/n` 0.297%). These are conditional synthetic regression measurements;
+real capture coverage and population false-flag rates are not inferred.
+The focused write-path and schema regression has 62 passing tests. Bounded
+package verification and the committed-head final check remain in progress.
+P4 stays pending until P3 merges.
 
 2026-11-13, P2 lane, on the adversarial concurrent-edit fixture this lane
 built (15 declared strata, 57 clusters, 118 writes per run over 14 files of
