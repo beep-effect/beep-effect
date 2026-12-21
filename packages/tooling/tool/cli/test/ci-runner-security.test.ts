@@ -31,6 +31,11 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import {
+  currentCheckoutInventory,
+  skipWhenCheckoutDirectoryPruned,
+  skipWhenCheckoutPathsPruned,
+} from "./support/CheckoutSkip.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
 
@@ -2002,10 +2007,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
   it.effect(
     "keeps the legacy non-ephemeral burst launcher retired",
-    Effect.fnUntraced(function* () {
+    Effect.fnUntraced(function* (ctx) {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
+      const checkoutInventory = yield* currentCheckoutInventory;
+      yield* skipWhenCheckoutDirectoryPruned(ctx, checkoutInventory, repoRoot, "goals/speed-loop/ops/runner-burst", [
+        "goals/speed-loop/ops/runner-burst/README.md",
+        "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh",
+      ]);
       const burstRoot = path.join(repoRoot, "goals/speed-loop/ops/runner-burst");
       const readDirectory15 = yield* fs.readDirectory(burstRoot);
       const entries = A.sort(readDirectory15, Order.String);
@@ -4342,6 +4352,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
+  it.effect("pins portable producer build tools to the checkout policy", (ctx) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* findRepoRoot();
+      const checkoutInventory = yield* currentCheckoutInventory;
+      skipWhenCheckoutPathsPruned(ctx, checkoutInventory, [
+        "packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt",
+      ]);
+      const text = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
+      const jobs = yield* workflowJobs(parseWorkflowYaml(text));
+      const steps = jobSteps(jobs, "producer-prepare");
+      const buildTools = yield* fs.readFileString(
+        `${root}/packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt`
+      );
+      expectPinnedProducerBuildTools(stepRun(steps, "Install pinned portable build tools"), buildTools);
+    })
+  );
+
   it.effect("keeps candidate adapter builds main-only, credential-free and separate from proof", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -4429,10 +4457,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(hostSetup).toContain("perl --version");
       assertPrunesAptSourcesBefore(hostSetup, '"${privilege[@]}" apt-get update');
       expect(stepIndexByName(steps, hostTools)).toBeLessThan(stepIndexByName(steps, "Build pinned portable candidate"));
-      const buildTools = yield* fs.readFileString(
-        `${root}/packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt`
-      );
-      expectPinnedProducerBuildTools(stepRun(steps, "Install pinned portable build tools"), buildTools);
+
       const build = stepByName(steps, "Build pinned portable candidate");
       expect(build.run).toContain("packages/tooling/infra/turbo-cache/r2-pilot/policy.sh cargo-build-musl");
       expect(build.run).toContain("packages/tooling/infra/turbo-cache/r2-pilot/policy.sh prepare");
