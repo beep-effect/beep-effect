@@ -8,6 +8,7 @@ import {
   ensureSyncCutover,
   LegacySyncAudit,
   LegacySyncProjections,
+  legacyProjectionsCaughtUp,
   readSyncWriterEpoch,
   requireSyncWriterEpoch,
   reverseSyncCutover,
@@ -32,6 +33,7 @@ import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Schedule from "effect/Schedule";
@@ -195,7 +197,11 @@ describe("vault-sync single-writer cutover", () => {
           Effect.timeout("20 seconds")
         );
 
-        yield* Scope.close(modelRuntimeScope, Exit.void);
+        yield* legacyProjectionsCaughtUp(options.modelName).pipe(
+          Effect.repeat({ until: identity, schedule: Schedule.spaced("10 millis") }),
+          Effect.timeout(options.catchUpTimeout),
+          Effect.ensuring(Scope.close(modelRuntimeScope, Exit.void))
+        );
         yield* sql`CREATE TABLE IF NOT EXISTS documents_sync_box_receipt (
         operation_id text PRIMARY KEY, fingerprint text NOT NULL, result text)`;
         yield* sql`INSERT INTO documents_sync_box_receipt (operation_id, fingerprint) VALUES ('held/1', 'f')`;
