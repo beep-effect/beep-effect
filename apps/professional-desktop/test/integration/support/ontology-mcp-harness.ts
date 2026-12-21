@@ -265,6 +265,10 @@ export class HttpServerFixture extends Context.Service<
  * windows build fresh layers in explicit shorter scopes so cleanup precedes
  * subsequent ledger observations. Both transport modes release their resources.
  *
+ * **Gotchas**
+ * The transport retains its MCP session header. Give each independently
+ * initialized client a fresh layer so its first request has no session ID.
+ *
  * **Example** (Provide host services to the fixture)
  * ```ts
  * import { NodeServices } from "@effect/platform-node"
