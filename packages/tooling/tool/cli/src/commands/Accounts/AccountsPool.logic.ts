@@ -693,6 +693,7 @@ const usageDrivers = ["codex", "claudeAgent", "cursor", "opencode", "antigravity
  * console.log(presentationDiff({current:{driver:"acpRegistry"},desired:{usageAccess:"allowed"}}).detail)
  * ```
  *
+ * @returns The supported settings to apply and a description of each change.
  * @category utilities
  * @since 0.0.0
  */
