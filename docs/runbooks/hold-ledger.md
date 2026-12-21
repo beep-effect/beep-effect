@@ -48,8 +48,8 @@ as the config entry.
    `supersedes`, a lease of at most 90 days, the asserting agent), mint its id
    with `holdArrows.mint` from
    `packages/tooling/tool/cli/src/commands/Holds/internal/HoldStore.ts`, and
-   append the `HoldCoreEvent` with `HoldLedger.appendEvents` (see Renew for the
-   layers).
+   append the `HoldCoreEvent` with `HoldLedger.appendEvents`, followed by an
+   `Evidence` event that names the evidence you ran (see Renew for the layers).
 4. Run `bun run beep holds lint --write` to regenerate the held list, then
    `bun run beep holds lint`.
 
@@ -91,12 +91,16 @@ for a `Judgement` hold, a verdict from the `qa.judge` pin bound to the current
 diff. The ledger now writes only `hold-claim-record/v2` events, whose claim
 ids are content addresses, so do not hand-write a row. Build the events with
 `makeHoldRenewal` (`packages/tooling/tool/cli/src/commands/Holds/internal/HoldStore.ts`)
-from the current claim, the revised proposition, a lease of at most 90 days and
-the asserting agent, then append them with `HoldLedger.appendEvents` from a
+from the current claim, the revised proposition, a lease of at most 90 days,
+the asserting agent and the new evidence refs in `supportedBy`, then append them with `HoldLedger.appendEvents` from a
 `layerHoldLedger(repoRoot)` program that also provides the platform services
 and `Digest.layerWebCrypto`. An imported (v1) predecessor gets a `Succession`
 event; a hold that comes back after a tombstone is renewed from that tombstoned
-claim the same way. Run `bun run beep holds lint --write` afterwards. The
+claim the same way. Evidence is never carried forward: `makeHoldRenewal` writes
+an `Evidence` event only when `supportedBy` is non-empty, and a new core needs
+its own `HoldClaimEvent.cases.Evidence` event naming the claim's reference.
+`bun run beep holds why <package>` lists the refs a hold carries. Run
+`bun run beep holds lint --write` afterwards. The
 renewal count is the length of the chain.
 
 ## Escalate

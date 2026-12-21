@@ -433,7 +433,6 @@
     [
       "test/accounts-secrets-layout.test.ts",
       "test/agent-effectiveness-command.test.ts",
-      "test/basic-ftp-compatibility.test.ts",
       "test/bun-runtime-version.test.ts",
       "test/changeset-status.test.ts",
       "test/ci-docs-job-admission.test.ts",
@@ -505,7 +504,6 @@
     "test/ai-metrics-observation-deployment.test.ts": 88,
     "test/allowlist-check.test.ts": 111,
     "test/architecture-operation-plan.test.ts": 826,
-    "test/basic-ftp-compatibility.test.ts": 113,
     "test/bin-ci-entry.test.ts": 44,
     "test/build-turbo-outputs.test.ts": 172,
     "test/bun-runtime-version.test.ts": 91,
