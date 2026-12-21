@@ -34,7 +34,11 @@
     "goals/authority-context/GOAL.md",
     "goals/authority-context/research/SOURCES.md"
   ],
-  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/SOURCES.md",
+    "research/shared-domain-doctest-cache-review.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
