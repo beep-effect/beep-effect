@@ -127,6 +127,8 @@ export class AdmissionCpuPolicy extends S.Class<AdmissionCpuPolicy, { readonly b
 }
 
 /**
+ * Read the CPU slot capacity derived from the host pool and minimum run width.
+ *
  * **Example** (Read the immutable slot capacity)
  *
  * ```ts
@@ -141,6 +143,8 @@ export class AdmissionCpuPolicy extends S.Class<AdmissionCpuPolicy, { readonly b
 export const admissionCpuSlotCapacity = (policy: AdmissionCpuPolicy): number => policy.slots;
 
 /**
+ * Classify an unshared execution plan as zero-slot light work or one-slot CPU work.
+ *
  * **Details**
  *
  * Pass the unshared plan (hostRuns = 1, before any admission or registry split).

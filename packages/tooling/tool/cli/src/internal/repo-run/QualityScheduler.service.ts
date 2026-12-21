@@ -94,6 +94,7 @@ export interface QualitySchedulerShape {
   readonly setBackfillProtocol: (
     backfill: AdmissionBackfillMode
   ) => Effect.Effect<AdmissionProtocol, QualitySchedulerError, AdmissionJournalServices>;
+  /** Set CPU admission to off, shadow or on; the other protocol gates keep their state. */
   readonly setCpuProtocol: (
     cpu: AdmissionCpuMode
   ) => Effect.Effect<AdmissionProtocol, QualitySchedulerError, AdmissionJournalServices>;
@@ -151,6 +152,7 @@ export interface QualitySchedulerShape {
  *     setUnitProtocol: () => Effect.die("unused"),
  *     setPressureProtocol: () => Effect.die("unused"),
  *     setBackfillProtocol: () => Effect.die("unused"),
+ *     setCpuProtocol: () => Effect.die("unused"),
  *     setFairnessProtocol: () => Effect.die("unused"),
  *     history: Effect.die("unused"),
  *     archive: Effect.die("unused"),

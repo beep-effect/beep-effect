@@ -811,6 +811,8 @@ const tryCreateExclusive = Effect.fnUntraced(function* (
 });
 
 /**
+ * Persist the CPU admission mode while preserving the other protocol gates.
+ *
  * **Example** (Reference the default-off gate writer)
  *
  * ```ts
