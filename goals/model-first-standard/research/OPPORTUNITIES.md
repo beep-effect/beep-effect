@@ -156,3 +156,16 @@ attribution separately from checker correctness and hosted proof.
 - Prevention: test unrelated workspaces and real scaffolder output, plus an
   attempted matching exception with no base ref and shallow metadata. Compare
   baseline authority to the original census rather than trusting the edited row.
+
+## 2026-12-21 — filesystem spellings must retain architecture boundaries
+
+- Evidence: thirty-eight forbidden/outside/unresolvable import cases passed the
+  old checker while eight safe controls passed. Absolute paths and file URLs
+  fell through to the unknown-package branch. Native Bun URL conversion also
+  accepted malformed percent/UTF-8 or returned an empty destination.
+- Fix: validate URL pathnames with typed codecs, reject NULs and unusable output,
+  then apply the same role, containment and transitive checks as relative edges.
+- Prevention: test the concrete production Path provider alongside memory
+  fixtures, retain safe percent/query/fragment controls, and run compiler laws
+  as well as runtime tests. A generic decoder/untyped catch first failed the
+  package check; a native-helper alternative exposed the Bun discrepancy.

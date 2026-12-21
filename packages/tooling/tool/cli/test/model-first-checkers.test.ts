@@ -14,6 +14,7 @@ import {
 import { githubCheckCheapGateLanes } from "@beep/repo-cli/test/Quality";
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
+import * as BunPath from "@effect/platform-bun/BunPath";
 import { expect, it } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -89,6 +90,47 @@ const readExports = Effect.fnUntraced(function* (root: string, file: string) {
   const path = yield* Path.Path;
   const source = yield* fs.readFileString(path.join(root, file));
   return yield* decodeExportManifest(source);
+});
+
+const filesystemFixture = Effect.fnUntraced(function* (rootOverride?: string) {
+  const setup = yield* fixture(rootOverride);
+  setup.workspaces.push("packages/notes/web");
+  const manifest = yield* encode({
+    name: "@beep/notes-web",
+    version: "0.0.0",
+    exports: {
+      "./Note/Note.screen": "./src/Note/Note.screen.tsx",
+      "./Note/Note.controller": "./src/Note/Note.controller.ts",
+    },
+    publishConfig: {
+      exports: {
+        "./Note/Note.screen": "./dist/Note/Note.screen.js",
+        "./Note/Note.controller": "./dist/Note/Note.controller.js",
+      },
+    },
+  });
+  yield* setup.write("packages/notes/web/package.json", manifest);
+  yield* setup.write("packages/notes/web/src/Note/Note.screen.tsx", "export {};\n");
+  yield* setup.write("packages/notes/web/src/Note/Note.controller.ts", "export {};\n");
+  yield* setup.register();
+  return setup;
+});
+const filesystemRoles = [
+  { name: "host", entry: "packages/notes/host/src/Adapters.ts", helper: "packages/notes/host/src/Host.ts" },
+  {
+    name: "web",
+    entry: "packages/notes/web/src/Note/Note.screen.tsx",
+    helper: "packages/notes/web/src/Note/Note.controller.ts",
+  },
+];
+const filesystemSpecifier = Effect.fnUntraced(function* (absolute: string, form: string) {
+  if (form === "absolute") return absolute;
+  const path = yield* Path.Path;
+  const url = yield* path.toFileUrl(absolute);
+  if (form === "url-encoded") return Str.replace("Tasks.model.ts", "%54asks.model.ts")(url.href);
+  if (form === "url-upper") return Str.replace(/^file:/u, "FiLe:")(url.href);
+  if (form === "url-query") return `${url.href}?revision=1#source`;
+  return url.href;
 });
 
 const liveFoundation = [
@@ -1299,5 +1341,279 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         expect(A.some(findings, (entry) => Str.includes("forbidden @beep/tasks-model")(entry.detail))).toBe(true);
       })
     );
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first filesystem edges",
+  (it) => {
+    for (const role of filesystemRoles) {
+      for (const form of ["absolute", "url", "url-encoded", "url-upper"]) {
+        it.effect(
+          `checks foreign model files from ${role.name} through ${form}`,
+          Effect.fnUntraced(function* () {
+            const { root, write, addContext, register, scan } = yield* filesystemFixture();
+            const path = yield* Path.Path;
+            yield* addContext("tasks");
+            yield* register();
+            const specifier = yield* filesystemSpecifier(
+              path.join(root, "packages/tasks/model/src/Tasks.model.ts"),
+              form
+            );
+            const literal = yield* encode(specifier);
+            yield* write(role.entry, `import ${literal};\n`);
+            const findings = yield* scan;
+            expect(
+              A.some(
+                findings,
+                (entry) => entry.file === role.entry && Str.includes(`forbidden ${specifier}`)(entry.detail)
+              )
+            ).toBe(true);
+          })
+        );
+      }
+      for (const form of ["absolute", "url", "url-query"]) {
+        it.effect(
+          `accepts safe local ${role.name} imports through ${form}`,
+          Effect.fnUntraced(function* () {
+            const { root, write, scan } = yield* filesystemFixture();
+            const path = yield* Path.Path;
+            const specifier = yield* filesystemSpecifier(path.join(root, role.helper), form);
+            const literal = yield* encode(specifier);
+            yield* write(role.entry, `import ${literal};\n`);
+            const findings = yield* scan;
+            expect(findings).toEqual([]);
+          })
+        );
+      }
+      it.effect(
+        `retains normal package import controls for ${role.name}`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* filesystemFixture();
+          yield* write(role.entry, 'import "@beep/notes-contract/Note/Note.id";\n');
+          const findings = yield* scan;
+          expect(findings).toEqual([]);
+        })
+      );
+      for (const form of ["absolute", "url"]) {
+        it.effect(
+          `follows a safe ${role.name} filesystem helper into a forbidden transitive model: ${form}`,
+          Effect.fnUntraced(function* () {
+            const { root, write, addContext, register, scan } = yield* filesystemFixture();
+            const path = yield* Path.Path;
+            yield* addContext("tasks");
+            yield* register();
+            const specifier = yield* filesystemSpecifier(path.join(root, role.helper), form);
+            const literal = yield* encode(specifier);
+            yield* write(role.entry, `import ${literal};\n`);
+            yield* write(role.helper, 'import "@beep/tasks-model/Tasks.model";\n');
+            const findings = yield* scan;
+            expect(
+              A.some(
+                findings,
+                (entry) => entry.file === role.entry && Str.includes(`${role.helper} imports forbidden`)(entry.detail)
+              )
+            ).toBe(true);
+          })
+        );
+      }
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first filesystem containment",
+  (it) => {
+    for (const role of filesystemRoles) {
+      for (const destination of ["existing", "missing", "traversal", "parent"]) {
+        for (const form of ["absolute", "url"]) {
+          it.effect(
+            `rejects ${role.name} ${form} outside checkout: ${destination}`,
+            Effect.fnUntraced(function* () {
+              const { root, write, scan } = yield* filesystemFixture();
+              const path = yield* Path.Path;
+              yield* write("../outside/Foreign.model.ts", "export {};\n");
+              const destinations: R.ReadonlyRecord<string, string> = {
+                existing: path.resolve(root, "../outside/Foreign.model.ts"),
+                missing: path.resolve(root, "../outside/Missing.model.ts"),
+                traversal: `${root}/packages/notes/host/src/../../../../../outside/Foreign.model.ts`,
+                parent: path.dirname(root),
+              };
+              const absolute = yield* S.decodeUnknownEffect(S.String)(destinations[destination]);
+              const specifier = yield* filesystemSpecifier(absolute, form);
+              const literal = yield* encode(specifier);
+              yield* write(role.entry, `import ${literal};\n`);
+              const findings = yield* scan;
+              expect(
+                A.some(
+                  findings,
+                  (entry) => entry.file === role.entry && Str.includes("outside the workspace")(entry.detail)
+                )
+              ).toBe(true);
+            })
+          );
+        }
+      }
+      it.effect(
+        `normalizes encoded parent segments in an outside ${role.name} file URL`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* filesystemFixture();
+          const path = yield* Path.Path;
+          const rootUrl = yield* path.toFileUrl(root);
+          const specifier = `${rootUrl.href}/%2e%2e/outside/Missing.model.ts`;
+          const literal = yield* encode(specifier);
+          yield* write(role.entry, `import ${literal};\n`);
+          const findings = yield* scan;
+          expect(
+            A.some(
+              findings,
+              (entry) => entry.file === role.entry && Str.includes("outside the workspace")(entry.detail)
+            )
+          ).toBe(true);
+        })
+      );
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first file URL refusal",
+  (it) => {
+    for (const role of filesystemRoles) {
+      for (const specifier of [
+        "file://remote.invalid/source.ts",
+        "file:///tmp/%2Fsource.ts",
+        "file:///tmp/%ZZsource.ts",
+        "file://[broken",
+      ]) {
+        it.effect(
+          `reports an unresolvable ${role.name} file URL: ${specifier}`,
+          Effect.fnUntraced(function* () {
+            const { write, scan } = yield* filesystemFixture();
+            const literal = yield* encode(specifier);
+            yield* write(role.entry, `import ${literal};\n`);
+            const findings = yield* scan;
+            expect(
+              A.some(
+                findings,
+                (entry) => entry.file === role.entry && Str.includes(`unresolvable file URL ${specifier}`)(entry.detail)
+              )
+            ).toBe(true);
+          })
+        );
+      }
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, BunPath.layer), { timeout: "60 seconds" })(
+  "model-first concrete Bun filesystem URLs",
+  (it) => {
+    for (const role of filesystemRoles) {
+      for (const specifier of [
+        "file://remote.invalid/source.ts",
+        "file:///tmp/%2Fsource.ts",
+        "file:///tmp/%ZZsource.ts",
+        "file://[broken",
+        "file:///tmp/%FFsource.ts",
+        "file:///tmp/%E0%A4%A",
+        "file:///tmp/%00source.ts",
+        "file:///tmp/\u0000source.ts",
+      ]) {
+        it.effect(
+          `rejects malformed file URLs with concrete BunPath for ${role.name}: ${specifier}`,
+          Effect.fnUntraced(function* () {
+            const { write, scan } = yield* filesystemFixture();
+            const literal = yield* encode(specifier);
+            yield* write(role.entry, `import ${literal};\n`);
+            const findings = yield* scan;
+            expect(
+              A.some(
+                findings,
+                (entry) => entry.file === role.entry && Str.includes("unresolvable file URL")(entry.detail)
+              )
+            ).toBe(true);
+          })
+        );
+      }
+      it.effect(
+        `preserves literal percent paths and ignores query/fragment with BunPath for ${role.name}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* filesystemFixture(`/repo/model-first-${role.name}-100%`);
+          const path = yield* Path.Path;
+          const url = yield* path.toFileUrl(path.join(root, role.helper));
+          const specifier = `${url.href}?part=%FF#%E0%A4%A`;
+          expect(Str.includes("%25")(specifier)).toBe(true);
+          const literal = yield* encode(specifier);
+          yield* write(role.entry, `import ${literal};\n`);
+          const findings = yield* scan;
+          expect(findings).toEqual([]);
+        })
+      );
+      it.effect(
+        `checks foreign model file URLs through concrete BunPath for ${role.name}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, addContext, register, scan } = yield* filesystemFixture();
+          const path = yield* Path.Path;
+          yield* addContext("tasks");
+          yield* register();
+          const specifier = yield* filesystemSpecifier(
+            path.join(root, "packages/tasks/model/src/Tasks.model.ts"),
+            "url"
+          );
+          const literal = yield* encode(specifier);
+          yield* write(role.entry, `import ${literal};\n`);
+          const findings = yield* scan;
+          expect(
+            A.some(findings, (entry) => entry.file === role.entry && Str.includes("imports forbidden")(entry.detail))
+          ).toBe(true);
+        })
+      );
+      for (const form of ["absolute", "relative"]) {
+        it.effect(
+          `rejects NULs in a ${role.name} ${form} path before filesystem access`,
+          Effect.fnUntraced(function* () {
+            const { root, write, scan } = yield* filesystemFixture();
+            const path = yield* Path.Path;
+            const specifier = form === "absolute" ? path.join(root, "bad\u0000.ts") : "./bad\u0000.ts";
+            const literal = yield* encode(specifier);
+            yield* write(role.entry, `import ${literal};\n`);
+            const findings = yield* scan;
+            expect(
+              A.some(
+                findings,
+                (entry) => entry.file === role.entry && Str.includes("unresolvable filesystem path")(entry.detail)
+              )
+            ).toBe(true);
+          })
+        );
+      }
+      for (const result of ["empty", "relative", "nul"]) {
+        it.effect(
+          `rejects an unusable ${result} file destination for ${role.name}`,
+          Effect.fnUntraced(function* () {
+            const { root, write, scan } = yield* filesystemFixture();
+            const path = yield* Path.Path;
+            const url = yield* path.toFileUrl(path.join(root, role.helper));
+            const literal = yield* encode(url.href);
+            yield* write(role.entry, `import ${literal};\n`);
+            const destinations: R.ReadonlyRecord<string, string> = {
+              empty: "",
+              relative: "relative.ts",
+              nul: path.join(root, "bad\u0000.ts"),
+            };
+            const destination = yield* S.decodeUnknownEffect(S.String)(destinations[result]);
+            const provider: Path.Path = { ...path, fromFileUrl: () => Effect.succeed(destination) };
+            const findings = yield* scan.pipe(Effect.provideService(Path.Path, provider));
+            expect(
+              A.some(
+                findings,
+                (entry) => entry.file === role.entry && Str.includes("unresolvable file URL")(entry.detail)
+              )
+            ).toBe(true);
+          })
+        );
+      }
+    }
   }
 );

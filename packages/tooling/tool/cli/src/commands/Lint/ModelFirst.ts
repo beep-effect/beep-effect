@@ -260,9 +260,24 @@ const wildcardTargets = (exports: R.ReadonlyRecord<string, unknown>, key: string
   return [];
 };
 
+const normalizeFileSpecifier = Effect.fnUntraced(function* (state: ScanContext, specifier: string) {
+  if (Str.includes("\u0000")(specifier)) return O.none<string>();
+  if (!/^file:/iu.test(specifier)) return O.some(specifier);
+  const url = yield* S.decodeEffect(S.URLFromString)(specifier).pipe(Effect.option);
+  if (O.isNone(url)) return O.none<string>();
+  const pathname = yield* S.decodeEffect(S.StringFromUriComponent)(url.value.pathname).pipe(Effect.option);
+  if (O.isNone(pathname) || Str.includes("\u0000")(pathname.value)) return O.none<string>();
+  return yield* state.path
+    .fromFileUrl(url.value)
+    .pipe(
+      Effect.option,
+      Effect.map(O.filter((target: string) => state.path.isAbsolute(target) && !Str.includes("\u0000")(target)))
+    );
+});
+
 const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyArray<string> => {
   const { manifests, path, repoRoot } = state;
-  if (Str.startsWith(".")(specifier))
+  if (Str.startsWith(".")(specifier) || path.isAbsolute(specifier))
     return [path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier))];
   const owner = O.getOrUndefined(HashMap.get(manifests, packageName(specifier)));
   if (owner === undefined) return [];
@@ -545,7 +560,7 @@ const importProblem = (
     target === undefined
   )
     return O.some(`unlisted entry ${specifier}`);
-  if (target !== undefined && (Str.startsWith("../")(target) || state.path.isAbsolute(target)))
+  if (target !== undefined && (target === ".." || Str.startsWith("../")(target) || state.path.isAbsolute(target)))
     return O.some(`outside the workspace: ${specifier}`);
   return O.none();
 };
@@ -577,7 +592,13 @@ const followEdge = Effect.fnUntraced(function* (
   origin: typeof Origin.Type,
   edge: typeof SourceEdge.Type
 ) {
-  const targets = resolve(state, edge.from, edge.specifier);
+  const specifier = yield* normalizeFileSpecifier(state, edge.specifier);
+  if (O.isNone(specifier)) {
+    const kind = /^file:/iu.test(edge.specifier) ? "file URL" : "filesystem path";
+    state.report("context-imports", origin.file, `${edge.from} imports unresolvable ${kind} ${edge.specifier}`);
+    return [];
+  }
+  const targets = resolve(state, edge.from, specifier.value);
   if (A.isReadonlyArrayEmpty(targets)) {
     reportImportProblem(state, origin, edge, undefined);
     return [];

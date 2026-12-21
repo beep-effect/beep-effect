@@ -52,8 +52,9 @@ The exception does not allow host, handler or adapter imports.
 - Imports: parse static imports, re-exports, import types, literal dynamic
   imports and `require`, retaining type-only provenance. Admit third-party type
   dependencies declared inside legal foundation packages while retaining the
-  runtime, Node, React, driver and context boundaries. Resolve relative source
-  spellings and directory indexes, and follow every conditional workspace export
+  runtime, Node, React, driver and context boundaries. Resolve relative and
+  filesystem-absolute source spellings, validated file URLs and directory indexes,
+  and follow every conditional workspace export
   target through legal intermediaries. Exact and more-specific export denials
   take precedence over broader wildcards. Reject unknown workspace entries, unresolved dynamic
   imports, out-of-workspace imports, forbidden context closures, drivers in
