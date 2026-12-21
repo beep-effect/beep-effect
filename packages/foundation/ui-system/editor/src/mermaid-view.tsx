@@ -79,6 +79,7 @@ const mermaidConfig = {
   securityLevel: "strict",
   startOnLoad: false,
   suppressErrorRendering: true,
+  htmlLabels: false,
   secure: [
     "secure",
     "securityLevel",

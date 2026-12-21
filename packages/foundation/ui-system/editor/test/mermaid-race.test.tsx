@@ -138,6 +138,7 @@ describe("Mermaid async ownership", { concurrent: false }, () => {
 
       expect(mermaidStub.initialize).toHaveBeenCalledWith(
         expect.objectContaining({
+          htmlLabels: false,
           secure: expect.arrayContaining([
             "htmlLabels",
             "securityLevel",

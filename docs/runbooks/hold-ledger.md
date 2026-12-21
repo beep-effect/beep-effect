@@ -42,10 +42,14 @@ as the config entry.
      with the question and the rubric for answering it.
    - `exitAction`: `Unpin`, `Rewrite` (the file to change) or
      `EscalateToGoal` (the goal that owns the work).
-3. Append one `HoldClaimVersion` line: id `<holdId>@1`, logical key
-   `hold:<holdId>`, a lease of at most 90 days in `validTime`, and the
-   evidence you ran in `supportedBy`. Validate the line by decoding it through
-   `HoldClaimVersion` (the ledger refuses to read a row that does not decode).
+3. Append one `hold-claim-record/v2` `Core` event; do not hand-write it,
+   because its claim id is the content address of the core. Decode the
+   proposition, build a `HoldClaimCore` (logical key `holdLogicalKey`, no
+   `supersedes`, a lease of at most 90 days, the asserting agent), mint its id
+   with `holdArrows.mint` from
+   `packages/tooling/tool/cli/src/commands/Holds/internal/HoldStore.ts`, and
+   append the `HoldCoreEvent` with `HoldLedger.appendEvents` (see Renew for the
+   layers).
 4. Run `bun run beep holds lint --write` to regenerate the held list, then
    `bun run beep holds lint`.
 
@@ -84,8 +88,15 @@ anchors are gone. `--dry-run` plans with the fresh runs and writes nothing.
 
 Renew only with fresh evidence: a new probe run whose control reproduces, or,
 for a `Judgement` hold, a verdict from the `qa.judge` pin bound to the current
-diff. Append a new version (`<holdId>@<n+1>`) whose `supersedes` names the
-current one, with a new lease and the new evidence in `supportedBy`. The
+diff. The ledger now writes only `hold-claim-record/v2` events, whose claim
+ids are content addresses, so do not hand-write a row. Build the events with
+`makeHoldRenewal` (`packages/tooling/tool/cli/src/commands/Holds/internal/HoldStore.ts`)
+from the current claim, the revised proposition, a lease of at most 90 days and
+the asserting agent, then append them with `HoldLedger.appendEvents` from a
+`layerHoldLedger(repoRoot)` program that also provides the platform services
+and `Digest.layerWebCrypto`. An imported (v1) predecessor gets a `Succession`
+event; a hold that comes back after a tombstone is renewed from that tombstoned
+claim the same way. Run `bun run beep holds lint --write` afterwards. The
 renewal count is the length of the chain.
 
 ## Escalate
