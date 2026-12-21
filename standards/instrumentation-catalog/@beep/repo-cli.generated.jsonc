@@ -850,6 +850,7 @@
     {"name":"CiLedgerReader.readRun","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CiMainFeed.lookup","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CiMainReplayCorpusSource.load","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"CiNix.runNixSteps","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CiPartitionTimingSource.collect","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CiPartitionTimingSource.collectJobs","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"CiPartitionTimingSource.collectProvided","owner":"@beep/repo-cli","family":"tooling","conforms":true},
