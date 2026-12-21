@@ -1,3 +1,10 @@
+/**
+ * Offline selection of missing main verdicts from verified snapshots.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
@@ -329,6 +336,8 @@ const decideEligible = (request: MainVerdictInput): MainVerdictDecision => {
  * console.log(decideMainVerdict({})._tag)
  * ```
  *
+ * @param input - Normalized offline snapshot evidence and explicit decision controls.
+ * @returns A non-activating proposal or fail-closed refusal.
  * @category use-cases
  * @since 0.0.0
  */
