@@ -17,7 +17,13 @@
     {"name":"MarkdownProjector.projectNode","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
     {"name":"MemoryLog.append","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
     {"name":"MemoryLog.heads","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
+    {"name":"ObservationLog.distinctLineageCount","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
+    {"name":"ObservationLog.observe","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
     {"name":"OccurrenceAnchor.occurrenceId","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
-    {"name":"Reranker.passThrough.rerank","owner":"@beep/agent-memory-store","family":"tooling","conforms":false}
+    {"name":"Reranker.passThrough.rerank","owner":"@beep/agent-memory-store","family":"tooling","conforms":false},
+    {"name":"SymbolResolver.resolve","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
+    {"name":"WriteIdentity.makeResolver","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
+    {"name":"WriteIdentity.makeRuntime","owner":"@beep/agent-memory-store","family":"tooling","conforms":true},
+    {"name":"WriteIdentity.resolve","owner":"@beep/agent-memory-store","family":"tooling","conforms":true}
   ]
 }
