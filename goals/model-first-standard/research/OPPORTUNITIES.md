@@ -51,3 +51,20 @@
   Full audit/docgen verification remains a hosted requirement for the parent.
 - Prevention: run shared-worker proofs under memory/CPU limits and route
   package-wide CLI docgen to a runner with the measured memory envelope.
+
+## 2026-12-21 — empty substrate doubles hid a scaffold compatibility failure
+
+- Task: independently review the step 3 checker against the real scaffolder.
+- Evidence: the new live foundation fixture reproduced a rejection of
+  `identity/src/Id.ts` importing `type-fest` only for types. Nine review cases
+  failed before remediation while the original fourteen passed. The earlier
+  fixture's empty identity and contract-kit source doubles had hidden the error.
+- Fix: preserve type-only edge provenance, use actual foundation sources in the
+  scaffold compatibility proof, and retain negative runtime/boundary assertions.
+  Resolve relative source spellings, traverse every conditional source target,
+  check actual root entry targets and honor explicit export denials. All twenty-nine
+  focused cases pass without baseline additions.
+- Prevention: scaffold compatibility proof must include its real dependency
+  closure. Static import graph coverage needs alternate source spellings,
+  non-first conditions and manifest-selected root files, not only direct imports
+  and conventional filenames.

@@ -14,6 +14,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -66,6 +67,39 @@ const fixture = Effect.fnUntraced(function* () {
   }
   return { root, write, register, workspaces, addContext, scan: collectModelFirstViolations(root) };
 });
+
+const liveFoundation = [
+  {
+    directory: "packages/foundation/modeling/identity",
+    prefix: "@beep/identity/",
+    sources: import.meta.glob<string>("@beep/identity/**/*.ts", { eager: true, import: "default", query: "?raw" }),
+    manifests: import.meta.glob<string>("@beep/identity/../package.json", {
+      eager: true,
+      import: "default",
+      query: "?raw",
+    }),
+  },
+  {
+    directory: "packages/foundation/modeling/contract-kit",
+    prefix: "@beep/contract-kit/",
+    sources: import.meta.glob<string>("@beep/contract-kit/**/*.ts", { eager: true, import: "default", query: "?raw" }),
+    manifests: import.meta.glob<string>("@beep/contract-kit/../package.json", {
+      eager: true,
+      import: "default",
+      query: "?raw",
+    }),
+  },
+  {
+    directory: "packages/foundation/primitive/types",
+    prefix: "@beep/types/",
+    sources: import.meta.glob<string>("@beep/types/**/*.ts", { eager: true, import: "default", query: "?raw" }),
+    manifests: import.meta.glob<string>("@beep/types/../package.json", {
+      eager: true,
+      import: "default",
+      query: "?raw",
+    }),
+  },
+];
 
 it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
   "model-first checkers",
@@ -359,6 +393,214 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         yield* register();
         const findings = yield* scan;
         expect(findings).toEqual([]);
+      })
+    );
+
+    it.effect(
+      "accepts generated context imports through the live foundation source closure",
+      Effect.fnUntraced(function* () {
+        const { root, write, workspaces, register, scan } = yield* fixture();
+        for (const pkg of liveFoundation) {
+          const manifest = yield* S.decodeUnknownEffect(S.String)(R.values(pkg.manifests)[0]);
+          yield* write(`${pkg.directory}/package.json`, manifest);
+          if (!A.contains(workspaces, pkg.directory)) workspaces.push(pkg.directory);
+          expect(R.keys(pkg.sources).length).toBeGreaterThan(0);
+          for (const [name, source] of R.toEntries(pkg.sources)) {
+            const relative = Str.includes("/src/")(name)
+              ? Str.split(name, "/src/")[1]
+              : Str.replace(pkg.prefix, "")(name);
+            yield* write(`${pkg.directory}/src/${relative}`, source);
+          }
+        }
+        yield* register();
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const idFile = "packages/foundation/modeling/identity/src/Id.ts";
+        const idSource = yield* fs.readFileString(path.join(root, idFile));
+        expect(Str.includes('import type { Get, Paths } from "type-fest";')(idSource)).toBe(true);
+        yield* write(
+          idFile,
+          Str.replace(
+            'import type { Get, Paths } from "type-fest";',
+            'import { Get, Paths } from "type-fest";'
+          )(idSource)
+        );
+        const runtimeFindings = yield* scan;
+        expect(A.some(runtimeFindings, (entry) => Str.includes("forbidden type-fest")(entry.detail))).toBe(true);
+      })
+    );
+
+    for (const spelling of [
+      { specifier: "./Hidden", file: "Hidden.ts" },
+      { specifier: "./Hidden.js", file: "Hidden.ts" },
+      { specifier: "./folder", file: "folder/index.ts" },
+      { specifier: "./Hidden.js", file: "Hidden.js" },
+      { specifier: "./Hidden.mjs", file: "Hidden.mts" },
+    ]) {
+      it.effect(
+        `follows foundation code through ${spelling.specifier} to ${spelling.file}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/foundation/modeling/bridge");
+          const manifest = yield* encode({
+            name: "@beep/bridge",
+            version: "0.0.0",
+            exports: { ".": "./src/index.ts" },
+          });
+          yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+          yield* write("packages/foundation/modeling/bridge/src/index.ts", `import "${spelling.specifier}";\n`);
+          yield* write(`packages/foundation/modeling/bridge/src/${spelling.file}`, 'import "node:fs";\n');
+          yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge";\n');
+          yield* register();
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+        })
+      );
+    }
+
+    it.effect(
+      "checks the second conditional foundation export branch",
+      Effect.fnUntraced(function* () {
+        const { write, workspaces, register, scan } = yield* fixture();
+        workspaces.push("packages/foundation/modeling/bridge");
+        const manifest = yield* encode({
+          name: "@beep/bridge",
+          version: "0.0.0",
+          exports: { ".": { browser: "./src/safe.ts", default: "./src/Hidden.ts" } },
+        });
+        yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+        yield* write("packages/foundation/modeling/bridge/src/safe.ts", "export {};\n");
+        yield* write("packages/foundation/modeling/bridge/src/Hidden.ts", 'import "node:fs";\n');
+        yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge";\n');
+        yield* register();
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("Hidden.ts imports forbidden node:fs")(entry.detail))).toBe(
+          true
+        );
+      })
+    );
+
+    for (const rootTarget of ["./src/Notes.model.ts", { browser: "./src/index.ts", default: "./src/Notes.model.ts" }]) {
+      it.effect(
+        `checks actual root export targets ${S.is(S.String)(rootTarget) ? "direct" : "conditional"}`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* fixture();
+          const manifest = yield* encode({ name: "@beep/notes-model", version: "0.0.0", exports: { ".": rootTarget } });
+          yield* write("packages/notes/model/package.json", manifest);
+          yield* write("packages/notes/model/src/index.ts", 'export * from "./Notes.model.ts";\n');
+          const findings = yield* scan;
+          expect(
+            A.some(
+              findings,
+              (entry) =>
+                entry.file === "packages/notes/model/src/Notes.model.ts" &&
+                entry.detail === "root entry must contain only re-exports"
+            )
+          ).toBe(true);
+        })
+      );
+    }
+
+    it.effect(
+      "allows only type-only third-party edges declared inside legal foundation",
+      Effect.fnUntraced(function* () {
+        const { write, workspaces, register, scan } = yield* fixture();
+        workspaces.push("packages/foundation/modeling/bridge");
+        const manifest = yield* encode({ name: "@beep/bridge", version: "0.0.0", exports: { ".": "./src/index.ts" } });
+        yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+        yield* write(
+          "packages/foundation/modeling/bridge/src/index.ts",
+          'import {type Get} from "type-fest";\nexport {type Paths} from "type-fest";\ntype Shape = import("type-fest").Paths<{}>;\n'
+        );
+        yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge";\n');
+        yield* register();
+        const allowed = yield* scan;
+        expect(allowed).toEqual([]);
+        yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import type { Get } from "type-fest";\n');
+        const forbidden = yield* scan;
+        expect(A.some(forbidden, (entry) => Str.includes("forbidden type-fest")(entry.detail))).toBe(true);
+      })
+    );
+
+    for (const specifier of ["node:fs", "react"]) {
+      it.effect(
+        `retains the foundation type-only boundary for ${specifier}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/foundation/modeling/bridge");
+          const manifest = yield* encode({
+            name: "@beep/bridge",
+            version: "0.0.0",
+            exports: { ".": "./src/index.ts" },
+          });
+          yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+          yield* write(
+            "packages/foundation/modeling/bridge/src/index.ts",
+            `import type * as Forbidden from "${specifier}";\n`
+          );
+          yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge";\n');
+          yield* register();
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes(`forbidden ${specifier}`)(entry.detail))).toBe(true);
+        })
+      );
+    }
+
+    it.effect(
+      "reports unresolved relative source edges instead of treating them as terminal",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "./Missing";\n');
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("imports missing ./Missing")(entry.detail))).toBe(true);
+      })
+    );
+
+    for (const deny of ["exact", "pattern"]) {
+      it.effect(
+        `respects ${deny} export denials before broader wildcards`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/foundation/modeling/bridge");
+          const exports =
+            deny === "exact"
+              ? { "./*": "./src/*.ts", "./internal/private": null }
+              : { "./*": "./src/*.ts", "./internal/*": null };
+          const manifest = yield* encode({ name: "@beep/bridge", version: "0.0.0", exports });
+          yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+          yield* write("packages/foundation/modeling/bridge/src/internal/private.ts", "export const Private = 1;\n");
+          yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge/internal/private";\n');
+          yield* register();
+          const findings = yield* scan;
+          expect(
+            A.some(findings, (entry) => Str.includes("unlisted entry @beep/bridge/internal/private")(entry.detail))
+          ).toBe(true);
+        })
+      );
+    }
+
+    it.effect(
+      "checks a conditional root map without an explicit dot key",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        const manifest = yield* encode({
+          name: "@beep/notes-model",
+          version: "0.0.0",
+          exports: { browser: "./src/index.ts", default: "./src/Notes.model.ts" },
+        });
+        yield* write("packages/notes/model/package.json", manifest);
+        yield* write("packages/notes/model/src/index.ts", 'export * from "./Notes.model.ts";\n');
+        const findings = yield* scan;
+        expect(
+          A.some(
+            findings,
+            (entry) =>
+              entry.file === "packages/notes/model/src/Notes.model.ts" &&
+              entry.detail === "root entry must contain only re-exports"
+          )
+        ).toBe(true);
       })
     );
 

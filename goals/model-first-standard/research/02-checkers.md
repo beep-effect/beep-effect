@@ -44,8 +44,12 @@ The exception does not allow host, handler or adapter imports.
   entries target existing source files, a root contains only re-exports, and
   publish conditions/targets mirror the source map.
 - Imports: parse static imports, re-exports, import types, literal dynamic
-  imports and `require`; follow relative and workspace export edges through
-  legal intermediaries. Reject unknown workspace entries, unresolved dynamic
+  imports and `require`, retaining type-only provenance. Admit third-party type
+  dependencies declared inside legal foundation packages while retaining the
+  runtime, Node, React, driver and context boundaries. Resolve relative source
+  spellings and directory indexes, and follow every conditional workspace export
+  target through legal intermediaries. Exact and more-specific export denials
+  take precedence over broader wildcards. Reject unknown workspace entries, unresolved dynamic
   imports, out-of-workspace imports, forbidden context closures, drivers in
   pure packages and Node/React boundaries. Comments and string data are not
   import edges. External third-party dependencies are terminal nodes.
@@ -63,8 +67,13 @@ The exception does not allow host, handler or adapter imports.
 
 ## Local proof boundary
 
-The 14 focused checker fixtures pass, as does the new test file's scoped
-Effect Vitest policy check. The routing-only repo-cli-kit change passes scoped
+The 30 focused checker fixtures pass. The compatibility case includes the actual
+identity, contract-kit and primitive/types manifests and source trees through
+raw imports; it no longer relies solely on empty substrate doubles. Review
+regressions cover the erased `type-fest` dependency, forbidden runtime mutations,
+relative JavaScript/TypeScript source spellings, conditional exports and all root
+entry targets. The changed test file's scoped Effect Vitest policy check also
+passes. The routing-only repo-cli-kit change passes scoped
 lint/typecheck package verification. Full CLI audit/docgen attempts were
 interrupted by worker resource exhaustion; the orchestrator selected bounded
 CLI lint/typecheck verification plus focused tests and normal worker final-check.

@@ -64,6 +64,12 @@ const Finding = S.Struct({ rule: Rule, file: S.String, detail: S.String }).pipe(
 const Origin = S.Struct({ file: S.String, role: Role, context: S.String, kind: S.String }).pipe(
   $I.annoteSchema("ModelFirstImportOrigin", { description: "The entry file whose dependency closure is checked." })
 );
+const ImportEdge = S.Struct({ specifier: S.String, typeOnly: S.Boolean }).pipe(
+  $I.annoteSchema("ModelFirstImportEdge", { description: "A module edge and whether its declaration is type-only." })
+);
+const SourceEdge = S.Struct({ from: S.String, ...ImportEdge.fields }).pipe(
+  $I.annoteSchema("ModelFirstSourceEdge", { description: "An import edge with the file that declares it." })
+);
 const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(Manifest));
 const decodeBaseline = S.decodeUnknownEffect(S.fromJsonString(Baseline));
 const decodePredictions = S.decodeUnknownEffect(S.fromJsonString(PredictionScreens));
@@ -131,7 +137,7 @@ const mirrorMatches = (source: unknown, mirror: unknown): boolean => {
   );
 };
 const isRole = S.is(Role);
-const sourcePattern = /\.(?:ts|tsx)$/u;
+const sourcePattern = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const packageParts = (directory: string) => Str.split(directory, "/");
 const contextOf = (directory: string) => packageParts(directory)[1] ?? "";
 const roleOf = (directory: string) => packageParts(directory)[2] ?? "";
@@ -198,8 +204,17 @@ const checkMixedRoles = (state: ScanContext) => {
 const ownerOf = (state: ScanContext, file: string) =>
   A.findFirst(A.fromIterable(state.manifests.values()), ({ directory }) => Str.startsWith(`${directory}/`)(file));
 
+const normalizeExports = (exports: R.ReadonlyRecord<string, unknown>): R.ReadonlyRecord<string, unknown> =>
+  R.keys(exports).length > 0 && A.every(R.keys(exports), (key) => !Str.startsWith(".")(key))
+    ? { ".": exports }
+    : exports;
+
+const exportPatterns = (exports: R.ReadonlyRecord<string, unknown>) => {
+  const byLength = A.sortWith(R.toEntries(exports), ([pattern]) => pattern.length, Order.flip(Order.Number));
+  return A.sortWith(byLength, ([pattern]) => (Str.split(pattern, "*")[0] ?? "").length, Order.flip(Order.Number));
+};
 const wildcardTargets = (exports: R.ReadonlyRecord<string, unknown>, key: string): ReadonlyArray<string> => {
-  for (const [pattern, value] of R.toEntries(exports)) {
+  for (const [pattern, value] of exportPatterns(exports)) {
     if (!Str.includes("*")(pattern)) continue;
     const [prefix = "", suffix = ""] = Str.split(pattern, "*");
     if (!Str.startsWith(prefix)(key) || !Str.endsWith(suffix)(key)) continue;
@@ -209,19 +224,49 @@ const wildcardTargets = (exports: R.ReadonlyRecord<string, unknown>, key: string
   return [];
 };
 
-const resolve = (state: ScanContext, from: string, specifier: string): string | undefined => {
+const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyArray<string> => {
   const { manifests, path, repoRoot } = state;
   if (Str.startsWith(".")(specifier))
-    return path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier));
+    return [path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier))];
   const owner = manifests.get(packageName(specifier));
-  if (owner === undefined) return undefined;
+  if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
-  const exports = owner.manifest.exports ?? {};
-  const exact = targets(exports[key]);
-  const candidates = A.isReadonlyArrayEmpty(exact) ? wildcardTargets(exports, key) : exact;
-  const target = A.findFirst(candidates, (candidate) => Str.startsWith("./src/")(candidate));
-  return target._tag === "Some" ? path.join(owner.directory, target.value) : undefined;
+  const exports = normalizeExports(owner.manifest.exports ?? {});
+  const candidates = R.has(exports, key) ? targets(exports[key]) : wildcardTargets(exports, key);
+  return A.dedupe(A.map(A.filter(candidates, Str.startsWith("./")), (target) => path.join(owner.directory, target)));
 };
+
+const sourceExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+const sourceReplacements: R.ReadonlyRecord<string, ReadonlyArray<string>> = {
+  ".js": [".ts", ".tsx", ".d.ts"],
+  ".jsx": [".tsx", ".ts", ".d.ts"],
+  ".mjs": [".mts", ".d.mts"],
+  ".cjs": [".cts", ".d.cts"],
+};
+const sourceCandidates = (state: ScanContext, target: string) => {
+  const extension = state.path.extname(target);
+  if (extension === "")
+    return [
+      target,
+      ...A.map(sourceExtensions, (suffix) => target + suffix),
+      ...A.map(sourceExtensions, (suffix) => state.path.join(target, `index${suffix}`)),
+    ];
+  return A.dedupe([
+    target,
+    ...A.map(sourceReplacements[extension] ?? [], (suffix) => Str.slice(0, -extension.length)(target) + suffix),
+  ]);
+};
+const existingSources = Effect.fnUntraced(function* (state: ScanContext, target: string) {
+  const files: Array<string> = [];
+  for (const candidate of sourceCandidates(state, target)) {
+    const absolute = state.path.join(state.repoRoot, candidate);
+    const exists = yield* state.fs.exists(absolute);
+    if (!exists) continue;
+    const stat = yield* state.fs.stat(absolute);
+    if (stat.type === "File") files.push(candidate);
+  }
+  return files;
+});
 
 const checkMirror = (
   state: ScanContext,
@@ -230,8 +275,9 @@ const checkMirror = (
   mirror: R.ReadonlyRecord<string, unknown> | undefined
 ) => {
   if (mirror === undefined) return;
-  for (const key of A.dedupe([...R.keys(source), ...R.keys(mirror)])) {
-    if (!mirrorMatches(source[key], mirror[key]))
+  const normalizedMirror = normalizeExports(mirror);
+  for (const key of A.dedupe([...R.keys(source), ...R.keys(normalizedMirror)])) {
+    if (!mirrorMatches(source[key], normalizedMirror[key]))
       state.report("exact-exports", file, `publish mirror differs at ${key}`);
   }
 };
@@ -244,7 +290,7 @@ const checkExports = (
 ) => {
   const { path, report } = state;
   const packageFile = `${directory}/package.json`;
-  const exportMap = manifest.exports ?? {};
+  const exportMap = normalizeExports(manifest.exports ?? {});
   if (manifest.exports === undefined) report("exact-exports", packageFile, "missing exact export map");
   const exported = new Set<string>();
   const checkTarget = (key: string, target: string) => {
@@ -266,7 +312,8 @@ const checkExports = (
   };
   for (const [key, value] of R.toEntries(exportMap)) checkEntry(key, value);
   checkMirror(state, packageFile, exportMap, manifest.publishConfig?.exports);
-  return exported;
+  const rootTargets = new Set(A.map(targets(exportMap["."]), (target) => path.join(directory, target)));
+  return { exported, rootTargets };
 };
 
 const isComposer = (role: typeof Role.Type, parts: ReadonlyArray<string>, base: string) =>
@@ -290,32 +337,54 @@ const checkRoleFile = (state: ScanContext, role: typeof Role.Type, sourceDirecto
   return kind;
 };
 
+const declarationTypeOnly = (entry: import("ts-morph").ImportDeclaration) =>
+  entry.isTypeOnly() ||
+  (entry.getDefaultImport() === undefined &&
+    entry.getNamespaceImport() === undefined &&
+    A.isReadonlyArrayNonEmpty(entry.getNamedImports()) &&
+    A.every(entry.getNamedImports(), (binding) => binding.isTypeOnly()));
+const exportTypeOnly = (entry: import("ts-morph").ExportDeclaration) =>
+  entry.isTypeOnly() ||
+  (A.isReadonlyArrayNonEmpty(entry.getNamedExports()) &&
+    A.every(entry.getNamedExports(), (binding) => binding.isTypeOnly()));
+const importTypeEdge = (entry: import("ts-morph").ImportTypeNode): ReadonlyArray<typeof ImportEdge.Type> => {
+  const argument = entry.getArgument();
+  if (!Node.isLiteralTypeNode(argument)) return [];
+  const literal = argument.getLiteral();
+  return Node.isStringLiteral(literal) ? [{ specifier: literal.getLiteralValue(), typeOnly: true }] : [];
+};
+const equalsImportEdge = (entry: import("ts-morph").ExternalModuleReference): ReadonlyArray<typeof ImportEdge.Type> => {
+  const expression = entry.getExpression();
+  if (expression === undefined || !Node.isStringLiteral(expression)) return [];
+  const declaration = entry.getParent();
+  return [
+    {
+      specifier: expression.getLiteralValue(),
+      typeOnly: Node.isImportEqualsDeclaration(declaration) && declaration.isTypeOnly(),
+    },
+  ];
+};
 const specifiersOf = (state: ScanContext, node: SourceFile, file: string, current: string) => {
-  const { report } = state;
-  const specifiers = [
-    ...A.map(node.getImportDeclarations(), (entry) => entry.getModuleSpecifierValue()),
-    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ExternalModuleReference), (entry) => {
-      const expression = entry.getExpression();
-      return expression !== undefined && Node.isStringLiteral(expression) ? [expression.getLiteralValue()] : [];
-    }),
+  const edges: Array<typeof ImportEdge.Type> = [
+    ...A.map(node.getImportDeclarations(), (entry) => ({
+      specifier: entry.getModuleSpecifierValue(),
+      typeOnly: declarationTypeOnly(entry),
+    })),
+    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ExternalModuleReference), equalsImportEdge),
     ...A.flatMap(node.getExportDeclarations(), (entry) => {
       const specifier = entry.getModuleSpecifierValue();
-      return specifier === undefined ? [] : [specifier];
+      return specifier === undefined ? [] : [{ specifier, typeOnly: exportTypeOnly(entry) }];
     }),
-    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ImportType), (entry) => {
-      const argument = entry.getArgument();
-      return Node.isLiteralTypeNode(argument) && Node.isStringLiteral(argument.getLiteral())
-        ? [Str.slice(1, -1)(argument.getLiteral().getText())]
-        : [];
-    }),
+    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ImportType), importTypeEdge),
   ];
   for (const call of node.getDescendantsOfKind(SyntaxKind.CallExpression)) {
     if (!A.contains(["import", "require"], call.getExpression().getText())) continue;
     const argument = call.getArguments()[0];
-    if (argument !== undefined && Node.isStringLiteral(argument)) specifiers.push(argument.getLiteralValue());
-    else report("context-imports", file, `unresolvable dynamic import in ${current}`);
+    if (argument !== undefined && Node.isStringLiteral(argument))
+      edges.push({ specifier: argument.getLiteralValue(), typeOnly: false });
+    else state.report("context-imports", file, `unresolvable dynamic import in ${current}`);
   }
-  return specifiers;
+  return edges;
 };
 
 const isPureRole = (role: typeof Role.Type) => A.contains(["contract", "model"], role);
@@ -337,10 +406,17 @@ const frameworkForbidden = (role: typeof Role.Type, specifier: string) => {
     return A.some([react, isBuiltin(specifier), /^(?:bun:|@effect\/platform-(?:node|bun))/u.test(specifier)], identity);
   return role === "host" && react;
 };
-const pureExternalForbidden = (role: typeof Role.Type, specifier: string, target: string | undefined) =>
-  isPureRole(role) &&
-  target === undefined &&
-  !/^(?:effect(?:\/|$)|@alchemy\.run\/domain(?:\/|$)|@beep\/)/u.test(specifier);
+const isFoundationDirectory = (directory: string) => /^packages\/foundation\/(?:primitive|modeling)\//u.test(directory);
+const pureExternalForbidden = (
+  state: ScanContext,
+  role: typeof Role.Type,
+  edge: typeof SourceEdge.Type,
+  target: string | undefined
+) => {
+  if (!isPureRole(role)) return false;
+  if (edge.typeOnly && isFoundationDirectory(destinationOf(state, edge.from))) return false;
+  return target === undefined && !/^(?:effect(?:\/|$)|@alchemy\.run\/domain(?:\/|$)|@beep\/)/u.test(edge.specifier);
+};
 const outsidePureClosure = (
   role: typeof Role.Type,
   context: string,
@@ -368,9 +444,10 @@ const destinationOf = (state: ScanContext, target: string | undefined) =>
 const forbiddenImport = (
   state: ScanContext,
   origin: typeof Origin.Type,
-  specifier: string,
+  edge: typeof SourceEdge.Type,
   target: string | undefined
 ) => {
+  const { specifier } = edge;
   const { file, role, context, kind } = origin;
   const destination = destinationOf(state, target);
   return A.some(
@@ -378,8 +455,8 @@ const forbiddenImport = (
       !contextImportAllowed(role, context, destination, kind === "screen" && A.contains(state.predictions, file)),
       Str.startsWith("packages/drivers/")(destination) && role !== "host",
       frameworkForbidden(role, specifier),
-      pureExternalForbidden(role, specifier, target),
-      role === "web" && /\.(?:handler|adapter)\.ts$/u.test(target ?? specifier),
+      pureExternalForbidden(state, role, edge, target),
+      role === "web" && /\.(?:handler|adapter)\.(?:[cm]?[jt]s|[jt]sx)$/u.test(target ?? specifier),
       outsidePureClosure(role, context, destination, target),
     ],
     identity
@@ -388,41 +465,66 @@ const forbiddenImport = (
 const importProblem = (
   state: ScanContext,
   origin: typeof Origin.Type,
-  specifier: string,
+  edge: typeof SourceEdge.Type,
   target: string | undefined
 ): O.Option<string> => {
-  if (forbiddenImport(state, origin, specifier, target)) return O.some(`forbidden ${specifier}`);
+  const { specifier } = edge;
+  if (forbiddenImport(state, origin, edge, target)) return O.some(`forbidden ${specifier}`);
   if ((state.manifests.has(packageName(specifier)) || Str.startsWith("@beep/")(specifier)) && target === undefined)
     return O.some(`unlisted entry ${specifier}`);
   if (target !== undefined && (Str.startsWith("../")(target) || state.path.isAbsolute(target)))
     return O.some(`outside the workspace: ${specifier}`);
   return O.none();
 };
-const checkImports = Effect.fnUntraced(function* (state: ScanContext, origin: typeof Origin.Type) {
-  const { fs, path, repoRoot, report } = state;
-  const seen = new Set<string>();
-  const follow = Effect.fnUntraced(function* (current: string, specifier: string) {
-    const target = resolve(state, current, specifier);
-    const problem = importProblem(state, origin, specifier, target);
-    if (O.isSome(problem)) {
-      report("context-imports", origin.file, `${current} imports ${problem.value}`);
-      return O.none<string>();
-    }
-    if (target === undefined || !sourcePattern.test(target)) return O.none<string>();
-    const exists = yield* fs.exists(path.join(repoRoot, target));
-    if (!exists) {
-      report("context-imports", origin.file, `${current} imports missing ${specifier}`);
-      return O.none<string>();
-    }
-    return O.some(target);
+const reportImportProblem = (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  target: string | undefined
+) => {
+  const problem = importProblem(state, origin, edge, target);
+  if (O.isNone(problem)) return false;
+  state.report("context-imports", origin.file, `${edge.from} imports ${problem.value}`);
+  return true;
+};
+const followTarget = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  target: string
+) {
+  if (reportImportProblem(state, origin, edge, target)) return [];
+  const files = yield* existingSources(state, target);
+  if (A.isReadonlyArrayEmpty(files))
+    state.report("context-imports", origin.file, `${edge.from} imports missing ${edge.specifier}`);
+  return A.filter(files, (file) => !reportImportProblem(state, origin, edge, file));
+});
+const followEdge = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type
+) {
+  const targets = resolve(state, edge.from, edge.specifier);
+  if (A.isReadonlyArrayEmpty(targets)) {
+    reportImportProblem(state, origin, edge, undefined);
+    return [];
+  }
+  const files = yield* Effect.forEach(targets, (target) => followTarget(state, origin, edge, target), {
+    concurrency: 1,
   });
+  return A.dedupe(A.flatten(files));
+});
+const checkImports = Effect.fnUntraced(function* (state: ScanContext, origin: typeof Origin.Type) {
+  const seen = new Set<string>();
   const visit = Effect.fnUntraced(function* (current: string): Effect.fn.Return<void, PlatformError> {
     if (seen.has(current)) return;
     seen.add(current);
     const node = yield* readSource(state, current);
-    for (const specifier of specifiersOf(state, node, origin.file, current)) {
-      const next = yield* follow(current, specifier);
-      if (O.isSome(next)) yield* visit(next.value);
+    for (const declaration of specifiersOf(state, node, origin.file, current)) {
+      const files = yield* followEdge(state, origin, { from: current, ...declaration });
+      for (const file of files) {
+        if (sourcePattern.test(file) || state.path.extname(file) === "") yield* visit(file);
+      }
     }
   });
   yield* visit(origin.file);
@@ -431,18 +533,18 @@ const checkSource = Effect.fnUntraced(function* (
   state: ScanContext,
   directory: string,
   role: typeof Role.Type,
-  exported: ReadonlySet<string>,
+  surface: ReturnType<typeof checkExports>,
   file: string
 ) {
   const sourceDirectory = `${directory}/src`;
   const kind = checkRoleFile(state, role, sourceDirectory, file);
-  if (!exported.has(file)) state.report("exact-exports", file, "source file has no exact export");
+  if (!surface.exported.has(file)) state.report("exact-exports", file, "source file has no exact export");
   const source = yield* readSource(state, file);
   const pureReexports = A.every(
     source.getStatements(),
     (statement) => Node.isExportDeclaration(statement) && statement.getModuleSpecifier() !== undefined
   );
-  if (file === `${sourceDirectory}/index.ts` && !pureReexports)
+  if ((surface.rootTargets.has(file) || file === `${sourceDirectory}/index.ts`) && !pureReexports)
     state.report("exact-exports", file, "root entry must contain only re-exports");
   yield* checkImports(state, { file, kind, role, context: contextOf(directory) });
 });
