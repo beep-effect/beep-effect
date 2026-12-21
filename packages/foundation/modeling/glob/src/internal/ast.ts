@@ -394,9 +394,12 @@ const startBlocked = (source: string, candidate: string, start: number): boolean
   );
 };
 
+const nextBoundary = (candidate: string, offset: number): number =>
+  offset + (O.exists(Str.codePointAt(candidate, offset), (point) => point > 0xffff) ? 2 : 1);
+
 const scanEnds = (regexp: RegExp, candidate: string, start: number): Array<number> => {
   const ends: Array<number> = [];
-  for (let end = start; end <= candidate.length; end++) {
+  for (let end = start; end <= candidate.length; end = nextBoundary(candidate, end)) {
     if (regexp.test(Str.slice(start, end)(candidate))) ends.push(end);
   }
   return ends;
@@ -404,7 +407,7 @@ const scanEnds = (regexp: RegExp, candidate: string, start: number): Array<numbe
 
 const scanEndSet = (regexp: RegExp, candidate: string, start: number): HashSet.HashSet<number> => {
   let ends = HashSet.empty<number>();
-  for (let end = start; end <= candidate.length; end++) {
+  for (let end = start; end <= candidate.length; end = nextBoundary(candidate, end)) {
     if (regexp.test(Str.slice(start, end)(candidate))) ends = HashSet.add(ends, end);
   }
   return ends;
@@ -1661,7 +1664,12 @@ export class AST {
     const blocked = node.isStart() && node.#options.dot !== true && !allowDot && candidate[start] === ".";
     let result = HashSet.empty<number>();
     if (forbidden || blocked) return result;
-    for (let end = start + (node.#emptyExt ? 1 : 0); end <= candidate.length; end++) result = HashSet.add(result, end);
+    for (
+      let end = node.#emptyExt ? nextBoundary(candidate, start) : start;
+      end <= candidate.length;
+      end = nextBoundary(candidate, end)
+    )
+      result = HashSet.add(result, end);
     return result;
   }
 

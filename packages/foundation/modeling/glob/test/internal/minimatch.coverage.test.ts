@@ -201,6 +201,29 @@ const assertOptimizerParity = (opts: EngineOptionsInput) => {
 };
 
 describe("minimatch dedicated coverage", () => {
+  it.effect("repeated extglobs cannot split a surrogate pair between adjacent wildcards", () =>
+    Effect.sync(() => {
+      const matcher = new Minimatch("+(?)?", {});
+      assert.isFalse(matcher.match("𐀍"));
+      assert.isTrue(matcher.match("𐀍a"));
+      assert.isTrue(matcher.match("a𐀍"));
+      assert.isTrue(matcher.match("𐀍𐀍"));
+    })
+  );
+
+  it.effect("whole-path Unicode expressions preserve literal punctuation in adjacent segments", () =>
+    Effect.sync(() => {
+      for (const literal of ["a-b", "a,b", "a b", "a#b", "a.b"]) {
+        const matcher = new Minimatch(`${literal}/?`, {});
+        const expression = matcher.makeRe();
+        assert.isNotFalse(expression);
+        assert.isTrue(matcher.match(`${literal}/𐀍`));
+        assert.isTrue(expression.test(`${literal}/𐀍`));
+        assert.isFalse(expression.test("axb/x"));
+      }
+    })
+  );
+
   it.effect("matches optimized segments, globstar sections and Windows roots like upstream", () =>
     Effect.sync(() => {
       for (const opts of options) for (const pattern of patterns) assertPatternParity(pattern, opts);

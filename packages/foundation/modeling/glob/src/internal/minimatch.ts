@@ -33,6 +33,7 @@ import * as HashSet from "effect/HashSet";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
+import * as RE from "effect/RegExp";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -204,7 +205,6 @@ const collapseParentSegments = (
 };
 
 const globMagic = /[?*]|[+@!]\(.*?\)|\[|]/;
-const regExpEscape = Str.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
 
 const fastTestForMostCommonPartShapesFirstMatchWins = (
   pattern: string,
@@ -433,7 +433,7 @@ const regExpSourceOfPartCollectingFlags = (
   if (p instanceof RegExp) {
     for (const f of p.flags) MutableHashSet.add(flags, f);
   }
-  return P.isString(p) ? regExpEscape(p) : p === GLOBSTAR ? GLOBSTAR : p._src;
+  return P.isString(p) ? RE.escape(p) : p === GLOBSTAR ? GLOBSTAR : p._src;
 };
 
 const rewriteGlobstarAt = (
