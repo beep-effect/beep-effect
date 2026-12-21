@@ -45,7 +45,7 @@ import {
 import { SweepGitState, sweepWritesLedgerDone } from "@beep/repo-cli/test/Yeet";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it, vi } from "@effect/vitest";
-import { assertInclude, assertNone, assertSome } from "@effect/vitest/utils";
+import { assertInclude, assertNone, assertSome, deepStrictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -496,6 +496,32 @@ describe("beep session", () => {
           assertSome(
             O.map(A.last(decodeSessionLedger(ledger).rows), (row) => [row.checkout, row.branch, row.pr]),
             [path.resolve(lane), "feat/lane", O.some(9)]
+          );
+        })
+      )
+    );
+
+    it.effect("keeps a vanished lane's role on a live note and releases it only when asked", () =>
+      withScratchCheckout(({ clone, lane, stateRoot }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          yield* withCwd(lane, runSession(["note", "--role", "orchestrator", "--next", "gate the queue", "--pr", "4"]));
+          yield* fs.remove(lane, { recursive: true });
+
+          yield* captureOutput(
+            withCwd(clone, runSession(["note", "--state", "blocked", "--next", "await the gate", "--checkout", lane]))
+          );
+          yield* captureOutput(
+            withCwd(clone, runSession(["note", "--role", "member", "--next", "hand back", "--checkout", lane]))
+          );
+          const ledger = yield* fs.readFileString(path.join(stateRoot, sessionLedgerFileName(repository)));
+          deepStrictEqual(
+            A.map(A.takeRight(decodeSessionLedger(ledger).rows, 2), (row) => [row.state, row.role, row.pr]),
+            [
+              ["blocked", O.some("orchestrator"), O.some(4)],
+              ["open", O.some("member"), O.some(4)],
+            ]
           );
         })
       )
