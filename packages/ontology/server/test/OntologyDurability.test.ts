@@ -106,11 +106,12 @@ const injected = () =>
 const nativePlatform = NodeChildProcessSpawner.layer.pipe(
   Layer.provideMerge(Layer.merge(NodeFileSystem.layer, NodePath.layer))
 );
-const fixtureLayer = (entrypoint: "proposal" | "repair") =>
+const fixtureLayer = (entrypoint: "desktop" | "proposal" | "repair", windows = false) =>
   Layer.unwrap(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+      const storePath = windows && path.sep !== "\\" ? Path.Path.of({ ...path, sep: "\\" }) : path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "ontology-durability-" });
       const initial = entrypoint === "repair" ? repairSource : source;
       const graphPath = path.join(root, ontologyPath);
@@ -157,6 +158,10 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
           yield* fs.makeDirectory(target, options);
         }),
         open: Effect.fn("Durability.open")(function* (target, options) {
+          if (target === root && storePath.sep === "\\") {
+            yield* Ref.update(events, A.append("unsupported-directory-open"));
+            return yield* injected();
+          }
           const recorded = yield* Ref.get(events);
           const published = graphPublished(recorded);
           if (target === root && published && (yield* Ref.get(fault)) === "directory-open") return yield* injected();
@@ -194,7 +199,7 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
         }),
         rename: Effect.fn("Durability.rename")(function* (from, to) {
           const current = yield* Ref.get(fault);
-          if (to === graphPath) {
+          if (to === graphPath && entrypoint !== "desktop") {
             if (current === "save") return yield* injected();
             if (current === "crash") return yield* Effect.interrupt;
             const staged = yield* fs.readFileString(from);
@@ -207,9 +212,9 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
             expect(journalBeforeGraph).toContain(authorizedBy);
             const datasetBeforeGraph = yield* fs.readFileString(path.join(root, evidence.datasetPath));
             expect(datasetBeforeGraph).toContain("dataset");
-            yield* Ref.update(events, A.append("graph-rename"));
           }
           yield* fs.rename(from, to);
+          if (to === graphPath) yield* Ref.update(events, A.append("graph-rename"));
           if (to === graphPath && (current === "rename-ack" || current === "rename-unreadable"))
             return yield* injected();
         }),
@@ -221,7 +226,9 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
       });
       const toolsLayer = OntologyToolsLive.pipe(
         Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ ONTOLOGY_WORKSPACE_ROOT: root }))),
-        Layer.provide(Layer.mergeAll(Layer.succeed(FileSystem.FileSystem, wrapped), NodePath.layer)),
+        Layer.provide(
+          Layer.mergeAll(Layer.succeed(FileSystem.FileSystem, wrapped), Layer.succeed(Path.Path, storePath))
+        ),
         Layer.provideMerge(Layer.succeed(Fixture, { root, source: initial, fs, fault, events, afterGraphWrite }))
       );
       const primary = yield* Layer.build(toolsLayer);
@@ -273,6 +280,7 @@ const mutate = Effect.fnUntraced(function* (entrypoint: "proposal" | "repair") {
 const isIndeterminate = S.is(
   S.Literals(["directory-open", "directory-sync", "rename-ack", "rename-unreadable", "cleanup", "staging-cleanup"])
 );
+const isDirectoryFault = S.is(S.Literals(["directory-open", "directory-sync"]));
 
 const exercisePublication = Effect.fnUntraced(function* (entrypoint: "proposal" | "repair", fault: PublicationFault) {
   const fixture = yield* Fixture;
@@ -342,19 +350,20 @@ const checkCommittedPublication = Effect.fnUntraced(function* ({ result, graph }
   const path = yield* Path.Path;
   yield* result;
   const events = yield* Ref.get(fixture.events);
+  const directorySync = path.sep === "\\" ? [] : ["sync-directory"];
   expect(events).toEqual([
     "sync-payload",
     "link-previous",
-    "sync-directory",
+    ...directorySync,
     "sync-payload",
     "link-prov",
-    "sync-directory",
+    ...directorySync,
     "sync-payload",
     "link-dataset",
-    "sync-directory",
+    ...directorySync,
     "sync-payload",
     "graph-rename",
-    "sync-directory",
+    ...directorySync,
   ]);
   const pointer = A.head(Str.split("\n")(graph)).pipe(O.getOrThrow, Str.slice("# beep-ontology-evidence ".length));
   const evidence = yield* decodeMutationEvidence(pointer);
@@ -393,7 +402,67 @@ const checkCommittedPublication = Effect.fnUntraced(function* ({ result, graph }
   expect(graph).toContain(evidence.id);
 });
 
+const saveDesktop = Effect.fnUntraced(function* () {
+  const sessions = yield* SessionUseCases;
+  const opened = yield* sessions.openFile(
+    OpenOntologyFileCommand.make({ path: ontologyPath, sessionId: SessionId.make("desktop-replace") })
+  );
+  return yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: ontologyPath, session: opened.session }));
+});
+
 describe("durable ontology mutation evidence", () => {
+  for (const entrypoint of S.Literals(["desktop", "proposal", "repair"]).literals) {
+    it.layer(fixtureLayer(entrypoint, true).pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })(
+      (it) => {
+        it.effect(
+          `Windows filesystem: ${entrypoint} syncs staging and publishes without a directory handle`,
+          Effect.fnUntraced(function* () {
+            const fixture = yield* Fixture;
+            const path = yield* Path.Path;
+            const target = path.join(fixture.root, ontologyPath);
+            yield* Ref.set(fixture.fault, "sync");
+            if (entrypoint === "desktop") {
+              const failure = yield* Effect.flip(saveDesktop());
+              expect(failure.reason).toBe("writeFailed");
+            } else {
+              const failure = yield* Effect.flip(mutate(entrypoint));
+              expect(failure._tag).toBe("OntologyToolExecutionError");
+            }
+            const fs = yield* FileSystem.FileSystem;
+            const unchanged = yield* fs.readFileString(target);
+            expect(unchanged).toBe(fixture.source);
+            const files = yield* fs.readDirectory(fixture.root);
+            expect(files).toEqual([ontologyPath]);
+            const original = path.join(fixture.root, "original.ttl");
+            yield* fs.link(target, original);
+            yield* Ref.set(fixture.fault, "none");
+            if (entrypoint === "desktop") {
+              const saved = yield* saveDesktop();
+              const bytes = yield* fs.readFileString(target);
+              expect(bytes).toBe(saved.source);
+            } else {
+              yield* mutate(entrypoint);
+              const bytes = yield* fs.readFileString(target);
+              expect(bytes).toContain("# beep-ontology-evidence ");
+            }
+            const retained = yield* fs.readFileString(original);
+            expect(retained).toBe(fixture.source);
+            yield* fs.remove(original);
+            const events = yield* Ref.get(fixture.events);
+            const evidence = [
+              "sync-payload",
+              "link-previous",
+              "sync-payload",
+              "link-prov",
+              "sync-payload",
+              "link-dataset",
+            ];
+            expect(events).toEqual([...(entrypoint === "desktop" ? [] : evidence), "sync-payload", "graph-rename"]);
+          })
+        );
+      }
+    );
+  }
   for (const fault of creationCases) {
     it.layer(fixtureLayer("proposal").pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
       it.effect(
@@ -417,7 +486,7 @@ describe("durable ontology mutation evidence", () => {
           const contents = yield* fs.readFileString(target);
           const retained = yield* fs.readFileString(original);
           expect(retained).toBe(fixture.source);
-          if (fault === "none") {
+          if (fault === "none" || (path.sep === "\\" && isDirectoryFault(fault))) {
             const saved = yield* result;
             expect(contents).toBe(saved.source);
           } else {
@@ -440,6 +509,8 @@ describe("durable ontology mutation evidence", () => {
           `${entrypoint}: ${fault} preserves the commit/evidence boundary`,
           Effect.fnUntraced(function* () {
             const publication = yield* exercisePublication(entrypoint, fault);
+            const path = yield* Path.Path;
+            if (path.sep === "\\" && isDirectoryFault(fault)) return yield* checkCommittedPublication(publication);
             if (isIndeterminate(fault)) return yield* checkIndeterminatePublication(publication);
             if (fault === "none" || fault === "post-read") return yield* checkCommittedPublication(publication);
             return yield* checkRejectedPublication(publication);

@@ -331,6 +331,7 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
               yield* Effect.uninterruptible(
                 Effect.gen(function* () {
                   yield* publish;
+                  if (Eq.equals(path.sep, "\\")) return;
                   const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
                   yield* parent.sync;
                 })

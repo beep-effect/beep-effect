@@ -1,5 +1,10 @@
 # Execution receipts
 
+- 2026-12-21. Review of #3799 caught an unconditional parent-directory open and sync after
+  publication. Windows desktop runtimes reject that operation, so even successful graph
+  replacements could report failure. A filesystem fixture that rejects directory handles
+  while exercising normal saves, proposals and repairs would have caught this before review.
+
 - 2026-12-21. Independent review of `d079d5ccbe` found three persistence-contract gaps:
   parent-directory sync fails after graph rename, replacing a lone pointer loses historical
   commitment, and an unlocked reread can observe another writer. The follow-up adds explicit

@@ -11,7 +11,7 @@ Each attempt has a UUID, unique Session/activity identity and distinct provenanc
 It first durably stores the exact prior graph, including its predecessor pointer. The current
 graph roots a historical commitment chain; abandoned attempts remain outside that chain.
 The physical adapter syncs complete staging bytes, publishes each artifact without replacement,
-and syncs the directory. Only after the prior graph and both artifacts succeed does it rename the
+and syncs the directory on POSIX. Only after the prior graph and both artifacts succeed does it rename the
 graph, carrying a schema-encoded evidence pointer in its first Turtle comment. Its exact
 opened bytes are checked immediately before rename under a filesystem publication lock.
 
@@ -70,6 +70,12 @@ These address coverage regressions from hosted job 156808727954 without lowering
 
 ## Limits
 
+Windows uses the same staged file sync, exclusive hard links and atomic graph replacement.
+Node and Bun cannot open and flush the parent directory through their Win32 file API.
+This adapter therefore makes no additional power-loss guarantee for Windows directory entries.
+It still propagates payload, publication and cleanup errors. POSIX directory failures retain
+their original rejection and indeterminate-publication behavior.
+
 The filesystem lock coordinates cooperating adapters. It deliberately fails closed after
 unclean process death until owner recovery establishes that the holder is dead; it does not
 silently evict locks. Uncoordinated direct filesystem writes require owner coordination. The
@@ -94,9 +100,16 @@ All previously reported regression rows clear their existing floors: validation 
 branches reached 73.2%.
 No baseline or floor changed. The coverage summary is retained in the private handoff artifacts.
 
-The integrated branch passed all 79 server tests in six files with Istanbul coverage.
+The integrated branch passed all 82 server tests in six files with Istanbul coverage.
 Handler branches are 100%. The file store covers all lines, statements and functions
-and 29 of 30 branches (96.66%). This run includes the reserved-namespace overwrite
+and 31 of 32 branches (96.87%). This run includes the reserved-namespace overwrite
 and in-flight-lock checks and eight physical creation cases. Six of those cases failed
 before the fix. Each creation case keeps a hard link to the original graph and verifies
 that the old bytes survive both successful and failed creation attempts.
+
+The three Windows cases reproduced the old failure and passed with the directory guard.
+They exercise ordinary desktop replacement, proposal and repair using real staged files.
+Each forces a payload sync failure, verifies that the graph is intact, then checks successful
+publication order and the original hard-linked bytes. On Linux the fixture supplies the
+Win32 separator and rejects parent handles while retaining the host filesystem operations.
+On Windows it keeps the native path service. These results came from Linux.

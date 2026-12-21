@@ -10,9 +10,12 @@ enforcedBy:
 
 The file-store stages and syncs complete private files before publication. Evidence uses an
 exclusive hard link, so an existing artifact or symlink cannot be overwritten. Graph writes
-compare the exact opened source under a per-target lock immediately before rename. Every
-publication syncs its parent directory. Failures propagate; no evidence failure permits the
-graph commit. Existing path-containment rules remain in force.
+compare the exact opened source under a per-target lock immediately before rename. On POSIX
+the adapter syncs the parent directory after each publication. The Win32 path service selects
+the same staged sync and atomic link or rename without opening the directory. Node and Bun
+cannot flush Win32 directory handles through this API, so Windows has no separate guarantee
+that a new directory entry survives sudden power loss. Errors from supported operations
+propagate. Any evidence failure stops the graph commit. Path containment remains in force.
 
 The lock fences all cooperating file-store instances. A process killed while holding it leaves
 a lock that fails closed; recovery must establish ownership and inspect evidence before
