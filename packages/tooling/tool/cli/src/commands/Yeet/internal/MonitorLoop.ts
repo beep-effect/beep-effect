@@ -1,52 +1,15 @@
 /**
- * The `yeet monitor --until-merged` merge loop.
- *
- * Plain `yeet monitor` watches one head SHA and exits on the first red, so every
- * fix wave costs the operator a manual re-arm. The merge loop instead follows
- * the pull request itself: it re-reads status each poll, picks up whatever head
- * SHA the branch now carries, and only stops when the PR reaches a terminal
- * state — `MERGED` (which hands off to the post-merge sweep), `CLOSED`, or an
- * operator interrupt.
+ * Yeet monitor classification and readiness loop.
  *
  * **Details**
  *
- * A red wave is triaged, not surrendered to. Each failed job is matched against
- * the flake fingerprints this repo has evidence for and a match buys exactly one
- * rerun per job per head SHA. Anything else is reported as "needs code fix" and
- * the loop keeps following, so the operator sees the classification instead of a
- * dead session. Classification is job-level, not run-level: a completed red job
- * is triaged on the poll after it concludes, while sibling jobs are still
- * running — the loop never waits for the workflow run's own conclusion to say
- * what already failed.
+ * The monitor classifies failed jobs with the shared environment-only
+ * fingerprints and reports recovery ownership. Rerun Runner Loss performs
+ * automatic reruns for its explicit workflow/event allowlist; uncovered
+ * workflows require manual attention. This module issues no rerun writes.
+ * The legacy rerun plan and budget represent notification deduplication,
+ * not permission to write. The CI command owns the persistent attempt budget.
  *
- * Fingerprints come in two families, and the cheap family is consulted first.
- * *Shape* fingerprints (`setup-5xx`, `runner-loss`) read only the job record the
- * loop already fetched, so they cost no extra request; *log* fingerprints
- * (`ts2589-no-location`, `ci-timeout`) need the failing-step log. Ordering them
- * shape-first is not only a saving: a job the control plane killed before any
- * step concluded frequently has no fetchable log at all, so a log-first loop
- * classifies exactly the failures it can most safely rerun as "needs code fix".
- *
- * **Gotchas**
- *
- * Reruns go through `gh run rerun --job <databaseId>`, never
- * `gh run rerun --failed`. `--failed` reruns *every* failed job in the workflow
- * run, which re-executes genuine reds coexisting with the flake and silently
- * spends a budget that is defined per job — the bound would stop being a bound.
- *
- * The budget is in-memory and keyed by `(headSha, jobName)`, so a new push
- * earns a fresh rerun allowance by construction and a resumed session starts
- * from zero. That is deliberate: the budget exists to stop this loop from
- * spinning, not to be a durable ledger.
- *
- * The key uses the job *name*, never the `databaseId`, because a job record is
- * per-attempt: rerunning creates a new workflow-run attempt whose jobs carry
- * fresh ids. Keying on the id would make every rerun's own output miss the
- * budget it just spent, and the bound would be unbounded. The executed command
- * still addresses the id — execution is attempt-scoped, only the idempotency
- * key is not.
- *
- * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -56,7 +19,6 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { repoRunOutputBound } from "@beep/repo-cli-kit/process/StepExec";
 import { UUID } from "@beep/repo-cli-kit/schema/Uuid";
-import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
@@ -71,6 +33,13 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import {
+  classifyNormalizedLog,
+  isolateYeetMonitorJobLogFailure,
+  monitorRerunWorkflowSupported,
+  stripYeetMonitorLogDecoration,
+  YeetMonitorFlakeClass,
+} from "../../../internal/github/FlakeClass.ts";
 import { GithubRateLimitSampler } from "../../../internal/github/GithubRateLimitSampler.ts";
 import {
   detectGithubJobShapeClass,
@@ -82,7 +51,14 @@ import {
 } from "../../../internal/github/index.ts";
 import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
 import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
-import { detectNoLocationTs2589Flake } from "../../Quality/internal/FlakeQuarantine.ts";
+
+export {
+  detectYeetMonitorFlakeClass,
+  isolateYeetMonitorJobLogFailure,
+  stripYeetMonitorLogDecoration,
+  YeetMonitorFlakeClass,
+} from "../../../internal/github/FlakeClass.ts";
+
 import { YeetCommandError } from "../Yeet.errors.ts";
 import {
   readYeetAckState,
@@ -221,251 +197,6 @@ const $I = $RepoCliId.create("commands/Yeet/internal/MonitorLoop");
 const mergeLoopPollInterval = Duration.seconds(90);
 
 /**
- * **Details**
- *
- * Every member is an evidence-backed class, not a guess. `ts2589-no-location`
- * is the Effect-patched native compiler counting instantiations across parallel
- * checker threads and tipping a near-ceiling package over the limit — it emits
- * `error TS2589` with no file location and never reproduces standalone.
- * `ci-timeout` is a heavy or property-based suite exceeding a runner limit that
- * it clears locally in seconds. The remaining three are shape classes shared
- * with the lane-timings collector and defined in `internal/github/JobShape`:
- * `setup-5xx`, `runner-loss`, and `install-failure`.
- *
- * `ts2306-not-a-module` was a member while `tsc -b`/`tsgo -b` subgraph builds
- * could tear a sibling package's emitted d.ts (six occurrences, 2026-08-14/16).
- * The single-project emit law removed every cross-package writer, so a TS2306
- * is a real signal again and the class was retired — do not re-admit it
- * without new torn-write evidence.
- *
- * Anything outside this domain is a code failure by default. Widening it is a
- * decision, not a convenience: every member is a licence to spend a rerun.
- *
- * **Gotchas**
- *
- * `setup-5xx` and `runner-loss` are the *safest* members despite being newer
- * than the log fingerprints, because both describe a job in which zero
- * repository commands executed — there is no branch state a rerun could paper
- * over. That is a stronger argument than the TS2589 fingerprint has, which
- * reruns a compiler that did run.
- *
- * `install-failure` is the weakest member and is admitted on population
- * grounds rather than proof: a broken lockfile matches it and no rerun will fix
- * that. The bound is what makes it safe to admit — one rerun per job per head
- * SHA, after which the second occurrence reports `rerun-spent` and the operator
- * sees a real signal instead of a loop.
- *
- * **Example** (List the fingerprinted flake classes)
- *
- * ```ts
- * import { YeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(YeetMonitorFlakeClass.literals)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const YeetMonitorFlakeClass = LiteralKit([
-  "ts2589-no-location",
-  "ci-timeout",
-  "setup-5xx",
-  "runner-loss",
-  "install-failure",
-]).pipe(
-  $I.annoteSchema("YeetMonitorFlakeClass", {
-    title: "Yeet Monitor Flake Class",
-    description: "One environment-only failure signature the merge loop may rerun once per job per head SHA.",
-  })
-);
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type YeetMonitorFlakeClass = typeof YeetMonitorFlakeClass.Type;
-
-const GITHUB_LOG_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z ?/u;
-const GITHUB_LOG_COMMAND_MARKER_PATTERN = /^##\[[a-z]+\] ?/u;
-const GITHUB_LOG_JOB_STEP_PREFIX_PATTERN = /^[^\t]*\t[^\t]*\t/u;
-
-const CI_TIMEOUT_PATTERNS: ReadonlyArray<RegExp> = [
-  /has exceeded the maximum execution time/u,
-  /The action '[^']*' has timed out/u,
-  /Test timed out in \d+\s*ms/u,
-  /Hook timed out in \d+\s*ms/u,
-  /timed out after \d+\s*(?:ms|s|m|seconds?|minutes?)/u,
-];
-
-const stripGithubLogPrefix: (line: string) => string = flow(
-  Str.replace(GITHUB_LOG_JOB_STEP_PREFIX_PATTERN, ""),
-  Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, ""),
-  Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")
-);
-
-/**
- * Strip GitHub Actions log decoration so a job log reads like local output.
- *
- * **Details**
- *
- * `gh run view --log` prefixes every line with `<job>\t<step>\t`, a UTC
- * timestamp, and sometimes a `##[error]` workflow-command marker. Left in
- * place they defeat the Turbo `<package>:<task>: ` prefix match the TS2589
- * detector relies on, which downgrades a quarantinable flake into an
- * unrecognised diagnostic.
- *
- * **Example** (Normalize one decorated line)
- *
- * ```ts
- * import { stripYeetMonitorLogDecoration } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(stripYeetMonitorLogDecoration("2026-08-04T12:00:00.1234567Z ##[error]boom"))
- * ```
- *
- * @param log - Raw job log text as returned by `gh run view --log-failed`.
- * @returns The same log with per-line GitHub decoration removed.
- * @category formatting
- * @since 0.0.0
- */
-export const stripYeetMonitorLogDecoration = (log: string): string =>
-  pipe(Str.split(/\r?\n/u)(log), A.map(stripGithubLogPrefix), A.join("\n"));
-
-const classifyNormalizedLog = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
-  if (O.isSome(detectNoLocationTs2589Flake(normalized))) {
-    return O.some(YeetMonitorFlakeClass.Enum["ts2589-no-location"]);
-  }
-  return A.some(CI_TIMEOUT_PATTERNS, (pattern) => pattern.test(normalized))
-    ? O.some(YeetMonitorFlakeClass.Enum["ci-timeout"])
-    : O.none();
-};
-
-/**
- * Classify a failed job's log against the merge loop's flake fingerprints.
- *
- * **Details**
- *
- * The TS2589 arm delegates to the quality lane's
- * `detectNoLocationTs2589Flake`, so the strictness rules stay defined in one
- * place: every TS2589 line must be attributed to a Turbo task, no other TS
- * diagnostic may appear, and Turbo's `Failed:` footer must agree.
- *
- * **Gotchas**
- *
- * Returning `None` is the safe answer and the caller must treat it as "needs
- * code fix". A truncated log capture must never reach here — the TS2589 rules
- * include "no other diagnostic *anywhere* in the output", which a truncated
- * capture cannot establish.
- *
- * **Example** (Recognize a timed-out suite)
- *
- * ```ts
- * import { detectYeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
- *
- * console.log(detectYeetMonitorFlakeClass("Test timed out in 5000ms"))
- * ```
- *
- * @param log - Failing-step log for one job.
- * @returns The matched flake class, or `None` when the failure is not one.
- * @category predicates
- * @since 0.0.0
- */
-export const detectYeetMonitorFlakeClass = (log: string): O.Option<YeetMonitorFlakeClass> =>
-  classifyNormalizedLog(stripYeetMonitorLogDecoration(log));
-
-// CSI colour sequences and OSC hyperlinks (`ESC]8;;<url> BEL`), both of which
-// hosted job logs carry.
-const GITHUB_LOG_ANSI_ESCAPE_PATTERN = /\u001B\[[0-9;?]*[0-9A-Za-z]|\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)/gu;
-const GITHUB_LOG_BYTE_ORDER_MARK_PATTERN = /^\uFEFF/u;
-// Every step boundary the raw job log writes: `Run <script|owner/action@ref>`
-// headers for run and `uses:` steps alike, the `start-action` markers around
-// composite sub-steps, and the line that opens each post step.
-const GITHUB_JOB_LOG_STEP_START_MARKERS: ReadonlyArray<string> = [
-  "##[group]Run ",
-  "##[start-action ",
-  "Post job cleanup.",
-];
-const GITHUB_JOB_LOG_ERROR_MARKER = "##[error]";
-const GITHUB_JOB_LOG_STEP_FAILURE_MARKER = "##[error]Process completed with exit code";
-
-const normalizeJobEndpointLine: (line: string) => string = flow(
-  Str.replace(GITHUB_LOG_ANSI_ESCAPE_PATTERN, ""),
-  Str.replace(GITHUB_LOG_BYTE_ORDER_MARK_PATTERN, ""),
-  Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, "")
-);
-
-const isJobLogStepStart = (line: string): boolean =>
-  A.some(GITHUB_JOB_LOG_STEP_START_MARKERS, (marker) => Str.startsWith(marker)(line));
-
-/**
- * Cut the failing step out of a whole-job log served by the per-job endpoint.
- *
- * **Details**
- *
- * `gh api repos/{owner}/{repo}/actions/jobs/<id>/logs` serves a completed
- * job's log while its parent run is still in progress, which
- * `gh run view --log-failed` refuses to do. That endpoint's format differs:
- * no `<job>\t<step>\t` prefix, terminal colour escapes left in, and every step
- * of the job rather than only the failing ones. A step starts at a
- * `##[group]Run ` header (run and `uses:` steps alike), a `##[start-action `
- * marker, or `Post job cleanup.`; the failing step is the one holding the last
- * `##[error]Process completed with exit code` line, or the last `##[error]`
- * when no step reported an exit code (an action step failing on its own
- * message). Keying on the last marker matters: `::error::` annotations and
- * `continue-on-error` steps emit earlier `##[error]` lines in steps that did
- * not fail the job.
- *
- * **Gotchas**
- *
- * `None` means "cannot classify": no `##[error]` at all (the log has not
- * materialized, or the body is not a job log) or no step boundary before the
- * failure. The caller must treat it as an unreadable log, never as a verdict —
- * an unbounded region could carry an earlier step's retry timeouts into the
- * `ci-timeout` fingerprint.
- *
- * **Example** (Isolate the failing step)
- *
- * ```ts
- * import { isolateYeetMonitorJobLogFailure } from "@beep/repo-cli/test/Yeet"
- *
- * const log = [
- *   "2026-10-01T12:00:00.1Z ##[group]Run bun install",
- *   "2026-10-01T12:00:01.1Z done",
- *   "2026-10-01T12:00:02.1Z ##[group]Run bun run check",
- *   "2026-10-01T12:00:03.1Z \u001B[31mboom\u001B[0m",
- *   "2026-10-01T12:00:04.1Z ##[error]Process completed with exit code 1.",
- * ].join("\n")
- * console.log(isolateYeetMonitorJobLogFailure(log)) // Some("Run bun run check\nboom\nProcess completed with exit code 1.")
- * ```
- *
- * @param log - Raw job log text as returned by the per-job logs endpoint.
- * @returns The failing step's lines without timestamps, escapes, or command markers, or `None` when no failing step can be bounded.
- * @category formatting
- * @since 0.0.0
- */
-export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> => {
-  const lines = A.map(Str.split(/\r?\n/u)(log), normalizeJobEndpointLine);
-  return pipe(
-    A.findLastIndex(lines, Str.startsWith(GITHUB_JOB_LOG_STEP_FAILURE_MARKER)),
-    O.orElse(() => A.findLastIndex(lines, Str.startsWith(GITHUB_JOB_LOG_ERROR_MARKER))),
-    O.flatMap((errorIndex) =>
-      O.map(A.findLastIndex(A.take(lines, errorIndex + 1), isJobLogStepStart), (start) => {
-        const end = O.match(A.findFirstIndex(A.drop(lines, errorIndex + 1), isJobLogStepStart), {
-          onNone: () => lines.length,
-          onSome: (offset) => errorIndex + 1 + offset,
-        });
-        return pipe(
-          lines,
-          A.take(end),
-          A.drop(start),
-          A.map(Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")),
-          A.join("\n")
-        );
-      })
-    )
-  );
-};
-
-/**
  * A failed hosted job, already classified against the flake fingerprints.
  *
  * **Details**
@@ -497,6 +228,10 @@ export class YeetMonitorFailedJob extends S.Opaque<YeetMonitorFailedJob, { reado
   S.Struct({
     databaseId: S.Finite,
     name: S.String,
+    automaticRerunSupported: S.Boolean.pipe(
+      S.withConstructorDefault(Effect.succeed(false)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(false))
+    ),
     flakeClass: YeetMonitorFlakeClass.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     logPending: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(false)),
@@ -526,6 +261,7 @@ export class YeetMonitorRerunJob extends S.Opaque<YeetMonitorRerunJob, { readonl
     name: S.String,
     flakeClass: YeetMonitorFlakeClass,
     command: S.NonEmptyString,
+    automaticRerunSupported: S.Boolean,
   }).pipe(
     $I.annoteSchema("YeetMonitorRerunJob", {
       description: "A flake-matching job the merge loop reruns once for this head SHA.",
@@ -553,6 +289,7 @@ export class YeetMonitorRerunSpent extends S.Opaque<YeetMonitorRerunSpent, { rea
     databaseId: S.Finite,
     name: S.String,
     flakeClass: YeetMonitorFlakeClass,
+    automaticRerunSupported: S.Boolean,
   }).pipe(
     $I.annoteSchema("YeetMonitorRerunSpent", {
       description: "A flake-matching job whose one rerun for this head SHA is already spent.",
@@ -833,7 +570,7 @@ export const planYeetMonitorReruns: {
               YeetMonitorAwaitingLog.make({ databaseId: job.databaseId, name: job.name })
             ),
           }
-        : !job.runCompleted && O.isSome(job.flakeClass)
+        : !job.runCompleted && O.isSome(job.flakeClass) && job.automaticRerunSupported
           ? {
               budget: plan.budget,
               decisions: A.append(
@@ -856,7 +593,12 @@ export const planYeetMonitorReruns: {
                       budget: plan.budget,
                       decisions: A.append(
                         plan.decisions,
-                        YeetMonitorRerunSpent.make({ databaseId: job.databaseId, flakeClass, name: job.name })
+                        YeetMonitorRerunSpent.make({
+                          databaseId: job.databaseId,
+                          flakeClass,
+                          name: job.name,
+                          automaticRerunSupported: job.automaticRerunSupported,
+                        })
                       ),
                     }
                   : {
@@ -865,6 +607,7 @@ export const planYeetMonitorReruns: {
                         plan.decisions,
                         YeetMonitorRerunJob.make({
                           command: yeetMonitorRerunCommand(job.databaseId),
+                          automaticRerunSupported: job.automaticRerunSupported,
                           databaseId: job.databaseId,
                           flakeClass,
                           name: job.name,
@@ -910,15 +653,15 @@ const flakeEvidenceSuffix = (flakeClass: YeetMonitorFlakeClass): string =>
  */
 export const renderYeetMonitorJobDecision = (decision: YeetMonitorJobDecision): string =>
   Match.value(decision).pipe(
-    Match.discriminator("status")(
-      "rerun",
-      (value) =>
-        `[yeet] ${value.name}: ${value.flakeClass} flake fingerprint matched${flakeEvidenceSuffix(value.flakeClass)}; rerunning once -> ${value.command}`
+    Match.discriminator("status")("rerun", (value) =>
+      !value.automaticRerunSupported
+        ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event has no automatic recovery owner; manual attention required`
+        : `[yeet] ${value.name}: ${value.flakeClass} flake fingerprint matched${flakeEvidenceSuffix(value.flakeClass)}; owned by Rerun Runner Loss; monitor is read-only`
     ),
-    Match.discriminator("status")(
-      "rerun-spent",
-      (value) =>
-        `[yeet] ${value.name}: ${value.flakeClass} matched again at this SHA; rerun budget spent, needs attention`
+    Match.discriminator("status")("rerun-spent", (value) =>
+      !value.automaticRerunSupported
+        ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event has no automatic recovery owner; manual attention required`
+        : `[yeet] ${value.name}: ${value.flakeClass} matched again at this SHA; already reported to CI recovery, needs attention if it remains red`
     ),
     Match.discriminator("status")(
       "needs-code-fix",
@@ -1255,7 +998,15 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
   const jobs = yield* Effect.forEach(
     candidateRuns,
     (run) =>
-      runJobs(run.databaseId).pipe(Effect.map(A.map((job) => ({ job, runCompleted: run.status === "completed" })))),
+      runJobs(run.databaseId).pipe(
+        Effect.map(
+          A.map((job) => ({
+            job,
+            runCompleted: run.status === "completed",
+            automaticRerunSupported: monitorRerunWorkflowSupported(run.name, run.event),
+          }))
+        )
+      ),
     { concurrency: 2 }
   );
   return yield* Effect.forEach(
@@ -1264,41 +1015,21 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
       A.flatten,
       A.filter(({ job }) => jobIsRed(job))
     ),
-    ({ job, runCompleted }) => classifyJob(context, job, runCompleted),
+    ({ job, runCompleted, automaticRerunSupported }) =>
+      classifyJob(context, job, runCompleted).pipe(
+        Effect.map((classified) => YeetMonitorFailedJob.make({ ...classified, automaticRerunSupported }))
+      ),
     { concurrency: 2 }
   );
 });
 
-// `gh run rerun --job <id>`'s REST twin: the job and the jobs that depend on it
-// run again. One POST, never retried.
-const rerunJob = Effect.fn("YeetMonitorLoop.rerunJob")(function* (
-  databaseId: number
-): Effect.fn.Return<void, never, MonitorGithub> {
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
-  const result = yield* client
-    .requestDecoded(
-      "POST /repos/{owner}/{repo}/actions/jobs/{job_id}/rerun",
-      { owner, repo, job_id: databaseId },
-      S.Unknown
-    )
-    .pipe(Effect.result);
-  if (Result.isFailure(result)) {
-    yield* Console.log(
-      `[yeet] rerun of job ${databaseId} was rejected; leaving it red with its allowance spent to avoid an unbounded retry loop`
-    );
-  }
-});
-
 /**
- * Print one job decision and execute its rerun when it carries one.
+ * Report one job decision; Rerun Runner Loss owns every automatic rerun.
  *
  * **Details**
  *
- * Known flakes inside an active parent run are deferred before reaching this
- * function. A rejected rerun against a completed run leaves the allowance
- * spent, because authentication, stale-job, and permission failures are
- * permanent until external state changes and must not become a polling loop.
+ * The decision is printed without a GitHub client or a process spawner.
+ * Automatic recovery and its allowance belong to the CI workflow.
  *
  * **Example** (Build the applier effect)
  *
@@ -1308,20 +1039,15 @@ const rerunJob = Effect.fn("YeetMonitorLoop.rerunJob")(function* (
  * console.log(Effect.isEffect(Effect.succeed(applyYeetMonitorJobDecision))) // true
  * ```
  *
- * @param context - Yeet run context naming the repo root.
- * @param decision - The decision to report and, for `rerun`, execute.
- * @returns Nothing once the decision has been reported and any rerun attempted.
+ * @param decision - The classification and recovery owner to report.
+ * @returns Nothing once the decision has been reported.
  * @category services
  * @since 0.0.0
  */
 export const applyYeetMonitorJobDecision = Effect.fn("YeetMonitorLoop.applyDecision")(function* (
   decision: YeetMonitorJobDecision
-): Effect.fn.Return<void, never, MonitorGithub> {
+): Effect.fn.Return<void> {
   yield* Console.log(renderYeetMonitorJobDecision(decision));
-  if (decision.status !== "rerun") {
-    return;
-  }
-  yield* rerunJob(decision.databaseId);
 });
 
 /**

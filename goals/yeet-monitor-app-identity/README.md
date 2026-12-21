@@ -31,11 +31,14 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — not started.
+Phase 3a implementation and verification in progress. Historical workflow parity
+and hosted rerun evidence remain open; phase 3b has not started.
 
 ## Latest Evidence
 
-Not started.
+- [P0 evidence and limits](history/2026-12-21-phase-3a-p0.md).
+- [Workflow scope and bounded recovery decision](decisions/2026-12-21-phase-3a-workflow-eligibility-and-bounded-recovery.md).
+- [Phase 3a handoff](monitor-handoff.md).
 
 ## Notes
 

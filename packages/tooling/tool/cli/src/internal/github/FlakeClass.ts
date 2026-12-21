@@ -1,0 +1,339 @@
+import { $RepoCliId } from "@beep/identity/packages";
+import { LiteralKit } from "@beep/schema";
+import * as A from "effect/Array";
+import { dual, flow, pipe } from "effect/Function";
+import * as O from "effect/Option";
+import * as S from "effect/Schema";
+import * as Str from "effect/String";
+import { detectNoLocationTs2589Flake } from "../../commands/Quality/internal/FlakeQuarantine.ts";
+
+const $I = $RepoCliId.create("internal/github/FlakeClass");
+
+/**
+ * **Details**
+ *
+ * Every member is an evidence-backed class, not a guess. `ts2589-no-location`
+ * is the Effect-patched native compiler counting instantiations across parallel
+ * checker threads and tipping a near-ceiling package over the limit — it emits
+ * `error TS2589` with no file location and never reproduces standalone.
+ * `ci-timeout` is a heavy or property-based suite exceeding a runner limit that
+ * it clears locally in seconds. The remaining three are shape classes shared
+ * with the lane-timings collector and defined in `internal/github/JobShape`:
+ * `setup-5xx`, `runner-loss`, and `install-failure`.
+ *
+ * `ts2306-not-a-module` was a member while `tsc -b`/`tsgo -b` subgraph builds
+ * could tear a sibling package's emitted d.ts (six occurrences, 2026-08-14/16).
+ * The single-project emit law removed every cross-package writer, so a TS2306
+ * is a real signal again and the class was retired — do not re-admit it
+ * without new torn-write evidence.
+ *
+ * Anything outside this domain is a code failure by default. Widening it is a
+ * decision, not a convenience: every member is a licence to spend a rerun.
+ *
+ * **Gotchas**
+ *
+ * `setup-5xx` and `runner-loss` are the *safest* members despite being newer
+ * than the log fingerprints, because both describe a job in which zero
+ * repository commands executed — there is no branch state a rerun could paper
+ * over. That is a stronger argument than the TS2589 fingerprint has, which
+ * reruns a compiler that did run.
+ *
+ * `install-failure` is the weakest member and is admitted on population
+ * grounds rather than proof: a broken lockfile matches it and no rerun will fix
+ * that. The bound is what makes it safe to admit — one rerun per job per head
+ * SHA, after which the second occurrence reports `rerun-spent` and the operator
+ * sees a real signal instead of a loop.
+ *
+ * **Example** (List the fingerprinted flake classes)
+ *
+ * ```ts
+ * import { YeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(YeetMonitorFlakeClass.literals)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const YeetMonitorFlakeClass = LiteralKit([
+  "ts2589-no-location",
+  "ci-timeout",
+  "setup-5xx",
+  "runner-loss",
+  "install-failure",
+]).pipe(
+  $I.annoteSchema("YeetMonitorFlakeClass", {
+    title: "Yeet Monitor Flake Class",
+    description: "One environment-only failure signature the merge loop may rerun once per job per head SHA.",
+  })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type YeetMonitorFlakeClass = typeof YeetMonitorFlakeClass.Type;
+
+const GITHUB_LOG_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z ?/u;
+const GITHUB_LOG_COMMAND_MARKER_PATTERN = /^##\[[a-z]+\] ?/u;
+const GITHUB_LOG_JOB_STEP_PREFIX_PATTERN = /^[^\t]*\t[^\t]*\t/u;
+
+const CI_TIMEOUT_PATTERNS: ReadonlyArray<RegExp> = [
+  /has exceeded the maximum execution time/u,
+  /The action '[^']*' has timed out/u,
+  /Test timed out in \d+\s*ms/u,
+  /Hook timed out in \d+\s*ms/u,
+  /timed out after \d+\s*(?:ms|s|m|seconds?|minutes?)/u,
+];
+
+const stripGithubLogPrefix: (line: string) => string = flow(
+  Str.replace(GITHUB_LOG_JOB_STEP_PREFIX_PATTERN, ""),
+  Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, ""),
+  Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")
+);
+
+/**
+ * Strip GitHub Actions log decoration so a job log reads like local output.
+ *
+ * **Details**
+ *
+ * `gh run view --log` prefixes every line with `<job>\t<step>\t`, a UTC
+ * timestamp, and sometimes a `##[error]` workflow-command marker. Left in
+ * place they defeat the Turbo `<package>:<task>: ` prefix match the TS2589
+ * detector relies on, which downgrades a quarantinable flake into an
+ * unrecognised diagnostic.
+ *
+ * **Example** (Normalize one decorated line)
+ *
+ * ```ts
+ * import { stripYeetMonitorLogDecoration } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(stripYeetMonitorLogDecoration("2026-08-04T12:00:00.1234567Z ##[error]boom"))
+ * ```
+ *
+ * @param log - Raw job log text as returned by `gh run view --log-failed`.
+ * @returns The same log with per-line GitHub decoration removed.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const stripYeetMonitorLogDecoration = (log: string): string =>
+  pipe(Str.split(/\r?\n/u)(log), A.map(stripGithubLogPrefix), A.join("\n"));
+
+const CI_CODE_FAILURE_PATTERN = /\berror TS\d+\b/u;
+const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError|SyntaxError)\b/u;
+
+/**
+ * Classify a failed-step region whose GitHub decoration is already removed.
+ *
+ * **Details**
+ *
+ * Normalization happens once. Stripping an already normalized diagnostic that
+ * contains two tabs could erase the diagnostic and admit a mixed code failure.
+ *
+ * **Example** (Refuse a mixed normalized diagnostic)
+ *
+ * ```ts
+ * import { classifyNormalizedLog } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(classifyNormalizedLog("error TS2322: bad\tx\ty\nTest timed out in 5000ms"))
+ * ```
+ *
+ * @category predicates
+ * @since 0.0.0
+ */
+export const classifyNormalizedLog = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
+  if (CI_RUNTIME_FAILURE_PATTERN.test(normalized)) {
+    return O.none();
+  }
+  if (O.isSome(detectNoLocationTs2589Flake(normalized))) {
+    return O.some(YeetMonitorFlakeClass.Enum["ts2589-no-location"]);
+  }
+  if (CI_CODE_FAILURE_PATTERN.test(normalized)) {
+    return O.none();
+  }
+  return A.some(CI_TIMEOUT_PATTERNS, (pattern) => pattern.test(normalized))
+    ? O.some(YeetMonitorFlakeClass.Enum["ci-timeout"])
+    : O.none();
+};
+
+/**
+ * Classify a failed job's log against the merge loop's flake fingerprints.
+ *
+ * **Details**
+ *
+ * The TS2589 arm delegates to the quality lane's
+ * `detectNoLocationTs2589Flake`, so the strictness rules stay defined in one
+ * place: every TS2589 line must be attributed to a Turbo task, no other TS
+ * diagnostic may appear, and Turbo's `Failed:` footer must agree.
+ *
+ * **Gotchas**
+ *
+ * Returning `None` is the safe answer and the caller must treat it as "needs
+ * code fix". A truncated log capture must never reach here — the TS2589 rules
+ * include "no other diagnostic *anywhere* in the output", which a truncated
+ * capture cannot establish.
+ *
+ * **Example** (Recognize a timed-out suite)
+ *
+ * ```ts
+ * import { detectYeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(detectYeetMonitorFlakeClass("Test timed out in 5000ms"))
+ * ```
+ *
+ * @param log - Failing-step log for one job.
+ * @returns The matched flake class, or `None` when the failure is not one.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const detectYeetMonitorFlakeClass = (log: string): O.Option<YeetMonitorFlakeClass> =>
+  classifyNormalizedLog(stripYeetMonitorLogDecoration(log));
+
+// CSI colour sequences and OSC hyperlinks (`ESC]8;;<url> BEL`), both of which
+// hosted job logs carry.
+const GITHUB_LOG_ANSI_ESCAPE_PATTERN = /\u001B\[[0-9;?]*[0-9A-Za-z]|\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)/gu;
+const GITHUB_LOG_BYTE_ORDER_MARK_PATTERN = /^\uFEFF/u;
+// Every step boundary the raw job log writes: `Run <script|owner/action@ref>`
+// headers for run and `uses:` steps alike, the `start-action` markers around
+// composite sub-steps, and the line that opens each post step.
+const GITHUB_JOB_LOG_STEP_START_MARKERS: ReadonlyArray<string> = [
+  "##[group]Run ",
+  "##[start-action ",
+  "Post job cleanup.",
+];
+const GITHUB_JOB_LOG_ERROR_MARKER = "##[error]";
+const GITHUB_JOB_LOG_STEP_FAILURE_MARKER = "##[error]Process completed with exit code";
+
+const normalizeJobEndpointLine: (line: string) => string = flow(
+  Str.replace(GITHUB_LOG_ANSI_ESCAPE_PATTERN, ""),
+  Str.replace(GITHUB_LOG_BYTE_ORDER_MARK_PATTERN, ""),
+  Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, "")
+);
+
+const isJobLogStepStart = (line: string): boolean =>
+  A.some(GITHUB_JOB_LOG_STEP_START_MARKERS, (marker) => Str.startsWith(marker)(line));
+
+/**
+ * Cut the failing step out of a whole-job log served by the per-job endpoint.
+ *
+ * **Details**
+ *
+ * `gh api repos/{owner}/{repo}/actions/jobs/<id>/logs` serves a completed
+ * job's log while its parent run is still in progress, which
+ * `gh run view --log-failed` refuses to do. That endpoint's format differs:
+ * no `<job>\t<step>\t` prefix, terminal colour escapes left in, and every step
+ * of the job rather than only the failing ones. A step starts at a
+ * `##[group]Run ` header (run and `uses:` steps alike), a `##[start-action `
+ * marker, or `Post job cleanup.`; the failing step is the one holding the last
+ * `##[error]Process completed with exit code` line, or the last `##[error]`
+ * when no step reported an exit code (an action step failing on its own
+ * message). Keying on the last marker matters: `::error::` annotations and
+ * `continue-on-error` steps emit earlier `##[error]` lines in steps that did
+ * not fail the job.
+ *
+ * **Gotchas**
+ *
+ * `None` means "cannot classify": no `##[error]` at all (the log has not
+ * materialized, or the body is not a job log) or no step boundary before the
+ * failure. The caller must treat it as an unreadable log, never as a verdict —
+ * an unbounded region could carry an earlier step's retry timeouts into the
+ * `ci-timeout` fingerprint.
+ *
+ * **Example** (Isolate the failing step)
+ *
+ * ```ts
+ * import { isolateYeetMonitorJobLogFailure } from "@beep/repo-cli/test/Yeet"
+ *
+ * const log = [
+ *   "2026-10-01T12:00:00.1Z ##[group]Run bun install",
+ *   "2026-10-01T12:00:01.1Z done",
+ *   "2026-10-01T12:00:02.1Z ##[group]Run bun run check",
+ *   "2026-10-01T12:00:03.1Z \u001B[31mboom\u001B[0m",
+ *   "2026-10-01T12:00:04.1Z ##[error]Process completed with exit code 1.",
+ * ].join("\n")
+ * console.log(isolateYeetMonitorJobLogFailure(log)) // Some("Run bun run check\nboom\nProcess completed with exit code 1.")
+ * ```
+ *
+ * @param log - Raw job log text as returned by the per-job logs endpoint.
+ * @returns The failing step's lines without timestamps, escapes, or command markers, or `None` when no failing step can be bounded.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> => {
+  const lines = A.map(Str.split(/\r?\n/u)(log), normalizeJobEndpointLine);
+  return pipe(
+    A.findLastIndex(lines, Str.startsWith(GITHUB_JOB_LOG_STEP_FAILURE_MARKER)),
+    O.orElse(() => A.findLastIndex(lines, Str.startsWith(GITHUB_JOB_LOG_ERROR_MARKER))),
+    O.flatMap((errorIndex) =>
+      O.map(A.findLastIndex(A.take(lines, errorIndex + 1), isJobLogStepStart), (start) => {
+        const end = O.match(A.findFirstIndex(A.drop(lines, errorIndex + 1), isJobLogStepStart), {
+          onNone: () => lines.length,
+          onSome: (offset) => errorIndex + 1 + offset,
+        });
+        return pipe(
+          lines,
+          A.take(end),
+          A.drop(start),
+          A.map(Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")),
+          A.join("\n")
+        );
+      })
+    )
+  );
+};
+
+/**
+ * Workflow names whose pull-request runs participate in automatic flake recovery.
+ *
+ * **Example** (Inspect the allowlist)
+ *
+ * ```ts
+ * import { MonitorRerunWorkflow } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(MonitorRerunWorkflow.literals.length) // 8
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const MonitorRerunWorkflow = LiteralKit([
+  "Check",
+  "Heavy Admit",
+  "Catalog Regeneration",
+  "Storybook",
+  "Vercel Deploy",
+  "Job Context Contract PR",
+  "Hub pipe security",
+  "Skills Update Train",
+]).pipe(
+  $I.annoteSchema("MonitorRerunWorkflow", {
+    description:
+      "Explicit pull-request workflow allowlist for environment-only recovery; production and manual events remain excluded.",
+  })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type MonitorRerunWorkflow = typeof MonitorRerunWorkflow.Type;
+
+/**
+ * Check workflow and event scope before granting automatic recovery ownership.
+ *
+ * **Example** (Refuse a production deployment)
+ *
+ * ```ts
+ * import { monitorRerunWorkflowSupported } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(monitorRerunWorkflowSupported("Vercel Deploy", "push")) // false
+ * ```
+ *
+ * @category predicates
+ * @since 0.0.0
+ */
+export const monitorRerunWorkflowSupported: {
+  (event: string): (name: string) => boolean;
+  (name: string, event: string): boolean;
+} = dual(2, (name: string, event: string): boolean =>
+  event === "pull_request"
+    ? S.is(MonitorRerunWorkflow)(name)
+    : event === "push" && A.contains(["Check", "Storybook", "Hub pipe security"], name)
+);

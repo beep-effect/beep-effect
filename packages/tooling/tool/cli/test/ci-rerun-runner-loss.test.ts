@@ -27,10 +27,14 @@ import {
   runnerLossJobReruns,
 } from "@beep/repo-cli/commands/Ci";
 import {
+  classifyNormalizedLog,
+  detectYeetMonitorFlakeClass,
   GithubJobRecord,
   GithubJobStepRecord,
   GithubTransportFetch,
   githubJobHasFailedStep,
+  MonitorRerunWorkflow,
+  monitorRerunWorkflowSupported,
 } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { provideScopedLayer } from "@beep/test-utils";
@@ -127,6 +131,32 @@ const attemptJob = (
     completed_at: startedAt,
   });
 
+describe("monitor workflow policy and hard bounds", () => {
+  it("admits exactly the PR workflows and safe push subset while refusing unsafe event types", () => {
+    expect(MonitorRerunWorkflow.literals).toHaveLength(8);
+    for (const name of MonitorRerunWorkflow.literals) {
+      expect(monitorRerunWorkflowSupported(name, "pull_request")).toBe(true);
+      for (const event of ["workflow_dispatch", "workflow_run", "schedule", "pull_request_target"]) {
+        expect(monitorRerunWorkflowSupported(name, event)).toBe(false);
+      }
+    }
+    expect(monitorRerunWorkflowSupported("Vercel Deploy", "push")).toBe(false);
+    expect(monitorRerunWorkflowSupported("Deploy CI runners", "push")).toBe(false);
+    expect(monitorRerunWorkflowSupported("Heavy", "pull_request")).toBe(false);
+    expect(monitorRerunWorkflowSupported("Check", "push")).toBe(true);
+  });
+
+  it("cannot enlarge either hard cap or evaluate a future attempt", () => {
+    expect(decideRunnerLossRerun(input({ maxJobReruns: 99, failedJobs: [lost(11, "Check", 1)] })).reason).toBe(
+      "job-reruns-exhausted"
+    );
+    expect(decideRunnerLossRerun(input({ maxAttempt: 99, attempt: 8, run: run({ run_attempt: 8 }) })).reason).toBe(
+      "attempt-cap"
+    );
+    expect(decideRunnerLossRerun(input({ attempt: 2 })).reason).toBe("attempt-already-rerun");
+  });
+});
+
 describe("runner-loss job detection", () => {
   it("counts a failed job as lost only with the annotation and no failed step", () => {
     expect(runnerLossFailedJob(restJob(1, "failure", lostSteps), evidence([LOST_MESSAGE])).runnerLoss).toBe(true);
@@ -139,7 +169,14 @@ describe("runner-loss job detection", () => {
     const hosted = "The hosted runner: GitHub Actions 12 lost communication with the server.";
     deepStrictEqual(
       runnerLossFailedJob(evidence([hosted], 2))(restJob(5, "FAILURE", lostSteps)),
-      RunnerLossFailedJob.make({ id: 5, name: "Heavy / Job 5", runnerName: "beep-ci-i-5", runnerLoss: true, reruns: 2 })
+      RunnerLossFailedJob.make({
+        id: 5,
+        name: "Heavy / Job 5",
+        runnerName: "beep-ci-i-5",
+        runnerLoss: true,
+        flakeClass: O.some("runner-loss"),
+        reruns: 2,
+      })
     );
   });
 
@@ -249,7 +286,7 @@ describe("runner-loss rerun decision", () => {
       input({
         run: run({ run_attempt: 4 }),
         attempt: 4,
-        failedJobs: [lost(11, "Heavy / Lint Policy", 3), lost(13, "Heavy / Docgen", 2), lost(14, "Heavy / Check", 1)],
+        failedJobs: [lost(11, "Heavy / Lint Policy", 3), lost(13, "Heavy / Docgen", 2), lost(14, "Heavy / Check", 0)],
       })
     );
     assertSome(
@@ -257,7 +294,7 @@ describe("runner-loss rerun decision", () => {
       14
     );
     const summary = report(decision);
-    expect(summary).toContain("- Left red, re-run 3 times already: Heavy / Lint Policy");
+    expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Lint Policy");
     expect(summary).toContain(
       "| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 3 | left red: re-run 3 times already |"
     );
@@ -265,7 +302,7 @@ describe("runner-loss rerun decision", () => {
       input({ run: run({ run_attempt: 4 }), attempt: 4, failedJobs: [lost(11, "Heavy / Lint Policy", 3)] })
     );
     expect(exhausted.reason).toBe("job-reruns-exhausted");
-    expect(report(exhausted)).toContain("every lost job was already re-run 3 times");
+    expect(report(exhausted)).toContain("every lost job was already re-run 1 times");
   });
 
   it("skips an attempt that was already re-run and stops every job at the run ceiling", () => {
@@ -277,13 +314,13 @@ describe("runner-loss rerun decision", () => {
       input({
         run: run({ run_attempt: 8 }),
         attempt: 8,
-        failedJobs: [lost(11, "Heavy / Lint Policy", 1), lost(13, "Heavy / Docgen", 3)],
+        failedJobs: [lost(11, "Heavy / Lint Policy", 0), lost(13, "Heavy / Docgen", 3)],
       })
     );
     expect(ceiling.reason).toBe("attempt-cap");
     const summary = report(ceiling);
     expect(summary).toContain("- Left red, run ceiling reached: Heavy / Lint Policy");
-    expect(summary).toContain("- Left red, re-run 3 times already: Heavy / Docgen");
+    expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Docgen");
     expect(summary).toContain("the run reached attempt 8, the run ceiling");
   });
 
@@ -328,7 +365,7 @@ describe("runner-loss rerun decision", () => {
   it("renders a skip without a job table", () => {
     const summary = report(decideRunnerLossRerun(input({ run: run({ conclusion: "success" }), failedJobs: [] })));
     expect(summary).toBe(
-      "## Runner-loss rerun\n\n- Run: `36763005302`, attempt 1 (run ceiling 8, 3 reruns per job)\n- Verdict: skipped (`run-not-failed`): the run did not fail\n"
+      "## Runner-loss rerun\n\n- Run: `36763005302`, attempt 1 (run ceiling 8, 1 reruns per job)\n- Verdict: skipped (`run-not-failed`): the run did not fail\n"
     );
   });
 });
@@ -375,10 +412,24 @@ const ghAuthToken = ScriptedSpawner.make((command, args) =>
     : { exit: 1, stderr: "rerun-runner-loss spawns only gh auth token" }
 );
 const withGh =
-  (replies: ReadonlyArray<GhReply>, commands: Ref.Ref<ReadonlyArray<ReadonlyArray<string>>>) =>
+  (
+    replies: ReadonlyArray<GhReply>,
+    commands: Ref.Ref<ReadonlyArray<ReadonlyArray<string>>>,
+    responseOverride?: (call: GithubFetchCall) => unknown
+  ) =>
   <A, E, R>(program: Effect.Effect<A, E, R>) =>
     Effect.gen(function* () {
-      const api = githubFetch(answer(replies));
+      const api = githubFetch(
+        responseOverride ??
+          answer([
+            ...replies,
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 1, workflow_runs: [{ id: 36763005302 }] }),
+            ],
+          ])
+      );
       const github = yield* Layer.build(
         Layer.mergeAll(
           GitHubClient.layerFromToken({ token: Redacted.make("ghs_fixture"), retry: "off", fetch: api.fetch }),
@@ -440,6 +491,11 @@ const failedAttemptReplies: ReadonlyArray<GhReply> = [
   [jobsEndpoint(2), 0, jobsJson(3, [restJob(13, "success", [step("Set up job", "success")])])],
   [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
   [annotationsEndpoint(12), 0, annotationsJson(["Process completed with exit code 1."])],
+  [
+    "repos/{owner}/{repo}/actions/jobs/12/logs",
+    0,
+    encodeJson("##[group]Run check\nerror TS2322: code failure\n##[error]Process completed with exit code 1."),
+  ],
 ];
 
 // The suite's runner outputs: only the step-summary test publishes through it.
@@ -478,8 +534,12 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         RUN_ENDPOINT,
         jobsEndpoint(1),
         jobsEndpoint(2),
+        `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
         annotationsEndpoint(11),
         annotationsEndpoint(12),
+        "repos/{owner}/{repo}/actions/jobs/12/logs",
+        "repos/{owner}/{repo}/pulls/1338",
+        RUN_ENDPOINT,
         "repos/{owner}/{repo}/pulls/1338",
         "run rerun --job 11",
       ]);
@@ -773,6 +833,259 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
   const DOCGEN = "Heavy / Docgen";
   const T1 = "2026-09-30T20:00:00Z";
 
+  layerIt.effect("classifies all five monitor fingerprints and reads logs only for unclassified failed jobs", () =>
+    Effect.gen(function* () {
+      const cases = [
+        { expected: "setup-5xx", steps: [step("Set up job", "failure")], log: O.none<string>() },
+        { expected: "runner-loss", steps: [step("Set up job", null)], log: O.none<string>() },
+        {
+          expected: "install-failure",
+          steps: [step("Install dependencies", "failure"), step("Run verification lane", "skipped")],
+          log: O.none<string>(),
+        },
+        { expected: "ci-timeout", steps: failedSteps, log: O.some("Test timed out in 5000ms") },
+        {
+          expected: "ts2589-no-location",
+          steps: failedSteps,
+          log: O.some(
+            "@beep/box:check: error TS2589: Type instantiation is excessively deep and possibly infinite.\nFailed: @beep/box#check"
+          ),
+        },
+      ];
+      for (const entry of cases) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const job = restJob(11, "failure", entry.steps);
+        const replies: ReadonlyArray<GhReply> = [
+          [RUN_ENDPOINT, 0, runJson()],
+          [jobsEndpoint(1), 0, jobsJson(2, [job, restJob(12, "success", failedSteps)])],
+          [annotationsEndpoint(11), 0, annotationsJson([])],
+          ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ...O.toArray(
+            O.map(
+              entry.log,
+              (log): GhReply => [
+                "repos/{owner}/{repo}/actions/jobs/11/logs",
+                0,
+                encodeJson(`##[group]Run check\n${log}\n##[error]Process completed with exit code 1.`),
+              ]
+            )
+          ),
+        ];
+        const decision = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(withGh(replies, commands));
+        assertSome(
+          O.flatMap(decision.rerunJob, (job) => job.flakeClass),
+          entry.expected
+        );
+        const calls = yield* Ref.get(commands);
+        const called = endpoints(calls);
+        expect(A.filter(called, Str.endsWith("/logs"))).toEqual(
+          O.toArray(O.map(entry.log, () => "repos/{owner}/{repo}/actions/jobs/11/logs"))
+        );
+        expect(A.some(called, Str.startsWith("run rerun"))).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect(
+    "refuses located diagnostics, mixed compiler failures, successful-step timeouts and unbounded regions",
+    () =>
+      Effect.gen(function* () {
+        for (const log of [
+          "##[group]Run check\nsrc/a.ts(1,2): error TS2589: depth\n##[error]Process completed with exit code 1.",
+          "##[group]Run check\n@beep/box:check: error TS2589: depth\nerror TS2322: real red\nFailed: @beep/box#check\n##[error]Process completed with exit code 1.",
+          "##[group]Run install\nrequest timed out after 5 seconds\n##[group]Run check\nerror TS2322: real red\n##[error]Process completed with exit code 1.",
+          "Test timed out in 5000ms",
+        ]) {
+          const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+          const decision = yield* decideRun(
+            CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+          ).pipe(
+            withGh(
+              [
+                [RUN_ENDPOINT, 0, runJson()],
+                [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", failedSteps)])],
+                [annotationsEndpoint(11), 0, annotationsJson([])],
+                ["repos/{owner}/{repo}/actions/jobs/11/logs", 0, encodeJson(log)],
+              ],
+              commands
+            )
+          );
+          expect(decision.reason).toBe("no-runner-loss");
+          expect(decision.rerun).toBe(false);
+        }
+      })
+  );
+
+  layerIt.effect("fails visibly with log bodies withheld on unreadable or oversized logs", () =>
+    Effect.gen(function* () {
+      for (const [status, log] of [
+        [1, "sensitive-log-marker"],
+        [0, encodeJson(Str.repeat(4_000_001)("x"))],
+      ] satisfies ReadonlyArray<readonly [number, string]>) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", failedSteps)])],
+              [annotationsEndpoint(11), 0, annotationsJson([])],
+              ["repos/{owner}/{repo}/actions/jobs/11/logs", status, log],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("body withheld");
+        expect(error.message).not.toContain("sensitive-log-marker");
+        const calls = yield* Ref.get(commands);
+        expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect("cannot renew a job allowance by creating a second run at the same head", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const decision = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+            ],
+            [
+              "repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1",
+              0,
+              jobsJson(1, [CiWorkflowJob.make({ ...restJob(21, "failure", lostSteps), name: "Heavy / Job 11" })]),
+            ],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("job-reruns-exhausted");
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("still classifies an exhausted log fingerprint while refusing another rerun", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const first = restJob(11, "failure", failedSteps);
+      const second = CiWorkflowJob.make({ ...first, id: 21, run_attempt: 2, started_at: "2026-09-30T21:00:00Z" });
+      const decision = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson({ run_attempt: 2 })],
+            [jobsEndpoint(1), 0, jobsJson(1, [first])],
+            [
+              "repos/{owner}/{repo}/actions/runs/36763005302/attempts/2/jobs?per_page=30&page=1",
+              0,
+              jobsJson(1, [second]),
+            ],
+            [annotationsEndpoint(21), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/21/logs",
+              0,
+              encodeJson("##[group]Run tests\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."),
+            ],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("job-reruns-exhausted");
+      expect(decision.lostJobs).toHaveLength(1);
+      assertSome(
+        O.flatMap(A.head(decision.lostJobs), (job) => job.flakeClass),
+        "ci-timeout"
+      );
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("fails visibly when a job inventory cannot prove the allowance", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(2, [])],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toBe("Attempt job inventory incomplete; no rerun issued.");
+      const calls = yield* Ref.get(commands);
+      expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+    })
+  );
+
+  layerIt.effect("refuses a changed attempt or head immediately before the rerun write", () =>
+    Effect.gen(function* () {
+      for (const change of [{ run_attempt: 2 }, { head_sha: NEWER_SHA }]) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        let runReads = 0;
+        const replies: ReadonlyArray<GhReply> = [
+          [RUN_ENDPOINT, 0, runJson()],
+          ...failedAttemptReplies,
+          [
+            `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+            0,
+            encodeJson({ total_count: 1, workflow_runs: [{ id: 36763005302 }] }),
+          ],
+          ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+        ];
+        const base = answer(replies);
+        const response = (call: GithubFetchCall) => {
+          if (keyOf(argvOf(call)) !== RUN_ENDPOINT) return base(call);
+          runReads += 1;
+          return Result.getOrThrow(decodeOutput(runJson(runReads > 1 ? change : {})));
+        };
+        const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+          withGh(replies, commands, response),
+          Effect.flip
+        );
+        expect(error.message).toBe("Run attempt or head changed before rerun; no write issued.");
+        const calls = yield* Ref.get(commands);
+        expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
+      }
+    })
+  );
+
+  layerIt.effect("neutralizes untrusted job names before writing console output", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = CiWorkflowJob.make({
+        ...restJob(11, "failure", [step("Set up job", "failure")]),
+        name: "job\n::error::untrusted\n##[warning]untrusted",
+      });
+      yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      const output = yield* logs;
+      expect(output).not.toContain("\n::error::untrusted");
+      expect(output).not.toContain("\n##[warning]untrusted");
+      expect(output).toContain("\u200b::error::untrusted");
+    })
+  );
+
   layerIt.effect("retries three jobs lost in one attempt one at a time across attempts 2 to 4", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
@@ -817,7 +1130,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     })
   );
 
-  layerIt.effect("stops a job lost three times after its three reruns", () =>
+  layerIt.effect("stops the same job after one rerun even when attempts and job ids change", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
       const attempts = [
@@ -826,13 +1139,15 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         [attemptJob(31, LINT, 3, "2026-09-30T22:00:00Z")],
         [attemptJob(41, LINT, 4, "2026-09-30T23:00:00Z")],
       ];
-      const third = yield* evaluate(A.take(attempts, 3), [11, 21, 31, 41], commands);
-      expect(third.reason).toBe("runner-loss");
-      expect(A.map(third.lostJobs, (job) => job.reruns)).toEqual([2]);
+      const first = yield* evaluate(A.take(attempts, 1), [11, 21, 31, 41], commands);
+      expect(first.reason).toBe("runner-loss");
+      const second = yield* evaluate(A.take(attempts, 2), [11, 21, 31, 41], commands);
+      expect(second.reason).toBe("job-reruns-exhausted");
+      expect(A.map(second.lostJobs, (job) => job.reruns)).toEqual([1]);
       const fourth = yield* evaluate(attempts, [11, 21, 31, 41], commands);
       expect(fourth.reason).toBe("job-reruns-exhausted");
       const got13 = yield* Ref.get(commands);
-      deepStrictEqual(reruns(got13), ["run rerun --job 31"]);
+      deepStrictEqual(reruns(got13), ["run rerun --job 11"]);
     })
   );
 
@@ -868,7 +1183,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         withEnv
       );
       const logs15 = yield* logs;
-      expect(logs15).toContain("attempt 1 (run ceiling 2, 3 reruns per job)");
+      expect(logs15).toContain("attempt 1 (run ceiling 2, 1 reruns per job)");
       const got16 = yield* Ref.get(commands);
       expect(A.some(got16, (args) => args[0] === "run")).toBe(false);
 
@@ -896,7 +1211,16 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       const heavyAdmit = yield* readYaml(".github/workflows/heavy-admit.yml");
       expect(yamlAt(workflow.value, ["on"])).toEqual({
         workflow_run: {
-          workflows: [yamlAt(check.value, ["name"]), yamlAt(heavyAdmit.value, ["name"])],
+          workflows: [
+            yamlAt(check.value, ["name"]),
+            yamlAt(heavyAdmit.value, ["name"]),
+            "Catalog Regeneration",
+            "Storybook",
+            "Vercel Deploy",
+            "Job Context Contract PR",
+            "Hub pipe security",
+            "Skills Update Train",
+          ],
           types: ["completed"],
         },
       });
@@ -930,7 +1254,10 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         A.join("\n")
       );
       expect(code).not.toContain("secrets.");
-      expect(code).not.toContain("workflow_run.head_");
+      expect(job(["steps", 0, "with", "ref"])).not.toContain("workflow_run.head_");
+      expect(yamlAt(workflow.value, ["concurrency", "group"])).toBe(
+        "rerun-runner-loss-${{ github.event.workflow_run.id }}"
+      );
       expect(code).not.toContain("beep-fleet-heavy");
       expect(code).not.toContain("beep-ec2-heavy");
     })
@@ -1005,4 +1332,18 @@ it.layer(Layer.provideMerge(Layer.provideMerge(DependencyReviewLive, GithubPolic
       ]);
     })
   );
+});
+
+it("does not retry mixed code failures merely because a timeout or TS2589 also appeared", () => {
+  assertNone(detectYeetMonitorFlakeClass("Test timed out in 5000ms\nerror TS2322: real red"));
+  assertNone(detectYeetMonitorFlakeClass("Test timed out in 5000ms\nAssertionError: expected true to be false"));
+  assertNone(
+    detectYeetMonitorFlakeClass("@beep/box:check: error TS2589: depth\nFailed: @beep/box#check\nTypeError: real red")
+  );
+});
+
+it("normalizes a decorated log only once so tabbed code diagnostics remain visible", () => {
+  const normalized = "error TS2322: bad\tx\ty\nTest timed out in 5000ms";
+  assertNone(classifyNormalizedLog(normalized));
+  assertNone(detectYeetMonitorFlakeClass(`Check\tRun check\t2026-10-01T12:00:00.1Z ${normalized}`));
 });

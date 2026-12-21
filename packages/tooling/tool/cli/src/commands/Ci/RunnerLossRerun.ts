@@ -1,40 +1,15 @@
 /**
- * Runner-loss rerun: the one decision that says whether a completed workflow
- * run gets a job re-run because its runner died, not because its code failed.
+ * Bounded recovery of completed failed workflow jobs using the monitor's
+ * five shared environment-only fingerprints and annotation-proven runner loss.
  *
  * **Details**
  *
- * The heavy pool runs on Spot capacity, and an eviction mid-job surfaces in
- * GitHub only as a `failure` with the check-run annotation "The self-hosted
- * runner lost communication with the server", nine to ten minutes later. The
- * `Rerun Runner Loss` workflow runs `bun run beep ci rerun-runner-loss` on
- * every completed `Check` and `Heavy Admit` run; this module is the pure half
- * of that command, so every gate is unit-tested without GitHub.
- *
- * A job counts as lost only when three facts agree: it concluded `failure`,
- * one of its annotations carries the lost-communication message, and none of
- * its steps concluded `failure`. The last fact keeps a job that produced a
- * real red from being re-run on the strength of an annotation alone. Only
- * lost jobs are ever re-run, one `gh run rerun --job <id>` per evaluation;
- * every other red stays red.
- *
- * Retries are bounded per job: a job, followed across attempts by name, is
- * re-run at most {@link RUNNER_LOSS_MAX_JOB_RERUNS} times. The run's attempt
- * count has a separate ceiling, {@link RUNNER_LOSS_RERUN_MAX_ATTEMPT}, so no
- * run can loop.
- *
- * **Gotchas**
- *
- * The head gate is what keeps a rerun from doing harm. Re-running an old
- * head's run puts it back in the branch's concurrency group, where it cancels
- * the current head's run (observed 2026-09-30). So a pull-request run reruns
- * only while its SHA is still the head of an open pull request, and a push
- * run only while its SHA is still the branch tip.
- *
- * GitHub accepts one job rerun per run at a time, and each one creates a new
- * attempt that copies the jobs it did not re-run under new ids and without
- * their annotations. Lost jobs beyond the one re-run now are therefore picked
- * up when that attempt completes, through {@link runnerLossCopiedFrom}.
+ * Rerun Runner Loss executes default-branch code for an explicit workflow/event
+ * allowlist. Failed-job records, annotations and bounded failing-step logs
+ * decide the class; code failures remain red. One job name receives at most
+ * one automatic rerun at a head SHA across attempts and runs. Current head,
+ * attempt and completion are checked before writing. Historical hosted
+ * completion-chain evidence remains an open packet gate.
  *
  * @since 0.0.0
  */
@@ -48,7 +23,8 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { githubConclusion, githubJobHasFailedStep } from "../../internal/github/index.ts";
+import { detectYeetMonitorFlakeClass, YeetMonitorFlakeClass } from "../../internal/github/FlakeClass.ts";
+import { detectGithubJobShapeClass, githubConclusion, githubJobHasFailedStep } from "../../internal/github/index.ts";
 import { ciWorkflowJobShapeRecord } from "./LaneTimings.ts";
 import type { CiWorkflowJob } from "./LaneTimings.ts";
 
@@ -59,9 +35,8 @@ const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
  *
  * **Details**
  *
- * A safety bound on the whole run, separate from the per-job bound. Three
- * jobs each lost three times need ten attempts, so a run this unlucky stops
- * at the ceiling and names the jobs it leaves red.
+ * A safety bound on the whole run, separate from the per-job bound. The per-job bound is one; a run with many independently failed
+ * jobs still stops at the run ceiling and names the jobs it leaves red.
  *
  * **Example** (Print the ceiling)
  *
@@ -77,20 +52,20 @@ const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
 export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8;
 
 /**
- * How many times one job is re-run for runner loss.
+ * Maximum automatic reruns of one job name at one head SHA.
  *
  * **Example** (Print the per-job bound)
  *
  * ```ts
  * import { RUNNER_LOSS_MAX_JOB_RERUNS } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(RUNNER_LOSS_MAX_JOB_RERUNS) // 3
+ * console.log(RUNNER_LOSS_MAX_JOB_RERUNS) // 1
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
-export const RUNNER_LOSS_MAX_JOB_RERUNS = 3;
+export const RUNNER_LOSS_MAX_JOB_RERUNS = 1;
 
 /**
  * Matches GitHub's check-run annotation for a runner that stopped reporting.
@@ -318,6 +293,7 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
     name: S.String,
     runnerName: S.NullOr(S.String),
     runnerLoss: S.Boolean,
+    flakeClass: YeetMonitorFlakeClass.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     reruns: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(0)), S.withDecodingDefaultTypeKey(Effect.succeed(0))),
   }).pipe(
     $I.annoteSchema("RunnerLossFailedJob", {
@@ -354,7 +330,7 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
  *   failedJobs: [],
  *   head: RunnerLossHead.make({ status: "unchecked" }),
  * })
- * console.log(input.maxJobReruns) // 3
+ * console.log(input.maxJobReruns) // 1
  * ```
  *
  * @category models
@@ -483,6 +459,7 @@ export class RunnerLossRerunReport extends S.Opaque<RunnerLossRerunReport, { rea
 export class RunnerLossJobEvidence extends S.Opaque<RunnerLossJobEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
     annotations: S.Array(S.String),
+    log: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     reruns: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(0)), S.withDecodingDefaultTypeKey(Effect.succeed(0))),
   }).pipe(
     $I.annoteSchema("RunnerLossJobEvidence", {
@@ -648,20 +625,28 @@ export const runnerLossJobReruns: {
 export const runnerLossFailedJob: {
   (evidence: RunnerLossJobEvidence): (job: CiWorkflowJob) => RunnerLossFailedJob;
   (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob;
-} = dual(
-  2,
-  (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob =>
-    RunnerLossFailedJob.make({
-      id: job.id,
-      name: job.name,
-      runnerName: job.runner_name,
-      runnerLoss:
-        O.exists(githubConclusion(job.conclusion), (value) => value === "failure") &&
-        A.some(evidence.annotations, (message) => RUNNER_LOSS_ANNOTATION_PATTERN.test(message)) &&
-        !githubJobHasFailedStep(ciWorkflowJobShapeRecord(job)),
-      reruns: evidence.reruns,
-    })
-);
+} = dual(2, (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob => {
+  const record = ciWorkflowJobShapeRecord(job);
+  const flakeClass = !O.exists(githubConclusion(job.conclusion), (value) => value === "failure")
+    ? O.none<YeetMonitorFlakeClass>()
+    : detectGithubJobShapeClass(record).pipe(
+        O.orElse(() =>
+          A.some(evidence.annotations, (message) => RUNNER_LOSS_ANNOTATION_PATTERN.test(message)) &&
+          !githubJobHasFailedStep(record)
+            ? O.some(YeetMonitorFlakeClass.Enum["runner-loss"])
+            : O.none()
+        ),
+        O.orElse(() => O.flatMap(evidence.log, detectYeetMonitorFlakeClass))
+      );
+  return RunnerLossFailedJob.make({
+    id: job.id,
+    name: job.name,
+    runnerName: job.runner_name,
+    runnerLoss: O.isSome(flakeClass),
+    flakeClass,
+    reruns: evidence.reruns,
+  });
+});
 
 const reasonForHead = (status: RunnerLossHeadStatus): RunnerLossRerunReason =>
   RunnerLossHeadStatus.match(status, {
@@ -722,7 +707,7 @@ const byReruns = Order.mapInput(Order.Number, (job: RunnerLossFailedJob) => job.
 export const decideRunnerLossRerun = (input: RunnerLossRerunInput): RunnerLossRerunDecision => {
   const lostJobs = A.filter(input.failedJobs, (job) => job.runnerLoss);
   const otherFailedJobs = A.filter(input.failedJobs, (job) => !job.runnerLoss);
-  const eligible = A.filter(lostJobs, (job) => job.reruns < input.maxJobReruns);
+  const eligible = A.filter(lostJobs, (job) => job.reruns < Math.min(input.maxJobReruns, RUNNER_LOSS_MAX_JOB_RERUNS));
   const decision = (reason: RunnerLossRerunReason, head: O.Option<RunnerLossHead>) => {
     const rerun = reason === RunnerLossRerunReason.Enum["runner-loss"];
     return RunnerLossRerunDecision.make({
@@ -730,8 +715,8 @@ export const decideRunnerLossRerun = (input: RunnerLossRerunInput): RunnerLossRe
       reason,
       runId: input.run.id,
       attempt: input.attempt,
-      maxAttempt: input.maxAttempt,
-      maxJobReruns: input.maxJobReruns,
+      maxAttempt: Math.min(input.maxAttempt, RUNNER_LOSS_RERUN_MAX_ATTEMPT),
+      maxJobReruns: Math.min(input.maxJobReruns, RUNNER_LOSS_MAX_JOB_RERUNS),
       rerunJob: rerun ? A.head(A.sort(eligible, byReruns)) : O.none(),
       lostJobs,
       otherFailedJobs,
@@ -745,27 +730,28 @@ export const decideRunnerLossRerun = (input: RunnerLossRerunInput): RunnerLossRe
   if (!isRunConclusion(input.run, "failure")) {
     return skip(RunnerLossRerunReason.Enum["run-not-failed"]);
   }
+  if (input.attempt !== input.run.run_attempt || input.attempt < 1) {
+    return skip(RunnerLossRerunReason.Enum["attempt-already-rerun"]);
+  }
+  if (input.run.run_attempt >= Math.min(input.maxAttempt, RUNNER_LOSS_RERUN_MAX_ATTEMPT)) {
+    return skip(RunnerLossRerunReason.Enum["attempt-cap"]);
+  }
   if (A.isReadonlyArrayEmpty(lostJobs)) {
     return skip(RunnerLossRerunReason.Enum["no-runner-loss"]);
   }
   if (A.isReadonlyArrayEmpty(eligible)) {
     return skip(RunnerLossRerunReason.Enum["job-reruns-exhausted"]);
   }
-  if (input.attempt < input.run.run_attempt) {
-    return skip(RunnerLossRerunReason.Enum["attempt-already-rerun"]);
-  }
-  if (input.run.run_attempt >= input.maxAttempt) {
-    return skip(RunnerLossRerunReason.Enum["attempt-cap"]);
-  }
   return decision(reasonForHead(input.head.status), O.some(input.head));
 };
 
 const reasonSentence = (decision: RunnerLossRerunDecision): string =>
   RunnerLossRerunReason.match(decision.reason, {
-    "runner-loss": () => "a job lost its runner, is under its rerun bound, and the head is current",
+    "runner-loss": () =>
+      "a job matched an admitted environment-only signature, is under its rerun bound, and the head is current",
     "run-not-completed": () => "the run has not completed",
     "run-not-failed": () => "the run did not fail",
-    "no-runner-loss": () => "no failed job carries the lost-communication annotation without a failed step",
+    "no-runner-loss": () => "no failed job matches an admitted environment-only signature",
     "job-reruns-exhausted": () => `every lost job was already re-run ${decision.maxJobReruns} times`,
     "attempt-already-rerun": () => "a newer attempt of this run already exists",
     "attempt-cap": () => `the run reached attempt ${decision.maxAttempt}, the run ceiling`,
@@ -797,7 +783,7 @@ const jobRow = (job: RunnerLossFailedJob, action: string): ReadonlyArray<string>
   job.name,
   `\`${job.id}\``,
   job.runnerName ?? "unknown",
-  job.runnerLoss ? "runner lost" : "failed",
+  O.getOrElse(job.flakeClass, () => (job.runnerLoss ? "runner lost" : "failed")),
   `${job.reruns}`,
   action,
 ];

@@ -1,22 +1,15 @@
 /**
- * `bun run beep ci rerun-runner-loss`: re-run the jobs of a completed
- * workflow run that failed because their runner died.
+ * Bounded recovery of completed failed workflow jobs using the monitor's
+ * five shared environment-only fingerprints and annotation-proven runner loss.
  *
  * **Details**
  *
- * The `Rerun Runner Loss` workflow runs this on every completed `Check` and
- * `Heavy Admit` run. It reads the run, the evaluated attempt's jobs, and each
- * failed job's check-run annotations, decides with
- * {@link decideRunnerLossRerun}, requests one `gh run rerun --job <id>` for
- * the lost job it chose unless `--dry-run` was passed, prints the report, and
- * appends it to `$GITHUB_STEP_SUMMARY` through `ActionOutputs` when that is set. Every verdict exits
- * 0; only unreadable GitHub state or a refused rerun exits non-zero.
- *
- * **Gotchas**
- *
- * `gh` resolves `{owner}/{repo}` from `GH_REPO` or the checkout's remote. The
- * head gate is read last and only when every earlier gate passed, so a green
- * or capped run costs one API call.
+ * Rerun Runner Loss executes default-branch code for an explicit workflow/event
+ * allowlist. Failed-job records, annotations and bounded failing-step logs
+ * decide the class; code failures remain red. One job name receives at most
+ * one automatic rerun at a head SHA across attempts and runs. Current head,
+ * attempt and completion are checked before writing. Historical hosted
+ * completion-chain evidence remains an open packet gate.
  *
  * @since 0.0.0
  */
@@ -24,6 +17,7 @@
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo } from "@beep/github/Repo";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer";
 import { $RepoCliId } from "@beep/identity/packages";
 import { findRepoRoot } from "@beep/repo-utils";
 import { BoolKeyDefaultFalse } from "@beep/schema/SchemaUtils/withKeyDefaults";
@@ -37,6 +31,7 @@ import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { isolateYeetMonitorJobLogFailure, monitorRerunWorkflowSupported } from "../../internal/github/FlakeClass.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
 import { CiWorkflowJobsPage, ghApiJson, githubStatusSuffix, withCiGithub } from "./LaneTimings.ts";
@@ -218,7 +213,9 @@ const readAttemptJobs = (
           A.isReadonlyArrayNonEmpty(jobsPage.jobs) &&
           page < JOBS_MAX_PAGES
           ? go(page + 1, jobs)
-          : Effect.succeed(jobs);
+          : A.length(jobs) < jobsPage.total_count
+            ? Effect.fail(CiCommandError.make({ message: "Attempt job inventory incomplete; no rerun issued." }))
+            : Effect.succeed(jobs);
       })
     );
   return go(1, A.empty());
@@ -249,7 +246,9 @@ const readAnnotations = (jobId: number): Effect.Effect<ReadonlyArray<string>, Ci
         const all = A.appendAll(collected, messages);
         return A.length(messages) === ANNOTATIONS_PER_PAGE && page < ANNOTATIONS_MAX_PAGES
           ? go(page + 1, all)
-          : Effect.succeed(all);
+          : A.length(messages) === ANNOTATIONS_PER_PAGE
+            ? Effect.fail(CiCommandError.make({ message: "Annotation inventory incomplete; no rerun issued." }))
+            : Effect.succeed(all);
       })
     );
   return go(1, A.empty());
@@ -258,11 +257,101 @@ const readAnnotations = (jobId: number): Effect.Effect<ReadonlyArray<string>, Ci
 const isFailedJob = (job: CiWorkflowJob): boolean =>
   O.exists(O.fromNullishOr(job.conclusion), (conclusion) => Str.toLowerCase(conclusion) === "failure");
 
+const readFailedLog = Effect.fn("Ci.rerunRunnerLoss.readFailedLog")(function* (
+  jobId: number
+): Effect.fn.Return<O.Option<string>, CiCommandError, GhRequirements> {
+  const client = yield* GitHubClient;
+  const { owner, repo } = yield* Repo;
+  const log = yield* client
+    .requestDecoded("GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs", { owner, repo, job_id: jobId }, S.String)
+    .pipe(
+      Effect.mapError(() =>
+        CiCommandError.make({
+          message: `Failed to read failed-job log for job ${jobId}; classification incomplete (body withheld).`,
+        })
+      )
+    );
+  if (log.length > 4_000_000) {
+    return yield* CiCommandError.make({
+      message: `Failed-job log for job ${jobId} exceeds the classification bound (body withheld).`,
+    });
+  }
+  return isolateYeetMonitorJobLogFailure(log);
+});
+
+const HeadRunPage = S.Struct({ total_count: S.Finite, workflow_runs: S.Array(S.Struct({ id: S.Finite })) }).pipe(
+  $I.annoteSchema("HeadRunPage", {
+    description: "Head-pinned run inventory used to prevent renewed rerun allowances across runs.",
+  })
+);
+
+const readHeadRunIds = Effect.fn("Ci.rerunRunnerLoss.readHeadRunIds")(function* (
+  sha: string
+): Effect.fn.Return<ReadonlyArray<number>, CiCommandError, GhRequirements> {
+  let ids: ReadonlyArray<number> = [];
+  for (const page of A.range(1, JOBS_MAX_PAGES)) {
+    const output = yield* ghApiJson(
+      `repos/{owner}/{repo}/actions/runs?head_sha=${encodeURIComponent(sha)}&per_page=100&page=${page}`
+    );
+    const runs = yield* S.decodeUnknownEffect(HeadRunPage)(output).pipe(
+      CiCommandError.mapError("Failed to decode head run inventory.")
+    );
+    ids = A.appendAll(
+      ids,
+      A.map(runs.workflow_runs, (run) => run.id)
+    );
+    if (ids.length >= runs.total_count) return ids;
+    if (A.isReadonlyArrayEmpty(runs.workflow_runs)) break;
+  }
+  return yield* CiCommandError.make({
+    message: "Head run inventory incomplete; rerun allowance cannot be established.",
+  });
+});
+
+const readOtherHeadJobNames = Effect.fn("Ci.rerunRunnerLoss.readOtherHeadJobNames")(function* (
+  run: RunnerLossRun
+): Effect.fn.Return<ReadonlyArray<string>, CiCommandError, GhRequirements> {
+  const ids = yield* readHeadRunIds(run.head_sha);
+  if (!A.contains(ids, run.id)) {
+    return yield* CiCommandError.make({
+      message: "Current run absent from head inventory; rerun allowance is unknown.",
+    });
+  }
+  return yield* Effect.forEach(
+    A.filter(ids, (id) => id !== run.id),
+    Effect.fnUntraced(function* (id) {
+      let names: ReadonlyArray<string> = [];
+      for (const page of A.range(1, JOBS_MAX_PAGES)) {
+        const output = yield* ghApiJson(
+          `repos/{owner}/{repo}/actions/runs/${id}/jobs?filter=all&per_page=${JOBS_PER_PAGE}&page=${page}`
+        );
+        const jobs = yield* decodeJobsPage(output).pipe(CiCommandError.mapError("Failed to decode other head jobs."));
+        names = A.appendAll(
+          names,
+          A.map(jobs.jobs, (job) => job.name)
+        );
+        if ((page - 1) * JOBS_PER_PAGE + jobs.jobs.length >= jobs.total_count) return names;
+        if (A.isReadonlyArrayEmpty(jobs.jobs)) break;
+      }
+      return yield* CiCommandError.make({
+        message: "Head job inventory incomplete; rerun allowance cannot be established.",
+      });
+    }),
+    { concurrency: 1 }
+  ).pipe(Effect.map(A.flatten));
+});
+
 const readFailedJobs = Effect.fn("Ci.rerunRunnerLoss.readFailedJobs")(function* (
   run: RunnerLossRun,
   attempt: number
 ): Effect.fn.Return<ReadonlyArray<RunnerLossFailedJob>, CiCommandError, GhRequirements> {
-  if (Str.toLowerCase(run.status) !== "completed" || run.conclusion !== "failure") {
+  if (
+    Str.toLowerCase(run.status) !== "completed" ||
+    run.conclusion !== "failure" ||
+    attempt !== run.run_attempt ||
+    attempt < 1 ||
+    attempt >= RUNNER_LOSS_RERUN_MAX_ATTEMPT
+  ) {
     return A.empty();
   }
   // Every attempt up to the evaluated one: a rerun attempt copies the jobs it
@@ -271,6 +360,7 @@ const readFailedJobs = Effect.fn("Ci.rerunRunnerLoss.readFailedJobs")(function* 
   const runJobs = yield* Effect.forEach(A.range(1, attempt), (each) => readAttemptJobs(run.id, each), {
     concurrency: 2,
   }).pipe(Effect.map(A.flatten));
+  const otherNames = yield* readOtherHeadJobNames(run);
   return yield* Effect.forEach(
     A.filter(runJobs, (job) => job.run_attempt === attempt && isFailedJob(job)),
     (job) => {
@@ -279,14 +369,19 @@ const readFailedJobs = Effect.fn("Ci.rerunRunnerLoss.readFailedJobs")(function* 
         O.map((origin) => origin.id),
         O.getOrElse(() => job.id)
       );
-      return readAnnotations(annotatedId).pipe(
-        Effect.map((annotations) =>
-          runnerLossFailedJob(
-            job,
-            RunnerLossJobEvidence.make({ annotations, reruns: runnerLossJobReruns(job, runJobs) })
-          )
-        )
-      );
+      return Effect.gen(function* () {
+        const annotations = yield* readAnnotations(annotatedId);
+        const evidence = RunnerLossJobEvidence.make({
+          annotations,
+          reruns: runnerLossJobReruns(job, runJobs) + (A.contains(otherNames, job.name) ? 1 : 0),
+        });
+        const shaped = runnerLossFailedJob(job, evidence);
+        if (shaped.runnerLoss) {
+          return shaped;
+        }
+        const log = yield* readFailedLog(annotatedId);
+        return runnerLossFailedJob(job, RunnerLossJobEvidence.make({ ...evidence, log }));
+      });
     },
     { concurrency: 4 }
   );
@@ -353,6 +448,9 @@ const readBranchHead = Effect.fn("Ci.rerunRunnerLoss.readBranchHead")(function* 
 });
 
 const readHead = (run: RunnerLossRun): Effect.Effect<RunnerLossHead, CiCommandError, GhRequirements> => {
+  if (!monitorRerunWorkflowSupported(run.name, run.event)) {
+    return Effect.succeed(RunnerLossHead.make({ status: "unsupported-event" }));
+  }
   if (run.event === "pull_request") {
     return readPullRequestHead(run);
   }
@@ -416,11 +514,22 @@ export const runCiRerunRunnerLoss = Effect.fn("Ci.runCiRerunRunnerLoss")(functio
   const unchecked = decide(RunnerLossHead.make({ status: "unchecked" }));
   const decision = unchecked.reason === "head-unchecked" ? yield* Effect.map(readHead(run), decide) : unchecked;
   if (O.isSome(decision.rerunJob) && !input.dryRun) {
+    const current = yield* readRun(input.runId);
+    const head = yield* readHead(current);
+    if (
+      current.run_attempt !== attempt ||
+      current.status !== "completed" ||
+      current.conclusion !== "failure" ||
+      current.head_sha !== run.head_sha ||
+      head.status !== "current"
+    ) {
+      return yield* CiCommandError.make({ message: "Run attempt or head changed before rerun; no write issued." });
+    }
     yield* requestRerun(decision.rerunJob.value.id);
   }
   const report = RunnerLossRerunReport.make({ decision, dryRun: input.dryRun });
   const summary = renderRunnerLossRerunSummary(report);
-  yield* Console.log(summary);
+  yield* Console.log(CommandNeutralizer.text(summary));
   if (input.stepSummary) {
     const outputs = yield* ActionOutputs;
     yield* outputs
@@ -486,7 +595,7 @@ export const ciRerunRunnerLossCommand = Command.make(
     ),
     maxJobReruns: Flag.Int("max-job-reruns").pipe(
       Flag.withDefault(RUNNER_LOSS_MAX_JOB_RERUNS),
-      Flag.withDescription("How many times one job, followed across attempts, is re-run for runner loss")
+      Flag.withDescription("Per-job rerun bound, followed across attempts and head runs (hard maximum: 1)")
     ),
     dryRun: Flag.Boolean("dry-run").pipe(
       Flag.withDefault(false),
@@ -500,6 +609,6 @@ export const ciRerunRunnerLossCommand = Command.make(
       Effect.catchTag("CiCommandError", reportCiCommandError)
     )
 ).pipe(
-  Command.withDescription("Re-run the jobs of a completed workflow run that lost their runner"),
+  Command.withDescription("Recover an admitted environment-only failed job of a completed workflow run"),
   Command.provide(CiRunnerOutputsLive)
 );

@@ -224,37 +224,38 @@ the npm registry build and checks the registry's integrity value. Use the local
 
 ## Automatic runner-loss rerun
 
-`.github/workflows/rerun-runner-loss.yml` re-runs jobs that failed because
-their runner died. It runs on `workflow_run` after every completed `Check` and
-`Heavy Admit` run that concluded `failure`, on a GitHub-hosted runner, and
-calls `bun run beep ci rerun-runner-loss --run-id <id> --attempt <n>`. The
-command reads the run, that attempt's jobs, and each failed job's check-run
-annotations, then decides:
+`.github/workflows/rerun-runner-loss.yml` owns the monitor's five existing
+failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
+`runner-loss`, and `install-failure`. The shared implementation is
+`src/internal/github/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
-- A job is lost when it concluded `failure`, an annotation reads "lost
-  communication with the server", and none of its steps concluded `failure`.
-  The Spot evictions of 2026-09-29..10-01 all had this shape: earlier steps
-  `success`, the running step without a conclusion.
-- Nothing happens unless at least one lost job is under its rerun bound and
-  the attempt is still the run's latest.
-- Retries are bounded per job. A job, followed across attempts by name, is
-  re-run at most 3 times (`--max-job-reruns`). A separate ceiling stops all
-  reruns once the run reaches attempt 8 (`--max-attempt`), so no run can
-  loop. The job summary names every lost job either bound leaves red.
-- Nothing happens unless the run's SHA is still current: the head of an open
-  pull request for `pull_request` runs, the branch tip for `push` runs. A
-  rerun of a superseded head's run re-enters the branch concurrency group and
-  cancels the current head's run (observed 2026-09-30).
-- Only lost jobs are re-run, one `gh run rerun --job <id>` per evaluation,
-  starting with the lost job that has the fewest reruns. The command never
-  uses `--failed`, so a job that failed for a real reason stays red. The job
-  summary names it as left red.
-- GitHub runs one job rerun per run at a time. Each rerun creates a new
-  attempt, which copies the jobs it did not re-run under new ids and without
-  their annotations. When that attempt completes, the next evaluation traces
-  each copy back to its original by name and timestamps, then re-runs the
-  next lost job. Three jobs lost in one attempt are re-run in attempts 2, 3
-  and 4.
+The explicit pull-request workflow list is Check, Heavy Admit, Catalog
+Regeneration, Storybook, Vercel Deploy, Job Context Contract PR, Hub pipe
+security, and Skills Update Train. Push recovery is limited to Check,
+Storybook, and Hub pipe security. Manual, scheduled, production deployment,
+and other events remain unsupported. The monitor reports manual attention
+for those runs. This is a documented coverage gap from its former unfiltered
+branch collector; see the packet's phase 3a workflow decision before cutover.
+
+- Only a completed failed run and failed jobs are classified. Shape and
+  annotation evidence come first; log requests are limited to failed jobs
+  without a shape match. Successful-step timeout
+  chatter is excluded by isolating the failing step. Unreadable, oversized,
+  or incomplete API evidence fails visibly; log bodies are never printed.
+- A job name gets at most one rerun at a head SHA, even when job ids change
+  across attempts or another run is created at that SHA. Copies retain the
+  original evidence through matching timestamps. Another run containing the
+  same job name conservatively consumes the allowance. CLI flags can tighten
+  the one-rerun bound and eight-attempt ceiling, never enlarge them.
+- Only one job is selected per evaluation. Other matched jobs wait for the
+  next attempt; code failures stay red. No failed-run-wide rerun is issued.
+- Workflow evaluations serialize per triggering run. The current run attempt,
+  completion, and current open PR or branch head are re-read immediately
+  before the POST. A refused POST is surfaced without application retry.
+- The workflow checks out only the default branch, installs without scripts,
+  and executes no triggering branch code, artifacts, or log content. Its token
+  permissions remain actions write, checks read, contents read, and pull
+  requests read at job scope. The monitor's rerun applier only reports.
 
 ### Post-merge verification
 
@@ -270,7 +271,7 @@ this lands on `main`:
    `gh run list --workflow rerun-runner-loss.yml` for a new run. Its job
    summary should name attempt N+1.
 3. If none appears, GitHub suppresses the event. Each run then gets one
-   automatic rerun, and further losses fall to yeet monitor or an operator
+   automatic rerun, and further losses require operator attention
    until the fallback lands.
 
 The planned fallback (not implemented) is a `schedule:` trigger every 15

@@ -470,7 +470,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("yeet status chain (W10)", (i
         "api graphql -f -F id=PR_chain",
         "pr checks --json name,state,bucket,link,workflow,completedAt,startedAt,description",
         "pr checks --required --json name,state,bucket,link,workflow,completedAt,startedAt,description",
-        "run list --branch feature/chain --limit 20 --json databaseId,headSha,status,conclusion,name",
+        "run list --branch feature/chain --limit 20 --json databaseId,headSha,status,conclusion,name,event",
       ]);
       // Two round-trips deep: the view starts and ends alone, then the other
       // four all start before any of them ends. The sequential chain

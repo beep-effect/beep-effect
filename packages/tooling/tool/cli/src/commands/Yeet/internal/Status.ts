@@ -310,6 +310,10 @@ export class GhStatusWorkflowRun extends S.Opaque<GhStatusWorkflowRun, { readonl
     databaseId: S.Finite,
     headSha: S.String,
     name: S.String,
+    event: S.String.pipe(
+      S.withConstructorDefault(Effect.succeed("unknown")),
+      S.withDecodingDefaultTypeKey(Effect.succeed("unknown"))
+    ),
     status: S.String,
   }).pipe(
     $I.annoteSchema("GhStatusWorkflowRun", { description: "GitHub workflow run used for rerun-failed guidance." })
@@ -852,7 +856,16 @@ export const collectRemoteWorkflowRuns = Effect.fn("YeetStatus.collectRemoteWork
   // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-13), reason above
   const result = yield* runRepoCommandCaptureSplit(
     "gh",
-    ["run", "list", "--branch", context.branch, "--limit", "20", "--json", "databaseId,headSha,status,conclusion,name"],
+    [
+      "run",
+      "list",
+      "--branch",
+      context.branch,
+      "--limit",
+      "20",
+      "--json",
+      "databaseId,headSha,status,conclusion,name,event",
+    ],
     context.repoRoot
   ).pipe(Effect.orElseSucceed(() => ({ exitCode: 1, output: "", truncated: false })));
   if (result.exitCode !== 0 || result.truncated) {
