@@ -48,12 +48,8 @@ const $I = $LawPracticeDomainId.create("values/PatentDocument/PatentDocument.nor
 const claimBlockPattern = /(?:^|\n)[\t ]*(\d+)\.[\t ]+(.+?)(?=\n[\t ]*\d+\.[\t ]+|\s*$)/gsu;
 const claimReferenceMarkerPattern = /\bclaims?\b/iu;
 const claimReferencePattern = /(\d+)(?:\s*(?:-|–|—|through|thru|to)\s*(\d+))?/giu;
-// Only the contiguous claim-number expression belongs to the dependency list.
-// Later component identifiers in a defining clause are source text, not parents.
 const parentClaimExpressionPattern =
   /^\s*\d+(?:\s*(?:-|–|—|through|thru|to)\s*\d+)?(?:\s*(?:,\s*(?:(?:and|or)\s+)?|(?:and\s*\/\s*or|as\s+well\s+as|and|or|claims?)\s+|&\s*)(?:claims?\s+)?\d+(?:\s*(?:-|–|—|through|thru|to)\s*\d+)?)*\b/iu;
-// A successful prefix is insufficient: unconsumed list syntax must not hide
-// a self/forward parent. Require an explicit descriptive boundary or the end.
 const parentClaimBoundaryPattern =
   /^(?:\s*(?:above\b\s*)?[,;:]?\s*(?:and\s+)?(?:(?:wherein|where|in\s+which|(?:(?:is|being)\s+)?characteri[sz]ed|comprising|comprises|comprised|including|includes|having)\b|(?:for|in)\b(?!\s+(?:claims?\b|\d))|(?:said|the)\s+(?!claims?\b)[\p{L}])|\s*(?:above\b\s*)?(?:[,;:]?\s*and\b\s*)?[.,;:]?\s*$)/iu;
 const isOrderedList = S.is(Ol);
@@ -384,8 +380,6 @@ const parentReferenceExpression = (value: string): O.Option<string> =>
         onNone: () => remainder,
         onSome: (index) => Str.slice(0, index)(remainder),
       });
-      // A subject/purpose boundary cannot hide another explicit parent
-      // before the descriptive clause: "and the above claim 24" is a list.
       return (
         O.isSome(Str.match(parentClaimBoundaryPattern)(remainder)) &&
         O.isNone(Str.match(claimReferenceMarkerPattern)(beforeClause))
