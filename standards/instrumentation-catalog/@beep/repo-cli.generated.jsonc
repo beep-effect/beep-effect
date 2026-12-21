@@ -3647,6 +3647,7 @@
     {"name":"SessionLedger.note","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SessionLedger.noteVanished","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SessionLedger.recordSweepDone","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"SessionLedger.vanishedLiveRow","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SessionPresence.capture","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SessionPresence.record","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"SessionPresenceStore.makeLive","owner":"@beep/repo-cli","family":"tooling","conforms":true},

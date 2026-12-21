@@ -22,6 +22,7 @@ import {
   decodeSessionLedger,
   layerSessionLedgerMemory,
   makeSessionLedgerLive,
+  noteVanishedCheckout,
   openSessionRows,
   RegisterReport,
   RegisterReportJson,
@@ -59,6 +60,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as ChildProcess from "effect/process/ChildProcess";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
@@ -1211,6 +1213,54 @@ describe("session ledger row supersession", () => {
   it("keeps the newer row when an older one for the same checkout is read after it", () => {
     const rows = openSessionRows([row({ next: "newer", recordedAt: 2 }), row({ next: "older", recordedAt: 1 })]);
     expect(A.map(rows, (item) => item.next)).toStrictEqual(["newer"]);
+  });
+});
+
+describe("session note for a vanished checkout", () => {
+  it.layer(Layer.fresh(Layer.merge(testLayer, layerSessionLedgerMemory)), { timeout: "30 seconds" })((it) => {
+    it.effect("refuses to close a vanished lane whose row changes while the note is built", () =>
+      withScratchCheckout(({ clone, lane }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const target = path.resolve(lane);
+          yield* fs.remove(lane, { recursive: true });
+          const inner = yield* SessionLedger;
+          yield* inner.append(row({ checkout: target, recordedAt: 1_000 }));
+          const lists = yield* Ref.make(0);
+          const recreated = row({ checkout: target, recordedAt: 2_000, next: "recreated" });
+          const racing = SessionLedger.of({
+            append: inner.append,
+            list: Effect.fn("SessionLedgerTest.racingList")(function* (value: CheckoutRepository) {
+              const count = yield* Ref.updateAndGet(lists, (seen) => seen + 1);
+              if (count === 2) {
+                yield* inner.append(recreated);
+              }
+              return yield* inner.list(value);
+            }),
+          });
+          const exit = yield* Effect.exit(
+            noteVanishedCheckout({
+              cwd: clone,
+              checkout: lane,
+              state: "done",
+              next: "merged",
+              summary: O.none(),
+              pr: O.none(),
+            }).pipe(Effect.provideService(SessionLedger, racing))
+          );
+          expect(exit._tag).toBe("Failure");
+          const rows = yield* inner.list(repository);
+          assertSome(
+            O.map(
+              A.findFirst(openSessionRows(rows), (live) => live.checkout === target),
+              (live) => live.next
+            ),
+            "recreated"
+          );
+        })
+      )
+    );
   });
 });
 

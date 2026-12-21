@@ -475,6 +475,13 @@ export const noteSession = Effect.fn("SessionLedger.note")(function* (input: Ses
  * another live session's row. The new row keeps the live row's branch, and its
  * pull request unless `pr` names one.
  *
+ * **Gotchas**
+ *
+ * The ledger is a lock-free append-only log, so both conditions are checked
+ * again just before the append, and the note is refused if the path came back
+ * or the live row changed while the row was built. That shrinks the race with a
+ * session recreating the same path to the append itself; it does not remove it.
+ *
  * **Example** (Build the effect)
  *
  * ```ts
@@ -494,26 +501,49 @@ export const noteSession = Effect.fn("SessionLedger.note")(function* (input: Ses
 export const noteVanishedCheckout = Effect.fn("SessionLedger.noteVanished")(function* (
   input: Omit<SessionNoteInput, "checkoutOverride" | "branchOverride"> & { readonly checkout: string }
 ) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const ledger = yield* SessionLedger;
   const facts = yield* sessionCheckoutFacts(input.cwd);
   const target = path.resolve(input.cwd, input.checkout);
+  const live = yield* vanishedLiveRow(target, facts.repository);
+  const built = yield* buildSessionRow({
+    ...input,
+    pr: O.orElse(input.pr, () => live.pr),
+    checkoutOverride: O.some(target),
+    branchOverride: O.some(live.branch),
+  });
+  const row =
+    O.isSome(built.role) || SessionLedgerState.is.done(built.state)
+      ? built
+      : SessionLedgerRow.make({ ...built, role: live.role });
+  const current = yield* vanishedLiveRow(target, facts.repository);
+  if (!sameLedgerRow(current, live)) {
+    return yield* sessionUsageError(
+      `${target} gained a newer row while this note was built; read \`session open\` again.`
+    );
+  }
+  yield* ledger.append(row);
+  return row;
+});
+
+const sameLedgerRow = S.toEquivalence(SessionLedgerRow);
+
+const vanishedLiveRow = Effect.fn("SessionLedger.vanishedLiveRow")(function* (
+  target: string,
+  repository: CheckoutRepository
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const ledger = yield* SessionLedger;
   const present = yield* fs.exists(target).pipe(Effect.mapError(sessionStatePlatformError));
   if (present) {
     return yield* sessionUsageError(`${target} still exists; run \`session note\` from inside it.`);
   }
-  const rows = yield* ledger.list(facts.repository);
+  const rows = yield* ledger.list(repository);
   const live = A.findFirst(openSessionRows(rows), (row) => row.checkout === target);
   if (O.isNone(live)) {
     return yield* sessionUsageError(`no live session row names ${target}.`);
   }
-  return yield* noteSession({
-    ...input,
-    pr: O.orElse(input.pr, () => live.value.pr),
-    checkoutOverride: O.some(target),
-    branchOverride: O.some(live.value.branch),
-  });
+  return live.value;
 });
 
 const inheritedRole = (rows: ReadonlyArray<SessionLedgerRow>, checkout: string): O.Option<SessionRole> =>
