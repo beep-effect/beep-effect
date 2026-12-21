@@ -1074,6 +1074,9 @@ failover:
         expect(Str.split(plan.stdout.toString(), "retire cached key")).toHaveLength(4);
         const enrolled = runRemote("enroll");
         expect(enrolled.exitCode, enrolled.stderr.toString()).toBe(0);
+        const after = runRemote("plan");
+        expect(after.exitCode, after.stderr.toString()).toBe(0);
+        expect(after.stdout.toString()).not.toMatch(/anthropicadmin-|openaiadmin-|venice-default-|retire cached key/);
         const files = yield* fs.readDirectory(dir);
         const keys = A.filter(files, Str.endsWith(".key"));
         expect(keys).toHaveLength(2);
@@ -1120,15 +1123,45 @@ failover:
         const codex = A.findFirst(drift.hosts[0]?.instances ?? [], (i) => i.instanceId === "codex_alpha");
         expect(O.getOrUndefined(codex)?.drift).toContain("usageAccess allowed → denied");
         expect(O.getOrUndefined(codex)?.drift).toContain("displayName ChatGPT (alpha) → New");
-        for (const provider of ["Console", "OpenAI"]) {
+        for (const [instanceId, provider] of [
+          ["credits_alpha", "Console"],
+          ["openai_credits_alpha", "OpenAI"],
+        ]) {
           expect(drift.hosts[0]?.instances).toContainEqual(
-            expect.objectContaining({ drift: `displayName ${provider} (alpha) → New ${provider}` })
+            expect.objectContaining({ instanceId, drift: `displayName ${provider} (alpha) → New ${provider}` })
           );
         }
+        expect(drift.hosts[0]?.instances).not.toContainEqual(
+          expect.objectContaining({ instanceId: "openai_credits_beta" })
+        );
         yield* fs.writeFileString(manifestFile, original);
       }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
     })
   );
+  it.effect(
+    "reports command failures for an unknown plan and unreadable host settings without replacing the file",
+    () =>
+      Effect.gen(function* () {
+        const { fakeHome, manifestFile, fs } = yield* createPoolTestSandbox;
+        yield* Effect.gen(function* () {
+          const run = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
+          const missing = yield* run(["token", "absent", "--manifest", manifestFile]).pipe(Effect.flip);
+          expect(missing).toMatchObject({ exitCode: 1, message: expect.stringContaining("absent") });
+          const dir = `${fakeHome}/.t3/userdata`;
+          yield* fs.makeDirectory(dir, { recursive: true });
+          const file = `${dir}/settings.json`;
+          yield* fs.writeFileString(file, "{invalid");
+          for (const action of ["plan", "enroll", "status"]) {
+            const args = action === "enroll" ? [action, "--dry-run"] : [action];
+            const failure = yield* run([...args, "--host", "local", "--manifest", manifestFile]).pipe(Effect.flip);
+            expect(failure).toMatchObject({ exitCode: 1, message: expect.stringContaining(`during ${action}`) });
+          }
+          const preserved = yield* fs.readFileString(file);
+          expect(preserved).toBe("{invalid");
+        }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+      })
+  );
+
   it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
     Effect.gen(function* () {
       const { tmpRoot, fakeHome, manifestFile, fs, sandboxEnv } = yield* createPoolTestSandbox;

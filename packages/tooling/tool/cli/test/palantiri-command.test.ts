@@ -358,7 +358,8 @@ describe("beep palantiri parcel account-headroom", () => {
           generatedAt: oldAt,
           groups: groupAccounts(rankAccounts([okUsage(ref, 25)], oldAt), []),
         });
-        yield* AccountsStatusReportJson.encode(before).pipe(Effect.flatMap((text) => fs.writeFileString(file, text)));
+        const encoded = yield* AccountsStatusReportJson.encode(before);
+        yield* fs.writeFileString(file, Str.replace(encoded, "accounts-status/v3", "accounts-status/v2"));
         const failed = AccountUsage.make({
           account: ref,
           outcome: AccountUsageOutcome.cases.Failed.make({ detail: "offline" }),
@@ -372,6 +373,7 @@ describe("beep palantiri parcel account-headroom", () => {
         yield* stage;
         yield* stage; // Repeated retention must keep the original asOf.
         const kept = yield* fs.readFileString(file).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
+        expect(kept.schemaVersion).toBe("accounts-status/v3");
         const outcomes = A.flatMap(kept.groups, (group) => A.map(group.rows, (row) => row.usage.outcome));
         expect(A.map(outcomes, (outcome) => outcome._tag)).toEqual(["Ok"]);
         expect(A.flatMap(kept.groups, (group) => A.map(group.rows, (row) => row.signedIn))).toEqual([true]);
