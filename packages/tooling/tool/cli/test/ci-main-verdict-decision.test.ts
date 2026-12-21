@@ -280,6 +280,35 @@ describe("offline missing main verdict decision", () => {
       )._tag
     ).toBe("Proposed");
   });
+  it("refuses data updated after the initial capture even when it predates the recheck", () => {
+    const input = both((s) => {
+      s.runs[0]!.updated_at = "2026-12-21T11:59:30Z";
+    });
+    input.observed.capturedAt = "2026-12-21T11:59:00Z";
+    expect(refuseReason(input)).toBe("stale-verdict");
+  });
+  it("accepts distinct capture times when all run dates predate both captures", () => {
+    const input = both((s) => {
+      s.runs[0]!.updated_at = "2026-12-21T11:58:59Z";
+    });
+    input.observed.capturedAt = "2026-12-21T11:59:00Z";
+    expect(decideMainVerdict(input)).toMatchObject({ _tag: "Proposed", runId: 10 });
+  });
+  it.each(["code", "docs", "outside-census"])("refuses initial-capture future data in non-selected %s work", (kind) => {
+    const input = both((s) => {
+      s.runs.push({
+        ...s.runs[0]!,
+        id: 11,
+        head_sha: olderSha,
+        conclusion: "success",
+        updated_at: "2026-12-21T11:59:30Z",
+      });
+      if (kind !== "outside-census")
+        s.rows.push({ ...s.rows[0]!, sha: olderSha, runIds: [11], verdict: "success", docsOnly: kind === "docs" });
+    });
+    input.observed.capturedAt = "2026-12-21T11:59:00Z";
+    expect(refuseReason(input)).toBe("stale-verdict");
+  });
   it("refuses a recheck older than the initial observation", () => {
     const input = fixture();
     input.rechecked.capturedAt = "2026-12-21T11:59:59Z";

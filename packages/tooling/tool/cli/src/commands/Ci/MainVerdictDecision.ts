@@ -6,7 +6,7 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import { CiCertaintyMainRow } from "./Certainty.schemas.ts";
+import { CiCertaintyMainRow, CiCertaintyMainVerdict } from "./Certainty.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Ci/MainVerdictDecision");
 const PositiveInt = S.Int.check(S.isGreaterThan(0));
@@ -34,6 +34,11 @@ const Run = S.Struct({
   updated_at: S.DateTimeUtcFromString,
   referenced_workflows: S.Array(S.Struct({ path: S.NonEmptyString, sha: Sha })).check(S.isMaxLength(20)),
 });
+const Candidate = S.Struct({ row: MainRow, selected: Run }).pipe(
+  $I.annoteSchema("MainVerdictCandidate", {
+    description: "One cancelled census row carrying its actual eligible original Check run.",
+  })
+);
 const Reasons = LiteralKit([
   "invalid-input",
   "disabled",
@@ -155,6 +160,132 @@ const isMainCheck = (run: typeof Run.Type): boolean =>
 const duplicate = <T>(values: ReadonlyArray<T>): boolean => A.dedupe(values).length !== values.length;
 const newestRuns = A.sort(Order.flip(Order.mapInput(DateTime.Order, (run: typeof Run.Type) => run.created_at)));
 
+const refusalWhen = (reason: typeof Reasons.Type, condition: boolean): O.Option<typeof Reasons.Type> =>
+  O.liftPredicate(reason, () => condition);
+
+const freshAt = (snapshot: MainVerdictSnapshot, request: MainVerdictInput): boolean => {
+  const age = DateTime.toEpochMillis(request.now) - DateTime.toEpochMillis(snapshot.capturedAt);
+  return age >= 0 && age <= request.maxAgeSeconds * 1000;
+};
+
+const controlRefusal = (request: MainVerdictInput): O.Option<typeof Reasons.Type> => {
+  if (!request.enabled) return O.some("disabled");
+  const { observed, rechecked } = request;
+  if (observed.census !== "complete" || rechecked.census !== "complete") return O.some("incomplete-census");
+  if (
+    !A.every([observed, rechecked], (snapshot) => freshAt(snapshot, request)) ||
+    DateTime.isLessThan(rechecked.capturedAt, observed.capturedAt)
+  )
+    return O.some("stale-observation");
+  return refusalWhen("changed-observation", !snapshotEquivalent(observed, rechecked));
+};
+
+const rowRefusal = (row: typeof MainRow.Type, main: ReadonlyArray<typeof Run.Type>): O.Option<typeof Reasons.Type> => {
+  const owned = A.filter(main, (run) => run.head_sha === row.sha);
+  const success = A.some(owned, (run) => run.conclusion === "success");
+  const state: O.Option<typeof Reasons.Type> = CiCertaintyMainVerdict.match(row.verdict, {
+    unread: () => O.some<typeof Reasons.Type>("incomplete-census"),
+    open: () => O.some<typeof Reasons.Type>("stale-verdict"),
+    "no-run": () => refusalWhen("stale-verdict", A.isReadonlyArrayNonEmpty(owned)),
+    cancelled: () =>
+      refusalWhen(
+        "stale-verdict",
+        A.isReadonlyArrayEmpty(owned) || A.some(owned, (run) => run.conclusion !== "cancelled")
+      ),
+    success: () => refusalWhen("stale-verdict", !success),
+    failure: () =>
+      refusalWhen(
+        "stale-verdict",
+        success || !A.some(owned, (run) => run.conclusion !== null && run.conclusion !== "cancelled")
+      ),
+  });
+  return O.orElse(state, () =>
+    refusalWhen(
+      "stale-verdict",
+      A.some(row.runIds, (id) => !A.some(owned, (run) => run.id === id)) ||
+        A.some(owned, (run) => !A.contains(row.runIds, run.id))
+    )
+  );
+};
+
+const runDatesInvalid = (snapshot: MainVerdictSnapshot): boolean =>
+  A.some(
+    A.filter(snapshot.runs, isMainCheck),
+    (run) =>
+      DateTime.isLessThan(run.updated_at, run.created_at) || DateTime.isGreaterThan(run.updated_at, snapshot.capturedAt)
+  );
+
+const snapshotRefusal = (snapshot: MainVerdictSnapshot): O.Option<typeof Reasons.Type> => {
+  const { rows, runs } = snapshot;
+  if (
+    duplicate(A.map(rows, (row) => row.sha)) ||
+    duplicate(A.map(runs, (run) => run.id)) ||
+    A.some(rows, (row) => duplicate(row.runIds))
+  )
+    return O.some("duplicate-evidence");
+  const main = A.filter(runs, isMainCheck);
+  if (
+    A.some(
+      main,
+      (run) => !A.contains(["completed", "queued", "pending", "in_progress", "waiting", "requested"], run.status)
+    )
+  )
+    return O.some("unknown-run-state");
+  if (A.some(main, (run) => run.status !== "completed")) return O.some("main-busy");
+  return O.orElse(A.head(A.getSomes(A.map(rows, (row) => rowRefusal(row, main)))), () =>
+    refusalWhen("stale-verdict", runDatesInvalid(snapshot))
+  );
+};
+
+const eligibleCandidates = (snapshot: MainVerdictSnapshot): Array<typeof Candidate.Type> => {
+  const main = A.filter(snapshot.runs, isMainCheck);
+  const eligible = A.flatMap(
+    A.filter(snapshot.rows, (row) => !row.docsOnly && row.verdict === "cancelled"),
+    (row: typeof MainRow.Type) =>
+      O.toArray(
+        O.map(
+          A.head(newestRuns(A.filter(main, (run) => run.head_sha === row.sha && A.contains(row.runIds, run.id)))),
+          (selected) => Candidate.make({ row, selected })
+        )
+      )
+  );
+  return A.sortWith(eligible, (candidate) => candidate.selected.created_at, Order.flip(DateTime.Order));
+};
+
+const candidateRefusal = (
+  request: MainVerdictInput,
+  candidate: typeof Candidate.Type,
+  candidates: ReadonlyArray<typeof Candidate.Type>
+): O.Option<typeof Reasons.Type> => {
+  const { row, selected } = candidate;
+  const owned = A.filter(request.rechecked.runs, (run) => isMainCheck(run) && run.head_sha === row.sha);
+  if (
+    A.some(A.drop(candidates, 1), (other) => DateTime.Equivalence(other.selected.created_at, selected.created_at)) ||
+    A.some(owned, (other) => other.id !== selected.id && DateTime.Equivalence(other.created_at, selected.created_at))
+  )
+    return O.some("ambiguous-newest");
+  if (DateTime.toEpochMillis(request.now) - DateTime.toEpochMillis(selected.created_at) >= 30 * 24 * 60 * 60 * 1000)
+    return O.some("expired-run");
+  if (A.reduce(owned, 0, (total, other) => total + other.run_attempt) >= request.maxAttempts)
+    return O.some("attempt-bound");
+  return refusalWhen("already-proposed", A.contains(request.proposedShas, row.sha));
+};
+
+const decideEligible = (request: MainVerdictInput): MainVerdictDecision => {
+  const candidates = eligibleCandidates(request.rechecked);
+  const candidate = A.head(candidates);
+  if (O.isNone(candidate)) return refuse("no-eligible-push");
+  const reason = candidateRefusal(request, candidate.value, candidates);
+  if (O.isSome(reason)) return refuse(reason.value);
+  const { selected } = candidate.value;
+  return MainVerdictDecision.cases.Proposed.make({
+    runId: selected.id,
+    attempt: selected.run_attempt,
+    eventSha: selected.head_sha,
+    referencedWorkflows: selected.referenced_workflows,
+  });
+};
+
 /**
  * Decode bounded offline evidence and propose the newest eligible cancelled main push.
  *
@@ -183,89 +314,9 @@ export const decideMainVerdict = (input: unknown): MainVerdictDecision => {
   const decoded = S.decodeUnknownResult(MainVerdictInput)(input);
   if (Result.isFailure(decoded)) return refuse("invalid-input");
   const request = decoded.success;
-  if (!request.enabled) return refuse("disabled");
-  const { observed, rechecked, now } = request;
-  if (observed.census !== "complete" || rechecked.census !== "complete") return refuse("incomplete-census");
-  if (
-    A.some([observed, rechecked], (snapshot) => {
-      const age = DateTime.toEpochMillis(now) - DateTime.toEpochMillis(snapshot.capturedAt);
-      return age < 0 || age > request.maxAgeSeconds * 1000;
-    }) ||
-    DateTime.isLessThan(rechecked.capturedAt, observed.capturedAt)
-  )
-    return refuse("stale-observation");
-  if (!snapshotEquivalent(observed, rechecked)) return refuse("changed-observation");
-  const { rows, runs } = rechecked;
-  if (
-    duplicate(A.map(rows, (row) => row.sha)) ||
-    duplicate(A.map(runs, (run) => run.id)) ||
-    A.some(rows, (row) => duplicate(row.runIds))
-  )
-    return refuse("duplicate-evidence");
-  if (A.some(rows, (row) => row.verdict === "unread")) return refuse("incomplete-census");
-  const main = A.filter(runs, isMainCheck);
-  if (
-    A.some(
-      main,
-      (run) =>
-        run.status !== "completed" &&
-        !A.contains(["queued", "pending", "in_progress", "waiting", "requested"], run.status)
-    )
-  )
-    return refuse("unknown-run-state");
-  if (A.some(main, (run) => run.status !== "completed")) return refuse("main-busy");
-  if (
-    A.some(rows, (row) => {
-      const owned = A.filter(main, (run) => run.head_sha === row.sha);
-      const success = A.some(owned, (run) => run.conclusion === "success");
-      const failure = A.some(owned, (run) => run.conclusion !== null && run.conclusion !== "cancelled");
-      return (
-        A.some(row.runIds, (id) => !A.some(owned, (run) => run.id === id)) ||
-        A.some(owned, (run) => !A.contains(row.runIds, run.id)) ||
-        row.verdict === "open" ||
-        (row.verdict === "no-run" && A.isReadonlyArrayNonEmpty(owned)) ||
-        (row.verdict === "cancelled" &&
-          (A.isReadonlyArrayEmpty(owned) || A.some(owned, (run) => run.conclusion !== "cancelled"))) ||
-        (row.verdict === "success" && !success) ||
-        (row.verdict === "failure" && (success || !failure))
-      );
-    }) ||
-    A.some(
-      main,
-      (run) =>
-        DateTime.isLessThan(run.updated_at, run.created_at) ||
-        DateTime.isGreaterThan(run.updated_at, rechecked.capturedAt)
-    )
-  )
-    return refuse("stale-verdict");
-  const eligible = A.flatMap(
-    A.filter(rows, (row) => !row.docsOnly && row.verdict === "cancelled"),
-    (row: typeof MainRow.Type) =>
-      O.toArray(
-        O.map(
-          A.head(newestRuns(A.filter(main, (run) => run.head_sha === row.sha && A.contains(row.runIds, run.id)))),
-          (selected) => ({ row, selected })
-        )
-      )
+  const reason = O.orElse(controlRefusal(request), () =>
+    O.orElse(snapshotRefusal(request.observed), () => snapshotRefusal(request.rechecked))
   );
-  const candidates = A.sortWith(eligible, (candidate) => candidate.selected.created_at, Order.flip(DateTime.Order));
-  const candidate = A.head(candidates);
-  if (O.isNone(candidate)) return refuse("no-eligible-push");
-  const { row, selected } = candidate.value;
-  if (A.some(A.drop(candidates, 1), (other) => DateTime.Equivalence(other.selected.created_at, selected.created_at)))
-    return refuse("ambiguous-newest");
-  const owned = A.filter(main, (run) => run.head_sha === row.sha);
-  if (A.some(owned, (other) => other.id !== selected.id && DateTime.Equivalence(other.created_at, selected.created_at)))
-    return refuse("ambiguous-newest");
-  const runAge = DateTime.toEpochMillis(now) - DateTime.toEpochMillis(selected.created_at);
-  if (runAge >= 30 * 24 * 60 * 60 * 1000) return refuse("expired-run");
-  if (A.reduce(owned, 0, (total, other) => total + other.run_attempt) >= request.maxAttempts)
-    return refuse("attempt-bound");
-  if (A.contains(request.proposedShas, row.sha)) return refuse("already-proposed");
-  return MainVerdictDecision.cases.Proposed.make({
-    runId: selected.id,
-    attempt: selected.run_attempt,
-    eventSha: selected.head_sha,
-    referencedWorkflows: selected.referenced_workflows,
-  });
+  if (O.isSome(reason)) return refuse(reason.value);
+  return decideEligible(request);
 };
