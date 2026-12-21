@@ -597,6 +597,14 @@ const absoluteFixturePaths = (value: unknown, at: string): ReadonlyArray<string>
   return A.empty();
 };
 it("keeps every recorded fixture path repository-relative", () => {
-  assert.deepStrictEqual(absoluteFixturePaths(fixtures, "plans"), []);
-  assert.deepStrictEqual(absoluteFixturePaths(routeFixtures, "routes"), []);
+  assert.deepStrictEqual(
+    absoluteFixturePaths(fixtures, "plans"),
+    [],
+    "plan fixtures must not leak authoring checkout paths"
+  );
+  assert.deepStrictEqual(
+    absoluteFixturePaths(routeFixtures, "routes"),
+    [],
+    "route fixtures must not leak authoring checkout paths"
+  );
 });

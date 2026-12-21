@@ -75,21 +75,18 @@ export const parseClaimTransition: (value: string) => PatentClaimTransition = fl
 export const trimClaimTransitionPreamble = flow(Str.trim, Str.replace(/,?\s+further$/iu, ""), Str.trim);
 
 type TransitionEligibility = (match: RegExpMatchArray) => O.Option<boolean>;
-type ExhaustedSkippedRetained = -1 | 0 | 1;
 type TransitionDisposition = (
   text: string,
   match: RegExpMatchArray,
   charge: ((amount: number) => boolean) | undefined,
   eligible: TransitionEligibility | undefined
-) => ExhaustedSkippedRetained;
+) => number;
 
 const reserveTransitionWork = (charge: ((amount: number) => boolean) | undefined, amount: number): boolean =>
   charge === undefined || charge(amount);
 
-const transitionEligibility = (
-  match: RegExpMatchArray,
-  eligible: TransitionEligibility | undefined
-): ExhaustedSkippedRetained => {
+// Numeric dispositions avoid allocating per-candidate state: -1 exhausted, 0 skipped, 1 retained.
+const transitionEligibility = (match: RegExpMatchArray, eligible: TransitionEligibility | undefined): number => {
   if (eligible === undefined) return 1;
   const accepted = eligible(match);
   if (O.isNone(accepted)) return -1;
