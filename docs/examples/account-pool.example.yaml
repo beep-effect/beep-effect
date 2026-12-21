@@ -36,6 +36,7 @@ consoleCredits:
         expiresAt: "2026-01-07T00:00:00Z"
     defaultModel: claude-opus-5-5
     customModels:
+      - claude-opus-5-6
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5
@@ -46,6 +47,7 @@ consoleCredits:
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_B/credential
     defaultModel: claude-opus-5-5
     customModels:
+      - claude-opus-5-6
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5
@@ -56,6 +58,7 @@ consoleCredits:
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_C/credential
     defaultModel: claude-opus-5-5
     customModels:
+      - claude-opus-5-6
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5
@@ -66,6 +69,7 @@ consoleCredits:
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_D/credential
     defaultModel: claude-opus-5-5
     customModels:
+      - claude-opus-5-6
       - claude-opus-5-5
       - claude-sonnet-5-5
       - claude-haiku-5-5

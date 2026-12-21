@@ -456,7 +456,13 @@ failover:
           agentId: "grokc-acct-a",
           commandPath: "/home/alice/.local/bin/grokc-acct-a",
           commandArgs: ["agent", "--always-approve", "stdio"],
-          customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
+          customModels: [
+            "claude-opus-5-6",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+            "claude-fable-5-2",
+          ],
         },
       });
       expect(instances.codex_acct_a).toEqual({
@@ -838,6 +844,7 @@ failover:
       expect(claudeWrap).toContain("claude-acct-a.token");
       expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");
       expect(renderGrokConsoleConfigToml()).toContain('base_url = "https://api.anthropic.com/v1"');
+      expect(renderGrokConsoleConfigToml()).toContain("[model.claude-opus-5-6]");
 
       assertNone(parseOpReference("not-valid"));
       expect(O.getOrUndefined(parseOpReference("op://VAULT/item/cred"))).toEqual({
