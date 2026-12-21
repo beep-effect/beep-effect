@@ -11,6 +11,16 @@ import { CiCertaintyMainRow } from "./Certainty.schemas.ts";
 const $I = $RepoCliId.create("commands/Ci/MainVerdictDecision");
 const PositiveInt = S.Int.check(S.isGreaterThan(0));
 const Sha = S.String.check(S.isPattern(/^[0-9a-f]{40}$/));
+const MainRow = S.Struct({
+  ...CiCertaintyMainRow.fields,
+  sha: Sha,
+  runIds: S.Array(PositiveInt).check(S.isMaxLength(1000)),
+}).pipe(
+  $I.annoteSchema("MainVerdictCensusRow", {
+    description:
+      "Existing certainty census row with canonical SHA and at most 1000 positive integral run identities, locally constrained for offline joining.",
+  })
+);
 const Run = S.Struct({
   id: PositiveInt,
   run_attempt: PositiveInt,
@@ -60,7 +70,7 @@ export class MainVerdictSnapshot extends S.Opaque<MainVerdictSnapshot, { readonl
   S.Struct({
     census: S.Literals(["complete", "partial", "unknown"]),
     capturedAt: S.DateTimeUtcFromString,
-    rows: S.Array(CiCertaintyMainRow).check(S.isMaxLength(500)),
+    rows: S.Array(MainRow).check(S.isMaxLength(500)),
     runs: S.Array(Run).check(S.isMaxLength(1000)),
   }).pipe(
     $I.annoteSchema("MainVerdictSnapshot", {
@@ -143,7 +153,6 @@ const snapshotEquivalent = S.toEquivalence(
 const isMainCheck = (run: typeof Run.Type): boolean =>
   run.event === "push" && run.ref === "refs/heads/main" && run.path === ".github/workflows/check.yml";
 const duplicate = <T>(values: ReadonlyArray<T>): boolean => A.dedupe(values).length !== values.length;
-const newestRows = A.sort(Order.flip(Order.mapInput(DateTime.Order, (row: CiCertaintyMainRow) => row.committedAt)));
 const newestRuns = A.sort(Order.flip(Order.mapInput(DateTime.Order, (run: typeof Run.Type) => run.created_at)));
 
 /**
@@ -154,6 +163,11 @@ const newestRuns = A.sort(Order.flip(Order.mapInput(DateTime.Order, (run: typeof
  * No-run census rows cannot be rerun without an original run identity. Unknown
  * states and any active main run, even outside the census, refuse the proposal.
  * Both snapshots must be complete, fresh and unchanged apart from capture time.
+ * Ordering uses the original Check run's REST `created_at`, never git's
+ * committer timestamp or an attempt's update time. Equal creation times refuse
+ * rather than infer event order from run IDs. The normalized input requires
+ * a referenced-workflows array; a future offline REST adapter must handle
+ * never-started runs whose field is null or absent without inventing SHAs.
  *
  * **Example** (Refuse malformed input)
  *
@@ -200,43 +214,51 @@ export const decideMainVerdict = (input: unknown): MainVerdictDecision => {
   )
     return refuse("unknown-run-state");
   if (A.some(main, (run) => run.status !== "completed")) return refuse("main-busy");
-  const candidates = newestRows(
-    A.filter(
-      rows,
-      (row) =>
-        !row.docsOnly &&
-        row.verdict === "cancelled" &&
-        A.some(main, (run) => run.head_sha === row.sha && A.contains(row.runIds, run.id))
-    )
-  );
-  const candidate = A.head(candidates);
-  if (O.isNone(candidate)) return refuse("no-eligible-push");
-  const row = candidate.value;
-  if (A.some(A.drop(candidates, 1), (other) => DateTime.Equivalence(other.committedAt, row.committedAt)))
-    return refuse("ambiguous-newest");
-  const owned = A.filter(main, (run) => run.head_sha === row.sha);
   if (
-    A.some(owned, (run) => !A.contains(row.runIds, run.id) || run.conclusion !== "cancelled") ||
-    A.some(row.runIds, (id) => !A.some(owned, (run) => run.id === id))
+    A.some(rows, (row) => {
+      const owned = A.filter(main, (run) => run.head_sha === row.sha);
+      const success = A.some(owned, (run) => run.conclusion === "success");
+      const failure = A.some(owned, (run) => run.conclusion !== null && run.conclusion !== "cancelled");
+      return (
+        A.some(row.runIds, (id) => !A.some(owned, (run) => run.id === id)) ||
+        A.some(owned, (run) => !A.contains(row.runIds, run.id)) ||
+        row.verdict === "open" ||
+        (row.verdict === "no-run" && A.isReadonlyArrayNonEmpty(owned)) ||
+        (row.verdict === "cancelled" &&
+          (A.isReadonlyArrayEmpty(owned) || A.some(owned, (run) => run.conclusion !== "cancelled"))) ||
+        (row.verdict === "success" && !success) ||
+        (row.verdict === "failure" && (success || !failure))
+      );
+    }) ||
+    A.some(
+      main,
+      (run) =>
+        DateTime.isLessThan(run.updated_at, run.created_at) ||
+        DateTime.isGreaterThan(run.updated_at, rechecked.capturedAt)
+    )
   )
     return refuse("stale-verdict");
-  const run = A.head(newestRuns(owned));
-  if (O.isNone(run)) return refuse("no-eligible-push");
-  const selected = run.value;
+  const eligible = A.flatMap(
+    A.filter(rows, (row) => !row.docsOnly && row.verdict === "cancelled"),
+    (row: typeof MainRow.Type) =>
+      O.toArray(
+        O.map(
+          A.head(newestRuns(A.filter(main, (run) => run.head_sha === row.sha && A.contains(row.runIds, run.id)))),
+          (selected) => ({ row, selected })
+        )
+      )
+  );
+  const candidates = A.sortWith(eligible, (candidate) => candidate.selected.created_at, Order.flip(DateTime.Order));
+  const candidate = A.head(candidates);
+  if (O.isNone(candidate)) return refuse("no-eligible-push");
+  const { row, selected } = candidate.value;
+  if (A.some(A.drop(candidates, 1), (other) => DateTime.Equivalence(other.selected.created_at, selected.created_at)))
+    return refuse("ambiguous-newest");
+  const owned = A.filter(main, (run) => run.head_sha === row.sha);
   if (A.some(owned, (other) => other.id !== selected.id && DateTime.Equivalence(other.created_at, selected.created_at)))
     return refuse("ambiguous-newest");
   const runAge = DateTime.toEpochMillis(now) - DateTime.toEpochMillis(selected.created_at);
   if (runAge >= 30 * 24 * 60 * 60 * 1000) return refuse("expired-run");
-  if (
-    A.some(
-      owned,
-      (other) =>
-        DateTime.isLessThan(other.created_at, row.committedAt) ||
-        DateTime.isLessThan(other.updated_at, other.created_at) ||
-        DateTime.isGreaterThan(other.updated_at, rechecked.capturedAt)
-    )
-  )
-    return refuse("stale-verdict");
   if (A.reduce(owned, 0, (total, other) => total + other.run_attempt) >= request.maxAttempts)
     return refuse("attempt-bound");
   if (A.contains(request.proposedShas, row.sha)) return refuse("already-proposed");

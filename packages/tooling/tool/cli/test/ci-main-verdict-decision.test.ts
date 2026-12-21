@@ -93,9 +93,14 @@ describe("offline missing main verdict decision", () => {
         refuseReason(
           both((s) => {
             s.rows[0]!.verdict = verdict;
+            if (verdict === "no-run") {
+              s.rows[0]!.runIds = [];
+              s.runs = [];
+            }
+            if (verdict === "success" || verdict === "failure") s.runs[0]!.conclusion = verdict;
           })
         )
-      ).toBe(verdict === "unread" ? "incomplete-census" : "no-eligible-push");
+      ).toBe(verdict === "unread" ? "incomplete-census" : verdict === "open" ? "stale-verdict" : "no-eligible-push");
     }
   );
   it("refuses documentation-only rows", () => {
@@ -116,7 +121,7 @@ describe("offline missing main verdict decision", () => {
             s.runs[0]!.event = event;
           })
         )
-      ).toBe("no-eligible-push");
+      ).toBe("stale-verdict");
     }
   );
   it.each(["refs/heads/feature", "refs/tags/main"])("refuses ref %s", (ref) => {
@@ -126,7 +131,7 @@ describe("offline missing main verdict decision", () => {
           s.runs[0]!.ref = ref;
         })
       )
-    ).toBe("no-eligible-push");
+    ).toBe("stale-verdict");
   });
   it("requires the original Check workflow", () => {
     expect(
@@ -135,7 +140,7 @@ describe("offline missing main verdict decision", () => {
           s.runs[0]!.path = ".github/workflows/heavy.yml";
         })
       )
-    ).toBe("no-eligible-push");
+    ).toBe("stale-verdict");
   });
   it("never joins a run by its heavy implementation SHA", () => {
     expect(
@@ -144,7 +149,7 @@ describe("offline missing main verdict decision", () => {
           s.rows[0]!.sha = heavySha;
         })
       )
-    ).toBe("no-eligible-push");
+    ).toBe("stale-verdict");
   });
   it.each(["success", "failure", "timed_out", "skipped"])("refuses a stale cancelled census after %s", (conclusion) => {
     expect(
@@ -313,15 +318,156 @@ describe("offline missing main verdict decision", () => {
       )
     ).toBe("expired-run");
   });
-  it.each(["before-commit", "before-run", "future-update"])("refuses inconsistent run time %s", (kind) => {
+  it.each(["before-run", "future-update"])("refuses inconsistent run time %s", (kind) => {
     expect(
       refuseReason(
         both((s) => {
-          if (kind === "before-commit") s.runs[0]!.created_at = "2026-12-21T10:59:00Z";
           if (kind === "before-run") s.runs[0]!.updated_at = "2026-12-21T11:00:00Z";
           if (kind === "future-update") s.runs[0]!.updated_at = "2026-12-21T12:00:01Z";
         })
       )
     ).toBe("stale-verdict");
+  });
+  it.each(["open", "cancelled"])("refuses omitted %s evidence in another census row", (verdict) => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows.push({ ...s.rows[0]!, sha: olderSha, runIds: [11], verdict, committedAt: "2026-12-21T11:30:00Z" });
+        })
+      )
+    ).toBe("stale-verdict");
+  });
+  it("refuses cross-row identity reuse even when one candidate is complete", () => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows.push({ ...s.rows[0]!, sha: olderSha });
+        })
+      )
+    ).toBe("stale-verdict");
+  });
+  it("refuses a stale open row even after its run completed successfully", () => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows.push({ ...s.rows[0]!, sha: olderSha, runIds: [11], verdict: "open" });
+          s.runs.push({ ...s.runs[0]!, id: 11, head_sha: olderSha, conclusion: "success" });
+        })
+      )
+    ).toBe("stale-verdict");
+  });
+  it.each(["no-run", "cancelled", "success", "failure"])(
+    "refuses inconsistent %s claims anywhere in the census",
+    (verdict) => {
+      expect(
+        refuseReason(
+          both((s) => {
+            s.rows.push({ ...s.rows[0]!, sha: olderSha, runIds: [], verdict });
+            if (verdict === "no-run") s.runs.push({ ...s.runs[0]!, id: 11, head_sha: olderSha });
+          })
+        )
+      ).toBe("stale-verdict");
+    }
+  );
+  it.each(["success", "cancelled"])("refuses a failure row backed only by %s", (conclusion) => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows[0]!.verdict = "failure";
+          s.runs[0]!.conclusion = conclusion;
+        })
+      )
+    ).toBe("stale-verdict");
+  });
+  it("refuses terminal state without a conclusion", () => {
+    const input = fixture();
+    const snapshot = { ...input.observed, runs: [{ ...input.observed.runs[0]!, conclusion: null }] };
+    expect(refuseReason({ ...input, observed: snapshot, rechecked: snapshot })).toBe("stale-verdict");
+  });
+  it.each(["2026-12-21T09:00:00Z", "2026-12-21T11:00:00Z", "2026-12-21T12:30:00Z"])(
+    "orders original Check events independently of committer time %s",
+    (committedAt) => {
+      const input = both((s) => {
+        s.rows.push({ ...s.rows[0]!, sha: olderSha, runIds: [11], committedAt });
+        s.runs.push({
+          ...s.runs[0]!,
+          id: 11,
+          head_sha: olderSha,
+          created_at: "2026-12-21T11:30:00Z",
+          updated_at: "2026-12-21T11:31:00Z",
+        });
+      });
+      expect(decideMainVerdict(input)).toMatchObject({ _tag: "Proposed", runId: 11, eventSha: olderSha });
+    }
+  );
+  it("refuses equal Check event timestamps even when committer times differ", () => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows.push({ ...s.rows[0]!, sha: olderSha, runIds: [11], committedAt: "2026-12-21T10:00:00Z" });
+          s.runs.push({ ...s.runs[0]!, id: 11, head_sha: olderSha });
+        })
+      )
+    ).toBe("ambiguous-newest");
+  });
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "refuses non-positive-integral census run ID %s",
+    (id) => {
+      expect(
+        refuseReason(
+          both((s) => {
+            s.rows[0]!.runIds = [id];
+          })
+        )
+      ).toBe("invalid-input");
+    }
+  );
+  it.each(["a", Str.repeat("a", 41), Str.repeat("A", 40)])("refuses non-canonical census SHA %s", (invalidSha) => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows[0]!.sha = invalidSha;
+        })
+      )
+    ).toBe("invalid-input");
+  });
+  it("admits the 1000-ID decode boundary and still enforces the total attempt budget", () => {
+    expect(
+      refuseReason(
+        both((s) => {
+          const original = s.runs[0]!;
+          s.rows[0]!.runIds = A.makeBy(1000, (i) => i + 1);
+          s.runs = A.makeBy(1000, (i) => ({
+            ...original,
+            id: i + 1,
+            created_at: i === 999 ? "2026-12-21T11:30:00Z" : original.created_at,
+            updated_at: "2026-12-21T11:31:00Z",
+          }));
+        })
+      )
+    ).toBe("attempt-bound");
+  });
+  it("rejects 1001 embedded run IDs even when the run listing itself is small", () => {
+    expect(
+      refuseReason(
+        both((s) => {
+          s.rows[0]!.runIds = A.makeBy(1001, (i) => i + 1);
+        })
+      )
+    ).toBe("invalid-input");
+  });
+  it("accepts explicitly normalized empty references for a never-started cancelled run", () => {
+    expect(
+      decideMainVerdict(
+        both((s) => {
+          s.runs[0]!.referenced_workflows = [];
+        })
+      )._tag
+    ).toBe("Proposed");
+  });
+  it.each([null, undefined])("requires offline normalization of raw absent/null references: %s", (references) => {
+    const input = fixture();
+    const snapshot = { ...input.observed, runs: [{ ...input.observed.runs[0]!, referenced_workflows: references }] };
+    expect(refuseReason({ ...input, observed: snapshot, rechecked: snapshot })).toBe("invalid-input");
   });
 });
