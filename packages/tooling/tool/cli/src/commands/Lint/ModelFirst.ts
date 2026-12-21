@@ -37,8 +37,8 @@ const Role = LiteralKit(["contract", "model", "host", "web"]).pipe(
 );
 const Manifest = S.Struct({
   name: S.String,
-  exports: S.optionalKey(S.Record(S.String, S.Unknown)),
-  publishConfig: S.optionalKey(S.Struct({ exports: S.optionalKey(S.Record(S.String, S.Unknown)) })),
+  exports: S.optionalKey(S.Unknown),
+  publishConfig: S.optionalKey(S.Struct({ exports: S.optionalKey(S.Unknown) })),
 }).pipe(
   $I.annoteSchema("ModelFirstManifest", { description: "Source and publish entrypoints of a workspace package." })
 );
@@ -51,7 +51,7 @@ const Baseline = S.Struct({
   entries: S.Array(S.String),
 }).pipe(
   $I.annoteSchema("ModelFirstBaseline", {
-    description: "Exact finding identities grandfathered by one architecture rule.",
+    description: "Exact finding rows constrained by the empty day-one baseline.",
   })
 );
 const PredictionScreens = S.Array(S.String).pipe(
@@ -129,6 +129,13 @@ const exportRecord = S.Record(S.String, S.Unknown);
 const isExportRecord = S.is(exportRecord);
 const exportArray = S.Array(S.Unknown);
 const isExportArray = S.is(exportArray);
+const validExportTarget = (value: unknown): boolean =>
+  value === null ||
+  S.is(S.String)(value) ||
+  (isExportArray(value)
+    ? A.every(value, validExportTarget)
+    : isExportRecord(value) &&
+      A.every(R.toEntries(value), ([key, target]) => !Str.startsWith(".")(key) && validExportTarget(target)));
 const mirrorMatches = (source: unknown, mirror: unknown): boolean => {
   if (source === null || source === undefined) return source === mirror;
   if (S.is(S.String)(source))
@@ -229,10 +236,13 @@ const ownerOf = (state: ScanContext, file: string) =>
     A.findFirst(({ directory }) => Str.startsWith(`${directory}/`)(file))
   );
 
-const normalizeExports = (exports: R.ReadonlyRecord<string, unknown>): R.ReadonlyRecord<string, unknown> =>
-  R.keys(exports).length > 0 && A.every(R.keys(exports), (key) => !Str.startsWith(".")(key))
+const normalizeExports = (exports: unknown): R.ReadonlyRecord<string, unknown> => {
+  if (exports === undefined) return {};
+  if (!isExportRecord(exports)) return { ".": exports };
+  return R.keys(exports).length > 0 && A.every(R.keys(exports), (key) => !Str.startsWith(".")(key))
     ? { ".": exports }
     : exports;
+};
 
 const exportPatterns = (exports: R.ReadonlyRecord<string, unknown>) => {
   const byLength = A.sortWith(R.toEntries(exports), ([pattern]) => pattern.length, Order.flip(Order.Number));
@@ -257,7 +267,7 @@ const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyA
   const owner = O.getOrUndefined(HashMap.get(manifests, packageName(specifier)));
   if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
-  const exports = normalizeExports(owner.manifest.exports ?? {});
+  const exports = normalizeExports(owner.manifest.exports);
   const candidates = R.has(exports, key) ? targets(exports[key]) : wildcardTargets(exports, key);
   return A.dedupe(A.map(A.filter(candidates, Str.startsWith("./")), (target) => path.join(owner.directory, target)));
 };
@@ -301,13 +311,11 @@ const existingSources = Effect.fnUntraced(function* (state: ScanContext, target:
   return files;
 });
 
-const checkMirror = (
-  state: ScanContext,
-  file: string,
-  source: R.ReadonlyRecord<string, unknown>,
-  mirror: R.ReadonlyRecord<string, unknown> | undefined
-) => {
-  if (mirror === undefined) return;
+const checkMirror = (state: ScanContext, file: string, source: R.ReadonlyRecord<string, unknown>, mirror: unknown) => {
+  if (mirror === undefined) {
+    state.report("exact-exports", file, "missing publish export mirror");
+    return;
+  }
   const normalizedMirror = normalizeExports(mirror);
   for (const key of A.dedupe([...R.keys(source), ...R.keys(normalizedMirror)])) {
     if (!mirrorMatches(source[key], normalizedMirror[key]))
@@ -323,7 +331,7 @@ const checkExports = (
 ) => {
   const { path, report } = state;
   const packageFile = `${directory}/package.json`;
-  const exportMap = normalizeExports(manifest.exports ?? {});
+  const exportMap = normalizeExports(manifest.exports);
   if (manifest.exports === undefined) report("exact-exports", packageFile, "missing exact export map");
   let exported = HashSet.empty<string>();
   const checkTarget = (key: string, target: string) => {
@@ -339,7 +347,11 @@ const checkExports = (
     const entries = targets(value);
     if (Str.includes("*")(key) || A.some(entries, Str.includes("*")))
       report("exact-exports", packageFile, `wildcard export ${key}`);
-    if (value !== null && A.isReadonlyArrayEmpty(entries))
+    if (
+      !validExportTarget(value) ||
+      (key !== "." && !Str.startsWith("./")(key)) ||
+      (value !== null && A.isReadonlyArrayEmpty(entries))
+    )
       report("exact-exports", packageFile, `invalid export ${key}`);
     for (const target of entries) checkTarget(key, target);
   };
@@ -684,10 +696,8 @@ export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(funct
 
 const baselineFailures = (rule: typeof Rule.Type, baseline: typeof Baseline.Type, actual: ReadonlyArray<string>) => [
   ...(baseline.rule === rule ? [] : [`${rule}: baseline rule mismatch`]),
-  ...A.map(
-    A.filter(actual, (entry) => !A.contains(baseline.entries, entry)),
-    (entry) => `${rule}: ${entry}`
-  ),
+  ...A.map(actual, (entry) => `${rule}: ${entry}`),
+  ...A.map(baseline.entries, (entry) => `${rule}: cannot grow the empty day-one baseline: ${entry}`),
   ...A.map(
     A.filter(baseline.entries, (entry) => !A.contains(actual, entry)),
     (entry) => `${rule}: remove stale baseline entry ${entry}`
@@ -696,7 +706,7 @@ const baselineFailures = (rule: typeof Rule.Type, baseline: typeof Baseline.Type
 ];
 
 /**
- * Fail on new findings and stale baseline entries, so removals ratchet down.
+ * Fail on findings and baseline growth beyond the empty day-one basis.
  *
  * **Example** (Run the ratchet)
  *

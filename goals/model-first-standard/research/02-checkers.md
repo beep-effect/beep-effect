@@ -27,8 +27,11 @@ At the step-3 base there are no registered `contract`, `model`, `host` or `web`
 context packages. Consequently each day-one baseline under
 `standards/model-first.<rule>.baseline.json` has zero entries. This is a census
 result, not a context-wide exemption. Findings are identified by exact file
-and detail; new findings fail, and stale or duplicate entries fail so removals
-must ratchet the baseline down. There is no baseline rewrite switch.
+and detail. The empty day-one census is the immutable ceiling: every actual
+finding fails and every added baseline row is growth, even when it matches that
+finding. Stale, duplicate and mismatched rule rows also fail. No Git history,
+base ref or caller override can authorize exceptions; missing-base and shallow
+checkouts have the same zero ceiling. There is no baseline rewrite switch.
 
 The optional model import for a prediction screen is recorded as its exact
 repository-relative `.screen.tsx` path in
@@ -42,7 +45,10 @@ The exception does not allow host, handler or adapter imports.
   retired suffixes and nested/kind directories.
 - Exports: no wildcard keys or targets, every source file has an exact entry,
   entries target existing source files, a root contains only re-exports, and
-  publish conditions/targets mirror the source map.
+  publish conditions/targets mirror the source map. The mirror is required for
+  modern roles even when private, matching the actual scaffolder. Discovery-legal
+  root strings, fallback arrays and condition objects normalize under the dot
+  entry without losing order; malformed modern structures become findings.
 - Imports: parse static imports, re-exports, import types, literal dynamic
   imports and `require`, retaining type-only provenance. Admit third-party type
   dependencies declared inside legal foundation packages while retaining the

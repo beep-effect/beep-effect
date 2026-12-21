@@ -348,6 +348,7 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
           name: "@beep/notes-web",
           version: "0.0.0",
           exports: { "./Note/Note.screen": "./src/Note/Note.screen.tsx" },
+          publishConfig: { exports: { "./Note/Note.screen": "./dist/Note/Note.screen.js" } },
         });
         yield* write("packages/notes/web/package.json", webManifestJson);
         const screen = "packages/notes/web/src/Note/Note.screen.tsx";
@@ -684,7 +685,16 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
           exports[`./${Str.replace(/\.ts$/u, "")(file)}`] = `./src/${file}`;
           yield* write(`packages/notes/host/src/${file}`, "export {};\n");
         }
-        const updated = yield* encode({ name: "@beep/notes-host", version: "0.0.0", exports });
+        const updated = yield* encode({
+          name: "@beep/notes-host",
+          version: "0.0.0",
+          exports,
+          publishConfig: {
+            exports: R.map(exports, (target) =>
+              S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
+            ),
+          },
+        });
         yield* write(packageFile, updated);
         const findings = yield* scan;
         expect(findings).toEqual([]);
@@ -704,7 +714,16 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
             "./Note/Note.screen": "./src/Note/Note.screen.tsx",
             "./Note/Note.controller": "./src/Note/Note.controller.ts",
           };
-          const manifest = yield* encode({ name: "@beep/notes-web", version: "0.0.0", exports });
+          const manifest = yield* encode({
+            name: "@beep/notes-web",
+            version: "0.0.0",
+            exports,
+            publishConfig: {
+              exports: R.map(exports, (target) =>
+                Str.replace(/\.tsx?$/u, ".js")(Str.replace("./src/", "./dist/")(target))
+              ),
+            },
+          });
           yield* write("packages/notes/web/package.json", manifest);
           yield* write("packages/notes/web/src/index.ts", 'export * from "./Note/Note.screen.tsx";\n');
           const specifier = predictionTargets[declaration] ?? "@beep/notes-model/Note/Note.aggregate";
@@ -726,6 +745,13 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
               name: "@beep/notes-model",
               version: "0.0.0",
               exports: { ...model.exports, "./Note/Note.rules": "./src/Note/Note.rules.ts" },
+              publishConfig: {
+                exports: R.map({ ...model.exports, "./Note/Note.rules": "./src/Note/Note.rules.ts" }, (target) =>
+                  S.is(S.String)(target)
+                    ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target))
+                    : target
+                ),
+              },
             });
             yield* write(modelFile, updated);
             yield* write(
@@ -1120,6 +1146,157 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
               entry.detail === "root entry must contain only re-exports"
           )
         ).toBe(true);
+      })
+    );
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first manifest and baseline authority",
+  (it) => {
+    const shapes = [
+      { name: "root string", source: "./src/index.ts", mirror: "./dist/index.js" },
+      {
+        name: "root fallback array",
+        source: [null, { browser: "./src/index.ts", default: ["./src/index.ts"] }],
+        mirror: [null, { browser: "./dist/index.js", default: ["./dist/index.js"] }],
+      },
+      {
+        name: "root conditions",
+        source: { browser: "./src/index.ts", default: "./src/index.ts" },
+        mirror: { browser: "./dist/index.js", default: "./dist/index.js" },
+      },
+      { name: "subpath map", source: { ".": "./src/index.ts" }, mirror: { ".": "./dist/index.js" } },
+    ];
+    for (const shape of shapes) {
+      it.effect(
+        `accepts discovery-legal exports in an unrelated workspace: ${shape.name}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("apps/independent");
+          const manifest = yield* encode({
+            name: "@beep/independent",
+            version: "0.0.0",
+            exports: shape.source,
+            publishConfig: { exports: shape.mirror },
+          });
+          yield* write("apps/independent/package.json", manifest);
+          yield* register();
+          const findings = yield* scan;
+          expect(findings).toEqual([]);
+        })
+      );
+      it.effect(
+        `accepts exact modern root targets and publish mirrors: ${shape.name}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/notes/web");
+          const manifest = yield* encode({
+            name: "@beep/notes-web",
+            version: "0.0.0",
+            exports: shape.source,
+            publishConfig: { exports: shape.mirror },
+          });
+          yield* write("packages/notes/web/package.json", manifest);
+          yield* write("packages/notes/web/src/index.ts", "");
+          yield* register();
+          const findings = yield* scan;
+          expect(findings).toEqual([]);
+        })
+      );
+    }
+    for (const probe of [
+      { name: "boolean root", source: true },
+      { name: "invalid fallback member", source: ["./src/index.ts", true] },
+      { name: "invalid conditional member", source: { browser: "./src/index.ts", default: true } },
+      { name: "mixed subpaths and conditions", source: { ".": "./src/index.ts", browser: "./src/index.ts" } },
+      { name: "subpath nested beneath a condition", source: { browser: { ".": "./src/index.ts" } } },
+    ]) {
+      it.effect(
+        `reports invalid modern export structure: ${probe.name}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/notes/web");
+          const manifest = yield* encode({
+            name: "@beep/notes-web",
+            version: "0.0.0",
+            exports: probe.source,
+            publishConfig: { exports: probe.source },
+          });
+          yield* write("packages/notes/web/package.json", manifest);
+          yield* write("packages/notes/web/src/index.ts", "");
+          yield* register();
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.startsWith("invalid export")(entry.detail))).toBe(true);
+        })
+      );
+    }
+    for (const publishConfig of [undefined, {}]) {
+      it.effect(
+        `requires the scaffold publish mirror even for a private modern package: ${String(publishConfig)}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          const file = "packages/notes/model/package.json";
+          const manifest = yield* readExports(root, file);
+          const updated = yield* encode({
+            name: "@beep/notes-model",
+            version: "0.0.0",
+            private: true,
+            exports: manifest.exports,
+            publishConfig,
+          });
+          yield* write(file, updated);
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => entry.detail === "missing publish export mirror")).toBe(true);
+        })
+      );
+    }
+    for (const shallow of [false, true]) {
+      it.effect(
+        `new matching baseline exceptions cannot suppress findings without a base ref: shallow=${shallow}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          if (shallow) yield* write(".git/shallow", "0000000000000000000000000000000000000000\n");
+          const initial = yield* collectModelFirstRatchetFailures(root);
+          expect(initial).toEqual([]);
+          yield* write("packages/notes/contract/src/Note/Bad.aggregate.ts", "export {};\n");
+          const findings = yield* scan;
+          expect(findings.length).toBeGreaterThan(0);
+          for (const rule of ["role-placement", "exact-exports", "context-imports"]) {
+            const baseline = yield* encode({
+              schemaVersion: "model-first-baseline/v1",
+              rule,
+              entries: A.map(
+                A.filter(findings, (entry) => entry.rule === rule),
+                (entry) => `${entry.file}: ${entry.detail}`
+              ),
+            });
+            yield* write(`standards/model-first.${rule}.baseline.json`, baseline);
+          }
+          const failures = yield* collectModelFirstRatchetFailures(root);
+          for (const entry of findings)
+            expect(A.contains(failures, `${entry.rule}: ${entry.file}: ${entry.detail}`)).toBe(true);
+          expect(A.some(failures, (entry) => Str.includes("empty day-one baseline")(entry))).toBe(true);
+        })
+      );
+    }
+    it.effect(
+      "follows root fallback import closures after normalizing their package manifest",
+      Effect.fnUntraced(function* () {
+        const { write, workspaces, register, addContext, scan } = yield* fixture();
+        yield* addContext("tasks");
+        workspaces.push("packages/notes/web");
+        const manifest = yield* encode({
+          name: "@beep/notes-web",
+          version: "0.0.0",
+          exports: [null, { default: "./src/index.ts" }],
+          publishConfig: { exports: [null, { default: "./dist/index.js" }] },
+        });
+        yield* write("packages/notes/web/package.json", manifest);
+        yield* write("packages/notes/web/src/index.ts", 'export * from "@beep/tasks-model/Tasks.model";\n');
+        yield* register();
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("forbidden @beep/tasks-model")(entry.detail))).toBe(true);
       })
     );
   }

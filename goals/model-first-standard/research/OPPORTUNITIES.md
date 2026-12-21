@@ -144,3 +144,15 @@ attribution separately from checker correctness and hosted proof.
   structure/order. All ordered-export enforcement assertions remain intact.
 - Prevention: add schema-derived properties when fixture codecs become a shared
   test boundary; scoped lint alone does not run every schema-first detector.
+
+## 2026-12-21 — discovery compatibility and ratchet authority
+
+- Evidence: thirteen corrected regression cases failed while four shape controls
+  passed. Object-only manifest decoding rejected legal workspace export roots;
+  absent mirrors passed, and a matching added baseline row hid a finding.
+- Fix: normalize discovery-legal root forms, require scaffold mirrors and reject
+  growth beyond the accepted empty day-one ceiling. Retain actual findings even
+  when the working baseline names them.
+- Prevention: test unrelated workspaces and real scaffolder output, plus an
+  attempted matching exception with no base ref and shallow metadata. Compare
+  baseline authority to the original census rather than trusting the edited row.
