@@ -163,13 +163,15 @@ interface ClassScan {
 }
 
 const classStep = (scan: ClassScan): boolean => {
-  const c = String(scan.glob[scan.i]);
+  const c = String.fromCodePoint(O.getOrThrow(Str.codePointAt(scan.glob, scan.i)));
   const control = classControlStep(scan, c);
   if (control !== undefined) return control;
   if (c === "[" && !scan.escaping) {
     const posix = consumePosixClass(scan);
     if (posix !== undefined) return posix;
   }
+  if (c.length > 1) scan.uflag = true;
+  scan.i += c.length;
   classCharacter(scan, c);
   return true;
 };
@@ -222,22 +224,21 @@ const classCharacter = (scan: ClassScan, c: string): void => {
     closeRange(scan, c);
     return;
   }
-  if (scan.glob[scan.i + 1] === "-" && scan.glob[scan.i + 2] === "]") {
+  if (scan.glob[scan.i] === "-" && scan.glob[scan.i + 1] === "]") {
     scan.ranges.push(escapeOnlyTheFewMetacharsBracketsNeed(`${c}-`));
-    scan.i += 2;
+    scan.i++;
     return;
   }
-  if (scan.glob[scan.i + 1] === "-") {
+  if (scan.glob[scan.i] === "-") {
     scan.rangeStart = c;
-    scan.i += 2;
+    scan.i++;
     return;
   }
   scan.ranges.push(escapeOnlyTheFewMetacharsBracketsNeed(c));
-  scan.i++;
 };
 
 const closeRange = (scan: ClassScan, c: string): void => {
-  if (c > scan.rangeStart) {
+  if (O.getOrThrow(Str.codePointAt(c, 0)) > O.getOrThrow(Str.codePointAt(scan.rangeStart, 0))) {
     scan.ranges.push(
       `${escapeOnlyTheFewMetacharsBracketsNeed(scan.rangeStart)}-${escapeOnlyTheFewMetacharsBracketsNeed(c)}`
     );
@@ -245,7 +246,6 @@ const closeRange = (scan: ClassScan, c: string): void => {
     scan.ranges.push(escapeOnlyTheFewMetacharsBracketsNeed(c));
   }
   scan.rangeStart = "";
-  scan.i++;
 };
 
 const finishClass = (scan: ClassScan): ParseClassResult => {

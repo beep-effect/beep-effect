@@ -211,6 +211,32 @@ describe("minimatch dedicated coverage", () => {
     })
   );
 
+  it.effect("repeated classes and whole-path expressions consume complete Unicode characters", () =>
+    Effect.sync(() => {
+      const matcher = new Minimatch("+([!a])", {});
+      const expression = matcher.makeRe();
+      assert.isNotFalse(expression);
+      for (const name of ["𐀍", "𐀍b", "b𐀍𐀍"]) {
+        assert.isTrue(matcher.match(name));
+        assert.isTrue(expression.test(name));
+      }
+      assert.isFalse(matcher.match("𐀍a"));
+      assert.isFalse(expression.test("𐀍a"));
+    })
+  );
+
+  it.effect("class range endpoints consume whole code points and retain the following suffix", () =>
+    Effect.sync(() => {
+      const matcher = new Minimatch("+([𐀍-𐀏]).ts", {});
+      const expression = matcher.makeRe();
+      assert.isNotFalse(expression);
+      assert.isTrue(matcher.match("𐀍𐀎𐀏.ts"));
+      assert.isTrue(expression.test("𐀍𐀎𐀏.ts"));
+      assert.isFalse(matcher.match("𐀐.ts"));
+      assert.isTrue(new Minimatch("[\uE000-𐀏]", {}).match("𐀍"));
+    })
+  );
+
   it.effect("whole-path Unicode expressions preserve literal punctuation in adjacent segments", () =>
     Effect.sync(() => {
       for (const literal of ["a-b", "a,b", "a b", "a#b", "a.b"]) {

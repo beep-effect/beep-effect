@@ -354,7 +354,7 @@ const globPieceClass = (scan: GlobPieceScan): boolean => {
   const [src, needUflag, consumed, magic] = parseClass(scan.glob, scan.i);
   if (consumed === 0 || Number.isNaN(consumed)) return false;
   scan.re += src;
-  scan.uflag = scan.uflag || needUflag;
+  scan.uflag = scan.uflag || needUflag || magic;
   scan.i += consumed - 1;
   scan.hasMagic = scan.hasMagic || magic;
   return true;
