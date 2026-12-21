@@ -9,13 +9,19 @@
  * @since 0.0.0
  */
 
+import { Git } from "@beep/git/Git";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import { GithubClientRequest, layerGithubClientFor, layerGithubRepoFor } from "../../internal/github/index.ts";
+import { MainFeed } from "../Ci/CiMainFeed.ts";
+import { YEET_GH_LOGIN_IDENTITY } from "../Yeet/internal/GhOps.ts";
+import { baselineLines } from "./GateBaseline.ts";
 import { runCheckGate } from "./GateCheck.ts";
 import { HistoryWhere, listHistoryLines, showSeriesLines } from "./GateHistoryQuery.ts";
 import { QueryWhere, showItemLines, showRunLines } from "./GateQuery.ts";
@@ -102,6 +108,34 @@ const seriesCommand = Command.make(
   ({ gate, selector, dir }) => Effect.flatMap(showSeriesLines(gate, selector, HistoryWhere.make({ dir })), printLines)
 ).pipe(Command.withDescription("Show one item's recorded series by branch, flagged when the one flaky rule holds"));
 
+const baselineCommand = Command.make(
+  "baseline",
+  {
+    gate: Argument.String("gate").pipe(Argument.withDescription("The gate to import")),
+    subject: Flag.String("subject").pipe(Flag.withDescription("Exact package or workspace subject")),
+    jobs: Flag.String("job").pipe(
+      Flag.atLeast(1),
+      Flag.withDescription("Exact task-outcomes job-partition suffix; repeat for each job")
+    ),
+  },
+  ({ gate, subject, jobs }) => Effect.flatMap(baselineLines(gate, subject, jobs), printLines)
+).pipe(
+  Command.withDescription("Import hosted main reports at this lane's merge base into history"),
+  Command.provide(
+    Layer.mergeAll(
+      Git.layer,
+      MainFeed.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            layerGithubClientFor(GithubClientRequest.make({ identity: YEET_GH_LOGIN_IDENTITY, cwd: "." })),
+            layerGithubRepoFor(".")
+          )
+        )
+      )
+    )
+  )
+);
+
 const runCommand = Command.make("run").pipe(
   Command.withDescription("Run one gate for the package in the working directory"),
   Command.withSubcommands([checkCommand])
@@ -123,5 +157,5 @@ const runCommand = Command.make("run").pipe(
  */
 export const gateCommand = Command.make("gate").pipe(
   Command.withDescription("Gate reports: run a gate, print its console from the record, and read its history"),
-  Command.withSubcommands([runCommand, showCommand, itemCommand, historyCommand, seriesCommand])
+  Command.withSubcommands([runCommand, showCommand, itemCommand, historyCommand, seriesCommand, baselineCommand])
 );

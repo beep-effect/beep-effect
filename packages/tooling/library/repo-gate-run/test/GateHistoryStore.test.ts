@@ -4,6 +4,7 @@ import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
 import { ConsoleSettings, GateConsole } from "@beep/repo-gate-run/GateConsole";
 import { GateHistory } from "@beep/repo-gate-run/GateHistory";
 import {
+  BaselineCoordinates,
   HistoryRunRecord,
   HistoryScope,
   KnownKey,
@@ -24,10 +25,12 @@ import * as O from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import { baselineContract } from "./support/baselineContract.ts";
 import { packageTarget } from "./support/fixtures.ts";
 import { historyContract, laneA, reportOf, testItem } from "./support/historyContract.ts";
 
 historyContract({ name: "in-memory", layerFor: GateHistoryStore.layerMemory });
+baselineContract(() => GateHistoryStore.layerMemory());
 
 const E = GateEvent.cases;
 
@@ -77,12 +80,49 @@ describe("the store fills core's history slot", () => {
     );
   });
 
+  it.layer(consoleServices, { timeout: "30 seconds" })("hosted ancestor console", (it) => {
+    it.effect("prints the ancestor distance without claiming the baseline is missing", () =>
+      Effect.gen(function* () {
+        const store = yield* GateHistoryStore;
+        const hosted = reportOf({ runId: "hosted", at: 1000, items: [testItem({ name: "adds", outcome: "failed" })] });
+        yield* store.importBaseline(
+          hosted,
+          BaselineCoordinates.make({ mergeBase: "base", head: "ancestor", distance: 3 })
+        );
+        const scope = HistoryScope.make({ branch: "feature/a", mergeBase: O.some("base") });
+        const history = GateHistoryStore.historyLayer(scope).pipe(
+          Layer.provide(Layer.succeed(GateHistoryStore, store))
+        );
+        const context = yield* Layer.build(history);
+        const result = yield* runGate(gateRequest(runEvents("lane", 2000, ["adds"])), Stream.empty).pipe(
+          Effect.provideContext(context)
+        );
+        const lines = Str.split(result.output.text, "\n");
+        assert.include(lines, "main baseline 3 commits before merge base");
+        assert.isFalse(A.some(lines, Str.startsWith("no main baseline:")));
+        assert.isTrue(Str.includes("[red-on-main]")(result.output.text));
+        assert.strictEqual(result.exitCode, 1);
+        const mixed = yield* runGate(gateRequest(runEvents("mixed", 3000, ["adds", "subtracts"])), Stream.empty).pipe(
+          Effect.provideContext(context)
+        );
+        const notices = A.filter(Str.split(mixed.output.text, "\n"), Str.startsWith("no main baseline:"));
+        assert.strictEqual(A.length(notices), 1);
+        assert.isTrue(Str.includes("main baseline 3 commits before merge base")(mixed.output.text));
+        assert.isTrue(Str.includes("adds [red-on-main]")(mixed.output.text));
+        assert.isFalse(Str.includes("subtracts [introduced-on-lane]")(mixed.output.text));
+      })
+    );
+  });
+
   it.layer(
     Layer.mergeAll(GateHistoryStore.historyLayer(laneA)).pipe(
       Layer.provide(
         Layer.succeed(
           GateHistoryStore,
           GateHistoryStore.of({
+            importBaseline: Effect.fn("GateHistoryStore.importBaseline")(() =>
+              Effect.fail(GateHistoryError.make({ reason: "write-failed", message: "disk full" }))
+            ),
             ingest: Effect.fn("GateHistoryStore.ingest")(function* () {
               return yield* GateHistoryError.make({ reason: "write-failed", message: "disk full" });
             }),
@@ -164,6 +204,7 @@ describe("history records", () => {
       const unread = Effect.fail(GateHistoryError.make({ reason: "open-busy", message: "database is locked" }));
       const store = yield* makeGateHistoryStore(HistoryConfig.make({}), {
         insert: (run) => Effect.as(Ref.update(kept, A.append(run)), true),
+        baseline: () => unread,
         recorded: () => unread,
         lane: () => unread,
         previous: () => unread,

@@ -18,7 +18,7 @@ upstream citations. Locations are relative to the upstream repository root.
 | `va-classify-test` | History label for one series | vitest-agent | `.repos/vitest-agent/packages/sdk/src/utils/classify-test.ts:11-26` | history | port, rules changed per `SPEC.md` |
 | `va-history` | Ten-run window tracker | vitest-agent | `.repos/vitest-agent/packages/engine/src/layers/HistoryTrackerLive.ts:13-41` | history | port, branch partition added, window as configuration |
 | `va-persist` | Persist transaction invariant | vitest-agent | `.repos/vitest-agent/packages/engine/src/utils/persist-transaction.ts:175` | storage | port the invariant |
-| `va-migrations` | SQLite schema | vitest-agent | `.repos/vitest-agent/packages/engine/src/migrations/` (`0003_run_retention.ts:92-155`) | storage | reference; result tables only |
+| `va-migrations` | SQLite schema | vitest-agent | `.repos/vitest-agent/packages/engine/src/migrations/` (`0003_run_retention.ts:28-64`) | storage | reference; result tables only |
 | `va-history-key` | Series key | vitest-agent | `.repos/vitest-agent/packages/engine/src/services/HistoryTracker.ts:26` | history | port; key becomes gate, subject, item key, branch |
 | `va-history-store` | History write, prune and reads | vitest-agent | `.repos/vitest-agent/packages/engine/src/layers/DataStoreLive.ts:217,458`, `DataReaderLive.ts:498` | storage | reference |
 | `va-flaky-query` | The MCP flaky rule | vitest-agent | `.repos/vitest-agent/packages/engine/src/layers/DataReaderLive.ts:711-730` | history | reference; replaced by the one flaky rule |
