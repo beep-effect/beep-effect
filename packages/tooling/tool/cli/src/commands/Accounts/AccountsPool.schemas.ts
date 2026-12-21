@@ -139,6 +139,13 @@ export class ClaudePlanEntry extends S.Opaque<ClaudePlanEntry, { readonly brand:
     defaultModel: S.NonEmptyString,
     email: S.optionalKey(S.NonEmptyString),
     tokenRef: OpSecretReference,
+    t3SecretProvider: S.optionalKey(
+      S.NonEmptyString.check(S.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/)).pipe(
+        $I.annoteSchema("T3SecretProvider", {
+          description: "Configured T3 1Password provider ID for resolving this plan's token at startup.",
+        })
+      )
+    ),
   }).pipe(
     $I.annoteSchema("ClaudePlanEntry", {
       description: "Claude subscription entry in the account pool manifest.",

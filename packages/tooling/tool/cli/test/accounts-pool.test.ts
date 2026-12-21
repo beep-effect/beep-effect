@@ -405,6 +405,58 @@ failover:
     })
   );
 
+  it.effect("updates only managed variables in place and retains a matching redacted token", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(yaml);
+      const before = { name: "CLAUDE_CODE_ENABLE_TODO_TOOLS", value: "1", sensitive: false };
+      const after = { name: "LOCAL", value: "", sensitive: true, valueRedacted: true };
+      const token = { name: "CLAUDE_CODE_OAUTH_TOKEN", value: "old", sensitive: true };
+      const existing = (managed: Record<string, unknown>) => ({
+        providerInstances: { claude_acct_a: { driver: "claudeAgent", environment: [before, managed, after] } },
+      });
+      const input = {
+        manifest: { ...manifest, mcpServers: {} },
+        remoteHome: "/home/alice",
+        resolvedSecrets: new Map([["op://VAULT_NAME/claude-setup-token-acct-a/credential", "updated"]]),
+      };
+      const first = mergeT3Settings({ ...input, existing: existing(token) });
+      expect(first.next).toMatchObject(existing({ ...token, value: "updated" }));
+      expect(first.next.mcpServers).toEqual({});
+      const redacted = { ...token, value: "", valueRedacted: true };
+      const second = mergeT3Settings({
+        ...input,
+        existing: existing(redacted),
+        knownSecretFingerprints: first.secretFingerprints,
+      });
+      expect(second.next).toMatchObject(existing(redacted));
+    })
+  );
+
+  it.effect("stores an opted-in Claude token as a T3 secret reference without a literal", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(
+        Str.replace(yaml, "    tokenRef:", "    t3SecretProvider: work\n    tokenRef:")
+      );
+      const input = { manifest, remoteHome: "/home/alice", resolvedSecrets: new Map<string, string>() };
+      const first = mergeT3Settings({ ...input, existing: {} });
+      expect(first.next.providerInstances).toMatchObject({
+        claude_acct_a: {
+          environment: [
+            {
+              name: "CLAUDE_CODE_OAUTH_TOKEN",
+              value: "",
+              sensitive: true,
+              secret: { provider: "work", reference: "op://VAULT_NAME/claude-setup-token-acct-a/credential" },
+            },
+          ],
+        },
+      });
+      expect(mergeT3Settings({ ...input, existing: first.next }).changed).toBe(false);
+    })
+  );
+
   it.effect("merges T3 Code settings idempotently, preserves existing keys, and skips missing Claude tokens", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;

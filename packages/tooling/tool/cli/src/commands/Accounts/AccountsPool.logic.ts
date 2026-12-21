@@ -558,13 +558,40 @@ const keepRedactedVariables = (input: {
   });
 };
 
+const mergeInstanceEnvironment = (existing: unknown, desired: ReadonlyArray<unknown>) => {
+  const environment = A.isArray(existing) ? existing : [];
+  const managed = A.filter(desired, isPlainRecord);
+  const byName = HashMap.fromIterable(A.map(managed, (entry) => [entry.name, entry] as const));
+  const replaced = MutableHashSet.empty<unknown>();
+  const merged = A.flatMap(environment, (entry) => {
+    if (!isPlainRecord(entry)) return [entry];
+    const replacement = HashMap.get(byName, entry.name);
+    if (O.isNone(replacement)) return [entry];
+    if (MutableHashSet.has(replaced, entry.name)) return [];
+    MutableHashSet.add(replaced, entry.name);
+    return [replacement.value];
+  });
+  return A.appendAll(
+    merged,
+    A.filter(managed, (entry) => !MutableHashSet.has(replaced, entry.name))
+  );
+};
+
 const overlayInstance = (existing: unknown, desired: Record<string, unknown>): Record<string, unknown> => {
   if (!isPlainRecord(existing) || existing.driver !== desired.driver) return desired;
   const config =
     isPlainRecord(existing.config) && isPlainRecord(desired.config)
       ? { ...existing.config, ...desired.config }
       : (desired.config ?? existing.config);
-  return { ...existing, ...desired, ...(config === undefined ? {} : { config }) };
+  const environment = A.isArray(desired.environment)
+    ? mergeInstanceEnvironment(existing.environment, desired.environment)
+    : existing.environment;
+  return {
+    ...existing,
+    ...desired,
+    ...(config === undefined ? {} : { config }),
+    ...(environment === undefined ? {} : { environment }),
+  };
 };
 
 type SecretValue = string | Redacted.Redacted<string>;
@@ -757,9 +784,13 @@ const mergeSingleClaudePlan = (input: {
   readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
   readonly instanceChanges: Array<InstanceChangeEntry>;
 }): void => {
-  const token = input.redactForPlan
-    ? redactSecretReference({ reference: input.plan.tokenRef })
-    : lookupSecret(input.resolvedSecrets, input.plan.tokenRef);
+  const provider = input.plan.t3SecretProvider;
+  const token =
+    provider !== undefined
+      ? { provider, reference: input.plan.tokenRef }
+      : input.redactForPlan
+        ? redactSecretReference({ reference: input.plan.tokenRef })
+        : lookupSecret(input.resolvedSecrets, input.plan.tokenRef);
   if (token === undefined) {
     input.skippedPlans.push(input.plan.name);
     MutableHashSet.add(input.skippedInstanceIds, input.plan.instanceId);
@@ -775,20 +806,30 @@ const mergeSingleClaudePlan = (input: {
     driver: "claudeAgent",
     displayName: input.plan.displayName,
     enabled: true,
-    environment: keepRedactedVariables({
-      existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
-      desired: [
-        {
-          name: "CLAUDE_CODE_OAUTH_TOKEN",
-          value: Redacted.isRedacted(token) ? Redacted.value(token) : token,
-          sensitive: true,
-        },
-      ],
-      fingerprintPrefix: `instance:${input.plan.instanceId}`,
-      knownSecretFingerprints: input.knownSecretFingerprints,
-      nextSecretFingerprints: input.nextSecretFingerprints,
-      redactForPlan: input.redactForPlan,
-    }),
+    environment:
+      !P.isString(token) && !Redacted.isRedacted(token)
+        ? [
+            {
+              name: "CLAUDE_CODE_OAUTH_TOKEN",
+              value: "",
+              sensitive: true,
+              secret: token,
+            },
+          ]
+        : keepRedactedVariables({
+            existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
+            desired: [
+              {
+                name: "CLAUDE_CODE_OAUTH_TOKEN",
+                value: Redacted.isRedacted(token) ? Redacted.value(token) : token,
+                sensitive: true,
+              },
+            ],
+            fingerprintPrefix: `instance:${input.plan.instanceId}`,
+            knownSecretFingerprints: input.knownSecretFingerprints,
+            nextSecretFingerprints: input.nextSecretFingerprints,
+            redactForPlan: input.redactForPlan,
+          }),
   });
   const isUnchanged = canonicalEqual(existingInstance, desired, input.redactForPlan);
   input.nextInstances[input.plan.instanceId] = desired;
