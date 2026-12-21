@@ -4137,6 +4137,7 @@
           "@beep/rdf",
           "@beep/schema",
           "@beep/test-runner",
+          "@beep/test-utils",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -4145,6 +4146,7 @@
           "@beep/rdf",
           "@beep/schema",
           "@beep/test-runner",
+          "@beep/test-utils",
           "@beep/utils"
         ]
       },

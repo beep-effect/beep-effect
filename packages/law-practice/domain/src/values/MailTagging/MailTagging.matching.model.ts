@@ -702,8 +702,6 @@ const nearMissCategories = (categories: ReadonlyArray<PracticeCategory>): Readon
 const matchedCategories = (decision: MatterMatched): ReadonlyArray<MailCategoryName> =>
   A.prepend(signalCategories(decision.practiceCategories), matterCategoryName(decision.matterKey));
 
-// Evidence that names the matter itself; contact evidence only says who is writing.
-// Exhaustive, so a new evidence kind must be classified before it compiles.
 const namesMatter: (kind: MatterEvidenceKind) => boolean = MatterEvidenceKind.match({
   "application-number": () => true,
   "patent-number": () => true,
@@ -715,7 +713,6 @@ const namesMatter: (kind: MatterEvidenceKind) => boolean = MatterEvidenceKind.ma
 
 const isIdentifierEvidence = (evidence: MatterEvidence): boolean => namesMatter(evidence.kind);
 
-// A below-threshold outcome is a near miss only when its best candidate carries identifier evidence.
 const belowThresholdCategories = (decision: MatterUnmatched): ReadonlyArray<MailCategoryName> =>
   O.exists(A.head(decision.candidates), (best) => A.some(best.evidence, isIdentifierEvidence))
     ? nearMissCategories(decision.practiceCategories)

@@ -40,9 +40,7 @@ export const LegalScopeValue = S.NonEmptyString.pipe(
  */
 export type LegalScopeValue = typeof LegalScopeValue.Type;
 
-// Stored as a plain JSON array in the jsonb column. `S.toCodecJson` is what
-// keeps that form: a bare `S.HashSet` encodes to a tagged `{"_id":"HashSet"}`
-// wrapper that no decoder accepts back.
+// decision: legal-scope-axes-encode-as-json-arrays
 const LegalScopeAxis = LegalScopeValue.pipe(S.HashSet, S.toCodecJson);
 
 /**
