@@ -52,6 +52,7 @@ import {
 } from "./ProcessIdentity.ts";
 import {
   AdmissionBackfillMode,
+  AdmissionCpuMode,
   AdmissionFairnessMode,
   AdmissionPriority,
   AdmissionRoute,
@@ -311,6 +312,10 @@ export type AdmissionPressureEmission = typeof AdmissionPressureEmission.Type;
 export class AdmissionProtocol extends S.Opaque<AdmissionProtocol, { readonly brand: unique symbol }>()(
   S.Struct({
     schemaVersion: S.tag("yeet-admission-protocol/v2"),
+    cpu: AdmissionCpuMode.pipe(
+      S.withConstructorDefault(Effect.succeed(AdmissionCpuMode.Enum.off)),
+      S.withDecodingDefaultKey(Effect.succeed(AdmissionCpuMode.Enum.off))
+    ),
     eviction: AdmissionEvictionEmission,
     units: AdmissionUnitEmission.pipe(
       S.withConstructorDefault(Effect.succeed(AdmissionUnitEmission.Enum.off)),
@@ -623,6 +628,7 @@ class AdmissionJournalQueuedIdentity extends S.Class<AdmissionJournalQueuedIdent
       "unit",
       "weightSource",
       "owner",
+      "cpuShadow",
     ]),
     schemaVersion: S.tag("yeet-admission-journal/v3"),
   },

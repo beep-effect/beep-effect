@@ -16,11 +16,12 @@ import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as O from "effect/Option";
+import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
 import { constrainedCeilingGib, liveComputeMemorySource } from "./ComputeProfile.ts";
-import { CgroupBytes, CgroupMemoryBudget, CgroupMemoryReading } from "./MemoryStats.schemas.ts";
+import { CgroupBytes, CgroupMemoryBudget, CgroupMemoryReading, QualityHostBudgetFile } from "./MemoryStats.schemas.ts";
 import { processIdentityStatus } from "./ProcessIdentity.ts";
 import { QualitySchedulerError } from "./QualityScheduler.schemas.ts";
 import { RunScopeCgroupPath } from "./RunScope.schemas.ts";
@@ -561,4 +562,68 @@ export const admissionCapacityTokensFor: {
   }
   const raw = Math.floor((availableGib - config.reserveGib) / config.slotSizeGib);
   return Math.max(0, Math.min(config.capacityMaxTokens, raw));
+});
+
+/**
+ * Path of the fleet host-budget file, relative to the home directory.
+ *
+ * **Example** (Read the relative path)
+ *
+ * ```ts
+ * import { QUALITY_HOST_BUDGET_FILE } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(QUALITY_HOST_BUDGET_FILE) // ".config/beep/host-budget.json"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json";
+
+const QUALITY_HOST_BUDGET_READ_TIMEOUT = "2 seconds";
+const QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT = BigInt(64 * 1024);
+
+const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityHostBudgetFile));
+
+/**
+ * Read the fleet host-budget file under a home directory.
+ *
+ * **Details**
+ *
+ * A missing, unreadable or invalid file yields `None` and is never fatal; the
+ * plan then falls back to the derived budget. So does a path that is not a
+ * regular file, a file larger than 64 KiB, or a read that takes longer than
+ * two seconds.
+ *
+ * **Example** (Build the reader effect)
+ *
+ * ```ts
+ * import { readQualityHostBudgetFile } from "@beep/repo-cli/test/Quality"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(readQualityHostBudgetFile("/home/user"))) // true
+ * ```
+ *
+ * @param homeDirectory - The home directory holding `.config/beep/host-budget.json`.
+ * @returns The decoded file, or `None`.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostBudgetFile")(function* (
+  homeDirectory: string
+): Effect.fn.Return<O.Option<QualityHostBudgetFile>, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE);
+  const none = O.none<QualityHostBudgetFile>();
+  return yield* fs.stat(file).pipe(
+    Effect.flatMap((info) =>
+      info.type === "File" && info.size <= QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT
+        ? Effect.map(fs.readFileString(file), decodeHostBudgetFileJson)
+        : Effect.succeed(none)
+    ),
+    Effect.orElseSucceed(() => none),
+    Effect.timeoutOption(QUALITY_HOST_BUDGET_READ_TIMEOUT),
+    Effect.map(O.flatten)
+  );
 });
