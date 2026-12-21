@@ -1,5 +1,5 @@
 import * as NodeURL from "node:url";
-import { LintPolicySweeps } from "@beep/repo-cli/commands/Quality";
+import { LintPolicySweeps, QualityConcurrencyPlan } from "@beep/repo-cli/commands/Quality";
 import {
   collectLintPolicyChangeFacts,
   DOCS_OXLINT_CONFIG,
@@ -176,6 +176,15 @@ describe("lint policy target probe", () => {
 
 describe("lint policy plan stages", () => {
   const width = localQualityConcurrencyPlan().policyLint;
+  const parallelPlan = QualityConcurrencyPlan.make({
+    profile: "ci",
+    rootTurbo: 4,
+    policyLint: 4,
+    cheapGates: 4,
+    prePushLanes: 1,
+    oxlintThreads: 4,
+    notes: [],
+  });
 
   it("runs the unfiltered state graph abreast of the affected medium graph, splitting the width", () => {
     const stages = rootLintPolicyStagesForTesting("/repo", {
@@ -183,6 +192,7 @@ describe("lint policy plan stages", () => {
       hosted: true,
       docsConfig: PREBUILT_DOCS_OXLINT_CONFIG,
       targets,
+      plan: parallelPlan,
     });
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
@@ -193,7 +203,7 @@ describe("lint policy plan stages", () => {
     ]);
     const medium = stepLabelled(stages, "lint:policy:medium");
     const state = stepLabelled(stages, "lint:policy:state");
-    expect(medium.args).toContain(`--concurrency=${Math.max(2, width - 2)}`);
+    expect(medium.args).toContain("--concurrency=2");
     expect(medium.args).toContain("--affected");
     expect(medium.env?.TURBO_SCM_BASE).toBe("origin/main");
     expect(turboTaskNames(medium)).not.toContain("lint:jsdoc");
@@ -203,7 +213,7 @@ describe("lint policy plan stages", () => {
     expect(turboTaskNames(medium)).not.toContain("lint:jsdoc-module-tags");
     expect(turboTaskNames(medium)).not.toContain("lint:schema-tag-idioms");
     expect(turboTaskNames(medium)).not.toContain("lint:effect-imports-markdown");
-    expect(state.args).toContain(`--concurrency=${Math.min(2, width - 2)}`);
+    expect(state.args).toContain("--concurrency=2");
     expect(state.args).not.toContain("--affected");
     expect(state.env?.TURBO_SCM_BASE).toBeUndefined();
     expect(state.env?.BEEP_PROOF_BASE).toBe("origin/main");
@@ -226,6 +236,31 @@ describe("lint policy plan stages", () => {
       "lint:schema-tag-idioms",
       "lint:jsdoc-module-tags",
       "lint:effect-imports-markdown",
+    ]);
+  });
+
+  it("uses the live budget for changed-scope grouping and state width", () => {
+    const stages = rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: true, targets });
+    const graphLabels = A.filter(
+      A.take(labels(stages), width < 3 ? 4 : 2),
+      (stage) => !A.contains(stage, "lint:policy:cheap")
+    );
+    expect(graphLabels).toEqual(
+      width < 3
+        ? [["lint:policy:medium"], ["lint:policy:state"], ["knowledge:doctor"]]
+        : [["lint:policy:medium", "lint:policy:state", "knowledge:doctor"]]
+    );
+    const stateWidth = width < 4 ? 1 : 2;
+    const mediumWidth = width < 3 ? width : width - stateWidth;
+    expect(stepLabelled(stages, "lint:policy:state").args).toContain(`--concurrency=${stateWidth}`);
+    expect(stepLabelled(stages, "lint:policy:medium").args).toContain(`--concurrency=${mediumWidth}`);
+    expect(stepLabelled(stages, "lint:policy:state").env?.BEEP_PROOF_BASE).toBe("origin/main");
+    expect(A.drop(stepLabelled(stages, "knowledge:doctor").args, 3)).toEqual([
+      "knowledge",
+      "doctor",
+      "ci",
+      "--base",
+      "origin/main",
     ]);
   });
 
@@ -298,16 +333,21 @@ describe("lint policy plan stages", () => {
   it("runs the knowledge doctor abreast of the medium graph in both scopes, never in a stage of its own", () => {
     const cases = [
       {
-        stages: rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: true, targets }),
+        stages: rootLintPolicyStagesForTesting("/repo", {
+          base: "origin/main",
+          hosted: true,
+          targets,
+          plan: parallelPlan,
+        }),
         holding: ["lint:policy:medium", "lint:policy:state", "knowledge:doctor"],
         args: ["knowledge", "doctor", "ci", "--base", "origin/main"],
-        mediumWidth: Math.max(2, width - 2),
+        mediumWidth: 2,
       },
       {
-        stages: rootLintPolicyStagesForTesting("/repo", { hosted: true }),
+        stages: rootLintPolicyStagesForTesting("/repo", { hosted: true, plan: parallelPlan }),
         holding: ["lint:policy:medium", "knowledge:doctor"],
         args: ["knowledge", "doctor", "ci"],
-        mediumWidth: width,
+        mediumWidth: 4,
       },
     ];
     for (const { stages, holding, args, mediumWidth } of cases) {
