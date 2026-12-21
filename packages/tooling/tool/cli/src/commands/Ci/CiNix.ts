@@ -100,13 +100,16 @@ export const ciNixCommand = Command.make(
       const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
       const current = yield* currentCiLaneProcess;
       if (O.contains(current.githubActions, "true") && O.isNone(current.recorded)) {
+        const entry = yield* Effect.fromOption(A.get(current.argv, 1), () =>
+          CiCommandError.make({ message: "Missing Nix command entrypoint." })
+        );
         return yield* recordCiLaneStep(
           CiLaneRecordingRequest.make({
             repoRoot,
             lane: "nix",
             self: CiLaneSelfCommand.make({
               command: current.execPath,
-              args: Str.startsWith("/$bunfs/")(Bun.main) ? ["ci", "nix"] : [Bun.main, "ci", "nix"],
+              args: Str.startsWith("/$bunfs/")(entry) ? ["ci", "nix"] : [entry, "ci", "nix"],
             }),
           })
         );
