@@ -193,7 +193,7 @@ describe("lint policy plan stages", () => {
     ]);
     const medium = stepLabelled(stages, "lint:policy:medium");
     const state = stepLabelled(stages, "lint:policy:state");
-    expect(medium.args).toContain(`--concurrency=${Math.max(1, width - 1)}`);
+    expect(medium.args).toContain(`--concurrency=${Math.max(2, width - 2)}`);
     expect(medium.args).toContain("--affected");
     expect(medium.env?.TURBO_SCM_BASE).toBe("origin/main");
     expect(turboTaskNames(medium)).not.toContain("lint:jsdoc");
@@ -203,7 +203,7 @@ describe("lint policy plan stages", () => {
     expect(turboTaskNames(medium)).not.toContain("lint:jsdoc-module-tags");
     expect(turboTaskNames(medium)).not.toContain("lint:schema-tag-idioms");
     expect(turboTaskNames(medium)).not.toContain("lint:effect-imports-markdown");
-    expect(state.args).toContain("--concurrency=1");
+    expect(state.args).toContain(`--concurrency=${Math.min(2, width - 2)}`);
     expect(state.args).not.toContain("--affected");
     expect(state.env?.TURBO_SCM_BASE).toBeUndefined();
     expect(state.env?.BEEP_PROOF_BASE).toBe("origin/main");
@@ -301,7 +301,7 @@ describe("lint policy plan stages", () => {
         stages: rootLintPolicyStagesForTesting("/repo", { base: "origin/main", hosted: true, targets }),
         holding: ["lint:policy:medium", "lint:policy:state", "knowledge:doctor"],
         args: ["knowledge", "doctor", "ci", "--base", "origin/main"],
-        mediumWidth: Math.max(1, width - 1),
+        mediumWidth: Math.max(2, width - 2),
       },
       {
         stages: rootLintPolicyStagesForTesting("/repo", { hosted: true }),
