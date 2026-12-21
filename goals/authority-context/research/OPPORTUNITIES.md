@@ -1,0 +1,77 @@
+# Friction receipts
+
+## 2026-12-21 — Assigned lane predates the packet
+
+- Task: begin the shared-kernel step against current main.
+- Evidence: the lane initially lacked `goals/authority-context`; updating to
+  `eae823ba4c` refused with `local changes ... would be overwritten by merge`.
+- Resolution: preserved the pre-existing Graft wiring edits in a named local
+  stash, then fast-forwarded the assigned feature branch. Existing stashes were
+  left intact. The private handoff records the preservation reference.
+- Prevention: provision the assigned lane at the required base before Graft
+  wiring writes local configuration.
+
+## 2026-12-21 — Canonical test assertions
+
+- Task: add the first shared-kernel authority stories.
+- Evidence: the scoped `lint effect-vitest --files` reported EV006
+  `hand-rolled-data-assertion` for generic boolean assertions on Option/Result.
+- Resolution: used `assertNone`, `assertSuccess` and `assertFailure` from
+  `@effect/vitest/utils`; the same scoped check then reported zero findings.
+- Prevention: begin schema story tests with the canonical data assertion helpers
+  rather than generic assertions around Option/Result discriminators.
+
+## 2026-12-21 — Schema reconstruction preserves values, not references
+
+- Task: verify relay provenance retains its authority evidence.
+- Evidence: the first focused run passed 10 stories and failed two pointer
+  comparisons of equivalent root objects (`Compared values have no visual difference`).
+- Attribution: introduced test assumption; the opaque schema validates and
+  reconstructs nested data. Authority identity is structural, not object identity.
+- Resolution: assert exact structural equality of root and represented principal,
+  retaining the existing full-shape serialization and immutability assertions.
+- Prevention: test schema value equality rather than pointer retention.
+
+## 2026-12-21 — Bounded proof admission has no progress receipt
+
+- Task: run the full shared-domain package proof after the focused stories.
+- Evidence: `bounded-check bun run beep quality package-verify
+  @beep/shared-domain` waits on `worker-heavy.lock`; its redirected log remains
+  empty until admission. The named wrapper is the required resource boundary.
+- Resolution: retain the serialized bounded proof; do not bypass the lock or
+  replace the full proof with a quick check.
+- Prevention: have the wrapper emit an admission receipt identifying the command
+  class and queue state, without exposing process arguments or machine ids.
+
+## 2026-12-21 — Full proof catches Effect API and module documentation laws
+
+- Task: prove the new shared-domain kernel with full package verification.
+- Evidence: the first package proof passed lint but reported
+  `missingPipeableSignature`, `missedPipeableOpportunity`, `newSchemaClass`
+  and missing module `@since` headers.
+- Attribution: introduced source and documentation defects, not inherited reds.
+- Resolution: add dual overloads and data-last story assertions, use schema
+  `.make` and pipe composition, and document each new barrel module.
+- Prevention: include the Effect language-service build and fileoverview docgen
+  validation in the first edit loop; generic Biome and runtime checks do not
+  prove those laws.
+
+## 2026-12-21 — Doctest include is one comma-separated selector
+
+- Task: mark only the new authority examples with the canonical doctest command.
+- Evidence: repeating `--include` is rejected with `Expected: at most 1 value`;
+  the command accepts comma-separated globs in one flag. No rewrite ran.
+- Resolution: use one comma-separated include value, preserving package scope.
+- Prevention: spell out selector cardinality in the focused JSDoc edit-loop recipe.
+
+## 2026-12-21 — Test typecheck preserves encoded input types
+
+- Task: rerun full package proof after the Effect API fixes.
+- Evidence: source build and docgen passed; the test check reported
+  `schemaDecodeUnknownOnKnownInput` and `yieldInCallArgument` in the new story.
+- Attribution: introduced test typing/style defects. Runtime stories were green.
+- Resolution: use typed `decodeEffect`/`decodeOption` for already encoded values,
+  retaining unknown decoders for deliberately incompatible wire inputs, and
+  bind encoding effects before assertions.
+- Prevention: run the package's test typecheck as part of the full proof; a
+  green Vitest execution does not prove the Effect language-service test rules.

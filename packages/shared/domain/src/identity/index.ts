@@ -165,6 +165,7 @@ export * as Agents from "./Agents/index.ts";
  * @since 0.0.0
  */
 export * as ArchitectureLab from "./ArchitectureLab/index.ts";
+export * as Authority from "./Authority/index.ts";
 /**
  * Documents entity-id registry namespace.
  *

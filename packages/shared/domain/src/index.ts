@@ -20,6 +20,7 @@
  * @since 0.0.0
  */
 export * as Aggregates from "./aggregates/index.ts";
+export * as Authority from "./authority/index.ts";
 /**
  * Shared-kernel entity concepts.
  *
