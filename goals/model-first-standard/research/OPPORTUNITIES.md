@@ -182,3 +182,21 @@ attribution separately from checker correctness and hosted proof.
   relative directory. Its regression failed before the guard correction.
 - Retain JavaScript and TypeScript variants, source replacements, wildcards and
   transitive forbidden-import controls in the focused runtime suites.
+
+## 2026-12-21 — aliases and physical paths need validation before traversal
+
+- Package imports were classified as external names. Resolve each selected map
+  from its declaring package and retain ordinary role checks on mapped targets.
+- Local package targets use URL encoding. Validate the pathname once, reject
+  separator and NUL escapes, and keep original aliases in stable diagnostics.
+- Disposable links exposed forbidden source reads and skipped discovery through
+  a linked checkout root. Check canonical checkout and source ownership before
+  content reads, including cache hits, and resolve physical declaring edges.
+- Independent review showed that depth limits leave distinct branches unbounded.
+  Share operation and character limits and check substitution size before
+  allocation. Validate selected numeric conditions before flattening. Keep
+  unselected and shadowed maps outside that validation.
+- Scoped generation restored three checker instrumentation spans and four
+  existing Gate spans. Review generated package shards for inherited drift.
+- Compiler checks caught an implicit return, finite-number requirements and
+  test effect sequencing. Check source and tests before the full runtime proof.

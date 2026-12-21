@@ -22,6 +22,7 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { Node, Project, SyntaxKind } from "ts-morph";
@@ -38,11 +39,14 @@ const Role = LiteralKit(["contract", "model", "host", "web"]).pipe(
 const Manifest = S.Struct({
   name: S.String,
   exports: S.optionalKey(S.Unknown),
+  imports: S.optionalKey(S.Unknown),
   publishConfig: S.optionalKey(S.Struct({ exports: S.optionalKey(S.Unknown) })),
 }).pipe(
-  $I.annoteSchema("ModelFirstManifest", { description: "Source and publish entrypoints of a workspace package." })
+  $I.annoteSchema("ModelFirstManifest", {
+    description: "Source entrypoints, aliases and publish mirrors of a workspace package.",
+  })
 );
-const WorkspaceEntry = S.Struct({ directory: S.String, manifest: Manifest }).pipe(
+const WorkspaceEntry = S.Struct({ directory: S.String, realDirectory: S.String, manifest: Manifest }).pipe(
   $I.annoteSchema("ModelFirstWorkspaceEntry", { description: "A registered workspace and its source export manifest." })
 );
 const Baseline = S.Struct({
@@ -71,6 +75,20 @@ const ImportEdge = S.Struct({ specifier: S.String, typeOnly: S.Boolean }).pipe(
 const SourceEdge = S.Struct({ from: S.String, ...ImportEdge.fields }).pipe(
   $I.annoteSchema("ModelFirstSourceEdge", { description: "An import edge with the file that declares it." })
 );
+const AliasBudgetFailure = LiteralKit(["operations", "characters", "specifier-size"]).pipe(
+  $I.annoteSchema("ModelFirstAliasBudgetFailure", { description: "The exhausted per-import alias expansion limit." })
+);
+const AliasBudget = S.Struct({
+  operations: S.Finite,
+  characters: S.Finite,
+  failure: S.optionalKey(AliasBudgetFailure),
+}).pipe(
+  $I.annoteSchema("ModelFirstAliasBudget", { description: "Shared work remaining across one import's alias branches." })
+);
+type AliasBudgetRef = Ref.Ref<typeof AliasBudget.Type>;
+const aliasOperationLimit = 256;
+const aliasCharacterLimit = 65536;
+const aliasSpecifierLimit = 4096;
 const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(Manifest));
 const decodeBaseline = S.decodeUnknownEffect(S.fromJsonString(Baseline));
 const decodePredictions = S.decodeUnknownEffect(S.fromJsonString(PredictionScreens));
@@ -129,13 +147,18 @@ const exportRecord = S.Record(S.String, S.Unknown);
 const isExportRecord = S.is(exportRecord);
 const exportArray = S.Array(S.Unknown);
 const isExportArray = S.is(exportArray);
+const isArrayIndexCondition = (key: string) =>
+  /^(?:0|[1-9]\d*)$/u.test(key) && (key.length < 10 || (key.length === 10 && Order.String(key, "4294967295") < 0));
 const validExportTarget = (value: unknown): boolean =>
   value === null ||
   S.is(S.String)(value) ||
   (isExportArray(value)
     ? A.every(value, validExportTarget)
     : isExportRecord(value) &&
-      A.every(R.toEntries(value), ([key, target]) => !Str.startsWith(".")(key) && validExportTarget(target)));
+      A.every(
+        R.toEntries(value),
+        ([key, target]) => !Str.startsWith(".")(key) && !isArrayIndexCondition(key) && validExportTarget(target)
+      ));
 const mirrorMatches = (source: unknown, mirror: unknown): boolean => {
   if (source === null || source === undefined) return source === mirror;
   if (S.is(S.String)(source))
@@ -176,6 +199,7 @@ const packageName = (specifier: string) =>
   A.join(A.take(Str.split(specifier, "/"), Str.startsWith("@")(specifier) ? 2 : 1), "/");
 
 interface ScanContext {
+  readonly aliasBudgetFailures: Ref.Ref<HashSet.HashSet<string>>;
   readonly fs: FileSystem.FileSystem;
   readonly manifests: HashMap.HashMap<string, typeof WorkspaceEntry.Type>;
   readonly path: Path.Path;
@@ -185,13 +209,40 @@ interface ScanContext {
   readonly report: (rule: typeof Rule.Type, file: string, detail: string) => void;
 }
 
-const readSource = Effect.fnUntraced(function* (state: ScanContext, file: string) {
+const outsideWorkspace = (path: Path.Path, file: string) =>
+  file === ".." || Str.startsWith("../")(file) || path.isAbsolute(file);
+const sourceOwnerAllowed = (state: ScanContext, file: string, realFile: string) => {
+  const expected = ownerOf(state, file);
+  const actual = ownerOf(state, state.path.relative(state.repoRoot, realFile));
+  if (O.isNone(expected)) return O.isNone(actual);
+  if (O.isSome(actual) && actual.value.directory !== expected.value.directory) return false;
+  return !outsideWorkspace(
+    state.path,
+    state.path.relative(state.path.join(expected.value.realDirectory, "src"), realFile)
+  );
+};
+const sourcePathProblem = (state: ScanContext, file: string, realFile: string) => {
+  if (outsideWorkspace(state.path, state.path.relative(state.repoRoot, realFile)))
+    return "source resolves outside workspace";
+  if (!sourceOwnerAllowed(state, file, realFile)) return "source resolves across package boundary";
+  return undefined;
+};
+const readSource = Effect.fnUntraced(function* (state: ScanContext, file: string, origin = file) {
   const { fs, path, repoRoot, project } = state;
-  const absolute = path.join(repoRoot, file);
-  const cached = project.getSourceFile(absolute);
-  if (cached !== undefined) return cached;
-  const text = yield* fs.readFileString(absolute);
-  return project.createSourceFile(absolute, text);
+  const realFile = yield* fs.realPath(path.join(repoRoot, file)).pipe(Effect.option);
+  if (O.isNone(realFile)) {
+    state.report("context-imports", origin, `${file} source resolves to no readable file`);
+    return O.none<SourceFile>();
+  }
+  const problem = sourcePathProblem(state, file, realFile.value);
+  if (problem !== undefined) {
+    state.report("context-imports", origin, `${file} ${problem}`);
+    return O.none<SourceFile>();
+  }
+  const cached = project.getSourceFile(realFile.value);
+  if (cached !== undefined) return O.some(cached);
+  const text = yield* fs.readFileString(realFile.value);
+  return O.some(project.createSourceFile(realFile.value, text));
 });
 
 const checkNamedPlacement = (state: ScanContext) => {
@@ -248,17 +299,31 @@ const exportPatterns = (exports: R.ReadonlyRecord<string, unknown>) => {
   const byLength = A.sortWith(R.toEntries(exports), ([pattern]) => pattern.length, Order.flip(Order.Number));
   return A.sortWith(byLength, ([pattern]) => A.headNonEmpty(Str.split(pattern, "*")).length, Order.flip(Order.Number));
 };
-const wildcardTargets = (exports: R.ReadonlyRecord<string, unknown>, key: string): ReadonlyArray<string> => {
-  for (const [pattern, value] of exportPatterns(exports)) {
+const wildcardMatches = (prefix: string, suffix: string, key: string, allowEmptyCapture: boolean) =>
+  Str.startsWith(prefix)(key) &&
+  Str.endsWith(suffix)(key) &&
+  (allowEmptyCapture || key.length > prefix.length + suffix.length);
+const wildcardEntry = (entries: R.ReadonlyRecord<string, unknown>, key: string, allowEmptyCapture = true) => {
+  for (const [pattern, value] of exportPatterns(entries)) {
     if (!Str.includes("*")(pattern)) continue;
     const prefix = A.headNonEmpty(Str.split(pattern, "*"));
     const suffix = Str.slice(prefix.length + 1)(pattern);
-    if (!Str.startsWith(prefix)(key) || !Str.endsWith(suffix)(key)) continue;
-    const middle = Str.slice(prefix.length, key.length - suffix.length)(key);
-    return A.map(targets(value), (target) => Str.replace("*", middle)(target));
+    if (!wildcardMatches(prefix, suffix, key, allowEmptyCapture)) continue;
+    return O.some({ value, middle: Str.slice(prefix.length, key.length - suffix.length)(key) });
   }
-  return [];
+  return O.none<{ value: unknown; middle: string }>();
 };
+const wildcardTargets = (entries: R.ReadonlyRecord<string, unknown>, key: string) =>
+  O.match(wildcardEntry(entries, key), {
+    onNone: () => [],
+    onSome: ({ value, middle }) => A.map(targets(value), Str.replace("*", middle)),
+  });
+const entryTargets = (entries: R.ReadonlyRecord<string, unknown>, key: string) =>
+  R.has(entries, key) ? targets(entries[key]) : wildcardTargets(entries, key);
+const aliasEntry = (entries: R.ReadonlyRecord<string, unknown>, key: string) =>
+  R.has(entries, key)
+    ? O.some({ value: entries[key], capture: O.none<string>() })
+    : O.map(wildcardEntry(entries, key, false), ({ value, middle }) => ({ value, capture: O.some(middle) }));
 
 const preserveDirectoryIntent = (specifier: string, target: string) => {
   if (!/(?:\/|(?:^|\/)\.{1,2})$/u.test(specifier) || Str.endsWith("/")(target)) return target;
@@ -294,13 +359,92 @@ const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyA
   if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
   const exports = normalizeExports(owner.manifest.exports);
-  const candidates = R.has(exports, key) ? targets(exports[key]) : wildcardTargets(exports, key);
+  const candidates = entryTargets(exports, key);
   return A.dedupe(
     A.map(A.filter(candidates, Str.startsWith("./")), (target) =>
       preserveDirectoryIntent(target, path.join(owner.directory, target))
     )
   );
 };
+
+const aliasTargets = (state: ScanContext, from: string, specifier: string) =>
+  O.flatMap(ownerOf(state, from), ({ directory, manifest }) =>
+    O.map(aliasEntry(isExportRecord(manifest.imports) ? manifest.imports : {}, specifier), (entry) => ({
+      directory,
+      ...entry,
+    }))
+  );
+const spendAliasBudget = (budget: AliasBudgetRef, operations: number, characters = 0) =>
+  Ref.modify(budget, (remaining): readonly [boolean, typeof AliasBudget.Type] => {
+    if (remaining.failure !== undefined) return [false, remaining];
+    if (operations > remaining.operations || characters > remaining.characters)
+      return [false, { ...remaining, failure: operations > remaining.operations ? "operations" : "characters" }];
+    return [
+      true,
+      {
+        operations: remaining.operations - operations,
+        characters: remaining.characters - characters,
+      },
+    ];
+  });
+const oversizedAlias = (budget: AliasBudgetRef) =>
+  Ref.update(budget, (remaining): typeof AliasBudget.Type => ({ ...remaining, failure: "specifier-size" })).pipe(
+    Effect.as(O.none<string>())
+  );
+const aliasStringTarget = Effect.fnUntraced(function* (
+  value: string,
+  capture: O.Option<string>,
+  budget: AliasBudgetRef
+) {
+  if (value.length > aliasSpecifierLimit) return yield* oversizedAlias(budget);
+  const length = O.match(capture, {
+    onNone: () => value.length,
+    onSome: (middle) => value.length + (Str.split(value, "*").length - 1) * (middle.length - 1),
+  });
+  if (length > aliasSpecifierLimit) return yield* oversizedAlias(budget);
+  if (!(yield* spendAliasBudget(budget, 0, length))) return O.none<string>();
+  return O.some(O.match(capture, { onNone: () => value, onSome: (middle) => Str.replaceAll("*", middle)(value) }));
+});
+const aliasChildren = (value: unknown): O.Option<ReadonlyArray<unknown>> => {
+  if (isExportArray(value)) return O.some(value);
+  if (
+    isExportRecord(value) &&
+    A.every(R.keys(value), (key) => !Str.startsWith(".")(key) && !isArrayIndexCondition(key))
+  )
+    return O.some(R.values(value));
+  return O.none();
+};
+const collectAliasTargets = Effect.fnUntraced(function* (
+  value: unknown,
+  capture: O.Option<string>,
+  budget: AliasBudgetRef
+): Effect.fn.Return<O.Option<ReadonlyArray<string>>> {
+  if (!(yield* spendAliasBudget(budget, 1))) return O.none();
+  if (S.is(S.String)(value)) {
+    const target = yield* aliasStringTarget(value, capture, budget);
+    return O.map(target, A.of);
+  }
+  if (value === null) return O.some([]);
+  const children = aliasChildren(value);
+  if (O.isNone(children)) return O.none();
+  if (!(yield* spendAliasBudget(budget, children.value.length))) return O.none();
+  const files: Array<string> = [];
+  for (const child of children.value) {
+    const next = yield* collectAliasTargets(child, capture, budget);
+    if (O.isNone(next)) return O.none();
+    files.push(...next.value);
+  }
+  return O.some(A.dedupe(files));
+});
+
+const localAliasTarget = Effect.fnUntraced(function* (state: ScanContext, directory: string, target: string) {
+  const pathname = A.headNonEmpty(Str.split(target, /[?#]/u));
+  if (Str.includes("\u0000")(target) || /%2f|%5c/iu.test(pathname)) return O.none<string>();
+  const base = yield* state.path.toFileUrl(state.path.join(state.repoRoot, directory)).pipe(Effect.option);
+  if (O.isNone(base) || base.value.protocol !== "file:") return O.none<string>();
+  const absolute = yield* normalizeFileSpecifier(state, `${base.value.href}/${Str.slice(2)(target)}`);
+  return O.map(absolute, (file) => preserveDirectoryIntent(file, state.path.relative(state.repoRoot, file)));
+});
 
 const sourceExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const sourceReplacements: R.ReadonlyRecord<string, ReadonlyArray<string>> = {
@@ -344,6 +488,8 @@ const checkMirror = (state: ScanContext, file: string, source: R.ReadonlyRecord<
   }
   const normalizedMirror = normalizeExports(mirror);
   for (const key of A.dedupe([...R.keys(source), ...R.keys(normalizedMirror)])) {
+    if (R.has(normalizedMirror, key) && !validExportTarget(normalizedMirror[key]))
+      state.report("exact-exports", file, `invalid publish export ${key}`);
     if (!mirrorMatches(source[key], normalizedMirror[key]))
       state.report("exact-exports", file, `publish mirror differs at ${key}`);
   }
@@ -571,7 +717,7 @@ const importProblem = (
     target === undefined
   )
     return O.some(`unlisted entry ${specifier}`);
-  if (target !== undefined && (target === ".." || Str.startsWith("../")(target) || state.path.isAbsolute(target)))
+  if (target !== undefined && outsideWorkspace(state.path, target))
     return O.some(`outside the workspace: ${specifier}`);
   return O.none();
 };
@@ -598,11 +744,107 @@ const followTarget = Effect.fnUntraced(function* (
     state.report("context-imports", origin.file, `${edge.from} imports missing ${edge.specifier}`);
   return A.filter(files, (file) => !reportImportProblem(state, origin, edge, file));
 });
+const unresolvableAlias = (state: ScanContext, origin: typeof Origin.Type, edge: typeof SourceEdge.Type) => {
+  state.report("context-imports", origin.file, `${edge.from} imports unresolvable package alias ${edge.specifier}`);
+  return A.empty<string>();
+};
+const aliasRefusal = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  budget: AliasBudgetRef
+) {
+  if ((yield* Ref.get(budget)).failure !== undefined) return A.empty<string>();
+  return unresolvableAlias(state, origin, edge);
+});
+const followAliasTarget = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  directory: string,
+  target: string,
+  aliases: HashSet.HashSet<string>,
+  budget: AliasBudgetRef
+): Effect.fn.Return<ReadonlyArray<string>, PlatformError> {
+  if (!(yield* spendAliasBudget(budget, 1))) return [];
+  if (!Str.startsWith("./")(target))
+    return yield* followEdge(state, origin, { ...edge, specifier: target }, aliases, budget);
+  const file = yield* localAliasTarget(state, directory, target);
+  if (O.isNone(file)) return unresolvableAlias(state, origin, edge);
+  return yield* followTarget(state, origin, edge, file.value);
+});
+const followAlias = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  aliases: HashSet.HashSet<string>,
+  budget: AliasBudgetRef
+): Effect.fn.Return<ReadonlyArray<string>, PlatformError> {
+  if (edge.specifier.length > aliasSpecifierLimit) {
+    yield* oversizedAlias(budget);
+    return [];
+  }
+  if (!(yield* spendAliasBudget(budget, 1, edge.specifier.length))) return [];
+  const resolution = aliasTargets(state, edge.from, edge.specifier);
+  if (HashSet.has(aliases, edge.specifier) || O.isNone(resolution)) return unresolvableAlias(state, origin, edge);
+  const { directory, value, capture } = resolution.value;
+  const targets = yield* collectAliasTargets(value, capture, budget);
+  if (O.isNone(targets)) return yield* aliasRefusal(state, origin, edge, budget);
+  if (A.isReadonlyArrayEmpty(targets.value)) return unresolvableAlias(state, origin, edge);
+  const visited = HashSet.add(aliases, edge.specifier);
+  const files = yield* Effect.forEach(
+    targets.value,
+    (target) => followAliasTarget(state, origin, edge, directory, target, visited, budget),
+    { concurrency: 1 }
+  );
+  return A.dedupe(A.flatten(files));
+});
+const reportAliasBudgetFailure = Effect.fnUntraced(function* (
+  state: ScanContext,
+  edge: typeof SourceEdge.Type,
+  failure: typeof AliasBudgetFailure.Type
+) {
+  const key = `${edge.from}\u0000${edge.specifier}`;
+  const duplicate = yield* Ref.modify(
+    state.aliasBudgetFailures,
+    (seen): readonly [boolean, HashSet.HashSet<string>] => [HashSet.has(seen, key), HashSet.add(seen, key)]
+  );
+  if (duplicate) return;
+  const original = Str.slice(0, aliasSpecifierLimit)(edge.specifier);
+  state.report(
+    "context-imports",
+    edge.from,
+    `${edge.from} imports unresolvable package alias ${original} (alias expansion budget exceeded: ${failure})`
+  );
+});
+const expandAlias = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  aliases: HashSet.HashSet<string>,
+  inherited: AliasBudgetRef | undefined
+): Effect.fn.Return<ReadonlyArray<string>, PlatformError> {
+  if (inherited !== undefined) return yield* followAlias(state, origin, edge, aliases, inherited);
+  const budget = yield* Ref.make(
+    AliasBudget.make({ operations: aliasOperationLimit, characters: aliasCharacterLimit })
+  );
+  const files = yield* followAlias(state, origin, edge, aliases, budget);
+  const failure = (yield* Ref.get(budget)).failure;
+  if (failure !== undefined) {
+    yield* reportAliasBudgetFailure(state, edge, failure);
+    return [];
+  }
+  return files;
+});
+
 const followEdge = Effect.fnUntraced(function* (
   state: ScanContext,
   origin: typeof Origin.Type,
-  edge: typeof SourceEdge.Type
-) {
+  edge: typeof SourceEdge.Type,
+  aliases: HashSet.HashSet<string> = HashSet.empty<string>(),
+  budget?: AliasBudgetRef
+): Effect.fn.Return<ReadonlyArray<string>, PlatformError> {
+  if (Str.startsWith("#")(edge.specifier)) return yield* expandAlias(state, origin, edge, aliases, budget);
   const specifier = yield* normalizeFileSpecifier(state, edge.specifier);
   if (O.isNone(specifier)) {
     const kind = /^file:/iu.test(edge.specifier) ? "file URL" : "filesystem path";
@@ -623,13 +865,15 @@ const checkImports = Effect.fnUntraced(function* (state: ScanContext, origin: ty
   let seen = HashSet.empty<string>();
   const visit = Effect.fnUntraced(function* (current: string): Effect.fn.Return<void, PlatformError> {
     if (HashSet.has(seen, current)) return;
-    seen = HashSet.add(seen, current);
-    const node = yield* readSource(state, current);
-    for (const declaration of specifiersOf(state, node, origin.file, current)) {
-      const files = yield* followEdge(state, origin, { from: current, ...declaration });
-      for (const file of files) {
-        if (sourcePattern.test(file) || state.path.extname(file) === "") yield* visit(file);
-      }
+    const node = yield* readSource(state, current, origin.file);
+    if (O.isNone(node)) return;
+    const declaringFile = state.path.relative(state.repoRoot, node.value.getFilePath());
+    if (HashSet.has(seen, declaringFile)) return;
+    seen = HashSet.add(seen, declaringFile);
+    for (const declaration of specifiersOf(state, node.value, origin.file, declaringFile)) {
+      const files = yield* followEdge(state, origin, { from: declaringFile, ...declaration });
+      for (const file of A.filter(files, (file) => sourcePattern.test(file) || state.path.extname(file) === ""))
+        yield* visit(file);
     }
   });
   yield* visit(origin.file);
@@ -645,8 +889,9 @@ const checkSource = Effect.fnUntraced(function* (
   const kind = checkRoleFile(state, role, sourceDirectory, file);
   if (!HashSet.has(surface.exported, file)) state.report("exact-exports", file, "source file has no exact export");
   const source = yield* readSource(state, file);
+  if (O.isNone(source)) return;
   const pureReexports = A.every(
-    source.getStatements(),
+    source.value.getStatements(),
     (statement) => Node.isExportDeclaration(statement) && statement.getModuleSpecifier() !== undefined
   );
   if ((HashSet.has(surface.rootTargets, file) || file === `${sourceDirectory}/index.ts`) && !pureReexports)
@@ -695,12 +940,14 @@ const checkPackage = Effect.fnUntraced(function* (
 export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  repoRoot = yield* fs.realPath(repoRoot);
   const directories = yield* workspaceDirectories(repoRoot);
   let manifests = HashMap.empty<string, typeof WorkspaceEntry.Type>();
   for (const absolute of HashMap.values(directories)) {
     const directory = path.relative(repoRoot, absolute);
     const manifest = yield* fs.readFileString(path.join(absolute, "package.json")).pipe(Effect.flatMap(decodeManifest));
-    manifests = HashMap.set(manifests, manifest.name, { directory, manifest });
+    const realDirectory = yield* fs.realPath(absolute);
+    manifests = HashMap.set(manifests, manifest.name, { directory, realDirectory, manifest });
   }
   const predictions = yield* fs
     .readFileString(path.join(repoRoot, "standards/model-first.prediction-screens.json"))
@@ -708,6 +955,7 @@ export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(funct
   const violations: Array<typeof Finding.Type> = [];
   const state: ScanContext = {
     fs,
+    aliasBudgetFailures: yield* Ref.make(HashSet.empty<string>()),
     path,
     repoRoot,
     manifests,

@@ -15,6 +15,7 @@ import { githubCheckCheapGateLanes } from "@beep/repo-cli/test/Quality";
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import * as BunPath from "@effect/platform-bun/BunPath";
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import { expect, it } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -22,7 +23,9 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -31,6 +34,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 const encode = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
 const ExportManifest = S.Struct({ exports: S.Record(S.String, S.Unknown) });
 const decodeExportManifest = S.decodeEffect(S.fromJsonString(ExportManifest));
+const decodePackageManifest = S.decodeEffect(S.fromJsonString(S.Record(S.String, S.Unknown)));
 const predictionTargets: R.ReadonlyRecord<string, string> = {
   foreign: "@beep/tasks-model/Note/Note.aggregate",
   handler: "@beep/notes-model/Note/NoteSummary.handler",
@@ -149,6 +153,41 @@ const fileOrderFixture = Effect.fnUntraced(function* (
   yield* setup.write("packages/notes/model/src/Notes.model.ts", 'import "@beep/file-order";\n');
   yield* setup.register();
   return setup;
+});
+
+const writePackageAliases = Effect.fnUntraced(function* (root: string, directory: string, imports: unknown) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(root, directory, "package.json");
+  const manifestSource = yield* fs.readFileString(file);
+  const manifest = yield* decodePackageManifest(manifestSource);
+  const encodedValue = yield* encode({ ...manifest, imports });
+  yield* fs.writeFileString(file, encodedValue);
+});
+
+const installPhysicalSourceLink = Effect.fnUntraced(function* (root: string, form: string, target: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const host = path.join(root, "packages/notes/host/src");
+  const entry = path.join(host, "Adapters.ts");
+  if (form === "enumerated") {
+    yield* fs.remove(entry);
+    yield* fs.symlink(target, entry);
+    return;
+  }
+  if (form === "directory") {
+    yield* fs.symlink(path.dirname(target), path.join(host, "Linked"));
+    yield* fs.writeFileString(entry, 'import "./Linked/Marker";\n');
+    return;
+  }
+  const linked = path.join(host, "Host.ts");
+  const next = path.join(host, "Second");
+  yield* fs.remove(linked);
+  if (form === "two-hops") yield* fs.symlink(target, next);
+  yield* fs.symlink(form === "two-hops" ? next : target, linked);
+  const specifier = form === "alias" ? "#physical" : "./Host.ts";
+  yield* fs.writeFileString(entry, `import ${yield* encode(specifier)};\n`);
+  if (form === "alias") yield* writePackageAliases(root, "packages/notes/host", { "#physical": "./src/Host.ts" });
 });
 
 const liveFoundation = [
@@ -1830,6 +1869,772 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         yield* write("index.js", "export {};\n");
         const literal = yield* encode(`${root}/.`);
         yield* write("packages/notes/host/src/Adapters.ts", `require(${literal});\n`);
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first package imports aliases",
+  (it) => {
+    const entries: R.ReadonlyRecord<string, string> = {
+      contract: "Note/CreateNote.command.ts",
+      model: "Notes.model.ts",
+      host: "Adapters.ts",
+      web: "Note/Note.screen.tsx",
+    };
+    const cases: ReadonlyArray<{
+      name: string;
+      role: string;
+      imports: unknown;
+      alias: string;
+      detail: string;
+    }> = [
+      {
+        name: "local contract ids",
+        role: "contract",
+        imports: { "#ids": "./src/Note/Note.id.ts" },
+        alias: "#ids",
+        detail: "",
+      },
+      {
+        name: "local model aggregate",
+        role: "model",
+        imports: { "#ids": "./src/Note/Note.aggregate.ts" },
+        alias: "#ids",
+        detail: "",
+      },
+      {
+        name: "contract wildcard",
+        role: "contract",
+        imports: { "#ids/*": "./src/Note/*.ts" },
+        alias: "#ids/Note.id",
+        detail: "",
+      },
+      {
+        name: "specific wildcard overrides broad wildcard",
+        role: "contract",
+        imports: { "#*": "node:fs", "#ids/*": "./src/Note/*.ts" },
+        alias: "#ids/Note.id",
+        detail: "",
+      },
+      {
+        name: "exact overrides wildcard",
+        role: "contract",
+        imports: { "#*": "node:fs", "#ids": "./src/Note/Note.id.ts" },
+        alias: "#ids",
+        detail: "",
+      },
+      {
+        name: "nested local alternatives",
+        role: "model",
+        imports: {
+          "#ids": [{ browser: ["./src/Note/Note.aggregate.ts"] }, { default: "./src/Note/Note.aggregate.ts" }],
+        },
+        alias: "#ids",
+        detail: "",
+      },
+      {
+        name: "alias chain",
+        role: "model",
+        imports: { "#ids": "#next", "#next": "./src/Note/Note.aggregate.ts" },
+        alias: "#ids",
+        detail: "",
+      },
+      { name: "allowed Effect target", role: "model", imports: { "#ids": "effect/Schema" }, alias: "#ids", detail: "" },
+      {
+        name: "allowed contract package target",
+        role: "model",
+        imports: { "#ids": "@beep/notes-contract/Note/Note.id" },
+        alias: "#ids",
+        detail: "",
+      },
+      {
+        name: "forbidden builtin target",
+        role: "model",
+        imports: { "#ids": "node:fs" },
+        alias: "#ids",
+        detail: "forbidden node:fs",
+      },
+      {
+        name: "host React target",
+        role: "host",
+        imports: { "#ids": "react" },
+        alias: "#ids",
+        detail: "forbidden react",
+      },
+      {
+        name: "mixed local and builtin alternatives",
+        role: "model",
+        imports: { "#ids": [{ default: "./src/Note/Note.aggregate.ts" }, ["node:fs"]] },
+        alias: "#ids",
+        detail: "forbidden node:fs",
+      },
+      {
+        name: "host foreign model package",
+        role: "host",
+        imports: { "#ids": "@beep/tasks-model/Tasks.model" },
+        alias: "#ids",
+        detail: "forbidden @beep/tasks-model",
+      },
+      {
+        name: "web own model package",
+        role: "web",
+        imports: { "#ids": "@beep/notes-model/Notes.model" },
+        alias: "#ids",
+        detail: "forbidden @beep/notes-model",
+      },
+      { name: "host permitted builtin", role: "host", imports: { "#ids": "node:fs" }, alias: "#ids", detail: "" },
+      {
+        name: "unmapped host alias",
+        role: "host",
+        imports: {},
+        alias: "#ids",
+        detail: "unresolvable package alias #ids",
+      },
+      {
+        name: "unmapped web alias",
+        role: "web",
+        imports: undefined,
+        alias: "#ids",
+        detail: "unresolvable package alias #ids",
+      },
+      {
+        name: "malformed imports map",
+        role: "host",
+        imports: ["./src/Adapters.ts"],
+        alias: "#ids",
+        detail: "unresolvable package alias #ids",
+      },
+      {
+        name: "null exact blocks wildcard",
+        role: "host",
+        imports: { "#ids": null, "#*": "./src/Adapters.ts" },
+        alias: "#ids",
+        detail: "unresolvable package alias #ids",
+      },
+      {
+        name: "growing wildcard aliases terminate with independent duplicate alternatives",
+        role: "host",
+        imports: { "#loop/*": ["#loop/x/*", "#loop/x/*", "./src/Adapters.ts"] },
+        alias: "#loop/start",
+        detail: "unresolvable package alias #loop/",
+      },
+      {
+        name: "alias-only cycle",
+        role: "host",
+        imports: { "#ids": "#next", "#next": "#ids" },
+        alias: "#ids",
+        detail: "unresolvable package alias #ids",
+      },
+      {
+        name: "file cycle terminates",
+        role: "model",
+        imports: { "#ids": "./src/Notes.model.ts" },
+        alias: "#ids",
+        detail: "",
+      },
+      {
+        name: "missing alias file",
+        role: "host",
+        imports: { "#ids": "./src/Missing.ts" },
+        alias: "#ids",
+        detail: "imports missing",
+      },
+      {
+        name: "escaping alias target",
+        role: "host",
+        imports: { "#ids": "./../../../../outside.ts" },
+        alias: "#ids",
+        detail: "outside the workspace",
+      },
+    ];
+    for (const probe of cases) {
+      it.effect(
+        probe.name,
+        Effect.fnUntraced(function* () {
+          const { root, write, addContext, register, scan } = yield* filesystemFixture();
+          yield* addContext("tasks");
+          yield* register();
+          yield* writePackageAliases(root, `packages/notes/${probe.role}`, probe.imports);
+          const literal = yield* encode(probe.alias);
+          yield* write(`packages/notes/${probe.role}/src/${entries[probe.role]}`, `import ${literal};\n`);
+          const findings = yield* scan;
+          if (probe.detail === "") expect(findings).toEqual([]);
+          else expect(A.some(findings, (entry) => Str.includes(probe.detail)(entry.detail))).toBe(true);
+        })
+      );
+    }
+    for (const role of filesystemRoles) {
+      it.effect(
+        `keeps transitive alias edges subject to ${role.name} role checks`,
+        Effect.fnUntraced(function* () {
+          const { root, write, addContext, register, scan } = yield* filesystemFixture();
+          yield* addContext("tasks");
+          yield* register();
+          yield* write(role.entry, 'import "#route";\n');
+          const helper = role.name === "host" ? "Host.ts" : "Note/Note.controller.ts";
+          yield* writePackageAliases(root, `packages/notes/${role.name}`, { "#route": `./src/${helper}` });
+          yield* write(role.helper, 'import "@beep/tasks-model/Tasks.model";\n');
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("forbidden @beep/tasks-model")(entry.detail))).toBe(true);
+        })
+      );
+    }
+    for (const forbidden of [false, true]) {
+      it.effect(
+        `resolves foundation aliases from their declaring package with forbidden=${forbidden}`,
+        Effect.fnUntraced(function* () {
+          const { root, scan } = yield* fileOrderFixture(
+            {
+              "internal/retentionReadFailureKind.ts": forbidden ? 'import "#external";\n' : "export {};\n",
+            },
+            "#retention-diagnostics"
+          );
+          yield* writePackageAliases(root, "packages/notes/model", { "#retention-diagnostics": "node:fs" });
+          yield* writePackageAliases(root, "packages/foundation/modeling/file-order", {
+            "#retention-diagnostics": "./src/internal/retentionReadFailureKind.ts",
+            "#external": "node:fs",
+          });
+          const findings = yield* scan;
+          if (forbidden)
+            expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+          else expect(findings).toEqual([]);
+        })
+      );
+    }
+    it.effect(
+      "replaces every target star for one imports wildcard",
+      Effect.fnUntraced(function* () {
+        const { root, scan } = yield* fileOrderFixture({ "Item/Map.Item.ts": "export {};\n" }, "#route/Item");
+        yield* writePackageAliases(root, "packages/foundation/modeling/file-order", { "#route/*": "./src/*/Map.*.ts" });
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+    for (const target of ["./src/Helper", "./src/Helper/", ["./src/Helper", "./src/Helper/."]]) {
+      it.effect(
+        `preserves file and directory intent for an alias target ${String(target)}`,
+        Effect.fnUntraced(function* () {
+          const { root, scan } = yield* fileOrderFixture(
+            { "Helper.js": "export {};\n", "Helper/index.js": 'import "node:fs";\n' },
+            "#helper"
+          );
+          yield* writePackageAliases(root, "packages/foundation/modeling/file-order", { "#helper": target });
+          const findings = yield* scan;
+          if (target === "./src/Helper") expect(findings).toEqual([]);
+          else expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+        })
+      );
+    }
+    for (const target of ["type-fest", "node:fs"]) {
+      it.effect(
+        `retains foundation type-erasure policy through an alias to ${target}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fileOrderFixture({}, "#types");
+          yield* writePackageAliases(root, "packages/foundation/modeling/file-order", { "#types": target });
+          yield* write("packages/foundation/modeling/file-order/src/index.ts", 'import type {} from "#types";\n');
+          const findings = yield* scan;
+          if (target === "type-fest") expect(findings).toEqual([]);
+          else expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+        })
+      );
+    }
+    it.effect(
+      "keeps the prediction exception on the screen declaring an alias",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* filesystemFixture();
+        yield* writePackageAliases(root, "packages/notes/web", { "#prediction": "@beep/notes-model/Notes.model" });
+        yield* write("packages/notes/web/src/Note/Note.screen.tsx", 'import "#prediction";\n');
+        const encodedValue = yield* encode(["packages/notes/web/src/Note/Note.screen.tsx"]);
+        yield* write("standards/model-first.prediction-screens.json", encodedValue);
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+    it.effect(
+      "rejects an alias declared by an unowned source",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("Root.ts", 'import "#unknown";\n');
+        yield* write("packages/notes/host/src/Adapters.ts", 'import "../../../../Root.ts";\n');
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("unresolvable package alias #unknown")(entry.detail))).toBe(
+          true
+        );
+      })
+    );
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first encoded package alias targets",
+  (it) => {
+    for (const probe of [
+      { name: "escaped identifier", target: "./src/Note/%4Eote.id.ts", file: "Note/Note.id.ts" },
+      { name: "escaped space", target: "./src/Path%20A.ts", file: "Path A.ts" },
+      { name: "escaped hash", target: "./src/Path%23A.ts", file: "Path#A.ts" },
+      { name: "escaped question mark", target: "./src/Path%3FA.ts", file: "Path?A.ts" },
+      { name: "escaped percent", target: "./src/Path%25A.ts", file: "Path%A.ts" },
+      { name: "literal encoded percent", target: "./src/Percent%2525.ts", file: "Percent%25.ts" },
+      { name: "query and fragment", target: "./src/Path%20A.ts?revision=%ZZ#%FF", file: "Path A.ts" },
+    ]) {
+      for (const forbidden of [false, true]) {
+        it.effect(
+          `decodes ${probe.name} once and traces the selected file with forbidden=${forbidden}`,
+          Effect.fnUntraced(function* () {
+            const { root, scan } = yield* fileOrderFixture(
+              { [probe.file]: forbidden ? 'import "node:fs";\n' : "export {};\n" },
+              "#encoded"
+            );
+            yield* writePackageAliases(root, "packages/foundation/modeling/file-order", { "#encoded": probe.target });
+            const findings = yield* scan;
+            if (forbidden)
+              expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+            else expect(findings).toEqual([]);
+          })
+        );
+      }
+    }
+    for (const [name, target] of [
+      ["malformed percent", "./src/%ZZ.ts"],
+      ["invalid UTF-8", "./src/%FF.ts"],
+      ["incomplete UTF-8", "./src/%E0%A4%A.ts"],
+      ["encoded slash", "./src/Bad%2FFile.ts"],
+      ["encoded backslash", "./src/Bad%5CFile.ts"],
+      ["encoded NUL", "./src/%00.ts"],
+      ["raw NUL", "./src/Bad\u0000.ts"],
+    ]) {
+      it.effect(
+        `rejects ${name} in a local alias target`,
+        Effect.fnUntraced(function* () {
+          const { root, scan } = yield* fileOrderFixture({}, "#encoded");
+          yield* writePackageAliases(root, "packages/foundation/modeling/file-order", { "#encoded": target });
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("unresolvable package alias #encoded")(entry.detail))).toBe(
+            true
+          );
+          expect(A.some(findings, (entry) => Str.includes(root)(entry.detail))).toBe(false);
+        })
+      );
+    }
+    for (const mode of ["failure", "non-file"]) {
+      it.effect(
+        `rejects a ${mode} package URL base from the path provider`,
+        Effect.fnUntraced(function* () {
+          const { root, scan } = yield* fileOrderFixture({}, "#encoded");
+          yield* writePackageAliases(root, "packages/foundation/modeling/file-order", {
+            "#encoded": "./src/Missing.ts",
+          });
+          const path = yield* Path.Path;
+          const url = yield* S.decodeEffect(S.URLFromString)("https://example.invalid/base");
+          const provider: Path.Path = {
+            ...path,
+            toFileUrl: () =>
+              mode === "failure"
+                ? Effect.fail(new PlatformError.BadArgument({ module: "Path", method: "toFileUrl" }))
+                : Effect.succeed(url),
+          };
+          const findings = yield* scan.pipe(Effect.provideService(Path.Path, provider));
+          expect(A.some(findings, (entry) => Str.includes("unresolvable package alias #encoded")(entry.detail))).toBe(
+            true
+          );
+        })
+      );
+    }
+    it.effect(
+      "reports missing alias files without an invented absolute checkout path",
+      Effect.fnUntraced(function* () {
+        const { root, scan } = yield* fileOrderFixture({}, "#encoded");
+        yield* writePackageAliases(root, "packages/foundation/modeling/file-order", { "#encoded": "./src/Missing.ts" });
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("imports missing #encoded")(entry.detail))).toBe(true);
+        expect(A.some(findings, (entry) => Str.includes(root)(entry.detail))).toBe(false);
+      })
+    );
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first export condition keys",
+  (it) => {
+    const shapes: R.ReadonlyRecord<string, (key: string, target: string) => unknown> = {
+      root: (key, target) => ({ [key]: target }),
+      subpath: (key, target) => ({ [key]: target }),
+      nested: (key, target) => ({ require: { [key]: target } }),
+      array: (key, target) => [{ [key]: target }],
+    };
+    for (const [shape, condition] of R.toEntries(shapes)) {
+      for (const key of ["0", "1", "42", "4294967294", "4294967295", "01", "-0", "+1", "1.0", "1e0"]) {
+        for (const side of ["both", "mirror"]) {
+          it.effect(
+            `validates ${key} in ${side} ${shape} conditions`,
+            Effect.fnUntraced(function* () {
+              const { root, write, scan } = yield* fixture();
+              const file = "packages/notes/model/package.json";
+              const manifest = yield* readExports(root, file);
+              const sourceBase = { ...manifest.exports, ".": "./src/index.ts" };
+              const mirrorBase = R.map(sourceBase, (target) =>
+                S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
+              );
+              const entry = shape === "root" ? "." : "./Notes.model";
+              const sourceTarget = shape === "root" ? "./src/index.ts" : "./src/Notes.model.ts";
+              const mirrorTarget = shape === "root" ? "./dist/index.js" : "./dist/Notes.model.js";
+              const sourceKey = side === "mirror" ? "default" : key;
+              const mirrorKey = key;
+              yield* write("packages/notes/model/src/index.ts", 'export * from "./Notes.model.ts";\n');
+              const encodedValue = yield* encode({
+                name: "@beep/notes-model",
+                version: "0.0.0",
+                exports: { ...sourceBase, [entry]: condition(sourceKey, sourceTarget) },
+                publishConfig: { exports: { ...mirrorBase, [entry]: condition(mirrorKey, mirrorTarget) } },
+              });
+              yield* write(file, encodedValue);
+              const findings = yield* scan;
+              const invalid = A.contains(["0", "1", "42", "4294967294"], key);
+              const detail = side === "mirror" ? "invalid publish export" : "invalid export";
+              expect(A.some(findings, (entry) => Str.includes(detail)(entry.detail))).toBe(invalid);
+              if (!invalid && side === "both") expect(findings).toEqual([]);
+            })
+          );
+        }
+      }
+    }
+    it.effect(
+      "allows a literal numeric export subpath",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        const file = "packages/notes/model/package.json";
+        const manifest = yield* readExports(root, file);
+        const mirror = R.map(manifest.exports, (target) =>
+          S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
+        );
+        const encodedValue = yield* encode({
+          name: "@beep/notes-model",
+          version: "0.0.0",
+          exports: { ...manifest.exports, "./0": "./src/Notes.model.ts" },
+          publishConfig: { exports: { ...mirror, "./0": "./dist/Notes.model.js" } },
+        });
+        yield* write(file, encodedValue);
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+  }
+);
+
+it.layer(Layer.mergeAll(NodeFileSystem.layer, Path.layer), { timeout: "90 seconds" })(
+  "model-first physical source ownership",
+  (it) => {
+    for (const location of ["outside", "other-package", "unowned", "test-directory", "same-owner"]) {
+      for (const form of ["enumerated", "transitive", "directory", "two-hops", "alias"]) {
+        it.effect(
+          `checks ${form} links to ${location} before reading source`,
+          Effect.fnUntraced(function* () {
+            const { root, addContext, register, scan } = yield* fixture();
+            const fs = yield* FileSystem.FileSystem;
+            const path = yield* Path.Path;
+            yield* addContext("tasks");
+            yield* register();
+            const outside = yield* fs.makeTempDirectoryScoped({ prefix: "model-first-inert-target-" });
+            const locations: R.ReadonlyRecord<string, string> = {
+              outside,
+              "other-package": path.join(root, "packages/tasks/model/src"),
+              unowned: path.join(root, "unowned"),
+              "test-directory": path.join(root, "packages/notes/host/test"),
+              "same-owner": path.join(root, "packages/notes/host/src/private"),
+            };
+            const targetDirectory = yield* S.decodeUnknownEffect(S.String)(locations[location]);
+            yield* fs.makeDirectory(targetDirectory, { recursive: true });
+            const target = path.join(targetDirectory, "Marker");
+            yield* fs.writeFileString(target, "export {};\n");
+            yield* installPhysicalSourceLink(root, form, target);
+            const canonicalTarget = yield* fs.realPath(target);
+            let reads = 0;
+            const provider: FileSystem.FileSystem = {
+              ...fs,
+              readFileString: Effect.fnUntraced(function* (file: string, encoding?: string) {
+                const canonical = yield* fs.realPath(file).pipe(Effect.option);
+                if (O.isSome(canonical) && canonical.value === canonicalTarget) reads++;
+                return yield* fs.readFileString(file, encoding);
+              }),
+            };
+            const findings = yield* scan.pipe(Effect.provideService(FileSystem.FileSystem, provider));
+            if (location === "same-owner") {
+              expect(reads).toBeGreaterThan(0);
+              expect(findings).toEqual([]);
+            } else {
+              expect(reads).toBe(0);
+              expect(A.some(findings, (entry) => Str.includes("source resolves")(entry.detail))).toBe(true);
+            }
+            expect(
+              A.some(findings, (entry) => Str.includes(root)(entry.detail) || Str.includes(outside)(entry.detail))
+            ).toBe(false);
+          })
+        );
+      }
+    }
+    it.effect(
+      "resolves a same-owner link cycle from its physical declaring directory",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        yield* write("packages/notes/host/src/private/Marker", 'import "../Host.ts";\n');
+        yield* installPhysicalSourceLink(root, "transitive", path.join(root, "packages/notes/host/src/private/Marker"));
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+        const realFile = yield* fs.realPath(path.join(root, "packages/notes/host/src/Host.ts"));
+        expect(realFile).toBe(path.join(root, "packages/notes/host/src/private/Marker"));
+      })
+    );
+    it.effect(
+      "reports a dangling enumerated source link without reading it",
+      Effect.fnUntraced(function* () {
+        const { root, scan } = yield* fixture();
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const entry = path.join(root, "packages/notes/host/src/Host.ts");
+        yield* fs.remove(entry);
+        yield* fs.symlink(path.join(root, "Missing"), entry);
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("source resolves to no readable file")(entry.detail))).toBe(
+          true
+        );
+      })
+    );
+    it.effect(
+      "discovers and reads sources through a linked checkout root",
+      Effect.fnUntraced(function* () {
+        const { root } = yield* fixture();
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "model-first-root-link-" });
+        const link = path.join(parent, "checkout");
+        yield* fs.symlink(root, link);
+        let reads = 0;
+        const provider: FileSystem.FileSystem = {
+          ...fs,
+          readFileString: (file, encoding) => {
+            if (Str.endsWith("/src/Notes.model.ts")(file)) reads++;
+            return fs.readFileString(file, encoding);
+          },
+        };
+        const findings = yield* collectModelFirstViolations(link).pipe(
+          Effect.provideService(FileSystem.FileSystem, provider)
+        );
+        expect(findings).toEqual([]);
+        expect(reads).toBeGreaterThan(0);
+      })
+    );
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first selected alias conditions",
+  (it) => {
+    for (const key of ["0", "42", "4294967294", "4294967295", "01"]) {
+      for (const shape of ["exact", "nested", "wildcard"]) {
+        it.effect(
+          `validates ${key} in the selected ${shape} imports value`,
+          Effect.fnUntraced(function* () {
+            const { root, write, scan } = yield* fixture();
+            const values: R.ReadonlyRecord<string, unknown> = {
+              exact: { "#ids": { [key]: "./src/Note/Note.id.ts" } },
+              nested: { "#ids": [{ default: [{ [key]: "./src/Note/Note.id.ts" }] }] },
+              wildcard: { "#ids/*": [{ [key]: "./src/Note/*.ts" }] },
+            };
+            const alias = shape === "wildcard" ? "#ids/Note.id" : "#ids";
+            yield* writePackageAliases(root, "packages/notes/contract", values[shape]);
+            yield* write("packages/notes/contract/src/Note/CreateNote.command.ts", `import ${yield* encode(alias)};\n`);
+            const findings = yield* scan;
+            if (A.contains(["0", "42", "4294967294"], key))
+              expect(
+                A.some(findings, (entry) => Str.includes(`unresolvable package alias ${alias}`)(entry.detail))
+              ).toBe(true);
+            else expect(findings).toEqual([]);
+          })
+        );
+      }
+    }
+    for (const imports of [
+      { "#ids": "./src/Note/Note.id.ts", "#unused": { "0": "node:fs" } },
+      { "#ids": "./src/Note/Note.id.ts", "#*": { "0": "node:fs" } },
+      { "#ids/*": { "01": "./src/Note/*.ts" }, "#*": { "0": "node:fs" } },
+    ]) {
+      it.effect(
+        `leaves unrelated or shadowed malformed imports unselected: ${String(imports)}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          yield* writePackageAliases(root, "packages/notes/contract", imports);
+          const alias = "#ids/*" in imports ? "#ids/Note.id" : "#ids";
+          yield* write("packages/notes/contract/src/Note/CreateNote.command.ts", `import ${yield* encode(alias)};\n`);
+          const findings = yield* scan;
+          expect(findings).toEqual([]);
+        })
+      );
+    }
+    for (const value of [42, { "./bad": "./src/Note/Note.id.ts" }]) {
+      it.effect(
+        `rejects an invalid selected imports target ${String(value)}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          yield* writePackageAliases(root, "packages/notes/contract", { "#ids": value });
+          yield* write("packages/notes/contract/src/Note/CreateNote.command.ts", 'import "#ids";\n');
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("unresolvable package alias #ids")(entry.detail))).toBe(true);
+        })
+      );
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first bounded alias expansion",
+  (it) => {
+    it.effect(
+      "bounds distinct recursive alternatives with one original-edge failure",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        const path = yield* Path.Path;
+        yield* write("packages/notes/host/src/Host.ts", "export {};\n");
+        yield* write("packages/notes/host/src/Adapters.ts", 'import "#loop/start";\n');
+        yield* writePackageAliases(root, "packages/notes/host", {
+          "#loop/*": ["./src/Host.ts", "#loop/a/*", "#loop/b/*"],
+        });
+        let conversions = 0;
+        const provider: Path.Path = {
+          ...path,
+          toFileUrl: (file) => {
+            conversions++;
+            return path.toFileUrl(file);
+          },
+        };
+        const findings = yield* scan.pipe(Effect.provideService(Path.Path, provider));
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.detail).toBe(
+          "packages/notes/host/src/Adapters.ts imports unresolvable package alias #loop/start (alias expansion budget exceeded: operations)"
+        );
+        expect(conversions).toBeGreaterThan(0);
+        expect(conversions).toBeLessThanOrEqual(256);
+      })
+    );
+    for (const probe of [
+      {
+        name: "wide alternatives",
+        alias: "#wide",
+        imports: { "#wide": A.map(A.range(0, 300), (index) => `#leaf/${index}`) },
+        reason: "operations",
+      },
+      {
+        name: "cumulative characters",
+        alias: "#bytes",
+        imports: { "#bytes": A.map(A.range(0, 20), (index) => `effect/${Str.repeat(3500)("x")}${index}`) },
+        reason: "characters",
+      },
+      {
+        name: "raw target size",
+        alias: "#raw",
+        imports: { "#raw": `effect/${Str.repeat(4096)("x")}` },
+        reason: "specifier-size",
+      },
+      {
+        name: "wildcard output size",
+        alias: "#grow/start",
+        imports: { "#grow/*": `#grow/${Str.repeat(16)("*x")}` },
+        reason: "specifier-size",
+      },
+      { name: "original specifier size", alias: `#${Str.repeat(4200)("x")}`, imports: {}, reason: "specifier-size" },
+    ]) {
+      it.effect(
+        `bounds ${probe.name} before further expansion`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          yield* writePackageAliases(root, "packages/notes/host", probe.imports);
+          yield* write("packages/notes/host/src/Adapters.ts", `import ${yield* encode(probe.alias)};\n`);
+          const findings = yield* scan;
+          expect(findings).toHaveLength(1);
+          const detail = findings[0]?.detail ?? "";
+          expect(detail).toContain(`alias expansion budget exceeded: ${probe.reason}`);
+          expect(detail).toContain(Str.slice(0, 4096)(probe.alias));
+          expect(detail.length).toBeLessThan(4300);
+        })
+      );
+    }
+    it.effect(
+      "bounds cumulative alias-key characters before entering the next mapping",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        const path = yield* Path.Path;
+        const keys = A.map(A.range(0, 9), (index) => `#${Str.repeat(3797)("x")}${index}`);
+        const imports = {
+          "#entry": A.headNonEmpty(keys),
+          ...R.fromEntries(
+            A.map(keys, (key, index): readonly [string, string] => [key, keys[index + 1] ?? "./src/Host.ts"])
+          ),
+        };
+        yield* writePackageAliases(root, "packages/notes/host", imports);
+        yield* write("packages/notes/host/src/Adapters.ts", 'import "#entry";\n');
+        let conversions = 0;
+        const provider: Path.Path = {
+          ...path,
+          toFileUrl: (file) => {
+            conversions++;
+            return path.toFileUrl(file);
+          },
+        };
+        const findings = yield* scan.pipe(Effect.provideService(Path.Path, provider));
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.detail).toContain("package alias #entry (alias expansion budget exceeded: characters)");
+        expect(conversions).toBe(0);
+      })
+    );
+    it.effect(
+      "preserves legitimate independent nested alternatives within the shared budget",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        yield* writePackageAliases(root, "packages/notes/contract", {
+          "#safe": [
+            { default: ["./src/Note/Note.id.ts", "effect/Schema"], browser: [["effect/Effect", "effect/Array"]] },
+            "effect/String",
+          ],
+        });
+        yield* write("packages/notes/contract/src/Note/CreateNote.command.ts", 'import "#safe";\n');
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+    for (const probe of [
+      { alias: "#app/.js", imports: { "#app/*.js": "node:fs", "#*": "./src/Note/Note.id.ts" }, forbidden: false },
+      { alias: "#app/X.js", imports: { "#app/*.js": "node:fs", "#*": "./src/Note/Note.id.ts" }, forbidden: true },
+      { alias: "#util", imports: { "#util*": "node:fs", "#*": "./src/Note/Note.id.ts" }, forbidden: false },
+      { alias: "#utilX", imports: { "#util*": "node:fs", "#*": "./src/Note/Note.id.ts" }, forbidden: true },
+      { alias: "#util", imports: { "#util": "./src/Note/Note.id.ts", "#util*": "node:fs" }, forbidden: false },
+    ]) {
+      it.effect(
+        `keeps exact and nonempty wildcard selection for ${probe.alias}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          yield* writePackageAliases(root, "packages/notes/contract", probe.imports);
+          yield* write(
+            "packages/notes/contract/src/Note/CreateNote.command.ts",
+            `import ${yield* encode(probe.alias)};\n`
+          );
+          const findings = yield* scan;
+          if (probe.forbidden)
+            expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+          else expect(findings).toEqual([]);
+        })
+      );
+    }
+    it.effect(
+      "preserves a literal percent in the checkout containing a local alias",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* filesystemFixture("/repo/model-first-alias-100%");
+        yield* writePackageAliases(root, "packages/notes/model", { "#aggregate": "./src/Note/Note.aggregate.ts" });
+        yield* write("packages/notes/model/src/Notes.model.ts", 'import "#aggregate";\n');
         const findings = yield* scan;
         expect(findings).toEqual([]);
       })
