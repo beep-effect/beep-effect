@@ -12,6 +12,10 @@ Claude Code and Codex can both hold it under their approved model and effort
 pins. A skill invocation explains the procedure; it does not claim the role
 or authorize contacting unrelated sessions.
 
+Set `/goal` for multi-step work. While blocked on Benjamin or a long external
+wait, use `/goal pause` in Codex and OpenCode or `/goal clear` in Claude and
+Antigravity. Never clear unfinished criteria in Codex.
+
 ## Session communication routes
 
 T3 Code is the only cross-session and cross-provider messaging route. Every
@@ -62,7 +66,9 @@ not exist; the tool is `t3_thread_configure`.
    modes. `t3_thread_configure` with no `threadId` reads your own provider,
    model and modes; with `threadId` it reads a peer's, and with
    `modelSelection` it changes one you own. A child never exceeds your modes.
-2. **Launch with a pin.** For a child you own: `delegate_task`
+2. **Launch with a pin.** Children that commit or open PRs use `delegate_task`
+   with `isolation: "worktree"`. Keep review and research children shared.
+   For a child you own: `delegate_task`
    `{task, title, role, target: {providerInstanceId | driverKind, model,
    options: {effort: "medium"}}, isolation: "shared" | "worktree", mode:
    "async", clientRequestId}`. Pins: Codex `gpt-6.3-astra` medium, Claude
@@ -74,8 +80,14 @@ not exist; the tool is `t3_thread_configure`.
    sharing this checkout. Launch has a retry key: after an error or a lost
    reply, retry with the same `clientRequestId`, never a fresh one. Record the
    returned `link`, thread id and `taskId` in the register before anything
-   else.
-3. **Send with a stable id.** `t3_thread_send` `{threadId, message, mode,
+   else. Use `notifyOnCompletion` and an output schema for `delegate_task`
+   or `t3_thread_launch`, group a wave with `t3_thread_group`, then end the
+   turn. After each wake read the child once at most, with one fallback read
+   if the result is missing. Never poll.
+3. **Send with a stable id.** Before every automated send, check the target
+   for a pending operator question. If one is open, queue the message behind
+   it so the message cannot count as Benjamin’s answer.
+   `t3_thread_send` `{threadId, message, mode,
    clientRequestId, environmentId?}`. Derive `clientRequestId` from the brief
    and purpose (`orch-<repo>-<brief>-<purpose>-<n>`), write it into the brief,
    and reuse it only for identical content. The receipt carries `messageId`,
@@ -85,7 +97,7 @@ not exist; the tool is `t3_thread_configure`.
    `restart` interrupts first. A send to a finished child starts a fresh task
    and returns its `taskId`. The message is a pointer: the brief path plus two
    lines.
-4. **Correlate wait and read.** Wait on the run the send returned:
+4. **Correlate wait and read.** For a peer reply, wait on the run the send returned:
    `t3_thread_wait` `{threadId, runId, timeoutMs}`; on `timedOut` with `next`
    present end your turn (the completion wakes you), without `next` call it
    again. Then `t3_thread_read` `{threadId, view: "messages", limit,
@@ -222,7 +234,12 @@ update as an enforced writer fence or infer that a Desktop session is dead.
 
 ## Where to launch
 
-An advisory rule, not a dispatcher. Before launching substantive work, read
+Default full checks, pre-push gates, long test suites and parallel implementation
+lanes to `beep-worker`, `dankserver` or `tbk-worker`. Check `orchestrator_capabilities`
+for that environment, then use `delegate_task` with `gpt-6.3-astra` on a subscription
+Codex instance (never `credits_*` or `openai_credits_*`). This guides routing only.
+
+For other substantive work, read
 `bun run beep palantiri parcel host-pressure --json` and compare it with this table.
 A stale item (`freshness._tag` other than `Fresh`) means unknown: do not spill on it.
 
@@ -275,7 +292,7 @@ Where each event is recorded, in the order it happens:
 | Event | Record | Then |
 | --- | --- | --- |
 | A session reports "final <sha>" | HANDOFF "Outstanding promises" row; STATE line | The PR is already ready when the owner opened it at content-final (`yeet open`); the owner of an opt-in draft flips it in the same step (`bun run beep yeet ready`, which requires a complete passing final-check receipt for the current head, or a valid ancestor carry under the refresh rule, and refuses known required reds or outstanding threads); flip it yourself only after the owner called it final, never un-draft and merge in one step. Arm the gate for that sha. "Final" means the owner ran the hosted-parity lanes on the commit, not only `package-verify`: `quality test-tsgo`, `docgen local --base origin/main`, `ci lane jsdoc-ratchet`, `knowledge refs --check`, and a scoped coverage read for touched baseline rows. Under the constrained-compute rule (AGENTS.md, operator 2026-10-24) the owner may skip local lanes; green hosted CI then stands in for each lane the PR body lists as skipped. A `final <F> #N receipt <R>` report means F has no receipt of its own and `yeet ready` carried the passing receipt of ancestor R under the refresh rule (operator 2026-10-28; yeet `references/merge-loop.md`, "Refresh after a main merge"): since R the lane changed only regenerated standards inventories or goal-packet files, and its effect-vitest status counts held. Arm the gate for F; no second final-check. If the lane itself changed code, tests or config after R (code that main brought in does not count), it needs a fresh `final <F> #N`. |
-| Gate met | `bun run beep yeet merge-gate <pr> <sha>` | It re-verifies head, draft, required contexts, non-required reds (only with `--tolerate "<check>=<attribution>"`), the 20-minute window since the later of ready and last push, and re-reads threads right before merging. It merges through `PUT pulls/{n}/merge-async` pinned to `<sha>` and polls the result to a terminal state: GitHub checks the ruleset after it accepts, so a `failed` result holds as `merge-failed` with GitHub's sentence (an unresolved conversation, a head that moved) and a request still pending after about two minutes holds as `merge-unsettled`; read the PR before acting on either. The merge line names `merge-async`. Strict merges send `bypass_rules: false`. An S11 merge adds `--relaxed`: pending checks and inherited reds, required ones included, are recorded with their attribution instead of holding; a red the PR introduced (green on the merge-base commit or on the base tip, not attributed, no `unblocks-main` label) holds as `own-red` (2026-11-02). A hold exits 1 with the reason; route it. `--force-window` only for a fix that unblocks main. Tell the owner `MERGED <sha>` and to `yeet sweep --retire`. A PR in a native stack is gated from the top: `merge-gate <top-pr> <sha>` gates both layers and lands them in one push with no bypass, so it refuses `--relaxed` (`stack-relaxed`), and a lower layer with an open layer above it holds as `stack-below-top` unless the owner asks for `--alone` (Yeet `references/stacks.md`).  Finals on the same goal packet merge one at a time, never as a burst (B4, 2026-11-05): when the merged PR touched `goals/<slug>/**`, the gate comments on every other open PR on that packet ("sibling #N merged on `<slug>`; merge `origin/main` now; expected conflicting files: ..."); run `bun run beep yeet siblings <next-pr>` and wait for that sibling's catch-up push before gating it. |
+| Gate met | `bun run beep yeet merge` in the PR worktree only. Never use systemd timers or bare `gh pr merge`. | The pinned-head gate re-verifies head, draft, required contexts, non-required reds (only with `--tolerate "<check>=<attribution>"`), the 20-minute window since the later of ready and last push, and re-reads threads right before merging. It merges through `PUT pulls/{n}/merge-async` pinned to `<sha>` and polls the result to a terminal state: GitHub checks the ruleset after it accepts, so a `failed` result holds as `merge-failed` with GitHub's sentence (an unresolved conversation, a head that moved) and a request still pending after about two minutes holds as `merge-unsettled`; read the PR before acting on either. The merge line names `merge-async`. Strict merges send `bypass_rules: false`. An S11 merge adds `--relaxed`: pending checks and inherited reds, required ones included, are recorded with their attribution instead of holding; a red the PR introduced (green on the merge-base commit or on the base tip, not attributed, no `unblocks-main` label) holds as `own-red` (2026-11-02). A hold exits 1 with the reason; route it. `--force-window` only for a fix that unblocks main. Tell the owner `MERGED <sha>` and to `yeet sweep --retire`. A PR in a native stack is gated from the top: `merge-gate <top-pr> <sha>` gates both layers and lands them in one push with no bypass, so it refuses `--relaxed` (`stack-relaxed`), and a lower layer with an open layer above it holds as `stack-below-top` unless the owner asks for `--alone` (Yeet `references/stacks.md`).  Finals on the same goal packet merge one at a time, never as a burst (B4, 2026-11-05): when the merged PR touched `goals/<slug>/**`, the gate comments on every other open PR on that packet ("sibling #N merged on `<slug>`; merge `origin/main` now; expected conflicting files: ..."); run `bun run beep yeet siblings <next-pr>` and wait for that sibling's catch-up push before gating it. |
 | New review thread | STATE line | Find the owner with `bun run beep session resolve <pr>` and send it the thread id, file:line, the ask. The owner fixes it in the PR, any severity and any round; a finding judged wrong is answered with the reason and resolved; an issue only for the AGENTS.md "Fix findings where they are found" exceptions (operator, time or money blocker, or an explicitly authorized deferral). |
 | Red check | STATE line with attribution | Read the red job (`bun run beep ci failures --pr <n>`). Introduced → owner. Inherited → declare one consolidated unblocker for the red episode: label it `unblocks-main` (only the orchestrator applies it, one PR per episode), record its owner in the register, run `bun run beep yeet gh checks cancel-queued <n>` on PRs that must re-run anyway (it also cancels running runs; pull-request runs only, never a `refs/heads/main` run, queued or running), merge it first (`--force-window` allowed), then every dependent owner merges main once. A required red on main gets that owner and fix PR the same working day (S11 deadline). Environment → rerun. Record the attribution; it is the `--tolerate` text if the lane is non-required. |
 | Conflict | STATE line; brief if generated files are involved | Owner merges `origin/main` now, whatever its brief says about acceptance or merge authority (B1, 2026-11-05): a base-conflict P0 row is never parked on a "primary accepts and merges" arrangement, and no brief may forbid the catch-up merge. Generated files are regenerated, never hand-merged. If the owner is unavailable, hold ownership and apply "Ownership before take-over" before any successor changes the lane. |
@@ -324,9 +341,8 @@ AGENTS.md exceptions (2026-10-24, superseding "review loops stop after round
 attribution. Since S11 (2026-10-09; standing repo-wide with a
 same-day deadline since 2026-10-13, AGENTS.md "Mergeable"), required reds
 merge over too, each recorded with its attribution, and every required red on
-`main` gets a named owner and a fix PR the same working day. Run S11 merges
-with `bun run beep yeet merge-gate <pr> <sha> --relaxed [--tolerate
-"<check>=<attribution>"]`. It keeps the head, draft, conflict, ruleset, window
+`main` gets a named owner and a fix PR the same working day. The S11 gate
+(`merge-gate --relaxed`) keeps the head, draft, conflict, ruleset, window
 and thread holds, still holds a head on which no required check has run yet,
 merges over pending checks and inherited reds (the same check red, pending or
 absent on both the merge-base commit and the base tip, attributed by

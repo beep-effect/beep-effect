@@ -21,6 +21,12 @@ versioned source belongs to Beep; each target checkout supplies its own rules.
 
 ## Workflow
 
+Default full checks, pre-push gates, long test suites and parallel implementation
+lanes to `beep-worker`, `dankserver` or `tbk-worker`. Each worker keeps one
+subscription Codex instance enabled in each delegate project. In step 2 verify
+that instance for the target environment, then use `delegate_task` with
+`gpt-6.3-astra`, never `credits_*` or `openai_credits_*`. Host admission still applies.
+
 1. **Select and verify the target.** Confirm hostname, ordinary worker account,
    current readiness and limits. Do not treat a dated setup receipt as a current
    health check. Do not send work to `tbk-ubuntu`: its development target is the

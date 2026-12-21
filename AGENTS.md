@@ -225,7 +225,19 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   length.
 - No Python in tracked source; run it outside the repo if you must, never commit it.
 
+## Standing rules (2026-12-21)
+
+Record temporary rules Benjamin keeps relaying with the date given and remove each when it expires.
+
 ## Autonomy
+
+- [R16.6](goals/agent-pool-doctrine/history/2026-12-21-thread-handoff.md): When an
+  unrelated goal arrives after at least three thread compactions, ask once with
+  the harness ask tool. On yes, start it in a new titled thread in the right
+  project with a brief handoff. “Stay here” always wins.
+
+- Use this thread’s existing T3 worktree. If it has none, call
+  `t3_worktree_handoff` as the last action of the turn.
 
 The [Asking Benjamin block](#asking-benjamin-every-harness) gives agents
 standing authority for procedural work and states what requires Benjamin.
@@ -243,7 +255,8 @@ standing authority for procedural work and states what requires Benjamin.
 - A started goal runs to `completed-retained`: finish a phase and start the
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.
-- Agents merge their own PRs once mergeable (see Quality Operator). An
+- Agents merge their own PRs once mergeable through `bun run beep yeet merge`
+  (see Quality Operator), never through systemd timers or bare `gh pr merge`. An
   orchestrator session may merge any PR that meets the same gate. A draft is
   flipped by its owner, or by the orchestrator only after the owner calls it
   final; nobody un-drafts and merges in one step. Whoever merges re-reads the
@@ -278,7 +291,7 @@ standing authority for procedural work and states what requires Benjamin.
   conflicts to the owning session, merges at the gate, and relays the
   operator's answers. Sessions report blockers to it, not to the operator.
   The role is held, run and handed over by the `orchestrate` skill
-  (register, `HANDOFF.md`, `yeet merge-gate`); `bun run beep session open`
+  (register, `HANDOFF.md`, `yeet merge`); `bun run beep session open`
   names the holder. Cross-session and cross-provider messaging runs only
   through T3 Code's MCP tools (`t3_thread_send`, `t3_thread_wait`,
   `t3_thread_read`, `delegate_task`, `t3_thread_launch`, `schedule_task`;
