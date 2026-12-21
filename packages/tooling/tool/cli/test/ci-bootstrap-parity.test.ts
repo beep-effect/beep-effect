@@ -37,7 +37,7 @@ const gitIn =
   };
 
 interface Run {
-  readonly exitCode: number;
+  readonly exitCode: number | null;
   readonly stderr: string;
   readonly stdout: string;
 }

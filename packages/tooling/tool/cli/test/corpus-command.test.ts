@@ -3617,6 +3617,7 @@ it.layer(testLayer, { timeout: "30 seconds" })("corpus restoration preservation"
           import * as Layer from "effect/Layer";
           import * as Effect from "effect/Effect";
 
+          setInterval(() => {}, 2 ** 30);
           await Effect.runPromise(
             withRestorationWriterClaim(
               process.env.BEEP_RESTORATION_TEST_CLAIM_DIRECTORY,
