@@ -244,7 +244,7 @@ export const renderGrokConsoleConfigToml = (): string =>
   A.join(
     [
       "[models]",
-      'default = "claude-opus-5-5"',
+      'default = "claude-opus-5-6"',
       'default_reasoning_effort = "medium"',
       "",
       "[model_providers.anthropic-console]",
@@ -257,6 +257,13 @@ export const renderGrokConsoleConfigToml = (): string =>
       "",
       "  [model_providers.anthropic-console.extra_headers]",
       '  anthropic-version = "2023-06-01"',
+      "",
+      "[model.claude-opus-5-6]",
+      'model = "claude-opus-5-6"',
+      'model_provider = "anthropic-console"',
+      'name = "Claude Opus 5.6 (Console credits)"',
+      "context_window = 1_000_000",
+      "max_completion_tokens = 128_000",
       "",
       "[model.claude-opus-5-5]",
       'model = "claude-opus-5-5"',

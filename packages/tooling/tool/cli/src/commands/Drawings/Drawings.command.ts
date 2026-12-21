@@ -466,7 +466,7 @@ const runJudge = Effect.fn("DrawingsCommand.judge")(function* (options: {
   yield* printLines([
     `judge pack: ${pack.packDir}`,
     `  ${pack.sheets} sheet(s), ${pack.photos} reference photo(s)${pack.reviewed ? ", reviewer requests" : ""}`,
-    `  give the vision judge (claude-opus-5-5) ${pack.packDir}/prompt.md, then:`,
+    `  give the vision judge (claude-opus-5-6) ${pack.packDir}/prompt.md, then:`,
     `  bun run beep drawings judge-ingest --pack ${pack.packDir} --reply <reply file>`,
   ]);
 });

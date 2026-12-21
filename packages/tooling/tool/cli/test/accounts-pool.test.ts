@@ -111,13 +111,13 @@ claudePlans:
   - name: alpha
     instanceId: claude_alpha
     displayName: Claude (alpha)
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     tokenRef: op://TEST/claude-alpha/credential
 consoleCredits:
   - name: alpha
     instanceId: credits_alpha
     displayName: Console (alpha)
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     apiKeyRef: op://TEST/console-alpha/credential
     customModels:
       - claude-opus-5-5
@@ -165,7 +165,7 @@ failover:
     - name: claude-plans
       members:
         - instanceId: claude_alpha
-          model: claude-opus-5-5
+          model: claude-opus-5-6
 `;
   yield* fs.writeFileString(manifestFile, manifestYaml);
 
@@ -359,7 +359,7 @@ claudePlans:
   - name: primary
     instanceId: claude_primary
     displayName: Claude
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     tokenRef: not-an-op-ref
 consoleCredits: []
 chatgptPlans: []
@@ -456,7 +456,13 @@ failover:
           agentId: "grokc-acct-a",
           commandPath: "/home/alice/.local/bin/grokc-acct-a",
           commandArgs: ["agent", "--always-approve", "stdio"],
-          customModels: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
+          customModels: [
+            "claude-opus-5-6",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+            "claude-fable-5-2",
+          ],
         },
       });
       expect(instances.codex_acct_a).toEqual({
@@ -838,6 +844,8 @@ failover:
       expect(claudeWrap).toContain("claude-acct-a.token");
       expect(claudeWrap).toContain("-u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL");
       expect(renderGrokConsoleConfigToml()).toContain('base_url = "https://api.anthropic.com/v1"');
+      expect(renderGrokConsoleConfigToml()).toContain('default = "claude-opus-5-6"');
+      expect(renderGrokConsoleConfigToml()).toContain("[model.claude-opus-5-6]");
 
       assertNone(parseOpReference("not-valid"));
       expect(O.getOrUndefined(parseOpReference("op://VAULT/item/cred"))).toEqual({

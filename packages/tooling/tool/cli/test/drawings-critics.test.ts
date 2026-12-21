@@ -192,7 +192,7 @@ describe("extractReportText", () => {
   it.effect(
     "reads the report out of the single result envelope claude -p prints with --output-format json",
     Effect.fnUntraced(function* () {
-      const report = accept("claude-opus-5.5");
+      const report = accept("claude-opus-5.6");
       const reportText = yield* encodeCriticReport(report);
       const envelope = yield* encodeJson({
         type: "result",
@@ -402,7 +402,7 @@ describe("invocations", () => {
       O.getOrThrow(A.findFirst(DEFAULT_CRITIC_REVIEWERS, (reviewer) => reviewer.name === name));
     const opus = criticInvocation({
       ...base,
-      reviewer: byName("claude-opus-5.5"),
+      reviewer: byName("claude-opus-5.6"),
       env: { HOME: "/home/x", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000" },
     });
     expect(opus.env).toStrictEqual({
@@ -417,7 +417,7 @@ describe("invocations", () => {
   it.effect(
     "selects reviewers by name in the order given and refuses an unknown one",
     Effect.fnUntraced(function* () {
-      const two = yield* selectReviewers(["claude-opus-5.5", "grok-4.7"]);
+      const two = yield* selectReviewers(["claude-opus-5.6", "grok-4.7"]);
       expect(A.map(two, (r) => r.idPrefix)).toStrictEqual(["O", "G"]);
       const unknown = yield* Effect.exit(selectReviewers(["gpt-3"]));
       assertExitFailure(
@@ -425,7 +425,7 @@ describe("invocations", () => {
         Cause.fail(
           DrawingsCommandError.make({
             message:
-              '"gpt-3" is not a known reviewer; known: codex-gpt-6.3-astra, grok-4.7, claude-fable-5.2, kimi-k3, claude-opus-5.5.',
+              '"gpt-3" is not a known reviewer; known: codex-gpt-6.3-astra, grok-4.7, claude-fable-5.2, kimi-k3, claude-opus-5.6.',
           })
         )
       );
@@ -766,7 +766,7 @@ const stalledHandle = ChildProcessSpawner.makeHandle({
 
 const opusReport = Result.getOrThrowWith(
   S.encodeUnknownResult(UnknownJson)({
-    reviewer: "claude-opus-5.5",
+    reviewer: "claude-opus-5.6",
     verdict: "accept",
     blockers: [],
     priorAssessment: [],
@@ -875,10 +875,10 @@ const fableSeat = (model: string) =>
   });
 
 const opusSeat = CriticReviewer.make({
-  name: "claude-opus-5.5",
+  name: "claude-opus-5.6",
   idPrefix: "O",
   route: "claude",
-  model: "claude-opus-5-5",
+  model: "claude-opus-5-6",
   effort: O.some("xhigh"),
   scope: "matter",
 });
@@ -976,7 +976,7 @@ describe("critic sequence seats", () => {
         // the sequence went on: grok exited 1 without a report, opus reported
         expect(run.outcomes).toStrictEqual([
           ["grok-4.7", 1, null],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
         ]);
         assertSome(
           O.flatMap(A.head(run.record.runs), (grok) => O.flatMap(grok.unavailable, (seat) => seat.path)),
@@ -995,7 +995,7 @@ describe("critic sequence seats", () => {
         expect(run.opusPrompt).toContain("Review the drawing set.");
         expect(run.opusPrompt).not.toContain("grok-4.7.json");
         expect(run.opusPrompt).toContain("render/MEASUREMENTS.md");
-        expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.5.json"]);
+        expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.6.json"]);
       })
     );
 
@@ -1007,7 +1007,7 @@ describe("critic sequence seats", () => {
         const run = yield* runSeats("unauthorized", [grokSeat("grok-4.7"), opusSeat]);
         expect(run.outcomes).toStrictEqual([
           ["grok-4.7", 1, null],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
         ]);
         assertNone(O.flatMap(A.head(run.record.runs), (grok) => grok.unavailable));
         expect(run.allFindings).not.toContain("did not run");
@@ -1026,7 +1026,7 @@ describe("critic sequence seats", () => {
         // the stuck seat was stopped and recorded; the sequence went on to opus
         expect(run.outcomes).toStrictEqual([
           ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
         ]);
         const fable = O.getOrThrow(A.head(run.record.runs));
         assertSome(
@@ -1047,7 +1047,7 @@ describe("critic sequence seats", () => {
         expect(criticRunLine(fable)).toBe(
           "1. claude-fable-5.2: stopped at its time limit, no report (the seat ran past its 5-minute limit and was stopped)"
         );
-        expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.5.json"]);
+        expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.6.json"]);
         // a seat that ignores SIGTERM is killed, so stopping it cannot hold the sequence
         assertSome(MutableHashMap.get(spawnedForceKill, `${run.packDir} claude`), "30 seconds");
         // the stopped seat's log and raw output are written even though it printed nothing
@@ -1066,7 +1066,7 @@ describe("critic sequence seats", () => {
         const run = yield* runSeats("stalled", [fableSeat("claude-stalled"), opusSeat]);
         expect(run.outcomes).toStrictEqual([
           ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
         ]);
         const fable = O.getOrThrow(A.head(run.record.runs));
         assertSome(
@@ -1089,7 +1089,7 @@ describe("critic sequence seats", () => {
         // the report envelope it printed was never decoded: no report file, nothing in prior/, no F-01
         const exists12 = yield* fs.exists(path.join(run.loopDir, "claude-fable-5.2.json"));
         expect(exists12).toBe(false);
-        expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.5.json"]);
+        expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.6.json"]);
         expect(run.allFindings).not.toContain("F-01");
         expect(run.opusPrompt).not.toContain("F-01");
         const readFileString13 = yield* fs.readFileString(path.join(run.packDir, "prior", "SUMMARY.md"));
@@ -1104,15 +1104,15 @@ describe("critic sequence seats", () => {
         const slowSeat = CriticReviewer.make({ ...opusSeat, model: "claude-slow" });
         const run = yield* runSeats("late-limit", [slowSeat, slowSeat, slowSeat, fableSeat("claude-stuck")]);
         expect(run.outcomes).toStrictEqual([
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
           ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
         ]);
         expect(run.priorFiles).toStrictEqual([
-          "1-claude-opus-5.5.json",
-          "2-claude-opus-5.5.json",
-          "3-claude-opus-5.5.json",
+          "1-claude-opus-5.6.json",
+          "2-claude-opus-5.6.json",
+          "3-claude-opus-5.6.json",
         ]);
         // Measure from this sequence; earlier tests may already have advanced the shared clock.
         const first = O.getOrThrow(A.head(run.record.runs));
@@ -1132,7 +1132,7 @@ describe("critic sequence seats", () => {
         const run = yield* runSeats("output-limit", [fableSeat("claude-output-capped"), opusSeat]);
         expect(run.outcomes).toStrictEqual([
           ["claude-fable-5.2", 1, null],
-          ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
+          ["claude-opus-5.6", 0, "claude-opus-5.6.json"],
         ]);
         const fable = O.getOrThrow(A.head(run.record.runs));
         assertSome(
