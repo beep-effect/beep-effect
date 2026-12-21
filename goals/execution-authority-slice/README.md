@@ -26,17 +26,22 @@ Use this command for execution-capable sessions:
 
 1. [`GOAL.md`](./GOAL.md) - compact `/goal` launcher.
 2. [`SPEC.md`](./SPEC.md) - normative source of truth.
-3. [`PLAN.md`](./PLAN.md) - active execution plan.
+3. [`PLAN.md`](./PLAN.md) - execution plan and closeout checks.
 4. [`ops/manifest.json`](./ops/manifest.json) - machine-readable routing.
 5. [`research/`](./research/) - supporting research, if present.
 6. [`history/`](./history/) - evidence and closeouts, if present.
 
 ## Current Phase
 
-P1 Implement: the move (P1 of the SPEC acceptance) is in review; the `authorizedBy`
-link (P2 acceptance) follows in its own PR.
+The slice move shipped in #2853. Governed proposals and repairs now record the decision that
+authorized them. The package checks cover six packages, and the focused runtime suites cover
+72 tests across ten files.
 
 ## Latest Evidence
+
+[`research/p2-link-evidence.md`](./research/p2-link-evidence.md): the real desktop MCP/PGlite
+probe resolves a removal, an addition and a verified repair to the allowed ledger row for
+each call. Caller-supplied attribution is discarded. Legacy journal entries remain readable.
 
 [`research/p1-move-evidence.md`](./research/p1-move-evidence.md): pre-move and post-move
 observable-state recordings are identical once the declared prefix rename is mapped. A seeded
@@ -47,5 +52,5 @@ old names.
 
 - The proposal page that settled the design:
   https://claude.ai/artifact/44aEsMW1rTg1B7iRABvnRM (private to the operator).
-- Next after P1 merges: open the epistemic slice direction grill (A: the claim
-  store every slice writes to; B: split into reusable infrastructure).
+- The direction of the epistemic slice remains a separate decision under the non-goals in
+  [`SPEC.md`](./SPEC.md).
