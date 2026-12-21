@@ -10,9 +10,11 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as MutableList from "effect/MutableList";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { SymbolResolutionError } from "./AgentMemoryStore.errors.ts";
 import { sha256Hex } from "./NodeIdentity.digest.ts";
@@ -42,14 +44,12 @@ export const normalizedSymbolSpanHash = (text: string) =>
 const isGlobalSymbol = S.is(GlobalScipSymbol);
 const decodeIndex = S.decodeUnknownEffect(S.fromJsonString(ScipIndex));
 
-const selectDefinitionSpan = Effect.fnUntraced(function* (source: string, range: ScipRange) {
-  const lines = Str.split(/\r?\n/)(source);
+const selectDefinitionSpan = Effect.fnUntraced(function* (lines: ReadonlyArray<string>, range: ScipRange) {
   const startLine = A.get(lines, range.startLine);
   const endLine = A.get(lines, range.endLine);
   if (
     O.isNone(startLine) ||
     O.isNone(endLine) ||
-    range.endLine < range.startLine ||
     (range.startLine === range.endLine && range.endCharacter < range.startCharacter) ||
     range.startCharacter > startLine.value.length ||
     range.endCharacter > endLine.value.length
@@ -61,6 +61,79 @@ const selectDefinitionSpan = Effect.fnUntraced(function* (source: string, range:
       Str.slice(i === 0 ? range.startCharacter : 0, i === selected.length - 1 ? range.endCharacter : line.length)(line)
     ),
     "\n"
+  );
+});
+
+const sourceScanLimit = 16 * 1024 * 1024;
+const sourceReadChunkSize = 4096;
+
+const splitSourceLines = (
+  pending: MutableList.MutableList<string>,
+  chunk: O.Option<string>
+): readonly [MutableList.MutableList<string>, ReadonlyArray<string>] => {
+  if (O.isNone(chunk)) return [pending, [A.join(MutableList.takeAll(pending), "")]];
+  const parts = Str.split("\n")(chunk.value);
+  MutableList.append(pending, A.headNonEmpty(parts));
+  if (parts.length === 1) return [pending, []];
+  const first = A.join(MutableList.takeAll(pending), "");
+  MutableList.append(pending, A.lastNonEmpty(parts));
+  const complete = A.prepend(A.dropRight(A.drop(parts, 1), 1), first);
+  return [pending, A.map(complete, Str.replace(/\r$/, ""))];
+};
+
+const makeSourcePrefix = (endLine: number) => {
+  let linesRemaining = endLine + 1;
+  return (bytes: Uint8Array): Uint8Array => {
+    let offset = 0;
+    while (linesRemaining > 0) {
+      const newline = bytes.indexOf(10, offset);
+      if (newline === -1) return bytes;
+      linesRemaining -= 1;
+      offset = newline + 1;
+    }
+    return bytes.subarray(0, offset);
+  };
+};
+
+const readDefinitionSpan = Effect.fnUntraced(function* (
+  fs: FileSystem.FileSystem,
+  sourcePath: string,
+  range: ScipRange
+) {
+  if (range.endLine < range.startLine) return yield* SymbolResolutionError.fromUnknown("invalidRange");
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  let bytesRead = 0;
+  const throughEndLine = makeSourcePrefix(range.endLine);
+  const decodeChunk = (chunk: O.Option<Uint8Array>) =>
+    Effect.try({
+      try: () =>
+        O.match(chunk, {
+          onNone: () => {
+            decoder.decode();
+            return O.none<string>();
+          },
+          onSome: (bytes) => O.some(decoder.decode(bytes, { stream: true })),
+        }),
+      catch: (cause) => SymbolResolutionError.fromUnknown("invalidSourceEncoding", cause),
+    });
+  const chunks = fs.stream(sourcePath, { chunkSize: sourceReadChunkSize, bytesToRead: sourceScanLimit + 1 }).pipe(
+    Stream.mapEffect((bytes) => {
+      bytesRead += bytes.length;
+      return bytesRead > sourceScanLimit
+        ? Effect.fail(SymbolResolutionError.fromUnknown("sourceScanLimit"))
+        : decodeChunk(O.some(throughEndLine(bytes)));
+    }),
+    Stream.concat(O.none<Uint8Array>().pipe(decodeChunk, Stream.fromEffect))
+  );
+  const lines = yield* chunks.pipe(
+    Stream.mapAccum(MutableList.make<string>, splitSourceLines),
+    Stream.take(range.endLine + 1),
+    Stream.drop(range.startLine),
+    Stream.runCollect
+  );
+  return yield* selectDefinitionSpan(
+    lines,
+    ScipRange.make({ ...range, startLine: 0, endLine: range.endLine - range.startLine })
   );
 });
 
@@ -93,8 +166,7 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
           wire.length === 3
             ? ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[0], endCharacter: wire[2] })
             : ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[2], endCharacter: wire[3] });
-        const source = yield* fs.readFileString(path.join(root, match.value.document.relativePath));
-        const span = yield* selectDefinitionSpan(source, range);
+        const span = yield* readDefinitionSpan(fs, path.join(root, match.value.document.relativePath), range);
         const actualSpanHash = yield* normalizedSymbolSpanHash(span).pipe(Effect.provideService(Digest.Digest, digest));
         const definition = ScipDefinition.make({
           relativePath: PosixPath.make(match.value.document.relativePath),

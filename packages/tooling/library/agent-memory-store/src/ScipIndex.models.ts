@@ -20,7 +20,9 @@ const $I = $AgentMemoryStoreId.create("ScipIndex.models");
  * @category schemas
  * @since 0.0.0
  */
-export const GlobalScipSymbol = ScipSymbol.check(S.isPattern(/^\S+ \S+ \S+ \S+ .+$/)).pipe(
+export const GlobalScipSymbol = ScipSymbol.check(
+  S.isPattern(/^(?!local)(?:[^ ]| {2})+ (?! )(?:[^ ]| {2})+ (?! )(?:[^ ]| {2})+ (?! )(?:[^ ]| {2})+ (?! ).+$/u)
+).pipe(
   $I.annoteSchema("GlobalScipSymbol", {
     description:
       "A global SCIP symbol with scheme, manager, package, version and descriptor; bare and document-local names are excluded.",
@@ -37,20 +39,30 @@ const RelativeDocumentPath = S.NonEmptyString.check(S.isPattern(/^(?!\/)(?!.*(?:
     description: "SCIP document path inside the source root, without traversal or backslashes.",
   })
 );
+const ScipNatural = S.Natural.check(S.isInt32()).pipe(
+  $I.annoteSchema("ScipNatural", { description: "Nonnegative int32 used by SCIP ranges and role masks." })
+);
 const OccurrenceRange = S.Union([
-  S.Tuple([S.Natural, S.Natural, S.Natural]),
-  S.Tuple([S.Natural, S.Natural, S.Natural, S.Natural]),
+  S.Tuple([ScipNatural, ScipNatural, ScipNatural]),
+  S.Tuple([ScipNatural, ScipNatural, ScipNatural, ScipNatural]),
 ]).pipe(
   $I.annoteSchema("OccurrenceRange", {
     description: "SCIP zero-based UTF-16 range in its three- or four-integer wire form.",
   })
 );
 const ScipOccurrence = S.Struct({
-  symbol: ScipSymbol,
+  symbol: S.String.pipe(S.withDecodingDefaultKey(Effect.succeed(""))),
   range: OccurrenceRange,
-  symbolRoles: S.Natural.pipe(S.withDecodingDefaultKey(Effect.succeed(0))),
+  symbolRoles: ScipNatural.pipe(S.withDecodingDefaultKey(Effect.succeed(0))),
 });
-const ScipDocument = S.Struct({ relativePath: RelativeDocumentPath, occurrences: S.Array(ScipOccurrence) });
+const ScipDocument = S.Struct({
+  relativePath: RelativeDocumentPath,
+  occurrences: S.Array(ScipOccurrence),
+  positionEncoding: S.Literals([0, 2, "UnspecifiedPositionEncoding", "UTF16CodeUnitOffsetFromLineStart"]).pipe(
+    S.withConstructorDefault(Effect.succeed(0)),
+    S.withDecodingDefaultKey(Effect.succeed<0>(0))
+  ),
+});
 
 /**
  * **Details**

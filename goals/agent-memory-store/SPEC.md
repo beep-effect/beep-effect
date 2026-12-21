@@ -848,6 +848,23 @@ coverage artifact. Neither a threshold nor an attribution baseline changed.
 
 Reverse: Remove the disposable caches or revert to uncached resolution; preserve all durable observation events and the existing journal index
 
+### Hold settlement returns a physical receipt alongside claim identity, 2026-12-21
+
+A successful held insert must return its submitted physical NodeId and actual
+RevisionId even when its claim defers to an existing live node. Returning the
+ordinary admit deferral hid the settlement receipt after HoldResolved had
+already closed the hold, so a retry could not recover it.
+
+Resolve now returns landed with that physical node/revision, the companion's
+advisory flags, and an optional claimIdentity containing the separate claim
+result. Existing landed constructors and decodes default claimIdentity to none;
+normal admit deferral remains unchanged. Physical events, WriteIdentified and
+HoldResolved still commit together. Synthetic theirs and merged settlements
+check both identities, durable event bytes and revision, closure and retry
+refusal. The private package needs no release changeset.
+
+Reverse: Remove the optional receipt field only with an equivalent way to verify the settled physical write and its claim identity
+
 ### P3 identity fixtures declare evidence availability and score non-exact edits, 2026-12-21
 
 Labeller: the agent-memory-store-p3 implementation lane, for every synthetic
@@ -1021,6 +1038,38 @@ coverage floors, baselines or diagnostic configuration change. Parent retains
 publication and hosted verification.
 
 Reverse: Inline the unchanged helper if a simpler resolver passes the same static gates and behavior tests
+
+### SCIP wire defaults and bounded UTF-16 source verification, 2026-12-21
+
+The published SCIP grammar escapes spaces within its four global-symbol header
+fields with doubled spaces, permits empty or omitted symbols on highlighting
+occurrences, and encodes symbol roles as int32. Accept the wire defaults while
+keeping domain references nonempty, reject nonnegative values above int32 before
+bit masking, and retain exact-symbol matching with ambiguous definitions unresolved.
+
+Amends p3-scip-adapter-owns-a-decoded-json-index-and-hashes-only-definition-spans:
+only hashing was span-scoped in the first implementation; its source read loaded
+the entire document. Line/character coordinates require scanning the preceding
+bytes unless another index supplies byte offsets. The adapter now streams a
+prefix through the requested end line in 4096-byte chunks, with at most one
+chunk of lookahead and a 16 MiB scan budget. It splits only fresh chunks and carries unfinished line segments in Effect
+MutableList, joining each completed line once. This avoids rescanning or copying
+an accumulated long line on every chunk. It retains only the current line and
+selected lines, each bounded by that budget, and closes the stream on success or
+failure. It never falls back to a whole-file read. A definition beyond the budget
+fails with a typed resolution error. This fixed limit can be revised with the
+same bounded-read proof; it is not an identity or liveness threshold.
+
+The reader decodes UTF-8 strictly across chunk boundaries, preserves a BOM as a
+UTF-16 code unit, treats LF and CRLF as line separators, retains lone CR, and
+handles empty EOF lines. The adapter's declared coordinate convention remains
+UTF-16: omitted/unspecified encoding retains that legacy convention; explicit
+UTF-8 or UTF-32 coordinate encodings are rejected instead of silently misread.
+Malformed ranges, unsupported coordinate encodings and invalid UTF-8 fail closed.
+Only the selected definition span enters whitespace-v1 hashing, never a whole-file
+digest or a staleness verdict. No dependency, quality gate or baseline changes.
+
+Reverse: Replace the bounded scanner with an indexed byte-range reader or another tested bound while retaining exact symbol and wire compatibility
 
 <!-- beep:decisions:end -->
 

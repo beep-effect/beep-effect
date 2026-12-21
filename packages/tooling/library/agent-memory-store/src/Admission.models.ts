@@ -15,6 +15,7 @@ import { NearDuplicateFlag } from "./Dedupe.models.ts";
 import { ContentHash, isWellFormedText, NodeId, RevisionId } from "./NodeIdentity.models.ts";
 import { LineageId } from "./Observation.events.ts";
 import { InsertPlacement, NodeOperation } from "./Operation.models.ts";
+import { WriteIdentity } from "./WriteIdentity.models.ts";
 
 const $I = $AgentMemoryStoreId.create("Admission.models");
 
@@ -199,6 +200,11 @@ export const AdmissionOutcome = AdmissionOutcomeKind.toTaggedUnion("outcome")({
   landed: {
     nodeId: NodeId.annotateKey({ description: "Node the write landed on." }),
     revisionId: RevisionId.annotateKey({ description: "Revision the write produced." }),
+    claimIdentity: WriteIdentity.pipe(
+      S.annotateKey({ description: "Claim identity recorded separately from a hold settlement's physical receipt." }),
+      S.OptionFromOptionalKey,
+      S.withConstructorDefault(Effect.succeedNone)
+    ),
     flags: S.Array(NearDuplicateFlag).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({ description: "Advisory near-duplicate findings for the write; defaults to none." }),

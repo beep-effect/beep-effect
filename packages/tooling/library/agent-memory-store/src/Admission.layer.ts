@@ -777,7 +777,15 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
           log.appendMany(
             A.append(writeEvents(write), settled(record.held.holdId, resolution, O.some(write.revisionId)))
           ),
-          write.outcome ?? landed(write.nodeId, write.revisionId)
+          AdmissionOutcome.cases.landed.make({
+            nodeId: write.nodeId,
+            revisionId: write.revisionId,
+            claimIdentity: O.map(O.fromNullishOr(write.identityRecord), (record) => record.identity),
+            flags: O.match(O.fromNullishOr(write.identityRecord), {
+              onNone: () => [],
+              onSome: (record) => record.flags,
+            }),
+          })
         ),
       Keep: ({ nodeId, revisionId }) =>
         Effect.as(log.append(settled(record.held.holdId, resolution, O.none())), landed(nodeId, revisionId)),
