@@ -5,10 +5,7 @@
  * @since 0.0.0
  */
 
-import {
-  resolvePathWithinCanonicalRoot,
-  writeFileWithinCanonicalRootAtomically,
-} from "@beep/file-processing/PathSafety";
+import { resolvePathWithinCanonicalRoot } from "@beep/file-processing/PathSafety";
 import { OntologyConfig } from "@beep/ontology-config/server";
 import {
   OntologyFilePath,
@@ -245,14 +242,58 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
     }),
     write: Effect.fn("Ontology.FileStore.write")(function* (request: WriteOntologyFileRequest) {
       const target = yield* resolveWritePath(fileSystem, path, canonicalRoot, request.path);
-      yield* writeFileWithinCanonicalRootAtomically({
-        canonicalRoot,
-        candidate: target,
-        bytes: utf8Encoder.encode(request.source),
-      }).pipe(
-        Effect.provideService(FileSystem.FileSystem, fileSystem),
-        Effect.provideService(Path.Path, path),
-        Effect.mapError((error) => writePathRejected(request.path, error.message))
+      const directory = path.dirname(target);
+      yield* fileSystem
+        .makeDirectory(directory, { recursive: true })
+        .pipe(
+          Effect.mapError(() =>
+            writePathRejected(request.path, `Failed to publish ontology sidecar file: ${request.path}.`)
+          )
+        );
+      yield* resolveWritePath(fileSystem, path, canonicalRoot, request.path);
+      yield* Effect.acquireUseRelease(
+        fileSystem.makeDirectory(`${target}.lock`, { mode: 0o700 }),
+        () =>
+          Effect.scoped(
+            Effect.gen(function* () {
+              const stagingDirectory = yield* fileSystem.makeTempDirectoryScoped({
+                directory,
+                prefix: ".ontology-write-",
+              });
+              const checkedStaging = yield* resolvePathWithinCanonicalRoot({
+                canonicalRoot,
+                candidate: stagingDirectory,
+              }).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.provideService(Path.Path, path));
+              const staging = path.join(checkedStaging, "payload");
+              const staged = yield* fileSystem.open(staging, { flag: "wx", mode: 0o600 });
+              yield* staged.writeAll(utf8Encoder.encode(request.source));
+              yield* staged.sync;
+              const finalTarget = yield* resolveWritePath(fileSystem, path, canonicalRoot, request.path);
+              if (request.expectedSource !== undefined) {
+                const current = yield* fileSystem.readFileString(finalTarget);
+                if (current !== request.expectedSource) {
+                  return yield* writePathRejected(request.path, "Ontology source changed before atomic publication.");
+                }
+              }
+              if (
+                request.createOnly === true ||
+                Str.startsWith(".beep-ontology-evidence-")(path.basename(finalTarget))
+              ) {
+                yield* fileSystem.link(staging, finalTarget);
+              } else {
+                yield* fileSystem.rename(staging, finalTarget);
+              }
+              const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
+              yield* parent.sync;
+            })
+          ),
+        () => fileSystem.remove(`${target}.lock`)
+      ).pipe(
+        Effect.mapError((error) =>
+          S.is(OntologyFileStoreError)(error)
+            ? error
+            : writePathRejected(request.path, `Failed to publish ontology sidecar file: ${request.path}.`)
+        )
       );
     }),
   });

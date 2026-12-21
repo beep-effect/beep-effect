@@ -15,3 +15,24 @@
   second initialize with "initialize must not include an MCP-Session-Id header". The session
   lives on the transport. Give each independent client a fresh layer and approve only the
   mutation it uses.
+- 2026-12-21. The worker check accepted a release note for five private packages, and
+  Repo Sanity on #3780 rejected it. `quality changeset-status` and `quality changeset-graph`
+  cover different rules. Check the package graph before publishing any release note.
+- On December 21 the hosted Lint Policy job on #3780 reported a single failing
+  task. Its gate artifact identified `SFV4-arbitrary-tests` in the Session
+  suite. The third codec assertion crossed the property coverage threshold.
+  Surface the changed-file schema check on the worker and link the failing
+  task to its artifact in the job summary.
+- 2026-12-21: CodeRabbit's #3780 review and the filesystem write path exposed two audit
+  gaps after the link work merged: the graph was published before its evidence, and a
+  repeated semantic fingerprint reused old evidence paths. Fault injection at the actual
+  file-store boundary and an A→B→A→B test would have caught both before publication.
+- 2026-12-21: Hosted coverage job 156808727954 on #3780 reported regressions in ontology
+  handlers and use-case provenance. Cross-package integration execution did not supply the
+  owning package's coverage. Add package-owned approval, provenance and orchestration tests;
+  keep the coverage floors unchanged.
+- 2026-12-21: The bounded four-package proof waited behind shared host work, then ended with
+  exit 130 before all reports returned. Its first use-case build found a strict layer-lifetime
+  diagnostic. UUID generation now captures a service from layer composition rather than
+  providing a layer inside the mutation effect. Record interrupted proof separately from
+  passing focused tests; never treat partial reports as an exact-head proof.

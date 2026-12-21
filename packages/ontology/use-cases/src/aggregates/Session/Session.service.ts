@@ -18,6 +18,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as S from "effect/Schema";
 import {
   OpenOntologyFileResult,
   SaveOntologyFileResult,
@@ -26,6 +27,7 @@ import {
 } from "./Session.commands.ts";
 import {
   OntologyFileStore,
+  OntologyMutationEvidence,
   ParseTurtleRequest,
   ReadOntologyFileRequest,
   SerializeTurtleRequest,
@@ -139,12 +141,28 @@ export const makeSessionUseCases = Effect.fn("Ontology.SessionUseCases.make")(fu
     serialize: serializeSession,
     saveFile: Effect.fn("Ontology.SessionUseCases.saveFile")(function* (command: SaveOntologyFileCommand) {
       const serialized = yield* serializeSession(SerializeOntologySessionCommand.make({ session: command.session }));
-      yield* fileStore.write(WriteOntologyFileRequest.make({ path: command.path, source: serialized.source }));
+      const source =
+        command.evidence === undefined
+          ? serialized.source
+          : `# beep-ontology-evidence ${yield* S.encodeEffect(S.fromJsonString(OntologyMutationEvidence))(
+              command.evidence
+            ).pipe(
+              Effect.mapError(() =>
+                TurtleCodecError.make({
+                  reason: "serializeFailed",
+                  message: "Failed to encode ontology mutation evidence.",
+                })
+              )
+            )}\n${serialized.source}`;
+      yield* fileStore.write(
+        WriteOntologyFileRequest.make({
+          path: command.path,
+          source,
+          ...(command.expectedSource === undefined ? {} : { expectedSource: command.expectedSource }),
+        })
+      );
 
-      return SaveOntologyFileResult.make({
-        path: command.path,
-        source: serialized.source,
-      });
+      return SaveOntologyFileResult.make({ path: command.path, source });
     }),
   } satisfies SessionUseCasesShape;
 });

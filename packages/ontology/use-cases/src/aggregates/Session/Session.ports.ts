@@ -440,6 +440,29 @@ export class ReadOntologyFileResult extends S.Opaque<ReadOntologyFileResult, { r
 ) {}
 
 /**
+ * **Example** (Identify immutable mutation evidence)
+ *
+ * ```ts
+ * import { OntologyMutationEvidence } from "@beep/ontology-use-cases/aggregates/Session"
+ * console.log(OntologyMutationEvidence.fields.provPath)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class OntologyMutationEvidence extends S.Opaque<OntologyMutationEvidence, { readonly brand: unique symbol }>()(
+  S.Struct({
+    id: S.String.check(S.isUUID(4)),
+    provPath: OntologyFilePath,
+    datasetPath: OntologyFilePath,
+  }).pipe(
+    $I.annoteSchema("OntologyMutationEvidence", {
+      description: "Immutable prepared evidence identified by the graph's atomic commit pointer.",
+    })
+  )
+) {}
+
+/**
  * **Example** (Make write file request)
  *
  * ```ts
@@ -461,6 +484,8 @@ export class WriteOntologyFileRequest extends S.Opaque<WriteOntologyFileRequest,
   S.Struct({
     path: OntologyFilePath,
     source: TurtleDocumentText,
+    createOnly: S.optionalKey(S.Boolean),
+    expectedSource: S.optionalKey(TurtleDocumentText),
   }).pipe(
     $I.annoteSchema("WriteOntologyFileRequest", {
       description: "Write ontology file request.",

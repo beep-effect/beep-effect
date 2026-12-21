@@ -1,3 +1,4 @@
+import { IRI } from "@beep/identity/Iri";
 import {
   applyChangeOperationsWithDelta,
   ChangeOperation,
@@ -271,6 +272,47 @@ describe("Ontology validation and provenance", () => {
       );
     });
   }
+  it.layer(ValidationTestLayer, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "exports decision association and refuses unattributed operations",
+      Effect.fnUntraced(function* () {
+        const runner = yield* OntologyValidationRunner;
+        const base = testSession();
+        const authorizedBy = IRI.make("urn:beep:test:allowed-decision");
+        const attributed = Session.make({
+          ...base,
+          changeLog: A.map(base.changeLog, (change) => ChangeOperation.make({ ...change, authorizedBy })),
+        });
+        const exported = yield* runner.exportProvenance(
+          ExportOntologyProvenanceCommand.make({
+            session: attributed,
+            provPath: OntologyFilePath.make("linked.prov.ttl"),
+            datasetPath: OntologyFilePath.make("linked.dataset.ttl"),
+          })
+        );
+        expect(exported.provSource).toContain("wasInfluencedBy");
+        expect(exported.provSource).toContain(authorizedBy);
+        expect(exported.provSource).toContain(testActor);
+        const missingActor = Session.make({
+          ...base,
+          changeLog: A.map(base.changeLog, ({ kind, partition, quad }) =>
+            ChangeOperation.make({ kind, partition, quad })
+          ),
+        });
+        const refused = yield* runner
+          .exportProvenance(
+            ExportOntologyProvenanceCommand.make({
+              session: missingActor,
+              provPath: OntologyFilePath.make("refused.prov.ttl"),
+              datasetPath: OntologyFilePath.make("refused.dataset.ttl"),
+            })
+          )
+          .pipe(Effect.flip);
+        expect(refused._tag).toBe("OntologyValidationError");
+        expect(writes.has("refused.prov.ttl")).toBe(false);
+      })
+    );
+  });
   it.layer(ValidationTestLayer, { timeout: "30 seconds" })((it) => {
     it.effect(
       "offers verified minCount, datatype, and class repairs from the real SHACL engine",

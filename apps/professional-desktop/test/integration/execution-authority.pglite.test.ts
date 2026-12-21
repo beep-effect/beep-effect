@@ -12,6 +12,7 @@ import { ExecutionLedgerDrizzle } from "@beep/execution-authority-server/Executi
 import { ExecutionLedger } from "@beep/execution-authority-use-cases/ExecutionLedger";
 import { IRI } from "@beep/identity/Iri";
 import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
+import { OntologyMutationEvidence } from "@beep/ontology-use-cases/aggregates/Session";
 import {
   ExportProvenanceRequest,
   ExportProvenanceTool,
@@ -183,9 +184,10 @@ const assertDecisionLinks = Effect.fnUntraced(function* (
   const { root } = yield* HttpServerFixture;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const provenance = yield* fileSystem.readFileString(
-    path.join(root, `${changed.path}.${changed.currentFingerprint}.prov.ttl`)
-  );
+  const graph = yield* fileSystem.readFileString(path.join(root, changed.path));
+  const pointer = A.head(Str.split("\n")(graph)).pipe(O.getOrThrow, Str.slice("# beep-ontology-evidence ".length));
+  const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
+  const provenance = yield* fileSystem.readFileString(path.join(root, evidence.provPath));
   const links = O.getOrThrow(Str.match(/urn:beep:execution-authority:decision:[a-f0-9]{64}/g)(provenance));
   expect(links).toHaveLength(expectedCount);
   expect(changed.appliedOperations).toHaveLength(expectedCount);
@@ -212,6 +214,7 @@ const assertDecisionLinks = Effect.fnUntraced(function* (
   expect(Str.includes("urn:beep:test:forged")(provenance)).toBe(false);
   expect(Str.includes("wasInfluencedBy")(provenance)).toBe(true);
   expect(Str.includes("urn:beep:desktop-rpc-session:mcp-client:")(provenance)).toBe(true);
+  return { evidence, provenance, dataset: yield* fileSystem.readFileString(path.join(root, evidence.datasetPath)) };
 });
 
 const canaryWorkspace = `@prefix ex: <https://example.test/> .
@@ -271,7 +274,42 @@ describe("professional desktop execution authority PgLite acceptance", { concurr
         const changed = yield* S.decodeUnknownEffect(ProposeChangeBatchResponse)(call.structuredContent);
         expect(changed.delta.removed).toHaveLength(1);
         expect(changed.delta.added).toHaveLength(1);
-        yield* assertDecisionLinks(before.decisions, changed, operations.length);
+        const first = yield* assertDecisionLinks(before.decisions, changed, operations.length);
+        let fingerprint = changed.currentFingerprint;
+        for (const reverse of [true, false]) {
+          const nextBefore = yield* readLedgerSnapshot();
+          const next = yield* client["tools/call"]({
+            name: ProposeChangeBatchTool.name,
+            arguments: yield* S.encodeEffect(ProposeChangeBatchRequest)(
+              ProposeChangeBatchRequest.make({
+                path: ontologyPath,
+                expectedFingerprint: fingerprint,
+                operations: reverse
+                  ? A.map(operations, (operation) =>
+                      ChangeOperation.make({
+                        ...operation,
+                        kind: operation.kind === "addQuad" ? "removeQuad" : "addQuad",
+                      })
+                    )
+                  : operations,
+              })
+            ),
+          });
+          expect(next.isError).toBe(false);
+          const result = yield* S.decodeUnknownEffect(ProposeChangeBatchResponse)(next.structuredContent);
+          fingerprint = result.currentFingerprint;
+          const current = yield* assertDecisionLinks(nextBefore.decisions, result, operations.length);
+          expect(current.evidence.id).not.toBe(first.evidence.id);
+          expect(current.evidence.provPath).not.toBe(first.evidence.provPath);
+        }
+        expect(fingerprint).toBe(changed.currentFingerprint);
+        const { root } = yield* HttpServerFixture;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const firstJournalAfterRecurrence = yield* fs.readFileString(path.join(root, first.evidence.provPath));
+        expect(firstJournalAfterRecurrence).toBe(first.provenance);
+        const firstDatasetAfterRecurrence = yield* fs.readFileString(path.join(root, first.evidence.datasetPath));
+        expect(firstDatasetAfterRecurrence).toBe(first.dataset);
       }),
       pgliteIntegrationTimeoutMillis
     );

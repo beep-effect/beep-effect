@@ -39,6 +39,9 @@ authorized them. The package checks cover six packages, and the focused runtime 
 
 ## Latest Evidence
 
+[Durability follow-up](./research/durable-evidence.md) addresses the post-merge #3780 audit
+findings: evidence-first publication, immutable mutation identities, and package-owned coverage.
+
 [`research/p2-link-evidence.md`](./research/p2-link-evidence.md): the real desktop MCP/PGlite
 probe resolves a removal, an addition and a verified repair to the allowed ledger row for
 each call. Caller-supplied attribution is discarded. Legacy journal entries remain readable.
