@@ -6,12 +6,12 @@
     "title": "Effect Cluster Host",
     "status": "active",
     "created": "2026-11-17",
-    "updated": "2026-11-17",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/effect-cluster-host",
   "lifecycle": "active",
-  "mission": "Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.87, the library fixes as root patches, the conformance suite as a package, a local swarm recipe",
+  "mission": "Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.88, the library fixes as root patches, the conformance suite as a package, a local swarm recipe",
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
@@ -34,7 +34,13 @@
     "goals/effect-cluster-host/GOAL.md",
     "goals/effect-cluster-host/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/PATCH-LEDGER.md",
+    "research/SOURCES.md",
+    "research/UPSTREAM-COMPARISON.md",
+    "research/VERIFICATION.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
@@ -50,12 +56,12 @@
     {
       "id": "P0",
       "name": "Research",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "P1",
       "name": "Implement",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P2",
@@ -84,5 +90,6 @@
     "Required source files are missing or materially contradictory.",
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "statusNote": "P0 comparison complete; first beta.88 routing patch prepared. Strict shard fencing, conformance, swarm proof and descriptors remain; parent owns publication."
 }
