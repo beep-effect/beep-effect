@@ -17,16 +17,16 @@ import { GitHubMarkdown } from "@beep/github-reporting/GitHubMarkdown";
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { detectYeetMonitorFlakeClass, YeetMonitorFlakeClass } from "../../internal/github/FlakeClass.ts";
-import { detectGithubJobShapeClass, githubConclusion, githubJobHasFailedStep } from "../../internal/github/index.ts";
-import { ciWorkflowJobShapeRecord } from "./LaneTimings.ts";
-import type { CiWorkflowJob } from "./LaneTimings.ts";
+import { classifyNormalizedLog, YeetMonitorFlakeClass } from "../../internal/github/FlakeClass.ts";
+import { detectGithubJobShapeClass, githubConclusion } from "../../internal/github/index.ts";
+import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./LaneTimings.ts";
 
 const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
 
@@ -459,7 +459,10 @@ export class RunnerLossRerunReport extends S.Opaque<RunnerLossRerunReport, { rea
 export class RunnerLossJobEvidence extends S.Opaque<RunnerLossJobEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
     annotations: S.Array(S.String),
-    log: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    normalizedLogs: S.Array(S.String).pipe(
+      S.withConstructorDefault(Effect.succeed(A.empty<string>())),
+      S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<string>()))
+    ),
     reruns: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(0)), S.withDecodingDefaultTypeKey(Effect.succeed(0))),
   }).pipe(
     $I.annoteSchema("RunnerLossJobEvidence", {
@@ -581,6 +584,98 @@ export const runnerLossJobReruns: {
 );
 
 /**
+ * **Example** (Represent an unspent history without an executing origin)
+ *
+ * ```ts
+ * import { RunnerLossJobHistory } from "@beep/repo-cli/commands/Ci"
+ * const history = RunnerLossJobHistory.make({ reruns: 0 })
+ * console.log(history.reruns) // 0
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RunnerLossJobHistory extends S.Opaque<RunnerLossJobHistory, { readonly brand: unique symbol }>()(
+  S.Struct({
+    reruns: S.Natural,
+    origin: CiWorkflowJob.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+  }).pipe(
+    $I.annoteSchema("RunnerLossJobHistory", {
+      description:
+        "A retry count and original execution derived from complete, unambiguous attempt rows with valid timestamps.",
+    })
+  )
+) {}
+
+const decodeHistoryTime = S.decodeUnknownOption(S.DateTimeUtcFromString);
+const historySkipped = (job: CiWorkflowJob): boolean =>
+  O.exists(githubConclusion(job.conclusion), (value) => value === "skipped");
+const sameHistoryExecution = (first: CiWorkflowJob, second: CiWorkflowJob): boolean =>
+  first.started_at === second.started_at && first.completed_at === second.completed_at;
+const historyExecutionComplete = (job: CiWorkflowJob): boolean =>
+  Str.toLowerCase(job.status) === "completed" &&
+  O.isSome(githubConclusion(job.conclusion)) &&
+  O.exists(
+    O.all([decodeHistoryTime(job.started_at), decodeHistoryTime(job.completed_at)]),
+    ([start, end]) => DateTime.toEpochMillis(start) <= DateTime.toEpochMillis(end)
+  );
+
+/**
+ * Prove prior executions without treating missing timestamps as fresh work.
+ *
+ * **Details**
+ *
+ * Every attempt must have exactly one same-name row. Skips do not execute;
+ * identical execution timestamps are copies. Other timestamp pairs are actual
+ * executions, so only executions after the first consume a retry. None means
+ * manual attention: no automatic rerun may use an uncertain history.
+ *
+ * **Example** (Refuse absent history)
+ *
+ * ```ts
+ * import { runnerLossJobHistory } from "@beep/repo-cli/commands/Ci"
+ * console.log(typeof runnerLossJobHistory) // "function"
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const runnerLossJobHistory: {
+  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<RunnerLossJobHistory>;
+  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<RunnerLossJobHistory>;
+} = dual(2, (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<RunnerLossJobHistory> => {
+  if (!S.is(S.Natural)(job.run_attempt) || job.run_attempt < 1) return O.none();
+  const rows = pipe(
+    runJobs,
+    A.filter((row: CiWorkflowJob) => row.name === job.name && row.run_attempt <= job.run_attempt),
+    A.sort(Order.mapInput(Order.Number, (row: CiWorkflowJob) => row.run_attempt))
+  );
+  if (O.isNone(A.findFirst(rows, (row) => row.id === job.id)) || A.some(rows, (row) => row.run_id !== job.run_id))
+    return O.none();
+  if (
+    A.some(
+      A.range(1, job.run_attempt),
+      (attempt) => A.length(A.filter(rows, (row) => row.run_attempt === attempt)) !== 1
+    )
+  )
+    return O.none();
+  const executed = A.filter(rows, (row) => !historySkipped(row));
+  if (A.some(executed, (row) => !historyExecutionComplete(row))) return O.none();
+  if (
+    A.some(executed, (row) =>
+      A.some(executed, (other) => sameHistoryExecution(row, other) && row.conclusion !== other.conclusion)
+    )
+  )
+    return O.none();
+  const unique = A.dedupeWith(executed, sameHistoryExecution);
+  const origin = historySkipped(job)
+    ? O.none<CiWorkflowJob>()
+    : A.findFirst(executed, (row) => sameHistoryExecution(row, job));
+  if (!historySkipped(job) && O.isNone(origin)) return O.none();
+  return RunnerLossJobHistory.makeOption({ reruns: Math.max(0, unique.length - 1), origin });
+});
+
+/**
  * Judge one failed REST job row against its annotation messages and reruns.
  *
  * **Details**
@@ -627,16 +722,33 @@ export const runnerLossFailedJob: {
   (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob;
 } = dual(2, (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob => {
   const record = ciWorkflowJobShapeRecord(job);
+  const failedCount = A.length(
+    A.filter(record.steps, (step) =>
+      O.exists(githubConclusion(step.conclusion), (value) => value === "failure" || value === "timed_out")
+    )
+  );
+  const logClass =
+    A.isReadonlyArrayNonEmpty(evidence.normalizedLogs) &&
+    A.every(evidence.normalizedLogs, (log) => O.isSome(classifyNormalizedLog(log)))
+      ? classifyNormalizedLog(A.join(evidence.normalizedLogs, "\n"))
+      : O.none<YeetMonitorFlakeClass>();
+  const shapeClass = failedCount <= 1 ? detectGithubJobShapeClass(record) : O.none<YeetMonitorFlakeClass>();
   const flakeClass = !O.exists(githubConclusion(job.conclusion), (value) => value === "failure")
     ? O.none<YeetMonitorFlakeClass>()
-    : detectGithubJobShapeClass(record).pipe(
+    : shapeClass.pipe(
         O.orElse(() =>
+          A.isReadonlyArrayNonEmpty(record.steps) &&
           A.some(evidence.annotations, (message) => RUNNER_LOSS_ANNOTATION_PATTERN.test(message)) &&
-          !githubJobHasFailedStep(record)
+          A.every(record.steps, (step) =>
+            O.match(githubConclusion(step.conclusion), {
+              onNone: () => true,
+              onSome: (value) => value === "success" || value === "skipped",
+            })
+          )
             ? O.some(YeetMonitorFlakeClass.Enum["runner-loss"])
             : O.none()
         ),
-        O.orElse(() => O.flatMap(evidence.log, detectYeetMonitorFlakeClass))
+        O.orElse(() => logClass)
       );
   return RunnerLossFailedJob.make({
     id: job.id,

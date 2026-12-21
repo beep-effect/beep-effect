@@ -1259,65 +1259,97 @@ it.layer(platform, { timeout: "30 seconds" })((it) => {
 });
 
 it.layer(platform, { timeout: "30 seconds" })((it) => {
-  it.effect("keeps following settled red heads, preserving the one-rerun budget", () =>
-    temporary((root) =>
-      Effect.gen(function* () {
-        const polls = yield* Ref.make(0);
-        // The kit's REST job rerun and job list reach the spawner as `gh api` argv (W6).
-        const isRerun = (args: ReadonlyArray<string>) => A.some(args, Str.endsWith("/rerun"));
-        const runner = ScriptedSpawner.make((_command, args) => {
-          const [first, second] = args;
-          if (first === "run" && second === "list")
-            return reply(
-              0,
-              encodeJson([{ databaseId: 7, headSha: "aaa111", status: "completed", conclusion: "failure", name: "CI" }])
-            );
-          if (isRerun(args)) return reply(0, "");
-          if (A.contains(args, "--log-failed")) return reply(0, "Test timed out in 5000ms");
-          if (A.some(args, Str.includes("/actions/runs/7/jobs")))
-            return reply(
-              0,
-              encodeJson({
-                total_count: 1,
-                jobs: [
+  for (const scope of [
+    {
+      name: "Check",
+      event: "pull_request",
+      message: "owned by Rerun Runner Loss",
+      repeated: "CI recovery outcome is unverified",
+    },
+    {
+      name: "Vercel Deploy",
+      event: "push",
+      message: "manual attention required",
+      repeated: "manual attention required",
+    },
+  ]) {
+    it.effect(`keeps following settled red heads without monitor writes (${scope.name}/${scope.event})`, () =>
+      temporary((root) =>
+        Effect.gen(function* () {
+          const polls = yield* Ref.make(0);
+          const isRerun = (args: ReadonlyArray<string>) => A.some(args, Str.endsWith("/rerun"));
+          const runner = ScriptedSpawner.make((_command, args) => {
+            const [first, second] = args;
+            if (first === "run" && second === "list")
+              return reply(
+                0,
+                encodeJson([
                   {
-                    id: 991,
-                    name: "Lint",
+                    databaseId: 7,
+                    headSha: "aaa111",
                     status: "completed",
                     conclusion: "failure",
-                    steps: [{ name: "Test", status: "completed", conclusion: "failure", number: 1 }],
+                    name: scope.name,
+                    event: scope.event,
                   },
-                ],
-              })
-            );
-          return reply(0, "invalid commit date");
-        });
-        const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
-          collectStatus: () =>
-            Ref.getAndUpdate(polls, (n) => n + 1).pipe(
-              Effect.map((n) => {
-                const value = snapshot(root, "aaa111", [check("Lint", "fail")], n === 2 ? "CLOSED" : "OPEN");
-                const remote = YeetStatusRemote.make({ ...value.remote, failingCheckCount: 1 });
-                return YeetStatusSnapshot.make({
-                  ...value,
-                  remote,
-                  mergeReady: deriveYeetMergeReady(
-                    YeetStatusArtifact.make({ ...value.closeout, state: "present", reviewedHeadSha: O.some("aaa111") }),
-                    remote
-                  ),
-                });
-              })
-            ),
-          rulesetRead: () => Effect.succeedNone,
-          pollInterval: Duration.zero,
-        }).pipe(provideLegacyGh, Effect.provideServiceEffect(Git, Git.make), provideSpawner(runner));
-        expect(terminal).toBe("closed");
-        expect(A.length(A.filter(runner.spawns, (spawn) => isRerun(spawn.args)))).toBe(1);
-        const logLines21 = yield* TestConsole.logLines;
-        expect(A.join(A.map(logLines21, String), "\n")).toContain("rerun budget spent");
-      })
-    )
-  );
+                ])
+              );
+            if (isRerun(args)) return reply(1, "unexpected monitor write");
+            if (A.contains(args, "--log-failed")) return reply(0, "Test timed out in 5000ms");
+            if (A.some(args, Str.includes("/actions/runs/7/jobs")))
+              return reply(
+                0,
+                encodeJson({
+                  total_count: 1,
+                  jobs: [
+                    {
+                      id: 991,
+                      name: "Lint",
+                      status: "completed",
+                      conclusion: "failure",
+                      steps: [{ name: "Test", status: "completed", conclusion: "failure", number: 1 }],
+                    },
+                  ],
+                })
+              );
+            return reply(0, "invalid commit date");
+          });
+          const terminal = yield* runYeetMonitorUntilMerged(contextFor(root), {
+            collectStatus: () =>
+              Ref.getAndUpdate(polls, (n) => n + 1).pipe(
+                Effect.map((n) => {
+                  const value = snapshot(root, "aaa111", [check("Lint", "fail")], n === 2 ? "CLOSED" : "OPEN");
+                  const remote = YeetStatusRemote.make({ ...value.remote, failingCheckCount: 1 });
+                  return YeetStatusSnapshot.make({
+                    ...value,
+                    remote,
+                    mergeReady: deriveYeetMergeReady(
+                      YeetStatusArtifact.make({
+                        ...value.closeout,
+                        state: "present",
+                        reviewedHeadSha: O.some("aaa111"),
+                      }),
+                      remote
+                    ),
+                  });
+                })
+              ),
+            rulesetRead: () => Effect.succeedNone,
+            pollInterval: Duration.zero,
+          }).pipe(provideLegacyGh, Effect.provideServiceEffect(Git, Git.make), provideSpawner(runner));
+          expect(terminal).toBe("closed");
+          expect(A.length(A.filter(runner.spawns, (spawn) => isRerun(spawn.args)))).toBe(0);
+          const count = yield* Ref.get(polls);
+          expect(count).toBe(3);
+          const logLines21 = yield* TestConsole.logLines;
+          const output = A.join(A.map(logLines21, String), "\n");
+          expect(output).toContain(scope.message);
+          expect(output).toContain(scope.repeated);
+          expect(output).not.toContain("rerun budget spent");
+        })
+      )
+    );
+  }
 });
 
 it.layer(platform, { timeout: "30 seconds" })("B7 sleep after a spent registration budget (ruling 49)", (layerIt) => {

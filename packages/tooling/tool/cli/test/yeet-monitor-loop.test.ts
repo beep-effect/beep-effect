@@ -316,7 +316,7 @@ describe("yeet monitor job-shape fingerprints", () => {
     ]);
 
     expect(renderYeetMonitorJobDecision(plan.decisions[0]!)).toBe(
-      "[yeet] Check: ts2589-no-location flake fingerprint matched; owned by Rerun Runner Loss; monitor is read-only"
+      "[yeet] Check: ts2589-no-location flake fingerprint matched; owned by Rerun Runner Loss; recovery is not verified; monitor is read-only"
     );
   });
 
@@ -1002,7 +1002,7 @@ it("reports manual attention for a matching flake without a supported workflow/e
   });
   const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", [job]);
   expect(A.map(plan.decisions, renderYeetMonitorJobDecision)).toEqual([
-    "[yeet] Production deploy: ci-timeout matched; workflow/event has no automatic recovery owner; manual attention required",
+    "[yeet] Production deploy: ci-timeout matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required",
   ]);
   const repeated = planYeetMonitorReruns(plan.budget, "abc123", [job]);
   expect(A.map(repeated.decisions, renderYeetMonitorJobDecision)).toEqual(
@@ -1064,4 +1064,25 @@ it.layer(BunCrypto.layer)((layerIt) => {
       expect(A.filter(A.map(lines, String), Str.includes("owned by Rerun Runner Loss"))).toHaveLength(5);
     }).pipe(provideLegacyGh, provideSpawner(spawner));
   });
+});
+
+it.layer(BunCrypto.layer)((layerIt) => {
+  for (const conclusion of ["timed_out", "cancelled"]) {
+    layerIt.effect(`a ${conclusion} job cannot claim failure-only CI recovery ownership`, () => {
+      const spawner = monitorSpawner({
+        jobLog: { exitCode: 0, output: "Test timed out in 5000ms" },
+        runList: runListJson([{ conclusion: "failure", databaseId: 7, headSha: "abc123", status: "completed" }]),
+        runJobs: runJobsJson([{ conclusion, databaseId: 991, name: "Check", status: "completed" }]),
+      });
+      return Effect.gen(function* () {
+        const jobs = yield* collectYeetMonitorFailedJobs(monitorContext, "abc123");
+        expect(jobs).toHaveLength(1);
+        expect(A.map(jobs, (job) => job.automaticRerunSupported)).toEqual([false]);
+        const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
+        expect(A.map(plan.decisions, renderYeetMonitorJobDecision)).toEqual([
+          "[yeet] Check: ci-timeout matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required",
+        ]);
+      }).pipe(provideLegacyGh, provideSpawner(spawner));
+    });
+  }
 });

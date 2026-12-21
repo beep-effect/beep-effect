@@ -655,13 +655,13 @@ export const renderYeetMonitorJobDecision = (decision: YeetMonitorJobDecision): 
   Match.value(decision).pipe(
     Match.discriminator("status")("rerun", (value) =>
       !value.automaticRerunSupported
-        ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event has no automatic recovery owner; manual attention required`
-        : `[yeet] ${value.name}: ${value.flakeClass} flake fingerprint matched${flakeEvidenceSuffix(value.flakeClass)}; owned by Rerun Runner Loss; monitor is read-only`
+        ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required`
+        : `[yeet] ${value.name}: ${value.flakeClass} flake fingerprint matched${flakeEvidenceSuffix(value.flakeClass)}; owned by Rerun Runner Loss; recovery is not verified; monitor is read-only`
     ),
     Match.discriminator("status")("rerun-spent", (value) =>
       !value.automaticRerunSupported
-        ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event has no automatic recovery owner; manual attention required`
-        : `[yeet] ${value.name}: ${value.flakeClass} matched again at this SHA; already reported to CI recovery, needs attention if it remains red`
+        ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required`
+        : `[yeet] ${value.name}: ${value.flakeClass} matched again at this SHA; reported earlier at this SHA; CI recovery outcome is unverified; needs attention if it remains red`
     ),
     Match.discriminator("status")(
       "needs-code-fix",
@@ -675,7 +675,7 @@ export const renderYeetMonitorJobDecision = (decision: YeetMonitorJobDecision): 
     Match.discriminator("status")(
       "awaiting-run",
       (value) =>
-        `[yeet] ${value.name}: known flake matched, but the parent run is still active; deferring rerun to the next poll`
+        `[yeet] ${value.name}: known flake matched, but the parent run is still active; awaiting CI recovery after completion (outcome unverified)`
     ),
     Match.exhaustive
   );
@@ -1003,7 +1003,9 @@ export const collectYeetMonitorFailedJobs = Effect.fn("YeetMonitorLoop.collectFa
           A.map((job) => ({
             job,
             runCompleted: run.status === "completed",
-            automaticRerunSupported: monitorRerunWorkflowSupported(run.name, run.event),
+            automaticRerunSupported:
+              monitorRerunWorkflowSupported(run.name, run.event) &&
+              O.exists(githubConclusion(job.conclusion), (conclusion) => conclusion === "failure"),
           }))
         )
       ),
