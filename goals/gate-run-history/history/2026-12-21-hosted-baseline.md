@@ -114,8 +114,6 @@ period, not a causal measurement of this hosted-baseline implementation.
 - Focused console and driver-boundary suites: **32 tests passed**.
 - Final focused carrier and CLI history rerun: **29 tests passed** (17.24 s).
 
-All costly checks ran through the orchestrator's memory-bounded wrapper.
-Full CLI docgen remains assigned to hosted verification under the worker
-compute profile. The committed-head worker final-check receipt is supplied
-with the private implementation handoff; parent owns publication, final PR
-binding and hosted review/check follow-through. P6 and P7 remain pending.
+The worker final check passed on the implementation commit `e940c00cc0`.
+[PR #3785](https://github.com/beep-effect/beep-effect/pull/3785) carries
+the hosted checks, including full CLI docgen, and the packet closeout.

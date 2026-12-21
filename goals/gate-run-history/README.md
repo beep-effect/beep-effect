@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -29,13 +29,18 @@ Use this command for execution-capable sessions:
 5. [`research/`](./research/) - supporting research, if present.
 6. [`history/`](./history/) - evidence and closeouts, if present.
 
-## Current Phase
+## Result
 
-P0 to P5 complete: the hosted baseline imports through the landed carrier, AC-H7 has real uploaded-red evidence, and the named-source review uses the pinned upstream revision. Package verification passed (full library proof and the assigned CLI lint/typecheck proof). Parent owns publication and final lifecycle binding.
+[PR #3785](https://github.com/beep-effect/beep-effect/pull/3785) connects gate history to hosted main reports.
+The importer looks for the gate and subject at the merge base, then checks a bounded set of earlier commits.
+The console reads the saved result locally and identifies failures already present on main.
 
 ## Latest Evidence
 
-2026-12-21: [hosted baseline evidence and pinned port review](history/2026-12-21-hosted-baseline.md). The live consumer imported exact and ancestor main reports. Run 50792222290 supplied one genuine hosted failure; a read-only lane replay labelled it red-on-main. The package proofs and focused suites passed; publication follows the committed-head worker receipt.
+The [hosted baseline evidence and port review](history/2026-12-21-hosted-baseline.md) record
+both exact and ancestor imports. Run 50792222290 supplied a failing item that a read-only replay
+labelled `red-on-main`. The library audit, docgen, CLI type checks and focused tests passed.
+The [reflection](history/reflections/2026-12-21-codex.md) covers the design and its limits.
 
 ## Notes
 
