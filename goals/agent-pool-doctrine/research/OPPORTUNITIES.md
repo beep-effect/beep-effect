@@ -22,3 +22,12 @@ recorded a match for all six projections. Comparing the canonical blob at
 both revisions showed that the installation check still covered the
 current source. Recording the source revision and target count together
 would avoid reconstructing that evidence from two pull requests.
+
+## 2026-12-21 · Protect the final status update during review
+
+[PR #3781](https://github.com/beep-effect/beep-effect/pull/3781) merged the
+acceptance report and reflection while the status update was still being
+checked locally. The resulting manifest at `eae823ba4c` still had an active
+lifecycle. Keep a closeout draft open until the published head contains the
+final PR number, the completed phases and the reflection. Check that head
+again before marking it ready.

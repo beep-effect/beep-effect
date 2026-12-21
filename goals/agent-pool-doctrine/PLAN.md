@@ -2,6 +2,11 @@
 
 ## Status
 
+Status: `completed-retained`
+
+[PR #3784](https://github.com/beep-effect/beep-effect/pull/3784) records the final status
+and the [closeout reflection](./history/reflections/2026-12-21-codex.md).
+
 The admission work merged in #1162. The R15 instruction update merged in #3738 and the
 R16 routing update merged in #3775. The [acceptance review](./history/2026-12-21-acceptance.md)
 separates workstation adoption from checks on a worker with an older manifest.
@@ -15,14 +20,15 @@ separates workstation adoption from checks on a worker with an older manifest.
 - **P2 Verify, complete.** The admission transcript records zero git commands and
   16 pulse rows. The API checks and hook tests pass. The marked instructions
   match the revision verified on the workstation.
-- **P3 Publish.** Run final checks and resolve hosted review before merging.
-- **P4 Close.** Include the reflection and final PR binding in the same change.
-  Verify completion after merge.
+- **P3 Publish, complete.** [PR #3781](https://github.com/beep-effect/beep-effect/pull/3781)
+  merged the acceptance evidence and initial reflection.
+- **P4 Close, complete.** The final PR binds the status and reflection. The completion
+  receipt checks the merged head against hosted evidence.
 
 ## P4 Closeout Checklist
 
 - [x] Reflection at `history/reflections/<date>-<agent>.md`; `bun run beep lint reflection-artifacts`.
-- [ ] `bun run beep goals set-status agent-pool-doctrine completed-retained` in the final PR.
+- [x] `bun run beep goals set-status agent-pool-doctrine completed-retained` in the final PR.
 - [x] Check the picker dependency. Its [November 13 pause](../agent-pool-picker/README.md)
   stays in force until the picker is picked up after this goal ships.
 - [x] Verify the archived exploration link and run `bun run beep explore atlas --check`.

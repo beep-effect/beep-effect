@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -50,6 +50,9 @@ Keep the Cursor pool measurable with pulse hooks, a committed deny list and reus
     archived research, including the hooks smoke test and the Codex meter proof.
 
 ## Current Phase
+
+[PR #3781](https://github.com/beep-effect/beep-effect/pull/3781) recorded the acceptance evidence.
+[PR #3784](https://github.com/beep-effect/beep-effect/pull/3784) closes the goal.
 
 Cursor admission shipped in #1162 and the current routing policy shipped in #3775.
 The [acceptance review](./history/2026-12-21-acceptance.md) ties the workstation
