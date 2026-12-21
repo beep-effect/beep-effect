@@ -57,6 +57,10 @@ merge followed by a pin PR.
 
 ## Latest Evidence
 
+- The [TEST-10 cache request](../../docs/reports/vitest-setup-cache-baseline-request-2026-12-21.json) records the previous digest of each reviewed subject.
+- [TEST-10 setup dependency review](./research/test-10-cache-review.md) covers the three test families
+  and 217 baseline subjects. Every cacheable task now reaches `@beep/glob#transit`. The original
+  dry run already changed all their hashes on a glob edit, so the regression test also checks the graph.
 - [ROUT-07 slice 1 differential](./research/rout-07-classifier-differential.md) replays 8,321 pull-request heads.
   The report gives the scope of the Test Plan partition projection and the evidence still needed for a narrowing change.
 - Slice 14 replayed the same 8,321 heads after each adapter migration. All 65 admitted groups retained their

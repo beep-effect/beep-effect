@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/ontology-domain",
   "review": {
-    "reviewer": "Claude Opus 5.5, execution-authority-slice (PR #3780)",
-    "reason": "Record the one new upstream task that @beep/ontology-domain gains on build, check, lint:deprecated-apis and test from the @beep/test-utils devDependency its ChangeOperation property test needs. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception.",
+    "reviewer": "Codex, route-soundness-repair TEST-10",
+    "reason": "Record the shared Vitest setup dependency for 344 cached computations and the inherited edge of the uncached @beep/eyecite#test. Refresh only the root source digest. Keep all cache flags, qualifications and exceptions unchanged.",
     "basis": {
-      "path": "goals/execution-authority-slice/research/p2-cache-review.md",
-      "sha256": "740c611d9ed3cd3033c8a3822e345d9cdff2b216c63a53ad3d7d6197fa400aee"
+      "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
+      "sha256": "6d91a947d9ed9e1db41961be17acc3c2e9dfdfa434845289b9c189577b5be082"
     }
   },
   "nodes": [
@@ -510,6 +510,7 @@
       "command": "bun run beep:test",
       "commandDigest": "e2c41bee5f81bac4a6c25ac87265dae6fbb1c64f0fc6339de91a9c342c875f6c",
       "dependencies": [
+        "@beep/glob#transit",
         "@beep/identity#transit",
         "@beep/rdf#transit",
         "@beep/repo-gate-vitest#transit",
@@ -556,6 +557,7 @@
           ".beep/gates/test/**"
         ],
         "dependsOn": [
+          "@beep/glob#transit",
           "@beep/repo-gate-vitest#transit",
           "@beep/utils#transit",
           "^transit"

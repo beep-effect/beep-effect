@@ -1,15 +1,21 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
+import { workspacePackages } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { computeTransitiveClosure, FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
+import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
+import { Project } from "ts-morph";
 
 const $I = $RepoCliId.create("test/doctest-turbo-inputs");
 class DoctestTaskDefinition extends S.Opaque<DoctestTaskDefinition, { readonly brand: unique symbol }>()(
@@ -40,6 +46,10 @@ const Configuration = S.Struct({
     docgen: S.Unknown,
   }),
 });
+const decodeTransit = S.decodeUnknownEffect(S.Struct({ dependsOn: S.Array(S.String) }));
+const decodeSetupTask = S.decodeUnknownEffect(
+  S.Struct({ cache: S.optionalKey(S.Boolean), dependsOn: S.Array(S.String), inputs: S.Array(S.String) })
+);
 const Summary = S.Struct({ tasks: S.Array(DoctestTaskSummary) });
 const decodeConfiguration = S.decodeEffect(S.fromJsonString(Configuration));
 const decodeSummary = S.decodeEffect(S.fromJsonString(Summary));
@@ -54,6 +64,48 @@ const writeFile = Effect.fn("DoctestTurboTest.writeFile")(function* (root: strin
 });
 const writeJson = Effect.fn("DoctestTurboTest.writeJson")(function* (root: string, file: string, value: unknown) {
   yield* writeFile(root, file, `${yield* jsonStringifyPretty(value)}\n`);
+});
+
+it.layer(PlatformLayer, { timeout: "30 seconds" })("shared Vitest inputs", (it) => {
+  it.effect(
+    "keys each cacheable test family on every workspace imported by shared setup",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const repoRoot = yield* findRepoRoot();
+      const text = yield* fs.readFileString(`${repoRoot}/turbo.json`);
+      const config = yield* decodeConfiguration(text);
+      const workspaces = yield* workspacePackages(repoRoot);
+      const graph = DependencyGraph.make({ packages: workspaces });
+      const project = new Project({ useInMemoryFileSystem: true });
+      const files = ["vitest.setup.ts", "vitest.shared.ts"];
+      const imports = yield* Effect.forEach(
+        files,
+        Effect.fnUntraced(function* (file) {
+          const contents = yield* fs.readFileString(`${repoRoot}/${file}`);
+          const source = project.createSourceFile(file, contents);
+          const specifiers = A.map(source.getImportStringLiterals(), (literal) => literal.getLiteralText());
+          return A.map(A.filter(specifiers, Str.startsWith("@beep/")), (specifier) =>
+            A.join(A.take(Str.split(specifier, "/"), 2), "/")
+          );
+        }),
+        { concurrency: 1 }
+      );
+      const packages = A.dedupe(A.flatten(imports));
+      expect(packages).toContain("@beep/glob");
+      const transit = yield* decodeTransit(config.tasks.transit);
+      expect(transit.dependsOn).toContain("^transit");
+      for (const family of ["test", "test:property", "doctest"] as const) {
+        const task = yield* decodeSetupTask(config.tasks[family]);
+        expect(task.cache, family).not.toBe(false);
+        for (const file of files) expect(task.inputs, family).toContain(`$TURBO_ROOT$/${file}`);
+        const edges = A.filter(task.dependsOn, Str.endsWith("#transit"));
+        const roots = HashSet.fromIterable(A.map(edges, Str.slice(0, -"#transit".length)));
+        const reachable = yield* computeTransitiveClosure(HashMap.set(graph.adjacency, family, roots), family);
+        for (const name of packages)
+          expect(HashSet.has(reachable, name), `${family} must reach ${name}#transit`).toBe(true);
+      }
+    })
+  );
 });
 
 it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) => {
@@ -85,6 +137,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         dependencies: { "@beep/identity": "workspace:*" },
       });
       yield* writeJson(root, "packages/identity/package.json", { name: "@beep/identity" });
+      yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
 
       yield* writeJson(root, "packages/unrelated/package.json", { name: "@fixture/unrelated" });
       yield* writeJson(root, "turbo.json", { tasks: { doctest: config.tasks.doctest, transit: config.tasks.transit } });
@@ -101,6 +154,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         "vitest.setup.ts",
         "vitest.aliases.generated.json",
         "packages/foundation/modeling/utils/src/index.ts",
+        "packages/glob/src/GlobPattern.ts",
         "packages/identity/src/index.ts",
         "packages/tooling/tool/cli/test/global-cleanup.ts",
         "packages/upstream/src/index.ts",
@@ -131,7 +185,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         expect(run.exitCode, run.output).toBe(0);
         const summary = yield* decodeSummary(run.output);
         const task = O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === "@fixture/consumer#doctest"));
-        expect(task.dependencies).toEqual(["@beep/utils#transit", "@fixture/upstream#transit"]);
+        expect(task.dependencies).toEqual(["@beep/glob#transit", "@beep/utils#transit", "@fixture/upstream#transit"]);
         return task.hash;
       });
       const baseline = yield* hash();
@@ -178,7 +232,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
       });
       yield* writeJson(root, "packages/helper/package.json", { name: "@fixture/helper" });
       yield* writeJson(root, "packages/utils/package.json", { name: "@beep/utils" });
-      // `test` depends on the gate adapter's transit task, as on `@beep/utils`'s.
+      yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
       yield* writeJson(root, "packages/gate-vitest/package.json", { name: "@beep/repo-gate-vitest" });
       yield* writeJson(root, "turbo.json", {
         futureFlags: { globalConfiguration: true },
@@ -193,6 +247,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
         "packages/docgen/src/index.ts",
         "packages/helper/src/index.ts",
         "packages/utils/src/index.ts",
+        "packages/glob/src/GlobPattern.ts",
         "vitest.shared.ts",
         "vite.shared.ts",
         "vitest.setup.ts",
@@ -288,6 +343,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
             "vitest.setup.ts",
             "vitest.aliases.generated.json",
             "packages/utils/src/index.ts",
+            "packages/glob/src/GlobPattern.ts",
           ],
           file
         );
@@ -330,7 +386,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("CLI Turbo configuration cons
         });
       }
       yield* writeJson(root, "packages/utils/package.json", { name: "@beep/utils" });
-      // `test` depends on the gate adapter's transit task, as on `@beep/utils`'s.
+      yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
       yield* writeJson(root, "packages/gate-vitest/package.json", { name: "@beep/repo-gate-vitest" });
       yield* writeFile(root, "packages/cli/turbo.json", override);
       const writeConfiguration = (inputs: ReadonlyArray<string>) =>

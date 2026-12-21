@@ -233,4 +233,12 @@ P2 verification is in progress for slice 10. The ROUT-05 capture through 2026-11
 
 Reverse: Revert the slice 10 changes and restore the previous packet phase note.
 
+### TEST-10 checks the shared Vitest setup dependencies, 2026-12-21
+
+The shared setup imports GlobPattern. Give test, test:property and doctest an explicit @beep/glob#transit dependency. Only 74 entries in each family previously reached it, although a glob edit already changed every cacheable hash. The new graph assertion failed on the original definitions and passed after the change. The dry run then reached glob for all 217 unit, 218 property and 218 doctest entries. An edit to the root README changed no hash. The reviewed baseline covers 216 packages and the root digest, including the disabled eyecite test. No cache flag or qualification changed. See [the reviewed inventory](./research/test-10-cache-review.md).
+
+Lane fix/vitest-setup-transit
+
+Reverse: Revert the three transit edges, the invariant and the reviewed baseline together. Regenerate the baseline against any intervening changes to the root tasks.
+
 <!-- beep:decisions:end -->
