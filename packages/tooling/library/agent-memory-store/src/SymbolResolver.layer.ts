@@ -8,7 +8,9 @@ import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -62,22 +64,24 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
             (occurrence) => ({ document, occurrence })
           )
         );
-        if (definitions.length !== 1) return SymbolResolution.cases.unresolved.make({ symbol: reference.symbol });
-        const match = definitions[0];
-        if (match === undefined) return SymbolResolution.cases.unresolved.make({ symbol: reference.symbol });
-        const wire = match.occurrence.range;
+        const match = A.head(definitions).pipe(O.filter(() => definitions.length === 1));
+        if (O.isNone(match)) return SymbolResolution.cases.unresolved.make({ symbol: reference.symbol });
+        const wire = match.value.occurrence.range;
         const range =
           wire.length === 3
             ? ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[0], endCharacter: wire[2] })
             : ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[2], endCharacter: wire[3] });
-        const source = yield* fs.readFileString(path.join(root, match.document.relativePath));
+        const source = yield* fs.readFileString(path.join(root, match.value.document.relativePath));
         const lines = Str.split(/\r?\n/)(source);
+        const startLine = A.get(lines, range.startLine);
+        const endLine = A.get(lines, range.endLine);
         if (
+          O.isNone(startLine) ||
+          O.isNone(endLine) ||
           range.endLine < range.startLine ||
           (range.startLine === range.endLine && range.endCharacter < range.startCharacter) ||
-          range.endLine >= lines.length ||
-          range.startCharacter > (lines[range.startLine]?.length ?? 0) ||
-          range.endCharacter > (lines[range.endLine]?.length ?? 0)
+          range.startCharacter > startLine.value.length ||
+          range.endCharacter > endLine.value.length
         )
           return yield* SymbolResolutionError.fromUnknown("invalidRange");
         const selected = A.take(A.drop(lines, range.startLine), range.endLine - range.startLine + 1);
@@ -91,7 +95,10 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
           "\n"
         );
         const actualSpanHash = yield* normalizedSymbolSpanHash(span).pipe(Effect.provideService(Digest.Digest, digest));
-        const definition = ScipDefinition.make({ relativePath: PosixPath.make(match.document.relativePath), range });
+        const definition = ScipDefinition.make({
+          relativePath: PosixPath.make(match.value.document.relativePath),
+          range,
+        });
         return actualSpanHash === reference.spanHash
           ? SymbolResolution.cases.live.make({ symbol: reference.symbol, definition })
           : SymbolResolution.cases.reverify.make({
@@ -111,7 +118,7 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
  * **Example** (Provide a local index)
  * ```ts
  * import { makeScipSymbolResolverLayer } from "@beep/agent-memory-store"
- * import { PosixPath } from "@beep/schema"
+ * import { PosixPath } from "@beep/schema/PosixPath"
  * console.log(makeScipSymbolResolverLayer(PosixPath.make("source"), PosixPath.make("index.scip.json")))
  * ```
  * @param root - Local source root containing the indexed documents.
@@ -120,5 +127,14 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
  * @category layers
  * @since 0.0.0
  */
-export const makeScipSymbolResolverLayer = (root: PosixPath, indexPath: PosixPath) =>
-  Layer.effect(SymbolResolver, make(root, indexPath)).pipe(Layer.provide(Digest.layerWebCrypto));
+export const makeScipSymbolResolverLayer: {
+  (
+    root: PosixPath,
+    indexPath: PosixPath
+  ): Layer.Layer<SymbolResolver, SymbolResolutionError, FileSystem.FileSystem | Path.Path>;
+  (
+    indexPath: PosixPath
+  ): (root: PosixPath) => Layer.Layer<SymbolResolver, SymbolResolutionError, FileSystem.FileSystem | Path.Path>;
+} = dual(2, (root: PosixPath, indexPath: PosixPath) =>
+  Layer.effect(SymbolResolver, make(root, indexPath)).pipe(Layer.provide(Digest.layerWebCrypto))
+);

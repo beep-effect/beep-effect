@@ -191,3 +191,16 @@ still resolves. Invalid explicit roles remain errors.
 Include both protobuf encodings in adapter fixtures before running the larger
 replay. Also run the scoped schema lint on changed files. It identified a
 decoder rebuilt inside the admission layer that the package lint missed.
+
+## 2026-12-21: worker proof must verify the Effect compiler identity
+
+- **Doing:** reproducing hosted Effect diagnostics after local package checks.
+- **Evidence:** the installed `tsrs --version` reported the stock compiler;
+  `effect-tsgo tsrs --version` reports the reviewed Effect build. Hosted build
+  found pipeable, String-helper and nested-yield diagnostics that the stock
+  compiler did not enforce. Two bounded retries of the patched compiler were
+  refused before execution by memory admission (exit 75).
+- **Would have prevented it:** a compiler-identity preflight before package
+  verification and a single admitted proof queue shared by every worker lane.
+  The fix uses the installed Effect build directly, preserving shared installs
+  and every quality floor.

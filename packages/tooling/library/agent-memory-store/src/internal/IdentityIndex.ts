@@ -21,6 +21,7 @@ import {
 import { applyEntries, makeProjection } from "./MarkdownProjection.ts";
 import type { MemoryLog } from "../MemoryLog.service.ts";
 import type { NodeCreated, NodeRetired, NodeRevised, NodeStatusChanged } from "../NodeEvent.events.ts";
+import type { ProjectedNode } from "./MarkdownProjection.ts";
 
 const $I = $AgentMemoryStoreId.create("internal/IdentityIndex");
 
@@ -87,26 +88,26 @@ export const ensureIdentityIndex = Effect.fnUntraced(function* (log: MemoryLog["
         );
       if (A.every(counts, (row) => row.nodes === row.indexed && row.cursor === row.projected)) return;
       const projection = makeProjection();
-      yield* applyEntries(projection, yield* log.entriesAfter(LogCursor.make(0)));
+      const entries = yield* log.entriesAfter(LogCursor.make(0));
+      yield* applyEntries(projection, entries);
+      const nodes = projection.nodes.pipe(MutableHashMap.values, A.fromIterable);
       const rows = yield* Effect.forEach(
-        A.fromIterable(MutableHashMap.values(projection.nodes)),
-        (node) =>
-          Effect.gen(function* () {
-            return {
-              node_id: node.nodeId,
-              file_path: node.filePath,
-              kind: node.kind,
-              revision_id: node.revisionId,
-              content_hash: node.live ? yield* contentHashOf(node.text) : TombstoneContentHash,
-              text: node.text,
-              live: node.live ? 1 : 0,
-            };
-          }),
+        nodes,
+        Effect.fnUntraced(function* (node: ProjectedNode) {
+          return {
+            node_id: node.nodeId,
+            file_path: node.filePath,
+            kind: node.kind,
+            revision_id: node.revisionId,
+            content_hash: node.live ? yield* contentHashOf(node.text) : TombstoneContentHash,
+            text: node.text,
+            live: node.live ? 1 : 0,
+          };
+        }),
         { concurrency: 1 }
       );
       yield* sql`DELETE FROM agent_memory_identity`;
-      for (const chunk of A.chunksOf(rows, 100))
-        if (A.isReadonlyArrayNonEmpty(chunk)) yield* sql`INSERT INTO agent_memory_identity ${sql.insert(chunk)}`;
+      for (const chunk of A.chunksOf(rows, 100)) yield* sql`INSERT INTO agent_memory_identity ${sql.insert(chunk)}`;
       yield* sql`UPDATE agent_memory_identity_state SET cursor=${projection.cursor} WHERE id=1`;
     })
   );

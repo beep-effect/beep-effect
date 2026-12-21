@@ -45,7 +45,6 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import { constTrue } from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as Result from "effect/Result";
@@ -82,7 +81,7 @@ import { LineageId } from "./Observation.events.ts";
 import { NodeOperation } from "./Operation.models.ts";
 import { lifecycleOf, replaceStatusValue, statusValueIn } from "./StatusField.models.ts";
 import { lifecycleAllows, StatusTransition } from "./StatusLifecycle.models.ts";
-import { makeWriteIdentityResolver, simhashDistance, textSimhash } from "./WriteIdentity.behavior.ts";
+import { makeWriteIdentityRuntime, simhashDistance } from "./WriteIdentity.behavior.ts";
 import { WriteIdentified } from "./WriteIdentity.events.ts";
 import { IdentityEvidence, IdentityNode, WriteIdentity } from "./WriteIdentity.models.ts";
 import type { MemoryGateViolation } from "./Admission.models.ts";
@@ -164,14 +163,8 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
   const random = yield* SecureRandom.SecureRandom;
   const lock = yield* Semaphore.make(1);
   const fold = makeHoldFold();
-  const resolveIdentity = makeWriteIdentityResolver();
-  const fingerprints = MutableHashMap.empty<string, bigint>();
-  const fingerprintOf = (text: string) =>
-    O.getOrElse(MutableHashMap.get(fingerprints, text), () => {
-      const value = textSimhash(text);
-      MutableHashMap.set(fingerprints, text, value);
-      return value;
-    });
+  const identityRuntime = yield* makeWriteIdentityRuntime();
+  const resolveIdentity = identityRuntime.resolve;
 
   const nodeState = (nodeId: NodeId) => readNodeState(log, nodeId);
 
@@ -287,30 +280,26 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
         candidates,
       })
     );
-    const flags =
-      insert.kind === "gap" || identity.outcome === "deferred"
-        ? []
-        : A.getSomes(
-            A.map(
-              A.filter(
-                candidates,
-                (candidate) => identity.outcome === "minted" && A.contains(identity.candidates, candidate.nodeId)
-              ),
-              (candidate) => {
-                const distance =
-                  candidate.kind === insert.kind
-                    ? simhashDistance(fingerprintOf(text), fingerprintOf(candidate.text))
-                    : 64;
-                return distance <= 2
-                  ? NearDuplicateFlag.makeOption({
-                      nodeId: insert.nodeId,
-                      candidateNodeId: candidate.nodeId,
-                      simhashDistance: distance,
-                    })
-                  : O.none();
-              }
-            )
-          );
+    const flaggedCandidates =
+      identity.outcome === "minted"
+        ? A.filter(candidates, (candidate) => A.contains(identity.candidates, candidate.nodeId))
+        : [];
+    const flags = yield* Effect.forEach(
+      flaggedCandidates,
+      Effect.fnUntraced(function* (candidate: IdentityNode) {
+        const fingerprint = yield* identityRuntime.fingerprintOf(text);
+        const candidateFingerprint = yield* identityRuntime.fingerprintOf(candidate.text);
+        const distance = simhashDistance(fingerprint, candidateFingerprint);
+        return distance <= 2
+          ? NearDuplicateFlag.makeOption({
+              nodeId: insert.nodeId,
+              candidateNodeId: candidate.nodeId,
+              simhashDistance: distance,
+            })
+          : O.none();
+      }),
+      { concurrency: 1 }
+    ).pipe(Effect.map(A.getSomes));
     const outcome =
       identity.outcome === "deferred"
         ? AdmissionOutcome.cases.deferred.make({ nodeId: identity.targetNodeId, contentHash })

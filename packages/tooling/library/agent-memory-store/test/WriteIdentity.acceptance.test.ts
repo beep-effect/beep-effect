@@ -17,16 +17,49 @@ import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
 import * as O from "effect/Option";
+import * as Str from "effect/String";
 
-const id = (n: number) => NodeId.make(`018f9c3e-7d2a-7b4c-9e1f-${n.toString(16).padStart(12, "0")}`);
-const revisionId = RevisionId.make("a".repeat(64));
+const id = (n: number) => NodeId.make(`018f9c3e-7d2a-7b4c-9e1f-${Str.padStart(n.toString(16), 12, "0")}`);
+const revisionId = RevisionId.make(Str.repeat("a", 64));
 const untracked = IdentityEvidence.cases.untracked.make({});
 const node = (n: number, text: string) =>
   IdentityNode.make({ nodeId: id(n), revisionId, text, kind: "paragraph", symbol: O.none() });
 const resolve = (text: string, candidates: ReadonlyArray<IdentityNode>, evidence: IdentityEvidence = untracked) =>
   resolveWriteIdentity({ nodeId: id(900000), kind: "paragraph", text, candidates, evidence, symbol: O.none() });
 const strata = ["split", "merge", "move+edit", "reorder", "duplicate", "paraphrase"];
+
+const editedText = (stratum: string, i: number, original: string, sibling: string) =>
+  Match.value(stratum).pipe(
+    Match.when("split", () => `The public goal ${i} retains its declared identity.`),
+    Match.when("merge", () => `${original} ${sibling}`),
+    Match.when("paraphrase", () => `Source evidence and stable identity remain attached to public goal ${i}.`),
+    Match.orElse(() => `${original} A new public checkpoint.`)
+  );
+const capturedEvidence = (i: number, before: IdentityNode) => {
+  if (i % 5 === 0) return untracked;
+  return i % 2 === 0
+    ? IdentityEvidence.cases.handle.make({ nodeId: before.nodeId, revisionId })
+    : IdentityEvidence.cases.operation.make({ nodeId: before.nodeId, revisionId });
+};
+const continuationFixture = (stratum: string, i: number) => {
+  const original = `The public goal ${i} retains its declared identity and source evidence.`;
+  const sibling = `The public goal ${i} retains its declared identity and source evidence for a different claim.`;
+  const before = node(i + 1, original);
+  const distractor = node(i + 10000, stratum === "duplicate" ? original : sibling);
+  return {
+    before,
+    candidates: stratum === "reorder" ? [distractor, before] : [before, distractor],
+    edited: editedText(stratum, i, original, sibling),
+    evidence: capturedEvidence(i, before),
+  };
+};
+const assertIndependentRewrite = (rewrite: WriteIdentity) => {
+  expect(rewrite.outcome).toBe("minted");
+  if (rewrite.outcome === "minted" && rewrite.tier === "similarity")
+    expect(rewrite.candidates.length).toBeGreaterThan(0);
+};
 
 it.layer(Digest.layerWebCrypto)("AC-4 identity tiers", (it) => {
   for (const stratum of strata) {
@@ -36,39 +69,23 @@ it.layer(Digest.layerWebCrypto)("AC-4 identity tiers", (it) => {
         let abstained = 0;
         const total = 512;
         for (let i = 0; i < total; i++) {
-          const original = `The public goal ${i} retains its declared identity and source evidence.`;
-          const sibling = `The public goal ${i} retains its declared identity and source evidence for a different claim.`;
-          const before = node(i + 1, original);
-          const distractor = node(i + 10000, stratum === "duplicate" ? original : sibling);
-          const candidates = stratum === "reorder" ? [distractor, before] : [before, distractor];
-          const edited =
-            stratum === "split"
-              ? `The public goal ${i} retains its declared identity.`
-              : stratum === "merge"
-                ? `${original} ${sibling}`
-                : stratum === "paraphrase"
-                  ? `Source evidence and stable identity remain attached to public goal ${i}.`
-                  : `${original} A new public checkpoint.`;
-          const evidence =
-            i % 5 === 0
-              ? untracked
-              : i % 2 === 0
-                ? IdentityEvidence.cases.handle.make({ nodeId: before.nodeId, revisionId })
-                : IdentityEvidence.cases.operation.make({ nodeId: before.nodeId, revisionId });
+          const { before, candidates, edited, evidence } = continuationFixture(stratum, i);
           const continuation = yield* resolve(edited, candidates, evidence);
-          if (continuation.outcome !== "continued") abstained++;
-          else if (continuation.nodeId !== before.nodeId) falseContinuations++;
+          if (continuation.outcome !== "continued") {
+            abstained++;
+          } else if (continuation.nodeId !== before.nodeId) {
+            falseContinuations++;
+          }
           const rewrite = yield* resolve(edited, candidates);
-          if (rewrite.outcome === "continued") falseContinuations++;
-          expect(rewrite.outcome).toBe("minted");
-          if (rewrite.outcome === "minted" && rewrite.tier === "similarity")
-            expect(rewrite.candidates.length).toBeGreaterThan(0);
+          if (rewrite.outcome === "continued") {
+            falseContinuations++;
+          }
+          assertIndependentRewrite(rewrite);
         }
         expect(falseContinuations).toBe(0);
         expect(3 / total).toBeLessThanOrEqual(0.01);
         expect(abstained).toBe(103);
         expect(abstained / total).toBeLessThan(0.3);
-        console.log(`AC-4 ${stratum}: FC 0/${total}, 3/n=${3 / total}; abstention ${abstained}/${total}`);
       })
     );
   }
@@ -79,7 +96,9 @@ it.layer(Digest.layerWebCrypto)("AC-4 identity tiers", (it) => {
         const before = node(1, `Public goal ${i} keeps source evidence attached to its identity.`);
         const decision = yield* resolve(`${before.text} Revised independently.`, [before]);
         expect(decision.outcome).toBe("minted");
-        if (decision.outcome === "minted") expect(decision.candidates).toEqual([before.nodeId]);
+        if (decision.outcome === "minted") {
+          expect(decision.candidates).toEqual([before.nodeId]);
+        }
       }
     })
   );
@@ -88,16 +107,21 @@ it.layer(Digest.layerWebCrypto)("AC-4 identity tiers", (it) => {
     Effect.gen(function* () {
       const a = node(1, "The public goal keeps evidence.");
       const b = node(2, a.text);
-      expect((yield* resolve(a.text, [b, a])).outcome).toBe("deferred");
+      const resolved45 = yield* resolve(a.text, [b, a]);
+      expect(resolved45.outcome).toBe("deferred");
       const exact = yield* resolve(a.text, [b, a]);
-      if (exact.outcome === "deferred") expect(exact.targetNodeId).toBe(a.nodeId);
+      if (exact.outcome === "deferred") {
+        expect(exact.targetNodeId).toBe(a.nodeId);
+      }
       const stale = IdentityEvidence.cases.handle.make({
         nodeId: a.nodeId,
-        revisionId: RevisionId.make("b".repeat(64)),
+        revisionId: RevisionId.make(Str.repeat("b", 64)),
       });
-      expect((yield* resolve(`${a.text} Updated.`, [a], stale)).outcome).toBe("minted");
+      const resolved44 = yield* resolve(`${a.text} Updated.`, [a], stale);
+      expect(resolved44.outcome).toBe("minted");
       const missing = IdentityEvidence.cases.operation.make({ nodeId: id(22), revisionId });
-      expect((yield* resolve("Unrelated new claim.", [a], missing)).outcome).toBe("minted");
+      const resolved43 = yield* resolve("Unrelated new claim.", [a], missing);
+      expect(resolved43.outcome).toBe("minted");
       const gap = yield* resolveWriteIdentity({
         nodeId: id(3),
         kind: "gap",
@@ -137,7 +161,6 @@ it("AC-7 simhash t=2 false flags on 1,010 distinct identifier pairs", () => {
     ([a, b]) => simhashDistance(textSimhash(a ?? ""), textSimhash(b ?? "")) <= 2
   ).length;
   expect(falseFlags / pairs.length).toBeLessThanOrEqual(0.02);
-  console.log(`AC-7 false flags ${falseFlags}/${pairs.length}; t=2`);
   expect(
     simhashDistance(textSimhash("public goal evidence retained"), textSimhash("evidence retained public goal"))
   ).toBe(0);

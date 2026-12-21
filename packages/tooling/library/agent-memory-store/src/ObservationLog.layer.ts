@@ -12,10 +12,10 @@ import * as SqlEventJournal from "effect/eventlog/SqlEventJournal";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as S from "effect/Schema";
+import * as SqlClient from "effect/sql/SqlClient";
 import { ObservationError } from "./AgentMemoryStore.errors.ts";
 import { ObservationEvents, ObservedEvent } from "./Observation.events.ts";
 import { ObservationLog } from "./ObservationLog.service.ts";
-import type * as SqlClient from "effect/sql/SqlClient";
 import type { NodeId } from "./NodeIdentity.models.ts";
 import type { ObservationEvent } from "./Observation.events.ts";
 
@@ -36,10 +36,11 @@ const runtime = handlers.pipe(
   Layer.provideMerge(journal)
 );
 const decode = S.decodeUnknownEffect(ObservedEvent.payloadSchemaBinary);
+const decodeRows = S.decodeUnknownEffect(S.Array(S.Struct({ payload: S.Uint8Array })));
 const validate = S.encodeEffect(ObservedEvent.payloadSchemaBinary);
 const make = Effect.gen(function* () {
   const log = yield* EventLog.EventLog;
-  const journal = yield* EventJournal.EventJournal;
+  const sql = (yield* SqlClient.SqlClient).withoutTransforms();
   const schema = EventLog.schema(ObservationEvents);
   return ObservationLog.of({
     observe: Effect.fn("ObservationLog.observe")(
@@ -51,12 +52,11 @@ const make = Effect.gen(function* () {
     ),
     distinctLineageCount: Effect.fn("ObservationLog.distinctLineageCount")(
       function* (nodeId: NodeId) {
-        const entries = yield* journal.entries;
-        const observations = yield* Effect.forEach(
-          A.filter(entries, (entry) => entry.event === "Observed" && entry.primaryKey === nodeId),
-          (entry) => decode(entry.payload),
-          { concurrency: 1 }
-        );
+        const entries =
+          yield* sql`SELECT payload FROM agent_memory_observations WHERE event='Observed' AND primary_key=${nodeId}`.pipe(
+            Effect.flatMap(decodeRows)
+          );
+        const observations = yield* Effect.forEach(entries, (entry) => decode(entry.payload), { concurrency: 1 });
         return HashSet.size(HashSet.fromIterable(A.map(observations, (event) => event.lineage)));
       },
       Effect.mapError((cause) => ObservationError.fromUnknown("distinctLineageCount", cause))

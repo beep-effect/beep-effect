@@ -4,10 +4,10 @@
  * @since 0.0.0
  */
 import * as A from "effect/Array";
+import * as Cache from "effect/Cache";
 import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
+import { dual, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Str from "effect/String";
@@ -39,7 +39,7 @@ const overlap = (left: HashSet.HashSet<string>, right: HashSet.HashSet<string>) 
   return union === 0 ? 0 : intersection / union;
 };
 
-const resolverWith = (featuresOf: (text: string) => Features) =>
+const resolverWith = (featuresOf: (text: string) => Effect.Effect<Features>) =>
   Effect.fn("WriteIdentity.resolve")(function* (input: {
     readonly nodeId: NodeId;
     readonly kind: NodeKind;
@@ -80,12 +80,15 @@ const resolverWith = (featuresOf: (text: string) => Features) =>
         tier: "symbol",
         candidates: A.map(symbols, (node) => node.nodeId),
       });
-    const [queryTokens, queryTrigrams] = featuresOf(input.text);
-    const similar = A.filter(candidates, (node) => {
-      const [candidateTokens, candidateTrigrams] = featuresOf(node.text);
-      const tokenScore = overlap(queryTokens, candidateTokens);
-      return tokenScore >= 2 / 7 && 0.7 * tokenScore + 0.3 * overlap(queryTrigrams, candidateTrigrams) >= 0.5;
-    });
+    const [queryTokens, queryTrigrams] = yield* featuresOf(input.text);
+    const similar = yield* Effect.filter(
+      candidates,
+      Effect.fnUntraced(function* (node: IdentityNode) {
+        const [candidateTokens, candidateTrigrams] = yield* featuresOf(node.text);
+        const tokenScore = overlap(queryTokens, candidateTokens);
+        return tokenScore >= 2 / 7 && 0.7 * tokenScore + 0.3 * overlap(queryTrigrams, candidateTrigrams) >= 0.5;
+      })
+    );
     return WriteIdentity.cases.minted.make({
       nodeId: input.nodeId,
       tier: A.isReadonlyArrayNonEmpty(similar) ? "similarity" : "mint",
@@ -106,35 +109,28 @@ const resolverWith = (featuresOf: (text: string) => Features) =>
  * @category utilities
  * @since 0.0.0
  */
-export const resolveWriteIdentity = resolverWith(features);
+export const resolveWriteIdentity = resolverWith((text) => Effect.sync(() => features(text)));
 
 /**
  * Creates a resolver whose derived text features live only in its owning layer.
  * **Example** (Own the feature cache)
  * ```ts
  * import { makeWriteIdentityResolver } from "@beep/agent-memory-store"
- * const resolve = makeWriteIdentityResolver()
- * console.log(resolve)
+ * const program = makeWriteIdentityResolver()
+ * console.log(program)
  * ```
  * @returns A write resolver with an isolated cache of pure text features.
  * @category constructors
  * @since 0.0.0
  */
-export const makeWriteIdentityResolver = () => {
-  const cache = MutableHashMap.empty<string, Features>();
-  return resolverWith((text) =>
-    O.getOrElse(MutableHashMap.get(cache, text), () => {
-      const value = features(text);
-      MutableHashMap.set(cache, text, value);
-      return value;
-    })
-  );
-};
+export const makeWriteIdentityResolver = Effect.fn("WriteIdentity.makeResolver")(function* () {
+  return (yield* makeWriteIdentityRuntime()).resolve;
+});
 
 const fingerprint = (token: string) => {
   let value = BigInt("14695981039346656037");
-  for (const char of token)
-    value = BigInt.asUintN(64, (value ^ BigInt(char.codePointAt(0) ?? 0)) * BigInt(1099511628211));
+  const codePoints = pipe(A.fromIterable(token), A.map(Str.codePointAt(0)), A.getSomes);
+  for (const codePoint of codePoints) value = BigInt.asUintN(64, (value ^ BigInt(codePoint)) * BigInt(1099511628211));
   return value;
 };
 
@@ -154,15 +150,15 @@ const simhashMasks = A.makeBy(64, (bit) => BigInt(1) << BigInt(bit));
  * @since 0.0.0
  */
 export const textSimhash = (text: string): bigint => {
-  const votes = A.replicate(0, 64);
+  let votes = A.replicate(0, 64);
   for (const token of tokens(text)) {
     const hash = fingerprint(token);
-    for (let bit = 0; bit < 64; bit++)
-      votes[bit] = (votes[bit] ?? 0) + ((hash & (simhashMasks[bit] ?? zero)) === zero ? -1 : 1);
+    votes = A.zipWith(votes, simhashMasks, (vote, mask) => vote + ((hash & mask) === zero ? -1 : 1));
   }
-  let hash = zero;
-  for (let bit = 0; bit < 64; bit++) if ((votes[bit] ?? 0) > 0) hash |= simhashMasks[bit] ?? zero;
-  return hash;
+  return pipe(
+    A.zip(votes, simhashMasks),
+    A.reduce(zero, (hash, [vote, mask]) => (vote > 0 ? hash | mask : hash))
+  );
 };
 
 /**
@@ -186,4 +182,51 @@ export const simhashDistance: {
     distance++;
   }
   return distance;
+});
+
+const cacheCapacity = 256;
+const maxCachedTextLength = 4096;
+
+const makeTextCache = Effect.fnUntraced(function* <Value>(compute: (text: string) => Value) {
+  const cache = yield* Cache.make({
+    capacity: cacheCapacity,
+    lookup: (text: string) => Effect.sync(() => compute(text)),
+  });
+  return {
+    get: (text: string) =>
+      text.length <= maxCachedTextLength ? Cache.get(cache, text) : Effect.sync(() => compute(text)),
+    size: Cache.size(cache),
+  };
+});
+
+/**
+ * Owns bounded feature and fingerprint caches for one admission layer.
+ * **Details**
+ * Each LRU cache retains at most 256 texts of at most 4,096 UTF-16 code units.
+ * Larger texts are computed without retention; eviction never changes identity.
+ * **Example** (Inspect retained entry counts)
+ * ```ts
+ * import { makeWriteIdentityRuntime } from "@beep/agent-memory-store"
+ * import * as Effect from "effect/Effect"
+ * const program = Effect.gen(function* () {
+ *   const runtime = yield* makeWriteIdentityRuntime()
+ *   return yield* runtime.retainedEntries
+ * })
+ * console.log(program)
+ * ```
+ * @category constructors
+ * @since 0.0.0
+ */
+export const makeWriteIdentityRuntime = Effect.fn("WriteIdentity.makeRuntime")(function* () {
+  const featureCache = yield* makeTextCache(features);
+  const fingerprintCache = yield* makeTextCache(textSimhash);
+  return {
+    resolve: resolverWith(featureCache.get),
+    fingerprintOf: fingerprintCache.get,
+    retainedEntries: Effect.all(
+      { features: featureCache.size, fingerprints: fingerprintCache.size },
+      { concurrency: 1 }
+    ),
+    limits: { capacity: cacheCapacity, maxTextLength: maxCachedTextLength },
+  };
 });

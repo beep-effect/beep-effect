@@ -83,8 +83,12 @@ near-duplicate identifier controls have 0/1,010 false flags at distance 2
 real capture coverage and population false-flag rates are not inferred.
 The focused write-path and schema regression has 62 passing tests. The final
 history, frozen-wire and live deferral/index recovery run passes 10 tests.
-Full package verification passes lint, audit and docgen. The worker final
-check passes its local gates; hosted-only gates remain for CI.
+Full package verification passes lint, audit and docgen. The review-fix
+package run passes 244 tests with one skipped and reaches 100% statements,
+branches, functions and lines across all 49 source files. Identity caches have
+fixed retention limits and observation counts use the node-qualified journal
+index. The Effect-enabled source/test compiler and scoped policy checks pass.
+The worker final check passes its local gates; hosted-only gates remain for CI.
 P4 stays pending until P3 merges.
 
 2026-11-13, P2 lane, on the adversarial concurrent-edit fixture this lane
