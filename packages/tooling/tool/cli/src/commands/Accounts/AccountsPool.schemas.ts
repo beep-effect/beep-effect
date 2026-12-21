@@ -7,6 +7,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { Fn, LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
@@ -19,6 +20,23 @@ const DEFAULT_CONSOLE_MODELS: ReadonlyArray<string> = [
   "claude-fable-5-2",
 ];
 
+const UsagePermission = LiteralKit(["allowed", "denied"]);
+const Grant = S.Struct({
+  amount: S.Finite.check(S.isGreaterThan(0)),
+  grantedAt: S.DateTimeUtcFromString,
+  expiresAt: S.optionalKey(S.DateTimeUtcFromString),
+  monthly: S.optionalKey(S.Boolean),
+}).check(
+  S.makeFilter((g) =>
+    g.expiresAt === undefined
+      ? g.monthly === true
+        ? undefined
+        : "Grant requires expiry or monthly recurrence"
+      : DateTime.toEpochMillis(g.expiresAt) > DateTime.toEpochMillis(g.grantedAt)
+        ? undefined
+        : "Grant expiry must follow start"
+  )
+);
 const DEFAULT_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.3-astra", "gpt-6-luna"];
 
 /**
@@ -118,6 +136,7 @@ export class ClaudePlanEntry extends S.Opaque<ClaudePlanEntry, { readonly brand:
     instanceId: ProviderInstanceSlug,
     displayName: S.NonEmptyString,
     defaultModel: S.NonEmptyString,
+    email: S.optionalKey(S.NonEmptyString),
     tokenRef: OpSecretReference,
   }).pipe(
     $I.annoteSchema("ClaudePlanEntry", {
@@ -152,6 +171,8 @@ export class ConsoleCreditEntry extends S.Opaque<ConsoleCreditEntry, { readonly 
     instanceId: ProviderInstanceSlug,
     displayName: S.NonEmptyString,
     apiKeyRef: OpSecretReference,
+    adminKeyRef: S.optionalKey(OpSecretReference),
+    grant: S.optionalKey(Grant),
     defaultModel: S.NonEmptyString,
     customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_CONSOLE_MODELS))),
   }).pipe(
@@ -219,6 +240,8 @@ export class OpenAiCreditEntry extends S.Opaque<OpenAiCreditEntry, { readonly br
     instanceId: ProviderInstanceSlug,
     displayName: S.NonEmptyString,
     apiKeyRef: OpSecretReference,
+    adminKeyRef: S.optionalKey(OpSecretReference),
+    grant: S.optionalKey(Grant),
     defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.3-astra"))),
     customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_OPENAI_MODELS))),
     enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
@@ -580,6 +603,14 @@ export const collectManifestInstanceIds = CollectManifestInstanceIds.implementSy
  */
 export class AccountPoolManifest extends S.Opaque<AccountPoolManifest, { readonly brand: unique symbol }>()(
   S.Struct({
+    instances: S.optionalKey(
+      S.Record(
+        S.NonEmptyString,
+        S.Struct({ displayName: S.optionalKey(S.NonEmptyString), usageAccess: S.optionalKey(UsagePermission) })
+      )
+    ),
+    venice: S.optionalKey(S.Struct({ keyRef: OpSecretReference, monthlyAmount: S.Finite.check(S.isGreaterThan(0)) })),
+    gemini: S.optionalKey(S.Struct({ monthlyAmount: S.Finite.check(S.isGreaterThan(0)) })),
     claudePlans: S.Array(ClaudePlanEntry),
     consoleCredits: S.Array(ConsoleCreditEntry),
     chatgptPlans: S.Array(ChatGptPlanEntry),
@@ -754,6 +785,10 @@ export class ClaudeCommandStatus extends S.Opaque<ClaudeCommandStatus, { readonl
 export class PoolInstanceStatus extends S.Opaque<PoolInstanceStatus, { readonly brand: unique symbol }>()(
   S.Struct({
     instanceId: ProviderInstanceSlug,
+    driver: S.optionalKey(S.String),
+    displayName: S.optionalKey(S.String),
+    usageAccess: S.optionalKey(S.String),
+    drift: S.optionalKey(S.String),
     present: S.Boolean,
   }).pipe(
     $I.annoteSchema("PoolInstanceStatus", {

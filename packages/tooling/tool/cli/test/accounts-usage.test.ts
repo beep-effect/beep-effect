@@ -93,6 +93,7 @@ import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
 import * as O from "effect/Option";
@@ -151,7 +152,7 @@ const plainBoard = (report: AccountsStatusReport, width = 100) =>
 
 const reportOf = (usages: ReadonlyArray<AccountUsage>, signedIn: ReadonlyArray<SignedInLogin> = []) =>
   AccountsStatusReport.make({
-    schemaVersion: "accounts-status/v2",
+    schemaVersion: "accounts-status/v3",
     generatedAt: now,
     groups: groupAccounts(rankAccounts(usages, now), signedIn),
   });
@@ -652,7 +653,7 @@ describe("accounts board rendering", () => {
     expect(board).toContain("Claude");
     expect(board).toContain("switch to me@example.com");
     expect(board).toMatch(/▶ me@example\.com +ready +█+░+ +14% left +5d 16h/);
-    expect(board).toContain("session 58% left · Fable 2% left");
+    expect(board).toContain("session 58% left · week (all models) 14% left · Fable 2% left");
     expect(board).toContain("other@example.com ●");
     expect(board).toContain("session back in 2h 0m");
     expect(board).toContain("Codex");
@@ -699,7 +700,7 @@ describe("accounts board rendering", () => {
   it("renders credits, unused limit resets, and the plan on the detail line", () => {
     const board = plainBoard(
       AccountsStatusReport.make({
-        schemaVersion: "accounts-status/v2",
+        schemaVersion: "accounts-status/v3",
         generatedAt: now,
         groups: groupAccounts(
           [
@@ -837,7 +838,7 @@ const runLive = Effect.fn("runLive")(function* <A, E>(
     ([name, content]) =>
       fs
         .makeDirectory(path.dirname(path.join(root, name)), { recursive: true })
-        .pipe(Effect.andThen(fs.writeFileString(path.join(root, name), content))),
+        .pipe(Effect.andThen(fs.writeFileString(path.join(root, name), content, { mode: 0o600 }))),
     { concurrency: 1, discard: true }
   );
   return yield* Layer.build(layerAccountsUsageLive).pipe(
@@ -994,7 +995,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("live account poller", (i
         ["claude", "me@example.com"],
         ["codex", "work@example.com"],
       ]);
-      expect(report.schemaVersion).toBe("accounts-status/v2");
+      expect(report.schemaVersion).toBe("accounts-status/v3");
       expect(
         A.map(report.groups, (group) => [
           group.section,
@@ -1044,6 +1045,110 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("live account poller", (i
 });
 
 it.layer(inheritedPlatform, { timeout: "30 seconds" })("local snapshots", (it) => {
+  it.effect("reads T3 model limits and reset options, prices paginated grants and keeps last good balances", () =>
+    Effect.gen(function* () {
+      yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+      const ref = "op://TEST/billing/credential";
+      const hash = new Bun.CryptoHasher("sha256").update(ref).digest("hex");
+      const manifest = `
+claudePlans:
+  - {name: alpha, instanceId: claude_alpha, displayName: Alpha, defaultModel: example, tokenRef: op://TEST/token/credential, email: alpha@example.invalid}
+chatgptPlans: []
+consoleCredits:
+  - name: demo
+    instanceId: console_demo
+    displayName: Demo
+    defaultModel: example
+    apiKeyRef: op://TEST/project/credential
+    adminKeyRef: ${ref}
+    grant: {amount: 200, grantedAt: "2026-01-01T00:00:00Z", expiresAt: "2026-01-07T00:00:00Z"}
+openaiCredits:
+  - name: demo
+    instanceId: openai_demo
+    displayName: Demo
+    apiKeyRef: op://TEST/project/credential
+    adminKeyRef: ${ref}
+    grant: {amount: 100, grantedAt: "2025-12-01T00:00:00Z", monthly: true}
+venice: {keyRef: ${ref}, monthlyAmount: 200}
+gemini: {monthlyAmount: 100}
+machines: [{name: local, transport: local}]
+mcpServers: {}
+failover: {enabled: true, waitForReset: true, pools: []}
+`;
+      const files = {
+        ".config/beep/account-pool.yaml": manifest,
+        [`.config/beep/account-pool/anthropicadmin-demo-${hash}.key`]: "fixture",
+        [`.config/beep/account-pool/openaiadmin-demo-${hash}.key`]: "fixture",
+        [`.config/beep/account-pool/venice-default-${hash}.key`]: "fixture",
+        "snapshots/old.json":
+          '{"schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"alpha@example.invalid","capturedAt":"2026-01-04T20:00:00Z","plan":null,"windows":[]}',
+        ".t3/userdata/usage/instances/claude_alpha.json": `{
+ "schemaVersion":"t3-usage-snapshot/v1","writtenAt":"2026-01-05T00:00:00Z","driver":"claudeAgent","displayName":"Alpha","instanceId":"claude_alpha","account":{},
+ "usage":{"checkedAt":"2026-01-04T23:59:00Z","windows":[
+ {"id":"five_hour","kind":"session","label":"5h","usedPercent":30},
+ {"id":"seven_day","kind":"weekly","label":"All","usedPercent":40},
+ {"id":"seven_day_fable","kind":"weekly","label":"Fable","usedPercent":20},
+ {"id":"future","kind":"other","label":"Unknown","usedPercent":20}],
+ "resetCredits":{"availableCount":2,"nextExpiresAt":"2026-01-08T00:00:00Z","options":[
+ {"creditId":"a","description":"a","label":"Weekly reset","availableCount":1},
+ {"creditId":"b","description":"b","label":"Fable reset","availableCount":1}]}},
+ "prepaidCredits":[{"id":"x","unit":"usd","label":"prepaid","remaining":50}]}`,
+      };
+      let calls = 0;
+      const client = HttpClient.make((request) => {
+        calls++;
+        if (calls > 4) return Effect.succeed(respond(request, "{}", 403));
+        if (Str.includes("anthropic")(request.url))
+          return Effect.succeed(
+            respond(
+              request,
+              calls > 1 && O.isSome(UrlParams.getFirst(request.urlParams, "page"))
+                ? '{"has_more":false,"data":[]}'
+                : '{"has_more":true,"next_page":"more","data":[{"results":[{"amount":"125.5","currency":"USD"}]}]}'
+            )
+          );
+        if (Str.includes("openai")(request.url))
+          return Effect.succeed(
+            respond(request, '{"has_more":false,"data":[{"results":[{"amount":{"currency":"usd","value":0.25}}]}]}')
+          );
+        return Effect.succeed(respond(request, '{"balances":{"bundledCredits":135.14,"usd":-0.004}}'));
+      });
+      yield* runLive(
+        files,
+        client,
+        Effect.gen(function* () {
+          const report = yield* loadAccountsReport(O.none());
+          const board = plainBoard(report, 100);
+          expect(board).toContain("week (all models) 60% left");
+          for (const part of [
+            "Fable 80% left",
+            "1 Weekly",
+            "1 Fable",
+            "next expires Jan 8",
+            "$50 prepaid",
+            "API credits",
+            "$135.14 of $200.00",
+            "configured $100.00",
+            "$99.75 of $100.00",
+          ])
+            expect(board).toContain(part);
+          expect(report.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+          expect(report.groups[0]?.rows).toHaveLength(1);
+          expect(report.groups[0]?.rows[0]?.usage.account.label).toBe("alpha@example.invalid");
+          yield* loadAccountsReport(O.some(report));
+          expect(calls).toBe(4);
+          yield* TestClock.adjust("16 minutes");
+          const stale = yield* loadAccountsReport(O.some(report));
+          expect(stale.apiCredits?.[0]?.status).toBe("admin access unavailable");
+          expect(stale.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+          expect(stale.groups[0]?.rows[0]?.estimated).toBe(true);
+          yield* TestClock.adjust("2 days");
+          const expired = yield* loadAccountsReport(O.none());
+          expect(expired.apiCredits?.[0]).toMatchObject({ status: "expired", remaining: 0 });
+        })
+      );
+    })
+  );
   const snapshot = `{"schemaVersion":"accounts-snapshot/v1","provider":"cursor","label":"me@example.com","capturedAt":"2026-01-04T21:00:00.000Z","plan":"Ultra","windows":[{"kind":"cycle","scope":null,"usedPercent":14,"resetsAt":"2026-01-05T10:00:00.000Z"},{"kind":"cycle-scoped","scope":"Auto","usedPercent":11,"resetsAt":null}]}`;
 
   it.effect("shows a snapshot file as a row and skips one it cannot read", () =>
@@ -1142,11 +1247,11 @@ describe("accounts status command", () => {
         expect(text).toContain("SuperGrok Heavy");
         expect(text).toContain("· Cursor");
         const json = yield* run(["status", "--json"]);
-        expect(json).toContain('"schemaVersion":"accounts-status/v2"');
+        expect(json).toContain('"schemaVersion":"accounts-status/v3"');
         expect(json).toContain('"section":"supergrok"');
         expect(json).toContain('"provider":"cursor"');
         const staged = yield* fs.readFileString(cache).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
-        expect(staged.schemaVersion).toBe("accounts-status/v2");
+        expect(staged.schemaVersion).toBe("accounts-status/v3");
         yield* fs.remove(cache);
         // Without a terminal the live screen prints the board once and ends.
         const live = yield* run(["--every", "30"]);
@@ -1239,7 +1344,7 @@ describe("live accounts screen", () => {
       expect(staged).toBe(2); // Initial poll plus r; x/redraw does not publish.
       assertSome(
         O.map(snapshot, (report) => report.schemaVersion),
-        "accounts-status/v2"
+        "accounts-status/v3"
       );
     })
   );

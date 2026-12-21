@@ -97,7 +97,7 @@ const stubAccountsUsage = (polls: Ref.Ref<number>) =>
   });
 
 // The CLI's own report, encoded and decoded by the library's input schema, so
-// a drift between `accounts-status/v2` and the parcel input fails here.
+// a drift between `accounts-status/v3` and the parcel input fails here.
 const reportSource = Effect.gen(function* () {
   const polls = yield* Ref.make(0);
   const report = yield* loadAccountsReport(O.none()).pipe(
@@ -477,7 +477,7 @@ describe("beep palantiri parcel account-headroom", () => {
 
 describe("accounts report to parcel input", () => {
   it.effect.prop(
-    "every accounts-status/v2 report decodes as the parcel input with the same rows",
+    "every accounts-status/v3 report decodes as the parcel input with the same rows",
     [Arbitrary.schema(AccountsStatusReport)],
     Effect.fnUntraced(function* ([report]) {
       const text = yield* AccountsStatusReportJson.encode(report);

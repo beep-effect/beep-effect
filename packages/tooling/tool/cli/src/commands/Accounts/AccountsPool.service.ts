@@ -36,6 +36,7 @@ import {
   mergeT3Settings,
   parseClaudeAuthTier,
   parseOpReference,
+  presentationDiff,
   redactKnownSecrets,
   renderClaudePlanWrapper,
   renderCreditsAccountWrapper,
@@ -423,6 +424,7 @@ if (fs.existsSync(settingsPath)) {
 }
 const instances = (input.instanceIds || []).map((id) => ({
   instanceId: id,
+  driver:providerInstances[id]?.driver,displayName:providerInstances[id]?.displayName,usageAccess:providerInstances[id]?.usageAccess,
   present: Object.prototype.hasOwnProperty.call(providerInstances, id),
 }));
 const claudeRaw = (input.claudePlans || []).map((plan) => {
@@ -680,6 +682,15 @@ const collectMcpSecretRefs = (mcpServers: AccountPoolManifest["mcpServers"]): Re
     );
   });
 
+const billingKeys = (manifest: AccountPoolManifest) => [
+  ...A.flatMap(manifest.consoleCredits, (c) =>
+    c.adminKeyRef !== undefined ? [{ kind: "anthropicadmin", name: c.name, ref: c.adminKeyRef }] : []
+  ),
+  ...A.flatMap(manifest.openaiCredits, (c) =>
+    c.enabled && c.adminKeyRef !== undefined ? [{ kind: "openaiadmin", name: c.name, ref: c.adminKeyRef }] : []
+  ),
+  ...(manifest.venice !== undefined ? [{ kind: "venice", name: "default", ref: manifest.venice.keyRef }] : []),
+];
 const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray<string> =>
   A.dedupe([
     ...A.map(manifest.claudePlans, (plan) => plan.tokenRef),
@@ -688,6 +699,7 @@ const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray
       A.filter(manifest.openaiCredits, (credit) => credit.enabled),
       (credit) => credit.apiKeyRef
     ),
+    ...A.map(billingKeys(manifest), (k) => k.ref),
     ...collectMcpSecretRefs(manifest.mcpServers),
   ]);
 
@@ -738,15 +750,29 @@ const creditKeyPath = (provider: string, name: string, reference: string): strin
 const staleCreditKeys = (names: ReadonlyArray<string>, manifest: AccountPoolManifest) => {
   const currentPaths = HashSet.fromIterable(collectSecretFilePaths(manifest));
   const accounts = HashSet.fromIterable([
+    ...A.map(manifest.consoleCredits, (c) => `anthropicadmin-${c.name}`),
+    ...A.map(manifest.openaiCredits, (c) => `openaiadmin-${c.name}`),
+    "venice-default",
     ...A.map(manifest.consoleCredits, (entry) => `console-${entry.name}`),
     ...A.map(manifest.openaiCredits, (entry) => `openai-${entry.name}`),
   ]);
   return A.flatMap(names, (name) => {
-    const match = /^((?:console|openai)-[a-z0-9-]+)-[0-9a-f]{64}\.key$/.exec(name);
+    const match = /^((?:console|openai|anthropicadmin|openaiadmin|venice)-[a-z0-9-]+)-[0-9a-f]{64}\.key$/.exec(name);
     const rel = `.config/beep/account-pool/${name}`;
     return match !== null && HashSet.has(accounts, match[1] ?? "") && !HashSet.has(currentPaths, rel) ? [rel] : [];
   });
 };
+
+const billingFile = (
+  key: ReturnType<typeof billingKeys>[number],
+  value: Redacted.Redacted<string>
+): ManagedFileSpec => ({
+  relativePath: creditKeyPath(key.kind, key.name, key.ref),
+  content: `${Redacted.value(value)}\n`,
+  fileMode: 0o600,
+  dirMode: 0o700,
+  isSecret: true,
+});
 
 const appendCreditManagedFiles = (input: {
   readonly files: Array<ManagedFileSpec>;
@@ -873,6 +899,19 @@ const buildManagedFiles = (
     },
   ];
   const skippedFiles: Array<AccountPoolPlanItem> = [];
+  if (options.includeSecretFiles)
+    for (const key of billingKeys(manifest)) {
+      const value = HashMap.get(resolvedSecrets, key.ref);
+      if (O.isSome(value)) files.push(billingFile(key, value.value));
+      else
+        skippedFiles.push(
+          AccountPoolPlanItem.make({
+            item: creditKeyPath(key.kind, key.name, key.ref),
+            action: "skipped",
+            detail: "billing key unavailable",
+          })
+        );
+    }
 
   for (const credit of manifest.consoleCredits) {
     appendCreditManagedFiles({
@@ -1216,6 +1255,7 @@ const unreachableHostPlan = (host: string, error: string): AccountPoolHostPlan =
   });
 
 const collectSecretFilePaths = (manifest: AccountPoolManifest): ReadonlyArray<string> => [
+  ...A.map(billingKeys(manifest), (k) => creditKeyPath(k.kind, k.name, k.ref)),
   ...A.map(manifest.consoleCredits, (credit) => creditKeyPath("console", credit.name, credit.apiKeyRef)),
   ...A.map(
     A.filter(manifest.openaiCredits, (credit) => credit.enabled),
@@ -1650,6 +1690,16 @@ const probeLocalStatus = Effect.fn("AccountsPool.probeLocalStatus")(function* (
   const instances: ReadonlyArray<PoolInstanceStatus> = A.map(instanceIds, (instanceId) =>
     PoolInstanceStatus.make({
       instanceId,
+      ...O.getOrElse(
+        S.decodeUnknownOption(
+          S.Struct({
+            driver: S.optionalKey(S.String),
+            displayName: S.optionalKey(S.String),
+            usageAccess: S.optionalKey(S.String),
+          })
+        )(providerInstances[instanceId]),
+        () => ({})
+      ),
       present: R.has(providerInstances, instanceId),
     })
   );
@@ -1684,6 +1734,7 @@ const statusSingleMachine = Effect.fn("AccountsPool.statusSingleMachine")(functi
   readonly fs: FileSystem.FileSystem;
   readonly path: Path.Path;
   readonly machine: PoolMachineEntry;
+  readonly manifest: AccountPoolManifest;
   readonly instanceIds: ReadonlyArray<string>;
   readonly claudePlans: ReadonlyArray<string>;
 }): Effect.fn.Return<{ readonly status: AccountPoolHostStatus; readonly failed: boolean }> {
@@ -1737,7 +1788,18 @@ const statusSingleMachine = Effect.fn("AccountsPool.statusSingleMachine")(functi
       host: input.machine.name,
       reachable: true,
       ...(t3Version === undefined ? {} : { t3Version }),
-      instances: resolved.success.instances,
+      instances: A.map(resolved.success.instances, (row) => {
+        const managed = A.findFirst(
+          [...input.manifest.claudePlans, ...input.manifest.chatgptPlans],
+          (p) => p.instanceId === row.instanceId
+        );
+        const desired = {
+          ...(O.isSome(managed) ? { displayName: managed.value.displayName, usageAccess: "allowed" as const } : {}),
+          ...input.manifest.instances?.[row.instanceId],
+        };
+        const { detail } = presentationDiff({ current: { ...row }, desired });
+        return row.present && detail.length > 0 ? PoolInstanceStatus.make({ ...row, drift: detail }) : row;
+      }),
       claudeCommands,
     }),
     failed: false,
@@ -1815,6 +1877,17 @@ const makeAccountsPool = Effect.gen(function* () {
       });
 
       yield* storeTokenInOp(plan.value.tokenRef, tokenValue);
+      for (const key of billingKeys(manifest)) {
+        const value = yield* readOpSecret(key.ref);
+        if (O.isNone(value))
+          return yield* AccountsError.make({
+            reason: "io",
+            message: `Billing key unavailable for ${key.kind}-${key.name}`,
+          });
+        yield* applyLocalFile(fs, path, Os.homedir(), billingFile(key, value.value), false).pipe(
+          Effect.mapError(() => AccountsError.make({ reason: "io", message: "Could not stage billing key" }))
+        );
+      }
       return { reference: plan.value.tokenRef };
     }),
 
@@ -1845,13 +1918,16 @@ const makeAccountsPool = Effect.gen(function* () {
     status: Effect.fn("AccountsPool.status")(function* ({ hosts, manifestPath }) {
       const manifest = yield* loadManifestFromPath(fs, manifestPath);
       const machines = yield* selectMachines(manifest, hosts);
-      const instanceIds = collectManifestInstanceIds({ manifest, onlyEnabledOpenAi: true });
+      const instanceIds = A.dedupe([
+        ...collectManifestInstanceIds({ manifest, onlyEnabledOpenAi: true }),
+        ...R.keys(manifest.instances ?? {}),
+      ]);
       const claudePlans = A.map(manifest.claudePlans, (entry) => entry.name);
 
       const results: Array<AccountPoolHostStatus> = [];
       let hadFailure = false;
       for (const machine of machines) {
-        const outcome = yield* statusSingleMachine({ fs, path, machine, instanceIds, claudePlans });
+        const outcome = yield* statusSingleMachine({ fs, path, machine, manifest, instanceIds, claudePlans });
         if (outcome.failed) hadFailure = true;
         results.push(outcome.status);
       }

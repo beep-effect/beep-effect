@@ -21,6 +21,7 @@ import * as NodeOS from "node:os";
 import { $RepoCliId } from "@beep/identity/packages";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
+import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -56,6 +57,7 @@ import {
   AccountUsage,
   AccountUsageOutcome,
   CreditBalance,
+  CreditUnit,
   groupAccounts,
   rankAccounts,
   SignedInLogin,
@@ -92,6 +94,7 @@ import {
   museUsageWindows,
   ProxyAuthFileJson,
 } from "./Accounts.wire.schemas.ts";
+import { decodeAccountPoolManifestYaml } from "./AccountsPool.logic.ts";
 import type * as PlatformError from "effect/PlatformError";
 import type { AccountSnapshot } from "./Accounts.schemas.ts";
 import type {
@@ -103,6 +106,7 @@ import type {
   KimiUsageBody,
   ProxyAuthFile,
 } from "./Accounts.wire.schemas.ts";
+import type { AccountPoolManifest } from "./AccountsPool.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Accounts/AccountsUsage.service");
 
@@ -140,6 +144,7 @@ const $I = $RepoCliId.create("commands/Accounts/AccountsUsage.service");
  */
 export interface AccountsUsageShape {
   readonly accounts: Effect.Effect<ReadonlyArray<AccountRef>, AccountsError>;
+  readonly apiCredits?: Effect.Effect<ReadonlyArray<BillingRow>>;
   readonly poll: (account: AccountRef) => Effect.Effect<AccountUsage>;
   readonly signedIn: Effect.Effect<ReadonlyArray<SignedInLogin>>;
   readonly snapshots: Effect.Effect<ReadonlyArray<AccountUsage>, AccountsError>;
@@ -161,6 +166,295 @@ export interface AccountsUsageShape {
  * @since 0.0.0
  */
 export class AccountsUsage extends Context.Service<AccountsUsage, AccountsUsageShape>()($I`AccountsUsage`) {}
+
+const T3Window = S.Struct({
+  id: S.String,
+  label: S.String,
+  usedPercent: S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })),
+  resetsAt: S.optionalKey(S.DateTimeUtcFromString),
+});
+const T3ResetOption = S.Struct({
+  label: S.String,
+  availableCount: S.Int,
+  expiresAt: S.optionalKey(S.DateTimeUtcFromString),
+});
+const T3Credit = S.Struct({
+  label: S.String,
+  unit: CreditUnit,
+  remaining: S.Finite,
+  limit: S.optionalKey(S.Finite),
+  expiresAt: S.optionalKey(S.DateTimeUtcFromString),
+});
+const T3Json = JsonStringCodec(
+  S.Struct({
+    schemaVersion: S.Literal("t3-usage-snapshot/v1"),
+    writtenAt: S.DateTimeUtcFromString,
+    instanceId: S.NonEmptyString,
+    driver: S.Literal("claudeAgent"),
+    displayName: S.NonEmptyString,
+    account: S.Struct({ email: S.optionalKey(S.NonEmptyString), plan: S.optionalKey(S.String) }),
+    usage: S.Struct({
+      checkedAt: S.DateTimeUtcFromString,
+      windows: S.Array(T3Window),
+      resetCredits: S.optionalKey(
+        S.Struct({
+          availableCount: S.Int,
+          nextExpiresAt: S.optionalKey(S.DateTimeUtcFromString),
+          options: T3ResetOption.pipe(S.Array, S.optionalKey),
+        })
+      ),
+      unavailable: S.optionalKey(S.Unknown),
+      needsUsageAccess: S.optionalKey(S.Boolean),
+    }),
+    prepaidCredits: S.Array(T3Credit),
+  })
+);
+const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | undefined) =>
+  O.flatMap(T3Json.decodeOption(body), (snapshot) => {
+    const { usage, account } = snapshot;
+    if (usage.unavailable !== undefined || usage.needsUsageAccess === true) return O.none<AccountUsage>();
+    const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === snapshot.instanceId);
+    const label = account.email ?? O.getOrUndefined(plan)?.email ?? snapshot.instanceId;
+    const windows = A.flatMap(usage.windows, (w) => {
+      const scoped = Str.startsWith("seven_day_")(w.id);
+      const kind = scoped
+        ? "weekly-scoped"
+        : w.id === "seven_day"
+          ? "weekly"
+          : w.id === "five_hour"
+            ? "session"
+            : w.id === "monthly_spend"
+              ? "cycle"
+              : undefined;
+      return kind === undefined
+        ? []
+        : [
+            UsageWindow.make({
+              kind,
+              scope: scoped ? O.some(w.label) : O.none(),
+              usedPercent: w.usedPercent,
+              resetsAt: O.fromNullishOr(w.resetsAt),
+            }),
+          ];
+    });
+    return AccountUsage.makeOption({
+      account: AccountRef.make({ provider: "claude", label, source }),
+      outcome: AccountUsageOutcome.cases.Ok.make({
+        identity: O.some(label),
+        plan: O.fromNullishOr(account.plan),
+        windows,
+        credits: A.map(snapshot.prepaidCredits, (c) =>
+          CreditBalance.make({ ...c, limit: O.fromNullishOr(c.limit), expiresAt: O.fromNullishOr(c.expiresAt) })
+        ),
+        limitResets: O.fromNullishOr(usage.resetCredits?.availableCount),
+        ...(usage.resetCredits === undefined ? {} : { resetDetails: usage.resetCredits }),
+        asOf: O.some(usage.checkedAt),
+      }),
+    });
+  });
+type BillingRow = NonNullable<AccountsStatusReport["apiCredits"]>[number];
+type BillingGrant = NonNullable<AccountPoolManifest["consoleCredits"][number]["grant"]>;
+const BillingKind = LiteralKit(["anthropicadmin", "openaiadmin", "venice"]);
+const BillingRequest = S.Struct({
+  kind: BillingKind,
+  name: S.String,
+  ref: S.String,
+  start: S.DateTimeUtc,
+  end: S.DateTimeUtc,
+  amount: S.Finite,
+});
+const PageFields = { has_more: S.Boolean, next_page: S.String.pipe(S.NullOr, S.optionalKey) };
+const AnthropicCost = S.Struct({ amount: S.NumberFromString.check(S.isFinite()), currency: S.Literal("USD") });
+const OpenAiCost = S.Struct({ amount: S.Struct({ value: S.Finite, currency: S.Literal("usd") }) });
+const AnthropicBucket = S.Struct({ results: S.Array(AnthropicCost) });
+const OpenAiBucket = S.Struct({ results: S.Array(OpenAiCost) });
+const AnthropicCosts = JsonStringCodec(S.Struct({ ...PageFields, data: S.Array(AnthropicBucket) }));
+const OpenAiCosts = JsonStringCodec(S.Struct({ ...PageFields, data: S.Array(OpenAiBucket) }));
+const VeniceBalance = JsonStringCodec(
+  S.Struct({ balances: S.Struct({ bundledCredits: S.Finite, usd: S.NullOr(S.Finite) }) })
+);
+const BillingCache = JsonStringCodec(
+  S.Struct({
+    attempt: S.DateTimeUtcFromString,
+    status: S.Literals(["measured", "admin access unavailable", "unavailable", "key unavailable"]),
+    remaining: S.optionalKey(S.Finite),
+    usd: S.optionalKey(S.Finite),
+    asOf: S.optionalKey(S.DateTimeUtcFromString),
+  })
+);
+const grantInterval = (grant: BillingGrant, now: DateTime.Utc) => {
+  const anchor = grant.grantedAt;
+  const current = DateTime.toPartsUtc(now);
+  const initial = DateTime.toPartsUtc(anchor);
+  const delta =
+    grant.monthly === true ? Math.max(0, (current.year - initial.year) * 12 + current.month - initial.month) : 0;
+  const months = delta > 0 && DateTime.isGreaterThan(DateTime.add(anchor, { months: delta }), now) ? delta - 1 : delta;
+  const start = DateTime.add(anchor, { months });
+  const end =
+    grant.expiresAt === undefined
+      ? DateTime.add(anchor, { months: months + 1 })
+      : DateTime.add(grant.expiresAt, { months });
+  return { start, end };
+};
+
+const fetchBilling = Effect.fn("AccountsUsage.fetchBilling")(function* (
+  client: HttpClient.HttpClient,
+  input: typeof BillingRequest.Type,
+  key: string,
+  now: DateTime.Utc
+) {
+  const anthropic = input.kind === "anthropicadmin";
+  const venice = input.kind === "venice";
+  const url = venice
+    ? "https://api.venice.ai/api/v1/billing/balance"
+    : anthropic
+      ? "https://api.anthropic.com/v1/organizations/cost_report"
+      : "https://api.openai.com/v1/organization/costs";
+  const headers = anthropic
+    ? { "x-api-key": key, "anthropic-version": "2026-10-21" }
+    : { authorization: `Bearer ${key}` };
+  let total = 0;
+  let page: string | undefined;
+  for (let index = 0; index < 100; index++) {
+    const params = venice
+      ? {}
+      : anthropic
+        ? { starting_at: DateTime.formatIso(input.start), ending_at: DateTime.formatIso(now) }
+        : {
+            start_time: Math.floor(DateTime.toEpochMillis(input.start) / 1000),
+            end_time: Math.floor(DateTime.toEpochMillis(now) / 1000),
+          };
+    const request = HttpClientRequest.get(url).pipe(
+      HttpClientRequest.setHeaders(headers),
+      HttpClientRequest.setUrlParams({ ...params, ...(page === undefined ? {} : { page }) })
+    );
+    const response = yield* client.execute(request);
+    const body = yield* response.text;
+    if (!venice && isRejectedStatus(response.status)) return { status: "admin access unavailable" as const };
+    if (response.status !== 200) return { status: "unavailable" as const };
+    if (venice) {
+      const { balances } = yield* VeniceBalance.decode(body);
+      return {
+        status: "measured" as const,
+        remaining: balances.bundledCredits,
+        ...(balances.usd !== null && balances.usd > 0 ? { usd: balances.usd } : {}),
+        asOf: now,
+      };
+    }
+    const result = anthropic ? yield* AnthropicCosts.decode(body) : yield* OpenAiCosts.decode(body);
+    for (const bucket of result.data)
+      for (const entry of bucket.results)
+        total += typeof entry.amount === "number" ? entry.amount / 100 : entry.amount.value;
+    if (!result.has_more)
+      return { status: "measured" as const, remaining: Math.max(0, input.amount - total), asOf: now };
+    if (result.next_page == null || result.next_page === page) break;
+    page = result.next_page;
+  }
+  return { status: "unavailable" as const };
+});
+
+const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpClient, home: string) =>
+  Effect.fn("AccountsUsage.billing")(function* (manifest: AccountPoolManifest) {
+    const now = yield* DateTime.now;
+    const cacheDir = `${home}/.cache/beep/account-credits`;
+    const read = Effect.fnUntraced(function* (input: typeof BillingRequest.Type) {
+      const hash = new Bun.CryptoHasher("sha256").update(input.ref).digest("hex");
+      const base = `${input.kind}-${input.name}-${hash}`;
+      const keyFile = `${home}/.config/beep/account-pool/${base}.key`;
+      const cache = `${cacheDir}/${base}-${DateTime.toEpochMillis(input.start)}-${input.amount}.json`;
+      const readCache = fs
+        .readFileString(cache)
+        .pipe(Effect.flatMap(BillingCache.decode), Effect.option, Effect.map(O.getOrUndefined));
+      const previous = yield* readCache;
+      if (previous !== undefined && DateTime.toEpochMillis(now) - DateTime.toEpochMillis(previous.attempt) < 900000)
+        return previous;
+      yield* fs.makeDirectory(cacheDir, { recursive: true, mode: 0o700 });
+      const lock = `${cache}.lock`;
+      const locked = yield* fs.makeDirectory(lock).pipe(Effect.option);
+      if (O.isNone(locked)) {
+        const info = yield* fs.stat(lock);
+        if (O.exists(info.mtime, (t) => DateTime.toEpochMillis(now) - t.getTime() > 900000)) yield* fs.remove(lock);
+        return previous ?? { status: "unavailable" as const };
+      }
+      return yield* Effect.gen(function* () {
+        const latest = yield* readCache;
+        if (latest !== undefined && DateTime.toEpochMillis(now) - DateTime.toEpochMillis(latest.attempt) < 900000)
+          return latest;
+        const dir = yield* fs.lstat(`${home}/.config/beep/account-pool`).pipe(Effect.option);
+        const info = yield* fs.lstat(keyFile).pipe(Effect.option);
+        const key =
+          O.isSome(dir) &&
+          dir.value.type === "Directory" &&
+          O.isSome(info) &&
+          (info.value.mode & 0o777) === 0o600 &&
+          info.value.type === "File"
+            ? yield* fs.readFileString(keyFile).pipe(
+                Effect.map(Str.trim),
+                Effect.orElseSucceed(() => "")
+              )
+            : "";
+        const outcome =
+          key.length === 0
+            ? { status: "key unavailable" as const }
+            : yield* fetchBilling(client, input, key, now).pipe(
+                Effect.timeout(REQUEST_TIMEOUT),
+                Effect.orElseSucceed(() => ({ status: "unavailable" as const }))
+              );
+        const row = { ...(outcome.status === "measured" ? {} : latest), ...outcome, attempt: now };
+        const encoded = yield* BillingCache.encode(row);
+        yield* fs.writeFileString(`${cache}.tmp`, encoded, { mode: 0o600 });
+        yield* fs.rename(`${cache}.tmp`, cache);
+        return row;
+      }).pipe(Effect.ensuring(fs.remove(lock).pipe(Effect.ignore)));
+    });
+    const safeRead = (input: typeof BillingRequest.Type) =>
+      read(input).pipe(Effect.orElseSucceed(() => ({ status: "unavailable" as const })));
+    const rows: Array<BillingRow> = [];
+    const entries = [
+      ...A.map(manifest.consoleCredits, (c) => ({ ...c, kind: "anthropicadmin" as const })),
+      ...A.map(
+        A.filter(manifest.openaiCredits, (c) => c.enabled),
+        (c) => ({ ...c, kind: "openaiadmin" as const })
+      ),
+    ];
+    const grants = yield* Effect.forEach(
+      entries,
+      Effect.fnUntraced(function* (entry): Effect.fn.Return<BillingRow> {
+        const label = (entry.kind === "anthropicadmin" ? "Anthropic Console " : "OpenAI Platform ") + entry.name;
+        if (entry.grant === undefined) return { label, status: "grant not configured" };
+        const { start, end } = grantInterval(entry.grant, now);
+        const amount = entry.grant.amount;
+        const base = { label, amount, expiresAt: end };
+        if (DateTime.isGreaterThan(start, now)) return { ...base, status: "upcoming" };
+        if (DateTime.isLessThanOrEqualTo(end, now)) return { ...base, status: "expired", remaining: 0 };
+        if (entry.adminKeyRef === undefined) return { ...base, status: "admin access unavailable" };
+        return {
+          ...base,
+          ...(yield* safeRead({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount })),
+        };
+      }),
+      { concurrency: 4 }
+    );
+    rows.push(...grants);
+    if (manifest.venice !== undefined) {
+      const amount = manifest.venice.monthlyAmount;
+      rows.push({
+        label: "Venice bundled",
+        amount,
+        ...(yield* safeRead({
+          kind: "venice",
+          name: "default",
+          ref: manifest.venice.keyRef,
+          start: DateTime.makeUnsafe(0),
+          end: now,
+          amount,
+        })),
+      });
+    }
+    if (manifest.gemini !== undefined)
+      rows.push({ label: "Gemini monthly cap", status: "configured", amount: manifest.gemini.monthlyAmount });
+    return rows;
+  });
 
 const CLAUDE_USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
 const CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
@@ -720,7 +1014,11 @@ const isOk = (usage: AccountUsage): boolean => usage.outcome._tag === "Ok";
 export const dedupeAccountUsages = (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage> =>
   A.filter(usages, (usage, index) => {
     const twins = A.filter(usages, (other) => sameAccount(usage, other));
-    const preferred = O.getOrElse(A.findFirst(twins, isOk), () => usage);
+    const readable = A.filter(twins, isOk);
+    const preferred = O.getOrElse(
+      A.head(usage.account.provider === "claude" ? A.sort(readable, newestFirst) : readable),
+      () => usage
+    );
     return preferred === usage && A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index));
   });
 
@@ -1286,8 +1584,21 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
       )
     );
 
+  const t3Dir = yield* Config.String("BEEP_T3_USAGE_DIR").pipe(
+    Config.withDefault(path.join(String1, ".t3/userdata/usage/instances"))
+  );
+  const manifest = yield* fs
+    .readFileString(path.join(String1, ".config/beep/account-pool.yaml"))
+    .pipe(Effect.flatMap(decodeAccountPoolManifestYaml), Effect.option, Effect.map(O.getOrUndefined));
+  const apiCredits = manifest === undefined ? Effect.succeed([]) : makeBillingReader(fs, client, String1)(manifest);
+  const t3 = readJsonEntries(t3Dir, (source) =>
+    fs.readFileString(source).pipe(
+      Effect.map((body) => t3Usage(source, body, manifest)),
+      Effect.orElseSucceed(O.none<AccountUsage>)
+    )
+  ).pipe(Effect.orElseSucceed(() => []));
   const snapshots = readJsonEntries(snapshotDirectory, snapshotAt).pipe(
-    Effect.map(A.getSomes),
+    Effect.zipWith(t3, (local, remote) => A.getSomes([...remote, ...local])),
     Effect.withSpan("AccountsUsage.snapshots")
   );
 
@@ -1314,7 +1625,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
     ]);
   }).pipe(Effect.orElseSucceed(A.empty<SignedInLogin>), Effect.withSpan("AccountsUsage.signedIn"));
 
-  return AccountsUsage.of({ accounts, poll, snapshots, signedIn });
+  return AccountsUsage.of({ accounts, poll, snapshots, signedIn, apiCredits });
 });
 
 /**
@@ -1397,11 +1708,22 @@ export const recentReading: {
     )
 );
 
+const newestFirst = Order.mapInput(
+  Order.Number,
+  (row: AccountUsage) =>
+    -O.getOrElse(
+      O.map(
+        row.outcome._tag === "Ok" ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt,
+        DateTime.toEpochMillis
+      ),
+      () => 0
+    )
+);
 const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: ReadonlyArray<AccountUsage>) {
   const usage = yield* AccountsUsage;
   const now = yield* DateTime.now;
   const snapshots = yield* usage.snapshots;
-  const known = A.appendAll(previous, snapshots);
+  const known = A.sort(A.appendAll(snapshots, previous), newestFirst);
   const accounts = yield* usage.accounts;
   const polled = yield* Effect.forEach(
     accounts,
@@ -1555,8 +1877,9 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
     onSome: (report) => retainLastGood(polled, previousRows, report.generatedAt),
   });
   return AccountsStatusReport.make({
-    schemaVersion: "accounts-status/v2",
+    schemaVersion: "accounts-status/v3",
     generatedAt: now,
+    apiCredits: usage.apiCredits === undefined ? [] : yield* usage.apiCredits,
     groups: groupAccounts(rankAccounts(usages, now), signedIn),
   });
 });

@@ -128,6 +128,8 @@
     {"name":"AccountsSecretsLayout.make","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsSecretsLayout.run","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsUsage.accounts","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"AccountsUsage.billing","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"AccountsUsage.fetchBilling","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsUsage.loadReport","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsUsage.makeLive","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsUsage.poll","owner":"@beep/repo-cli","family":"tooling","conforms":true},

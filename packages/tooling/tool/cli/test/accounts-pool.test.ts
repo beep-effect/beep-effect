@@ -32,10 +32,12 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -175,6 +177,46 @@ process.exit(1);
 });
 
 it.layer(Layer.merge(NodeServices.layer, AccountsPoolLive), { timeout: "30 seconds" })("accounts pool", (it) => {
+  it.effect("overrides every presentation driver while leaving ACP permissions and absent instances alone", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const drivers = [
+        "codex",
+        "claudeAgent",
+        "grok",
+        "cursor",
+        "opencode",
+        "pi",
+        "antigravity",
+        "muse",
+        "acpRegistry",
+      ];
+      const entries = A.join(
+        A.map(drivers, (d) => `  ${d}: {displayName: Example, usageAccess: allowed}`),
+        "\n"
+      );
+      const manifest = yield* decodeAccountPoolManifestYaml(
+        yaml +
+          "\ninstances:\n" +
+          entries +
+          "\n  absent: {usageAccess: allowed}\n  codex_acct_a: {usageAccess: denied}\n"
+      );
+      const existing = { providerInstances: R.fromEntries(A.map(drivers, (d) => [d, { driver: d }] as const)) };
+      const result = mergeT3Settings({ existing, manifest, remoteHome: "/fixture", resolvedSecrets: HashMap.empty() });
+      const next = result.next.providerInstances as Record<string, Record<string, unknown>>;
+      for (const driver of drivers) {
+        expect(next[driver]?.displayName).toBe("Example");
+        expect(next[driver]?.usageAccess).toBe(driver === "acpRegistry" ? undefined : "allowed");
+      }
+      expect(next.codex_acct_a?.usageAccess).toBe("denied");
+      expect(next.absent).toBeUndefined();
+      expect(result.instanceChanges).toContainEqual({
+        instanceId: "absent",
+        action: "skipped",
+        detail: "instance missing on host",
+      });
+    })
+  );
   it.effect("decodes the committed example account pool manifest", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -314,6 +356,7 @@ failover:
       const instances = first.next.providerInstances as Record<string, Record<string, unknown>>;
       expect(instances.claudeAgent).toEqual(existing.providerInstances.claudeAgent);
       expect(instances.claude_acct_a).toEqual({
+        usageAccess: "allowed",
         driver: "claudeAgent",
         displayName: "Claude (acct-a)",
         enabled: true,
@@ -333,6 +376,7 @@ failover:
         },
       });
       expect(instances.codex_acct_a).toEqual({
+        usageAccess: "allowed",
         driver: "codex",
         displayName: "ChatGPT (acct-a)",
         enabled: true,

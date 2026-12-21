@@ -681,6 +681,47 @@ const buildMcpServerConfig = (
   };
 };
 
+const usageDrivers = ["codex", "claudeAgent", "cursor", "opencode", "antigravity", "pi", "muse", "grok"];
+
+/**
+ * Compute the name and usage permission changes for a machine's provider.
+ *
+ * **Example** (Skip an unsupported permission)
+ *
+ * ```ts
+ * import { presentationDiff } from "@beep/repo-cli/test/Accounts"
+ * console.log(presentationDiff({current:{driver:"acpRegistry"},desired:{usageAccess:"allowed"}}).detail)
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const presentationDiff = ({
+  current,
+  desired,
+}: {
+  current: Readonly<Record<string, unknown>>;
+  desired: NonNullable<AccountPoolManifest["instances"]>[string];
+}) => {
+  const patch: Record<string, string> = {};
+  if (desired.displayName !== undefined && desired.displayName !== current.displayName)
+    patch.displayName = desired.displayName;
+  if (
+    desired.usageAccess !== undefined &&
+    desired.usageAccess !== current.usageAccess &&
+    P.isString(current.driver) &&
+    A.contains(usageDrivers, current.driver)
+  )
+    patch.usageAccess = desired.usageAccess;
+  return {
+    patch,
+    detail: A.join(
+      A.map(R.toEntries(patch), ([key, value]) => `${key} ${current[key] ?? "unset"} → ${value}`),
+      ", "
+    ),
+  };
+};
+
 interface InstanceChangeEntry {
   readonly action: "changed" | "unchanged" | "skipped" | "unverified";
   readonly detail: string;
@@ -1079,6 +1120,45 @@ export const mergeT3Settings = (input: {
     entries: manifest.openaiCredits,
   });
 
+  const overrides = manifest.instances ?? {};
+  const targets = A.dedupe([...A.map(instanceChanges, (c) => c.instanceId), ...R.keys(overrides)]);
+  for (const id of targets) {
+    const current = nextInstances[id];
+    const previous = existingInstances[id];
+    const override = R.has(overrides, id) ? overrides[id] : undefined;
+    const index = O.getOrElse(
+      A.findFirstIndex(instanceChanges, (c) => c.instanceId === id),
+      () => -1
+    );
+    const change = instanceChanges[index];
+    if (!isPlainRecord(current) || !R.has(nextInstances, id)) {
+      if (override !== undefined)
+        instanceChanges.push({ instanceId: id, action: "skipped", detail: "instance missing on host" });
+      continue;
+    }
+    const managed =
+      A.some(manifest.claudePlans, (p) => p.instanceId === id) ||
+      A.some(manifest.chatgptPlans, (p) => p.instanceId === id);
+    const desired = { ...(managed ? { usageAccess: "allowed" as const } : {}), ...override };
+    const next = { ...current, ...presentationDiff({ current, desired }).patch };
+    nextInstances[id] = next;
+    const before = isPlainRecord(previous) ? previous : {};
+    const diff = presentationDiff({
+      current: { ...before, driver: next.driver },
+      desired: { ...desired, ...(P.isString(next.displayName) ? { displayName: next.displayName } : {}) },
+    });
+    const entry = {
+      instanceId: id,
+      action: canonicalEqual(previous, next, redactForPlan)
+        ? change?.action === "unverified"
+          ? ("unverified" as const)
+          : ("unchanged" as const)
+        : ("changed" as const),
+      detail: A.join(A.filter([change?.detail ?? "override", diff.detail], Str.isNonEmpty), ", "),
+    };
+    if (change === undefined) instanceChanges.push(entry);
+    else if (change.action !== "skipped" || diff.detail.length > 0) instanceChanges[index] = entry;
+  }
   const existingMcp = isPlainRecord(existing.mcpServers) ? existing.mcpServers : {};
   const { nextMcp, skippedMcpSecrets, mcpServerChanges } = mergeMcpServers({
     existingMcp,
@@ -1174,7 +1254,7 @@ export const formatHostPlanReport = (plan: typeof AccountPoolHostPlan.Encoded): 
 };
 
 const formatInstanceStatusLine = (instance: typeof PoolInstanceStatus.Encoded): string =>
-  `  instance  ${Str.padEnd(24)(instance.instanceId)} ${instance.present ? "present" : "missing"}`;
+  `  instance  ${Str.padEnd(24)(instance.instanceId)} ${instance.present ? (instance.drift !== undefined ? `drift: ${instance.drift}` : "present") : "missing"}`;
 
 const formatClaudeCommandLine = (command: typeof ClaudeCommandStatus.Encoded): string => {
   const summary = !command.wrapperInstalled ? "missing-wrapper" : command.signedIn ? command.tier : "signed-out";
