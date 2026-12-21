@@ -97,13 +97,15 @@ const stubAccountsUsage = (polls: Ref.Ref<number>) =>
   });
 
 // The CLI's own report, encoded and decoded by the library's input schema, so
-// a drift between `accounts-status/v3` and the parcel input fails here.
+// a drift between `accounts-status/v2` and the parcel input fails here.
 const reportSource = Effect.gen(function* () {
   const polls = yield* Ref.make(0);
   const report = yield* loadAccountsReport(O.none()).pipe(
     Effect.provideService(AccountsUsage, stubAccountsUsage(polls))
   );
   const text = yield* AccountsStatusReportJson.encode(report);
+  const legacy = Str.replace("accounts-status/v3", "accounts-status/v2")(text);
+  yield* S.decodeEffect(AccountsReportInputJson)(legacy);
   return AccountHeadroomInput.make({
     report: yield* S.decodeEffect(AccountsReportInputJson)(text),
     expectedProviders: O.some(["claude", "codex"]),

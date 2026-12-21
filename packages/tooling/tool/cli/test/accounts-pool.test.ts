@@ -945,7 +945,7 @@ failover:
 
   it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
     Effect.gen(function* () {
-      const { tmpRoot, fakeHome, manifestFile, fs, sandboxEnv } = yield* createPoolTestSandbox;
+      const { tmpRoot, fakeHome, manifestFile, fs, writeSecrets, sandboxEnv } = yield* createPoolTestSandbox;
       yield* Effect.gen(function* () {
         const pool = yield* AccountsPool;
         yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
@@ -959,6 +959,39 @@ failover:
           signedIn: true,
           tier: "max_5x",
         });
+        const original = yield* fs.readFileString(manifestFile);
+        const billingRef = "op://TEST/billing/credential";
+        const billingManifest = pipe(
+          original,
+          Str.replace(
+            "    apiKeyRef: op://TEST/console-alpha/credential",
+            `    adminKeyRef: ${billingRef}\n    apiKeyRef: op://TEST/console-alpha/credential`
+          ),
+          Str.replace(
+            "    apiKeyRef: op://TEST/openai-alpha/credential",
+            `    adminKeyRef: ${billingRef}\n    apiKeyRef: op://TEST/openai-alpha/credential`
+          )
+        );
+        yield* fs.writeFileString(
+          manifestFile,
+          `${billingManifest}\nvenice: {keyRef: ${billingRef}, monthlyAmount: 200}\n`
+        );
+        yield* writeSecrets({ [billingRef]: "fixture" });
+        yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        const digest = new Bun.CryptoHasher("sha256").update(billingRef).digest("hex");
+        for (const base of ["anthropicadmin-alpha", "openaiadmin-alpha", "venice-default"]) {
+          const info = yield* fs.stat(`${fakeHome}/.config/beep/account-pool/${base}-${digest}.key`);
+          expect(info.mode & 0o777).toBe(0o600);
+        }
+        yield* fs.writeFileString(
+          manifestFile,
+          `${billingManifest}\ninstances:\n  codex_alpha: {displayName: New, usageAccess: denied}\n`
+        );
+        const drift = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
+        const codex = A.findFirst(drift.hosts[0]?.instances ?? [], (i) => i.instanceId === "codex_alpha");
+        expect(O.getOrUndefined(codex)?.drift).toContain("usageAccess allowed → denied");
+        expect(O.getOrUndefined(codex)?.drift).toContain("displayName ChatGPT (alpha) → New");
+        yield* fs.writeFileString(manifestFile, original);
 
         const runCli = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
         yield* runCli(["plan", "--host", "local", "--manifest", manifestFile]);
