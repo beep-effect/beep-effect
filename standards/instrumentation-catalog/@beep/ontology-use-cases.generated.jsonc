@@ -33,6 +33,7 @@
     {"name":"Ontology.Validation.repairProposal.candidate","owner":"@beep/ontology-use-cases","family":"slice","conforms":false},
     {"name":"Ontology.Validation.run","owner":"@beep/ontology-use-cases","family":"slice","conforms":true},
     {"name":"Ontology.Validation.verifyRepair","owner":"@beep/ontology-use-cases","family":"slice","conforms":true},
+    {"name":"Ontology.readCommittedEvidence","owner":"@beep/ontology-use-cases","family":"slice","conforms":true},
     {"name":"OntologySparqlRunner.run","owner":"@beep/ontology-use-cases","family":"slice","conforms":true},
     {"name":"OntologyValidationRunner.exportProvenance","owner":"@beep/ontology-use-cases","family":"slice","conforms":true},
     {"name":"OntologyValidationRunner.run","owner":"@beep/ontology-use-cases","family":"slice","conforms":true}

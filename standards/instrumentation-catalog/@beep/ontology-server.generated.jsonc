@@ -7,7 +7,9 @@
   "instruments": [],
   "spans": [
     {"name":"Ontology.FileStore.makeFileSystem","owner":"@beep/ontology-server","family":"slice","conforms":true},
+    {"name":"Ontology.FileStore.publishGraph","owner":"@beep/ontology-server","family":"slice","conforms":true},
     {"name":"Ontology.FileStore.read","owner":"@beep/ontology-server","family":"slice","conforms":true},
+    {"name":"Ontology.FileStore.readExistingSource","owner":"@beep/ontology-server","family":"slice","conforms":true},
     {"name":"Ontology.FileStore.resolveWorkspaceRoot","owner":"@beep/ontology-server","family":"slice","conforms":true},
     {"name":"Ontology.FileStore.write","owner":"@beep/ontology-server","family":"slice","conforms":true},
     {"name":"Ontology.Tools.authenticatedMcpActor","owner":"@beep/ontology-server","family":"slice","conforms":true},
