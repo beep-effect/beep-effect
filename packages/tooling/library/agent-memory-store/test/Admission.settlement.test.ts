@@ -8,6 +8,7 @@ import {
   ConflictResolution,
   contentHashOf,
   HoldNotOpenError,
+  HoldResolved,
   HoldResolvedEvent,
   InsertPlacement,
   LineageId,
@@ -25,6 +26,7 @@ import {
 import { Sha256Hex } from "@beep/schema";
 import { describe, expect, it } from "@effect/vitest";
 import { assertInstanceOf, assertSome } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
@@ -39,6 +41,11 @@ const fields = StatusFields.make({ lifecycles: [] });
 const decodeCreated = S.decodeUnknownEffect(NodeCreatedEvent.payloadSchemaBinary);
 const decodeIdentified = S.decodeUnknownEffect(WriteIdentifiedEvent.payloadSchemaBinary);
 const decodeResolved = S.decodeUnknownEffect(HoldResolvedEvent.payloadSchemaBinary);
+const encodeResolved = S.encodeEffect(HoldResolvedEvent.payloadSchemaBinary);
+const encodeReceipt = S.encodeEffect(AdmissionOutcome);
+const decodeReceipt = S.decodeEffect(AdmissionOutcome);
+const receiptEquivalence = S.toEquivalence(AdmissionOutcome);
+const resolvedEquivalence = S.toEquivalence(HoldResolved);
 const batch = (operation: NodeOperation) =>
   OperationBatch.make({
     author,
@@ -165,3 +172,29 @@ describe.skipIf(!isBunRuntime)("hold settlement physical receipts", () => {
     );
   });
 });
+
+it.effect.prop(
+  "generated landed receipts retain physical revisions, separate claim identities and flags through their codec",
+  [Arbitrary.schema(AdmissionOutcome.cases.landed)],
+  ([receipt]) =>
+    Effect.gen(function* () {
+      const encoded = yield* encodeReceipt(receipt);
+      const decoded = yield* decodeReceipt(encoded);
+      expect(decoded.outcome).toBe("landed");
+      expect(receiptEquivalence(decoded, receipt)).toBe(true);
+    }),
+  { arbitrary: { runs: 100 } }
+);
+
+it.effect.prop(
+  "generated hold-resolution payloads retain choices, optional physical revisions and journal keys in binary",
+  [Arbitrary.schema(HoldResolved)],
+  ([resolved]) =>
+    Effect.gen(function* () {
+      const bytes = yield* encodeResolved(resolved);
+      const decoded = yield* decodeResolved(bytes);
+      expect(resolvedEquivalence(decoded, resolved)).toBe(true);
+      expect(HoldResolvedEvent.primaryKey(decoded)).toBe(resolved.holdId);
+    }),
+  { arbitrary: { runs: 100 } }
+);
