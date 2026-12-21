@@ -6,6 +6,7 @@ import {
 } from "@beep/execution-authority-domain/entities/ExecutionRecord";
 import { ExecutionLedger, ExecutionLedgerUnavailable } from "@beep/execution-authority-use-cases/ExecutionLedger";
 import { ChangeOperation } from "@beep/ontology-domain/aggregates/Session";
+import { OntologyMutationEvidence } from "@beep/ontology-use-cases/aggregates/Session";
 import {
   CapabilityMetadataResponse,
   ExportProvenanceRequest,
@@ -53,6 +54,7 @@ import type {
   ExecutionOutcomeRecord,
 } from "@beep/execution-authority-domain/entities/ExecutionRecord";
 
+const decodeMutationEvidence = S.decodeEffect(S.fromJsonString(OntologyMutationEvidence));
 const decodeCapabilityMetadataResponse = S.decodeUnknownEffect(CapabilityMetadataResponse);
 const encodeOntologySparqlQueryRequest = S.encodeUnknownEffect(OntologySparqlQueryRequest);
 const decodeOntologySparqlQueryResponse = S.decodeUnknownEffect(OntologySparqlQueryResponse);
@@ -507,9 +509,13 @@ describe("professional desktop ontology MCP streamable HTTP mount", { concurrent
           const first = yield* decodeProposeChangeBatchResponse(firstCall.structuredContent);
           const fileSystem = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const provenance = yield* fileSystem.readFileString(
-            path.join(root, `ontology.ttl.${first.currentFingerprint}.prov.ttl`)
+          const graph = yield* fileSystem.readFileString(path.join(root, ontologyPath));
+          const pointer = A.head(Str.split("\n")(graph)).pipe(
+            O.getOrThrow,
+            Str.slice("# beep-ontology-evidence ".length)
           );
+          const evidence = yield* decodeMutationEvidence(pointer);
+          const provenance = yield* fileSystem.readFileString(path.join(root, evidence.provPath));
           const budgetRequest = yield* encodeProposeChangeBatchRequest(
             ProposeChangeBatchRequest.make({
               path: ontologyPath,

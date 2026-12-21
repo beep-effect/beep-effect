@@ -282,4 +282,46 @@ The workspace census records the Node and Bun obligations declared by the unit a
 
 Reverse: Revert the census, parity test and packet evidence together.
 
+### Slice 13a implements the default-off CPU admission term, 2026-12-21
+
+Implemented SCHE-02 slice 13a against origin/main 429877dbf4, including the required upstream commit. The lane began clean with no stash entries or interrupted proof processes. Upstream source and packet decisions confirm prerequisites 3, 6 and 12; no competing CPU implementation was found among the inspected live source, branch refs and recorded sessions. Graft was unavailable in this environment.
+
+The default-off implementation adds the optional CPU pool, derived slot policy, unit metadata, tolerant work kinds, protocol mode, memory-conjoined CPU selection and race rollback, light bypass with memory reservations, CPU-aware EASY projection, occupancy and existing-row shadow evidence. The implementation decision is sche-02-cpu-term-default-off. Root-task and final-check callers, width sharing, profiles, memory calibration and live settings remain unchanged.
+
+Public-safe proof receipts: a normal frozen install completed in this lane; nine scoped scheduler, admission-unit, backfill, backpressure, pressure, memory-shadow, host-budget and compute-profile suites passed 309 tests on Node and 309 on Bun with one worker and no file parallelism. The eight new CPU cases exercise pool boundaries, unshared-plan classification, two-of-three slot eligibility, memory safety, multiple passed-head reservations, fairness and EASY, mixed-version decoding with cpu on, deterministic race rollback, shadow would-wait rows, real queued admission followed by slot release, off-mode field omission, missing or invalid pools and absent budget files. All resource values are synthetic and filesystem boundaries use the in-memory filesystem.
+
+The required package-verify @beep/repo-cli --quick passed lint and source/test checking. Existing package-wide undeclared-environment advisories in unchanged Laws.command.ts and check-gate-flake.test.ts remain advisory; this slice changes neither their source nor a baseline or exception. The normal worker Yeet final-check is run on the committed content-final head; its exact-head receipt and result are retained with the handoff. No manual skip or full-monorepo heavy proof is used.
+
+The separate dated SCHE-07 history receipt reports FAIL on undercharges and incomplete coverage. It was supplied by the orchestrator without additional collection in this lane. Slices 13 and 15 remain held; the CPU key remains off, with no activation, services, backfill change, live experiment, PR or merge in this lane.
+
+Lane feat/sche-cpu-13a-20261221-worker
+
+Reverse: Keep cpu off to restore memory-only admission; revert the slice to remove the additive implementation.
+
+### Slice 13a review corrects zero-slot admission and publication artifacts, 2026-12-21
+
+Independent review of 383cd518f8 found that an overfull CPU pool incorrectly blocked zero-slot work. Selection, EASY projection, deterministic prefix checks, promotion rollback and the shadow verdict now charge only positive-slot requests. Memory limits, passed-head memory reservations, fairness order, class caps and checkout exclusion still apply. The synthetic regression uses three legacy full-proof holders against two CPU slots and verifies zero-slot quality-task, publish, review-fix and Cache work in on and shadow modes. Positive-slot work still waits. A second controlled boundary shrinks the pool between selection and promotion, proves rollback before use and resumes after capacity is restored.
+
+The official scoped schema-catalog check found drift, and the policy-fingerprint check rejected a shell-to-command dependency. Shared host-budget schemas now live in MemoryStats.schemas.ts, with the existing Quality API re-exported. Fingerprint verification is current without changing generated task seals or any cache baseline. Supported narrowed writers changed only the canonical repo-cli schema shard (three CPU entries and the relocated budget entry) and instrumentation shard (the CPU protocol setter span); scoped checks are current, with no unrelated artifact or architecture-document drift.
+
+Nine serial suites pass 310 tests under pinned Node 22.23.4 with V8 and 310 on Bun. The last fixture edit was additionally rerun as nine passing CPU tests on each runtime; its blob is retained in the private proof bundle for comparison with the commit. Scoped V8 hits 77 of 77 added scheduler statements and 67 of 67 added branch outcomes, with 99.15 percent full-file scheduler line coverage. This diagnostic does not replace the hosted package coverage gate or update its baseline. Pressure stamps, unit variants, legacy metadata fallback, zero-slot reservations and real promotion rollback are exercised. The race fixture uses observed retry state and bounded TestClock steps rather than an increased timeout.
+
+Targeted Effect Vitest has zero findings, comment law has zero findings, and package laws have zero blocking findings; the existing terse-effect advisories remain unchanged. Required package quick verification and a fresh exact-head normal worker final-check precede the single authorized nonforce branch update. That update is conditional on the remote still naming 383cd518f82e065c14948f79965e395c93ae43f3. No PR, deployment, machine setting or activation is performed. The separate memory census remains FAIL and holds slices 13 and 15.
+
+Lane feat/sche-cpu-13a-20261221-worker
+
+Reverse: Keep cpu off; revert the review correction together with its owned catalog entries if removing the CPU term.
+
+### Slice 13a scoped Fallow and Effect compiler proof, 2026-12-21
+
+The pre-publication scoped Fallow audit against 429877dbf4 identified introduced cognitive complexity in CPU bypass selection and the combined synthetic filesystem fixture. A shared lightCpuBypassFits query now preserves addition-based memory reservation comparisons across selection and verdict paths. Eight private fixture helpers retain all 89 assertion ASTs unchanged. A typed admissionCpuSlotCapacity query preserves the existing slots getter and makes its runtime use visible to static analysis. No Fallow threshold, configuration, baseline, exception or public policy changed.
+
+The final scoped audit passes with zero dead-code issues, zero complexity findings and zero duplication groups. Package quick lint/check and the nine synthetic CPU fixtures on Node pass; the matching Bun fixtures and fresh exact-head normal worker final-check complete the local receipt. Earlier serial targeted suites pass 42 tests on each runtime, and the legacy scheduler suite passes 173 tests on Node. Existing coverage receipts remain attributed to their original published head rather than the refactored layout.
+
+Both effect-tsgo tsrs and the lane tsrs executable report the Effect-patched 7.1.0-beta+effect-tsgo.0.74.4 compiler; the retained package source/test check evidence includes Effect diagnostics. The corrected commit is held locally under the orchestrator's no-push/no-PR instruction. CPU remains off, profiles and live settings remain unchanged, and the separate memory census remains FAIL with slices 13 and 15 held.
+
+Lane feat/sche-cpu-13a-20261221-worker
+
+Reverse: Keep CPU off; revert the scoped refactor with its tests if removing the CPU admission term.
+
 <!-- beep:decisions:end -->

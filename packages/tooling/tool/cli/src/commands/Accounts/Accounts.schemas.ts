@@ -16,6 +16,17 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 
+const CreditStatus = LiteralKit([
+  "measured",
+  "configured",
+  "configured-grant",
+  "expired",
+  "upcoming",
+  "admin access unavailable",
+  "key unavailable",
+  "unavailable",
+  "grant not configured",
+]);
 const $I = $RepoCliId.create("commands/Accounts/Accounts.schemas");
 
 /**
@@ -181,6 +192,7 @@ export class UsageWindow extends S.Opaque<UsageWindow, { readonly brand: unique 
     scope: S.OptionFromNullOr(S.String),
     usedPercent: S.Finite,
     resetsAt: S.OptionFromNullOr(S.DateTimeUtcFromString),
+    borrowedAt: S.optionalKey(S.DateTimeUtcFromString),
   }).pipe($I.annoteSchema("UsageWindow", { description: "One plan-limit window: how full it is and when it resets." }))
 ) {}
 
@@ -268,6 +280,24 @@ export const AccountUsageOutcome = S.TaggedUnion({
     plan: S.OptionFromNullOr(S.String),
     windows: S.Array(UsageWindow),
     credits: S.Array(CreditBalance),
+    borrowedAt: S.optionalKey(
+      S.Struct({
+        plan: S.optionalKey(S.DateTimeUtcFromString),
+        credits: S.optionalKey(S.DateTimeUtcFromString),
+        limitResets: S.optionalKey(S.DateTimeUtcFromString),
+        resetDetails: S.optionalKey(S.DateTimeUtcFromString),
+      })
+    ),
+    resetDetails: S.optionalKey(
+      S.Struct({
+        nextExpiresAt: S.optionalKey(S.DateTimeUtcFromString),
+        options: S.Struct({
+          label: S.String,
+          availableCount: S.Int,
+          expiresAt: S.optionalKey(S.DateTimeUtcFromString),
+        }).pipe(S.Array, S.optionalKey),
+      })
+    ),
     limitResets: S.OptionFromNullOr(S.Finite),
     asOf: S.OptionFromNullOr(S.DateTimeUtcFromString),
   },
@@ -565,8 +595,17 @@ export class AccountGroup extends S.Opaque<AccountGroup, { readonly brand: uniqu
  */
 export class AccountsStatusReport extends S.Opaque<AccountsStatusReport, { readonly brand: unique symbol }>()(
   S.Struct({
-    schemaVersion: S.tag("accounts-status/v2"),
+    schemaVersion: S.tag("accounts-status/v3"),
     generatedAt: S.DateTimeUtcFromString,
+    apiCredits: S.Struct({
+      label: S.String,
+      status: CreditStatus,
+      amount: S.optionalKey(S.Finite),
+      remaining: S.optionalKey(S.Finite),
+      usd: S.optionalKey(S.Finite),
+      expiresAt: S.optionalKey(S.DateTimeUtcFromString),
+      asOf: S.optionalKey(S.DateTimeUtcFromString),
+    }).pipe(S.Array, S.optionalKey),
     groups: S.Array(AccountGroup),
   }).pipe(
     $I.annoteSchema("AccountsStatusReport", {
@@ -622,7 +661,7 @@ const hasResetBy =
     O.exists(window.resetsAt, (at) => DateTime.toEpochMillis(at) <= DateTime.toEpochMillis(now));
 
 const restarted = (window: UsageWindow): UsageWindow =>
-  UsageWindow.make({ kind: window.kind, scope: window.scope, usedPercent: 0, resetsAt: O.none() });
+  UsageWindow.make({ ...window, usedPercent: 0, resetsAt: O.none() });
 
 type OkOutcome = (typeof AccountUsageOutcome.cases.Ok)["Type"];
 
@@ -632,10 +671,18 @@ const rankOk = (now: DateTime.Utc, usage: AccountUsage, ok: OkOutcome): AccountR
   }
   const lapsed = hasResetBy(now);
   const estimated = O.isSome(ok.asOf) && A.some(ok.windows, lapsed);
-  if (!estimated) return rankWindows(now, usage, ok.windows, ok.asOf, false);
+  if (!estimated)
+    return rankWindows(
+      now,
+      usage,
+      ok.windows,
+      ok.asOf,
+      usage.account.provider === "claude" &&
+        O.exists(ok.asOf, (at) => DateTime.toEpochMillis(now) - DateTime.toEpochMillis(at) >= 300000)
+    );
   const windows = A.map(ok.windows, (window) => (lapsed(window) ? restarted(window) : window));
   const current = AccountUsage.make({
-    account: usage.account,
+    ...usage,
     outcome: AccountUsageOutcome.cases.Ok.make({ ...ok, windows }),
   });
   return rankWindows(now, current, windows, ok.asOf, true);

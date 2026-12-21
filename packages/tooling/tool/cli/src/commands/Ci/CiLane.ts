@@ -77,6 +77,7 @@ import {
   runCiLabsCoverage,
 } from "./CiCoverage.ts";
 import { CI_LANE_DEFAULT_BASE, resolveCiLaneBase } from "./CiEventBase.ts";
+import { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
 import {
   CI_LANE_PARTITION_TABLE_PATH,
   CI_LANE_PARTITIONS,
@@ -93,6 +94,7 @@ import {
   currentCiLaneProcess,
   recordCiLaneStep,
 } from "./CiLaneRecording.ts";
+import { ciNixSteps } from "./CiNix.ts";
 import {
   clearPropertySweepReceipts,
   judgePropertySweep,
@@ -234,79 +236,7 @@ export const CiLaneReplay = LiteralKit(CI_LANE_REPLAY_VALUES).pipe(
  */
 export type CiLaneReplay = typeof CiLaneReplay.Type;
 
-/**
- * Runnable CI lane identifiers (every check.yml lane with a CLI body).
- *
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { CI_LANE_ID_VALUES } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(CI_LANE_ID_VALUES.includes("check")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CI_LANE_ID_VALUES = [
-  "build",
-  "check",
-  "codegen",
-  "commitlint",
-  "coverage",
-  "desktop-ipc",
-  "docgen",
-  "docs-policy",
-  "doctest",
-  "ecosystem",
-  "fallow",
-  "jsdoc-ratchet",
-  "labs",
-  "lint",
-  "lint-policy",
-  "nix",
-  "property",
-  "repo-sanity",
-  "sast",
-  "secrets",
-  "security",
-  "storybook",
-  "test-integration",
-  "test-unit",
-] as const;
-
-/**
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { CiLaneId } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(CiLaneId.is.lint("lint"))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CiLaneId = LiteralKit(CI_LANE_ID_VALUES).pipe(
-  $I.annoteSchema("CiLaneId", {
-    description: "Runnable CI lane identifier handled by beep ci lane.",
-  })
-);
-
-/**
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import type { CiLaneId } from "@beep/repo-cli/commands/Ci"
- *
- * const lane: CiLaneId = "lint"
- * console.log(lane) // example value
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type CiLaneId = typeof CiLaneId.Type;
+export { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
 
 const isCiLaneId = S.is(CiLaneId);
 
@@ -1919,20 +1849,7 @@ export const ciLaneStepsForTesting: {
           ...(options.affected ? ["--affected", "--base", options.base] : ["--full"]),
         ]),
       ],
-      nix: () => [
-        QualityTaskStep.make({
-          label: "ci:nix:flake-check",
-          command: "nix",
-          args: ["--option", "warn-dirty", "false", "flake", "check", "--all-systems"],
-          cwd: repoRoot,
-        }),
-        QualityTaskStep.make({
-          label: "ci:nix:dev-shell",
-          command: "nix",
-          args: ["--option", "warn-dirty", "false", "develop", "--command", "echo", "Dev shell OK"],
-          cwd: repoRoot,
-        }),
-      ],
+      nix: () => ciNixSteps(repoRoot),
       property: () => [
         QualityTaskStep.make({
           label: "ci:property",

@@ -156,6 +156,7 @@ export * from "./CiLaneRecording.ts";
  * @since 0.0.0
  */
 export * from "./CiMainFeed.ts";
+export * from "./CiNix.ts";
 /**
  * Operational CI schemas and platform service.
  *
@@ -376,6 +377,7 @@ export * from "./MainReplay.service.ts";
  * @since 0.0.0
  */
 export * from "./MainReplay.ts";
+export * from "./MainVerdictDecision.ts";
 /**
  * Public verification-route command (`beep ci route`).
  *

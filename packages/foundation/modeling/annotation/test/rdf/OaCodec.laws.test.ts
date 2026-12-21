@@ -60,7 +60,9 @@ import {
 import type { Generation } from "@beep/annotation/Generation";
 import type { VerifiedSourceText } from "@beep/text/VerifiedTextAnchor";
 
-const runs = { arbitrary: fcRuns(100) };
+const options = { arbitrary: fcRuns(100) };
+const sweepTimeoutMs = options.arbitrary.runs * 1_000;
+const runs = sweepTimeoutMs > 300_000 ? { ...options, timeout: sweepTimeoutMs } : options;
 
 const encode = encodeOa(OaKinds);
 

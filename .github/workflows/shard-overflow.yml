@@ -45,7 +45,11 @@ jobs:
   test-unit-shard:
     name: Overflow
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: beep-fleet-overflow
+    # A job-only rerun can inherit the original split without running Test Plan.
+    # Keep the shard and its evidence, but never reuse that placement on a retry.
+    runs-on: >-
+      ${{ github.run_attempt == '1' && vars.BEEP_SHARD_OVERFLOW == 'on' &&
+      vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' && 'beep-fleet-overflow' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
     permissions:

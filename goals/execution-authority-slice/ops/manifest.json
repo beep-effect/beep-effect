@@ -4,13 +4,13 @@
     "id": "execution-authority-slice",
     "packetId": "goal-packet/v1:05b1eeac067e65c4a4c3d8133d18722202fd6479bbd1fa9349352822aaec8681",
     "title": "Execution Authority Slice",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-07",
     "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/execution-authority-slice",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Execution Authority Slice (graduated from explorations/execution-authority-home).",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -23,7 +23,13 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's work ships as a PR driven to mergeable via /yeet (bun run beep yeet: repair -> verify -> publish --pr -> monitor).",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3799,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -45,6 +51,7 @@
     "research/cache-baseline-review-main-6c3a4b3d06.md",
     "research/cache-baseline-review-main-de49e2a842.md",
     "research/cache-baseline-review.md",
+    "research/durable-evidence.md",
     "research/p1-move-evidence.md",
     "research/p2-cache-request.json",
     "research/p2-cache-review.md",
@@ -82,12 +89,12 @@
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -101,5 +108,9 @@
     "Required source files are missing or materially contradictory.",
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3799
+  }
 }

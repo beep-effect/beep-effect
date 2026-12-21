@@ -14,6 +14,7 @@ import { deepStrictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as H from "effect/HashMap";
@@ -22,6 +23,7 @@ import * as O from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -97,7 +99,7 @@ const sidecarHostedVaultSyncApi = VaultSyncSessionLive.pipe(
 
 type Switch = {
   readonly online: Ref.Ref<boolean>;
-  readonly loseNextAnswer: Ref.Ref<boolean>;
+  readonly loseNextAnswer: Ref.Ref<O.Option<Deferred.Deferred<void>>>;
   readonly sent: Ref.Ref<ReadonlyArray<string>>;
 };
 
@@ -113,8 +115,11 @@ const switchableRendererHop = (inner: VaultSyncIntentTransport["Service"], gate:
       if (!online) return yield* VaultSyncUnreachable.make({});
       yield* Ref.update(gate.sent, A.append(intent.commandId));
       yield* inner.send(intent);
-      const lost = yield* Ref.getAndSet(gate.loseNextAnswer, false);
-      if (lost) return yield* VaultSyncUnreachable.make({});
+      const lost = yield* Ref.getAndSet(gate.loseNextAnswer, O.none());
+      if (O.isSome(lost)) {
+        yield* Deferred.await(lost.value);
+        return yield* VaultSyncUnreachable.make({});
+      }
     }),
   });
 
@@ -137,7 +142,7 @@ const host = Effect.gen(function* () {
   );
   const gate: Switch = {
     online: yield* Ref.make(true),
-    loseNextAnswer: yield* Ref.make(false),
+    loseNextAnswer: yield* Ref.make(O.none<Deferred.Deferred<void>>()),
     sent: yield* Ref.make<ReadonlyArray<string>>([]),
   };
   const outOfBand = (command: V.PauseDestination | V.ResumeDestination) =>
@@ -201,7 +206,7 @@ const flush = Effect.fn("test.flush")(function* (registry: AtomRegistry.AtomRegi
   const atom = vaultSyncFlushAtom(workspaceId);
   registry.mount(atom);
   registry.set(atom, undefined);
-  return yield* AtomRegistry.getResult(registry, atom);
+  return yield* AtomRegistry.getResult(registry, atom, { suspendOnWaiting: true });
 });
 
 const destinationOf = (registry: AtomRegistry.AtomRegistry) =>
@@ -342,16 +347,34 @@ describe("vault sync intent queue over one shared jsdom localStorage", { concurr
       const { authority, gate, outOfBand, transport } = yield* host;
       const registry = yield* registryFor(transport);
       registry.mount(vaultSyncIntentQueueAtom);
+      const flushAtom = vaultSyncFlushAtom(workspaceId);
+      registry.mount(flushAtom);
       yield* loadServerState(registry);
 
-      yield* Ref.set(gate.loseNextAnswer, true);
+      const registryCleanup = yield* Deferred.make<void>();
+      const unmountedAtom = Atom.make(0);
+      registry.onNodeRemoved = (node) => {
+        if (node.atom === unmountedAtom) Deferred.doneUnsafe(registryCleanup, Effect.void);
+      };
+      yield* Ref.set(gate.loseNextAnswer, O.some(registryCleanup));
       yield* submit(registry, pause);
-      yield* waitFor(registry, vaultSyncLinkAtom, (link) => link === "offline");
+      registry.get(unmountedAtom);
+      yield* Deferred.await(registryCleanup);
+      expect(registry.getNodes().has(flushAtom)).toBe(true);
       const [lost] = queueOf(registry);
       expect(lost?.action.kind).toBe("pause");
 
+      const delivered = yield* AtomRegistry.getResult(registry, flushAtom, { suspendOnWaiting: true });
+      expect(delivered).toBe(0);
+      expect(registry.get(vaultSyncLinkAtom)).toBe("offline");
+      const accepted = yield* authority;
+      expect(isPaused(accepted)).toBe(true);
+
       yield* outOfBand(V.ResumeDestination.make({ destinationId }));
-      yield* flush(registry);
+      const resumed = yield* authority;
+      expect(isPaused(resumed)).toBe(false);
+      const replayed = yield* flush(registry);
+      expect(replayed).toBe(1);
 
       expect(queueOf(registry)).toEqual([]);
       expect(registry.get(vaultSyncRefusalsAtom)).toEqual([]);

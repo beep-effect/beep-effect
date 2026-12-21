@@ -4,7 +4,7 @@
  * runs under Bun only (the driver imports `bun:sqlite`).
  */
 import { HistoryConfig } from "@beep/gate-report/History";
-import { HistoryRunsQuery } from "@beep/repo-gate-run/GateHistoryRecord";
+import { BaselineCoordinates, HistoryRunsQuery, HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
 import {
   GateHistorySqliteOptions,
   layerSqlite,
@@ -14,6 +14,7 @@ import {
 import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
+import { assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -28,6 +29,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as SqlError from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
+import { baselineContract } from "./support/baselineContract.ts";
 import { answerFor, historyContract, ingestAll, keyOf, laneA, reportOf, testItem } from "./support/historyContract.ts";
 import { historyWriterPath } from "./support/historyWriter.ts";
 
@@ -48,8 +50,48 @@ const fastRetry = HistoryConfig.make({ retryAttempts: 2, retryBaseMs: 5 });
 
 describe.skipIf(!isBunRuntime)("GateHistorySqlite (Bun runtime)", () => {
   historyContract({ name: "SQLite", layerFor: (config) => sqliteLayer(":memory:", config) });
+  baselineContract(() => sqliteLayer(":memory:"));
 
   it.layer(NodeServices.layer, { timeout: "60 seconds" })("on a store file", (it) => {
+    it.effect("reopens the imported baseline after ordinary history pruning", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const dir = yield* tempDir;
+        const file = path.join(dir, "baseline.sqlite");
+        const config = HistoryConfig.make({ window: 2, retainRuns: 1 });
+        const hosted = reportOf({ runId: "hosted", at: 1000, items: [testItem({ name: "adds", outcome: "failed" })] });
+        yield* withStoreAt(
+          sqliteLayer(file, config),
+          Effect.gen(function* () {
+            const store = yield* GateHistoryStore;
+            yield* store.importBaseline(
+              hosted,
+              BaselineCoordinates.make({ mergeBase: "base", head: "base", distance: 0 })
+            );
+            yield* ingestAll(
+              A.makeBy(4, (index) => ({
+                runId: `other-${index}`,
+                at: 2000 + index,
+                branch: "main",
+                items: [testItem({ name: "adds", outcome: "passed" })],
+              })),
+              HistoryScope.make({ branch: "main", origin: "hosted" })
+            );
+          })
+        );
+        const answer = yield* withStoreAt(
+          sqliteLayer(file, config),
+          Effect.flatMap(GateHistoryStore, (store) =>
+            store.answer(
+              reportOf({ runId: "lane", at: 5000, items: [testItem({ name: "adds", outcome: "failed" })] }),
+              HistoryScope.make({ branch: "feature/a", mergeBase: O.some("base") })
+            )
+          )
+        );
+        assertSome(O.fromUndefinedOr(answer.labels[keyOf("adds")]), "red-on-main");
+      })
+    );
+
     it.effect("migrates once: a reopened store keeps its runs and its schema version", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;

@@ -57,7 +57,7 @@ const signedIn = (provider: string, label: string, windows: ReadonlyArray<UsageW
 const plainBoard = (usages: ReadonlyArray<AccountUsage>) =>
   renderAccountsBoard(
     AccountsStatusReport.make({
-      schemaVersion: "accounts-status/v2",
+      schemaVersion: "accounts-status/v3",
       generatedAt: now,
       groups: groupAccounts(rankAccounts(usages, now), []),
     }),

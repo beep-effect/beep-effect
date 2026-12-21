@@ -41,7 +41,7 @@ const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts";
 const MAIN_ENTRY = "packages/tooling/tool/cli/src/bin.ts";
 
 interface Run {
-  readonly exitCode: number;
+  readonly exitCode: number | null;
   readonly stderr: string;
   readonly stdout: string;
 }

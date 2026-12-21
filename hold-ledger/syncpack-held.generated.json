@@ -1,5 +1,6 @@
 [
   "@biomejs/biome",
+  "@distilled.cloud/**",
   "@electric-sql/pglite",
   "@lexical/**",
   "@oxlint/plugins",
@@ -11,8 +12,10 @@
   "drizzle-kit",
   "drizzle-orm",
   "fallow",
+  "fast-check",
   "fast-xml-validator",
   "lexical",
+  "mermaid",
   "oxlint",
   "statelyai",
   "tstyche",

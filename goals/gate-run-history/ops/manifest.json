@@ -4,13 +4,13 @@
     "id": "gate-run-history",
     "packetId": "goal-packet/v1:ce590844cbda1534732d58da53947162684bf3fecd67de3a9c47b2c52dae040a",
     "title": "Gate Run History",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-18",
-    "updated": "2026-11-18",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/gate-run-history",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Record every gate report by branch and label each failure against the lane's own runs and main's hosted results, with a fix-loop delta on every re-run.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -23,7 +23,13 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's final PR, driven to mergeable via /yeet (bun run beep yeet: repair -> publish -> final-check -> ready -> monitor), merges and goals completion refresh verifies it from hosted facts.",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3785,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -75,22 +81,22 @@
     {
       "id": "P4",
       "name": "Hosted-main baseline",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P5",
       "name": "Port review",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P6",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P7",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -105,6 +111,10 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "blockedBy": ["goals/gate-report-core"],
-  "statusNote": "Authored 2026-11-18 at graduation from explorations/agent-verification-output, not started. Every phase waits on goals/gate-report-core (the model, the console slots and the recorder it provides). Lane history and the fix-loop delta (P1 to P3) start when that lands; the hosted-main baseline phase (P4) also waits on goals/ci-gate-reports, which chooses the carrier and uploads main's reports."
+  "blockedBy": [],
+  "statusNote": "PR #3785 completes hosted baseline imports and the upstream port review. Run 50792222290 supplied a failing report that the local replay identified as red-on-main. The implementation, comparison and reflection stay with the packet for future history changes.",
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3785
+  }
 }

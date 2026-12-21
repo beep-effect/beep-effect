@@ -2,7 +2,7 @@
 
 ## Objective
 
-Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.87, the library fixes as root patches, the conformance suite as a package, a local swarm recipe.
+Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.88, the library fixes as root patches, the conformance suite as a package, a local swarm recipe.
 
 The exploration ran its prototype on a two-runner Effect Cluster with Postgres on a local Docker
 swarm six times; `explorations/model-first-slices/BRIEF.md` ("What the host guarantees") and `explorations/model-first-slices/DECISIONS.md` (D37 to D55, D61, D62)
@@ -40,7 +40,7 @@ Higher sources outrank lower sources when they conflict.
 
 - The fixes ride as root patches and leave when an Alchemy release has them (D61). Their source is `scratchpad/model-first-slices/patches/` (as run on the cluster against beta.87) and `scratchpad/model-first-slices/notes/upstream/` (rebased onto upstream main with tests, in `rebased/`).
 - A ledger in this packet maps every root patch to its upstream thread and its removal condition. The threads as of 2026-11-18 are in `scratchpad/model-first-slices/notes/upstream/SENT.md`.
-- The root is already on Alchemy 2.0.0-beta.87 and carries one patch to `@alchemy.run/domain` (an in-memory timer fix). A package version takes one patch file, so the domain fixes join that file. Vault-sync and `@beep/alchemy-postgres` stay green when they do; the platform driver says it was written against the beta.85 contract.
+- The root is already on Alchemy 2.0.0-beta.88 and Effect 4.2.1. Its only existing root patch is for AWS. Carry only fixes still absent from this compatible release; do not resurrect the beta.87 domain patch. A package version takes one patch file. Vault-sync and `@beep/alchemy-postgres` stay green; the prototype is evidence to compare, not a patch to apply wholesale. See `research/UPSTREAM-COMPARISON.md` and `research/PATCH-LEDGER.md`.
 - The suite asserts upstream's ten Domain cases and the four host guarantees: no acknowledged write is overwritten (D41); a runner that lost its shard cannot commit (D45, D49); reactions resume within one lease after a runner dies (D42); a write to a frozen runner completes or fails within the caller's retry budget and is never stored twice (D55). Backup and restore by `pg_dump` is a case.
 - Constants the guarantees depend on (the lease, the message poll, Effect's shard-lock expiry and lock numbering) are pinned by canary tests against the installed sources, as the prototype does.
 - A runner whose pool is not named for it fails at start. A connection pooler that rewrites the session name makes every commit refused; the runbook says so.
@@ -115,6 +115,30 @@ Operator rulings: explorations/model-first-slices/DECISIONS.md D54 and D62. Four
 Lane explore/model-first-slices
 
 Reverse: Let the goal open upstream issues and pull requests on its own judgement
+
+### Carry only the missing beta.88 runner-routing fix, 2026-12-21
+
+Current main uses Alchemy beta.88 and Effect 4.2.1. Published beta.88 matches
+that peer range and already contains the prototype lease, commit-version and
+RPC-encoding fixes. The beta.87 patch set must not be transplanted unchanged.
+The source comparison is `research/UPSTREAM-COMPARISON.md`.
+
+Carry the remaining general runner-background routing fix in
+`@alchemy.run/effect-cluster` ObjectHost, where beta.88 moved the namespace.
+Reuse its existing joined deferred; preserve a calling handler's Sharding.
+Patch source and compiled entries. The root development dependency supplies the
+installed entries for scoped canaries until the conformance package is created.
+
+Strict shard ownership, named pools and startup/config checks still need a
+coherent patch and tests. Upstream main's version fence is a different property;
+no upgrade to unreleased code and no claim that D45/D49 is satisfied is made.
+The repo-owned platform stays. The packet remains active through later work,
+including the complete conformance package, swarm evidence and descriptors.
+The ledger defines release-based removal and rollback for this first patch.
+
+Lane effect-cluster-host-p0
+
+Reverse: Remove the cluster root patch and its patchedDependencies entry, regenerate the lockfile, and keep host admission blocked pending a compatible fixed release
 
 <!-- beep:decisions:end -->
 

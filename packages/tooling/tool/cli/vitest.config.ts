@@ -54,6 +54,7 @@ const isolatedSuites = [
   "test/ci-coverage-reporter.test.ts",
   "test/ci-coverage.test.ts",
   "test/ci-lane.test.ts",
+  "test/ci-nix-command.test.ts",
   "test/codex-findings-bundle-ingest.test.ts",
   "test/codex-findings-refresh.test.ts",
   "test/codex-findings-write.test.ts",

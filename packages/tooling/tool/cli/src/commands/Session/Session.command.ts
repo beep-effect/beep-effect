@@ -39,7 +39,13 @@ import {
   SessionRole,
   sessionOrchestrator,
 } from "./Session.schemas.ts";
-import { layerSessionLedgerLive, noteSession, SessionLedger, sessionCheckoutFacts } from "./SessionLedger.service.ts";
+import {
+  layerSessionLedgerLive,
+  noteSession,
+  noteVanishedCheckout,
+  SessionLedger,
+  sessionCheckoutFacts,
+} from "./SessionLedger.service.ts";
 import type { SessionLedgerRow } from "./Session.schemas.ts";
 
 const decodeState = S.decodeUnknownResult(SessionLedgerState);
@@ -123,6 +129,12 @@ const nextFlag = Flag.String("next").pipe(
 );
 const summaryFlag = Flag.String("summary").pipe(Flag.optional, Flag.withDescription("What landed, in one line"));
 const prFlag = Flag.Int("pr").pipe(Flag.optional, Flag.withDescription("The pull request this checkout carries"));
+const checkoutFlag = Flag.String("checkout").pipe(
+  Flag.optional,
+  Flag.withDescription(
+    "Note a checkout that no longer exists (a lane a harness deleted) from any checkout of the repository; it must have a live row"
+  )
+);
 const roleFlag = Flag.String("role").pipe(
   Flag.optional,
   Flag.withDescription("Fleet role this session holds: orchestrator (the one coordinating session) or member")
@@ -145,8 +157,8 @@ const jsonFlag = Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDes
  */
 export const sessionNoteCommand = Command.make(
   "note",
-  { state: stateFlag, next: nextFlag, summary: summaryFlag, pr: prFlag, role: roleFlag },
-  Effect.fn(function* ({ state, next, summary, pr, role }) {
+  { state: stateFlag, next: nextFlag, summary: summaryFlag, pr: prFlag, role: roleFlag, checkout: checkoutFlag },
+  Effect.fn(function* ({ state, next, summary, pr, role, checkout }) {
     const program = Effect.gen(function* () {
       const decodedState = decodeState(state);
       if (decodedState._tag === "Failure") {
@@ -171,13 +183,17 @@ export const sessionNoteCommand = Command.make(
           `--role must be one of ${A.join(SessionRole.literals, ", ")}; got "${role.value}".`
         );
       }
-      const row = yield* noteSession({
+      const note = {
         role: roleValue,
         cwd: process.cwd(),
         state: decodedState.success,
         next: Str.trim(next),
         summary: O.map(summary, Str.trim),
         pr: prNumber,
+      };
+      const row = yield* O.match(checkout, {
+        onNone: () => noteSession(note),
+        onSome: (target) => noteVanishedCheckout({ ...note, checkout: target }),
       });
       // Presence rides every note, best effort, so a session that never ran a
       // start hook still records its routes.
@@ -292,7 +308,7 @@ export const sessionCommand = Command.make("session", {}, () =>
     A.join(
       [
         "Session commands:",
-        '- bun run beep session note --state <open|blocked|done> --next "<one line>" [--summary "<one line>"] [--pr <n>] [--role orchestrator|member]',
+        '- bun run beep session note --state <open|blocked|done> --next "<one line>" [--summary "<one line>"] [--pr <n>] [--role orchestrator|member] [--checkout <vanished path>]',
         "- bun run beep session open [--json]",
         "- bun run beep session resolve <pr|branch|lane|checkout> [--json]",
         "- bun run beep session presence [--json]",
