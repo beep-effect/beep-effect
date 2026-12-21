@@ -244,7 +244,7 @@ export const renderGrokConsoleConfigToml = (): string =>
   A.join(
     [
       "[models]",
-      'default = "claude-opus-5-5"',
+      'default = "claude-opus-5-6"',
       'default_reasoning_effort = "medium"',
       "",
       "[model_providers.anthropic-console]",

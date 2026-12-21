@@ -6,22 +6,22 @@ claudePlans:
   - name: acct-a
     instanceId: claude_acct_a
     displayName: "Claude (acct-a)"
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     tokenRef: op://VAULT_NAME/claude-setup-token-acct-a/credential
   - name: acct-b
     instanceId: claude_acct_b
     displayName: "Claude (acct-b)"
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     tokenRef: op://VAULT_NAME/claude-setup-token-acct-b/credential
   - name: acct-c
     instanceId: claude_acct_c
     displayName: "Claude (acct-c)"
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     tokenRef: op://VAULT_NAME/claude-setup-token-acct-c/credential
   - name: acct-d
     instanceId: claude_acct_d
     displayName: "Claude (acct-d)"
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     tokenRef: op://VAULT_NAME/claude-setup-token-acct-d/credential
 
 consoleCredits:
@@ -34,7 +34,7 @@ consoleCredits:
       - amount: 200
         grantedAt: "2026-01-01T00:00:00Z"
         expiresAt: "2026-01-07T00:00:00Z"
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     customModels:
       - claude-opus-5-6
       - claude-opus-5-5
@@ -45,7 +45,7 @@ consoleCredits:
     instanceId: credits_acct_b
     displayName: "Console Credits (acct-b)"
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_B/credential
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     customModels:
       - claude-opus-5-6
       - claude-opus-5-5
@@ -56,7 +56,7 @@ consoleCredits:
     instanceId: credits_acct_c
     displayName: "Console Credits (acct-c)"
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_C/credential
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     customModels:
       - claude-opus-5-6
       - claude-opus-5-5
@@ -67,7 +67,7 @@ consoleCredits:
     instanceId: credits_acct_d
     displayName: "Console Credits (acct-d)"
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_D/credential
-    defaultModel: claude-opus-5-5
+    defaultModel: claude-opus-5-6
     customModels:
       - claude-opus-5-6
       - claude-opus-5-5
@@ -157,23 +157,23 @@ failover:
     - name: claude-plans
       members:
         - instanceId: claude_acct_a
-          model: claude-opus-5-5
+          model: claude-opus-5-6
         - instanceId: claude_acct_b
-          model: claude-opus-5-5
+          model: claude-opus-5-6
         - instanceId: claude_acct_c
-          model: claude-opus-5-5
+          model: claude-opus-5-6
         - instanceId: claude_acct_d
-          model: claude-opus-5-5
+          model: claude-opus-5-6
     - name: console-credits
       members:
         - instanceId: credits_acct_a
-          model: claude-opus-5-5
+          model: claude-opus-5-6
         - instanceId: credits_acct_b
-          model: claude-opus-5-5
+          model: claude-opus-5-6
         - instanceId: credits_acct_c
-          model: claude-opus-5-5
+          model: claude-opus-5-6
         - instanceId: credits_acct_d
-          model: claude-opus-5-5
+          model: claude-opus-5-6
     - name: chatgpt-plans
       members:
         - instanceId: codex_acct_a

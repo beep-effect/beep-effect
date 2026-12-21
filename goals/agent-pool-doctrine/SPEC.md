@@ -55,6 +55,7 @@ copied).
   Amended 2026-11-29 (R13, `history/2026-11-29-gpt-6-2-generation.md`): the Codex route is
   `gpt-6.2-sol` medium (since 2026-11-27) and the `review.panel` Codex seat `gpt-6.2-astra` xhigh.
   R16 supersedes these earlier routing decisions on 2026-12-16.
+  R17 (`history/2026-12-21-opus-5-6.md`) moves its Opus pins to `claude-opus-5-6`, except Junie.
 - Hooks (D9, D13): pulse rows must flow for preToolUse, postToolUse, postToolUseFailure, sessionEnd;
   `stop`/`beforeSubmitPrompt` are registered but recorded as headless GAPs; Notification is a GAP.
 - Permission hooks must answer `{"permission":"allow"}` (empty stdout on a permission event blocks), and
@@ -202,6 +203,15 @@ Use the six matched projections recorded in #3738 as the workstation acceptance 
 Lane docs/pool-doctrine-proof
 
 Reverse: Reopen verification if the canonical instructions change or a later workstation check reports drift.
+
+### R17: Opus pins move to claude-opus-5-6, 2026-12-21
+
+Benjamin directed the move from Opus 5.5 to Opus 5.6 for every default. Roles, order and efforts are unchanged.
+`junie.volume` stays on `claude-opus-5-5` because Junie 26.12.2 rejects the new id. The bare 5.5 id therefore
+stays out of the global superseded list and is recorded per binding.
+The R17 record, `goals/agent-pool-doctrine/history/2026-12-21-opus-5-6.md`, holds the rulings and evidence.
+
+Reverse: Restore claude-opus-5-5 in Models.seed.ts and the workstation manifest, then re-project with beep models
 
 <!-- beep:decisions:end -->
 

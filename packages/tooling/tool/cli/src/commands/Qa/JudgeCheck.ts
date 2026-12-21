@@ -104,7 +104,7 @@ export const isCrossCheckClean = (check: EvidenceCrossCheck): boolean =>
  *
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",
@@ -136,7 +136,7 @@ export const citedPaths = (inventory: QaInventory): ReadonlyArray<string> =>
  *
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",
@@ -168,7 +168,7 @@ export const citedEventIds = (inventory: QaInventory): ReadonlyArray<number> =>
  *
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",
@@ -345,7 +345,7 @@ export const renderCrossCheckFailure: {
  * })
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",
@@ -399,7 +399,7 @@ export const crossCheckAgainstRound = Effect.fn("QaJudgeCheck.crossCheckAgainstR
  * })
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",
@@ -530,7 +530,7 @@ const requireInventoryRoundImpl = Effect.fn("QaJudgeCheck.requireInventoryRound"
  * import * as Effect from "effect/Effect";
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",
