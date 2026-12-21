@@ -34,6 +34,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { SessionServerLayer } from "../aggregates/Session/Session.layer.ts";
+import type { IRI } from "@beep/identity/Iri";
 import type { PublishProvenanceRequest } from "@beep/ontology-use-cases/tools";
 import type * as Tool from "effect/ai/Tool";
 import type * as HttpClientError from "effect/http/HttpClientError";
@@ -96,7 +97,7 @@ const authenticatedMcpActor = Effect.fn("Ontology.Tools.authenticatedMcpActor")(
 
 const gatedMutation = Effect.fn("Ontology.Tools.gatedMutation")(function* <A, E, R>(
   tool: Tool.Any,
-  effect: Effect.Effect<A, E, R>
+  effect: Parameters<typeof dispatchWithTierGate<A, E, R>>[1]
 ) {
   const dispatch = yield* dispatchWithTierGate({ tool, toolCallId: O.none() }, effect);
   return yield* TierGateDispatchResult.$match(dispatch, {
@@ -157,17 +158,35 @@ export const OntologyMcpMutationHandlersLive = OntologyMutationToolkit.toLayer(
     const gate = yield* TierGate;
     const gateMutation = <A, E, R>(
       tool: typeof ProposeChangeBatchTool | typeof RepairOntologyTool | typeof ExportProvenanceTool,
-      effect: Effect.Effect<A, E, R>
+      effect: Parameters<typeof dispatchWithTierGate<A, E, R>>[1]
     ) => gatedMutation(tool, effect).pipe(Effect.provideService(TierGate, gate));
+    const authorizedMutation = <A, E, R>(
+      tool: typeof ProposeChangeBatchTool | typeof RepairOntologyTool,
+      run: (authorizedBy: IRI) => Effect.Effect<A, E, R>
+    ) =>
+      gateMutation<A, E | OntologyTierGateRefusal, R>(tool, (approval) =>
+        approval.authorizedBy === undefined
+          ? Effect.fail(
+              OntologyTierGateRefusal.make({
+                guidance: "A persisted authorization decision is required for Session changes.",
+                recoverable: true,
+              })
+            )
+          : run(approval.authorizedBy)
+      );
     return OntologyMutationToolkit.of({
       ontology_export_provenance: (request) => gateMutation(ExportProvenanceTool, service.exportProvenance(request)),
       ontology_propose_change_batch: Effect.fn("ontology_propose_change_batch")(function* (request) {
         const actor = yield* authenticatedMcpActor();
-        return yield* gateMutation(ProposeChangeBatchTool, service.proposeChangeBatch(request, actor));
+        return yield* authorizedMutation(ProposeChangeBatchTool, (authorizedBy) =>
+          service.proposeChangeBatch(request, actor, authorizedBy)
+        );
       }),
       ontology_repair: Effect.fn("ontology_repair")(function* (request) {
         const actor = yield* authenticatedMcpActor();
-        return yield* gateMutation(RepairOntologyTool, service.repair(request, actor));
+        return yield* authorizedMutation(RepairOntologyTool, (authorizedBy) =>
+          service.repair(request, actor, authorizedBy)
+        );
       }),
     });
   })

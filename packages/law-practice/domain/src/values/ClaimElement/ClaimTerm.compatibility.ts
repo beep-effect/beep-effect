@@ -24,7 +24,6 @@ export const isSingleModifiedHead =
     Str.endsWith(` ${head}`)(candidate) &&
     !Str.includes(" ")(Str.slice(0, Str.length(candidate) - Str.length(head) - 1)(candidate));
 
-// The trailing parenthesised abbreviation, the text after it, and where it starts.
 const trailingAbbreviation = (candidate: string) =>
   O.flatMap(Str.match(/\(([a-z][a-z0-9-]+)\)([^()]*)$/u)(candidate), (parts) =>
     O.all([A.get(parts, 1), A.get(parts, 2), O.fromUndefinedOr(parts.index)])

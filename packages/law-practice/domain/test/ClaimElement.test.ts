@@ -21,11 +21,10 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { constant, pipe } from "effect/Function";
 import * as O from "effect/Option";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
-// Claim 1: "A system comprising an optical sensor and a processor configured to read the optical sensor."
-// Claim 2: "The system of claim 1, wherein the lever is coupled to the processor."
 const claimOneText = "A system comprising an optical sensor and a processor configured to read the optical sensor.";
 const anchorIn = (text: string, quote: string, from = 0) => {
   const startChar = pipe(
@@ -91,7 +90,8 @@ const claimOneTree = {
   ],
 };
 
-const leverRef = { path: "2", anchor: { startChar: 31, endChar: 40, quote: "the lever" } };
+const claimTwoText = "The system of claim 1, wherein the lever is coupled to the processor.";
+const leverRef = { path: "2", anchor: anchorIn(claimTwoText, "the lever") };
 const introRef = { path: "1.a", anchor: sensorAnchor };
 const siblingRef = { path: "3", anchor: { startChar: 31, endChar: 38, quote: "a lever" } };
 const processorRef = { path: "1.b", anchor: processorAnchor };
@@ -136,7 +136,6 @@ const limitationLetters = ["a", "b", "c", "d"] as const;
 
 const anchorAt = (startChar: number, quote: string) => ({ startChar, endChar: startChar + quote.length, quote });
 
-// The surface each determiner recites; a bare term recites none.
 const surfaceOf = (determiner: ClaimTermDeterminer): string =>
   ({
     a: "a ",
@@ -148,8 +147,7 @@ const surfaceOf = (determiner: ClaimTermDeterminer): string =>
     bare: "",
   })[determiner];
 
-// A bare head must not open with a determiner word, or its quote would recite one.
-const bareSafeHead = (head: string): string =>
+const headWithoutLeadingDeterminer = (head: string): string =>
   /^(?:a|an|the|said|at|one|plurality)(?:\s|$)/u.test(head) ? `x${head}` : head;
 
 const termSample = Arbitrary.map(
@@ -157,11 +155,9 @@ const termSample = Arbitrary.map(
     determiner: Arbitrary.schema(ClaimTermDeterminer),
     head: Arbitrary.schema(ClaimTermHead),
   }),
-  ({ determiner, head }) => ({ determiner, head: bareSafeHead(head) })
+  ({ determiner, head }) => ({ determiner, head: headWithoutLeadingDeterminer(head) })
 );
 
-// Coherent claim-element trees: element paths derive from the claim number and
-// edges are built only over those paths, so the coherence check always holds.
 const coherentTreeInput = Arbitrary.map(
   Arbitrary.all({
     claimNumber: Arbitrary.schema(ClaimNumberSample),
@@ -226,8 +222,6 @@ const coherentTreeInput = Arbitrary.map(
   }
 );
 
-// Valid findings: the chain starts at the referring claim and strictly
-// decreases; ambiguous candidates sit at distinct paths.
 const validFindingInput = Arbitrary.map(
   Arbitrary.all({
     kind: Arbitrary.schema(AntecedentFindingKind),
@@ -285,6 +279,21 @@ describe("ClaimElement", () => {
   it.effect("rejects incoherent trees", () =>
     Effect.gen(function* () {
       const tree = rejects(ClaimElementTree);
+      const overlappingTermsInOneElement = tree({
+        ...claimOneTree,
+        edges: [],
+        elements: [
+          claimOneTree.elements[0],
+          claimOneTree.elements[1],
+          {
+            ...claimOneTree.elements[2],
+            terms: [
+              { anchor: processorClauseAnchor, determiner: "a", head: "processor" },
+              { anchor: processorAnchor, determiner: "a", head: "processor" },
+            ],
+          },
+        ],
+      });
       const results = yield* Effect.all(
         [
           tree({ ...claimOneTree, elements: [{ ...claimOneTree.elements[0], path: "2" }], edges: [] }),
@@ -292,22 +301,7 @@ describe("ClaimElement", () => {
           tree({ ...claimOneTree, edges: [{ kind: "part-of", child: "1.z", parent: "1" }] }),
           tree({ ...claimOneTree, elements: [] }),
           tree({ ...claimOneTree, producer: "model" }),
-          // two terms of one element overlap
-          tree({
-            ...claimOneTree,
-            edges: [],
-            elements: [
-              claimOneTree.elements[0],
-              claimOneTree.elements[1],
-              {
-                ...claimOneTree.elements[2],
-                terms: [
-                  { anchor: processorClauseAnchor, determiner: "a", head: "processor" },
-                  { anchor: processorAnchor, determiner: "a", head: "processor" },
-                ],
-              },
-            ],
-          }),
+          overlappingTermsInOneElement,
         ],
         { concurrency: 1 }
       );
@@ -320,51 +314,61 @@ describe("ClaimElement", () => {
       const withEdge = (edge: unknown) => rejects(ClaimElementTree)({ ...claimOneTree, edges: [edge] });
       const sensorRef = { path: "1.b", anchor: sensorBackAnchor };
       const results = yield* Effect.all(
-        [
-          // claim-local introducing path that names no element
-          withEdge({ kind: "antecedent", referring: sensorRef, introducing: { path: "1.z", anchor: sensorAnchor } }),
-          // introduction in a later claim
-          withEdge({ kind: "antecedent", referring: sensorRef, introducing: { path: "3", anchor: sensorAnchor } }),
-          // referring term outside this claim
-          withEdge({ kind: "antecedent", referring: { path: "2", anchor: sensorBackAnchor }, introducing: introRef }),
-          // referring anchor that names no term of its element
-          withEdge({
+        {
+          "claim-local introducing path that names no element": withEdge({
+            kind: "antecedent",
+            referring: sensorRef,
+            introducing: { path: "1.z", anchor: sensorAnchor },
+          }),
+          "introduction in a later claim": withEdge({
+            kind: "antecedent",
+            referring: sensorRef,
+            introducing: { path: "3", anchor: sensorAnchor },
+          }),
+          "referring term outside this claim": withEdge({
+            kind: "antecedent",
+            referring: { path: "2", anchor: sensorBackAnchor },
+            introducing: introRef,
+          }),
+          "referring anchor that names no term of its element": withEdge({
             kind: "antecedent",
             referring: { path: "1.b", anchor: { startChar: 50, endChar: 53, quote: "abc" } },
             introducing: introRef,
           }),
-          // dependency on the tree's own claim
-          withEdge({ kind: "depends-on-element", dependent: "1.a", ancestor: "1" }),
-          // dependency on a dangling element of the tree's own claim
-          withEdge({ kind: "depends-on-element", dependent: "1.a", ancestor: "1.z" }),
-          // dependency on a later claim
-          withEdge({ kind: "depends-on-element", dependent: "1.a", ancestor: "5" }),
-          // functional term part that names no element
-          withEdge({
+          "dependency on the tree's own claim": withEdge({
+            kind: "depends-on-element",
+            dependent: "1.a",
+            ancestor: "1",
+          }),
+          "dependency on a dangling element of the tree's own claim": withEdge({
+            kind: "depends-on-element",
+            dependent: "1.a",
+            ancestor: "1.z",
+          }),
+          "dependency on a later claim": withEdge({ kind: "depends-on-element", dependent: "1.a", ancestor: "5" }),
+          "functional term part that names no element": withEdge({
             kind: "functional",
             element: "1.b",
             parts: [{ kind: "term", term: { path: "1.q", anchor: processorAnchor } }],
           }),
-          // functional term part that names a term of another element
-          withEdge({
+          "functional term part that names a term of another element": withEdge({
             kind: "functional",
             element: "1.b",
             parts: [{ kind: "term", term: { path: "1.a", anchor: sensorAnchor } }],
           }),
-          // functional connecting text outside the element it is read from
-          withEdge({
+          "functional connecting text outside the element it is read from": withEdge({
             kind: "functional",
             element: "1.b",
             parts: [{ kind: "text", anchor: anchorIn(claimOneText, "comprising") }],
           }),
-          // functional edge read from a non-functional element
-          withEdge({ kind: "functional", element: "1.a", parts: [{ kind: "text", anchor: connectAnchor }] }),
-          // part-of self-loop
-          withEdge({ kind: "part-of", child: "1", parent: "1" }),
-          // part-of child not nested under its parent
-          withEdge({ kind: "part-of", child: "1.a", parent: "1.b" }),
-          // term outside its element's span
-          rejects(ClaimElementTree)({
+          "functional edge read from a non-functional element": withEdge({
+            kind: "functional",
+            element: "1.a",
+            parts: [{ kind: "text", anchor: connectAnchor }],
+          }),
+          "part-of self-loop": withEdge({ kind: "part-of", child: "1", parent: "1" }),
+          "part-of child not nested under its parent": withEdge({ kind: "part-of", child: "1.a", parent: "1.b" }),
+          "term outside its element's span": rejects(ClaimElementTree)({
             ...claimOneTree,
             elements: [
               claimOneTree.elements[0],
@@ -376,10 +380,10 @@ describe("ClaimElement", () => {
             ],
             edges: [],
           }),
-        ],
+        },
         { concurrency: 1 }
       );
-      expect(results).toEqual(A.replicate(true, results.length));
+      expect(R.filter(results, (rejected) => !rejected)).toEqual({});
     })
   );
 

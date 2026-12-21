@@ -48,8 +48,11 @@ Components of `yeet-async-merge-and-stacks`:
 4. **P3 last, and it can end the goal early.** Failing a kill criterion
    closes the goal at P1 with stacks off.
 
-The three gated candidates are re-entry points. A fired gate reopens this
-exploration at decompose; none becomes a goal directly.
+The [pilot verdict](../../goals/yeet-async-merge-and-stacks/decisions/2026-12-21-stop-routine-stacks.md)
+closes adoption at P1. The two qualifying stacks were linear and both
+landed bottom-up. Neither the Heavy optimization nor a join or fan
+dependency has evidence to reopen here. The merge-queue condition is
+independent. A future fired gate reopens this exploration at decompose.
 
 ## First Vertical Slice
 

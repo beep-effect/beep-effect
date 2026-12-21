@@ -35,8 +35,9 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P3 Yeet: the lab is built and verified; the PR is being driven to merge. P4
-waits on the operator's one-day keep test after the merge.
+The lab merged in #3107 on 2026-11-12. P4 remains open for a working day
+of operator use. Keep the board open in a terminal pane and see whether
+you reach for it before rerunning `bun run beep session open`.
 
 ## Latest Evidence
 
@@ -46,6 +47,11 @@ waits on the operator's one-day keep test after the merge.
 - 2026-11-10: the lab draws the live ledger (127 rows, 26 blocked) offscreen
   and full-screen in a PTY; 17 tests pass and package-verify is green
   ([checkpoint](./decisions/2026-11-10-p2-first-frame-from-the-live-ledger.md)).
+- 2026-12-18: no operator run of the board found in shell history or the
+  session ledger; the lab still decodes the live report (3 rows)
+  ([checkpoint](./decisions/2026-12-18-p4-keep-test-waits-on-the-operator-verdict.md)).
+- On 2026-12-21 the operator confirmed the one-day trial is still pending
+  ([checkpoint](./decisions/2026-12-21-operator-trial-pending.md)).
 - Start the board from the repository root:
   `bun run --cwd apps/labs/lane-cockpit start`.
 

@@ -292,9 +292,10 @@ a goal packet has at most three concurrently open PRs. Every merge forces every
 other open sibling on the packet into a catch-up merge (k siblings cost
 k(k-1)/2 catch-ups; the eleven siblings of 2026-11-04 stalled 43 hours), so a
 fourth change to a packet is sequenced behind one of the three in the same
-lane. It is never opened on a non-`main` base outside a two-layer native
-stack published with `--stack-on` (Yeet step 2c, amended 2026-11-13): no
-workflow fires there. A stack's two layers count as two of the three. Refuse a brief
+lane. The [native-stack pilot](../../../goals/yeet-async-merge-and-stacks/decisions/2026-12-21-stop-routine-stacks.md)
+ended routine stacking. Fold a dependency into the open parent or keep
+it local and publish on `main` after the parent lands (Yeet step 2c).
+Both PRs in an existing stack count toward the cap. Refuse a brief
 that would open a fourth sibling; route the work to an existing lane instead.
 `bun run beep yeet siblings <pr>` lists a PR's open packet siblings and the
 files each would conflict on against `origin/main`.

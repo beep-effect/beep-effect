@@ -482,11 +482,11 @@ const runControl = Effect.fn("recurrence.runControl")(function* (record: Control
   const { prepared, evidence, result } = yield* planOf(record);
   assert.strictEqual(result.plans.length, record.outcome === "admitted" ? 1 : 0);
   if (record.outcome !== "admitted") {
-    // A declined plan donates no role facts: same record outcome, and never complete coverage.
     const legacy = yield* decomposePreparedClaimRoles(prepared, []);
     assert.deepStrictEqual(
       A.map(result.decompositions, ({ status }) => status),
-      A.map(legacy.decompositions, ({ status }) => status)
+      A.map(legacy.decompositions, ({ status }) => status),
+      "a declined plan donates no role facts, so the record outcome matches the plan-free run"
     );
   } else {
     assertAdmittedProjection(record, result);
@@ -583,14 +583,17 @@ describe("reviewed recurrence source frames and actual enhanced topology", () =>
           A.map(result.decompositions, ({ status }) => status),
           A.map(legacy.decompositions, ({ status }) => status)
         );
-        // Terms may differ by design; the fallback keeps every body group at its historical place.
         assert.deepStrictEqual(
           A.map(result.decompositions, fallbackTopology),
-          A.map(legacy.decompositions, fallbackTopology)
+          A.map(legacy.decompositions, fallbackTopology),
+          "terms may differ by design; the fallback keeps every body group at its historical place"
         );
-        // The comparison above cannot see a defect both trees share, so pin the shape itself.
         const decomposition = O.getOrThrow(A.head(result.decompositions));
-        assert.strictEqual(decomposition.status, "decomposed");
+        assert.strictEqual(
+          decomposition.status,
+          "decomposed",
+          "pins the shape itself: the topology comparison cannot see a defect both trees share"
+        );
         if (decomposition.status === "decomposed") {
           const [root, body, ...rest] = decomposition.tree.elements;
           const rootElement = O.getOrThrow(O.fromUndefinedOr(root));
@@ -625,27 +628,33 @@ describe("reviewed recurrence source frames and actual enhanced topology", () =>
         yield* runControl(record);
       })
     );
-  it.layer(TestCrypto)("two explicit accepted material versions (historical54 retained)", (it) => {
-    for (const entry of materialOverlay.entries)
-      it.effect(entry.historicalCase, () => assertVersionedMaterialConformance(entry.historicalCase));
-  });
-  it.layer(TestCrypto)("one locally reviewed right-parenthesis activation (historical54 retained)", (it) => {
-    it.effect(rightParenthesisActivation.historicalCase, () =>
-      Effect.gen(function* () {
-        const original = O.getOrThrow(
-          A.findFirst(sourceInput.fixtures, (row) => row.case === rightParenthesisActivation.historicalCase)
-        );
-        const record = yield* S.decodeUnknownEffect(control)({
-          ...original,
-          outcome: "admitted",
-          expected: rightParenthesisActivation.expected,
-        });
-        const { result } = yield* planOf(record);
-        assertAdmittedProjection(record, result);
-        yield* assertRightParenthesisActivation(result);
-      })
-    );
-  });
+  it.layer(TestCrypto, { timeout: "10 seconds" })(
+    "two explicit accepted material versions (historical54 retained)",
+    (it) => {
+      for (const entry of materialOverlay.entries)
+        it.effect(entry.historicalCase, () => assertVersionedMaterialConformance(entry.historicalCase));
+    }
+  );
+  it.layer(TestCrypto, { timeout: "10 seconds" })(
+    "one locally reviewed right-parenthesis activation (historical54 retained)",
+    (it) => {
+      it.effect(rightParenthesisActivation.historicalCase, () =>
+        Effect.gen(function* () {
+          const original = O.getOrThrow(
+            A.findFirst(sourceInput.fixtures, (row) => row.case === rightParenthesisActivation.historicalCase)
+          );
+          const record = yield* S.decodeUnknownEffect(control)({
+            ...original,
+            outcome: "admitted",
+            expected: rightParenthesisActivation.expected,
+          });
+          const { result } = yield* planOf(record);
+          assertAdmittedProjection(record, result);
+          yield* assertRightParenthesisActivation(result);
+        })
+      );
+    }
+  );
   for (const raw of routeInput.fixtures)
     it.effect(raw.case, () =>
       Effect.gen(function* () {

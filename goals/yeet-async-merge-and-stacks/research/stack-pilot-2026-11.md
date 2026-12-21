@@ -1,26 +1,21 @@
 # Slice D pilot record: two-layer stacks, 2026-11-13 to 2026-11-26
 
-The record the slice D row in [`SPEC.md`](../SPEC.md) asks for. It lists
-every two-layer stack a lane runs through Yeet during the pilot and what the
-stack cost, and it holds the evidence on whether GitHub restacks a layer when
-the trunk moves. A later session files the continue-or-stop decision from it.
+**Stop routine stacking.** Two stacks qualified in fourteen days. The
+minimum was four. The [decision](../decisions/2026-12-21-stop-routine-stacks.md)
+keeps async merge and reuse of proof for unchanged rewrites. A future
+trial needs a new decision and evidence of sustained demand.
 
-Times are UTC. Every fact was read from this repository through the GitHub
-API or printed by the command named.
+All times are UTC. The census uses the GitHub Stacks API. The pull
+request timelines, final-head checks and first-parent history supply the
+landing evidence.
 
 ## Clock
 
-- The pilot runs for fourteen days, from 2026-11-13, the day
-  `yeet publish --stack-on` reached `main` (#3224), to the end of 2026-11-26.
-  Week 1 is 2026-11-13 to 2026-11-19 and week 2 is 2026-11-20 to 2026-11-26.
-- The clock does not wait for a first stack. When this record opened, at
-  07:00Z on 2026-11-13, the stack listing held only the test, probe and
-  acceptance stacks, and none of the 12 open pull requests had a base other
-  than `main`. A fortnight in which nobody opens a stack is a result for
-  criterion 1, not a reason to keep waiting.
-- The verdict is due on or after 2026-11-27. It is a decision file, and the
-  PR that carries it flips the slice D row in `PLAN.md` and the checkbox in
-  `SPEC.md`.
+The pilot began November 13, when #3224 brought `yeet publish --stack-on`
+to `main`, and ended November 26, 2026. The clock included the empty
+first week. Week one (November 13–19) had zero qualifying stacks. Week
+two (November 20–26) had two. Both served the
+[text and knowledge rebuild](../../text-knowledge-stack-rebuild/README.md).
 
 ## Kill criteria
 
@@ -50,52 +45,82 @@ of the two windows elapsed. It is zero when both windows had already elapsed
 by then. `yeet merge-gate <top> <sha> --dry-run` prints each layer's window
 age, and the hold reason `review-window` when the window is what holds.
 
-## Add a row
-
-The lane that opens a stack adds its row to **Pilot stacks** in the layer's
-PR, before it gates the top. The row carries what only the lane can see: why
-the change was stacked instead of folded, every hold `merge-gate` printed,
-every rewrite and its cause, the window wait, and anything that went wrong.
-The verdict session fills the merge instants and the `main` Check runs from
-the API, and adds a row for any stack in the census whose lane left none.
-
-| Field | Read it from |
-| --- | --- |
-| Stack and PRs | `yeet publish --stack-on` prints `linked #<parent> and #<layer> as stack #<n>` |
-| Why stacked | what the layer needed from the parent, and why folding was not possible |
-| Landed | `from the top` (one `merge-gate <top>`), `bottom-up` (`--alone`, or someone merged the parent alone) or `unstacked` |
-| Rewrites and cause | `head_ref_force_pushed` on each PR's timeline; the cause is `cascade` (seconds after the lower layer merged alone), `lane` (never allowed) or `unattributed` |
-| Window wait | as defined above, in minutes |
-| `main` Check runs | Check workflow runs that the stack's landing started on `main`: one from the top, two bottom-up |
-| Gate holds | every `HOLD <reason>` line, `stack-*` reasons included |
-
-Two rows that land at the same time conflict on the table. Keep both.
-
-Since #3217 (2026-11-13) a label added after `ready-for-heavy` re-reports the
-Heavy lanes as skipped instead of leaving an empty Heavy Admit suite, and the
-gates read required checks the way the ruleset does. A stack that still holds
-on a shadowed required check is a regression: give it a row.
-
 ## Pilot stacks
 
-None as of 07:00Z on 2026-11-13.
+The December 21 read of every page returned ten stacks. The test stack
+#3052 predates the clock. Five used throwaway bases (#3150, #3156,
+#3159, #3238 and #3239). The two remaining exclusions are the acceptance run and this
+record's probe, described below. Both qualifying pairs merged in full.
 
-| Stack | Parent, layer | Why stacked | Opened to merged | Landed | Rewrites (cause) | Window wait | `main` Check runs | Gate holds | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Stack | Linked | Dependency | Parent merged | Layer merged | Window wait | Main Check runs |
+| --- | --- | --- | --- | --- | --- | --- |
+| #3450 | Nov 20 09:57:30 | #3449 bound identity entries to the term registry and codec added in #3439 | #3439 on Nov 23 02:50:55 at `0b8fef9171` | #3449 on Nov 23 07:23:44 at `ac77308b10` | 0 min | 2 |
+| #3517 | Nov 23 10:17:37 | #3516 built the annotation layer on the text anchors from #3511 | #3511 on Nov 23 14:21:14 at `c660085fda` | #3516 on Nov 23 22:32:54 at `c402896ccd` | 0 min | 2 |
 
-## Reference stacks, not counted
+Each pair landed bottom-up. Each parent was already on `main` when the
+upper layer reached its final head. GitHub recorded automatic base changes
+on #3449 at 02:50:57 and #3516 at 14:21:17 on November 23. No timeline
+for those four PRs records a force-push. The two final parent heads
+(`419e7aa701` and `10c4ed9a6e`) are ancestors of their respective layer
+heads (`d2c65a37f4` and `85fc8d4835`). Both layers also merged updates
+from `main`. Five other commits landed on `main` between the first
+pair's merges and eight between the second pair's merges.
+
+### Review windows and other holds
+
+The median window-only wait was zero minutes. The parent had merged in
+each case. The layer was ready before its final push, and finishing
+Commitlint on that head gives a conservative upper bound for the push.
+Even adding twenty minutes to that bound leaves required checks running.
+
+| Layer | Ready | Final Commitlint finished by | Window elapsed by | Required Heavy / Check still running until |
+| --- | --- | --- | --- | --- |
+| #3449 | Nov 22 02:32:48 | [Nov 23 05:39:22](https://github.com/beep-effect/beep-effect/actions/runs/45118931453/job/137508008797) | 05:59:22 | [06:14:04](https://github.com/beep-effect/beep-effect/actions/runs/45118931453/job/137509822323) |
+| #3516 | Nov 23 19:08:50 | [Nov 23 19:27:21](https://github.com/beep-effect/beep-effect/actions/runs/45249004306/job/137953346868) | 19:47:21 | [20:02:24](https://github.com/beep-effect/beep-effect/actions/runs/45249004306/job/137954374015) |
+
+Neither lane filed its local gate output. The exact hold reasons and why
+the authors chose separate reviews are unknown. The #3516 author reported
+fixing a test that pinned the previous release. The gap between merges
+includes new pushes and checks, so it cannot measure a window hold.
+Neither pair shows evidence of an agent-side force-push. Usage alone
+settles the decision.
+
+### Main run census
+
+The workflow-runs API returned one event per squash when filtered by
+`check.yml`, `event=push`, `branch=main` and the full `head_sha`. That is
+two runs per pair, including the separate probe. The count includes runs
+that started even if they later stopped.
+
+| PR | Squash | Check run | Created in 2026 (UTC) |
+| --- | --- | --- | --- |
+| #3241 | `07c88c1c42` | [43401377513](https://github.com/beep-effect/beep-effect/actions/runs/43401377513) | 11-13 09:26:45Z |
+| #3243 | `4fc0207a4b` | [43407658396](https://github.com/beep-effect/beep-effect/actions/runs/43407658396) | 11-13 10:14:25Z |
+| #3439 | `0b8fef9171` | [45102554302](https://github.com/beep-effect/beep-effect/actions/runs/45102554302) | 11-23 02:51:22Z |
+| #3449 | `ac77308b10` | [45130778550](https://github.com/beep-effect/beep-effect/actions/runs/45130778550) | 11-23 07:23:49Z |
+| #3511 | `c660085fda` | [45193303808](https://github.com/beep-effect/beep-effect/actions/runs/45193303808) | 11-23 14:21:21Z |
+| #3516 | `c402896ccd` | [45280733246](https://github.com/beep-effect/beep-effect/actions/runs/45280733246) | 11-23 22:32:59Z |
+
+## Excluded reference stacks
 
 | Stack | Parent, layer | Opened to merged | Landed | Rewrites (cause) | Window wait | `main` Check runs | Gate holds | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | #3190, slice C's acceptance run | #3188, #3189 | 2026-11-13 03:23Z to 04:40Z, 77 minutes | from the top, one push, `238dc10536` and `b634505651` | 0 | 0: the windows elapsed at 04:05Z and 04:11Z, hosted CI finished at 04:39Z | 1 | `stack-below-top` (a dry run on the parent), `required-pending`, `threads-unresolved` (the lane's own hold threads) | both layers were code; each lane pushed once after review, which restarted both windows; record in [`../history/2026-11-13-slice-c-stack-landed.md`](../history/2026-11-13-slice-c-stack-landed.md) |
-| #3244, this record's own stack | #3241, #3243 | opened 2026-11-13 07:08Z; #3241 merged 09:26:39Z; #3243's merge is filled at the verdict | bottom-up: `merge-gate 3241 --alone`, then #3243 as an ordinary pull request | 1 on #3243 (cascade, 6 seconds after #3241 merged) | #3241: 10 minutes, from its last check at 09:16Z to its window at 09:26Z; #3243: filled at the verdict | 1 so far, on #3241's squash; the second starts when #3243 merges | #3241: `stack-below-top` (without `--alone`), `review-window-open`, `required-pending`, `conflicting` (#3225 rewrote the same `skills-lock.json` line) | a probe, not a pilot stack; what it showed is in its own section below |
+| #3244, this record's own stack | #3241, #3243 | linked Nov 13 07:13:15, parent merged 09:26:39, layer merged 10:14:21 | bottom-up via `merge-gate 3241 --alone`, then an ordinary merge | 1 cascade on #3243 at 09:26:45 | #3241 waited 10 min, #3243 waited at most 16 min 41 s | 2 | #3241 reported `stack-below-top`, `review-window-open`, `required-pending` and a `skills-lock.json` conflict with #3225. #3243 had the lane's own hold. | The layers recorded the pilot itself. |
+
+#3243's last commit `0246a8dea3` was authored on November 13 at 09:51:16.
+The final required Repo Sanity job finished at 09:57:26. The owner
+released the hold at 10:14:07 after the window elapsed. That puts the
+window-only wait at no more than 16 minutes 41 seconds. The probe is
+excluded from both usage and the median.
 
 ## Does GitHub restack a layer when the trunk moves?
 
-**No.** The only rewrite GitHub makes by itself is the cascade, seconds after
-a lower layer merges alone. After that the layers stay where they are while
-the trunk moves, as an unmerged stack does. That now includes the case the
-stack test left open, watched on `main`: a layer that `--alone` cascaded.
+The observed trunk moves did not trigger an automatic restack. The
+throwaway probes and #3244 distinguish a rewrite immediately after a
+parent merged alone from a later move of the trunk. The two qualifying
+pairs show that GitHub can also retarget the base without rewriting
+the head. One earlier rewrite remains unattributed.
 
 | Case | Stack | Trunk | Trunk moves watched | Rewrites that followed |
 | --- | --- | --- | --- | --- |
@@ -104,7 +129,7 @@ stack test left open, watched on `main`: a layer that `--alone` cascaded.
 | Lower layer merged alone, one layer left: the `--alone` shape | #3238 | throwaway | 4: a pull request merge 1 second after the cascade, a second pull request merge, 2 direct pushes | 0 |
 | Lower layer merged alone, two layers left: the stack test's shape | #3239 | throwaway | 3: a pull request merge, 2 direct pushes | 0 |
 | Lower layer merged alone, one layer left | #3150 (#3149) | throwaway | 1: stack #3159 merged into the base 105 seconds before #3149 did | 0 |
-| Lower layer merged alone with `--alone`, one layer left | #3244 (#3243) | `main` | 1: #3252 at 09:46:57Z, watched for 3 minutes | 0 |
+| Lower layer merged alone with `--alone`, one layer left | #3244 (#3243) | `main` | 4 after the cascade (#3252, #3253, #3228 and #3242) | 0 |
 | Lower layer merged alone, two layers left | #3052 (#3050, #3051) | `main` | 1: #3041 at 02:53:40Z on 2026-11-10 | 1, at 02:54:20Z, not attributed |
 
 ### The probe, 2026-11-13
@@ -152,14 +177,10 @@ stack test left open, watched on `main`: a layer that `--alone` cascaded.
 On `main`, 2026-11-13: #3241 merged alone at 09:26:39Z. GitHub retargeted
 #3243 at 09:26:41Z and force-pushed it at 09:26:45Z. `main` then stood still for
 20 minutes. #3252 landed at 09:46:57Z, and three minutes later #3243 still
-had one `head_ref_force_pushed` event, the cascade, and the same head. Moves
-after this record's last push are on #3243's timeline and are read at the
-verdict.
-
-What this means for a lane: a layer's head moves only when the lane pushes
-or when the layer below merges alone. After `--alone` the layer is an
-ordinary pull request on its trunk, and the trunk moving does not restart
-its CI or its window.
+had one `head_ref_force_pushed` event, the cascade. Three more commits
+reached `main` before #3243 merged as `4fc0207a4b` at 10:14:21Z. Its
+timeline still shows only that first rewrite. The lane made an ordinary
+push to finish the record, which restarted its review window.
 
 ## What this record's own stack showed
 
@@ -215,7 +236,7 @@ two layers are this record, so it is a probe and does not count.
 | A base-conflict row on a layer says "merge `origin/main`" | fixed in #3254 | the row is an instruction, and on a layer it is the wrong one |
 | A docs-only layer on a code parent is labelled `ready-for-heavy` | left as is | it costs one Heavy Admit run whose jobs skip |
 
-**The base-conflict row on a layer.** The monitor builds the row from the
+**The base-conflict row before #3254.** The monitor built the row from the
 run's base, and for a layer that is the trunk, because Yeet's `--base` keeps
 meaning the trunk. The row therefore reads `base conflict with origin/main`
 and the settle line reads `merge origin/main and push`. GitHub computes a
@@ -223,11 +244,7 @@ layer's conflict against the parent's branch. Merging `main` into the layer
 does not clear that conflict. It puts `main`'s changes into the layer's diff
 until the parent catches up, and the next poll writes the row again on the
 new head. `references/merge-loop.md` tells the owner that the row is the
-instruction, and `AGENTS.md` makes it unconditional. No pilot stack has hit
-the row yet. It is fixed before one does: the first hit would cost a lane a
-polluted layer and a second P0 row, and the pilot would then be measuring a
-wrong sentence in the tool instead of stacks. This record's own stack then
-met the same fault in the sibling comment, as the section above says. #3254
+instruction, and `AGENTS.md` makes it unconditional. This record's own stack met the same fault in the sibling comment, as the section above says. #3254
 corrects the row, the settle line and the comment, and adds the layer
 exception to `AGENTS.md` and the yeet skill.
 
