@@ -19,7 +19,7 @@ bars are green on `main`. Nothing here changes the 2026-11-09 rulings.
 | P0 Design and grill | complete (PR #3013) | Confirm or reverse the six packet-decidable design items by decision file (the entry's three rulings stay fixed); route the package home by specific-home-first; land the schemas and `Context.Service` contracts with no implementation. | Decision files exist for every item and the home; the store package exists via `create-package`; schemas and service contracts compile and are documented; `package-verify` green. |
 | P1 Log and L0 projection | complete (PR #3058, merged as 6fc960063d4) | Append-only event log; raw-slice Markdown projection with reparse check; byte-identity export; import of an existing nonempty folder before the first projection, with the projector refusing to write over a folder the log has not imported. | AC-1 green on the `goals/**` fixture; the nonempty-folder import test of AC-8 green. Evidence: `MarkdownProjector.byte-identity.test.ts` (172/172 sample files identical, 3,096 edits with 0 outside the span, 0/2,940 concurrent insertions lost), `MarkdownProjector.test.ts` (AC-8 import, aborted and failed imports, export refusal), opt-in full tree 3,597/3,597; numbers in the 2026-11-10 checkpoint. |
 | P2 Admission | complete (PR #3184, merged as f25ed5ed30b) | Op capture against the exported base; per-node CAS at row and list-item granularity; three-way merge on disjoint nodes; held conflicts with both texts; per-op admission; typed status fields with lifecycle guard. | AC-2 green on the adversarial fixture; AC-3's structural floor reported and its per-op landing, typed status and lifecycle guard green on the goals history replay (its resolver-needed ratio is judged at P5's exit, decision `ac3-resolver-needed-bar-is-judged-in-p5`). Evidence: `Admission.acceptance.test.ts` (100 seeded runs of 118 cluster writes over 15 declared strata: 0 runs with loss, 1,000/1,000 contested nodes held with both texts; structural floor 912/11,800; resolver-needed 1,912/11,800 and per-op landing 12,178/15,600, neither comparable with the S14b bars on this upper-bound fixture; status conflicts 1,000 held 0 wrong 0; 744/744 backward moves rejected), `Admission.history-replay.test.ts` (the goals history replay of decision `p2-ac3-history-replay-construction`, 118 clusters and 275 writes: 0 losses in four orders; history order floor 11/275, resolver-needed 40/275 against 26/279 not met and left to P5, per-op landing 3,267/3,364 met; status 0 held, 0 wrong), `AgentWrite.test.ts` (two writers on one file both land, byte for byte); numbers in the 2026-11-13 checkpoints. |
-| P3 Identity and observation | pending | Tiered identity with abstention and link capture at write time; observation log with typed events and distinct-lineage counts; exact-hash deferral; near-duplicate flags. | AC-4, AC-5 and AC-7 green. |
+| P3 Identity and observation | in-progress (implementation candidate) | Tiered identity with abstention and link capture at write time; observation log with typed events and distinct-lineage counts; exact-hash deferral; near-duplicate flags. | AC-4, AC-5 and AC-7 green. |
 | P4 Retrieval | pending | Exact record, FTS5, optional vector index, convex fusion, optional cross-encoder, admissibility gate with typed findings and typed identity lookup, budgets. | AC-6 green; tests pass with the optional models absent. |
 | P5 Agent loop | pending | planned `memory` command family on `@beep/repo-cli`; `MEMORY.md` index as a generated projection; `## Current Phase` owner rule; operator runbook. | AC-8 green; `memory doctor` reports 0 drift on a fixture folder; AC-3's resolver-needed ratio at or below 26/279 on the goals history replay, re-measured after the `## Current Phase` owner rule lands (decision `ac3-resolver-needed-bar-is-judged-in-p5`). |
 | P6 Yeet: final PR to mergeable | pending | Publish the last phase through yeet with the closeout reflection and the `closeout` record (`goals set-status agent-memory-store completed-retained`), and drive it to mergeable per `AGENTS.md` "Mergeable". | Mergeable per `AGENTS.md`: no outstanding review thread, no own-red check, squash commitlint passes, review window elapsed; `bun run beep lint reflection-artifacts` passes. |
@@ -102,5 +102,75 @@ Status of P2 Admission on lane agent-memory-store-p2, measured on this workstati
 Lane agent-memory-store-p2
 
 Reverse: Supersede with a later checkpoint; reopen AC-2 by decision file if a hosted run of the AC-2 test fails
+
+### P3 candidate implements identity and observation; scoped proofs recorded, 2026-12-21
+
+Candidate baseline: current main contains P2/#3184 (f25ed5ed30b), and the
+explicit AC-3 resolver-budget deferral to P5 is retained. P4 is not opened.
+No personal notes, transcripts, client data, external model or indexer is used.
+The package remains private, so no release changeset is warranted.
+
+Implemented: schema-backed tiered write identity and conditional abstention,
+write-time operation links, exact claim deferral without deleting physical
+Markdown nodes, persisted advisory t=2 simhash flags, a separate durable
+observation EventLog with distinct-lineage counts, and a local adapter owning
+SCIP JSON definitions with span-only re-verification. The identity runtime uses
+no occurrence counters. Imports and pre-P3 payloads retain their frozen wire format; new metadata
+lives in atomic companion records.
+
+Measured synthetic acceptance, one declared labeller per fixture:
+
+- AC-4: each of split, merge, move+edit, reorder, duplicate and paraphrase has
+  0/512 false continuations (3/n 0.586%) and 103/512 abstentions (20.12%).
+  The 1,100-item independent delete-and-rewrite control mints with candidate
+  edges, never claim transfer (zero-transfer bound 3/1100, 0.273%). Evidence
+  availability is fixed by the fixture decision; real capture coverage is not
+  inferred from these conditional tests.
+- AC-5: all four typed observation kinds survive journal rebuilds; repeated
+  occurrences from one lineage count once, and unknown nodes count zero.
+  A transitive import/count-access guard excludes observations from admission
+  and retrieval dependencies. Shared-client composition has its own journal
+  isolation check.
+- AC-7: 129/130 duplicate claims defer to exact tier-0 records (99.23%);
+  all 130 physical content nodes and their exact file bytes survive restart,
+  zero dropped (3/130 bound 2.31%). Near-duplicate flags are advisory and
+  journaled. Four identifier-control strata have 0/1010 false flags at t=2
+  (3/n bound 0.297%). These are synthetic regression rates, not estimates of
+  the original spike's private corpus or real-world populations.
+
+The focused suite initially passed 15 tests, and the selected P2 admission,
+agent-write, event-schema and P3 regression passed 62 tests. Bounded package
+verification first caught an introduced Digest dependency escaping the SCIP
+resolver closure; it was captured and provided inside the returned method.
+The full package verification now passes lint, audit (build, type checking,
+unit and integration tests) and docgen. The complete unit run caught the
+intentional new WriteIdentified tag missing from the schema tag-list test;
+that list now includes the companion event. Original replay expectations,
+timeouts and frozen fixtures remain unchanged. The worker final check passes
+its local gates; cheap-gates, lint-policy, check, docgen, doctest, fallow and
+coverage remain deferred to hosted CI by the worker profile. Publication,
+independent review, hosted verification and merge remain the parent's work.
+
+Final remediation evidence: the history-only main control passes in 68.51 s;
+the candidate's unchanged history hook now passes, alongside frozen occurrence
+roundtrips and live deferral/index recovery (10 tests, combined 121.27 s).
+Metadata is now in atomic WriteIdentified companion records, preserving every
+frozen node-event payload. The derived index has a contiguous journal-cursor
+fence; cleared and stale projection recovery, global exact lookup and rollback
+are exercised by the live-write fixture. Temporary diagnostic logs were removed.
+
+Reverse: Supersede with the hosted proof and merge checkpoint; reopen any failed acceptance criterion
+
+### Reuse the observation query-plan decoder in tests, 2026-12-21
+
+Root-config Oxlint reproduced inline query-plan schema compilation in the observation regression. The named schema and compiled decoder now live at module scope; the query, row count, index-plan and lineage assertions are unchanged. Root-config Oxlint passes across all 23 changed package source and test files. The focused SQLite suite passes six tests with full observation implementation coverage; scoped laws, test policy, Effect compilation and quick package verification pass. P3 remains open for hosted verification and parent publication.
+
+Reverse: Supersede this checkpoint if the root-config lint or observation regression fails
+
+### Cover settlement receipt codecs with schema-derived properties, 2026-12-21
+
+The true SFV4 arbitrary-coverage detector reproduced the settlement test finding across all nine changed package test and support files from the PR merge base. Two schema-derived properties now check 100 samples each: landed receipts preserve every codec field, and binary HoldResolved payloads preserve every field and their journal key. Both properties pass in Node and Bun; the existing SQLite settlement assertions also pass in Bun. The detector is now clear across that scope, and focused root-config lint, Effect policy, compiler, laws and quick package verification pass. No production code, existing assertions, policy or baseline changed; P3 remains open for parent publication.
+
+Reverse: Supersede this checkpoint if codec properties or the scoped SFV4 detector fail
 
 <!-- beep:decisions:end -->

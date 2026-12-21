@@ -136,6 +136,11 @@ export * from "./NodeIdentity.models.ts";
  */
 export * from "./Observation.events.ts";
 /**
+ * @category layers
+ * @since 0.0.0
+ */
+export * from "./ObservationLog.layer.ts";
+/**
  * @category services
  * @since 0.0.0
  */
@@ -210,6 +215,11 @@ export * from "./Scip.models.ts";
  * @category models
  * @since 0.0.0
  */
+export * from "./ScipIndex.models.ts";
+/**
+ * @category models
+ * @since 0.0.0
+ */
 export * from "./SpanAnchor.models.ts";
 /**
  * Typed status field set and status token exports.
@@ -224,7 +234,27 @@ export * from "./StatusField.models.ts";
  */
 export * from "./StatusLifecycle.models.ts";
 /**
+ * @category layers
+ * @since 0.0.0
+ */
+export * from "./SymbolResolver.layer.ts";
+/**
  * @category services
  * @since 0.0.0
  */
 export * from "./SymbolResolver.service.ts";
+/**
+ * @category utilities
+ * @since 0.0.0
+ */
+export * from "./WriteIdentity.behavior.ts";
+/**
+ * @category events
+ * @since 0.0.0
+ */
+export * from "./WriteIdentity.events.ts";
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./WriteIdentity.models.ts";

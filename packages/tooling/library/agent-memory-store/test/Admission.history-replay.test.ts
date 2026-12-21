@@ -18,7 +18,7 @@
  * `BEEP_TEST_AGENT_MEMORY_REPORT` to a file path to append the measured
  * counts there; they are also logged and asserted.
  */
-import { partition } from "@beep/agent-memory-store";
+import { partition, toClaimGateResult } from "@beep/agent-memory-store";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
@@ -139,11 +139,14 @@ const tallyLine = (counts: ReadonlyArray<readonly [string, number]>): string =>
 
 const breakdownOf = (run: ReplayRun) => {
   const operations = operationsOf(run);
-  const notLanded = A.filter(operations, ({ outcome }) => outcome.outcome !== "landed");
+  const notLanded = A.filter(operations, ({ outcome }) => toClaimGateResult(outcome).verdict !== "admitted");
   const heldWrites = A.filter(run.writes, (write) => A.some(write.outcomes, (outcome) => outcome.outcome === "held"));
   return {
     contentOperations: A.filter(operations, ({ kind }) => kind !== "gap").length,
-    contentLanded: A.filter(operations, ({ kind, outcome }) => kind !== "gap" && outcome.outcome === "landed").length,
+    contentLanded: A.filter(
+      operations,
+      ({ kind, outcome }) => kind !== "gap" && toClaimGateResult(outcome).verdict === "admitted"
+    ).length,
     notLanded: tally(
       A.map(
         notLanded,
