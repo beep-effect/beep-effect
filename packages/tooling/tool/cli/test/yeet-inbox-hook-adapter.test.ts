@@ -207,6 +207,23 @@ describe("Yeet inbox harness adapter", () => {
         )
       );
     }
+    it.effect("uses the process checkout when a Codex payload cwd is outside Git", () =>
+      withInbox(({ root }) =>
+        Effect.gen(function* () {
+          const result = yield* runHook(
+            root,
+            "codex",
+            { cwd: "/", hook_event_name: "Stop" },
+            { BEEP_YEET_HOOK_ROOT: "", CLAUDE_PROJECT_DIR: "" }
+          );
+          expect(result.exitCode).toBe(0);
+          expect(result.stderr).toBe("");
+          const decision = yield* decodeObject(result.stdout);
+          expect(decision).toMatchObject({ decision: "block" });
+          expect(result.stdout).toContain("coverage-live");
+        })
+      )
+    );
     it.effect("fails with a diagnostic when the session directory cannot be created", () =>
       withInbox(({ root }) =>
         Effect.gen(function* () {
