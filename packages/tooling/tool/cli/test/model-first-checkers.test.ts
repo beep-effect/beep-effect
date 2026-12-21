@@ -2641,3 +2641,62 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
     );
   }
 );
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first literal repeated wildcard targets",
+  (it) => {
+    for (const form of ["workspace", "alias"]) {
+      for (const middle of ["Note", "$&", "$`", "$'", "$$"]) {
+        for (const forbidden of [false, true]) {
+          it.effect(
+            `resolves every literal ${form} wildcard for ${middle} with forbidden=${forbidden}`,
+            Effect.fnUntraced(function* () {
+              const exports =
+                form === "workspace" ? { "./*": [{ default: ["./src/*/*.ts"] }] } : { ".": "./src/index.ts" };
+              const { root, write, scan } = yield* fileOrderFixture(
+                {
+                  [`${middle}/${middle}.ts`]: forbidden ? 'export * from "./Blocked.ts";\n' : "export {};\n",
+                  [`${middle}/Blocked.ts`]: 'import "node:fs";\n',
+                },
+                `#route/${middle}`,
+                exports
+              );
+              if (form === "workspace") {
+                const literal = yield* encode(`@beep/file-order/${middle}`);
+                yield* write("packages/notes/model/src/Notes.model.ts", `import ${literal};\n`);
+              } else
+                yield* writePackageAliases(root, "packages/foundation/modeling/file-order", {
+                  "#route/*": [{ default: ["./src/*/*.ts"] }],
+                });
+              const findings = yield* scan;
+              if (forbidden)
+                expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+              else expect(findings).toEqual([]);
+            })
+          );
+        }
+      }
+      it.effect(
+        `keeps an exact ${form} key ahead of the repeated-wildcard target`,
+        Effect.fnUntraced(function* () {
+          const exports =
+            form === "workspace" ? { "./Exact": "./src/Exact.ts", "./*": "./src/*/*.ts" } : { ".": "./src/index.ts" };
+          const { root, write, scan } = yield* fileOrderFixture(
+            { "Exact.ts": "export {};\n", "Exact/Exact.ts": 'import "node:fs";\n' },
+            "#route/Exact",
+            exports
+          );
+          if (form === "workspace")
+            yield* write("packages/notes/model/src/Notes.model.ts", 'import "@beep/file-order/Exact";\n');
+          else
+            yield* writePackageAliases(root, "packages/foundation/modeling/file-order", {
+              "#route/Exact": "./src/Exact.ts",
+              "#route/*": "./src/*/*.ts",
+            });
+          const findings = yield* scan;
+          expect(findings).toEqual([]);
+        })
+      );
+    }
+  }
+);

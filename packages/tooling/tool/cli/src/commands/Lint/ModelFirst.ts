@@ -313,10 +313,11 @@ const wildcardEntry = (entries: R.ReadonlyRecord<string, unknown>, key: string, 
   }
   return O.none<{ value: unknown; middle: string }>();
 };
+const substituteWildcard = (target: string, middle: string) => A.join(Str.split(target, "*"), middle);
 const wildcardTargets = (entries: R.ReadonlyRecord<string, unknown>, key: string) =>
   O.match(wildcardEntry(entries, key), {
     onNone: () => [],
-    onSome: ({ value, middle }) => A.map(targets(value), Str.replace("*", middle)),
+    onSome: ({ value, middle }) => A.map(targets(value), (target) => substituteWildcard(target, middle)),
   });
 const entryTargets = (entries: R.ReadonlyRecord<string, unknown>, key: string) =>
   R.has(entries, key) ? targets(entries[key]) : wildcardTargets(entries, key);
@@ -403,7 +404,7 @@ const aliasStringTarget = Effect.fnUntraced(function* (
   });
   if (length > aliasSpecifierLimit) return yield* oversizedAlias(budget);
   if (!(yield* spendAliasBudget(budget, 0, length))) return O.none<string>();
-  return O.some(O.match(capture, { onNone: () => value, onSome: (middle) => Str.replaceAll("*", middle)(value) }));
+  return O.some(O.match(capture, { onNone: () => value, onSome: (middle) => substituteWildcard(value, middle) }));
 });
 const aliasChildren = (value: unknown): O.Option<ReadonlyArray<unknown>> => {
   if (isExportArray(value)) return O.some(value);
