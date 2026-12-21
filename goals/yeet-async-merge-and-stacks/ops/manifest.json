@@ -4,13 +4,13 @@
     "id": "yeet-async-merge-and-stacks",
     "packetId": "goal-packet/v1:ba60c870dc0afa522a421c9321e5ec6bf3e978e07c1172b20f9067165d2d45a0",
     "title": "Yeet Async Merge and Native Stacks",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-11-10",
-    "updated": "2026-11-13",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/yeet-async-merge-and-stacks",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Merge through GitHub's async endpoint with an explicit bypass, keep proof across rewrites that change nothing, and support two-layer native stacks.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -23,7 +23,13 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's work ships as a PR driven to mergeable via /yeet (bun run beep yeet: repair -> verify -> publish --pr -> monitor).",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3779,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -56,27 +62,27 @@
     {
       "id": "P0",
       "name": "Research",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P1",
       "name": "Implement",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P2",
       "name": "Verify",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -90,5 +96,9 @@
     "Required source files are missing or materially contradictory.",
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3779
+  }
 }

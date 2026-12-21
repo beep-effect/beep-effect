@@ -51,37 +51,39 @@ describe("bounded parent-claim reference expressions", () => {
     })
   );
 
-  it.effect("still rejects self, forward and reversed dependencies in the reference expression", () =>
-    Effect.gen(function* () {
-      for (const reference of [
-        "claim 2",
-        "claim 24",
-        "claims 1 and 24",
-        "claims 2 through 1",
-        "claims none",
-        "claims 1 and/or 2",
-        "claims 1 and/or 24",
-        "claims 1 & 24",
-        "claims 1.24",
-        "claims 1; claim 24",
-        "claims 1, or any of claims 2 through 24",
-        "claims 1 plus 24",
-        "claims 1 as well as claim 24",
-        "claims 1 as well as 2",
-        "claims 1 with claim 24",
-        "claims 1 and the above claim 24",
-        "claims 1 and the aforementioned claim 2",
-        "claims 1 and in particular claim 24",
-      ]) {
-        const failure = yield* Effect.flip(
-          normalizePatentClaims([
-            ["1", "A machining method comprising rotating a workpiece."],
-            ["2", `The method of ${reference}, wherein a tool (24) is movable.`],
-          ])
-        );
-        assert.strictEqual(failure.reason, "invalid-claim");
-      }
-    })
+  it.effect(
+    "rejects self, forward and reversed parents, even when list syntax would hide them behind a descriptive boundary",
+    () =>
+      Effect.gen(function* () {
+        for (const reference of [
+          "claim 2",
+          "claim 24",
+          "claims 1 and 24",
+          "claims 2 through 1",
+          "claims none",
+          "claims 1 and/or 2",
+          "claims 1 and/or 24",
+          "claims 1 & 24",
+          "claims 1.24",
+          "claims 1; claim 24",
+          "claims 1, or any of claims 2 through 24",
+          "claims 1 plus 24",
+          "claims 1 as well as claim 24",
+          "claims 1 as well as 2",
+          "claims 1 with claim 24",
+          "claims 1 and the above claim 24",
+          "claims 1 and the aforementioned claim 2",
+          "claims 1 and in particular claim 24",
+        ]) {
+          const failure = yield* Effect.flip(
+            normalizePatentClaims([
+              ["1", "A machining method comprising rotating a workpiece."],
+              ["2", `The method of ${reference}, wherein a tool (24) is movable.`],
+            ])
+          );
+          assert.strictEqual(failure.reason, "invalid-claim");
+        }
+      })
   );
 
   it.effect("preserves descriptive subject and purpose clauses after a complete parent expression", () =>

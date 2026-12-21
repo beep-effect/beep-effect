@@ -71,7 +71,6 @@ export const UsptoNormalizedApplicationNumber = S.String.check(
  */
 export type UsptoNormalizedApplicationNumber = typeof UsptoNormalizedApplicationNumber.Type;
 
-// Every ST.3 office except `US` and `XX`.
 const WipoSt13OfficeCodeBase = OfficeCode.omit(["US", "XX"]);
 
 /**

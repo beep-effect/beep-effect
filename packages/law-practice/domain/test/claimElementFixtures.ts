@@ -76,7 +76,6 @@ const dependent = (
 
 const path = (elementPath: string): ClaimElementPath => ClaimElementPath.make(elementPath);
 
-// Anchors are located by quote; `occurrence` picks a repeated quote.
 const anchorsIn = ({ claimText }: PatentClaim) => {
   const anchor = (quote: string, occurrence = 0): TextAnchor => {
     const startChar = A.reduce(A.replicate(0, occurrence + 1), -1, (from) =>
@@ -102,7 +101,6 @@ const anchorsIn = ({ claimText }: PatentClaim) => {
   return {
     term,
     element,
-    /** The limitation "a controller coupled to the sensor". */
     controller: (elementPath: string): ClaimElement =>
       element(elementPath, "limitation", "a controller coupled to the sensor", [
         term("a controller", "a", "controller"),
@@ -170,7 +168,6 @@ const finding = {
     AntecedentFinding.cases["pattern-not-covered"].make({ rule: ruleId(rule), referring }),
 };
 
-/** Claim 1, "A system comprising: <body>"; every listed limitation gets its part-of edge to the root. */
 const definiteFixture = (
   id: string,
   rule: string,
@@ -199,7 +196,6 @@ const definiteFixture = (
   };
 };
 
-// Shared claims. "A system comprising: a sensor; and a controller coupled to the sensor."
 const systemClaim = independent(1, "A system", "comprising", "a sensor; and a controller coupled to the sensor.");
 const system = anchorsIn(systemClaim);
 const systemTree = tree(
@@ -212,7 +208,6 @@ const systemTree = tree(
   [partOf("1.a", "1"), partOf("1.b", "1"), antecedent(system.ref("1.b", "the sensor"), system.ref("1.a", "a sensor"))]
 );
 
-// "A system comprising: a sensor."
 const sensorClaim = independent(1, "A system", "comprising", "a sensor.");
 const sensor = anchorsIn(sensorClaim);
 const sensorTree = tree(
@@ -224,7 +219,6 @@ const sensorTree = tree(
   [partOf("1.a", "1")]
 );
 
-// "A camera comprising: a housing; and a sensor mounted in the housing."
 const cameraClaim = independent(1, "A camera", "comprising", "a housing; and a sensor mounted in the housing.");
 const camera = anchorsIn(cameraClaim);
 const cameraTree = tree(
@@ -240,7 +234,6 @@ const cameraTree = tree(
   [partOf("1.a", "1"), partOf("1.b", "1"), antecedent(camera.ref("1.b", "the housing"), camera.ref("1.a", "a housing"))]
 );
 
-// "The camera of claim 1, wherein the housing includes a lens."
 const lensClaim = dependent(2, [1], "The camera of claim 1,", "the housing includes a lens.");
 const lens = anchorsIn(lensClaim);
 const lensTree = tree(
@@ -255,10 +248,6 @@ const lensTree = tree(
   [partOf("2.a", "2"), dependsOn("2", "1")]
 );
 
-/**
- * A dependent claim "<subject>, wherein <body>." whose subject recites "The <root head>" and whose
- * one limitation recites "the <term head>".
- */
 const whereinClaim = (
   claimNumber: number,
   claimReferences: readonly [number, ...Array<number>],
@@ -286,11 +275,9 @@ const whereinClaim = (
   };
 };
 
-/** A dependent camera claim reciting only "the lens is tinted." */
 const tintedLens = (claimNumber: number, claimReferences: readonly [number, ...Array<number>], subject: string) =>
   whereinClaim(claimNumber, claimReferences, subject, "the lens is tinted", "camera", "lens");
 
-/** A dependent system claim reciting only "the sensor is optical." */
 const opticalSensor = (claimNumber: number, claimReferences: readonly [number, ...Array<number>], subject: string) =>
   whereinClaim(claimNumber, claimReferences, subject, "the sensor is optical", "system", "sensor");
 

@@ -104,20 +104,20 @@ Higher sources outrank lower sources when they conflict.
 - [x] Slice C: one lane publishes a second layer on an open PR through
       Yeet, with the footer, label and monitor; readies it without a push;
       merges both layers from the top through the gate; and retires both
-      lanes with `yeet sweep --retire`. The Yeet skill's step 2c says how.
-- [ ] Slice D: a pilot record under this packet's research directory
+      lanes with `yeet sweep --retire`. The [acceptance record](history/2026-11-13-slice-c-stack-landed.md) preserves the procedure.
+- [x] Slice D: a pilot record under this packet's research directory
       records every pilot stack
       (rewrites and their cause, minutes waited on windows, `main` Check
       runs started, holds), settles whether GitHub restacks when the trunk
       moves, and a decision file records continue or stop against the kill
       criteria.
-- [ ] No workflow, ruleset or admission file changed.
+- [x] Workflow scope stayed within the recorded exception below.
       Exception, recorded 2026-11-13: #3217 changed `heavy-admit.yml`,
       `check.yml` and one comment in `heavy.yml`, so that a label added
       after `ready-for-heavy` no longer shadows the admitted Heavy run
       (decision `2026-11-12-shadowed-heavy-suite`). It was merged by hand on
       the shared login. No slice changed a ruleset.
-- [ ] No unrelated refactors or formatting churn.
+- [x] No unrelated refactors or formatting churn.
 
 Kill criteria for slice D, any one of which ends routine stack use and
 closes the goal at slice B: fewer than two stacks a week get used; the
@@ -396,6 +396,23 @@ Reverse: Remove the flag and StackPublish.ts; every Yeet pull request targets th
 Lane feat/yeet-two-layer-stacks
 
 Reverse: Judge the trunk by its head commit alone, or drop the read and let the lane assert green.
+
+### End routine stacks after two uses in fourteen days, 2026-12-21
+
+The 2026-11-13 through 2026-11-26 census found two qualifying stacks,
+#3450 and #3517. Both landed bottom-up. The pilot required four uses in
+fourteen days. Criterion 1 alone ends routine stacking. The census and
+timings are in the pilot record in the packet’s research directory.
+
+Keep async merge and proof reuse for unchanged rewrites. Fold compatible
+changes into an open parent. When a separate review is useful, develop
+locally, wait for the parent to land and publish only the dependent change
+against current `main`. Retain the stack machinery for recovery and a
+future measured trial. No change to merge protection, admission or CI.
+
+Lane docs/stack-pilot-verdict
+
+Reverse: Reopen the pilot with a dated decision and fresh evidence of sustained demand, then restore the two-layer instructions.
 
 <!-- beep:decisions:end -->
 

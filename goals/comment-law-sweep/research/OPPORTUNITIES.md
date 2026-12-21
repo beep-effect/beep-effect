@@ -82,3 +82,28 @@
 - Doing: w50+51 (#3627) `yeet final-check` launched from the agent's shell tool, in the foreground and as a background task.
 - Evidence: in three runs, `lint:schema-first` exited 130 about 69 s into the cheap gates, with no output (`script "lint:schema-first" exited with code 130`); one run also got exit 137 from `lint:policy:medium`. The kernel and systemd-oomd logged no kills, the runner's capture timeout is 15 minutes, and the same lint passed standalone. The whole final-check passed when launched as its own `systemd-run --user` unit.
 - Prevention: launch final-check outside the tool's process group, either as a systemd unit or via a `--detach` mode on `yeet final-check` like the one detached proofs already have, then wait on its log or job.
+
+## 2026-12-21: interrupted absorption lacks its independent verification evidence
+
+- Doing: recovering the inherited `law-practice/domain` absorption batch.
+- Evidence: the lane contains its original comment ledger and pending source edits, but no classifier votes, author route receipt, or independent carrier-verification report was found in the lane or the expected external ledger directory. SPEC requires an independent verifier on a different route for every absorbed row.
+- Prevention: persist the author route and external evidence paths in the lane handoff before editing; hand the recovered candidate back for independent verification before publication.
+
+## 2026-12-21: Graft context commands stalled during recovery
+
+- Doing: obtaining graph context before reviewing the inherited diff.
+- Evidence: `graft map` produced only an upgrade notice and remained active for over two minutes; a separate `timeout 30 graft ask ... --source .` produced no graph result before timing out. Recovery used the inherited diff and its exact source ranges.
+- Prevention: bound context discovery and make the local graph readiness failure explicit before starting a long query.
+
+## 2026-12-21: Yeet publication always submits monitoring in a no-monitor recovery lane
+
+- Doing: preparing the recovered candidate for parent handoff without delegation, new checkouts, or monitoring.
+- Evidence: `yeet open --help` and `yeet publish --help` describe automatic detached readiness monitoring and expose no opt-out. `yeet final-check --dry-run` also plans a merge-base checkout for rewritten-test replay.
+- Prevention: an explicit publish-without-monitor option and a reusable base-test receipt would let a recovery child publish under those constraints; until then, the parent owns publication and baseline replay.
+
+## 2026-12-21 · Keep inventory regeneration independent of package documentation
+
+The complete Effect/Vitest inventory run was interrupted during a concurrent package
+documentation build. Repeating the inventory scan separately completed all 4,278 files
+and preserved every exception reason. Serializing the largest checks and keeping their
+logs separately allowed recovery without rerunning the completed schema inventory.

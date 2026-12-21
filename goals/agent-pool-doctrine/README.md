@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -44,21 +44,25 @@ Keep the Cursor pool measurable with pulse hooks, a committed deny list and reus
     2026-11-29 ruling on native ask tools, instruction projection, grilling, and sign-ins (R14).
 12. [`history/2026-12-04-agent-standing-authority.md`](./history/2026-12-04-agent-standing-authority.md) - the
     workstation write route, sign-ins and standing authority (R15).
-13. [`../../explorations/cursor-agent-pool/`](../../explorations/cursor-agent-pool/) - BRIEF, DECISIONS
-   D1–D21, RESEARCH with the hooks smoke test and the Codex meter proof.
+13. [R16](./history/2026-12-16-neon-astra.md) records the current routing order and model
+    defaults.
+14. The [source exploration](../../explorations/cursor-agent-pool/README.md) links to the
+    archived research, including the hooks smoke test and the Codex meter proof.
 
 ## Current Phase
 
-P1 Implement. First slice landed (uncommitted): the runbook and the `AGENTS.md` pool section are being written
-by a `composer-2.5` lane in worktree `cursor-agent-pool` (D15 dogfood); the deny list, hooks adapter,
-and `cursor-cli` schema literal are Fable-written in the same worktree.
+[PR #3781](https://github.com/beep-effect/beep-effect/pull/3781) recorded the acceptance evidence.
+[PR #3784](https://github.com/beep-effect/beep-effect/pull/3784) closes the goal.
+
+Cursor admission shipped in #1162 and the current routing policy shipped in #3775.
+The [acceptance review](./history/2026-12-21-acceptance.md) ties the workstation
+checks to the current instruction source and records the limits of the worker checks.
 
 ## Latest Evidence
 
-[`history/2026-09-27-opus-default.md`](./history/2026-09-27-opus-default.md): the routing axis
-moved from Codex Astra to Opus 5.5 — `AGENTS.md`, the runbook, the `beep models` seed
-(`child.heavy`), and the QA/oracle skills now pin `claude-opus-5-5`; the CLIProxyAPI registry gap
-for that id is recorded there.
+The [December verification](./history/2026-12-21-acceptance.md) covers 250 tests,
+the package check, a clean seed, five simulated home projections and the repository
+copy. The worker's installed configuration still has drift. No home files were changed.
 
 [`history/2026-09-16-admission-proof.md`](./history/2026-09-16-admission-proof.md): first slice written by
 a `composer-2.5` lane under the deny list (0 git commands), package verify green with the `cursor-cli`

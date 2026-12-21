@@ -3,14 +3,14 @@
   "initiative": {
     "id": "agent-pool-doctrine",
     "title": "Agent Pool Doctrine",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-09-16",
-    "updated": "2026-12-04",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/agent-pool-doctrine",
-  "lifecycle": "active",
-  "mission": "Make the volume-pool order (Opus 5.5 for every sub-agent, then the Cursor agent when authorized, then hold; Codex opt-in only since 2026-09-24) binding in AGENTS.md and a runbook, and make the Cursor lane a measurable, structurally guarded pool.",
+  "lifecycle": "completed-retained",
+  "mission": "Document the R16 routing order and seat map, enforce Cursor command restrictions, and verify hook telemetry and the shared Asking Benjamin instructions.",
   "executionCapable": true,
   "reflectionRequired": true,
   "provenance": {
@@ -22,7 +22,17 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's work ships as a PR driven to mergeable via /yeet (bun run beep yeet: repair -> verify -> publish --pr -> monitor).",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3781,
+        "role": "supporting"
+      },
+      {
+        "number": 3784,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -36,7 +46,7 @@
     "explorations/cursor-agent-pool/BRIEF.md",
     "explorations/cursor-agent-pool/DECISIONS.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
@@ -56,22 +66,22 @@
     {
       "id": "P1",
       "name": "Implement",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P2",
       "name": "Verify",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -89,5 +99,9 @@
     "The implementation would exceed named scope.",
     "Verification requires unnamed credentials, cost, destructive side effects, or policy approval.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3784
+  }
 }

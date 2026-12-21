@@ -71,6 +71,7 @@ import {
   SnapshotDescribeResponse,
   ValidateOntologyResponse,
 } from "./OntologyToolkit.ts";
+import type { IRI } from "@beep/identity/Iri";
 import type { OntologyChangeActor, Session, SessionChangeApplication } from "@beep/ontology-domain/aggregates/Session";
 import type { RunOntologyValidationResult } from "../aggregates/Session/index.ts";
 import type {
@@ -235,13 +236,16 @@ const ensureSharedPartitionClassification = (
 const applyAndSave = Effect.fn("Ontology.Tools.applyAndSave")(function* (
   request: ProposeChangeBatchRequest,
   opened: OpenedOntology,
-  actor: OntologyChangeActor
+  actor: OntologyChangeActor,
+  authorizedBy?: IRI
 ) {
   yield* ensureCas(request.expectedFingerprint, opened.fingerprint);
   yield* ensureBatchBudget(request.operations);
   yield* ensureReasonerDriftCap(request.operations);
   yield* ensurePersistableOperations(request.operations);
-  const attributedOperations = A.map(request.operations, (operation) => ChangeOperation.make({ ...operation, actor }));
+  const attributedOperations = A.map(request.operations, ({ kind, partition, quad }) =>
+    ChangeOperation.make({ kind, partition, quad, actor, ...(authorizedBy === undefined ? {} : { authorizedBy }) })
+  );
   const application = applyChangeOperationsWithDelta(opened.session, attributedOperations);
   yield* ensureRealDelta(application);
   yield* ensureSharedPartitionClassification(application, request.operations);
@@ -388,11 +392,13 @@ export interface OntologyToolServiceShape {
   readonly openInspect: (request: OpenInspectRequest) => Effect.Effect<OpenInspectResponse, OntologyToolFailure>;
   readonly proposeChangeBatch: (
     request: ProposeChangeBatchRequest,
-    actor: OntologyChangeActor
+    actor: OntologyChangeActor,
+    authorizedBy?: IRI
   ) => Effect.Effect<ProposeChangeBatchResponse, OntologyToolFailure>;
   readonly repair: (
     request: RepairOntologyRequest,
-    actor: OntologyChangeActor
+    actor: OntologyChangeActor,
+    authorizedBy?: IRI
   ) => Effect.Effect<RepairOntologyResponse, OntologyToolFailure>;
   readonly search: (request: OntologySearchRequest) => Effect.Effect<OntologySearchResponse, OntologyToolFailure>;
   readonly snapshotDescribe: (
@@ -570,10 +576,12 @@ const makeOntologyToolService = Effect.gen(function* () {
         })
       )
     ),
-    proposeChangeBatch: Effect.fn("Ontology.Tools.proposeChangeBatch")((request, actor) =>
+    proposeChangeBatch: Effect.fn("Ontology.Tools.proposeChangeBatch")((request, actor, authorizedBy) =>
       mutationSemaphore.withPermit(
         provideDependencies(
-          openSavedOntology(request).pipe(Effect.flatMap((opened) => applyAndSave(request, opened, actor)))
+          openSavedOntology(request).pipe(
+            Effect.flatMap((opened) => applyAndSave(request, opened, actor, authorizedBy))
+          )
         )
       )
     ),
@@ -586,7 +594,7 @@ const makeOntologyToolService = Effect.gen(function* () {
         })
       )
     ),
-    repair: Effect.fn("Ontology.Tools.repair")((request, actor) =>
+    repair: Effect.fn("Ontology.Tools.repair")((request, actor, authorizedBy) =>
       mutationSemaphore.withPermit(
         provideDependencies(
           Effect.gen(function* () {
@@ -621,7 +629,7 @@ const makeOntologyToolService = Effect.gen(function* () {
               expectedFingerprint: request.expectedFingerprint,
               operations,
             });
-            const change = yield* applyAndSave(changeRequest, opened, actor);
+            const change = yield* applyAndSave(changeRequest, opened, actor, authorizedBy);
             const saved = yield* openSavedOntology(request);
             const after = yield* validateSession(saved.session, false);
             return RepairOntologyResponse.make({ proposal, change, validation: after });

@@ -31,8 +31,11 @@ It reopens at decompose when one of the gated candidates in
 - a dependency edge for joins and fans, if the goal's pilot shows they
   still matter.
 
-The goal's pilot also reports back here: it settles whether GitHub restacks
-a partially merged stack when its trunk moves.
+The [pilot](../../goals/yeet-async-merge-and-stacks/research/stack-pilot-2026-11.md)
+found two uses in fourteen days, below the four-use threshold. Routine
+stacking ended. Both pairs landed one layer at a time. The recorded
+probes found no automatic restack from a trunk move after a parent merged.
+The separate merge-queue gate still applies.
 
 ## Read This First
 

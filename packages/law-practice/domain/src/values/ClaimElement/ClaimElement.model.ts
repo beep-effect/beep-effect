@@ -246,7 +246,6 @@ export const claimTermDeterminerSurfaces: ReadonlyArray<
   [["their"], "bare"],
 ];
 
-// Words of one surface may be separated by any whitespace run, matching the scanner.
 const determinerSurfacePatterns = A.map(
   claimTermDeterminerSurfaces,
   ([words, determiner]): readonly [RegExp, ClaimTermDeterminer] => [
@@ -255,7 +254,6 @@ const determinerSurfacePatterns = A.map(
   ]
 );
 
-// The determiner a lowercase quote opens with; a quote opening with no surface is bare.
 const quoteDeterminer = (quote: string): ClaimTermDeterminer =>
   O.getOrElse(
     O.map(
@@ -265,7 +263,6 @@ const quoteDeterminer = (quote: string): ClaimTermDeterminer =>
     constant(ClaimTermDeterminer.Enum.bare)
   );
 
-// The surface text each determiner recites, used to build schema-derived terms.
 const determinerSurfaceText: { readonly [K in ClaimTermDeterminer]: string } = {
   a: "a ",
   an: "an ",
@@ -276,9 +273,7 @@ const determinerSurfaceText: { readonly [K in ClaimTermDeterminer]: string } = {
   bare: "",
 };
 
-// Keep a generated head short enough for its quote, and never let it open with
-// a determiner word, so a bare term's quote recites none.
-const arbitraryHead = (head: string): string =>
+const quoteSizedHeadWithoutLeadingDeterminer = (head: string): string =>
   Str.replace(/^(a|an|the|said|at|one|plurality)(?=\s|$)/u, "x$1")(Str.trim(Str.slice(0, 200)(head)));
 
 const ClaimTermDeterminerSurfaceCheck = S.makeFilter(
@@ -335,7 +330,7 @@ export class ClaimTerm extends S.Class<ClaimTerm, { readonly brand: unique symbo
         S.Struct({ anchor: TextAnchor, determiner: ClaimTermDeterminer, head: ClaimTermHead }),
         SchemaTransformation.transform({
           decode: ({ anchor: { startChar }, determiner, head }) => {
-            const safeHead = arbitraryHead(head);
+            const safeHead = quoteSizedHeadWithoutLeadingDeterminer(head);
             const quote = `${determinerSurfaceText[determiner]}${safeHead}`;
             return ClaimTerm.make({
               anchor: TextAnchor.make({ startChar, endChar: S.Natural.make(startChar + Str.length(quote)), quote }),

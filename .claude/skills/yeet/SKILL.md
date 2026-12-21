@@ -60,20 +60,20 @@ git fetch origin && git merge origin/main
    repository denies `git push --force*`. GitHub squash-merge erases
    feature-branch merge commits at land time anyway. `--allow-stale-base` is
    the explicit override when proceeding despite overlap is intended.
-2c. Dependent lanes (`goals/yeet-async-merge-and-stacks`, 2026-11-13). When
-   the change needs another open PR's code, fold it into that PR while it is
-   open, or publish it as the second layer of a native stack on it: cut the
-   lane from the parent's branch, then run
-   `bun run beep yeet publish --stack-on <parent-pr> --message "..."`
-   (needs a green `main` and an unstacked parent on `main`). `yeet ready`
-   pushes nothing on a layer, `yeet merge-gate <top-pr> <sha>` gates and
-   merges both layers from the top, and `yeet sweep --retire` retires each
-   lane: [`references/stacks.md`](references/stacks.md). Never open a PR on a
-   non-`main` base any other way (no workflow fires on it), never force-push,
-   rebase or `gh stack rebase|sync|modify` a published branch (adopt a
-   GitHub rewrite with `git switch -C <branch> origin/<branch>`), and never
-   merge an unlanded PR's branch into a lane that is not its layer. A lane
-   blocked by red `main` waits for the `unblocks-main` PR, then merges `main` once.
+2c. Dependent changes. Fold the change into its open parent when the two
+   belong in one review. Otherwise keep the dependent work local until
+   the parent lands. Apply just the dependent commits to current
+   `origin/main`, verify the diff and publish an ordinary PR on `main`.
+   Never merge another unlanded PR's branch into an independent lane.
+   If `main` is red, wait for the declared `unblocks-main` PR and merge
+   `main` once.
+
+   The [two-week pilot](../../../goals/yeet-async-merge-and-stacks/decisions/2026-12-21-stop-routine-stacks.md)
+   ended routine native stacking. Do not open a new layer or target a
+   non-`main` branch. For an existing layer, follow
+   [stack recovery](references/stacks.md) and keep the parent's branch
+   as its base until GitHub retargets it. Never force-push or rebase a
+   published branch.
 3. If the worktree contains unrelated changes, stage only the intended files.
    Never publish unrelated paths silently.
 4. Check for already-running heavyweight quality commands before starting a
@@ -529,6 +529,6 @@ Load these on demand; `SKILL.md` keeps the path, the references keep the depth.
 | [`references/merge-loop.md`](references/merge-loop.md) | heavy admission label, job triage, branch-deletion contract, base-conflict rows, `yeet siblings` |
 | [`references/gh-rest.md`](references/gh-rest.md) | any GitHub call: `yeet gh` instead of `gh pr` |
 | [`references/sweep-retire.md`](references/sweep-retire.md) | `sweep --retire` refusals and holders |
-| [`references/stacks.md`](references/stacks.md) | a two-layer stack: `--stack-on`, `stack-*` holds, adopting a rewritten layer |
+| [`references/stacks.md`](references/stacks.md) | recover an existing two-layer stack, diagnose `stack-*` holds and adopt a rewritten layer |
 | [`references/run-artifacts.md`](references/run-artifacts.md) | verdict, packets, proof ledger, changeset gate |
 | [`references/failure-handling.md`](references/failure-handling.md) | any failed publish, proof, or hosted job, reading a red job's log mid-run |

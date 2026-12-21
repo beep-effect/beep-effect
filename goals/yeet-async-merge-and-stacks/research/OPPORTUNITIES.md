@@ -245,3 +245,12 @@ machine or session identifiers.
     `check-param-names` and `require-jsdoc`.
 - **Would have prevented it:** the refusal naming the command that works, and
   the package's `lint:jsdoc` in the package handoff.
+
+## 2026-12-21 · Recovering pilot rows after both layers land
+
+The Stacks API listed #3450 and #3517. Neither had a row in the pilot
+record. The issue timelines preserve retargets and rewrites, but a passing
+merge leaves no transcript of earlier local gate holds. A future trial
+should record the stack number and layer PRs when the link succeeds, then
+save the gate result with each attempt. That would separate an unobserved
+hold from a measured zero.

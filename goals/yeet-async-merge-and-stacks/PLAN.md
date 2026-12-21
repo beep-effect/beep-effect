@@ -2,17 +2,18 @@
 
 ## Status
 
-Status: `in-progress` (slices A, B and C done; slice D, the pilot, in progress: verdict due on or after 2026-11-27)
+The pilot ended routine stacking. The [decision](decisions/2026-12-21-stop-routine-stacks.md)
+keeps async merge and proof reuse in place.
 
 ## Phases
 
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
-| P0 Research | in-progress | Inspect source hierarchy and confirm scope. | Required facts and blockers are recorded. |
-| P1 Implement | in-progress | Make the smallest changes that satisfy `SPEC.md`. | Acceptance criteria are met. |
-| P2 Verify | pending | Run required checks and capture evidence. | Verification is green or blockers are documented. |
-| P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
-| P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
+| P0 Research | complete | Inspect source hierarchy and confirm scope. | Required facts and blockers are recorded. |
+| P1 Implement | complete | Make the smallest changes that satisfy `SPEC.md`. | Acceptance criteria are met. |
+| P2 Verify | complete | Run required checks and capture evidence. | Verification is green or blockers are documented. |
+| P3 Yeet: PR to mergeable | complete | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
+| P4 Close | complete | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
 ## Slices
 
@@ -23,7 +24,7 @@ P1 Implement and P3 Yeet run once per slice; a slice is a PR.
 | A, async merge | done: port merged 2026-11-12 (#3099); legacy call and switch deleted 2026-11-13; evidence in [`history/2026-11-13-slice-a-closed.md`](history/2026-11-13-slice-a-closed.md) | Schema for the request and the outcome union; then the `GithubRest` call and poll. | The slice's own PR merges through the new path and a blocked PR shows the hold. |
 | B, rewrite-stable proof | done: head-move classifier, window carry and receipt carry merged 2026-11-12 (#3130); decisions `2026-11-12-*` | Head-move classifier over patch-ids, with the test's rewritten heads as fixtures. | Window and receipt survive an unchanged rewrite and restart on a changed one. |
 | C, two-layer stacks | done: stack #3190 (#3188 and #3189) landed from the top in one push on 2026-11-13; evidence in [`history/2026-11-13-slice-c-stack-landed.md`](history/2026-11-13-slice-c-stack-landed.md); P0 probes in [`research/stack-p0-probes-2026-11.md`](research/stack-p0-probes-2026-11.md) | Decide in P0 whether layers are linked through `gh stack` or the Stacks REST API. | One real two-layer stack lands through Yeet end to end. |
-| D, pilot | in progress: record opened 2026-11-13 ([`research/stack-pilot-2026-11.md`](research/stack-pilot-2026-11.md)); the clock runs 2026-11-13 to 2026-11-26; verdict due on or after 2026-11-27 | Open the pilot record; each lane that opens a stack adds its row. | Two weeks measured and the continue-or-stop decision filed. |
+| D, pilot | complete. The [census](research/stack-pilot-2026-11.md) found two qualifying stacks in fourteen days. Criterion 1 ended routine use. | Record all stacks for November 13–26. | The decision and reflection are in this packet. |
 
 P0 Research settles, before slice A: the async endpoint's behaviour for a
 409 and for an expired result (settled 2026-11-10, see
