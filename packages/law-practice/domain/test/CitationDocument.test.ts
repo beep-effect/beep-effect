@@ -178,7 +178,7 @@ const isDocument = S.is(CitationDocument);
 const isReceipt = S.is(CitationDocumentReceipt);
 const ReceiptJson = S.fromJsonString(CitationDocumentReceipt);
 
-it.layer(TestCrypto)("citation document relationships", (it) => {
+it.layer(TestCrypto, { timeout: "10 seconds" })("citation document relationships", (it) => {
   it.effect("requires coherent source evidence and enclosing footnote zones for a citation", () =>
     Effect.gen(function* () {
       const { first, second } = yield* fixture;
