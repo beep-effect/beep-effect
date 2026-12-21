@@ -33,10 +33,15 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P1 Implement: the move (P1 of the SPEC acceptance) is in review; the `authorizedBy`
-link (P2 acceptance) follows in its own PR.
+P1 move is merged in #2853. The P2 `authorizedBy` link is implemented and locally verified:
+all six touched packages pass full package verification and 71 scoped tests pass. Publication,
+final-PR closeout and hosted follow-through belong to the parent orchestrator.
 
 ## Latest Evidence
+
+[`research/p2-link-evidence.md`](./research/p2-link-evidence.md): the real desktop MCP/PGlite
+probe resolves each persisted journal decision IRI to an allowed ledger row and rejects forged
+caller attribution. Legacy journal entries remain readable.
 
 [`research/p1-move-evidence.md`](./research/p1-move-evidence.md): pre-move and post-move
 observable-state recordings are identical once the declared prefix rename is mapped. A seeded

@@ -10,16 +10,22 @@ import {
 import { GrantOperation, SinkDestination } from "@beep/execution-authority-domain/values/ExecutionGrant";
 import { ExecutionLedgerDrizzle } from "@beep/execution-authority-server/ExecutionLedger";
 import { ExecutionLedger } from "@beep/execution-authority-use-cases/ExecutionLedger";
+import { IRI } from "@beep/identity/Iri";
+import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
 import {
   ExportProvenanceRequest,
   ExportProvenanceTool,
   OntologySparqlQueryRequest,
   OntologySparqlQueryResponse,
   OntologyToolFailure,
+  ProposeChangeBatchRequest,
+  ProposeChangeBatchResponse,
+  ProposeChangeBatchTool,
   PublishProvenanceRequest,
   PublishProvenanceTool,
 } from "@beep/ontology-use-cases/tools";
 import { makeDrizzleLayer } from "@beep/postgres";
+import { makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import { it } from "@beep/test-runner";
 import { fcRuns, makePgliteIntegrationGate, makePgliteSqlTestLayer } from "@beep/test-utils";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
@@ -85,7 +91,21 @@ const makeAcceptanceLayer = () =>
     Layer.merge(NodeServices.layer)
   );
 
+const makeDecisionLinkLayer = () =>
+  Layer.unwrap(
+    Effect.gen(function* () {
+      yield* migrateOnBoot;
+      const ledger = yield* ExecutionLedger;
+      return makeHttpServerLayer({
+        mutationsEnabled: true,
+        approvedMutationTools: [ProposeChangeBatchTool.name],
+        ledger: Layer.succeed(ExecutionLedger, ledger),
+      });
+    })
+  ).pipe(Layer.provideMerge(makeAcceptanceLayer()));
+
 const RunKeyRow = S.Struct({ run_key: S.String });
+const DecisionLinkRow = S.Struct({ hash: S.String, verdict: S.Literals(["allowed", "denied"]) });
 const LedgerColumnRow = S.Struct({ column_name: S.String, data_type: S.String, table_name: S.String });
 
 const rawSql = Effect.map(SqlClient.SqlClient, (client) => client.withoutTransforms());
@@ -155,6 +175,77 @@ describe("professional desktop execution-authority schema laws", () => {
 });
 
 describe("professional desktop execution authority PgLite acceptance", { concurrent: false }, () => {
+  it.layer(makeDecisionLinkLayer(), { timeout: "5 minutes" })((it) => {
+    it.effect(
+      "resolves every governed change decision IRI from the provenance journal to its allowed ledger row",
+      Effect.fnUntraced(function* () {
+        const before = yield* readLedgerSnapshot();
+        const { root, ontologyPath } = yield* HttpServerFixture;
+        const client = yield* makeMcpClient();
+        const opened = yield* openThroughMcp(client, ontologyPath);
+        const operations = A.map(A.make("carol", "dave"), (name) =>
+          ChangeOperation.make({
+            kind: "addQuad",
+            partition: "asserted",
+            authorizedBy: IRI.make("urn:beep:test:forged-decision"),
+            actor: OntologyChangeActor.make("urn:beep:test:forged-actor"),
+            quad: makeQuad(
+              makeNamedNode(`https://example.test/${name}`),
+              makeNamedNode("https://example.test/name"),
+              makeLiteral(name)
+            ),
+          })
+        );
+        const call = yield* client["tools/call"]({
+          name: ProposeChangeBatchTool.name,
+          arguments: yield* S.encodeEffect(ProposeChangeBatchRequest)(
+            ProposeChangeBatchRequest.make({
+              path: ontologyPath,
+              expectedFingerprint: opened.fingerprint,
+              operations,
+            })
+          ),
+        });
+        expect(call.isError).toBe(false);
+        const changed = yield* S.decodeUnknownEffect(ProposeChangeBatchResponse)(call.structuredContent);
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const provenance = yield* fileSystem.readFileString(
+          path.join(root, `${ontologyPath}.${changed.currentFingerprint}.prov.ttl`)
+        );
+        const links = O.getOrThrow(Str.match(/urn:beep:execution-authority:decision:[a-f0-9]{64}/g)(provenance));
+        expect(links).toHaveLength(operations.length);
+        const after = yield* readLedgerSnapshot();
+        const decisions = newDecisions(before.decisions, after.decisions);
+        expect(decisions).toHaveLength(1);
+        for (const link of links) {
+          expect(A.every(changed.appliedOperations, (operation) => operation.authorizedBy === link)).toBe(true);
+          const hash = Str.slice("urn:beep:execution-authority:decision:".length)(link);
+          const sql = yield* SqlClient.SqlClient;
+          const rows = yield* SqlSchema.findAll({
+            Request: S.String,
+            Result: DecisionLinkRow,
+            execute: (decisionHash) => sql`
+              SELECT hash, verdict FROM execution_authority_decision WHERE hash = ${decisionHash}
+            `,
+          })(hash);
+          expect(rows).toHaveLength(1);
+          expect(
+            A.head(rows).pipe(
+              O.map((row) => row.verdict),
+              O.getOrThrow
+            )
+          ).toBe("allowed");
+          expect(A.some(decisions, (decision) => decision.hash === hash)).toBe(true);
+        }
+        expect(Str.includes("urn:beep:test:forged")(provenance)).toBe(false);
+        expect(Str.includes("wasInfluencedBy")(provenance)).toBe(true);
+        expect(Str.includes("urn:beep:desktop-rpc-session:mcp-client:")(provenance)).toBe(true);
+      }),
+      pgliteIntegrationTimeoutMillis
+    );
+  });
+
   it.layer(makeAcceptanceLayer(), { timeout: "5 minutes" })((it) => {
     it.effect(
       "denies a destination parsed from a poisoned MCP read at egress while the session gate allows publication",

@@ -1,3 +1,4 @@
+import { IRI } from "@beep/identity/Iri";
 import {
   appendChange,
   appendChanges,
@@ -32,6 +33,7 @@ import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
+import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import type { Quad } from "@beep/rdf/Rdf";
 
@@ -73,6 +75,19 @@ const expectSchemaMakeToFail = (run: () => unknown, messagePart: string): void =
 };
 
 describe("Ontology Session aggregate", () => {
+  it.effect(
+    "round-trips decision IRIs and reads legacy journal entries without inventing authority",
+    Effect.fnUntraced(function* () {
+      const legacy = { kind: "addQuad", partition: "asserted", quad: nameQuad };
+      const decoded = yield* S.decodeUnknownEffect(ChangeOperation)(legacy);
+      expect(decoded.authorizedBy).toBeUndefined();
+      const authorizedBy = IRI.make("urn:beep:execution-authority:decision:abc");
+      const current = ChangeOperation.make({ ...decoded, authorizedBy });
+      const encoded = yield* S.encodeEffect(ChangeOperation)(current);
+      expect((yield* S.decodeEffect(ChangeOperation)(encoded)).authorizedBy).toBe(authorizedBy);
+      expect(S.is(ChangeOperation)({ ...legacy, authorizedBy: "not an IRI" })).toBe(false);
+    })
+  );
   it("derives asserted and authored partitions from base plus change log", () => {
     const session = appendChange(
       createSession(
