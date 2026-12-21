@@ -53,3 +53,16 @@ Recorded while building the first pull request (2026-11-20 to 2026-11-22).
     every package-wide process. Resumed serial proofs through that wrapper; the
     orchestrator explicitly assigned CLI lint/check plus focused tests locally and
     full CLI docgen to hosted verification.
+11. **A snapshot may omit the failing item.** The new tests reproduced a
+    missing notice and a later import replacing nearer coordinates for the
+    same run. Exercise mixed evidence and both import orders against memory
+    and SQLite before treating a stored snapshot as sufficient.
+12. **The entry point needs a real test path.** The first hosted comparison
+    found 15 uncovered lines in `GateBaseline.ts` and missed its command
+    callback. The new tests run the command against scripted processes,
+    fixture paths and an in-memory store. This also catches invalid inputs
+    and bounded lookup failures without contacting a hosted service.
+13. **Local package proof left two repository checks uncovered.** The hosted
+    lint and sanity jobs exposed inline schema compilation and a stale
+    generated shard. Reuse the compiled schema, regenerate just the changed
+    catalog, and check the touched TypeScript files with the root rules.

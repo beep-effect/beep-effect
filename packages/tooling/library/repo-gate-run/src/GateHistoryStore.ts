@@ -167,14 +167,18 @@ const labelEntry =
     snapshots: ReadonlyArray<BaselineSnapshot>,
     window: number
   ) =>
-  (item: Item): O.Option<readonly [string, HistoryLabel]> => {
+  (item: Item) => {
     const key = fingerprint(item.key);
     const evidence = SeriesEvidence.make({
       current: currentObservations(report, branch, item),
       lane: O.getOrElse(HashMap.get(lane, key), A.empty),
       main: baselineObservations(report, item, snapshots, window),
     });
-    return O.map(classifyItem(item.outcome, evidence), (label) => [key, label] as const);
+    const label: O.Option<readonly [string, HistoryLabel]> = O.map(
+      classifyItem(item.outcome, evidence),
+      (value) => [key, value] as const
+    );
+    return { label, failed: item.outcome === "failed", observed: O.isSome(evidence.main) };
   };
 
 const answerOn = Effect.fnUntraced(function* (
@@ -211,12 +215,20 @@ const answerOn = Effect.fnUntraced(function* (
     newestBaselineFirst
   );
   const selected = A.head(snapshots);
-  const failed = A.some(report.items, (item) => item.outcome === "failed");
-  const missingBaseline =
-    O.isNone(selected) && failed
-      ? O.some(O.isSome(mergeBase) ? `no main baseline for ${mergeBase.value}` : NO_MAIN_BASELINE)
-      : O.none<string>();
-  const baselineDistance = failed
+  const entries = A.map(report.items, labelEntry(report, branch, lane, snapshots, config.window));
+  const failures = A.filter(entries, (entry) => entry.failed);
+  const missingBaseline = A.some(failures, (entry) => !entry.observed)
+    ? O.some(
+        O.match(mergeBase, {
+          onNone: () => NO_MAIN_BASELINE,
+          onSome: (base) =>
+            O.isNone(selected)
+              ? `no main baseline for ${base}`
+              : `no observation for one or more failed items at ${base}`,
+        })
+      )
+    : O.none<string>();
+  const baselineDistance = A.some(failures, (entry) => entry.observed)
     ? O.map(
         O.filter(selected, (snapshot) => snapshot.coordinates.distance > 0),
         (snapshot) => snapshot.coordinates.distance
@@ -224,7 +236,7 @@ const answerOn = Effect.fnUntraced(function* (
     : O.none<number>();
   const previous = partial ? O.none<DeltaRun>() : yield* backend.previous(PreviousRunQuery.make(series));
   return HistoryAnswer.make({
-    labels: R.fromEntries(A.getSomes(A.map(report.items, labelEntry(report, branch, lane, snapshots, config.window)))),
+    labels: R.fromEntries(A.getSomes(A.map(entries, (entry) => entry.label))),
     delta: O.map(previous, deltaOf(deltaRunOf(report))),
     baseline: missingBaseline,
     baselineDistance,

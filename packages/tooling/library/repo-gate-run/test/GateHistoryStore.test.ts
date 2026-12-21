@@ -102,6 +102,14 @@ describe("the store fills core's history slot", () => {
         assert.isFalse(A.some(lines, Str.startsWith("no main baseline:")));
         assert.isTrue(Str.includes("[red-on-main]")(result.output.text));
         assert.strictEqual(result.exitCode, 1);
+        const mixed = yield* runGate(gateRequest(runEvents("mixed", 3000, ["adds", "subtracts"])), Stream.empty).pipe(
+          Effect.provideContext(context)
+        );
+        const notices = A.filter(Str.split(mixed.output.text, "\n"), Str.startsWith("no main baseline:"));
+        assert.strictEqual(A.length(notices), 1);
+        assert.isTrue(Str.includes("main baseline 3 commits before merge base")(mixed.output.text));
+        assert.isTrue(Str.includes("adds [red-on-main]")(mixed.output.text));
+        assert.isFalse(Str.includes("subtracts [introduced-on-lane]")(mixed.output.text));
       })
     );
   });

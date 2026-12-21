@@ -56,6 +56,8 @@ export const baselineContract = (layerFor: () => Layer.Layer<GateHistoryStore>) 
           scope
         );
         assertNone(R.get(otherKey.labels, keyOf("other")));
+        assertSome(otherKey.baseline, "no observation for one or more failed items at base");
+        assertNone(otherKey.baselineDistance);
         yield* store.ingest(current, scope);
         yield* store.importBaseline(
           reportOf({ runId: "green-hosted", at: 3000, items: [testItem({ name: "adds", outcome: "passed" })] }),
@@ -76,6 +78,23 @@ export const baselineContract = (layerFor: () => Layer.Layer<GateHistoryStore>) 
             (run) => run.runId === "hosted" && run.origin === "hosted" && O.contains(run.head, "hosted-head")
           )
         );
+      })
+    );
+  });
+
+  it.layer(layerFor())("AC-H7 duplicate hosted report coordinates", (it) => {
+    it.effect("keeps the closest snapshot independently of import order", () =>
+      Effect.gen(function* () {
+        const store = yield* GateHistoryStore;
+        const cached = reportOf({ runId: "cached", at: 1000, items: [red] });
+        const exact = BaselineCoordinates.make({ mergeBase: "base", head: "base", distance: 0 });
+        yield* store.importBaseline(cached, coordinates);
+        yield* store.importBaseline(cached, exact);
+        yield* store.importBaseline(cached, coordinates);
+        const answer = yield* store.answer(current, scope);
+        assertSome(label(answer), "red-on-main");
+        assertNone(answer.baselineDistance);
+        assertNone(answer.baseline);
       })
     );
   });
@@ -119,6 +138,8 @@ export const baselineContract = (layerFor: () => Layer.Layer<GateHistoryStore>) 
         yield* store.importBaseline(outside, coordinates);
         const noEvidence = yield* store.answer(GateReport.make({ ...diagnostic, runId: "outside-answer" }), scope);
         assertNone(label(noEvidence));
+        assertSome(noEvidence.baseline, "no observation for one or more failed items at base");
+        assertNone(noEvidence.baselineDistance);
       })
     );
   });

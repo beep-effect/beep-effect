@@ -265,24 +265,19 @@ export const makeMemoryBackend = Effect.fnUntraced(function* (config: HistoryCon
         const exists = HashMap.has(current.ingested, record.runId);
         const next = exists ? current : inserted(current, HistoryRunRecord.make(record), config);
         if (baseline === undefined) return [!exists, next];
+        const sameRun = (held: BaselineSnapshot) =>
+          held.coordinates.mergeBase === baseline.mergeBase &&
+          held.record.gate === record.gate &&
+          held.record.subject === record.subject &&
+          held.record.runId === record.runId;
+        const previous = A.findFirst(next.baselines, sameRun);
+        if (O.isSome(previous) && previous.value.coordinates.distance <= baseline.distance) return [!exists, next];
         const snapshot = BaselineSnapshot.make({ coordinates: baseline, record });
         return [
           !exists,
           {
             ...next,
-            baselines: [
-              ...A.filter(
-                next.baselines,
-                (held) =>
-                  !(
-                    held.coordinates.mergeBase === baseline.mergeBase &&
-                    held.record.gate === record.gate &&
-                    held.record.subject === record.subject &&
-                    held.record.runId === record.runId
-                  )
-              ),
-              snapshot,
-            ],
+            baselines: [...A.filter(next.baselines, (held) => !sameRun(held)), snapshot],
           },
         ];
       }),

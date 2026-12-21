@@ -293,6 +293,9 @@ const RunRows = S.Array(RunRow);
 const KnownRows = S.Array(S.Struct({ fingerprint: S.String, unit: S.String, title: S.String }));
 const AnswerRows = S.Array(S.Struct({ branch: S.String, answer_json: S.NullOr(S.String) }));
 const Answer = S.fromJsonString(HistoryAnswer);
+const SnapshotJson = S.fromJsonString(BaselineSnapshot);
+const SnapshotRows = S.Array(S.Struct({ snapshot_json: SnapshotJson }));
+const encodeSnapshot = S.encodeEffect(SnapshotJson);
 
 const millis = (at: DateTime.Utc): number => DateTime.toEpochMillis(at);
 
@@ -525,7 +528,7 @@ const backendOn = (sql: Sql, options: GateHistorySqliteOptions): HistoryBackend 
       read(
         sql`SELECT snapshot_json FROM gate_history_baselines
       WHERE merge_base = ${query.mergeBase} AND gate = ${query.gate} AND subject = ${query.subject}`.pipe(
-          decodeRows(S.Array(S.Struct({ snapshot_json: S.fromJsonString(BaselineSnapshot) }))),
+          decodeRows(SnapshotRows),
           Effect.map(A.map((row) => row.snapshot_json))
         )
       ),
@@ -536,12 +539,13 @@ const backendOn = (sql: Sql, options: GateHistorySqliteOptions): HistoryBackend 
             Effect.gen(function* () {
               const inserted = yield* insert(record);
               if (baseline !== undefined) {
-                const snapshot = yield* S.encodeEffect(S.fromJsonString(BaselineSnapshot))(
-                  BaselineSnapshot.make({ coordinates: baseline, record })
-                ).pipe(Effect.orDie);
+                const snapshot = yield* encodeSnapshot(BaselineSnapshot.make({ coordinates: baseline, record })).pipe(
+                  Effect.orDie
+                );
                 yield* sql`INSERT INTO gate_history_baselines (merge_base, gate, subject, run_id, snapshot_json)
               VALUES (${baseline.mergeBase}, ${record.gate}, ${record.subject}, ${record.runId}, ${snapshot})
-              ON CONFLICT (merge_base, gate, subject, run_id) DO UPDATE SET snapshot_json = excluded.snapshot_json`;
+              ON CONFLICT (merge_base, gate, subject, run_id) DO UPDATE SET snapshot_json = excluded.snapshot_json
+              WHERE json_extract(gate_history_baselines.snapshot_json, '$.coordinates.distance') > ${baseline.distance}`;
               }
               return inserted;
             })

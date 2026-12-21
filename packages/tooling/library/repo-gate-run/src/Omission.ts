@@ -70,6 +70,23 @@ const reasonOf = (omissions: ReadonlyArray<Omission>, part: OmittedPart): O.Opti
     (omission) => omission.reason
   );
 
+const baselineLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
+  const distance = O.map(
+    reasonOf(omissions, "baseline-distance"),
+    (value) => `main baseline ${value} commits before merge base`
+  );
+  return O.match(reasonOf(omissions, "baseline"), {
+    onNone: () => distance,
+    onSome: (reason) =>
+      O.some(
+        O.match(distance, {
+          onNone: () => `no main baseline: ${reason}`,
+          onSome: (source) => `no main baseline: ${reason}. Other items use the ${source}`,
+        })
+      ),
+  });
+};
+
 const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
   const record = reasonOf(omissions, "record");
   const log = reasonOf(omissions, "log");
@@ -105,14 +122,5 @@ const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
 export const omissionLines = (omissions: ReadonlyArray<Omission>): ReadonlyArray<string> => [
   ...A.fromOption(writtenLine(omissions)),
   ...A.fromOption(O.map(reasonOf(omissions, "history"), (reason) => `history not read: ${reason}`)),
-  ...A.fromOption(
-    O.map(reasonOf(omissions, "baseline"), (reason) => `no main baseline: ${reason}`).pipe(
-      O.orElse(() =>
-        O.map(
-          reasonOf(omissions, "baseline-distance"),
-          (distance) => `main baseline ${distance} commits before merge base`
-        )
-      )
-    )
-  ),
+  ...A.fromOption(baselineLine(omissions)),
 ];

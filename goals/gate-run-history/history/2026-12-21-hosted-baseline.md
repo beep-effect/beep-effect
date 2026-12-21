@@ -117,3 +117,23 @@ period, not a causal measurement of this hosted-baseline implementation.
 The worker final check passed on the implementation commit `e940c00cc0`.
 [PR #3785](https://github.com/beep-effect/beep-effect/pull/3785) carries
 the hosted checks, including full CLI docgen, and the packet closeout.
+
+## Review and hosted-check follow-up
+
+The original counts above describe the implementation before review. The
+follow-up exercises both import orders for one run seen at multiple distances.
+Memory and SQLite retain the nearest coordinates. Failures with no matching
+observation now carry a notice even if other items have a usable baseline.
+In the mixed case the console reports both the gap and the ancestor distance.
+
+- The four library suites passed all 62 tests. The full package proof passed
+  lint, audit and docgen. The test TypeScript project passed separately.
+- Nine additional CLI cases cover the entry point, feed lookup and failure
+  boundaries. The two focused files passed 38 tests on Bun. Node passed
+  36 and skipped two Bun-only cases.
+- The focused Node V8 report covers all 46 lines, 51 statements, 16 branches
+  and 11 functions in `GateBaseline.ts`. It also records the baseline command
+  callback. These are local measurements for the affected code. The hosted
+  comparison still evaluates the complete package.
+- The corrected CLI fixtures passed package lint and type checking. The
+  scoped lint and formatting checks passed on all 18 changed TypeScript files.
