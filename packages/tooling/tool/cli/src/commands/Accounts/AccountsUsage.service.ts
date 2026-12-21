@@ -40,6 +40,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Redacted from "effect/Redacted";
@@ -344,8 +345,7 @@ const billingFailure = (status: number, venice: boolean) =>
 const pageCost = (buckets: ReadonlyArray<typeof AnthropicBucket.Type | typeof OpenAiBucket.Type>) => {
   let total = 0;
   for (const bucket of buckets)
-    for (const entry of bucket.results)
-      total += typeof entry.amount === "number" ? entry.amount / 100 : entry.amount.value;
+    for (const entry of bucket.results) total += P.isNumber(entry.amount) ? entry.amount / 100 : entry.amount.value;
   return total;
 };
 const nextBillingPage = (cursor: string | null | undefined, page: string | undefined) =>

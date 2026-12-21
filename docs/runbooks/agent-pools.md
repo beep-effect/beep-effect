@@ -79,7 +79,7 @@ running and report exhausted routes to the orchestrator.
 `claude` shows the live windows with `/usage`.
 
 Claude usage also comes from T3's `t3-usage-snapshot/v1` files in
-`~/.t3/userdata/usage/instances` (override with `BEEP_T3_USAGE_DIR`). Set each
+`usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). Set each
 `claudePlans[].email` to match the statusline label when T3 omits the email.
 The freshest reading wins. Fable has its own weekly limit alongside the all-models limit.
 The board shows reset kinds, the next grant expiry and prepaid balances.
