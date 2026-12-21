@@ -30,10 +30,12 @@ import {
 import {
   classifyNormalizedLog,
   detectYeetMonitorFlakeClass,
+  FailedJobLogStep,
   GithubJobRecord,
   GithubJobStepRecord,
   GithubTransportFetch,
   githubJobHasFailedStep,
+  isolateFailedJobLogSteps,
   MonitorRerunWorkflow,
   monitorRerunWorkflowSupported,
 } from "@beep/repo-cli/test/SharedInternals";
@@ -969,6 +971,125 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       expect(error.message).toContain("Manual attention required");
       expect(error.message).toContain("step boundaries");
       expect(error.message).not.toContain("Test timed out");
+    })
+  );
+
+  layerIt.effect("review2: matching unbounded or incomplete unrelated histories require explicit attention", () =>
+    Effect.forEach(
+      ["matching", "incomplete", "inconsistent"],
+      Effect.fnUntraced(function* (mode) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const otherJobs = A.map(A.range(1, 9), (attempt) =>
+          CiWorkflowJob.make({
+            ...restJob(20 + attempt, "success", []),
+            name: mode === "matching" ? "Heavy / Job 11" : "Docs",
+            run_id: mode === "inconsistent" ? 100 : 99,
+            run_attempt: attempt,
+          })
+        );
+        const error = yield* decideRun(
+          CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+        ).pipe(
+          withGh(
+            [
+              [RUN_ENDPOINT, 0, runJson()],
+              [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+              [
+                `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+                0,
+                encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+              ],
+              ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99, name: "Docs", run_attempt: 9 })],
+              [
+                "repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1",
+                0,
+                jobsJson(mode === "incomplete" ? 10 : 9, otherJobs),
+              ],
+              ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=2", 0, jobsJson(10, [])],
+            ],
+            commands
+          ),
+          Effect.flip
+        );
+        expect(error.message).toContain("Manual attention required");
+        expect(error.message).toContain(
+          mode === "matching"
+            ? "matching head history exceeds"
+            : mode === "incomplete"
+              ? "incomplete head job history"
+              : "inconsistent other head job history"
+        );
+        const recorded = yield* Ref.get(commands);
+        expect(reruns(recorded)).toEqual([]);
+      }),
+      { concurrency: 1 }
+    ).pipe(Effect.asVoid)
+  );
+
+  layerIt.effect("review2: unrelated attempt nine does not block an eligible first recovery", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const otherJobs = A.map(A.range(1, 9), (attempt) =>
+        CiWorkflowJob.make({ ...restJob(20 + attempt, "success", []), name: "Docs", run_id: 99, run_attempt: attempt })
+      );
+      const decision = yield* decideRun(
+        CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })
+      ).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+            [annotationsEndpoint(11), 0, annotationsJson([LOST_MESSAGE])],
+            [
+              `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+              0,
+              encodeJson({ total_count: 2, workflow_runs: [{ id: 36763005302 }, { id: 99 }] }),
+            ],
+            ["repos/{owner}/{repo}/actions/runs/99", 0, runJson({ id: 99, name: "Docs", run_attempt: 9 })],
+            ["repos/{owner}/{repo}/actions/runs/99/jobs?filter=all&per_page=30&page=1", 0, jobsJson(9, otherJobs)],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        )
+      );
+      expect(decision.reason).toBe("runner-loss");
+      expect(decision.rerun).toBe(true);
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
+  layerIt.effect("review2: cancelled steps without error markers cannot disappear behind cleanup timeouts", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [
+        step("Set up job", "success"),
+        step("Run check", "cancelled"),
+        step("Run cleanup", "failure"),
+      ]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: true, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nchecking stopped\n##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).not.toContain("checking stopped");
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
     })
   );
 
@@ -1956,4 +2077,56 @@ it("normalizes a decorated log only once so tabbed code diagnostics remain visib
   const normalized = "error TS2322: bad\tx\ty\nTest timed out in 5000ms";
   assertNone(classifyNormalizedLog(normalized));
   assertNone(detectYeetMonitorFlakeClass(`Check\tRun check\t2026-10-01T12:00:00.1Z ${normalized}`));
+});
+
+describe("complete failed-step log evidence boundaries", () => {
+  const apiStep = (
+    name: string,
+    conclusion: string | null,
+    started_at: string | null = null,
+    completed_at: string | null = null
+  ) => FailedJobLogStep.make({ name, conclusion, started_at, completed_at });
+  const timeout = "Test timed out in 5000ms\n##[error]Process completed with exit code 1.";
+
+  it("withholds classification for unknown outcomes even without marked error regions", () => {
+    for (const conclusion of ["cancelled", "action_required", "neutral", "unknown"]) {
+      assertNone(
+        isolateFailedJobLogSteps(`##[group]Run check\nchecking stopped\n##[group]Run cleanup\n${timeout}`, [
+          apiStep("Run check", conclusion),
+          apiStep("Run cleanup", "failure"),
+        ])
+      );
+      expect(
+        runnerLossFailedJob(
+          restJob(11, "failure", [step("Set up job", "failure"), step("Run check", conclusion)]),
+          evidence([LOST_MESSAGE])
+        ).runnerLoss
+      ).toBe(false);
+    }
+  });
+
+  it("rejects runtime errors before groups, empty error coverage and skipped-step failure regions", () => {
+    const failed = apiStep("Run check", "failure");
+    assertNone(isolateFailedJobLogSteps(`TypeError: startup failed\n##[group]Run check\n${timeout}`, [failed]));
+    assertNone(isolateFailedJobLogSteps("##[group]Run check\nchecking stopped", [failed]));
+    assertNone(
+      isolateFailedJobLogSteps(`##[group]Run skipped\n${timeout}\n##[group]Run check\n${timeout}`, [
+        apiStep("Run skipped", "skipped"),
+        failed,
+      ])
+    );
+    assertNone(isolateFailedJobLogSteps("", []));
+  });
+
+  it("requires step names and timestamps to agree when both provide evidence", () => {
+    const start = "2026-12-21T12:00:00Z";
+    const end = "2026-12-21T12:01:00Z";
+    const lines =
+      "2026-12-21T12:00:01.000Z ##[group]Run check\n2026-12-21T12:00:02.000Z Test timed out in 5000ms\n2026-12-21T12:00:03.000Z ##[error]Process completed with exit code 1.";
+    const result = isolateFailedJobLogSteps(lines, [apiStep("Run check", "timed_out", start, end)]);
+    assertSome(result, ["Run check\nTest timed out in 5000ms\nProcess completed with exit code 1."]);
+    assertNone(
+      isolateFailedJobLogSteps(lines, [apiStep("Run check", "failure", "2026-12-21T13:00:00Z", "2026-12-21T13:01:00Z")])
+    );
+  });
 });

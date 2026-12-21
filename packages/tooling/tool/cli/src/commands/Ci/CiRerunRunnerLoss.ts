@@ -55,6 +55,7 @@ import {
   runnerLossJobHistory,
 } from "./RunnerLossRerun.ts";
 import type * as FileSystem from "effect/FileSystem";
+import type { RunnerLossJobHistory } from "./RunnerLossRerun.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiRerunRunnerLoss");
 
@@ -308,6 +309,20 @@ const HeadRunPage = S.Struct({ total_count: S.Finite, workflow_runs: S.Array(S.S
   })
 );
 
+type HeadRunPage = typeof HeadRunPage.Type;
+
+const headRunPageError = (
+  ids: ReadonlyArray<number>,
+  page: HeadRunPage,
+  expected: O.Option<number>
+): O.Option<string> => {
+  if (O.exists(expected, (total) => total !== page.total_count))
+    return O.some("Manual attention required: head run history changed during pagination.");
+  if (A.dedupe(ids).length !== ids.length || ids.length > page.total_count)
+    return O.some("Manual attention required: duplicate or inconsistent head run history.");
+  return O.none();
+};
+
 const readHeadRunIds = Effect.fn("Ci.rerunRunnerLoss.readHeadRunIds")(function* (
   sha: string
 ): Effect.fn.Return<ReadonlyArray<number>, CiCommandError, GhRequirements> {
@@ -320,19 +335,13 @@ const readHeadRunIds = Effect.fn("Ci.rerunRunnerLoss.readHeadRunIds")(function* 
     const runs = yield* S.decodeUnknownEffect(HeadRunPage)(output).pipe(
       CiCommandError.mapError("Failed to decode head run inventory.")
     );
-    if (O.exists(expectedTotal, (total) => total !== runs.total_count))
-      return yield* CiCommandError.make({
-        message: "Manual attention required: head run history changed during pagination.",
-      });
-    expectedTotal = O.some(runs.total_count);
     ids = A.appendAll(
       ids,
       A.map(runs.workflow_runs, (run) => run.id)
     );
-    if (A.dedupe(ids).length !== ids.length || ids.length > runs.total_count)
-      return yield* CiCommandError.make({
-        message: "Manual attention required: duplicate or inconsistent head run history.",
-      });
+    const error = headRunPageError(ids, runs, expectedTotal);
+    if (O.isSome(error)) return yield* CiCommandError.make({ message: error.value });
+    expectedTotal = O.some(runs.total_count);
     if (ids.length === runs.total_count) return ids;
     if (A.isReadonlyArrayEmpty(runs.workflow_runs)) break;
   }
@@ -347,6 +356,47 @@ class HeadRunHistory extends S.Opaque<HeadRunHistory, { readonly brand: unique s
   )
 ) {}
 
+const otherJobsPageError = (
+  run: RunnerLossRun,
+  page: CiWorkflowJobsPage,
+  expected: O.Option<number>,
+  jobs: ReadonlyArray<CiWorkflowJob>
+): O.Option<string> => {
+  if (O.exists(expected, (total) => total !== page.total_count))
+    return O.some("Manual attention required: other head history changed during pagination.");
+  if (
+    A.dedupeWith(jobs, (first, second) => first.id === second.id).length !== jobs.length ||
+    A.some(page.jobs, (row) => row.run_id !== run.id || row.run_attempt < 1 || row.run_attempt > run.run_attempt) ||
+    jobs.length > page.total_count
+  )
+    return O.some("Manual attention required: inconsistent other head job history.");
+  return O.none();
+};
+
+const readOtherRunJobs = Effect.fn("Ci.rerunRunnerLoss.readOtherRunJobs")(function* (
+  run: RunnerLossRun
+): Effect.fn.Return<ReadonlyArray<CiWorkflowJob>, CiCommandError, GhRequirements> {
+  let jobs: ReadonlyArray<CiWorkflowJob> = [];
+  let expectedTotal = O.none<number>();
+  for (const page of A.range(1, JOBS_MAX_PAGES)) {
+    const output = yield* ghApiJson(
+      `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?filter=all&per_page=${JOBS_PER_PAGE}&page=${page}`
+    );
+    const decoded = yield* decodeJobsPage(output).pipe(
+      CiCommandError.mapError("Manual attention required: failed to decode other head job history.")
+    );
+    jobs = A.appendAll(jobs, decoded.jobs);
+    const error = otherJobsPageError(run, decoded, expectedTotal, jobs);
+    if (O.isSome(error)) return yield* CiCommandError.make({ message: error.value });
+    expectedTotal = O.some(decoded.total_count);
+    if (jobs.length === decoded.total_count) return jobs;
+    if (A.isReadonlyArrayEmpty(decoded.jobs)) break;
+  }
+  return yield* CiCommandError.make({
+    message: "Manual attention required: incomplete head job history; retry allowance is unknown.",
+  });
+});
+
 const readOtherHeadHistories = Effect.fn("Ci.rerunRunnerLoss.readOtherHeadHistories")(function* (
   run: RunnerLossRun
 ): Effect.fn.Return<ReadonlyArray<HeadRunHistory>, CiCommandError, GhRequirements> {
@@ -357,50 +407,45 @@ const readOtherHeadHistories = Effect.fn("Ci.rerunRunnerLoss.readOtherHeadHistor
     A.filter(ids, (id) => id !== run.id),
     Effect.fnUntraced(function* (id) {
       const other = yield* readRun(id);
-      if (
-        other.head_sha !== run.head_sha ||
-        !S.is(S.Natural)(other.run_attempt) ||
-        other.run_attempt < 1 ||
-        other.run_attempt > RUNNER_LOSS_RERUN_MAX_ATTEMPT
-      )
+      if (other.head_sha !== run.head_sha || !S.is(S.Natural)(other.run_attempt) || other.run_attempt < 1)
         return yield* CiCommandError.make({
-          message: "Manual attention required: other head run history changed or exceeds its bound.",
+          message: "Manual attention required: other head run history changed or has an invalid attempt identity.",
         });
-      let jobs: ReadonlyArray<CiWorkflowJob> = [];
-      let expectedTotal = O.none<number>();
-      for (const page of A.range(1, JOBS_MAX_PAGES)) {
-        const output = yield* ghApiJson(
-          `repos/{owner}/{repo}/actions/runs/${id}/jobs?filter=all&per_page=${JOBS_PER_PAGE}&page=${page}`
-        );
-        const decoded = yield* decodeJobsPage(output).pipe(
-          CiCommandError.mapError("Manual attention required: failed to decode other head job history.")
-        );
-        if (O.exists(expectedTotal, (total) => total !== decoded.total_count))
-          return yield* CiCommandError.make({
-            message: "Manual attention required: other head history changed during pagination.",
-          });
-        expectedTotal = O.some(decoded.total_count);
-        jobs = A.appendAll(jobs, decoded.jobs);
-        if (
-          A.dedupeWith(jobs, (first, second) => first.id === second.id).length !== jobs.length ||
-          A.some(
-            decoded.jobs,
-            (row) => row.run_id !== id || row.run_attempt < 1 || row.run_attempt > other.run_attempt
-          ) ||
-          jobs.length > decoded.total_count
-        )
-          return yield* CiCommandError.make({
-            message: "Manual attention required: inconsistent other head job history.",
-          });
-        if (jobs.length === decoded.total_count) return HeadRunHistory.make({ run: other, jobs });
-        if (A.isReadonlyArrayEmpty(decoded.jobs)) break;
-      }
-      return yield* CiCommandError.make({
-        message: "Manual attention required: incomplete head job history; retry allowance is unknown.",
-      });
+      const jobs = yield* readOtherRunJobs(other);
+      return HeadRunHistory.make({ run: other, jobs });
     }),
     { concurrency: 1 }
   );
+});
+
+const matchingHeadJobHistory = Effect.fn("Ci.rerunRunnerLoss.matchingHeadJobHistory")(function* (
+  jobId: number,
+  jobName: string,
+  history: HeadRunHistory
+): Effect.fn.Return<O.Option<RunnerLossJobHistory>, CiCommandError, GhRequirements> {
+  const matching = A.filter(history.jobs, (row) => row.name === jobName);
+  if (A.isReadonlyArrayEmpty(matching)) return O.none();
+  if (history.run.run_attempt > RUNNER_LOSS_RERUN_MAX_ATTEMPT)
+    return yield* CiCommandError.make({
+      message: `Manual attention required for job ${jobId}: matching head history exceeds its attempt bound.`,
+    });
+  const now = yield* readRun(history.run.id);
+  if (now.run_attempt !== history.run.run_attempt || now.head_sha !== history.run.head_sha)
+    return yield* CiCommandError.make({
+      message: `Manual attention required for job ${jobId}: equivalent head history changed before evaluation.`,
+    });
+  const latest = A.filter(matching, (row) => row.run_attempt === history.run.run_attempt);
+  const current = A.head(latest);
+  if (latest.length !== 1 || O.isNone(current))
+    return yield* CiCommandError.make({
+      message: `Manual attention required for job ${jobId}: equivalent head history is ambiguous.`,
+    });
+  const known = runnerLossJobHistory(current.value, history.jobs);
+  if (O.isNone(known))
+    return yield* CiCommandError.make({
+      message: `Manual attention required for job ${jobId}: equivalent head history cannot establish a retry allowance.`,
+    });
+  return known;
 });
 
 const otherHeadReruns = Effect.fn("Ci.rerunRunnerLoss.otherHeadReruns")(function* (
@@ -408,30 +453,11 @@ const otherHeadReruns = Effect.fn("Ci.rerunRunnerLoss.otherHeadReruns")(function
   jobName: string,
   histories: ReadonlyArray<HeadRunHistory>
 ): Effect.fn.Return<number, CiCommandError, GhRequirements> {
-  let spent = 0;
-  let competing = false;
-  for (const history of histories) {
-    const matching = A.filter(history.jobs, (row) => row.name === jobName);
-    if (A.isReadonlyArrayEmpty(matching)) continue;
-    const now = yield* readRun(history.run.id);
-    if (now.run_attempt !== history.run.run_attempt || now.head_sha !== history.run.head_sha)
-      return yield* CiCommandError.make({
-        message: `Manual attention required for job ${jobId}: equivalent head history changed before evaluation.`,
-      });
-    const latest = A.filter(matching, (row) => row.run_attempt === history.run.run_attempt);
-    const current = A.head(latest);
-    if (latest.length !== 1 || O.isNone(current))
-      return yield* CiCommandError.make({
-        message: `Manual attention required for job ${jobId}: equivalent head history is ambiguous.`,
-      });
-    const known = runnerLossJobHistory(current.value, history.jobs);
-    if (O.isNone(known))
-      return yield* CiCommandError.make({
-        message: `Manual attention required for job ${jobId}: equivalent head history cannot establish a retry allowance.`,
-      });
-    spent += known.value.reruns;
-    if (known.value.reruns === 0 && isFailedJob(current.value)) competing = true;
-  }
+  const known = yield* Effect.forEach(histories, (history) => matchingHeadJobHistory(jobId, jobName, history), {
+    concurrency: 1,
+  }).pipe(Effect.map(A.getSomes));
+  const spent = A.reduce(known, 0, (total, history) => total + history.reruns);
+  const competing = A.some(known, (history) => history.reruns === 0 && O.exists(history.origin, isFailedJob));
   if (spent === 0 && competing)
     return yield* CiCommandError.make({
       message: `Manual attention required for job ${jobId}: competing first failures have no single recovery owner; no retry is proven spent.`,
@@ -593,6 +619,32 @@ const requestRerun = Effect.fn("Ci.rerunRunnerLoss.requestRerun")(function* (
     );
 });
 
+const requestCurrentJobRerun = Effect.fn("Ci.rerunRunnerLoss.requestCurrentJobRerun")(function* (
+  runId: number,
+  run: RunnerLossRun,
+  attempt: number,
+  job: RunnerLossFailedJob
+): Effect.fn.Return<void, CiCommandError, GhRequirements> {
+  const current = yield* readRun(runId);
+  const head = yield* readHead(current);
+  if (
+    current.run_attempt !== attempt ||
+    current.status !== "completed" ||
+    current.conclusion !== "failure" ||
+    current.head_sha !== run.head_sha ||
+    head.status !== "current"
+  ) {
+    return yield* CiCommandError.make({ message: "Run attempt or head changed before rerun; no write issued." });
+  }
+  const latestHistories = yield* readOtherHeadHistories(current);
+  const spentElsewhere = yield* otherHeadReruns(job.id, job.name, latestHistories);
+  if (spentElsewhere > 0)
+    return yield* CiCommandError.make({
+      message: "Manual attention required: another head run consumed this retry before the write; no rerun issued.",
+    });
+  yield* requestRerun(job.id);
+});
+
 /**
  * Read a workflow run, decide its runner-loss rerun, request the rerun of the
  * chosen lost job unless the input is a dry run, and report the outcome.
@@ -630,30 +682,8 @@ export const runCiRerunRunnerLoss = Effect.fn("Ci.runCiRerunRunnerLoss")(functio
     );
   const unchecked = decide(RunnerLossHead.make({ status: "unchecked" }));
   const decision = unchecked.reason === "head-unchecked" ? yield* Effect.map(readHead(run), decide) : unchecked;
-  if (O.isSome(decision.rerunJob) && !input.dryRun) {
-    const current = yield* readRun(input.runId);
-    const head = yield* readHead(current);
-    if (
-      current.run_attempt !== attempt ||
-      current.status !== "completed" ||
-      current.conclusion !== "failure" ||
-      current.head_sha !== run.head_sha ||
-      head.status !== "current"
-    ) {
-      return yield* CiCommandError.make({ message: "Run attempt or head changed before rerun; no write issued." });
-    }
-    const latestHistories = yield* readOtherHeadHistories(current);
-    const spentElsewhere = yield* otherHeadReruns(
-      decision.rerunJob.value.id,
-      decision.rerunJob.value.name,
-      latestHistories
-    );
-    if (spentElsewhere > 0)
-      return yield* CiCommandError.make({
-        message: "Manual attention required: another head run consumed this retry before the write; no rerun issued.",
-      });
-    yield* requestRerun(decision.rerunJob.value.id);
-  }
+  if (O.isSome(decision.rerunJob) && !input.dryRun)
+    yield* requestCurrentJobRerun(input.runId, run, attempt, decision.rerunJob.value);
   const report = RunnerLossRerunReport.make({ decision, dryRun: input.dryRun });
   const summary = renderRunnerLossRerunSummary(report);
   yield* Console.log(CommandNeutralizer.text(summary));

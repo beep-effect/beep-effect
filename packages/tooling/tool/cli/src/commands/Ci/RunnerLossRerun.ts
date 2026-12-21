@@ -24,7 +24,11 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { classifyNormalizedLog, YeetMonitorFlakeClass } from "../../internal/github/FlakeClass.ts";
+import {
+  classifyNormalizedLog,
+  KnownFailedJobStepConclusion,
+  YeetMonitorFlakeClass,
+} from "../../internal/github/FlakeClass.ts";
 import { detectGithubJobShapeClass, githubConclusion } from "../../internal/github/index.ts";
 import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./LaneTimings.ts";
 
@@ -262,6 +266,14 @@ export class RunnerLossRun extends S.Opaque<RunnerLossRun, { readonly brand: uni
   )
 ) {}
 
+const JobRerunCount = S.Finite.pipe(
+  S.withConstructorDefault(Effect.succeed(0)),
+  S.withDecodingDefaultTypeKey(Effect.succeed(0)),
+  $I.annoteSchema("JobRerunCount", {
+    description: "Observed prior job executions beyond the original, defaulting to zero.",
+  })
+);
+
 /**
  * One failed job of the evaluated attempt, with its runner-loss verdict.
  *
@@ -294,7 +306,7 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
     runnerName: S.NullOr(S.String),
     runnerLoss: S.Boolean,
     flakeClass: YeetMonitorFlakeClass.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    reruns: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(0)), S.withDecodingDefaultTypeKey(Effect.succeed(0))),
+    reruns: JobRerunCount,
   }).pipe(
     $I.annoteSchema("RunnerLossFailedJob", {
       description: "One failed job of a workflow-run attempt, whether its runner was lost, and its prior reruns.",
@@ -463,7 +475,7 @@ export class RunnerLossJobEvidence extends S.Opaque<RunnerLossJobEvidence, { rea
       S.withConstructorDefault(Effect.succeed(A.empty<string>())),
       S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<string>()))
     ),
-    reruns: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(0)), S.withDecodingDefaultTypeKey(Effect.succeed(0))),
+    reruns: JobRerunCount,
   }).pipe(
     $I.annoteSchema("RunnerLossJobEvidence", {
       description: "The check-run annotation messages and prior rerun count a failed job is judged on.",
@@ -620,6 +632,14 @@ const historyExecutionComplete = (job: CiWorkflowJob): boolean =>
     ([start, end]) => DateTime.toEpochMillis(start) <= DateTime.toEpochMillis(end)
   );
 
+const historyRowsComplete = (job: CiWorkflowJob, rows: ReadonlyArray<CiWorkflowJob>): boolean =>
+  O.isSome(A.findFirst(rows, (row) => row.id === job.id)) &&
+  A.every(rows, (row) => row.run_id === job.run_id) &&
+  A.every(
+    A.range(1, job.run_attempt),
+    (attempt) => A.length(A.filter(rows, (row) => row.run_attempt === attempt)) === 1
+  );
+
 /**
  * Prove prior executions without treating missing timestamps as fresh work.
  *
@@ -650,15 +670,7 @@ export const runnerLossJobHistory: {
     A.filter((row: CiWorkflowJob) => row.name === job.name && row.run_attempt <= job.run_attempt),
     A.sort(Order.mapInput(Order.Number, (row: CiWorkflowJob) => row.run_attempt))
   );
-  if (O.isNone(A.findFirst(rows, (row) => row.id === job.id)) || A.some(rows, (row) => row.run_id !== job.run_id))
-    return O.none();
-  if (
-    A.some(
-      A.range(1, job.run_attempt),
-      (attempt) => A.length(A.filter(rows, (row) => row.run_attempt === attempt)) !== 1
-    )
-  )
-    return O.none();
+  if (!historyRowsComplete(job, rows)) return O.none();
   const executed = A.filter(rows, (row) => !historySkipped(row));
   if (A.some(executed, (row) => !historyExecutionComplete(row))) return O.none();
   if (
@@ -733,23 +745,27 @@ export const runnerLossFailedJob: {
       ? classifyNormalizedLog(A.join(evidence.normalizedLogs, "\n"))
       : O.none<YeetMonitorFlakeClass>();
   const shapeClass = failedCount <= 1 ? detectGithubJobShapeClass(record) : O.none<YeetMonitorFlakeClass>();
-  const flakeClass = !O.exists(githubConclusion(job.conclusion), (value) => value === "failure")
-    ? O.none<YeetMonitorFlakeClass>()
-    : shapeClass.pipe(
-        O.orElse(() =>
-          A.isReadonlyArrayNonEmpty(record.steps) &&
-          A.some(evidence.annotations, (message) => RUNNER_LOSS_ANNOTATION_PATTERN.test(message)) &&
-          A.every(record.steps, (step) =>
-            O.match(githubConclusion(step.conclusion), {
-              onNone: () => true,
-              onSome: (value) => value === "success" || value === "skipped",
-            })
-          )
-            ? O.some(YeetMonitorFlakeClass.Enum["runner-loss"])
-            : O.none()
-        ),
-        O.orElse(() => logClass)
-      );
+  const flakeClass =
+    !O.exists(githubConclusion(job.conclusion), (value) => value === "failure") ||
+    A.some(record.steps, (step) =>
+      O.exists(githubConclusion(step.conclusion), (value) => !S.is(KnownFailedJobStepConclusion)(value))
+    )
+      ? O.none<YeetMonitorFlakeClass>()
+      : shapeClass.pipe(
+          O.orElse(() =>
+            A.isReadonlyArrayNonEmpty(record.steps) &&
+            A.some(evidence.annotations, (message) => RUNNER_LOSS_ANNOTATION_PATTERN.test(message)) &&
+            A.every(record.steps, (step) =>
+              O.match(githubConclusion(step.conclusion), {
+                onNone: () => true,
+                onSome: (value) => value === "success" || value === "skipped",
+              })
+            )
+              ? O.some(YeetMonitorFlakeClass.Enum["runner-loss"])
+              : O.none()
+          ),
+          O.orElse(() => logClass)
+        );
   return RunnerLossFailedJob.make({
     id: job.id,
     name: job.name,

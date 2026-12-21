@@ -319,6 +319,30 @@ export const MonitorRerunWorkflow = LiteralKit([
 export type MonitorRerunWorkflow = typeof MonitorRerunWorkflow.Type;
 
 /**
+ * **Example** (Refuse an uncertain cancelled step)
+ *
+ * ```ts
+ * import { KnownFailedJobStepConclusion } from "@beep/repo-cli/test/SharedInternals"
+ * import * as S from "effect/Schema"
+ * console.log(S.is(KnownFailedJobStepConclusion)("cancelled")) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const KnownFailedJobStepConclusion = LiteralKit(["success", "skipped", "failure", "timed_out"]).pipe(
+  $I.annoteSchema("KnownFailedJobStepConclusion", {
+    description: "Terminal step outcomes whose evidence can be classified without losing an uncertain cancellation.",
+  })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type KnownFailedJobStepConclusion = typeof KnownFailedJobStepConclusion.Type;
+
+/**
  * Check workflow and event scope before granting automatic recovery ownership.
  *
  * **Example** (Refuse a production deployment)
@@ -413,6 +437,102 @@ class MappedFailedJobLogRegion extends S.Opaque<MappedFailedJobLogRegion, { read
   )
 ) {}
 
+const logLineHasFailure = (line: string): boolean =>
+  Str.startsWith(GITHUB_JOB_LOG_ERROR_MARKER)(line) ||
+  CI_CODE_FAILURE_PATTERN.test(line) ||
+  CI_RUNTIME_FAILURE_PATTERN.test(line);
+
+const failedLogRegions = (
+  raw: ReadonlyArray<string>,
+  lines: ReadonlyArray<string>,
+  starts: ReadonlyArray<number>
+): ReadonlyArray<FailedJobLogRegion> =>
+  pipe(
+    starts,
+    A.map((start, index) => {
+      const end = O.getOrElse(A.get(starts, index + 1), () => lines.length);
+      const regionLines = pipe(lines, A.take(end), A.drop(start));
+      if (!A.some(regionLines, logLineHasFailure)) return O.none();
+      const regionRaw = pipe(raw, A.take(end), A.drop(start));
+      return FailedJobLogRegion.makeOption({
+        title: pipe(A.join(A.take(regionLines, 1), ""), Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")),
+        lines: regionLines,
+        times: A.getSomes(A.map(regionRaw, logTime)),
+        timedLineCount: A.length(A.filter(regionRaw, (line) => Str.isNonEmpty(Str.trim(line)))),
+      });
+    }),
+    A.getSomes
+  );
+
+const regionHasCompleteTimeEvidence = (region: FailedJobLogRegion, steps: ReadonlyArray<FailedJobLogStep>): boolean =>
+  region.times.length === region.timedLineCount &&
+  A.isReadonlyArrayNonEmpty(region.times) &&
+  A.some(steps, (step) => O.isSome(stepRange(step)));
+
+const regionStepCandidates = (
+  region: FailedJobLogRegion,
+  steps: ReadonlyArray<FailedJobLogStep>
+): ReadonlyArray<number> => {
+  const named = pipe(
+    steps,
+    A.map((step, index) => (step.name === region.title ? O.some(index) : O.none())),
+    A.getSomes
+  );
+  const timed = pipe(
+    steps,
+    A.map((step, index) => (regionWithinStep(region, step) ? O.some(index) : O.none())),
+    A.getSomes
+  );
+  const completeTimeEvidence = regionHasCompleteTimeEvidence(region, steps);
+  return A.isReadonlyArrayNonEmpty(named) ? (completeTimeEvidence ? A.intersection(named, timed) : named) : timed;
+};
+
+const regionStepIndex = (
+  region: FailedJobLogRegion,
+  steps: ReadonlyArray<FailedJobLogStep>,
+  fallback: O.Option<number>
+): O.Option<number> => {
+  const candidates = regionStepCandidates(region, steps);
+  return candidates.length === 1
+    ? A.head(candidates)
+    : !regionHasCompleteTimeEvidence(region, steps) && candidates.length === 0
+      ? fallback
+      : O.none();
+};
+
+const mapFailedLogRegions = (
+  regions: ReadonlyArray<FailedJobLogRegion>,
+  steps: ReadonlyArray<FailedJobLogStep>,
+  fallback: O.Option<number>
+): O.Option<ReadonlyArray<MappedFailedJobLogRegion>> => {
+  let mapped: ReadonlyArray<MappedFailedJobLogRegion> = [];
+  for (const region of regions) {
+    const selected = regionStepIndex(region, steps, fallback);
+    if (O.isNone(selected)) return O.none();
+    if (O.exists(A.last(mapped), (entry) => entry.index > selected.value)) return O.none();
+    mapped = A.append(mapped, MappedFailedJobLogRegion.make({ index: selected.value, region }));
+  }
+  return O.some(mapped);
+};
+
+const failedStepLogEvidence = (
+  step: FailedJobLogStep,
+  index: number,
+  mapped: ReadonlyArray<MappedFailedJobLogRegion>
+): O.Option<ReadonlyArray<string>> => {
+  const own = A.filter(mapped, (entry) => entry.index === index);
+  if (!stepFailed(step)) return A.isReadonlyArrayNonEmpty(own) && !stepPassed(step) ? O.none() : O.some([]);
+  if (A.isReadonlyArrayEmpty(own)) return O.none();
+  return O.some([
+    pipe(
+      own,
+      A.flatMap((entry) => entry.region.lines),
+      A.map(Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")),
+      A.join("\n")
+    ),
+  ]);
+};
+
 /**
  * Bound every actually failed step, preserving API step and endpoint log order.
  *
@@ -437,6 +557,12 @@ export const isolateFailedJobLogSteps: {
   (steps: ReadonlyArray<FailedJobLogStep>): (log: string) => O.Option<ReadonlyArray<string>>;
   (log: string, steps: ReadonlyArray<FailedJobLogStep>): O.Option<ReadonlyArray<string>>;
 } = dual(2, (log: string, steps: ReadonlyArray<FailedJobLogStep>): O.Option<ReadonlyArray<string>> => {
+  if (
+    A.some(steps, (step) =>
+      O.exists(githubConclusion(step.conclusion), (value) => !S.is(KnownFailedJobStepConclusion)(value))
+    )
+  )
+    return O.none();
   const raw = A.map(Str.split(log, /\r?\n/u), stripEndpointEscapes);
   const lines = A.map(raw, Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, ""));
   const starts = pipe(
@@ -449,101 +575,15 @@ export const isolateFailedJobLogSteps: {
     A.map((step, index) => (stepFailed(step) ? O.some(index) : O.none())),
     A.getSomes
   );
-  if (A.isReadonlyArrayEmpty(starts) || A.isReadonlyArrayEmpty(failedIndices)) return O.none();
-  const preamble = A.take(
-    lines,
-    O.getOrElse(A.head(starts), () => 0)
-  );
-  if (
-    A.some(
-      preamble,
-      (line) =>
-        Str.startsWith(GITHUB_JOB_LOG_ERROR_MARKER)(line) ||
-        CI_CODE_FAILURE_PATTERN.test(line) ||
-        CI_RUNTIME_FAILURE_PATTERN.test(line)
-    )
-  )
-    return O.none();
-  const regions = pipe(
-    starts,
-    A.map((start, index) => {
-      const end = O.getOrElse(A.get(starts, index + 1), () => lines.length);
-      const regionLines = pipe(lines, A.take(end), A.drop(start));
-      const relevant = A.some(
-        regionLines,
-        (line) =>
-          Str.startsWith(GITHUB_JOB_LOG_ERROR_MARKER)(line) ||
-          CI_CODE_FAILURE_PATTERN.test(line) ||
-          CI_RUNTIME_FAILURE_PATTERN.test(line)
-      );
-      if (!relevant) return O.none();
-      const regionRaw = pipe(raw, A.take(end), A.drop(start));
-      const times = A.getSomes(A.map(regionRaw, logTime));
-      return FailedJobLogRegion.makeOption({
-        title: pipe(
-          O.getOrElse(A.head(regionLines), () => ""),
-          Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")
-        ),
-        lines: regionLines,
-        times,
-        timedLineCount: A.length(A.filter(regionRaw, (line) => Str.isNonEmpty(Str.trim(line)))),
-      });
-    }),
-    A.getSomes
-  );
+  if (!A.isReadonlyArrayNonEmpty(starts) || A.isReadonlyArrayEmpty(failedIndices)) return O.none();
+  if (A.some(A.take(lines, A.headNonEmpty(starts)), logLineHasFailure)) return O.none();
+  const regions = failedLogRegions(raw, lines, starts);
   if (A.isReadonlyArrayEmpty(regions)) return O.none();
-  let mapped: ReadonlyArray<MappedFailedJobLogRegion> = [];
-  for (const region of regions) {
-    const named = pipe(
-      steps,
-      A.map((step, index) => (step.name === region.title ? O.some(index) : O.none())),
-      A.getSomes
-    );
-    const timed = pipe(
-      steps,
-      A.map((step, index) => (regionWithinStep(region, step) ? O.some(index) : O.none())),
-      A.getSomes
-    );
-    const timeEvidenceAvailable =
-      region.times.length === region.timedLineCount &&
-      A.isReadonlyArrayNonEmpty(region.times) &&
-      A.some(steps, (step) => O.isSome(stepRange(step)));
-    const candidates =
-      A.isReadonlyArrayNonEmpty(named) && timeEvidenceAvailable
-        ? A.intersection(named, timed)
-        : A.isReadonlyArrayNonEmpty(named)
-          ? named
-          : timed;
-    const fallback =
-      !timeEvidenceAvailable && starts.length === 1 && regions.length === 1 && failedIndices.length === 1;
-    const selected =
-      candidates.length === 1
-        ? A.head(candidates)
-        : fallback && candidates.length === 0
-          ? A.head(failedIndices)
-          : O.none();
-    if (O.isNone(selected)) return O.none();
-    const previous = A.last(mapped);
-    if (O.exists(previous, (entry) => entry.index > selected.value)) return O.none();
-    mapped = A.append(mapped, MappedFailedJobLogRegion.make({ index: selected.value, region }));
-  }
-  let output: ReadonlyArray<string> = [];
-  let index = 0;
-  for (const step of steps) {
-    const own = A.filter(mapped, (entry) => entry.index === index);
-    if (stepFailed(step)) {
-      if (A.isReadonlyArrayEmpty(own)) return O.none();
-      output = A.append(
-        output,
-        pipe(
-          own,
-          A.flatMap((entry) => entry.region.lines),
-          A.map(Str.replace(GITHUB_LOG_COMMAND_MARKER_PATTERN, "")),
-          A.join("\n")
-        )
-      );
-    } else if (A.isReadonlyArrayNonEmpty(own) && !stepPassed(step)) return O.none();
-    index += 1;
-  }
-  return O.some(output);
+  const fallback =
+    starts.length === 1 && regions.length === 1 && failedIndices.length === 1 ? A.head(failedIndices) : O.none();
+  return pipe(
+    mapFailedLogRegions(regions, steps, fallback),
+    O.flatMap((mapped) => O.all(A.map(steps, (step, index) => failedStepLogEvidence(step, index, mapped)))),
+    O.map(A.flatten)
+  );
 });
