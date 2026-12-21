@@ -16,6 +16,7 @@ import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import { expect, it } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -122,6 +123,18 @@ const liveFoundation = [
     }),
   },
 ];
+
+it.effect.prop(
+  "round-trips generated JSON export targets without changing their structure or evaluation order",
+  [Arbitrary.schema(S.Record(S.String, S.Json))],
+  Effect.fnUntraced(function* ([exports]) {
+    const encoded = yield* encode({ exports });
+    const decoded = yield* decodeExportManifest(encoded);
+    expect(R.keys(decoded.exports)).toEqual(R.keys(exports));
+    const reencoded = yield* encode(decoded);
+    expect(reencoded).toBe(encoded);
+  })
+);
 
 it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), { timeout: "60 seconds" })(
   "model-first checkers",

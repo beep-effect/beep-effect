@@ -133,3 +133,14 @@ home without that file. A first control could not start because mise trust state
 was absent; invoking already-installed runtimes directly allowed the same bounded
 control without changing real config or simulating CI. Preserve environment
 attribution separately from checker correctness and hosted proof.
+
+## 2026-12-21 — codec-heavy fixtures need generated schema coverage
+
+- Evidence: hosted schema-first reported SFV4-arbitrary-tests for three codec
+  uses in model-first-checkers.test.ts. The real detector reproduced the finding
+  on the published source and returns no finding after the correction.
+- Fix: derive JSON export records from the schema and round-trip them through
+  the existing fixture codecs, asserting key sequence and complete serialized
+  structure/order. All ordered-export enforcement assertions remain intact.
+- Prevention: add schema-derived properties when fixture codecs become a shared
+  test boundary; scoped lint alone does not run every schema-first detector.
