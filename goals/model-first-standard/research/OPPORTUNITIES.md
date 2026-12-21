@@ -114,3 +114,22 @@
 - Prevention: include direct files, directories, extension substitutions and
   non-code terminals in resolution fixtures. Test the command's typed refusal
   through Result rather than coupling error assertions to Cause stack annotations.
+
+## 2026-12-21 — ordered exports and hosted lane goldens
+
+- Evidence: five new cases reproduced missed nested fallback traversal and
+  reordered condition precedence. Separately, two hosted property assertions
+  omitted the required model-first command from ordered Repo Sanity expectations.
+- Fix: recurse through arrays and compare nested target structures in evaluation
+  order, keeping top-level subpath order irrelevant. Update full/docs-only lane
+  goldens and assert the checker argv and adjacent shifted positions.
+- Prevention: test legal fallback shapes and precedence-sensitive conditions,
+  and update every command-inventory suite when adding required enforcement.
+
+The full affected property shard also exposed three unrelated thread-count
+assertions: synchronous host detection expected one thread while the command read
+a host-budget file specifying three. All three pass in an isolated child test
+home without that file. A first control could not start because mise trust state
+was absent; invoking already-installed runtimes directly allowed the same bounded
+control without changing real config or simulating CI. Preserve environment
+attribution separately from checker correctness and hosted proof.

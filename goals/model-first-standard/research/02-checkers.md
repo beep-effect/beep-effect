@@ -134,3 +134,21 @@ at 331/331 lines, 381/381 statements, 87/87 functions and 226/226 branches. Ever
 metric has zero uncovered units. Strict checker/test lint and Effect Vitest policy
 also pass; the isolated Fallow diagnostic has no over-ceiling function. The private
 handoff retains the raw V8 JSON and summary so counts can be checked independently.
+
+## Ordered export targets and required-lane expectations
+
+Fallback arrays are collected recursively so every candidate participates in root
+purity and import closure checks. Publish mirrors preserve fallback length/order
+and nested condition-key order; only top-level subpath ordering is irrelevant.
+Five regression cases failed before correction. All seventy-eight focused cases
+pass on Node and Bun, with Node V8 at 339/339 lines, 390/390 statements, 89/89
+functions and 235/235 branches. No baseline or coverage floor changed.
+
+Both stale Repo Sanity expectations reproduced before repair. The 129-test lane
+suite now asserts the existing required checker on documentation-only and standard
+paths with both changeset flag values, exact argv/order and shifted adjacent steps.
+The affected property shard completed with 932 passes and three unrelated native
+thread-count failures; all three pass with an empty child test home. The real host
+budget and synchronous test expectation differ. Production lane enforcement and
+unrelated lint/concurrency tests remain unchanged; the checkpoint and private
+handoff retain attribution and proof limits.

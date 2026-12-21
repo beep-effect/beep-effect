@@ -127,16 +127,28 @@ const isSliceDirectory = (directory: string) =>
   /^packages\/(?!foundation\/|drivers\/|tooling\/|ecosystem\/)[^/]+\/[^/]+$/u.test(directory);
 const exportRecord = S.Record(S.String, S.Unknown);
 const isExportRecord = S.is(exportRecord);
+const exportArray = S.Array(S.Unknown);
+const isExportArray = S.is(exportArray);
 const mirrorMatches = (source: unknown, mirror: unknown): boolean => {
   if (source === null || source === undefined) return source === mirror;
   if (S.is(S.String)(source))
     return Str.replace(/\.(?:ts|tsx)$/u, ".js")(Str.replace("./src/", "./dist/")(source)) === mirror;
+  if (isExportArray(source)) return fallbackMirrorsMatch(source, mirror);
   if (!isExportRecord(source) || !isExportRecord(mirror)) return false;
+  const sourceEntries = R.toEntries(source);
+  const mirrorEntries = R.toEntries(mirror);
   return (
-    R.keys(source).length === R.keys(mirror).length &&
-    A.every(R.toEntries(source), ([key, target]) => mirrorMatches(target, mirror[key]))
+    sourceEntries.length === mirrorEntries.length &&
+    A.every(
+      A.zip(sourceEntries, mirrorEntries),
+      ([[key, target], [mirrorKey, published]]) => key === mirrorKey && mirrorMatches(target, published)
+    )
   );
 };
+const fallbackMirrorsMatch = (source: ReadonlyArray<unknown>, mirror: unknown): boolean =>
+  isExportArray(mirror) &&
+  source.length === mirror.length &&
+  A.every(A.zip(source, mirror), ([target, published]) => mirrorMatches(target, published));
 const isRole = S.is(Role);
 const sourcePattern = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const packageParts = (directory: string) => Str.split(directory, "/");
@@ -146,7 +158,13 @@ const isContextDirectory = (directory: string) =>
   isSliceDirectory(directory) &&
   /^packages\/[^/]+\/(?:contract|model|host|web|domain|use-cases|tables|server|client|ui|config)$/u.test(directory);
 const targets = (value: unknown): ReadonlyArray<string> =>
-  S.is(S.String)(value) ? [value] : isExportRecord(value) ? A.flatMap(R.values(value), targets) : [];
+  S.is(S.String)(value)
+    ? [value]
+    : isExportArray(value)
+      ? A.flatMap(value, targets)
+      : isExportRecord(value)
+        ? A.flatMap(R.values(value), targets)
+        : [];
 const packageName = (specifier: string) =>
   A.join(A.take(Str.split(specifier, "/"), Str.startsWith("@")(specifier) ? 2 : 1), "/");
 
