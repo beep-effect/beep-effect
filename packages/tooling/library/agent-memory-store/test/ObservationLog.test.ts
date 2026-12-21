@@ -14,6 +14,7 @@ import {
   ObservationLog,
   ObservationLogLayer,
 } from "@beep/agent-memory-store";
+import { $AgentMemoryStoreId } from "@beep/identity/packages";
 import { describe, expect, it } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -29,6 +30,14 @@ import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Tracer from "effect/Tracer";
 import { isBunRuntime, TestPlatform, tempDirectory } from "./projector-support.ts";
+
+const $I = $AgentMemoryStoreId.create("test/ObservationLog.test");
+const QueryPlans = S.Array(S.Struct({ detail: S.String })).pipe(
+  $I.annoteSchema("QueryPlans", {
+    description: "SQLite query-plan details for the observation journal index assertion.",
+  })
+);
+const decodeQueryPlans = S.decodeUnknownEffect(QueryPlans);
 
 const nodeId = NodeId.make("018f9c3e-7d2a-7b4c-9e1f-000000000001");
 const other = NodeId.make("018f9c3e-7d2a-7b4c-9e1f-000000000002");
@@ -96,7 +105,7 @@ it.layer(TestPlatform, { timeout: "30 seconds" })("observation fixtures", (it) =
           }
           const query =
             yield* sql`EXPLAIN QUERY PLAN SELECT payload FROM agent_memory_observations WHERE event='Observed' AND primary_key=${nodeId}`;
-          const plans = yield* S.decodeUnknownEffect(S.Array(S.Struct({ detail: S.String })))(query);
+          const plans = yield* decodeQueryPlans(query);
           expect(plans).toHaveLength(1);
           expect(plans[0]?.detail).toMatch(/SEARCH.*agent_memory_observations_event_idx.*event=.*primary_key=/);
           yield* sql`UPDATE agent_memory_observations SET payload=X'00' WHERE primary_key=${other}`;
