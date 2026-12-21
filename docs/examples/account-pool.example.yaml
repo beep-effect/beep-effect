@@ -29,6 +29,11 @@ consoleCredits:
     instanceId: credits_acct_a
     displayName: "Console Credits (acct-a)"
     apiKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ITEM_A/credential
+    adminKeyRef: op://VAULT_NAME/REPLACE_CONSOLE_ADMIN/credential
+    grants:
+      - amount: 200
+        grantedAt: "2026-01-01T00:00:00Z"
+        expiresAt: "2026-01-07T00:00:00Z"
     defaultModel: claude-opus-5-5
     customModels:
       - claude-opus-5-5
@@ -81,6 +86,14 @@ openaiCredits:
     instanceId: openai_credits_acct_a
     displayName: "OpenAI Credits (acct-a)"
     apiKeyRef: op://VAULT_NAME/openai-api-credits-acct-a/credential
+    adminKeyRef: op://VAULT_NAME/REPLACE_OPENAI_ADMIN/credential
+    grants:
+      - amount: 100
+        grantedAt: "2026-01-01T00:00:00Z"
+        monthly: true
+      - amount: 25
+        grantedAt: "2026-01-04T00:00:00Z"
+        expiresAt: "2026-01-06T00:00:00Z"
     defaultModel: gpt-6.3-astra
     customModels:
       - gpt-6.3-astra

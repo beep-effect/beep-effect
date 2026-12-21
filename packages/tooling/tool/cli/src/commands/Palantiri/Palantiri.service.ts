@@ -59,6 +59,7 @@ import { MemoryStats } from "../../internal/repo-run/QualityScheduler.ts";
 import { writePrivateFile } from "../../internal/state/PrivateFile.ts";
 import { checkoutRepositoryStateKey, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
 import {
+  AccountGroup,
   AccountsStatusReport,
   AccountsStatusReportJson,
   groupAccounts,
@@ -127,11 +128,27 @@ export const palantiriStateDir = resolveWorkstationStateDir({
  */
 export { writePrivateFile };
 
+const decodeLegacySnapshot = S.decodeUnknownOption(
+  S.fromJsonString(
+    S.Struct({
+      schemaVersion: S.tag("accounts-status/v2"),
+      generatedAt: S.DateTimeUtcFromString,
+      groups: S.Array(AccountGroup),
+    })
+  )
+);
+const decodeStoredSnapshot = (text: string) =>
+  AccountsStatusReportJson.decodeOption(text).pipe(
+    O.orElse(() =>
+      decodeLegacySnapshot(text).pipe(
+        O.map(({ generatedAt, groups }) => AccountsStatusReport.make({ generatedAt, groups }))
+      )
+    )
+  );
+
 const readAccountSnapshot = Effect.fnUntraced(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
-  return yield* fs
-    .readFileString(file)
-    .pipe(Effect.map(AccountsStatusReportJson.decodeOption), Effect.orElseSucceed(O.none));
+  return yield* fs.readFileString(file).pipe(Effect.map(decodeStoredSnapshot), Effect.orElseSucceed(O.none));
 });
 
 /**

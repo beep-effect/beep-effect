@@ -93,6 +93,7 @@ import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
 import * as O from "effect/Option";
@@ -151,7 +152,7 @@ const plainBoard = (report: AccountsStatusReport, width = 100) =>
 
 const reportOf = (usages: ReadonlyArray<AccountUsage>, signedIn: ReadonlyArray<SignedInLogin> = []) =>
   AccountsStatusReport.make({
-    schemaVersion: "accounts-status/v2",
+    schemaVersion: "accounts-status/v3",
     generatedAt: now,
     groups: groupAccounts(rankAccounts(usages, now), signedIn),
   });
@@ -652,7 +653,7 @@ describe("accounts board rendering", () => {
     expect(board).toContain("Claude");
     expect(board).toContain("switch to me@example.com");
     expect(board).toMatch(/▶ me@example\.com +ready +█+░+ +14% left +5d 16h/);
-    expect(board).toContain("session 58% left · Fable 2% left");
+    expect(board).toContain("session 58% left · week (all models) 14% left · Fable 2% left");
     expect(board).toContain("other@example.com ●");
     expect(board).toContain("session back in 2h 0m");
     expect(board).toContain("Codex");
@@ -699,7 +700,7 @@ describe("accounts board rendering", () => {
   it("renders credits, unused limit resets, and the plan on the detail line", () => {
     const board = plainBoard(
       AccountsStatusReport.make({
-        schemaVersion: "accounts-status/v2",
+        schemaVersion: "accounts-status/v3",
         generatedAt: now,
         groups: groupAccounts(
           [
@@ -757,6 +758,89 @@ describe("accounts board rendering", () => {
       ])
     );
     expect(single).toContain("1 limit reset unused");
+  });
+
+  it("labels a stale Claude session with no reset time and keeps a missing scope distinguishable", () => {
+    const windows = [
+      UsageWindow.make({ kind: "session", usedPercent: 100, scope: O.none(), resetsAt: O.none() }),
+      weekly(30, inHours(5)),
+      UsageWindow.make({ kind: "weekly-scoped", usedPercent: 15, scope: O.none(), resetsAt: O.none() }),
+    ];
+    const board = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-1))]), 64);
+    expect(board).toContain("session full · week (all models) 70% left");
+    expect(board).toContain("weekly-scoped 85% left");
+    expect(board).toContain("estimated · stale or reset since reading");
+    expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+  });
+
+  it("displays a standalone prepaid balance without inventing a plan amount", () => {
+    const report = AccountsStatusReport.make({
+      generatedAt: now,
+      groups: [],
+      apiCredits: [{ label: "Prepaid", status: "measured", remaining: 15.5 }],
+    });
+    expect(plainBoard(report, 64)).toContain("Prepaid · $15.50 left");
+  });
+
+  it("drops an overlong optional panel detail whole instead of displaying a misleading fragment", () => {
+    const row = ok(
+      "demo",
+      [
+        session(30),
+        weekly(40, inHours(8)),
+        UsageWindow.make({
+          kind: "weekly-scoped",
+          scope: O.some(`optional-${Str.repeat("x", 80)}`),
+          usedPercent: 15,
+          resetsAt: O.none(),
+        }),
+      ],
+      "codex"
+    );
+    const board = plainBoard(reportOf([row]), 64);
+    expect(board).toContain("session 70% left");
+    expect(board).not.toContain("optional-");
+    expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+  });
+
+  it("wraps wide Claude details and stale API credits without losing the observation time", () => {
+    const usage = AccountUsage.make({
+      account: account("demo"),
+      outcome: AccountUsageOutcome.cases.Ok.make({
+        identity: O.none(),
+        plan: O.none(),
+        windows: [weekly(40, inHours(10))],
+        credits: [
+          CreditBalance.make({
+            label: `${Str.repeat("界", 60)} tail`,
+            unit: "usd",
+            remaining: 40,
+            limit: O.none(),
+            expiresAt: O.none(),
+          }),
+        ],
+        limitResets: O.none(),
+        asOf: O.none(),
+      }),
+    });
+    const report = AccountsStatusReport.make({
+      ...reportOf([usage]),
+      apiCredits: [
+        {
+          label: `Anthropic Console ${Str.repeat("x", 75)}`,
+          amount: 200,
+          remaining: 50,
+          status: "admin access unavailable",
+          expiresAt: DateTime.add(now, { hours: 10 }),
+          asOf: now,
+        },
+      ],
+    });
+    const board = plainBoard(report, 64);
+    expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+    expect(board).toContain("tail");
+    expect(board).toContain("admin access unavailable");
+    expect(board).toContain(`last good ${DateTime.formatIso(now)}`);
   });
 
   it("keeps every line inside the board at the minimum width with a long label", () => {
@@ -837,7 +921,7 @@ const runLive = Effect.fn("runLive")(function* <A, E>(
     ([name, content]) =>
       fs
         .makeDirectory(path.dirname(path.join(root, name)), { recursive: true })
-        .pipe(Effect.andThen(fs.writeFileString(path.join(root, name), content))),
+        .pipe(Effect.andThen(fs.writeFileString(path.join(root, name), content, { mode: 0o600 }))),
     { concurrency: 1, discard: true }
   );
   return yield* Layer.build(layerAccountsUsageLive).pipe(
@@ -994,7 +1078,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("live account poller", (i
         ["claude", "me@example.com"],
         ["codex", "work@example.com"],
       ]);
-      expect(report.schemaVersion).toBe("accounts-status/v2");
+      expect(report.schemaVersion).toBe("accounts-status/v3");
       expect(
         A.map(report.groups, (group) => [
           group.section,
@@ -1043,7 +1127,367 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("live account poller", (i
   );
 });
 
+const billingFixtureRef = "op://TEST/costs/credential";
+const billingFixtureHash = new Bun.CryptoHasher("sha256").update(billingFixtureRef).digest("hex");
+const billingFixtureManifest = (entries: string) => `claudePlans: []
+chatgptPlans: []
+consoleCredits: []
+machines: [{name: local, transport: local}]
+mcpServers: {}
+failover: {enabled: true, waitForReset: true, pools: []}
+${entries}`;
+const openaiFixtureEntry = (name: string, fields: string) => `  - name: ${name}
+    instanceId: openai_${name}
+    displayName: Demo
+    apiKeyRef: op://TEST/project/credential
+    ${fields}`;
+
+const t3Fixture = (id: string, accountFields: string, usageFields: string) => `{
+  "schemaVersion":"t3-usage-snapshot/v1","driver":"claudeAgent","instanceId":"${id}",
+  "displayName":"Example","writtenAt":"2026-01-05T00:00:00Z","account":{${accountFields}},
+  "usage":{"windows":[{"id":"monthly_spend","kind":"monthly","label":"Monthly","usedPercent":28}],${usageFields}},
+  "prepaidCredits":[]
+}`;
+
+it.layer(inheritedPlatform, { timeout: "30 seconds" })("account snapshot and credit boundaries", (it) => {
+  it.effect("uses checkedAt for duplicate emails, keeps anonymous instance IDs and skips inaccessible snapshots", () =>
+    Effect.gen(function* () {
+      const base = ".t3/userdata/usage/instances";
+      const email = '"email":"shared@example.invalid"';
+      const checked = '"checkedAt":"2026-01-04T23:59:00Z"';
+      const files = {
+        [`${base}/older.json`]: t3Fixture("older", email, '"checkedAt":"2026-01-03T00:00:00Z"'),
+        [`${base}/newer.json`]: t3Fixture("newer", email, checked),
+        [`${base}/anonymous.json`]: t3Fixture("anonymous", "", checked),
+        [`${base}/denied.json`]: t3Fixture("denied", "", `${checked},"needsUsageAccess":true`),
+        [`${base}/failed.json`]: t3Fixture("failed", "", `${checked},"unavailable":{"reason":"probeFailed"}`),
+      };
+      const usages = yield* runLive(
+        files,
+        HttpClient.make(() => Effect.die("unexpected HTTP request")),
+        pollAccounts
+      );
+      expect(usages).toHaveLength(2);
+      expect(usages).toContainEqual(
+        expect.objectContaining({ account: expect.objectContaining({ label: "anonymous" }) })
+      );
+      const shared = A.findFirst(usages, (row) => row.account.label === "shared@example.invalid");
+      expect(O.getOrUndefined(shared)).toMatchObject({
+        account: { source: expect.stringContaining("/newer.json") },
+        outcome: { _tag: "Ok", windows: [{ kind: "cycle", usedPercent: 28 }] },
+      });
+    })
+  );
+
+  it.effect("keeps the statusline reading when the T3 snapshot directory cannot be listed", () =>
+    Effect.gen(function* () {
+      const files = {
+        ".t3/userdata/usage/instances": "occupied",
+        "snapshots/claude.json": `{
+          "schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"fallback@example.invalid",
+          "capturedAt":"2026-01-04T23:50:00Z","plan":null,
+          "windows":[{"kind":"weekly","scope":null,"usedPercent":35,"resetsAt":null}]
+        }`,
+      };
+      const usages = yield* runLive(
+        files,
+        HttpClient.make(() => Effect.die("unexpected HTTP request")),
+        pollAccounts
+      );
+      expect(usages).toMatchObject([
+        {
+          account: { label: "fallback@example.invalid" },
+          outcome: { _tag: "Ok", windows: [{ kind: "weekly", usedPercent: 35 }] },
+        },
+      ]);
+    })
+  );
+
+  it.effect("shows positive Venice cash separately and distinguishes configured Gemini credit", () =>
+    Effect.gen(function* () {
+      const files = {
+        ".config/beep/account-pool.yaml":
+          billingFixtureManifest(`venice: {keyRef: ${billingFixtureRef}, monthlyAmount: 200}
+gemini: {monthlyAmount: 100}`),
+        [`.config/beep/account-pool/venice-default-${billingFixtureHash}.key`]: "fixture",
+      };
+      const client = HttpClient.make((request) =>
+        Effect.succeed(respond(request, '{"balances":{"bundledCredits":80.25,"usd":12.50}}'))
+      );
+      const report = yield* runLive(files, client, loadAccountsReport(O.none()));
+      expect(report.apiCredits).toMatchObject([
+        { status: "measured", remaining: 80.25, usd: 12.5 },
+        { status: "configured", amount: 100 },
+      ]);
+      const board = plainBoard(report, 64);
+      expect(board).toContain("$80.25 of $200.00 left");
+      expect(board).toContain("USD $12.50");
+      expect(board).toContain("Gemini monthly cap · configured $100.00");
+    })
+  );
+
+  it.effect("reports an unavailable balance when the cache directory cannot be created and keeps configured rows", () =>
+    Effect.gen(function* () {
+      const files = {
+        ".config/beep/account-pool.yaml":
+          billingFixtureManifest(`venice: {keyRef: ${billingFixtureRef}, monthlyAmount: 200}
+gemini: {monthlyAmount: 100}`),
+        ".cache/beep/account-credits": "occupied",
+        [`.config/beep/account-pool/venice-default-${billingFixtureHash}.key`]: "fixture",
+      };
+      const report = yield* runLive(
+        files,
+        HttpClient.make(() => Effect.die("poll without a cache lock")),
+        loadAccountsReport(O.none())
+      );
+      expect(report.apiCredits).toMatchObject([
+        { label: "Venice bundled", status: "unavailable" },
+        { label: "Gemini monthly cap", status: "configured", amount: 100 },
+      ]);
+    })
+  );
+
+  it.layer(TestClock.layer())("grant calendar", (it) => {
+    it.effect(
+      "distinguishes missing configuration, upcoming, expired, missing administrator and unstaged keys without HTTP",
+      () =>
+        Effect.gen(function* () {
+          yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+          const active = 'grants: [{amount: 100, grantedAt: "2025-12-15T00:00:00Z", monthly: true}]';
+          const entries = [
+            openaiFixtureEntry("empty", ""),
+            openaiFixtureEntry(
+              "future",
+              'grants: [{amount: 50, grantedAt: "2026-03-01T00:00:00Z", monthly: true}, {amount: 25, grantedAt: "2026-02-01T00:00:00Z", monthly: true}]'
+            ),
+            openaiFixtureEntry(
+              "past",
+              'grants: [{amount: 30, grantedAt: "2025-12-30T00:00:00Z", expiresAt: "2026-01-05T00:00:00Z"}]'
+            ),
+            openaiFixtureEntry("restricted", active),
+            openaiFixtureEntry("unstaged", `adminKeyRef: ${billingFixtureRef}\n    ${active}`),
+            openaiFixtureEntry("disabled", "enabled: false"),
+          ];
+          const files = {
+            ".config/beep/account-pool.yaml": billingFixtureManifest(`openaiCredits:\n${A.join(entries, "\n")}`),
+          };
+          const report = yield* runLive(
+            files,
+            HttpClient.make(() => Effect.die("unexpected HTTP request")),
+            loadAccountsReport(O.none())
+          );
+          expect(report.apiCredits).toMatchObject([
+            { status: "grant not configured" },
+            { status: "upcoming", amount: 25, expiresAt: DateTime.makeUnsafe("2026-03-01T00:00:00Z") },
+            { status: "expired", remaining: 0, expiresAt: now },
+            { status: "admin access unavailable", amount: 100, expiresAt: DateTime.makeUnsafe("2026-01-15T00:00:00Z") },
+            { status: "key unavailable" },
+          ]);
+          expect(plainBoard(report, 64)).toContain("expired Jan 5");
+        })
+    );
+
+    it.effect("does not advertise partial spend when the costs API omits its next cursor", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const entry = openaiFixtureEntry(
+          "demo",
+          `adminKeyRef: ${billingFixtureRef}
+    grants: [{amount: 100, grantedAt: "2026-01-01T00:00:00Z", monthly: true}]`
+        );
+        const files = {
+          ".config/beep/account-pool.yaml": billingFixtureManifest(`openaiCredits:\n${entry}`),
+          [`.config/beep/account-pool/openaiadmin-demo-${billingFixtureHash}.key`]: "fixture",
+        };
+        let calls = 0;
+        const client = HttpClient.make((request) => {
+          calls++;
+          return Effect.succeed(
+            respond(request, '{"has_more":true,"data":[{"results":[{"amount":{"value":5,"currency":"usd"}}]}]}')
+          );
+        });
+        yield* runLive(
+          files,
+          client,
+          Effect.gen(function* () {
+            const report = yield* loadAccountsReport(O.none());
+            const cached = yield* loadAccountsReport(O.some(report));
+            expect(cached.apiCredits).toMatchObject([
+              {
+                label: "OpenAI Platform demo",
+                status: "unavailable",
+                amount: 100,
+                expiresAt: DateTime.makeUnsafe("2026-02-01T00:00:00Z"),
+              },
+            ]);
+            expect(cached.apiCredits?.[0]).not.toHaveProperty("remaining");
+            expect(calls).toBe(1);
+          })
+        );
+      })
+    );
+  });
+});
+
 it.layer(inheritedPlatform, { timeout: "30 seconds" })("local snapshots", (it) => {
+  it.layer(TestClock.layer())("cache persistence clock", (it) => {
+    it.effect("keeps the measured balance and observation time if cache rename fails", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const fs = yield* FileSystem.FileSystem;
+        const ref = "op://TEST/venice/credential";
+        const hash = new Bun.CryptoHasher("sha256").update(ref).digest("hex");
+        const files = {
+          ".config/beep/account-pool.yaml": `claudePlans: []
+chatgptPlans: []
+consoleCredits: []
+openaiCredits: []
+venice: {keyRef: ${ref}, monthlyAmount: 200}
+machines: [{name: local, transport: local}]
+mcpServers: {}
+failover: {enabled: true, waitForReset: true, pools: []}`,
+          [`.config/beep/account-pool/venice-default-${hash}.key`]: "fixture",
+        };
+        const client = HttpClient.make((request) =>
+          Effect.succeed(respond(request, '{"balances":{"bundledCredits":42,"usd":null}}'))
+        );
+        let attempted = false;
+        const failing = FileSystem.make({
+          ...fs,
+          rename: (from, to) => {
+            attempted = true;
+            return fs.rename(`${from}.missing`, to);
+          },
+        });
+        const report = yield* runLive(files, client, loadAccountsReport(O.none())).pipe(
+          Effect.provideService(FileSystem.FileSystem, failing)
+        );
+        expect(attempted).toBe(true);
+        expect(report.apiCredits?.[0]).toMatchObject({ status: "measured", remaining: 42, asOf: now });
+      })
+    );
+  });
+  it.layer(TestClock.layer())("billing clock", (it) => {
+    it.effect("reads T3 model limits and reset options, prices paginated grants and keeps last good balances", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const ref = "op://TEST/billing/credential";
+        const hash = new Bun.CryptoHasher("sha256").update(ref).digest("hex");
+        const manifest = `
+claudePlans:
+  - {name: alpha, instanceId: claude_alpha, displayName: Alpha, defaultModel: example, tokenRef: op://TEST/token/credential, email: alpha@example.invalid}
+chatgptPlans: []
+consoleCredits:
+  - name: demo
+    instanceId: console_demo
+    displayName: Demo
+    defaultModel: example
+    apiKeyRef: op://TEST/project/credential
+    adminKeyRef: ${ref}
+    grants:
+      - {amount: 200, grantedAt: "2026-01-01T00:00:00Z", expiresAt: "2026-01-07T00:00:00Z"}
+openaiCredits:
+  - name: demo
+    instanceId: openai_demo
+    displayName: Demo
+    apiKeyRef: op://TEST/project/credential
+    adminKeyRef: ${ref}
+    grants:
+      - {amount: 25, grantedAt: "2026-01-04T00:00:00Z", expiresAt: "2026-01-06T00:00:00Z"}
+      - {amount: 100, grantedAt: "2025-12-01T00:00:00Z", monthly: true}
+      - {amount: 75, grantedAt: "2026-01-08T00:00:00Z", monthly: true}
+venice: {keyRef: ${ref}, monthlyAmount: 200}
+gemini: {monthlyAmount: 100}
+machines: [{name: local, transport: local}]
+mcpServers: {}
+failover: {enabled: true, waitForReset: true, pools: []}
+`;
+        const files = {
+          ".config/beep/account-pool.yaml": manifest,
+          [`.config/beep/account-pool/anthropicadmin-demo-${hash}.key`]: "fixture",
+          [`.config/beep/account-pool/openaiadmin-demo-${hash}.key`]: "fixture",
+          [`.config/beep/account-pool/venice-default-${hash}.key`]: "fixture",
+          "snapshots/old.json":
+            '{"schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"alpha@example.invalid","capturedAt":"2026-01-04T20:00:00Z","plan":null,"windows":[]}',
+          ".t3/userdata/usage/instances/claude_alpha.json": `{
+ "schemaVersion":"t3-usage-snapshot/v1","writtenAt":"2026-01-05T00:00:00Z","driver":"claudeAgent","displayName":"Alpha","instanceId":"claude_alpha","account":{},
+ "usage":{"checkedAt":"2026-01-04T23:59:00Z","windows":[
+ {"id":"five_hour","kind":"session","label":"5h","usedPercent":30},
+ {"id":"seven_day","kind":"weekly","label":"All","usedPercent":40},
+ {"id":"seven_day_fable","kind":"weekly","label":"Fable","usedPercent":20},
+ {"id":"future","kind":"other","label":"Unknown","usedPercent":20}],
+ "resetCredits":{"availableCount":2,"nextExpiresAt":"2026-01-08T00:00:00Z","options":[
+ {"creditId":"a","description":"a","label":"Weekly reset","availableCount":1},
+ {"creditId":"b","description":"b","label":"Fable reset","availableCount":1}]}},
+ "prepaidCredits":[{"id":"x","unit":"usd","label":"prepaid","remaining":50}]}`,
+        };
+        let calls = 0;
+        const client = HttpClient.make((request) => {
+          calls++;
+          if (calls > 4) return Effect.succeed(respond(request, "{}", 403));
+          if (Str.includes("anthropic")(request.url))
+            return Effect.succeed(
+              respond(
+                request,
+                calls > 1 && O.isSome(UrlParams.getFirst(request.urlParams, "page"))
+                  ? '{"has_more":false,"data":[]}'
+                  : '{"has_more":true,"next_page":"more","data":[{"results":[{"amount":"125.5","currency":"USD"}]}]}'
+              )
+            );
+          if (Str.includes("openai")(request.url))
+            return Effect.succeed(
+              respond(request, '{"has_more":false,"data":[{"results":[{"amount":{"currency":"usd","value":0.25}}]}]}')
+            );
+          return Effect.succeed(respond(request, '{"balances":{"bundledCredits":135.14,"usd":-0.004}}'));
+        });
+        yield* runLive(
+          files,
+          client,
+          Effect.gen(function* () {
+            const report = yield* loadAccountsReport(O.none());
+            const board = plainBoard(report, 100);
+            expect(board).toContain("week (all models) 60% left");
+            for (const part of [
+              "Fable 80% left",
+              "1 Weekly",
+              "1 Fable",
+              "next expires Jan 8",
+              "$50 prepaid",
+              "API credits",
+              "$135.14 of $200.00",
+              "configured $100.00",
+              "$124.75 of $125.00",
+            ])
+              expect(board).toContain(part);
+            expect(report.apiCredits?.[0]).toMatchObject({
+              label: "Anthropic Console demo",
+              status: "measured",
+              amount: 200,
+            });
+            expect(report.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+            expect(report.apiCredits?.[1]?.expiresAt).toEqual(DateTime.makeUnsafe("2026-01-06T00:00:00Z"));
+            expect(report.groups[0]?.rows).toHaveLength(1);
+            expect(report.groups[0]?.rows[0]?.usage.account.label).toBe("alpha@example.invalid");
+            yield* loadAccountsReport(O.some(report));
+            expect(calls).toBe(4);
+            yield* TestClock.adjust("16 minutes");
+            const stale = yield* loadAccountsReport(O.some(report));
+            expect(stale.apiCredits?.[0]).toMatchObject({
+              status: "admin access unavailable",
+              remaining: expect.closeTo(198.745),
+            });
+            expect(stale.groups[0]?.rows[0]?.estimated).toBe(true);
+            yield* TestClock.adjust("2 days");
+            const expired = yield* loadAccountsReport(O.none());
+            const [consoleRow, openaiRow] = expired.apiCredits ?? [];
+            expect(openaiRow).toMatchObject({ amount: 100 });
+            expect(openaiRow).not.toHaveProperty("remaining");
+            expect(consoleRow).toMatchObject({ status: "expired", remaining: 0 });
+          })
+        );
+      })
+    );
+  });
   const snapshot = `{"schemaVersion":"accounts-snapshot/v1","provider":"cursor","label":"me@example.com","capturedAt":"2026-01-04T21:00:00.000Z","plan":"Ultra","windows":[{"kind":"cycle","scope":null,"usedPercent":14,"resetsAt":"2026-01-05T10:00:00.000Z"},{"kind":"cycle-scoped","scope":"Auto","usedPercent":11,"resetsAt":null}]}`;
 
   it.effect("shows a snapshot file as a row and skips one it cannot read", () =>
@@ -1142,11 +1586,11 @@ describe("accounts status command", () => {
         expect(text).toContain("SuperGrok Heavy");
         expect(text).toContain("· Cursor");
         const json = yield* run(["status", "--json"]);
-        expect(json).toContain('"schemaVersion":"accounts-status/v2"');
+        expect(json).toContain('"schemaVersion":"accounts-status/v3"');
         expect(json).toContain('"section":"supergrok"');
         expect(json).toContain('"provider":"cursor"');
         const staged = yield* fs.readFileString(cache).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
-        expect(staged.schemaVersion).toBe("accounts-status/v2");
+        expect(staged.schemaVersion).toBe("accounts-status/v3");
         yield* fs.remove(cache);
         // Without a terminal the live screen prints the board once and ends.
         const live = yield* run(["--every", "30"]);
@@ -1239,7 +1683,7 @@ describe("live accounts screen", () => {
       expect(staged).toBe(2); // Initial poll plus r; x/redraw does not publish.
       assertSome(
         O.map(snapshot, (report) => report.schemaVersion),
-        "accounts-status/v2"
+        "accounts-status/v3"
       );
     })
   );
@@ -2264,10 +2708,34 @@ describe("Claude poll floor", () => {
       polledAt: O.some(DateTime.subtract(now, { minutes: minutesAgo })),
     });
 
+  it("keeps the newest failed attempt on a readable snapshot without advancing its observation time", () => {
+    const asOf = O.some(DateTime.subtract(now, { minutes: 30 }));
+    const snapshot = ok(account.label, [weekly(10, inHours(5))], "claude", asOf);
+    const selected = dedupeAccountUsages([polledAt(1), snapshot, polledAt(8)]);
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.outcome).toEqual(snapshot.outcome);
+    expect(selected[0]?.polledAt).toEqual(polledAt(1).polledAt);
+    assertSome(
+      recentReading(selected, account, now),
+      AccountUsage.make({ ...snapshot, polledAt: polledAt(1).polledAt })
+    );
+  });
+
   it("reuses any Claude row polled inside five minutes, and nothing older", () => {
     assertSome(recentReading([polledAt(2)], account, now), polledAt(2));
     assertNone(recentReading([polledAt(6)], account, now));
     assertNone(recentReading([AccountUsage.make({ account, outcome: polledAt(2).outcome })], account, now));
+  });
+
+  it("uses a snapshot observation as the Claude poll floor until a live attempt exists", () => {
+    const snapshot = ok(
+      account.label,
+      [weekly(20, O.none())],
+      "claude",
+      O.some(DateTime.subtract(now, { minutes: 3 }))
+    );
+    assertSome(recentReading([snapshot], account, now), snapshot);
+    assertNone(recentReading([snapshot], account, DateTime.add(now, { minutes: 2 })));
   });
 
   it("never holds back a provider without a floor", () => {
