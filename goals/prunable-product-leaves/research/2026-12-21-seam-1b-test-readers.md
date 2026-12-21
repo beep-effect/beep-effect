@@ -36,8 +36,8 @@ exclusion references. Existing owner and product-packet cases remain.
 ## Validation
 
 All six focused suites passed, serially with one Vitest worker: checkout
-skip contract 45, skills relock 21, runner security 71, bootstrap plan 33,
-goals graph 20, and consumer census 73 (263 tests total after the review corrections). The census uses
+skip contract 51, skills relock 21, runner security 71, bootstrap plan 33,
+goals graph 20, and consumer census 73 (269 tests total after the review corrections). The census uses
 its dedicated `vitest.repo-scans.config.ts`; the package default intentionally
 excludes these repository-scan suites. The five default-config suites also
 passed together with file parallelism disabled before the review correction
@@ -116,3 +116,35 @@ its dedicated configuration. Quick repo-cli package lint/check and scoped
 Effect/Vitest lint passed; zero new detector findings. Unaffected skills and
 graph proofs retain their preceding results. A fresh normal worker receipt
 is required for the committed correction before its single branch update.
+
+## Hosted review: owned directory replaced by a file
+
+The directory guard now checks the existing path's type before attempting
+recursive enumeration. A file replacing an owned directory can therefore
+skip without a `readDirectory` error. Directory, required and literal kept
+paths remain inputs to the skip decision even when the directory is missing
+or replaced by a file. A kept required input or descendant still prevents the
+skip and reaches the original failing reader.
+
+Six additional actual-guard fixtures cover owned and undeclared file
+replacements, an owned file with a kept required README or kept third launcher,
+a missing owned directory, and a missing owned directory with a kept README.
+The earlier kept-third-entry, nested, glob and independent-proof controls remain.
+
+Scoped Fallow audit against the merge base reproduced two introduced
+complexity findings in the new checkout-guard test generators (cognitive 10
+and 14); health identified the same functions. Fixture workspace preparation,
+burst content preparation and declaration encoding are now separate helpers,
+leaving the guard/assertion flow direct. No suppression, threshold or baseline
+was changed. The corrected scoped audit reports zero findings. The hosted
+log tail identifies the audit task failure but clips the original diagnostic;
+the attribution here comes from the local diff-aware reproduction.
+
+Validation after the hosted-review correction: checkout guard 51/51, runner
+security 71/71 and bootstrap 33/33 passed together, serially with one worker
+and file parallelism disabled (155 tests). Census then passed 73/73. Quick
+repo-cli lint/check and scoped Effect/Vitest lint passed. Corrected diff-aware
+Fallow audit and health both returned exit status 0 with zero findings against
+merge base `429877dbf49b`. The raw runs retain workspace-configuration warnings
+about hidden source and entry globs; those configuration and dependency inputs
+are unchanged from that base. No baseline or suppression was added.

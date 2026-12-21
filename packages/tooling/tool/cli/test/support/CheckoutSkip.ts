@@ -142,9 +142,9 @@ export const skipWhenCheckoutDirectoryPruned: {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const absoluteDirectory = path.join(repoRoot, directory);
-    const entries = (yield* fs.exists(absoluteDirectory))
-      ? yield* fs.readDirectory(absoluteDirectory, { recursive: true })
-      : [];
+    const exists = yield* fs.exists(absoluteDirectory);
+    const info = exists ? yield* fs.stat(absoluteDirectory) : undefined;
+    const entries = info?.type === "Directory" ? yield* fs.readDirectory(absoluteDirectory, { recursive: true }) : [];
     const keptPaths = A.map(
       A.filter(inventory.declaration.keep, (entry) => entry.isLiteral && Str.startsWith(`${directory}/`)(entry.path)),
       (entry) => entry.path

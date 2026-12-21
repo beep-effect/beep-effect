@@ -30,7 +30,7 @@ import {
   skipWhenCheckoutPruned,
   skipWhenPruned,
 } from "./support/CheckoutSkip.ts";
-import { NodeTestLayer } from "./support/CommandTest.ts";
+import { NodeTestLayer, writeProjectFile } from "./support/CommandTest.ts";
 
 const inventory = CheckoutInventory.make({
   packets: packetRootsOf(["goals/kept/README.md"]),
@@ -88,6 +88,60 @@ describe("checkout skip", () => {
 
 const encodeReaderJson = S.encodeEffect(S.fromJsonString(S.Unknown));
 
+const makeFixtureWriter = Effect.fnUntraced(function* (root: string) {
+  const path = yield* Path.Path;
+  return (relative: string, content: string) => writeProjectFile(path.join(root, relative), content);
+});
+
+const prepareReaderWorkspace = Effect.fnUntraced(function* (
+  write: typeof writeProjectFile,
+  subject: string,
+  packageName: O.Option<string>,
+  present: boolean
+) {
+  if (O.isNone(packageName)) return;
+  const rootManifest = yield* encodeReaderJson({ name: "test-root", workspaces: ["packages/tooling/infra/*"] });
+  yield* write("package.json", rootManifest);
+  if (present) {
+    const workspaceManifest = yield* encodeReaderJson({ name: packageName.value });
+    yield* write(`${subject}/package.json`, workspaceManifest);
+  }
+});
+
+const encodeBurstDeclaration = (packet: string, scenario: { readonly mode: string; readonly keep: string }) => {
+  const entry = { path: packet, why: "Directory guard regression" };
+  return encodeReaderJson({
+    version: 1,
+    prune: scenario.mode === "prune" ? [entry] : [],
+    owned: scenario.mode === "owned" ? [entry] : [],
+    keep: scenario.keep === "" ? [] : [{ path: scenario.keep, why: "Keep the upstream directory assertion" }],
+  });
+};
+
+const writeBurstContents = Effect.fnUntraced(function* (
+  write: typeof writeProjectFile,
+  directory: string,
+  scenario: {
+    readonly replacementFile: boolean;
+    readonly present: boolean;
+    readonly missingReadme: boolean;
+    readonly extra: string;
+  }
+) {
+  if (scenario.replacementFile) {
+    yield* write(directory, "Checkout-owned file replacement");
+    return;
+  }
+  if (!scenario.present) return;
+  if (!scenario.missingReadme)
+    yield* write(
+      `${directory}/README.md`,
+      "The manual launch path was retired; there is no break-glass launch exception"
+    );
+  yield* write(`${directory}/teardown-burst-runners.sh`, "teardown");
+  if (scenario.extra !== "") yield* write(`${directory}/${scenario.extra}`, "retained launcher");
+});
+
 const readerFixtures: ReadonlyArray<readonly [string, string, string, O.Option<string>]> = [
   ["skills-relock", "renovate.json", "renovate.json", O.none()],
   [
@@ -131,27 +185,13 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })(
               const fs = yield* FileSystem.FileSystem;
               const path = yield* Path.Path;
               const root = yield* fs.makeTempDirectoryScoped();
-              const write = Effect.fnUntraced(function* (relative: string, content: string) {
-                const target = path.join(root, relative);
-                yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-                yield* fs.writeFileString(target, content);
-              });
+              const write = yield* makeFixtureWriter(root);
               const entry = {
                 path: subject,
                 why: "Test checkout declaration",
                 packageName: O.getOrUndefined(packageName),
               };
-              if (O.isSome(packageName)) {
-                const rootManifest = yield* encodeReaderJson({
-                  name: "test-root",
-                  workspaces: ["packages/tooling/infra/*"],
-                });
-                yield* write("package.json", rootManifest);
-                if (scenario.present) {
-                  const workspaceManifest = yield* encodeReaderJson({ name: packageName.value });
-                  yield* write(`${subject}/package.json`, workspaceManifest);
-                }
-              }
+              yield* prepareReaderWorkspace(write, subject, packageName, scenario.present);
               const declarationText = yield* encodeReaderJson({
                 version: 1,
                 prune: scenario.prune ? [entry] : [],
@@ -229,6 +269,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "absent declared",
       mode: "prune",
       present: false,
+      replacementFile: false,
       keep: "",
       extra: "",
       missingReadme: false,
@@ -239,6 +280,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "absent undeclared",
       mode: "none",
       present: false,
+      replacementFile: false,
       keep: "",
       extra: "",
       missingReadme: false,
@@ -249,6 +291,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "live owned replacement",
       mode: "owned",
       present: true,
+      replacementFile: false,
       keep: "",
       extra: "launch-burst-runners.sh",
       missingReadme: false,
@@ -259,6 +302,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "live ordinary upstream",
       mode: "none",
       present: true,
+      replacementFile: false,
       keep: "",
       extra: "",
       missingReadme: false,
@@ -269,6 +313,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "owned kept expected README",
       mode: "owned",
       present: true,
+      replacementFile: false,
       keep: readme,
       extra: "",
       missingReadme: false,
@@ -279,6 +324,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "owned kept third launcher",
       mode: "owned",
       present: true,
+      replacementFile: false,
       keep: `${directory}/launch-burst-runners.sh`,
       extra: "launch-burst-runners.sh",
       missingReadme: false,
@@ -289,6 +335,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "owned kept nested launcher",
       mode: "owned",
       present: true,
+      replacementFile: false,
       keep: `${directory}/extra/launch.sh`,
       extra: "extra/launch.sh",
       missingReadme: false,
@@ -299,6 +346,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "owned missing literal kept README",
       mode: "owned",
       present: true,
+      replacementFile: false,
       keep: readme,
       extra: "",
       missingReadme: true,
@@ -309,8 +357,76 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
       name: "owned glob-kept third launcher",
       mode: "owned",
       present: true,
+      replacementFile: false,
       keep: `${directory}/*launch*.sh`,
       extra: "launch-burst-runners.sh",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+
+    {
+      name: "owned file replacement",
+      mode: "owned",
+      present: true,
+      replacementFile: true,
+      keep: "",
+      extra: "",
+      missingReadme: false,
+      skips: true,
+      fails: false,
+    },
+    {
+      name: "undeclared file replacement",
+      mode: "none",
+      present: true,
+      replacementFile: true,
+      keep: "",
+      extra: "",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "owned file with kept required README",
+      mode: "owned",
+      present: true,
+      replacementFile: true,
+      keep: readme,
+      extra: "",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "owned file with kept third launcher",
+      mode: "owned",
+      present: true,
+      replacementFile: true,
+      keep: `${directory}/launch-burst-runners.sh`,
+      extra: "",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "missing owned directory",
+      mode: "owned",
+      present: false,
+      replacementFile: false,
+      keep: "",
+      extra: "",
+      missingReadme: false,
+      skips: true,
+      fails: false,
+    },
+    {
+      name: "missing owned directory with kept README",
+      mode: "owned",
+      present: false,
+      replacementFile: false,
+      keep: readme,
+      extra: "",
       missingReadme: false,
       skips: false,
       fails: true,
@@ -321,25 +437,10 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = yield* fs.makeTempDirectoryScoped();
-        const write = Effect.fnUntraced(function* (relative: string, content: string) {
-          const target = path.join(root, relative);
-          yield* fs.makeDirectory(path.dirname(target), { recursive: true });
-          yield* fs.writeFileString(target, content);
-        });
-        const entry = { path: packet, why: "Directory guard regression" };
-        const declaration = yield* encodeReaderJson({
-          version: 1,
-          prune: scenario.mode === "prune" ? [entry] : [],
-          owned: scenario.mode === "owned" ? [entry] : [],
-          keep: scenario.keep === "" ? [] : [{ path: scenario.keep, why: "Keep the upstream directory assertion" }],
-        });
+        const write = yield* makeFixtureWriter(root);
+        const declaration = yield* encodeBurstDeclaration(packet, scenario);
         yield* write("standards/checkout-prune.jsonc", declaration);
-        if (scenario.present) {
-          if (!scenario.missingReadme)
-            yield* write(readme, "The manual launch path was retired; there is no break-glass launch exception");
-          yield* write(script, "teardown");
-          if (scenario.extra !== "") yield* write(`${directory}/${scenario.extra}`, "retained launcher");
-        }
+        yield* writeBurstContents(write, directory, scenario);
         const inventory = yield* loadCheckoutInventory(root, PrunableLeaves.make({ workspaces: [], packets: [] }));
         const ctx = recordingContext();
         let assertions = 0;

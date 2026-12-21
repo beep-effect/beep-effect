@@ -63,3 +63,25 @@ identifiers are redacted.
   Include the directory, recursively discovered descendants, required inputs
   and literal kept paths, and test the actual guard with a kept third launcher,
   nested kept descendants, glob carve-outs and missing literal kept inputs.
+
+## 2026-12-21: hosted review found an owned directory replaced by a file
+
+- **Doing:** hosted review remediation on the same seam 1b branch.
+- **Evidence:** an owned file at the burst-directory path passed `exists` but
+  failed the guard's recursive directory read before the ownership skip.
+- **Prevention:** inspect the existing path's type before enumeration. Preserve
+  the required and literal kept paths in the decision even for a file or
+  missing directory. Exercise owned and undeclared file replacements, mixed
+  kept inputs and missing owned paths through the actual guard.
+
+## 2026-12-21: scoped Fallow reproduced the hosted failure in test fixtures
+
+- **Doing:** reproducing the Fallow Advisory Envelopes red against the branch
+  base without a broad build or CI retry.
+- **Evidence:** `quality fallow audit --check --base <merge-base>` identified
+  two introduced complexity findings in the new checkout-guard generators
+  (cognitive 10 and 14). Scoped health reported those same functions. T3's
+  hosted log tail contained the audit task failure but clipped its diagnostic.
+- **Prevention:** separate fixture workspace/content preparation and declaration
+  encoding from the guard/assertion test flow. Keep the baseline unchanged and
+  rerun the scoped audit and health after the actual refactor.
