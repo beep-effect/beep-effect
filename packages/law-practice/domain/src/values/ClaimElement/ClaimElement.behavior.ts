@@ -178,13 +178,8 @@ export type ClaimElementDecomposer = (
   claims: PatentClaims
 ) => Effect.Effect<ClaimElementTree, ClaimDecompositionError>;
 
-/**
- * A run of claim text and its absolute offset into `claimText`. Scanner tokens
- * also record whether only whitespace separates them from the previous token.
- */
 type Span = { readonly start: number; readonly text: string; readonly spacedBefore?: boolean };
 
-// Inspection-only construction state. Public tree and PatentClaim shapes stay unchanged.
 class ColonHeaderSpan extends S.Opaque<ColonHeaderSpan, { readonly brand: unique symbol }>()(
   S.Struct({ start: S.Int.check(S.isGreaterThanOrEqualTo(0)), text: S.String }).pipe(
     $I.annoteSchema("ColonHeaderSpan", {
@@ -272,7 +267,6 @@ const matchesIn =
 const indexFrom = (text: string, search: string, from: number): O.Option<number> =>
   O.map(Str.indexOf(Str.toLowerCase(search))(Str.toLowerCase(Str.slice(from)(text))), (index) => from + index);
 
-// Forward cursor: preamble, then transition, then body, each searched from the end of the previous part.
 const locateParts = ({
   claimText,
   preamble,
@@ -302,8 +296,6 @@ const locateParts = ({
     )
   );
 
-// Top-level separators: `;` ends a segment and is dropped; a `:` followed by
-// whitespace or the end of the body ends a segment and stays with it.
 const separatorPattern = /[,;()[\]]|:(?=\s|$)/gu;
 const clauseStartPattern =
   /^(?:and\s+|or\s+)?(?:wherein\b|(?:the|said|an?|at least one|one or more)\s+[^,;]*?\b(?:is|are|has|have|comprises|includes|forms|acts|passes|describes|generates)\b|(?:creating|encoding|generating|transmitting|receiving|flushing|placing|threading|stretching|turning)\b)/iu;
@@ -344,11 +336,10 @@ const gerundOpeningPattern = /^\p{L}+ing\s/iu;
 const openListPattern = /\b(?:including|comprising|having|consisting|that|which|wherein|when|if|between|from|of)\b/iu;
 const predicatePattern = /\b(?:is|are|was|were|has|have|comprises|includes)\b/iu;
 const absoluteClausePattern = /^(?:said|the)\s[^,;]*?\b(?:being|having|comprising)\b/iu;
-// A comma opens a new coordinate when the following text starts the same way as the current one.
 const parallelCoordinate = (head: string, tail: string): boolean => {
   const opening = Str.trimStart(head);
-  // A comma left inside the current coordinate means its internal structure is unresolved.
-  if (Str.includes(",")(opening) || O.isSome(Str.match(absoluteClausePattern)(tail))) return false;
+  const unresolvedInternalComma = Str.includes(",")(opening);
+  if (unresolvedInternalComma || O.isSome(Str.match(absoluteClausePattern)(tail))) return false;
   return (
     (O.isSome(Str.match(nominalOpeningPattern)(opening)) &&
       O.isSome(Str.match(nominalOpeningPattern)(tail)) &&
@@ -389,11 +380,10 @@ const endsWithColon = ({ text }: Span): boolean => Str.endsWith(":")(text);
 
 const alphabet = "abcdefghijklmnopqrstuvwxyz";
 
-// a..z, then aa, ab, ... (bijective base 26).
-const letterSegment = (index: number): string =>
+const bijectiveBase26Letters = (index: number): string =>
   index < 26
     ? Str.slice(index, index + 1)(alphabet)
-    : `${letterSegment((index - (index % 26)) / 26 - 1)}${Str.slice(index % 26, (index % 26) + 1)(alphabet)}`;
+    : `${bijectiveBase26Letters((index - (index % 26)) / 26 - 1)}${Str.slice(index % 26, (index % 26) + 1)(alphabet)}`;
 
 const romanDigits: ReadonlyArray<readonly [number, string]> = [
   [1000, "m"],
@@ -417,11 +407,8 @@ const romanSegment = (value: number): string =>
     roman: `${roman}${Str.repeat((rest - (rest % digit)) / digit)(symbol)}`,
   })).roman;
 
-// Only complete paired quotations shield lexical function words.
-// Unpaired marks retain ordinary scanning and never suppress the remaining source.
 const quotedPhrasePattern = /“[^”]*”|"(?:\\.|[^"\\])*"|‘(?:[^’]|’(?=[\p{L}\p{N}]))*’/gu;
 const tokenPattern = /[\p{L}\p{N}]+(?:[-’'/][\p{L}\p{N}]+)*|[“”"‘’]|[,;:.()[\]]/gu;
-// Tokens with whether pure whitespace precedes each; dropped symbols such as `+` do not.
 const tokensIn = (span: Span): ReadonlyArray<Span> => {
   const tokens = matchesIn(tokenPattern)(span);
   return A.map(tokens, (token, index) => {
@@ -441,7 +428,6 @@ const boundaryWords = HashSet.fromIterable(
     " "
   )
 );
-// Closed grammatical separators, not a lexical token cap or suffix guess.
 const predicateWords = HashSet.fromIterable(
   Str.split(
     "irradiates switching reconstructs detects indicates controls samples outputs detect provide support accommodate allow allows determines invokes transmits triggering avoiding facing wired operates configuring comprised flushing provides passes determining acts formed couple depressed spaced bending skip start passed received transmitted assigned generated allocated chosen configured adapted operable arranged connected coupled mounted attached positioned located disposed formed extending extends comprises includes contains comprising including containing detects detecting based before after during upon under over near within without until than whose respectively either both such",
@@ -525,8 +511,6 @@ const surfaceAt =
       O.exists(A.get(tokens, index + offset), ({ text }) => Str.toLowerCase(text) === word)
     );
 
-// A determiner surface ends at whitespace: "a+b" and "the+x" open no
-// determiner, matching the quote check of `ClaimTerm`.
 const spacedAfter = (tokens: ReadonlyArray<Span>, index: number, width: number): boolean =>
   A.every(
     A.range(index + 1, index + width),
@@ -652,7 +636,6 @@ const headAt = (
     const word = Str.toLowerCase(text);
     const position = index + offset;
     if (shieldedHeadToken(tokens, position, start, quotations)) return true;
-    // Use the existing head traversal and quote shielding; no second source scan.
     if (coordinatedHeadBoundary(tokens, position, offset, coordinatedPredicates)) return false;
     if (isSelectorHead(tokens, index) && HashSet.has(HashSet.make(",", "or", "and"), word)) return true;
     return (
@@ -663,8 +646,6 @@ const headAt = (
     );
   });
 
-// Inspection grammar plans a source interval and scanner continuation without
-// changing the historical strict extractor or the element's syntactic role.
 class NominalBoundaryPlan extends S.Opaque<NominalBoundaryPlan, { readonly brand: unique symbol }>()(
   S.Struct({
     headEnd: S.Int,
@@ -1114,7 +1095,6 @@ const inspectionLexicalGrammar: LexicalGrammar = {
   ignoreAt: inspectionRoleAt,
 };
 
-// Rule `claim-reference`: "the claim 1" names a claim, not a claim term.
 const isClaimReference = (head: ReadonlyArray<Span>): boolean =>
   O.exists(A.get(head, 0), ({ text }) => Str.toLowerCase(text) === "claim") &&
   O.exists(A.get(head, 1), ({ text }) => O.isSome(Str.match(digitsPattern)(text)));
@@ -1143,7 +1123,6 @@ type ScanStep = readonly [term: O.Option<EncodedTerm>, resumeAt: number];
 
 const scanStepOf = (term: O.Option<EncodedTerm>, resumeAt: number): ScanStep => [term, resumeAt];
 
-// One scan step from `index`: the term found there, if any, and where the scan resumes.
 const scanStep =
   (claimText: string, tokens: ReadonlyArray<Span>, quotations: ReadonlyArray<Span>, grammar: LexicalGrammar) =>
   (index: number): ScanStep => {
@@ -1526,8 +1505,6 @@ const pairOwnership = (element: EncodedElement, left: EncodedTerm, right: Encode
       reason: "of",
     });
   const reason = bridge === "of which" ? "relative" : "composition";
-  // "a signal of which the sensor is aware" is a relative predicate argument,
-  // not a possessive part relationship. The relative branch needs a part head.
   if (reason === "relative" && !isSpatialPartHead(right.head)) return O.none();
   const composition =
     /^(?:with|having|including|containing|has|have|(?:further )?(?:comprises|includes)|(?:is|are) provided with)$/u;
@@ -1706,8 +1683,6 @@ const ownershipStrategy = (
   );
   const contextFor = (path: string, term: EncodedTerm) => {
     const key = mentionKey(path, term);
-    // An explicit unknown/ambiguous owner cannot be replaced by a surrounding
-    // composition scope, such as "shaft of the sleeve" inside a nut clause.
     if (A.some(raw, (fact) => fact.part === key))
       return HashSet.has(unresolvedParts, key) ? O.none() : uniqueOwner(facts, key);
     return O.flatMap(
@@ -1906,13 +1881,12 @@ const treeInput = (
 ): typeof ClaimElementTree.Encoded => {
   const root = `${claim.claimNumber}`;
   const segments = bodySegments(claim, parts.body, splitBody);
-  // Rule `colon-sublist`: the first limitation ending in ":" absorbs every later segment.
   const [beforeColon, fromColon] = A.span(segments, (segment) => !endsWithColon(segment));
   const limitations = A.map(A.appendAll(beforeColon, A.take(fromColon, 1)), (span, index) => ({
-    path: `${root}.${letterSegment(index)}`,
+    path: `${root}.${bijectiveBase26Letters(index)}`,
     span,
   }));
-  const parent = `${root}.${letterSegment(A.length(beforeColon))}`;
+  const parent = `${root}.${bijectiveBase26Letters(A.length(beforeColon))}`;
   const subLimitations = A.map(A.drop(fromColon, 1), (span, index) => ({
     path: `${parent}.${romanSegment(index + 1)}`,
     span,
@@ -2025,7 +1999,7 @@ const appendColonNode = (
     () => root
   );
   const count = A.countBy(nodes, (node) => node.parent === parent);
-  const path = `${parent}.${parent === root ? letterSegment(count) : romanSegment(count + 1)}`;
+  const path = `${parent}.${parent === root ? bijectiveBase26Letters(count) : romanSegment(count + 1)}`;
   const endChar = header.start + Str.length(header.text);
   const extended = A.map(nodes, (node, index) =>
     A.contains(stack, index) ? ColonScopeNode.make({ ...node, endChar, group: true }) : node
@@ -2063,7 +2037,6 @@ const compositionVerbPattern =
 const enumerationItemPattern = /^(?:and\s+)?(?:an?|at least one|one or more)\s/iu;
 const enumerationMarkPattern =
   /[()[\]]|,\s+and\s+(?=(?:an?|at least one|one or more)\s)|,\s+(?=(?:an?|at least one|one or more)\s)|\s+and\s+(?=(?:an?|at least one|one or more)\s)/giu;
-// An item boundary is a top-level comma, or "and", directly before a determiner-led item.
 const enumerationItems = (list: Span): ReadonlyArray<Span> => {
   const split = A.reduce(
     matchesIn(enumerationMarkPattern)(list),
@@ -2082,7 +2055,6 @@ const enumerationItems = (list: Span): ReadonlyArray<Span> => {
   );
   return A.append(split.items, sliceSpan(list, split.from));
 };
-// A subject that composes three or more determiner-led items is a container of those items.
 const expandEnumeration = (node: ColonScopeNode): ReadonlyArray<ColonScopeNode> => {
   const text = node.header.text;
   if (node.group || O.isSome(node.label)) return [node];
@@ -2179,8 +2151,6 @@ const sourcePartOfSpeechGrammar = (facts: ReadonlyArray<ClaimLexicalToken>): Lex
       HashSet.has(sourceCoordinators, tokenWordAt(tokens, index + 1)));
   const premodifierAt = (tokens: ReadonlyArray<Span>, index: number): boolean =>
     modifierAt(tokens, index) || participleAt(tokens, index) || adverbAt(tokens, index);
-  // Walk determiner-introduced premodifiers and the nominal run; a coordinator continues only
-  // between premodifiers, so "the left and right posts" stays one mention.
   const coordinatedPremodifierAt = (tokens: ReadonlyArray<Span>, at: number, start: number): boolean =>
     at > start &&
     HashSet.has(sourceCoordinators, tokenWordAt(tokens, at)) &&
@@ -2193,7 +2163,6 @@ const sourcePartOfSpeechGrammar = (facts: ReadonlyArray<ClaimLexicalToken>): Lex
     while (nominalAt(tokens, at)) at++;
     return O.some(at);
   };
-  // A parenthetical reference numeral attaches to the noun before it, whatever tag that noun received.
   const referenceNumeralAt = (tokens: ReadonlyArray<Span>, at: number): boolean =>
     tokenWordAt(tokens, at) === "(" && O.isSome(Str.match(/^[0-9]/u)(tokenWordAt(tokens, at + 1)));
   // A tagged non-nominal word directly after a nominal ends the mention. Compounds the
@@ -2770,7 +2739,10 @@ const sourceElementPaths = (
       )
     )
       return O.none();
-    const path = O.match(parent, { onNone: () => rootPath, onSome: (value) => `${value}.${letterSegment(siblings)}` });
+    const path = O.match(parent, {
+      onNone: () => rootPath,
+      onSome: (value) => `${value}.${bijectiveBase26Letters(siblings)}`,
+    });
     paths = HashMap.set(paths, element.ordinal, path);
     siblingCounts = HashMap.set(siblingCounts, key, siblings + 1);
   }

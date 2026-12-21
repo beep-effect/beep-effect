@@ -65,7 +65,6 @@ export const ActFrameSlotKind = ActFrameSlotKindBase.pipe(
   SchemaUtils.withStatics((schema) => ({
     makeActFrameSlotMember: <T extends typeof schema.Type>(literal: S.Literal<T>) =>
       S.Struct({
-        // "Structural place this slot occupies in the frame.",
         kind: S.tag(literal.literal).annotateKey({
           description: `Structural place this slot occupies in the frame. ${literal.literal} slot kind.`,
         }),

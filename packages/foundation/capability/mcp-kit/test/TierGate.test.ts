@@ -1,3 +1,4 @@
+import { IRI } from "@beep/identity/Iri";
 import {
   dispatchWithTierGate,
   fromApprovedToolsPolicy,
@@ -42,6 +43,35 @@ const assertSchemaRoundTrip = Effect.fnUntraced(function* <Schema extends S.Code
 });
 
 describe("dispatchWithTierGate", () => {
+  it.effect(
+    "delivers only the current gate approval to a deferred callback",
+    Effect.fnUntraced(function* () {
+      const policy = fromApprovedToolsPolicy(TierGatePolicy.make({ approvedTools: [writeTool.name] }));
+      const authorizedBy = IRI.make("urn:beep:test:persisted-decision");
+      const gate = TierGate.of({
+        evaluate: Effect.fn("TierGate.evaluate")((request) =>
+          policy.evaluate(request).pipe(
+            Effect.map((verdict) =>
+              TierGateVerdict.match(verdict, {
+                approved: ({ audit }) => TierGateVerdict.make({ verdict: "approved", audit, authorizedBy }),
+                refused: (refusal) => refusal,
+              })
+            )
+          )
+        ),
+        recordOutcome: Effect.fn("TierGate.recordOutcome")(() => Effect.void),
+      });
+      const result = yield* dispatchWithTierGate({ tool: writeTool, toolCallId: O.none() }, (approval) =>
+        Effect.succeed(approval.authorizedBy)
+      ).pipe(Effect.provideService(TierGate, gate));
+      assert.strictEqual(result._tag, "Dispatched");
+      if (result._tag === "Dispatched") assert.strictEqual(result.value, authorizedBy);
+      const refused = yield* dispatchWithTierGate({ tool: writeTool, toolCallId: O.none() }, () =>
+        Effect.die("refused callback must never run")
+      ).pipe(Effect.provideService(TierGate, fromApprovedToolsPolicy(TierGatePolicy.make({ approvedTools: [] }))));
+      assert.strictEqual(refused._tag, "Refused");
+    })
+  );
   it.effect(
     "refuses fail-closed as a value for an unapproved destructive tool call",
     Effect.fnUntraced(function* () {

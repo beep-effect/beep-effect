@@ -74,6 +74,7 @@ import {
   freezeGrantSet,
 } from "@beep/execution-authority-domain/values/GrantSet";
 import { ExecutionLedger } from "@beep/execution-authority-use-cases/ExecutionLedger";
+import { IRI } from "@beep/identity/Iri";
 import { $ExecutionAuthorityServerId } from "@beep/identity/packages";
 import { CurrentMcpCaller, TierGate, TierGateAuditRecord, TierGateVerdict } from "@beep/mcp-kit";
 import { SystemPrincipal } from "@beep/shared-domain/entity/Principal";
@@ -408,6 +409,7 @@ export const makeGovernedTierGate = Effect.fn("ExecutionAuthority.GovernedTierGa
             Effect.succeed(
               TierGateVerdict.make({
                 audit: auditFor(request, "approved", approvedGuidance, now),
+                authorizedBy: IRI.make(`urn:beep:execution-authority:decision:${record.hash}`),
                 verdict: "approved",
               })
             ),
