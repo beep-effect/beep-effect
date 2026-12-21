@@ -3080,10 +3080,14 @@ describe("T3 HTTP quota source", () => {
         const report = reportOf([
           ok("a@example.com", [
             weekly(25, inHours(2)),
+            UsageWindow.make({ ...session(85), borrowedAt: DateTime.makeUnsafe(DateTime.toEpochMillis(now) - 1) }),
             UsageWindow.make({ kind: "cycle-scoped", scope: O.some("Pro"), usedPercent: 60, resetsAt: O.none() }),
           ]),
           ok("b@example.com", [session(10)], "claude", inHours(-1)),
           failed("c@example.com"),
+          ok("d@example.com", [
+            UsageWindow.make({ ...session(15), borrowedAt: DateTime.makeUnsafe(DateTime.toEpochMillis(now) - 500) }),
+          ]),
         ]);
         yield* fs.makeDirectory("/quota");
         const encoded = yield* AccountsStatusReportJson.encode(report);
@@ -3113,6 +3117,14 @@ describe("T3 HTTP quota source", () => {
                 { id: "cycle-scoped-2", kind: "monthly", label: "cycle-scoped · Pro", usedPercent: 60 },
               ],
             },
+          ],
+        });
+        const extended = yield* getQuota("Bearer fixture", 1500);
+        const extendedBody = yield* Effect.promise(() => extended.json());
+        expect(extendedBody).toMatchObject({
+          accounts: [
+            { id: "claude-1", ageMs: 1001, windows: [{ usedPercent: 25 }, { usedPercent: 85 }, { usedPercent: 60 }] },
+            { id: "claude-4", ageMs: 1500, windows: [{ usedPercent: 15 }] },
           ],
         });
         yield* TestClock.adjust(Duration.millis(1));

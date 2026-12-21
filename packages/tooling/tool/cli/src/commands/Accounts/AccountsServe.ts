@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
-import { AccountHeadroomSpec, AccountsReportInputJson, accountHeadroomItems } from "@beep/palantiri";
+import { AccountHeadroomSpec, AccountsReportInput, accountHeadroomItems } from "@beep/palantiri";
 import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import * as A from "effect/Array";
@@ -24,8 +24,8 @@ import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { readAccountHeadroomSnapshot } from "../Palantiri/Palantiri.service.ts";
-import { AccountsStatusReportJson } from "./Accounts.schemas.ts";
 import type { HeadroomWindow } from "@beep/palantiri";
+import type { AccountRanking } from "./Accounts.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Accounts/AccountsServe");
 
@@ -80,11 +80,28 @@ const makeQuotas = Effect.fn("Accounts.makeQuotas")(function* (maxAgeMs: number)
   const read = Effect.gen(function* () {
     const snapshot = yield* readAccountHeadroomSnapshot;
     if (O.isNone(snapshot)) return O.none();
-    const text = yield* AccountsStatusReportJson.encode(snapshot.value);
-    const report = yield* S.decodeEffect(AccountsReportInputJson)(text);
+    const { generatedAt, groups, schemaVersion } = snapshot.value;
     const now = yield* DateTime.now;
     const age = (at: DateTime.Utc) => DateTime.toEpochMillis(now) - DateTime.toEpochMillis(at);
     const fresh = (ms: number) => ms >= 0 && ms <= maxAgeMs;
+    const project = ({ usage, estimated }: AccountRanking) => {
+      const { account, outcome } = usage;
+      if (outcome._tag !== "Ok") return { estimated, usage };
+      const observed = O.getOrElse(outcome.asOf, () => generatedAt);
+      const windows = A.filter(
+        outcome.windows,
+        (window) => window.borrowedAt === undefined || window.borrowedAt.pipe(age, fresh)
+      );
+      const oldest = observed.pipe(age, fresh)
+        ? A.reduce(windows, observed, (at, window) => DateTime.min(at, window.borrowedAt ?? at))
+        : observed;
+      return { estimated, usage: { account, outcome: { ...outcome, windows, asOf: O.some(oldest) } } };
+    };
+    const report = yield* S.decodeUnknownEffect(S.toType(AccountsReportInput))({
+      schemaVersion,
+      generatedAt,
+      groups: A.map(groups, (group) => ({ rows: A.map(group.rows, project) })),
+    });
     const ageMs = age(report.generatedAt);
     const accounts = fresh(ageMs)
       ? A.flatMap(accountHeadroomItems(report, now), (item) => {
