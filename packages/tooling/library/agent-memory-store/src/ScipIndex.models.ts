@@ -4,6 +4,7 @@
  * @since 0.0.0
  */
 import { $AgentMemoryStoreId } from "@beep/identity/packages";
+import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 import { ScipSymbol } from "./Scip.models.ts";
 
@@ -47,7 +48,7 @@ const OccurrenceRange = S.Union([
 const ScipOccurrence = S.Struct({
   symbol: ScipSymbol,
   range: OccurrenceRange,
-  symbolRoles: S.Natural,
+  symbolRoles: S.Natural.pipe(S.withDecodingDefaultKey(Effect.succeed(0))),
 });
 const ScipDocument = S.Struct({ relativePath: RelativeDocumentPath, occurrences: S.Array(ScipOccurrence) });
 

@@ -23,8 +23,40 @@ import { TestPlatform, tempDirectory } from "./projector-support.ts";
 
 const symbol = ScipSymbol.make("scip-typescript npm public-fixture 0.0.0 src/`goal.ts`/goal.");
 const encodeIndex = S.encodeEffect(S.fromJsonString(ScipIndex));
+const encodeFixture = S.encodeEffect(S.fromJsonString(S.Unknown));
+const decodeIndex = S.decodeUnknownResult(ScipIndex);
 
 it.layer(TestPlatform, { timeout: "30 seconds" })("SCIP fixtures", (it) => {
+  it.effect("defaults an omitted protobuf role to a reference and rejects invalid roles", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const directory = yield* tempDirectory("beep-scip-default-role-");
+      const indexPath = PosixPath.make(`${directory}/index.json`);
+      const fixture = (roles: { readonly symbolRoles?: unknown }) => ({
+        documents: [
+          {
+            relativePath: "goal.ts",
+            occurrences: [
+              { symbol, range: [0, 6, 10], symbolRoles: 1 },
+              { symbol, range: [1, 9, 13], ...roles },
+            ],
+          },
+        ],
+      });
+      expect(decodeIndex(fixture({}))).toEqual(decodeIndex(fixture({ symbolRoles: 0 })));
+      for (const symbolRoles of [null, -1, 0.5, "1"]) {
+        expect(Result.isFailure(decodeIndex(fixture({ symbolRoles })))).toBe(true);
+      }
+      yield* fs.writeFileString(`${directory}/goal.ts`, "const goal = 1\nexport { goal }\n");
+      yield* fs.writeFileString(indexPath, yield* encodeFixture(fixture({})));
+      const context = yield* Layer.build(makeScipSymbolResolverLayer(PosixPath.make(directory), indexPath));
+      const reference = SymbolReference.make({ symbol, spanHash: yield* normalizedSymbolSpanHash("goal") });
+      const resolved = yield* Context.get(context, SymbolResolver).resolve(reference);
+      expect(resolved.liveness).toBe("live");
+      if (resolved.liveness === "live") expect(resolved.definition.range.startLine).toBe(0);
+    })
+  );
+
   it.effect("SCIP follows exact symbols through re-exports; changed spans only reverify", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

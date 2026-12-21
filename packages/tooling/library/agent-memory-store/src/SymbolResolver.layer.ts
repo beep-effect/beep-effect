@@ -38,13 +38,14 @@ export const normalizedSymbolSpanHash = (text: string) =>
   sha256Hex(new TextEncoder().encode(Str.replace(/\s+/g, " ")(Str.trim(text))));
 
 const isGlobalSymbol = S.is(GlobalScipSymbol);
+const decodeIndex = S.decodeUnknownEffect(S.fromJsonString(ScipIndex));
 
 const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath) {
   const fs = yield* FileSystem.FileSystem;
   const digest = yield* Digest.Digest;
   const path = yield* Path.Path;
   const index = yield* fs.readFileString(indexPath).pipe(
-    Effect.flatMap(S.decodeUnknownEffect(S.fromJsonString(ScipIndex))),
+    Effect.flatMap(decodeIndex),
     Effect.mapError((cause) => SymbolResolutionError.fromUnknown("loadIndex", cause))
   );
   return SymbolResolver.of({

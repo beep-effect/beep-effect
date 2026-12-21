@@ -127,6 +127,7 @@ interface RevisionTarget {
 
 const isStaleParents = S.is(StaleParentsError);
 const isHoldNotOpen = S.is(HoldNotOpenError);
+const decodeIdentityRows = S.decodeUnknownEffect(S.Array(IdentityRow));
 
 const failure = (operation: string, nodeId: O.Option<NodeId>) => (cause: unknown) =>
   AdmissionError.make({ ...AdmissionError.fromUnknown(operation, cause), nodeId });
@@ -163,7 +164,6 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
   const random = yield* SecureRandom.SecureRandom;
   const lock = yield* Semaphore.make(1);
   const fold = makeHoldFold();
-  const decodeIdentityRows = S.decodeUnknownEffect(S.Array(IdentityRow));
   const resolveIdentity = makeWriteIdentityResolver();
   const fingerprints = MutableHashMap.empty<string, bigint>();
   const fingerprintOf = (text: string) =>

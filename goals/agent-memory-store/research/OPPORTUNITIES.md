@@ -178,3 +178,16 @@ identifiers are redacted.
   fixtures pass with atomic WriteIdentified companion events instead.
 - **Would have prevented it:** running frozen-wire regression before extending
   a durable payload, and treating companion records as the additive path.
+
+## 2026-12-21 — SCIP reference roles in protobuf JSON
+
+The resolver accepted an explicit zero role but failed to open the same index
+when a protobuf encoder omitted that default. A synthetic reference alongside
+a definition reproduced `Missing key` at the second occurrence's `symbolRoles`.
+The decoder now supplies zero only for a missing key. The regression fixture
+loads the index through the file adapter and verifies that the definition
+still resolves. Invalid explicit roles remain errors.
+
+Include both protobuf encodings in adapter fixtures before running the larger
+replay. Also run the scoped schema lint on changed files. It identified a
+decoder rebuilt inside the admission layer that the package lint missed.
