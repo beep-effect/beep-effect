@@ -4,8 +4,11 @@
  * @since 0.0.0
  */
 import { $AgentMemoryStoreId } from "@beep/identity/packages";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
+import { isWellFormedText } from "./NodeIdentity.models.ts";
 import { ScipSymbol } from "./Scip.models.ts";
 
 const $I = $AgentMemoryStoreId.create("ScipIndex.models");
@@ -34,9 +37,21 @@ export const GlobalScipSymbol = ScipSymbol.check(
  */
 export type GlobalScipSymbol = typeof GlobalScipSymbol.Type;
 
-const RelativeDocumentPath = S.NonEmptyString.check(S.isPattern(/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[^\\]+$/)).pipe(
+const hasCanonicalDocumentSegments = S.makeFilter(
+  (value: string) => A.every(Str.split("/")(value), (segment) => segment !== "" && segment !== "." && segment !== ".."),
+  $I.annote("CanonicalDocumentSegments", {
+    title: "Canonical Document Segments",
+    description: "Relative SCIP paths contain only nonempty segments other than dot and parent segments.",
+  })
+);
+const RelativeDocumentPath = S.NonEmptyString.check(
+  isWellFormedText,
+  S.isPattern(/^[^\\\u0000-\u001f\u007f-\u009f\u2028\u2029]+$(?![\s\S])/u),
+  hasCanonicalDocumentSegments
+).pipe(
   $I.annoteSchema("RelativeDocumentPath", {
-    description: "SCIP document path inside the source root, without traversal or backslashes.",
+    description:
+      "Canonical relative SCIP path with well-formed Unicode, no control characters, backslashes or dot segments.",
   })
 );
 const ScipNatural = S.Natural.check(S.isInt32()).pipe(

@@ -118,10 +118,11 @@ const readDefinitionSpan = Effect.fnUntraced(function* (
     });
   const chunks = fs.stream(sourcePath, { chunkSize: sourceReadChunkSize, bytesToRead: sourceScanLimit + 1 }).pipe(
     Stream.mapEffect((bytes) => {
-      bytesRead += bytes.length;
+      const prefix = throughEndLine(bytes);
+      bytesRead += prefix.length;
       return bytesRead > sourceScanLimit
         ? Effect.fail(SymbolResolutionError.fromUnknown("sourceScanLimit"))
-        : decodeChunk(O.some(throughEndLine(bytes)));
+        : decodeChunk(O.some(prefix));
     }),
     Stream.concat(O.none<Uint8Array>().pipe(decodeChunk, Stream.fromEffect))
   );
@@ -166,7 +167,11 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
           wire.length === 3
             ? ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[0], endCharacter: wire[2] })
             : ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[2], endCharacter: wire[3] });
-        const span = yield* readDefinitionSpan(fs, path.join(root, match.value.document.relativePath), range);
+        const sourcePath = yield* path.resolveWithin(root, match.value.document.relativePath).pipe(
+          Effect.fromOption,
+          Effect.mapError(() => SymbolResolutionError.fromUnknown("sourceRoot"))
+        );
+        const span = yield* readDefinitionSpan(fs, sourcePath, range);
         const actualSpanHash = yield* normalizedSymbolSpanHash(span).pipe(Effect.provideService(Digest.Digest, digest));
         const definition = ScipDefinition.make({
           relativePath: PosixPath.make(match.value.document.relativePath),
