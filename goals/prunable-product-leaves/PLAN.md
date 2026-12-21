@@ -82,6 +82,14 @@ Lane feat/prunable-seam-1 · PR #3379
 
 Reverse: Revert the seam 1 PR; the surfaces assert unconditionally again.
 
+### Independent bootstrap and index proofs survive a pruned pilot, 2026-12-21
+
+Fixed the P2 review finding on the first test-reader head: the 20 portfolio-index permutations and minimal bootstrap compiler zero-write proof now run as unconditional tests. Only pilot snapshot and adoption assertions retain the pilot guard. Isolated declared-pruned and declared-owned fixtures record that pilot skip and still execute both independent proof helpers. Bootstrap 33/33, census 73/73 and repo-cli quick package verification passed. Public evidence: research/2026-12-21-seam-1b-test-readers.md. Parent owns fresh review and integration; later seams and final rehearsal remain open.
+
+Lane feat/prunable-seam-1b-test-readers-20261221
+
+Reverse: Recombine the tests, restoring the reviewed risk that a pilot skip aborts independent proofs.
+
 ### Seam 1b test readers reconciled with current source, 2026-12-21
 
 The remaining five test-reader files now consult the declaration-aware checkout inventory at their relevant file reads. Repository paths, packet paths, and the relocated @beep/infra-turbo-cache policy fixture retain their actual subjects. The graph census and workflow security assertions remain independent of optional upstream fixture checks. Seam 1b implementation is submitted for parent review after #3392; validation evidence is recorded in research/2026-12-21-seam-1b-test-readers.md. Seam 1b is not claimed merged here. Seams 2 through 5 and the final prune rehearsal remain open.

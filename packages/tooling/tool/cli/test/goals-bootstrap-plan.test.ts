@@ -44,6 +44,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
 import {
   expectReportedExit,
+  gitFixture,
   NodeTestLayer,
   permutedDirectoryReadsFileSystem,
   temporaryWorkingDirectory,
@@ -126,6 +127,42 @@ const expectGolden = Effect.fn("expectGolden")(function* (name: string, plan: Ma
   const golden = yield* fs.readFileString(goldenPath);
   expect(rendered).toBe(golden);
 });
+const gitPorcelain = (repoRoot: string): string => {
+  const result = Bun.spawnSync(["git", "status", "--porcelain"], {
+    cwd: repoRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(result.exitCode, "git status --porcelain must succeed").toBe(0);
+  return result.stdout.toString();
+};
+
+const proveIndexPermutationParity = Effect.fnUntraced(function* (repoRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const generated = yield* Effect.forEach(
+    A.makeBy(PROJECTION_REPEAT_RUNS, (index) => index),
+    (index) =>
+      buildPortfolioIndexContent(repoRoot).pipe(
+        Effect.provideService(FileSystem.FileSystem, permutedDirectoryReadsFileSystem(fs, index))
+      ),
+    { concurrency: 1 }
+  );
+  expect(A.length(generated)).toBe(PROJECTION_REPEAT_RUNS);
+  const first = A.head(generated);
+  first.pipe(O.isSome, assertTrue);
+  if (O.isNone(first)) return generated;
+  expect(A.every(generated, (content) => content === first.value)).toBe(true);
+  return generated;
+});
+
+const proveMinimalCompilerZeroWrite = Effect.fnUntraced(function* (repoRoot: string) {
+  const before = gitPorcelain(repoRoot);
+  const plan = yield* compileMaterializationPlan(minimalInput, []);
+  expect(gitPorcelain(repoRoot)).toBe(before);
+  expect(A.length(plan.entries)).toBeGreaterThan(0);
+  return plan;
+});
+
 const commandTestLayer = PacketEventStoreLive.pipe(Layer.provideMerge(NodeTestLayer));
 
 it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) => {
@@ -474,10 +511,9 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
 
   describe("goals adopt --plan index parity", { concurrent: false }, () => {
     it.effect(
-      "regenerating the local index around a retain-only pilot plan is deterministic",
+      "a retain-only pilot adoption preserves its manifest",
       (ctx) =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
           const repoRoot = yield* findRepoRoot();
           yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
@@ -487,18 +523,16 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
             (entry) => entry.path === `${snapshot.packetPath}/ops/manifest.json` && entry.action !== "preserve"
           );
           expect(A.length(manifestWrites)).toBe(0);
-          const generated = yield* Effect.forEach(
-            A.makeBy(PROJECTION_REPEAT_RUNS, (index) => index),
-            (index) =>
-              buildPortfolioIndexContent(repoRoot).pipe(
-                Effect.provideService(FileSystem.FileSystem, permutedDirectoryReadsFileSystem(fs, index))
-              ),
-            { concurrency: 1 }
-          );
-          const first = A.head(generated);
-          first.pipe(O.isSome, assertTrue);
-          if (O.isNone(first)) return;
-          expect(A.every(generated, (content) => content === first.value)).toBe(true);
+        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      60_000
+    );
+
+    it.effect(
+      "regenerates the local index deterministically across all 20 directory permutations",
+      () =>
+        Effect.gen(function* () {
+          const repoRoot = yield* findRepoRoot();
+          yield* proveIndexPermutationParity(repoRoot);
           // The local goals/INDEX.md projection is git-ignored workstation state; drift against it is
           // the `goals index --check` command's job (covered below on a temp dir), not this test's.
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -774,23 +808,64 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
       (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
-          const porcelain = (): string => {
-            const result = Bun.spawnSync(["git", "status", "--porcelain"], {
-              cwd: repoRoot,
-              stdout: "pipe",
-              stderr: "pipe",
-            });
-            expect(result.exitCode, "git status --porcelain must succeed").toBe(0);
-            return result.stdout.toString();
-          };
-          const before = porcelain();
+          const before = gitPorcelain(repoRoot);
           yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           yield* compileAdoptionPlan(snapshot, O.none());
-          yield* compileMaterializationPlan(minimalInput, []);
-          expect(porcelain()).toBe(before);
+          expect(gitPorcelain(repoRoot)).toBe(before);
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       30_000
     );
+    it.effect("leaves git status byte-identical around minimal bootstrap compilation", () =>
+      Effect.gen(function* () {
+        const repoRoot = yield* findRepoRoot();
+        yield* proveMinimalCompilerZeroWrite(repoRoot);
+      })
+    );
+
+    for (const mode of ["prune", "owned"]) {
+      it.effect(
+        `runs all 20 index permutations and the minimal zero-write proof with the pilot declared ${mode}`,
+        () =>
+          Effect.andThen(
+            temporaryWorkingDirectory,
+            Effect.gen(function* () {
+              const repoRoot = yield* Effect.sync(() => process.cwd());
+              yield* writeProjectFile(
+                "standards/checkout-prune.jsonc",
+                `{ "version": 1, "${mode}": [{ "path": "goals/${PILOT_SLUG}", "why": "Pilot declaration regression" }] }`
+              );
+              if (mode === "owned")
+                yield* writeProjectFile(`goals/${PILOT_SLUG}/README.md`, "# Checkout-owned pilot\n");
+              for (const input of [minimalInput, fullInput]) {
+                const plan = yield* compileMaterializationPlan(input, []);
+                const manifest = O.getOrThrow(
+                  A.findFirst(plan.entries, (entry) => Str.endsWith("/ops/manifest.json")(entry.path))
+                );
+                const payload = yield* S.decodeUnknownEffect(S.String)(manifest.payload);
+                yield* writeProjectFile(manifest.path, payload);
+              }
+              yield* gitFixture(repoRoot);
+              const notes: Array<string> = [];
+              yield* skipPrunedPilotSnapshot(
+                {
+                  skip: (note) => {
+                    notes.push(note ?? "");
+                  },
+                },
+                repoRoot
+              );
+              expect(A.length(notes)).toBe(1);
+              expect(A.getUnsafe(notes, 0)).toContain(`packet goals/${PILOT_SLUG}`);
+              const generated = yield* proveIndexPermutationParity(repoRoot);
+              expect(A.length(generated)).toBe(20);
+              expect(A.getUnsafe(generated, 0)).toContain("example-goal");
+              const plan = yield* proveMinimalCompilerZeroWrite(repoRoot);
+              expect(plan.slug).toBe(minimalInput.slug);
+            })
+          ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+        30_000
+      );
+    }
   });
 });

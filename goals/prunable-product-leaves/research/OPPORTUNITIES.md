@@ -41,3 +41,14 @@ identifiers are redacted.
   override for normal final-check, without manual skips or machine changes.
 - **Prevention:** include the resolved compute profile in lane admission so the
   expected proof budget is explicit before execution.
+
+## 2026-12-21: a pilot skip also aborted independent proofs
+
+- **Doing:** independent review of the seam 1b test-reader change.
+- **Evidence:** the pilot guard in `goals-bootstrap-plan.test.ts` ran before
+  the 20 portfolio-index permutations and the minimal bootstrap compiler's
+  zero-write proof. A declared-owned or declared-pruned pilot therefore
+  skipped these independent checks on the first implementation head.
+- **Prevention:** give every independent proof its own unconditional test.
+  Keep the pilot snapshot/adoption assertions guarded, and exercise the
+  independent proof helpers with both declarations in isolated fixtures.

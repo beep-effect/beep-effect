@@ -36,12 +36,13 @@ exclusion references. Existing owner and product-packet cases remain.
 ## Validation
 
 All six focused suites passed, serially with one Vitest worker: checkout
-skip contract 36, skills relock 21, runner security 71, bootstrap plan 29,
-goals graph 20, and consumer census 73 (250 tests total). The census uses
+skip contract 36, skills relock 21, runner security 71, bootstrap plan 33,
+goals graph 20, and consumer census 73 (254 tests total after the review correction). The census uses
 its dedicated `vitest.repo-scans.config.ts`; the package default intentionally
 excludes these repository-scan suites. The five default-config suites also
-passed together with file parallelism disabled (177 tests). Bootstrap and
-the census passed again after the snapshot keep guard was completed.
+passed together with file parallelism disabled before the review correction
+(177 tests). After the correction below, bootstrap passed all 33 tests and
+the census passed all 73 tests again; quick package verification also passed.
 
 `bun run beep quality package-verify @beep/repo-cli --quick` passed lint and
 check. Scoped `lint effect-vitest --files` found no introduced findings;
@@ -57,3 +58,25 @@ local scoped checks alone do not claim whole-goal acceptance.
 No real leaf was removed. No declaration is shipped in the full repository.
 No workflow, Turbo configuration, cache baseline or policy fingerprint changes
 are part of this change.
+
+## Independent review correction
+
+Review found that two pilot guards also aborted independent proofs. The index
+parity suite now separates the pilot's retain-only manifest assertion from
+all 20 `buildPortfolioIndexContent` directory permutations. The zero-write
+suite separates pilot snapshot/adoption compilation from
+`compileMaterializationPlan(minimalInput, [])`. Both independent tests run
+without a pilot guard.
+
+Two isolated regression fixtures declare the pilot pruned or owned. Each
+records the pilot skip, then executes the same unconditional proof helpers:
+all 20 portfolio-index permutations, nonempty minimal compiler output, and
+byte-identical Git status around minimal compilation. Other fixture packets
+populate the index, so the permutations exercise retained manifest reads.
+The owned fixture retains replacement pilot content; the pruned fixture never
+creates that packet. No real checkout or product leaf is changed.
+
+Validation of the correction: bootstrap 33/33; census 73/73, run serially
+with one worker; `package-verify @beep/repo-cli --quick` lint and check green;
+scoped Effect/Vitest lint introduced zero findings. The updated committed
+head receives a fresh normal worker final-check receipt before publication.
