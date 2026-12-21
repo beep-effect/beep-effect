@@ -1,6 +1,6 @@
 import { IRI } from "@beep/identity/Iri";
 import { $OntologyUseCasesId } from "@beep/identity/packages";
-import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
+import { ChangeOperation, OntologyChangeActor, SessionId } from "@beep/ontology-domain/aggregates/Session";
 import {
   OntologyFilePath,
   OntologyFileStore,
@@ -9,11 +9,14 @@ import {
   OntologyReasonerLive,
   OntologySparqlRunner,
   OntologyValidationRunnerLive,
+  OpenOntologyFileCommand,
   ParseTurtleResult,
   ReadOntologyFileRequest,
   ReadOntologyFileResult,
   readCommittedOntologyEvidence,
+  SaveOntologyFileCommand,
   SerializeTurtleResult,
+  SessionUseCases,
   SessionUseCasesLayer,
   TurtleCodec,
 } from "@beep/ontology-use-cases/aggregates/Session";
@@ -50,6 +53,9 @@ const $I = $OntologyUseCasesId.create("test/OntologyToolService");
 const filePath = OntologyFilePath.make("ontology.ttl");
 const actor = OntologyChangeActor.make("urn:beep:test:actor");
 const decision = IRI.make("urn:beep:test:allowed-decision");
+const mutationEvidenceJson = S.fromJsonString(OntologyMutationEvidence);
+const decodeMutationEvidence = S.decodeEffect(mutationEvidenceJson);
+const encodeMutationEvidence = S.encodeEffect(mutationEvidenceJson);
 const jsonDataset = S.fromJsonString(Dataset);
 class State extends Context.Service<
   State,
@@ -151,8 +157,8 @@ describe("ontology tool service evidence orchestration", () => {
     [Arbitrary.schema(OntologyMutationEvidence)],
     ([pointer]) =>
       Effect.gen(function* () {
-        const encoded = yield* S.encodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
-        const decoded = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(encoded);
+        const encoded = yield* encodeMutationEvidence(pointer);
+        const decoded = yield* decodeMutationEvidence(encoded);
         expect(S.toEquivalence(OntologyMutationEvidence)(decoded, pointer)).toBe(true);
       }),
     { arbitrary: fcRuns(10) }
@@ -225,6 +231,50 @@ describe("ontology tool service evidence orchestration", () => {
   });
   it.layer(fixture, { timeout: "30 seconds" })((it) => {
     it.effect(
+      "fences ordinary saves against changes and creates a new destination without copying history",
+      Effect.fnUntraced(function* () {
+        const state = yield* State;
+        const sessions = yield* SessionUseCases;
+        const pointer = OntologyMutationEvidence.make({
+          id: "00000000-0000-4000-8000-000000000002",
+          provPath: OntologyFilePath.make("prior.prov.ttl"),
+          datasetPath: OntologyFilePath.make("prior.dataset.ttl"),
+        });
+        const encoded = yield* encodeMutationEvidence(pointer);
+        const header = `# beep-ontology-evidence ${encoded}`;
+        const initial = yield* S.encodeEffect(jsonDataset)(makeDataset([]));
+        const original = `${header}\n${initial}`;
+        state.files.set(filePath, original);
+        const { session } = yield* sessions.openFile(
+          OpenOntologyFileCommand.make({ path: filePath, sessionId: SessionId.make("desktop") })
+        );
+        const saved = yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: filePath, session }));
+        expect(saved.source).toBe(original);
+        expect(O.getOrThrow(A.head(yield* Ref.get(state.writes))).expectedSource).toBe(original);
+        const copy = OntologyFilePath.make("copy.ttl");
+        const created = yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: copy, session }));
+        expect(created.source).not.toContain(header);
+        expect(O.getOrThrow(A.last(yield* Ref.get(state.writes))).createOnly).toBe(true);
+        const changed = `${original}\n`;
+        state.files.set(filePath, changed);
+        const stale = yield* sessions
+          .saveFile(SaveOntologyFileCommand.make({ path: filePath, session, expectedSource: original }))
+          .pipe(Effect.flip);
+        expect(stale.reason).toBe("writeFailed");
+        expect(state.files.get(filePath)).toBe(changed);
+        const damaged = "# beep-ontology-evidence invalid\n";
+        state.files.set(filePath, damaged);
+        const refused = yield* sessions
+          .saveFile(SaveOntologyFileCommand.make({ path: filePath, session }))
+          .pipe(Effect.flip);
+        expect(refused.reason).toBe("readFailed");
+        expect(state.files.get(filePath)).toBe(damaged);
+        expect(yield* Ref.get(state.writes)).toHaveLength(2);
+      })
+    );
+  });
+  it.layer(fixture, { timeout: "30 seconds" })((it) => {
+    it.effect(
       "rejects malformed and cyclic history while retaining legacy pointer compatibility",
       Effect.fnUntraced(function* () {
         const state = yield* State;
@@ -241,18 +291,17 @@ describe("ontology tool service evidence orchestration", () => {
           provPath: OntologyFilePath.make("prov.ttl"),
           datasetPath: OntologyFilePath.make("data.ttl"),
         });
-        const encode = S.encodeEffect(S.fromJsonString(OntologyMutationEvidence));
-        state.files.set(filePath, `# beep-ontology-evidence ${yield* encode(legacy)}\n`);
+        state.files.set(filePath, `# beep-ontology-evidence ${yield* encodeMutationEvidence(legacy)}\n`);
         const legacyHistory = yield* readCommittedOntologyEvidence(request);
         expect(legacyHistory).toEqual([legacy]);
         state.files.set(
           filePath,
-          `# beep-ontology-evidence ${yield* encode(OntologyMutationEvidence.make({ ...legacy, previousGraphPath: filePath }))}\n`
+          `# beep-ontology-evidence ${yield* encodeMutationEvidence(OntologyMutationEvidence.make({ ...legacy, previousGraphPath: filePath }))}\n`
         );
         expect((yield* readCommittedOntologyEvidence(request).pipe(Effect.flip)).message).toContain("Cycle");
         state.files.set(
           filePath,
-          `# beep-ontology-evidence ${yield* encode(OntologyMutationEvidence.make({ ...legacy, previousGraphPath: OntologyFilePath.make("missing.ttl") }))}\n`
+          `# beep-ontology-evidence ${yield* encodeMutationEvidence(OntologyMutationEvidence.make({ ...legacy, previousGraphPath: OntologyFilePath.make("missing.ttl") }))}\n`
         );
         expect((yield* readCommittedOntologyEvidence(request).pipe(Effect.flip)).reason).toBe("notFound");
       })

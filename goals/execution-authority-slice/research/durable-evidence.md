@@ -1,7 +1,6 @@
 # Durable mutation evidence follow-up
 
-Baseline: `429877dbf4`, containing the merged link change #3780. The follow-up preserves active
-packet status; the parent owns the eventual PR binding and lifecycle transition.
+PR #3799 extends the decision links from #3780 and preserves the regression cases from #3800.
 
 The #3780 review found that a first sidecar failure could follow a successful graph save, and
 that A→B→A→B reused the B fingerprint's sidecar names. Both are audit-integrity failures.
@@ -21,10 +20,19 @@ evidence, never a successful mutation claim. A failed save leaves the prepared p
 for investigation. Source reopening retains the pointer even though the in-memory change log
 starts empty. A later mutation or recurring graph fingerprint cannot change the old files.
 
-Post-rename directory open/sync or acknowledgement/cleanup failures are explicitly
-`publicationIndeterminate`, with an immutable before-image recovery path. They cannot claim an
-unchanged graph. Rename errors reconcile against the expected source under the lock; only a
-confirmed unchanged graph permits an ordinary rejection. Success responses use the attempt's
+A desktop save that supplies only a path and session reads the destination's current pointer
+and carries it forward. The store checks those exact source bytes under its publication lock.
+An unreadable or malformed pointer stops the save. A missing destination uses create-only
+publication so a concurrent creator keeps its file. Saving a copy starts a new history.
+The comparison protects the interval between reading the destination at save time and
+publishing the write. It does not detect edits made before that save began.
+
+Creation uses a hard link. A competing creator causes a normal rejection. A lost link
+acknowledgement, interruption or cleanup failure after publication reports
+`publicationIndeterminate`. Replacement uses a rename and applies the same rule.
+The adapter compares the file with its prior state under the lock when a publication fails.
+Only a confirmed unchanged file or a known create-only conflict permits ordinary rejection.
+Governed mutations supply the immutable before-image recovery path. Success responses use the attempt's
 own validated snapshot, avoiding unlocked post-save reads of another writer's later graph.
 
 All current public tool responses and semantic fingerprints are preserved. Optional storage
@@ -80,12 +88,13 @@ always treats that namespace as no-replace, even if a generic write omits the cr
 flag or reaches it through an alias. Keeping artifacts in an existing directory also avoids
 an unsynced newly created ancestor in the durability path.
 
-The revised full owning use-case package run passed all 66 tests (nine files) with Istanbul coverage.
+The revised use-case package run passed all 67 tests (nine files) with Istanbul coverage.
 All previously reported regression rows clear their existing floors: validation statements
-96.62%, lines 96.47%, functions 93.54%; tool-service lines 67.3%; package branches 72.59%.
+96.62%, lines 96.47% and functions 93.54%. Tool-service lines reached 67.3% and package
+branches reached 73.2%.
 No baseline or floor changed. The coverage summary is retained in the private handoff artifacts.
 
-The revised full owning server package run passed all 70 tests (six files) with Istanbul coverage.
+Before integrating #3800, the server package passed all 78 tests in six files with Istanbul coverage.
 Handler branches are 100%. The changed file-store retains 100% lines, statements and functions,
-with 96.42% branches, so the durability fix introduces no file-store coverage regression.
-This run includes the reserved-namespace generic/alias overwrite and in-flight-lock checks.
+with 96.87% branches. This run includes the reserved-namespace overwrite and in-flight-lock
+checks and eight physical creation cases. Six of those cases failed before the fix.

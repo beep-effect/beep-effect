@@ -18,6 +18,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
+import * as Iterable from "effect/Iterable";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
@@ -44,8 +45,25 @@ import type { OpenOntologyFileCommand, SaveOntologyFileCommand } from "./Session
 
 const $I = $OntologyUseCasesId.create("aggregates/Session/Session.service");
 
+const evidencePrefix = "# beep-ontology-evidence ";
+const evidenceJson = S.fromJsonString(OntologyMutationEvidence);
+const evidencePointer = Effect.fnUntraced(function* (path: ReadOntologyFileRequest["path"], source: string) {
+  const first = Iterable.head(Str.linesIterator(source));
+  if (O.isNone(first) || !Str.startsWith(evidencePrefix)(first.value)) return O.none();
+  return yield* S.decodeEffect(evidenceJson)(Str.slice(evidencePrefix.length)(first.value)).pipe(
+    Effect.asSome,
+    Effect.mapError(() =>
+      OntologyFileStoreError.make({ reason: "readFailed", path, message: "Invalid ontology evidence pointer." })
+    )
+  );
+});
+
 /**
  * Reads committed evidence newest first by following immutable prior graph snapshots.
+ *
+ * **Details**
+ *
+ * Legacy graphs terminate the chain. Unreferenced prepared artifacts are excluded.
  *
  * **Example** (Recover published history)
  *
@@ -54,9 +72,6 @@ const $I = $OntologyUseCasesId.create("aggregates/Session/Session.service");
  * const history = readCommittedOntologyEvidence(ReadOntologyFileRequest.make({ path: OntologyFilePath.make("graph.ttl") }))
  * console.log(history)
  * ```
- *
- * **Details**
- * Legacy graphs terminate the chain. Unreferenced prepared artifacts are excluded.
  *
  * @category use-cases
  * @since 0.0.0
@@ -79,17 +94,10 @@ export const readCommittedOntologyEvidence = Effect.fn("Ontology.readCommittedEv
     }
     visited = HashSet.add(visited, path);
     const file = yield* fileStore.read(ReadOntologyFileRequest.make({ path }));
-    const first = A.head(Str.split("\n")(file.source));
-    if (O.isNone(first) || !Str.startsWith("# beep-ontology-evidence ")(first.value)) break;
-    const pointer = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(
-      Str.slice("# beep-ontology-evidence ".length)(first.value)
-    ).pipe(
-      Effect.mapError(() =>
-        OntologyFileStoreError.make({ reason: "readFailed", path, message: "Invalid ontology evidence pointer." })
-      )
-    );
-    evidence = A.append(evidence, pointer);
-    next = O.fromUndefinedOr(pointer.previousGraphPath);
+    const pointer = yield* evidencePointer(path, file.source);
+    if (O.isNone(pointer)) break;
+    evidence = A.append(evidence, pointer.value);
+    next = O.fromUndefinedOr(pointer.value.previousGraphPath);
   }
   return evidence;
 });
@@ -100,6 +108,27 @@ const serializableSessionDataset = (session: SerializeOntologySessionCommand["se
     pipe(partitions.asserted.quads, A.appendAll(partitions.ontologies.quads), A.appendAll(partitions.shapes.quads))
   );
 };
+
+const savePrecondition = (fileStore: OntologyFileStore["Service"], command: SaveOntologyFileCommand) =>
+  command.expectedSource === undefined
+    ? fileStore.read(ReadOntologyFileRequest.make({ path: command.path })).pipe(
+        Effect.map((file) => O.some(file.source)),
+        Effect.catchIf(
+          (error) => error.reason === "notFound",
+          () => Effect.succeedNone
+        )
+      )
+    : Effect.succeedSome(command.expectedSource);
+
+const withEvidence = Effect.fnUntraced(function* (source: string, pointer: O.Option<OntologyMutationEvidence>) {
+  if (O.isNone(pointer)) return source;
+  const encoded = yield* S.encodeEffect(evidenceJson)(pointer.value).pipe(
+    Effect.mapError(() =>
+      TurtleCodecError.make({ reason: "serializeFailed", message: "Failed to encode ontology mutation evidence." })
+    )
+  );
+  return `${evidencePrefix}${encoded}\n${source}`;
+});
 
 const isPersistableTurtleChange = (change: ChangeOperation): boolean =>
   GraphPartition.match(change.partition, {
@@ -194,24 +223,15 @@ export const makeSessionUseCases = Effect.fn("Ontology.SessionUseCases.make")(fu
     serialize: serializeSession,
     saveFile: Effect.fn("Ontology.SessionUseCases.saveFile")(function* (command: SaveOntologyFileCommand) {
       const serialized = yield* serializeSession(SerializeOntologySessionCommand.make({ session: command.session }));
-      const source =
-        command.evidence === undefined
-          ? serialized.source
-          : `# beep-ontology-evidence ${yield* S.encodeEffect(S.fromJsonString(OntologyMutationEvidence))(
-              command.evidence
-            ).pipe(
-              Effect.mapError(() =>
-                TurtleCodecError.make({
-                  reason: "serializeFailed",
-                  message: "Failed to encode ontology mutation evidence.",
-                })
-              )
-            )}\n${serialized.source}`;
+      const prior = yield* savePrecondition(fileStore, command);
+      const previous = O.isSome(prior) ? yield* evidencePointer(command.path, prior.value) : O.none();
+      const pointer = command.evidence === undefined ? previous : O.some(command.evidence);
+      const source = yield* withEvidence(serialized.source, pointer);
       yield* fileStore.write(
         WriteOntologyFileRequest.make({
           path: command.path,
           source,
-          ...(command.expectedSource === undefined ? {} : { expectedSource: command.expectedSource }),
+          ...(O.isSome(prior) ? { expectedSource: prior.value } : { createOnly: true }),
           ...(command.evidence?.previousGraphPath === undefined
             ? {}
             : { recoveryPath: command.evidence.previousGraphPath }),

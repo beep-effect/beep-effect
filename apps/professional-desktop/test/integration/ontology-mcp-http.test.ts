@@ -54,6 +54,7 @@ import type {
   ExecutionOutcomeRecord,
 } from "@beep/execution-authority-domain/entities/ExecutionRecord";
 
+const decodeMutationEvidence = S.decodeEffect(S.fromJsonString(OntologyMutationEvidence));
 const decodeCapabilityMetadataResponse = S.decodeUnknownEffect(CapabilityMetadataResponse);
 const encodeOntologySparqlQueryRequest = S.encodeUnknownEffect(OntologySparqlQueryRequest);
 const decodeOntologySparqlQueryResponse = S.decodeUnknownEffect(OntologySparqlQueryResponse);
@@ -513,7 +514,7 @@ describe("professional desktop ontology MCP streamable HTTP mount", { concurrent
             O.getOrThrow,
             Str.slice("# beep-ontology-evidence ".length)
           );
-          const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
+          const evidence = yield* decodeMutationEvidence(pointer);
           const provenance = yield* fileSystem.readFileString(path.join(root, evidence.provPath));
           const budgetRequest = yield* encodeProposeChangeBatchRequest(
             ProposeChangeBatchRequest.make({

@@ -56,3 +56,19 @@
   diagnostic. UUID generation now captures a service from layer composition rather than
   providing a layer inside the mutation effect. Record interrupted proof separately from
   passing focused tests; never treat partial reports as an exact-head proof.
+- 2026-12-21. A later combined package verification reached the desktop audit and the
+  kernel ended that job at the 6 GiB memory limit. Separate server and use-case checks
+  passed, as did the desktop quick check and 15 focused desktop tests. Report the
+  per-package exit status and peak memory so an interrupted audit stays distinguishable
+  from a failing assertion.
+- 2026-12-21. Review of #3799 found that saving an opened document could remove the
+  evidence pointer. Both physical-store regression cases failed before the fix. Include
+  ordinary document saves when testing recovery after governed writes.
+- 2026-12-21. The desktop save review found that creating a new document takes the
+  hard-link path. Only replacement writes tracked a lost acknowledgement. Exercise
+  successful creation, a competing creator and failures after linking against the
+  physical adapter whenever the publication protocol changes.
+- 2026-12-21. A scoped Fallow audit found an unlisted schema dependency and excessive
+  branching in the file-link fixture. Derive the cases from the existing Effect test
+  dependency and separate graph creation faults from evidence-file faults. Run the
+  scoped audit alongside coverage to catch test-only dependency changes.

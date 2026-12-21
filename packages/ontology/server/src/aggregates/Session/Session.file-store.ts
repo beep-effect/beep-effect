@@ -39,6 +39,33 @@ const readExistingSource = Effect.fn("Ontology.FileStore.readExistingSource")(
     )
 );
 
+const publishGraph = Effect.fn("Ontology.FileStore.publishGraph")(function* (
+  fileSystem: FileSystem.FileSystem,
+  staging: string,
+  target: string,
+  priorSource: O.Option<string>,
+  createOnly: boolean,
+  publicationAttempted: Ref.Ref<boolean>
+) {
+  const publish = createOnly ? fileSystem.link(staging, target) : fileSystem.rename(staging, target);
+  yield* Ref.set(publicationAttempted, true);
+  yield* publish.pipe(
+    Effect.catchCause((cause) =>
+      Effect.gen(function* () {
+        const conflict =
+          createOnly && O.exists(Cause.findErrorOption(cause), (error) => error.reason._tag === "AlreadyExists");
+        if (conflict) {
+          yield* Ref.set(publicationAttempted, false);
+        } else {
+          const current = yield* readExistingSource(fileSystem, target);
+          if (Eq.equals(current, priorSource)) yield* Ref.set(publicationAttempted, false);
+        }
+        return yield* Effect.failCause(cause);
+      })
+    )
+  );
+});
+
 const OntologyWorkspacePathSegment = S.NonEmptyString.check(
   S.isPattern(/^(?!\.{1,2}$).+$/u, {
     identifier: "OntologyWorkspacePathSegmentCheck",
@@ -290,34 +317,23 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
                   return yield* writePathRejected(request.path, "Ontology source changed before atomic publication.");
                 }
               }
-              if (
-                request.createOnly === true ||
-                Str.startsWith(".beep-ontology-evidence-")(path.basename(finalTarget))
-              ) {
-                yield* fileSystem.link(staging, finalTarget);
-              } else {
-                yield* Effect.uninterruptible(
-                  Effect.gen(function* () {
-                    yield* Ref.set(publicationAttempted, true);
-                    yield* fileSystem.rename(staging, finalTarget).pipe(
-                      Effect.catchCause((cause) =>
-                        Effect.gen(function* () {
-                          const unchanged = yield* readExistingSource(fileSystem, finalTarget).pipe(
-                            Effect.map((current) => Eq.equals(current, priorSource))
-                          );
-                          if (unchanged) yield* Ref.set(publicationAttempted, false);
-                          return yield* Effect.failCause(cause);
-                        })
-                      )
-                    );
-                    const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
-                    yield* parent.sync;
-                  })
-                );
-                return;
-              }
-              const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
-              yield* parent.sync;
+              const publish = Str.startsWith(".beep-ontology-evidence-")(path.basename(finalTarget))
+                ? fileSystem.link(staging, finalTarget)
+                : publishGraph(
+                    fileSystem,
+                    staging,
+                    finalTarget,
+                    priorSource,
+                    request.createOnly === true,
+                    publicationAttempted
+                  );
+              yield* Effect.uninterruptible(
+                Effect.gen(function* () {
+                  yield* publish;
+                  const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
+                  yield* parent.sync;
+                })
+              );
             })
           ),
         () => fileSystem.remove(`${target}.lock`)

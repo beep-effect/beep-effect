@@ -72,6 +72,7 @@ import type {
   ExecutionOutcomeRecord,
 } from "@beep/execution-authority-domain/entities/ExecutionRecord";
 
+const decodeMutationEvidence = S.decodeEffect(S.fromJsonString(OntologyMutationEvidence));
 const isOntologySparqlQueryRequest = S.is(OntologySparqlQueryRequest);
 
 const { pgliteIntegrationTimeoutMillis } = makePgliteIntegrationGate();
@@ -201,7 +202,7 @@ const assertDecisionLinks = Effect.fnUntraced(function* (
   const path = yield* Path.Path;
   const graph = yield* fileSystem.readFileString(path.join(root, changed.path));
   const pointer = A.head(Str.split("\n")(graph)).pipe(O.getOrThrow, Str.slice("# beep-ontology-evidence ".length));
-  const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
+  const evidence = yield* decodeMutationEvidence(pointer);
   const provenance = yield* fileSystem.readFileString(path.join(root, evidence.provPath));
   const links = O.getOrThrow(Str.match(/urn:beep:execution-authority:decision:[a-f0-9]{64}/g)(provenance));
   expect(links).toHaveLength(expectedCount);

@@ -1,12 +1,17 @@
 import * as NodeURL from "node:url";
 import { IRI } from "@beep/identity/Iri";
 import { $OntologyServerId } from "@beep/identity/packages";
-import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
+import { ChangeOperation, OntologyChangeActor, SessionId } from "@beep/ontology-domain/aggregates/Session";
 import { OntologyToolsLive } from "@beep/ontology-server/tools";
 import {
   OntologyFilePath,
   OntologyFileStore,
   OntologyMutationEvidence,
+  OpenOntologyFileCommand,
+  ReadOntologyFileRequest,
+  readCommittedOntologyEvidence,
+  SaveOntologyFileCommand,
+  SessionUseCases,
   WriteOntologyFileRequest,
 } from "@beep/ontology-use-cases/aggregates/Session";
 import {
@@ -17,7 +22,6 @@ import {
   ValidateOntologyRequest,
 } from "@beep/ontology-use-cases/tools";
 import { makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
-import { LiteralKit } from "@beep/schema/LiteralKit";
 import { it } from "@beep/test-runner";
 import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
@@ -42,7 +46,8 @@ import * as Str from "effect/String";
 import type { OntologyToolServiceShape } from "@beep/ontology-use-cases/tools";
 
 const $I = $OntologyServerId.create("test/OntologyDurability");
-const Fault = LiteralKit([
+const decodeMutationEvidence = S.decodeEffect(S.fromJsonString(OntologyMutationEvidence));
+const publicationCases = S.Literals([
   "none",
   "previous",
   "prov",
@@ -60,7 +65,21 @@ const Fault = LiteralKit([
   "staging-cleanup",
   "post-read",
   "prepublish-read",
-]);
+]).literals;
+const creationCases = S.Literals([
+  "none",
+  "stale",
+  "link-ack",
+  "link-interrupt",
+  "directory-open",
+  "directory-sync",
+  "cleanup",
+  "staging-cleanup",
+]).literals;
+type PublicationFault = (typeof publicationCases)[number];
+type FileFault = PublicationFault | (typeof creationCases)[number];
+const graphPublished = (events: ReadonlyArray<string>) =>
+  A.contains(events, "graph-rename") || A.contains(events, "graph-link");
 const actor = OntologyChangeActor.make("urn:beep:test:durability-actor");
 const authorizedBy = IRI.make("urn:beep:execution-authority:decision:durability-fixture");
 const ontologyPath = OntologyFilePath.make("ontology.ttl");
@@ -75,7 +94,7 @@ class Fixture extends Context.Service<
     readonly root: string;
     readonly source: string;
     readonly fs: FileSystem.FileSystem;
-    readonly fault: Ref.Ref<typeof Fault.Type>;
+    readonly fault: Ref.Ref<FileFault>;
     readonly events: Ref.Ref<ReadonlyArray<string>>;
     readonly afterGraphWrite: Ref.Ref<Effect.Effect<void>>;
   }
@@ -96,9 +115,16 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
       const initial = entrypoint === "repair" ? repairSource : source;
       const graphPath = path.join(root, ontologyPath);
       yield* fs.writeFileString(graphPath, initial);
-      const fault = yield* Ref.make<typeof Fault.Type>("none");
+      const fault = yield* Ref.make<FileFault>("none");
       const events = yield* Ref.make<ReadonlyArray<string>>([]);
       const afterGraphWrite = yield* Ref.make<Effect.Effect<void>>(Effect.void);
+      const linkGraph = Effect.fn("Durability.linkGraph")(function* (from: string, current: FileFault) {
+        if (current === "stale") yield* fs.writeFileString(graphPath, competingSource);
+        yield* fs.link(from, graphPath);
+        yield* Ref.update(events, A.append("graph-link"));
+        if (current === "link-ack") return yield* injected();
+        if (current === "link-interrupt") return yield* Effect.interrupt;
+      });
       const wrapped = FileSystem.FileSystem.of({
         ...fs,
         makeTempDirectoryScoped: Effect.fn("Durability.makeTempDirectoryScoped")((options) =>
@@ -106,8 +132,7 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
             Effect.gen(function* () {
               yield* fs.remove(directory, { recursive: true });
               const recorded = yield* Ref.get(events);
-              if (A.contains(recorded, "graph-rename") && (yield* Ref.get(fault)) === "staging-cleanup")
-                return yield* injected();
+              if (graphPublished(recorded) && (yield* Ref.get(fault)) === "staging-cleanup") return yield* injected();
             }).pipe(Effect.orDie)
           )
         ),
@@ -133,7 +158,7 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
         }),
         open: Effect.fn("Durability.open")(function* (target, options) {
           const recorded = yield* Ref.get(events);
-          const published = A.contains(recorded, "graph-rename");
+          const published = graphPublished(recorded);
           if (target === root && published && (yield* Ref.get(fault)) === "directory-open") return yield* injected();
           const file = yield* fs.open(target, options);
           return {
@@ -156,6 +181,7 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
         }),
         link: Effect.fn("Durability.link")(function* (from, to) {
           const current = yield* Ref.get(fault);
+          if (to === graphPath) return yield* linkGraph(from, current);
           const kind = Str.endsWith(".previous.ttl")(to)
             ? "previous"
             : Str.endsWith(".prov.ttl")(to)
@@ -176,9 +202,7 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
               O.getOrThrow,
               Str.slice("# beep-ontology-evidence ".length)
             );
-            const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer).pipe(
-              Effect.orDie
-            );
+            const evidence = yield* decodeMutationEvidence(pointer).pipe(Effect.orDie);
             const journalBeforeGraph = yield* fs.readFileString(path.join(root, evidence.provPath));
             expect(journalBeforeGraph).toContain(authorizedBy);
             const datasetBeforeGraph = yield* fs.readFileString(path.join(root, evidence.datasetPath));
@@ -246,133 +270,173 @@ const mutate = Effect.fnUntraced(function* (entrypoint: "proposal" | "repair") {
   );
 });
 
+const isIndeterminate = S.is(
+  S.Literals(["directory-open", "directory-sync", "rename-ack", "rename-unreadable", "cleanup", "staging-cleanup"])
+);
+
+const exercisePublication = Effect.fnUntraced(function* (entrypoint: "proposal" | "repair", fault: PublicationFault) {
+  const fixture = yield* Fixture;
+  const path = yield* Path.Path;
+  const nativeFs = yield* FileSystem.FileSystem;
+  const probe = path.join(fixture.root, "native-link-probe");
+  yield* nativeFs.link(path.join(fixture.root, ontologyPath), probe);
+  const linkedBytes = yield* nativeFs.readFileString(probe);
+  expect(linkedBytes).toBe(fixture.source);
+  yield* nativeFs.remove(probe);
+  yield* Ref.set(fixture.fault, fault);
+  const result = yield* Effect.exit(mutate(entrypoint));
+  const graph = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
+  return { result, graph, fault };
+});
+
+type Publication = Effect.Success<ReturnType<typeof exercisePublication>>;
+
+const checkIndeterminatePublication = Effect.fnUntraced(function* ({ result, graph, fault }: Publication) {
+  const fixture = yield* Fixture;
+  const path = yield* Path.Path;
+  const failure = yield* Effect.flip(result);
+  expect(failure._tag).toBe("OntologyToolExecutionError");
+  if (failure._tag === "OntologyToolExecutionError") expect(failure.operation).toBe("publication-indeterminate");
+  const pointer = A.head(Str.split("\n")(graph)).pipe(O.getOrThrow, Str.slice("# beep-ontology-evidence ".length));
+  const evidence = yield* decodeMutationEvidence(pointer);
+  const prior = yield* Effect.fromOption(O.fromUndefinedOr(evidence.previousGraphPath));
+  const before = yield* fixture.fs.readFileString(path.join(fixture.root, prior));
+  expect(before).toBe(fixture.source);
+  expect(failure.message).toContain(prior);
+  const journal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
+  expect(journal).toContain(authorizedBy);
+  if (fault === "rename-unreadable") {
+    const recorded = yield* Ref.get(fixture.events);
+    expect(recorded).toContain("read-failed-after-rename");
+  }
+});
+
+const checkRejectedPublication = Effect.fnUntraced(function* ({ result, graph, fault }: Publication) {
+  const fixture = yield* Fixture;
+  const path = yield* Path.Path;
+  if (fault === "crash") {
+    Exit.match(result, {
+      onSuccess: () => expect.fail("interrupted publication returned success"),
+      onFailure: (cause) => expect(Cause.hasInterruptsOnly(cause)).toBe(true),
+    });
+  } else {
+    const failure = yield* Effect.flip(result);
+    expect(failure._tag).toBe("OntologyToolExecutionError");
+  }
+  expect(graph).toBe(fault === "stale" ? competingSource : fixture.source);
+  const names = yield* fixture.fs.readDirectory(fixture.root);
+  expect(A.some(names, Str.endsWith(".lock"))).toBe(false);
+  if (fault === "save" || fault === "crash" || fault === "stale") {
+    const journals = A.filter(names, Str.endsWith(".prov.ttl"));
+    expect(journals).toHaveLength(1);
+    const first = yield* Effect.fromOption(A.head(journals));
+    const preparedJournal = yield* fixture.fs.readFileString(path.join(fixture.root, first));
+    expect(preparedJournal).toContain(authorizedBy);
+    expect(preparedJournal).toContain("# Prepared mutation");
+    expect(graph).not.toContain("beep-ontology-evidence");
+  }
+});
+
+const checkCommittedPublication = Effect.fnUntraced(function* ({ result, graph }: Publication) {
+  const fixture = yield* Fixture;
+  const path = yield* Path.Path;
+  yield* result;
+  const events = yield* Ref.get(fixture.events);
+  expect(events).toEqual([
+    "sync-payload",
+    "link-previous",
+    "sync-directory",
+    "sync-payload",
+    "link-prov",
+    "sync-directory",
+    "sync-payload",
+    "link-dataset",
+    "sync-directory",
+    "sync-payload",
+    "graph-rename",
+    "sync-directory",
+  ]);
+  const pointer = A.head(Str.split("\n")(graph)).pipe(O.getOrThrow, Str.slice("# beep-ontology-evidence ".length));
+  const evidence = yield* decodeMutationEvidence(pointer);
+  const journal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
+  expect(journal).toContain(authorizedBy);
+  const fileStore = yield* OntologyFileStore;
+  const failure = yield* fileStore
+    .write(WriteOntologyFileRequest.make({ path: evidence.provPath, source: "must not replace" }))
+    .pipe(Effect.flip);
+  expect(failure.reason).toBe("writeFailed");
+  const retainedJournal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
+  expect(retainedJournal).toBe(journal);
+  const alias = OntologyFilePath.make("evidence-alias.ttl");
+  yield* fixture.fs.symlink(evidence.provPath, path.join(fixture.root, alias));
+  const aliasFailure = yield* fileStore
+    .write(WriteOntologyFileRequest.make({ path: alias, source: "must not replace through alias" }))
+    .pipe(Effect.flip);
+  expect(aliasFailure.reason).toBe("writeFailed");
+  const originalJournal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
+  expect(originalJournal).toBe(journal);
+  const tools = yield* OntologyToolService;
+  yield* Ref.set(fixture.fault, "none");
+  const reopened = yield* tools.openInspect(OpenInspectRequest.make({ path: ontologyPath }));
+  expect(reopened.fingerprint).toBeTruthy();
+  const lockPath = path.join(fixture.root, `${ontologyPath}.lock`);
+  yield* fixture.fs.makeDirectory(lockPath);
+  const locked = yield* fileStore
+    .write(WriteOntologyFileRequest.make({ path: ontologyPath, source: "must not write", expectedSource: graph }))
+    .pipe(Effect.flip);
+  expect(locked.reason).toBe("writeFailed");
+  const lockStillExists = yield* fixture.fs.exists(lockPath);
+  expect(lockStillExists).toBe(true);
+  const unchanged = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
+  expect(unchanged).toBe(graph);
+  yield* fixture.fs.remove(lockPath);
+  expect(graph).toContain(evidence.id);
+});
+
 describe("durable ontology mutation evidence", () => {
+  for (const fault of creationCases) {
+    it.layer(fixtureLayer("proposal").pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
+      it.effect(
+        `desktop creation: ${fault} distinguishes rejection from uncertain publication`,
+        Effect.fnUntraced(function* () {
+          const fixture = yield* Fixture;
+          const sessions = yield* SessionUseCases;
+          const path = yield* Path.Path;
+          const target = path.join(fixture.root, ontologyPath);
+          const opened = yield* sessions.openFile(
+            OpenOntologyFileCommand.make({ path: ontologyPath, sessionId: SessionId.make("desktop-create") })
+          );
+          yield* fixture.fs.remove(target);
+          yield* Ref.set(fixture.fault, fault);
+          const result = yield* Effect.exit(
+            sessions.saveFile(SaveOntologyFileCommand.make({ path: ontologyPath, session: opened.session }))
+          );
+          const contents = yield* fixture.fs.readFileString(target);
+          if (fault === "none") {
+            const saved = yield* result;
+            expect(contents).toBe(saved.source);
+          } else {
+            const failure = yield* Effect.flip(result);
+            expect(failure.reason).toBe(fault === "stale" ? "writeFailed" : "publicationIndeterminate");
+            if (fault === "stale") expect(contents).toBe(competingSource);
+            else expect(contents).toContain("alice");
+          }
+          const files = yield* fixture.fs.readDirectory(fixture.root);
+          expect(files).toEqual([ontologyPath]);
+        })
+      );
+    });
+  }
   for (const entrypoint of S.Literals(["proposal", "repair"]).literals) {
-    for (const fault of Fault.literals) {
+    for (const fault of publicationCases) {
       it.layer(fixtureLayer(entrypoint).pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
         it.effect(
           `${entrypoint}: ${fault} preserves the commit/evidence boundary`,
           Effect.fnUntraced(function* () {
-            const fixture = yield* Fixture;
-            const path = yield* Path.Path;
-            const nativeFs = yield* FileSystem.FileSystem;
-            const probe = path.join(fixture.root, "native-link-probe");
-            yield* nativeFs.link(path.join(fixture.root, ontologyPath), probe);
-            const linkedBytes = yield* nativeFs.readFileString(probe);
-            expect(linkedBytes).toBe(fixture.source);
-            yield* nativeFs.remove(probe);
-            yield* Ref.set(fixture.fault, fault);
-            const result = yield* Effect.exit(mutate(entrypoint));
-            const graph = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
-            if (
-              fault === "directory-open" ||
-              fault === "directory-sync" ||
-              fault === "rename-ack" ||
-              fault === "rename-unreadable" ||
-              fault === "cleanup" ||
-              fault === "staging-cleanup"
-            ) {
-              const failure = yield* Effect.flip(result);
-              expect(failure._tag).toBe("OntologyToolExecutionError");
-              if (failure._tag === "OntologyToolExecutionError")
-                expect(failure.operation).toBe("publication-indeterminate");
-              const pointer = A.head(Str.split("\n")(graph)).pipe(
-                O.getOrThrow,
-                Str.slice("# beep-ontology-evidence ".length)
-              );
-              const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
-              const prior = yield* Effect.fromOption(O.fromUndefinedOr(evidence.previousGraphPath));
-              const before = yield* fixture.fs.readFileString(path.join(fixture.root, prior));
-              expect(before).toBe(fixture.source);
-              expect(failure.message).toContain(prior);
-              const journal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
-              expect(journal).toContain(authorizedBy);
-              if (fault === "rename-unreadable") {
-                const recorded = yield* Ref.get(fixture.events);
-                expect(recorded).toContain("read-failed-after-rename");
-              }
-              return;
-            }
-            if (fault !== "none" && fault !== "post-read") {
-              if (fault === "crash") {
-                Exit.match(result, {
-                  onSuccess: () => expect.fail("interrupted publication returned success"),
-                  onFailure: (cause) => expect(Cause.hasInterruptsOnly(cause)).toBe(true),
-                });
-              } else {
-                const failure = yield* Effect.flip(result);
-                expect(failure._tag).toBe("OntologyToolExecutionError");
-              }
-              expect(graph).toBe(fault === "stale" ? competingSource : fixture.source);
-              const names = yield* fixture.fs.readDirectory(fixture.root);
-              expect(A.some(names, Str.endsWith(".lock"))).toBe(false);
-              if (fault === "save" || fault === "crash" || fault === "stale") {
-                const journals = A.filter(names, Str.endsWith(".prov.ttl"));
-                expect(journals).toHaveLength(1);
-                const first = yield* Effect.fromOption(A.head(journals));
-                const preparedJournal = yield* fixture.fs.readFileString(path.join(fixture.root, first));
-                expect(preparedJournal).toContain(authorizedBy);
-                expect(preparedJournal).toContain("# Prepared mutation");
-                expect(graph).not.toContain("beep-ontology-evidence");
-              }
-              return;
-            }
-            yield* result;
-            const events = yield* Ref.get(fixture.events);
-            expect(events).toEqual([
-              "sync-payload",
-              "link-previous",
-              "sync-directory",
-              "sync-payload",
-              "link-prov",
-              "sync-directory",
-              "sync-payload",
-              "link-dataset",
-              "sync-directory",
-              "sync-payload",
-              "graph-rename",
-              "sync-directory",
-            ]);
-            const pointer = A.head(Str.split("\n")(graph)).pipe(
-              O.getOrThrow,
-              Str.slice("# beep-ontology-evidence ".length)
-            );
-            const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
-            const journal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
-            expect(journal).toContain(authorizedBy);
-            const fileStore = yield* OntologyFileStore;
-            const failure = yield* fileStore
-              .write(WriteOntologyFileRequest.make({ path: evidence.provPath, source: "must not replace" }))
-              .pipe(Effect.flip);
-            expect(failure.reason).toBe("writeFailed");
-            const retainedJournal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
-            expect(retainedJournal).toBe(journal);
-            const alias = OntologyFilePath.make("evidence-alias.ttl");
-            yield* fixture.fs.symlink(evidence.provPath, path.join(fixture.root, alias));
-            const aliasFailure = yield* fileStore
-              .write(WriteOntologyFileRequest.make({ path: alias, source: "must not replace through alias" }))
-              .pipe(Effect.flip);
-            expect(aliasFailure.reason).toBe("writeFailed");
-            const originalJournal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
-            expect(originalJournal).toBe(journal);
-            const tools = yield* OntologyToolService;
-            yield* Ref.set(fixture.fault, "none");
-            const reopened = yield* tools.openInspect(OpenInspectRequest.make({ path: ontologyPath }));
-            expect(reopened.fingerprint).toBeTruthy();
-            const lockPath = path.join(fixture.root, `${ontologyPath}.lock`);
-            yield* fixture.fs.makeDirectory(lockPath);
-            const locked = yield* fileStore
-              .write(
-                WriteOntologyFileRequest.make({ path: ontologyPath, source: "must not write", expectedSource: graph })
-              )
-              .pipe(Effect.flip);
-            expect(locked.reason).toBe("writeFailed");
-            const lockStillExists = yield* fixture.fs.exists(lockPath);
-            expect(lockStillExists).toBe(true);
-            const unchanged = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
-            expect(unchanged).toBe(graph);
-            yield* fixture.fs.remove(lockPath);
-            expect(graph).toContain(evidence.id);
+            const publication = yield* exercisePublication(entrypoint, fault);
+            if (isIndeterminate(fault)) return yield* checkIndeterminatePublication(publication);
+            if (fault === "none" || fault === "post-read") return yield* checkCommittedPublication(publication);
+            return yield* checkRejectedPublication(publication);
           }),
           { timeout: 120_000 }
         );
@@ -442,7 +506,7 @@ describe("durable ontology mutation evidence", () => {
     });
     it.layer(fixtureLayer(entrypoint).pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
       it.effect(
-        `${entrypoint}: recovers committed history in a fresh process amid abandoned attempts`,
+        `${entrypoint}: recovers committed history after a desktop save and an abandoned attempt`,
         Effect.fnUntraced(function* () {
           const fixture = yield* Fixture;
           const tools = yield* OntologyToolService;
@@ -452,6 +516,15 @@ describe("durable ontology mutation evidence", () => {
           yield* fs.link(path.join(fixture.root, ontologyPath), probe);
           yield* fs.remove(probe);
           yield* mutate(entrypoint);
+          const sessions = yield* SessionUseCases;
+          const historyRequest = ReadOntologyFileRequest.make({ path: ontologyPath });
+          const history = yield* readCommittedOntologyEvidence(historyRequest);
+          expect(history).toHaveLength(1);
+          const desktop = yield* sessions.openFile(
+            OpenOntologyFileCommand.make({ path: ontologyPath, sessionId: SessionId.make("desktop-save") })
+          );
+          yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: ontologyPath, session: desktop.session }));
+          expect(yield* readCommittedOntologyEvidence(historyRequest)).toEqual(history);
           const quad = makeQuad(
             makeNamedNode("https://example.test/carol"),
             makeNamedNode("https://example.test/name"),

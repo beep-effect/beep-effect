@@ -42,7 +42,9 @@ cannot be mistaken for a returned successful mutation.
 
 Successful-path ledger linkage was insufficient acceptance evidence. Include first-write
 failure, partial evidence, stale-save and recurrence cases in the original mutation contract.
-The parent retains publication and final lifecycle ownership; this follow-up stays active.
+An ordinary desktop save also rewrites the graph. The regression in #3799 now runs that save
+between a governed edit and later attempts, then recovers the committed history in a fresh
+process. A transport-only test would have missed the loss of the evidence pointer.
 
 ## TODOs worth codifying
 
