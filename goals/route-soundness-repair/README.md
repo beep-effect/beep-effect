@@ -42,9 +42,13 @@ code route`) landed in #3064; slice 2 (COVE-02, bare coverage judges against its
 slice 1, final-check receipts versioned by gate set) landed in #3177 and completes the first wave; P0 re-checked lever status at
 `origin/main` 5e09d90a6da. Slice 4 (ROUT-03 slice 2) landed: per-package Turbo test inputs for every goal-data consumer and the ROUT-09 use-cases fixture row; slice 12 (PERIH-10) classifies pull requests against the base commit's CI patterns, and the four repo-wide test scans run as a Repo Sanity step.
 
-Slice 5 (COVE-08) gives the coverage job and its gate report the same fixed name,
+Slice 5 (COVE-08) landed in #3794. The coverage job and its gate report now share the name
 `Heavy / Coverage Regression`. Docs-only runs still skip the comparator. The CI reader
 continues to recognize historical runs under the migration name.
+
+Slice 6 (TEST-10) is in review in #3801. It makes the shared setup's glob dependency
+explicit in unit tests, property tests and doctests. The regression test checks
+reachability and exercises the task codec with schema-derived inputs.
 
 Slice 8 (COVE-03) checks the exact Node version before local coverage and baseline writes. Cloud bootstrap
 installs the coverage version alongside the default Node and prints the directory to prepend to `PATH`.

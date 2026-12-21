@@ -93,5 +93,5 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "P1 remains in progress. ROUT-03 slices 1 and 2, COVE-02, YEET-08 slice 1 and PERIH-10 landed. COVE-03 still needs hosted coverage runtime parity. COVE-04 merged in #3689. ROUT-07 merged in #3678 and #3687. Later narrowing needs the consumer replay described in the differential report. COVE-08 fixes the comparator and report name after the old producer retired. TEST-10 and YEET-08 slices 2-3 remain open. The latter depend on SCHE-02 from local-proof-under-ten."
+  "statusNote": "P1 remains in progress. ROUT-03 slices 1 and 2, COVE-02, YEET-08 slice 1 and PERIH-10 landed. COVE-03 still needs hosted coverage runtime parity. COVE-04 merged in #3689. ROUT-07 merged in #3678 and #3687. Later narrowing needs the consumer replay described in the differential report. COVE-08 landed in #3794. TEST-10 is in review in #3801. YEET-08 slices 2-3 depend on SCHE-02 from local-proof-under-ten."
 }

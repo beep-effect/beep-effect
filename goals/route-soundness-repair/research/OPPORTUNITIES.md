@@ -1,5 +1,11 @@
 # Opportunities
 
+- Integrating #3787 into #3801 left one nonblocking `configuration-source-drift`
+  finding for `turbo.json`. The recorded source digest on main omitted the six
+  fingerprint inputs from #3787. All 217 prior shard digests still matched.
+  Compare the recorded, base and proposed digests in the cache review to
+  distinguish inherited drift from the proposed changes before regeneration.
+
 - On #3801 the transit and setup task decoders brought the Turbo fixture to four
   codec assertions. Hosted Lint Policy job 156986536686 flagged the missing
   schema-derived property with `SFV4-arbitrary-tests`. The focused examples passed
