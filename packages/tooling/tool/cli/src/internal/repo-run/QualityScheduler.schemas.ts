@@ -127,6 +127,20 @@ export class AdmissionCpuPolicy extends S.Class<AdmissionCpuPolicy, { readonly b
 }
 
 /**
+ * **Example** (Read the immutable slot capacity)
+ *
+ * ```ts
+ * import { AdmissionCpuPolicy, admissionCpuSlotCapacity } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(admissionCpuSlotCapacity(AdmissionCpuPolicy.make({ poolCpus: 10 }))) // 2
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const admissionCpuSlotCapacity = (policy: AdmissionCpuPolicy): number => policy.slots;
+
+/**
  * **Details**
  *
  * Pass the unshared plan (hostRuns = 1, before any admission or registry split).

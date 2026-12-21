@@ -366,6 +366,238 @@ const SchedulerTestLayer = Layer.mergeAll(
   TestClock.layer()
 );
 
+const assertInitialCpuState = Effect.fnUntraced(function* (root: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const scheduler = yield* QualityScheduler;
+  const initial = yield* scheduler.protocol;
+  expect(initial.cpu).toBe("off");
+  yield* scheduler.setUnitProtocol("on");
+  yield* scheduler.setCpuProtocol("shadow");
+  yield* scheduler.setPressureProtocol("on");
+  for (const lease of holds) {
+    const live = YeetAdmissionLease.make({ ...lease, pid: process.pid, procStart: "424242" });
+    const leasesDir = path.join(root, "leases");
+    yield* fs.makeDirectory(leasesDir, { recursive: true });
+    const text = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(live);
+    yield* fs.writeFileString(path.join(leasesDir, `${lease.nonce}.lease.json`), text);
+  }
+  const snapshot = yield* scheduler.observe();
+  assertSome(snapshot.cpuSlotsActive, 2);
+  assertSome(snapshot.cpuSlotsCapacity, 2);
+});
+
+const assertInitialCpuShadow = Effect.fnUntraced(function* (root: string, request: AdmissionRequest) {
+  const scheduler = yield* QualityScheduler;
+  const ran = yield* scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("ran"));
+  expect(ran).toBe("ran");
+  const history = yield* readAdmissionJournalHistory(root);
+  const admitted = A.filter(history.events, S.is(AdmissionJournalAdmitted));
+  expect(admitted).toHaveLength(1);
+  const firstAdmission = A.getUnsafe(admitted, 0);
+  const stamp = O.getOrThrow(firstAdmission.pressure);
+  assertSome(stamp.cpuSlotsActive, 3);
+  assertSome(stamp.cpuSlotsCapacity, 2);
+  const shadow = O.getOrThrow(firstAdmission.cpuShadow);
+  expect([shadow.cpuSlotsActive, shadow.cpuSlotsCapacity, shadow.requestedSlots, shadow.wouldWait]).toEqual([
+    2,
+    2,
+    1,
+    true,
+  ]);
+});
+
+const assertOverfullZeroSlotWork = Effect.fnUntraced(function* (root: string, request: AdmissionRequest) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const scheduler = yield* QualityScheduler;
+  const extra = YeetAdmissionLease.make({
+    ...leaseOf("three"),
+    kind: "full-proof",
+    unit: O.none(),
+    pid: process.pid,
+    procStart: "424242",
+  });
+  const extraPath = path.join(root, "leases", "three.lease.json");
+  const extraText = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(extra);
+  yield* fs.writeFileString(extraPath, extraText);
+  for (const mode of ["shadow", "on"] as const) {
+    yield* scheduler.setCpuProtocol(mode);
+    for (const kind of ["quality-task", "publish", "review-fix", "cache"] as const) {
+      const light = AdmissionRequest.make({
+        ...request,
+        kind,
+        weightTokens: 1,
+        unit: AdmissionUnit.cases.tier.make({ cpuSlots: 0 }),
+      });
+      const result = yield* scheduler.admit(light, noAdmissionOriginGate, Effect.succeed("light ran"));
+      expect(result).toBe("light ran");
+      const latest = yield* readAdmissionJournalHistory(root);
+      const latestAdmission = O.getOrThrow(A.last(A.filter(latest.events, S.is(AdmissionJournalAdmitted))));
+      if (mode === "shadow") {
+        const lightShadow = O.getOrThrow(latestAdmission.cpuShadow);
+        expect([lightShadow.cpuSlotsActive, lightShadow.requestedSlots, lightShadow.wouldWait]).toEqual([3, 0, false]);
+      } else {
+        assertNone(latestAdmission.cpuShadow);
+      }
+    }
+  }
+  yield* fs.remove(extraPath);
+});
+
+const assertPositiveCpuWait = Effect.fnUntraced(function* (root: string, request: AdmissionRequest) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const scheduler = yield* QualityScheduler;
+  yield* scheduler.setCpuProtocol("on");
+  const enqueued = yield* Deferred.make<void>();
+  const fiber = yield* scheduler
+    .admit(
+      request,
+      {
+        tryAcquire: Deferred.succeed(enqueued, undefined).pipe(Effect.as(O.some(undefined))),
+        tryAcquireFallback: Effect.succeedNone,
+        release: () => Effect.void,
+      },
+      Effect.void
+    )
+    .pipe(Effect.forkChild);
+  yield* TestClock.adjust("10 seconds");
+  const reached = yield* Deferred.poll(enqueued);
+  assertNone(reached);
+  const waiting = yield* scheduler.observe();
+  expect(waiting.tickets).toHaveLength(1);
+  yield* fs.remove(path.join(root, "leases", "one.lease.json"));
+  yield* TestClock.adjust("5 seconds");
+  yield* Fiber.join(fiber);
+  const completed = yield* Deferred.poll(enqueued);
+  assertTrue(O.isSome(completed));
+});
+
+const assertCpuMetadataOff = Effect.fnUntraced(function* (root: string, request: AdmissionRequest) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const scheduler = yield* QualityScheduler;
+  yield* scheduler.setCpuProtocol("off");
+  const offLease = yield* scheduler.admit(
+    request,
+    noAdmissionOriginGate,
+    fs.readDirectory(path.join(root, "leases")).pipe(
+      Effect.flatMap((names) =>
+        Effect.forEach(
+          names,
+          (name) =>
+            fs
+              .readFileString(path.join(root, "leases", name))
+              .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(YeetAdmissionLease)))),
+          { concurrency: 1 }
+        )
+      ),
+      Effect.map((leases) => O.getOrThrow(A.findFirst(leases, (lease) => lease.checkoutRoot === request.checkoutRoot)))
+    )
+  );
+  assertSome(
+    O.map(offLease.unit, (unit) => "cpuSlots" in unit),
+    false
+  );
+  assertNone(offLease.cpuShadow);
+  for (const unit of [
+    AdmissionUnit.cases.lane.make({ lane: "check", cpuSlots: 1 }),
+    AdmissionUnit.cases.package.make({
+      packageName: ScopedPackageName.make("@beep/repo-cli"),
+      task: "check",
+      cpuSlots: 1,
+    }),
+  ]) {
+    const scoped = AdmissionRequest.make({ ...request, unit });
+    const result = yield* scheduler.admit(scoped, noAdmissionOriginGate, scheduler.observe());
+    const held = O.getOrThrow(A.findFirst(result.leases, (lease) => lease.checkoutRoot === request.checkoutRoot));
+    assertSome(
+      O.map(held.unit, (unit) => "cpuSlots" in unit),
+      false
+    );
+  }
+});
+
+const assertMissingCpuPool = Effect.fnUntraced(function* (request: AdmissionRequest, budgetPath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const scheduler = yield* QualityScheduler;
+  yield* scheduler.setCpuProtocol("on");
+  for (const text of [
+    '{"schema":"fleet-host-budget/v1","budget":{"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}',
+    "unreadable-json",
+  ]) {
+    yield* fs.writeFileString(budgetPath, text);
+    const noPool = yield* scheduler.observe();
+    assertNone(noPool.cpuSlotsCapacity);
+    const admittedWithoutPool = yield* scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("no CPU term"));
+    expect(admittedWithoutPool).toBe("no CPU term");
+  }
+  yield* fs.remove(budgetPath);
+  const noBudget = yield* scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("no budget"));
+  expect(noBudget).toBe("no budget");
+});
+
+const assertLegacyCpuKinds = Effect.fnUntraced(function* (request: AdmissionRequest) {
+  const scheduler = yield* QualityScheduler;
+  yield* scheduler.setUnitProtocol("off");
+  for (const kind of ["quality-task", "final-check-gate"] as const) {
+    const scoped = AdmissionRequest.make({ ...request, kind });
+    const result = yield* scheduler.admit(scoped, noAdmissionOriginGate, scheduler.observe());
+    const held = O.getOrThrow(A.findFirst(result.leases, (lease) => lease.checkoutRoot === request.checkoutRoot));
+    expect(held.kind).toBe("full-proof");
+    assertNone(held.unit);
+  }
+  yield* scheduler.setUnitProtocol("on");
+});
+
+const assertCpuPromotionRollback = Effect.fnUntraced(function* (request: AdmissionRequest, budgetPath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const scheduler = yield* QualityScheduler;
+  const budgetText =
+    '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":10,"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}';
+  yield* fs.writeFileString(budgetPath, budgetText);
+  const reads = yield* Ref.make(0);
+  const raceStats = MemoryStats.of({
+    totalGib: Effect.succeed(128),
+    ceilingGib: Effect.succeed(128),
+    availableGib: Effect.gen(function* () {
+      const count = yield* Ref.getAndUpdate(reads, (n) => n + 1);
+      if (count === 1) {
+        yield* fs.writeFileString(
+          budgetPath,
+          '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":4,"run_cpus":4,"turbo_concurrency":2,"vitest_max_workers":2}}'
+        );
+      }
+      return 100;
+    }).pipe(Effect.orDie),
+  });
+  const raceUsed = yield* Deferred.make<void>();
+  const racer = yield* scheduler
+    .admit(request, noAdmissionOriginGate, Deferred.succeed(raceUsed, undefined))
+    .pipe(Effect.provideService(MemoryStats, raceStats), Effect.forkChild);
+  yield* Effect.repeat(TestClock.adjust("1 second"), {
+    until: () => Ref.get(reads).pipe(Effect.map((count) => count >= 3)),
+    times: 30,
+  });
+  const attempts = yield* Ref.get(reads);
+  expect(attempts).toBeGreaterThanOrEqual(3);
+  const beforeRelease = yield* Deferred.poll(raceUsed);
+  assertNone(beforeRelease);
+  const rolledBack = yield* scheduler.observe();
+  expect(rolledBack.leases).toHaveLength(1);
+  expect(rolledBack.tickets).toHaveLength(1);
+  yield* fs.writeFileString(budgetPath, budgetText);
+  yield* Effect.repeat(TestClock.adjust("1 second"), {
+    until: () => P.isNotUndefined(racer.pollUnsafe()),
+    times: 30,
+  });
+  expect(P.isNotUndefined(racer.pollUnsafe())).toBe(true);
+  yield* Fiber.join(racer);
+  const afterRelease = yield* Deferred.poll(raceUsed);
+  assertTrue(O.isSome(afterRelease));
+});
+
 it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
   "CPU scheduler filesystem boundaries",
   (it) => {
@@ -373,7 +605,6 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const scheduler = yield* QualityScheduler;
         const runtimeRoot = "/run/sche-cpu-shadow";
         const root = path.join(runtimeRoot, "beep", "admit");
         yield* fs.makeDirectory(root, { recursive: true, mode: 0o700 });
@@ -392,21 +623,6 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
         );
         const choice = RuntimeRootChoice.make({ kind: "test-override", root: runtimeRoot });
         yield* Effect.gen(function* () {
-          const initial = yield* scheduler.protocol;
-          expect(initial.cpu).toBe("off");
-          yield* scheduler.setUnitProtocol("on");
-          yield* scheduler.setCpuProtocol("shadow");
-          yield* scheduler.setPressureProtocol("on");
-          for (const lease of holds) {
-            const live = YeetAdmissionLease.make({ ...lease, pid: process.pid, procStart: "424242" });
-            const leasesDir = path.join(root, "leases");
-            yield* fs.makeDirectory(leasesDir, { recursive: true });
-            const text = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(live);
-            yield* fs.writeFileString(path.join(leasesDir, `${lease.nonce}.lease.json`), text);
-          }
-          const snapshot = yield* scheduler.observe();
-          assertSome(snapshot.cpuSlotsActive, 2);
-          assertSome(snapshot.cpuSlotsCapacity, 2);
           const request = AdmissionRequest.make({
             kind: "quality-task",
             weightTokens: 3,
@@ -417,196 +633,14 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
             command: "check",
             unit: AdmissionUnit.cases.tier.make({ cpuSlots: 1 }),
           });
-          const ran = yield* scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("ran"));
-          expect(ran).toBe("ran");
-          const history = yield* readAdmissionJournalHistory(root);
-          const admitted = A.filter(history.events, S.is(AdmissionJournalAdmitted));
-          expect(admitted).toHaveLength(1);
-          const firstAdmission = A.getUnsafe(admitted, 0);
-          const stamp = O.getOrThrow(firstAdmission.pressure);
-          assertSome(stamp.cpuSlotsActive, 3);
-          assertSome(stamp.cpuSlotsCapacity, 2);
-          const shadow = O.getOrThrow(firstAdmission.cpuShadow);
-          expect([shadow.cpuSlotsActive, shadow.cpuSlotsCapacity, shadow.requestedSlots, shadow.wouldWait]).toEqual([
-            2,
-            2,
-            1,
-            true,
-          ]);
-          const extra = YeetAdmissionLease.make({
-            ...leaseOf("three"),
-            kind: "full-proof",
-            unit: O.none(),
-            pid: process.pid,
-            procStart: "424242",
-          });
-          const extraPath = path.join(root, "leases", "three.lease.json");
-          const extraText = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(extra);
-          yield* fs.writeFileString(extraPath, extraText);
-          for (const mode of ["shadow", "on"] as const) {
-            yield* scheduler.setCpuProtocol(mode);
-            for (const kind of ["quality-task", "publish", "review-fix", "cache"] as const) {
-              const light = AdmissionRequest.make({
-                ...request,
-                kind,
-                weightTokens: 1,
-                unit: AdmissionUnit.cases.tier.make({ cpuSlots: 0 }),
-              });
-              const result = yield* scheduler.admit(light, noAdmissionOriginGate, Effect.succeed("light ran"));
-              expect(result).toBe("light ran");
-              const latest = yield* readAdmissionJournalHistory(root);
-              const latestAdmission = O.getOrThrow(A.last(A.filter(latest.events, S.is(AdmissionJournalAdmitted))));
-              if (mode === "shadow") {
-                const lightShadow = O.getOrThrow(latestAdmission.cpuShadow);
-                expect([lightShadow.cpuSlotsActive, lightShadow.requestedSlots, lightShadow.wouldWait]).toEqual([
-                  3,
-                  0,
-                  false,
-                ]);
-              } else {
-                assertNone(latestAdmission.cpuShadow);
-              }
-            }
-          }
-          yield* fs.remove(extraPath);
-          yield* scheduler.setCpuProtocol("on");
-          const enqueued = yield* Deferred.make<void>();
-          const fiber = yield* scheduler
-            .admit(
-              request,
-              {
-                tryAcquire: Deferred.succeed(enqueued, undefined).pipe(Effect.as(O.some(undefined))),
-                tryAcquireFallback: Effect.succeedNone,
-                release: () => Effect.void,
-              },
-              Effect.void
-            )
-            .pipe(Effect.forkChild);
-          yield* TestClock.adjust("10 seconds");
-          const reached = yield* Deferred.poll(enqueued);
-          assertNone(reached);
-          const waiting = yield* scheduler.observe();
-          expect(waiting.tickets).toHaveLength(1);
-          yield* fs.remove(path.join(root, "leases", "one.lease.json"));
-          yield* TestClock.adjust("5 seconds");
-          yield* Fiber.join(fiber);
-          const completed = yield* Deferred.poll(enqueued);
-          assertTrue(O.isSome(completed));
-          yield* scheduler.setCpuProtocol("off");
-          const offLease = yield* scheduler.admit(
-            request,
-            noAdmissionOriginGate,
-            fs.readDirectory(path.join(root, "leases")).pipe(
-              Effect.flatMap((names) =>
-                Effect.forEach(
-                  names,
-                  (name) =>
-                    fs
-                      .readFileString(path.join(root, "leases", name))
-                      .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(YeetAdmissionLease)))),
-                  { concurrency: 1 }
-                )
-              ),
-              Effect.map((leases) =>
-                O.getOrThrow(A.findFirst(leases, (lease) => lease.checkoutRoot === request.checkoutRoot))
-              )
-            )
-          );
-          assertSome(
-            O.map(offLease.unit, (unit) => "cpuSlots" in unit),
-            false
-          );
-          assertNone(offLease.cpuShadow);
-          for (const unit of [
-            AdmissionUnit.cases.lane.make({ lane: "check", cpuSlots: 1 }),
-            AdmissionUnit.cases.package.make({
-              packageName: ScopedPackageName.make("@beep/repo-cli"),
-              task: "check",
-              cpuSlots: 1,
-            }),
-          ]) {
-            const scoped = AdmissionRequest.make({ ...request, unit });
-            const result = yield* scheduler.admit(scoped, noAdmissionOriginGate, scheduler.observe());
-            const held = O.getOrThrow(
-              A.findFirst(result.leases, (lease) => lease.checkoutRoot === request.checkoutRoot)
-            );
-            assertSome(
-              O.map(held.unit, (unit) => "cpuSlots" in unit),
-              false
-            );
-          }
-
-          yield* scheduler.setCpuProtocol("on");
-          for (const text of [
-            '{"schema":"fleet-host-budget/v1","budget":{"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}',
-            "unreadable-json",
-          ]) {
-            yield* fs.writeFileString(budgetPath, text);
-            const noPool = yield* scheduler.observe();
-            assertNone(noPool.cpuSlotsCapacity);
-            const admittedWithoutPool = yield* scheduler.admit(
-              request,
-              noAdmissionOriginGate,
-              Effect.succeed("no CPU term")
-            );
-            expect(admittedWithoutPool).toBe("no CPU term");
-          }
-          yield* fs.remove(budgetPath);
-          const noBudget = yield* scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("no budget"));
-          expect(noBudget).toBe("no budget");
-          yield* scheduler.setUnitProtocol("off");
-          for (const kind of ["quality-task", "final-check-gate"] as const) {
-            const scoped = AdmissionRequest.make({ ...request, kind });
-            const result = yield* scheduler.admit(scoped, noAdmissionOriginGate, scheduler.observe());
-            const held = O.getOrThrow(
-              A.findFirst(result.leases, (lease) => lease.checkoutRoot === request.checkoutRoot)
-            );
-            expect(held.kind).toBe("full-proof");
-            assertNone(held.unit);
-          }
-          yield* scheduler.setUnitProtocol("on");
-          const budgetText =
-            '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":10,"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}';
-          yield* fs.writeFileString(budgetPath, budgetText);
-          const reads = yield* Ref.make(0);
-          const raceStats = MemoryStats.of({
-            totalGib: Effect.succeed(128),
-            ceilingGib: Effect.succeed(128),
-            availableGib: Effect.gen(function* () {
-              const count = yield* Ref.getAndUpdate(reads, (n) => n + 1);
-              if (count === 1) {
-                yield* fs.writeFileString(
-                  budgetPath,
-                  '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":4,"run_cpus":4,"turbo_concurrency":2,"vitest_max_workers":2}}'
-                );
-              }
-              return 100;
-            }).pipe(Effect.orDie),
-          });
-          const raceUsed = yield* Deferred.make<void>();
-          const racer = yield* scheduler
-            .admit(request, noAdmissionOriginGate, Deferred.succeed(raceUsed, undefined))
-            .pipe(Effect.provideService(MemoryStats, raceStats), Effect.forkChild);
-          yield* Effect.repeat(TestClock.adjust("1 second"), {
-            until: () => Ref.get(reads).pipe(Effect.map((count) => count >= 3)),
-            times: 30,
-          });
-          const attempts = yield* Ref.get(reads);
-          expect(attempts).toBeGreaterThanOrEqual(3);
-          const beforeRelease = yield* Deferred.poll(raceUsed);
-          assertNone(beforeRelease);
-          const rolledBack = yield* scheduler.observe();
-          expect(rolledBack.leases).toHaveLength(1);
-          expect(rolledBack.tickets).toHaveLength(1);
-          yield* fs.writeFileString(budgetPath, budgetText);
-          yield* Effect.repeat(TestClock.adjust("1 second"), {
-            until: () => P.isNotUndefined(racer.pollUnsafe()),
-            times: 30,
-          });
-          expect(P.isNotUndefined(racer.pollUnsafe())).toBe(true);
-          yield* Fiber.join(racer);
-          const afterRelease = yield* Deferred.poll(raceUsed);
-          assertTrue(O.isSome(afterRelease));
+          yield* assertInitialCpuState(root);
+          yield* assertInitialCpuShadow(root, request);
+          yield* assertOverfullZeroSlotWork(root, request);
+          yield* assertPositiveCpuWait(root, request);
+          yield* assertCpuMetadataOff(root, request);
+          yield* assertMissingCpuPool(request, budgetPath);
+          yield* assertLegacyCpuKinds(request);
+          yield* assertCpuPromotionRollback(request, budgetPath);
         }).pipe(provideRuntimeRootForTesting(choice));
       })
     );

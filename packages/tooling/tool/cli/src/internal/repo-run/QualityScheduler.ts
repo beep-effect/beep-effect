@@ -120,6 +120,7 @@ import {
   AdmissionUnit,
   AdmissionUsageInterval,
   AdmissionWorkKind,
+  admissionCpuSlotCapacity,
   ComputeProfileRefusal,
   DeadLeaseScopePlan,
   QualitySchedulerError,
@@ -1953,7 +1954,7 @@ const readAdmissionPressureStamp = Effect.fnUntraced(function* (
   const host = yield* readAdmissionHostPressure(A.map(state.leases, ({ lease }) => lease));
   return AdmissionPressureStamp.make({
     cpuSlotsActive: O.map(cpu, () => cpuSlotTotal(scanLeases(state))),
-    cpuSlotsCapacity: O.map(cpu, (policy) => policy.slots),
+    cpuSlotsCapacity: O.map(cpu, admissionCpuSlotCapacity),
     capacityTokens,
     activeTokens: activeTokenTotal(state),
     queuedTokens: A.reduce(queued, 0, (total, { ticket }) => total + ticket.weightTokens),
@@ -2097,7 +2098,7 @@ const cpuFits = (
   cpu: O.Option<AdmissionCpuPolicy>
 ): boolean =>
   cpuSlotRequest(ticket) === 0 ||
-  !O.exists(cpu, (policy) => cpuSlotTotal(leases) + cpuSlotRequest(ticket) > policy.slots);
+  !O.exists(cpu, (policy) => cpuSlotTotal(leases) + cpuSlotRequest(ticket) > admissionCpuSlotCapacity(policy));
 
 const readCpuPolicy = Effect.fnUntraced(function* (mode: AdmissionCpuMode) {
   if (AdmissionCpuMode.is.off(mode)) return O.none<AdmissionCpuPolicy>();
@@ -2107,6 +2108,23 @@ const readCpuPolicy = Effect.fnUntraced(function* (mode: AdmissionCpuMode) {
     (poolCpus) => AdmissionCpuPolicy.make({ poolCpus })
   );
 });
+
+const lightCpuBypassFits = (
+  leases: ReadonlyArray<YeetAdmissionLease>,
+  earlier: ReadonlyArray<YeetAdmissionTicket>,
+  capacityTokens: number,
+  activeTokens: number,
+  self: YeetAdmissionTicket,
+  cpu: O.Option<AdmissionCpuPolicy>
+): boolean => {
+  if (O.isNone(cpu) || cpuSlotRequest(self) > 0) return false;
+  let reserved = 0;
+  for (const ahead of earlier) {
+    reserved += ahead.weightTokens;
+    if (cpuFits(leases, ahead, cpu) || activeTokens + reserved > capacityTokens) return false;
+  }
+  return activeTokens + reserved + self.weightTokens <= capacityTokens;
+};
 
 const selfMayAttempt = (
   state: LiveAdmissionState,
@@ -2120,30 +2138,19 @@ const selfMayAttempt = (
     A.map(state.tickets, ({ ticket }) => ticket),
     ticketOrder(nowMillis, config)
   );
-  let reservedTokens = 0;
+  const isSelf = (ticket: YeetAdmissionTicket): boolean => ticket.pid === self.pid && ticket.nonce === self.nonce;
   const leases = scanLeases(state);
-  for (const ticket of ordered) {
-    if (ticket.pid === self.pid && ticket.nonce === self.nonce) {
-      return (
-        !isTicketSkippable(state, ticket, nowMillis, config, true) &&
-        activeTokenTotal(state) + reservedTokens + ticket.weightTokens <= capacityTokens &&
-        cpuFits(leases, ticket, cpu)
-      );
-    }
-    if (!isTicketSkippable(state, ticket, nowMillis, config, false)) {
-      if (
-        O.isSome(cpu) &&
-        cpuSlotRequest(self) === 0 &&
-        !cpuFits(leases, ticket, cpu) &&
-        activeTokenTotal(state) + reservedTokens + ticket.weightTokens <= capacityTokens
-      ) {
-        reservedTokens += ticket.weightTokens;
-        continue;
-      }
-      return false;
-    }
-  }
-  return false;
+  const activeTokens = activeTokenTotal(state);
+  return O.exists(A.findFirst(ordered, isSelf), (ticket) => {
+    if (isTicketSkippable(state, ticket, nowMillis, config, true)) return false;
+    const earlier = A.filter(
+      A.takeWhile(ordered, (ahead) => !isSelf(ahead)),
+      (ahead) => !isTicketSkippable(state, ahead, nowMillis, config, false)
+    );
+    return A.isReadonlyArrayEmpty(earlier)
+      ? activeTokens + ticket.weightTokens <= capacityTokens && cpuFits(leases, ticket, cpu)
+      : lightCpuBypassFits(leases, earlier, capacityTokens, activeTokens, ticket, cpu);
+  });
 };
 
 const isProtected = (policy: AdmissionBackfillPolicy, nowMillis: number, ticket: YeetAdmissionTicket): boolean =>
@@ -2316,7 +2323,7 @@ const projectedHeadStart = (
         (step) =>
           step.freed >= Num.min(head.weightTokens, policy.capacityTokens) &&
           (cpuSlotRequest(head) === 0 ||
-            !O.exists(policy.cpu, (cpu) => step.cpuSlots + cpuSlotRequest(head) > cpu.slots))
+            !O.exists(policy.cpu, (cpu) => step.cpuSlots + cpuSlotRequest(head) > admissionCpuSlotCapacity(cpu)))
       ),
       O.map((step) => step.end)
     );
@@ -2475,23 +2482,19 @@ export const admissionAttemptVerdict: {
         if (index === 0) {
           return fits(head) ? AdmissionAttemptVerdict.cases.Attempt.make({ route: "head" }) : wait("capacity");
         }
-        if (AdmissionBackfillMode.is.off(policy.backfill) && O.isSome(policy.cpu)) {
-          const self = A.getUnsafe(ordered, index);
-          let reserved = 0;
-          for (const ahead of A.take(ordered, index)) {
-            reserved += ahead.weightTokens;
-            if (cpuFits(view.leases, ahead, policy.cpu) || active + reserved > policy.capacityTokens)
-              return wait("behind-head");
-          }
-          return cpuSlotRequest(self) === 0 &&
-            active + reserved + self.weightTokens <= policy.capacityTokens &&
-            fits(self)
+        if (AdmissionBackfillMode.is.off(policy.backfill)) {
+          return lightCpuBypassFits(
+            view.leases,
+            A.take(ordered, index),
+            policy.capacityTokens,
+            active,
+            A.getUnsafe(ordered, index),
+            policy.cpu
+          )
             ? AdmissionAttemptVerdict.cases.Attempt.make({ route: "head" })
             : wait("behind-head");
         }
-        if (fits(head) || AdmissionBackfillMode.is.off(policy.backfill)) {
-          return wait("behind-head");
-        }
+        if (fits(head)) return wait("behind-head");
         if (isBoundBreached(view)) {
           return wait("backfill-disabled");
         }
@@ -2981,7 +2984,7 @@ const admissionProgressReport = Effect.fnUntraced(function* (
   );
   const waitedSeconds = Math.round(waitedMillis / 1000);
   const cpuLine = O.getOrElse(
-    O.map(cpu, (policy) => `, CPU slots ${cpuSlotTotal(scanLeases(state))}/${policy.slots}`),
+    O.map(cpu, (policy) => `, CPU slots ${cpuSlotTotal(scanLeases(state))}/${admissionCpuSlotCapacity(policy)}`),
     () => ""
   );
   yield* Console.log(
@@ -3060,7 +3063,7 @@ const isOvershootLoser = (
     if (lease.pid === own.pid && lease.startedAt === own.startedAt) {
       return (
         cumulative > capacityTokens ||
-        (cpuSlotRequest(own) > 0 && O.exists(cpu, (policy) => cumulativeCpu > policy.slots))
+        (cpuSlotRequest(own) > 0 && O.exists(cpu, (policy) => cumulativeCpu > admissionCpuSlotCapacity(policy)))
       );
     }
   }
@@ -3250,7 +3253,7 @@ const stageSelfLease = Effect.fnUntraced(function* (
   if (
     A.reduce(prefix, lease.weightTokens, (total, candidate) => total + candidate.weightTokens) > scopedCapacity ||
     (cpuSlotRequest(lease) > 0 &&
-      O.exists(cpu, (policy) => cpuSlotTotal(prefix) + cpuSlotRequest(lease) > policy.slots))
+      O.exists(cpu, (policy) => cpuSlotTotal(prefix) + cpuSlotRequest(lease) > admissionCpuSlotCapacity(policy)))
   ) {
     const fs = yield* FileSystem.FileSystem;
     yield* fs.remove(leasePath, { force: true }).pipe(Effect.ignore);
@@ -3357,7 +3360,7 @@ const tryPromoteTicket = Effect.fnUntraced(function* <OriginLease, GateError, Ga
         AdmissionCpuShadow.make({
           observedAtMillis: nowMillis,
           cpuSlotsActive: cpuSlotTotal(scanLeases(state)),
-          cpuSlotsCapacity: policy.slots,
+          cpuSlotsCapacity: admissionCpuSlotCapacity(policy),
           requestedSlots: cpuSlotRequest(ticket),
           wouldWait: !cpuFits(scanLeases(state), ticket, cpuPolicy),
         })
@@ -4169,7 +4172,7 @@ const snapshotAdmissionState = Effect.fnUntraced(function* (
   const cpu = yield* readCpuPolicy((yield* readAdmissionProtocol(directories.root)).cpu);
   return AdmissionSnapshot.make({
     cpuSlotsActive: O.map(cpu, () => cpuSlotTotal(leases)),
-    cpuSlotsCapacity: O.map(cpu, (policy) => policy.slots),
+    cpuSlotsCapacity: O.map(cpu, admissionCpuSlotCapacity),
     capacityTokens,
     activeTokens: activeTokenTotal(state),
     memAvailableGib: availableGib,
