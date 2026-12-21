@@ -34,6 +34,7 @@ import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
+import * as RE from "effect/RegExp";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { parseClass } from "./braceExpressions.ts";
@@ -163,8 +164,7 @@ const startNoDotUnanchoredSinceRootBindsTheStart = "(?!\\.)";
 
 const dotGuardStartCharsParenLeftToChildExtglobs = HashSet.make("[", ".");
 const dotSegmentsMatchOnlyExactly = HashSet.make("..", ".");
-const reSpecials = HashSet.fromIterable("().*{}+?[]^$\\!");
-const regExpEscape = Str.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+const reSpecials = HashSet.fromIterable("().*{}+?[]^$\\");
 
 const qmark = "[^/]";
 
@@ -326,10 +326,11 @@ const globPieceStep = (scan: GlobPieceScan, c: string): void => {
   if (c === "[" && globPieceClass(scan)) return;
   if (c === "?") {
     scan.re += qmark;
+    scan.uflag = true;
     scan.hasMagic = true;
     return;
   }
-  scan.re += regExpEscape(c);
+  scan.re += RE.escape(c);
 };
 
 const escapedPieceChar = (c: string): string => (HashSet.has(reSpecials, c) ? "\\" : "") + c;
@@ -353,7 +354,7 @@ const globPieceClass = (scan: GlobPieceScan): boolean => {
   const [src, needUflag, consumed, magic] = parseClass(scan.glob, scan.i);
   if (consumed === 0 || Number.isNaN(consumed)) return false;
   scan.re += src;
-  scan.uflag = scan.uflag || needUflag;
+  scan.uflag = scan.uflag || needUflag || magic;
   scan.i += consumed - 1;
   scan.hasMagic = scan.hasMagic || magic;
   return true;
@@ -393,9 +394,12 @@ const startBlocked = (source: string, candidate: string, start: number): boolean
   );
 };
 
+const nextBoundary = (candidate: string, offset: number): number =>
+  offset + (O.exists(Str.codePointAt(candidate, offset), (point) => point > 0xffff) ? 2 : 1);
+
 const scanEnds = (regexp: RegExp, candidate: string, start: number): Array<number> => {
   const ends: Array<number> = [];
-  for (let end = start; end <= candidate.length; end++) {
+  for (let end = start; end <= candidate.length; end = nextBoundary(candidate, end)) {
     if (regexp.test(Str.slice(start, end)(candidate))) ends.push(end);
   }
   return ends;
@@ -403,7 +407,7 @@ const scanEnds = (regexp: RegExp, candidate: string, start: number): Array<numbe
 
 const scanEndSet = (regexp: RegExp, candidate: string, start: number): HashSet.HashSet<number> => {
   let ends = HashSet.empty<number>();
-  for (let end = start; end <= candidate.length; end++) {
+  for (let end = start; end <= candidate.length; end = nextBoundary(candidate, end)) {
     if (regexp.test(Str.slice(start, end)(candidate))) ends = HashSet.add(ends, end);
   }
   return ends;
@@ -1660,7 +1664,12 @@ export class AST {
     const blocked = node.isStart() && node.#options.dot !== true && !allowDot && candidate[start] === ".";
     let result = HashSet.empty<number>();
     if (forbidden || blocked) return result;
-    for (let end = start + (node.#emptyExt ? 1 : 0); end <= candidate.length; end++) result = HashSet.add(result, end);
+    for (
+      let end = node.#emptyExt ? nextBoundary(candidate, start) : start;
+      end <= candidate.length;
+      end = nextBoundary(candidate, end)
+    )
+      result = HashSet.add(result, end);
     return result;
   }
 

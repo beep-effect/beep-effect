@@ -112,6 +112,35 @@ const separated = Effect.fn("separated")(function* (left: Dataset, right: Datase
 });
 
 it.layer(Digest.layerWebCrypto, { timeout: "120 seconds" })(L61, (it) => {
+  it.effect("equal N-degree paths preserve the pairing of subject and graph across relabellings", () =>
+    Effect.gen(function* () {
+      const predicate = makeNamedNode("https://example.org/0");
+      const paired = (marker: string) =>
+        makeDataset([
+          Quad.make({
+            subject: makeBlankNode("x3"),
+            predicate,
+            object: makeBlankNode("x0"),
+            graph: makeBlankNode("x2"),
+          }),
+          Quad.make({
+            subject: makeBlankNode("x2"),
+            predicate,
+            object: makeBlankNode("x1"),
+            graph: makeBlankNode("x3"),
+          }),
+          Quad.make({ subject: makeBlankNode(marker), predicate, object: predicate, graph: makeBlankNode(marker) }),
+        ]);
+      const left = paired("x0");
+      const right = reversed(paired("x1"));
+      const leftDigest = yield* canonicalDigest(left);
+      const rightDigest = yield* canonicalDigest(right);
+      const isomorphic = yield* isIsomorphic(left, right);
+      expect(leftDigest).toBe(rightDigest);
+      expect(isomorphic).toBe(true);
+    })
+  );
+
   it.effect.prop(
     `${L61}: invariance under relabelling and listing order`,
     [relabelledCase],
