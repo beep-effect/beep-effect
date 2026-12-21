@@ -42,6 +42,7 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
+import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
 import {
   expectReportedExit,
   NodeTestLayer,
@@ -541,21 +542,29 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "60 seconds" })((it) => {
           const encodedAnswers8 = yield* encodeAnswers(sql);
           const encodedAnswers21 = yield* encodeAnswers(evaluateCapabilityGraph(projection));
           strictEqual(encodedAnswers8, encodedAnswers21);
-          const catalog = buildCatalogReport(projection, sql);
-          for (const capability of ["knowledge/doctor", "skills/warehouse", "goals/graph", "goals/bootstrap"]) {
-            const entry = A.findFirst(catalog.entries, (candidate) => candidate.capability === capability);
-            assertTrue(
-              O.exists(entry, (found) =>
-                A.some(found.providers, (row) => row.provider === "knowledge-surface-automation")
-              )
-            );
-          }
           const gitPorcelain9 = yield* gitPorcelain(repoRoot);
           expect(gitPorcelain9).toBe(before);
         }),
       60_000
     );
   });
+
+  it.effect("keeps the evergreen pilot capability providers registered", (ctx) =>
+    Effect.gen(function* () {
+      const checkoutInventory = yield* currentCheckoutInventory;
+      skipWhenCheckoutPathsPruned(ctx, checkoutInventory, ["goals/knowledge-surface-automation/ops/manifest.json"]);
+      const repoRoot = yield* findRepoRoot();
+      const projection = yield* loadCapabilityProjection(repoRoot);
+      const sql = yield* runCapabilityGraph(projection);
+      const catalog = buildCatalogReport(projection, sql);
+      for (const capability of ["knowledge/doctor", "skills/warehouse", "goals/graph", "goals/bootstrap"]) {
+        const entry = A.findFirst(catalog.entries, (candidate) => candidate.capability === capability);
+        assertTrue(
+          O.exists(entry, (found) => A.some(found.providers, (row) => row.provider === "knowledge-surface-automation"))
+        );
+      }
+    })
+  );
 
   describe("goals next|explain|catalog commands", { concurrent: false }, () => {
     const runGoalsCommand = Command.runWith(goalsCommand, { version: "0.0.0" });

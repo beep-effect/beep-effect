@@ -119,9 +119,12 @@ read in `skills-relock.test.ts`, the `infra/r2-cache/policy-build-tools.txt`
 and runner-burst packet reads in `ci-runner-security.test.ts`, the pilot
 packet readers in `goals-bootstrap-plan.test.ts` and the `goals-graph.test.ts`
 census, and the census exclusion rows in
-`goal-data-consumer-census.test.ts`. They read the declaration through
-`currentCheckoutInventory` already; the second pull request adds their
-repository-path subjects and the per-surface tests.
+`goal-data-consumer-census.test.ts`. The declaration-aware
+`currentCheckoutInventory` helper is available; these readers still need to
+apply it to their inputs. The second pull request adds their path guards and
+per-surface tests. The current-source reconciliation and validation are in
+[`2026-12-21-seam-1b-test-readers.md`](2026-12-21-seam-1b-test-readers.md);
+the cache policy fixture has since moved into `@beep/infra-turbo-cache`.
 
 ## Not covered, with reasons
 

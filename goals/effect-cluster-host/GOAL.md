@@ -4,7 +4,7 @@ Repo root: the current working directory — the `beep-effect` checkout you are
 running in. Do not assume an absolute path; several checkouts exist. All paths
 below are repo-relative.
 
-Outcome: Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.87, the library fixes as root patches, the conformance suite as a package, a local swarm recipe.
+Outcome: Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.88, the library fixes as root patches, the conformance suite as a package, a local swarm recipe.
 
 This is a compact `/goal` launcher. Treat the packet files as the detailed
 contract:

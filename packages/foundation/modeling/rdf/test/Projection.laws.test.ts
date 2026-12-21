@@ -22,7 +22,9 @@ import type { Dataset } from "@beep/rdf/Rdf";
 
 const L62 = "L6-2 projection is deterministic and kept fields satisfy GetPut and PutGet";
 
-const runs = { arbitrary: fcRuns(50) };
+const options = { arbitrary: fcRuns(50) };
+const sweepTimeoutMs = options.arbitrary.runs * 1_000;
+const runs = sweepTimeoutMs > 300_000 ? { ...options, timeout: sweepTimeoutMs } : options;
 
 const identity = Arbitrary.schema(SourceTextIdentity);
 

@@ -3651,6 +3651,18 @@ Lane goals/text-knowledge-stack-rebuild-p7-retirement
 
 Reverse: Restore the subclause to the L3/L6 exit and hold the goal open until the C1 measure has run
 
+### Use only approved matter grants and deployment targets, 2026-12-21
+
+For #3555 the operator selected an existing approved grants file and deployment inventory. Neither was located. Both hosts use MatterWallLive. Exercise that configuration boundary with synthetic grants and two versioned test bundles in the MCP tests. Keep operational rollout pending until the private inventory, grants and corpus are available and both hosts pass the same isolation checks. Never deploy the fixture principals or grants.
+
+Reverse: Replace the deployment inventory or grants only with a superseding operator-approved configuration.
+
+### Keep the Semantica gold measurement offline, 2026-12-21
+
+For #3554 the operator selected cache-only replay with no spending or external transfer. All 25 W1 files matched the manifest. Running `bun run canary c1 --offline --paper 057e356e94f8` in the lab stopped during C0 because the selected gold paper had no hosted relation claim. The saved query counts and expectation digest cannot establish a canonical dataset digest. Leave the pin absent until a successful C1 replay yields the gold dataset and its RDFC-1.0 digest agrees with the oracle.
+
+Reverse: Revisit after restoring matching provider data or receiving explicit authorization for hosted processing.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger

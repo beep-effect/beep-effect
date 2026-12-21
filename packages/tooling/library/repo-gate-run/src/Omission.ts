@@ -28,10 +28,10 @@ const $I = $RepoGateRunId.create("Omission");
  * @category schemas
  * @since 0.0.0
  */
-export const OmittedPart = LiteralKit(["log", "record", "history", "baseline"]).pipe(
+export const OmittedPart = LiteralKit(["log", "record", "history", "baseline", "baseline-distance"]).pipe(
   $I.annoteSchema("OmittedPart", {
     description:
-      "The part of a gate run that was left out: the raw log, the record, the history read, or the main baseline.",
+      "The part of a gate run that was left out: the raw log, the record, the history read, the main baseline, or its ancestor distance notice.",
   })
 );
 
@@ -70,6 +70,23 @@ const reasonOf = (omissions: ReadonlyArray<Omission>, part: OmittedPart): O.Opti
     (omission) => omission.reason
   );
 
+const baselineLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
+  const distance = O.map(
+    reasonOf(omissions, "baseline-distance"),
+    (value) => `main baseline ${value} commits before merge base`
+  );
+  return O.match(reasonOf(omissions, "baseline"), {
+    onNone: () => distance,
+    onSome: (reason) =>
+      O.some(
+        O.match(distance, {
+          onNone: () => `no main baseline: ${reason}`,
+          onSome: (source) => `no main baseline: ${reason}. Other items use the ${source}`,
+        })
+      ),
+  });
+};
+
 const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
   const record = reasonOf(omissions, "record");
   const log = reasonOf(omissions, "log");
@@ -105,5 +122,5 @@ const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
 export const omissionLines = (omissions: ReadonlyArray<Omission>): ReadonlyArray<string> => [
   ...A.fromOption(writtenLine(omissions)),
   ...A.fromOption(O.map(reasonOf(omissions, "history"), (reason) => `history not read: ${reason}`)),
-  ...A.fromOption(O.map(reasonOf(omissions, "baseline"), (reason) => `no main baseline: ${reason}`)),
+  ...A.fromOption(baselineLine(omissions)),
 ];

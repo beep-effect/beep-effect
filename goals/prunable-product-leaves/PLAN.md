@@ -82,4 +82,36 @@ Lane feat/prunable-seam-1 · PR #3379
 
 Reverse: Revert the seam 1 PR; the surfaces assert unconditionally again.
 
+### Directory guards preserve kept unexpected burst entries, 2026-12-21
+
+Fixed the second P2 review finding: a shared directory guard includes the directory, every discovered descendant, required inputs and literal kept paths. Burst retirement and pilot snapshots both use it. Nine isolated tests exercise the actual guard, including the kept third launcher, nested and glob-kept descendants, missing literal kept input, valid owned replacement, declared absence and undeclared absence. Checkout 45/45, runner security 71/71 and bootstrap 33/33 passed serially together (149); census 73/73 and quick repo-cli lint/check passed. Public evidence: research/2026-12-21-seam-1b-test-readers.md. Parent owns fresh review and integration; later seams remain open.
+
+Lane feat/prunable-seam-1b-test-readers-20261221
+
+Reverse: Restore the file-only burst guard, reintroducing the reviewed kept-third-entry blind spot.
+
+### Independent bootstrap and index proofs survive a pruned pilot, 2026-12-21
+
+Fixed the P2 review finding on the first test-reader head: the 20 portfolio-index permutations and minimal bootstrap compiler zero-write proof now run as unconditional tests. Only pilot snapshot and adoption assertions retain the pilot guard. Isolated declared-pruned and declared-owned fixtures record that pilot skip and still execute both independent proof helpers. Bootstrap 33/33, census 73/73 and repo-cli quick package verification passed. Public evidence: research/2026-12-21-seam-1b-test-readers.md. Parent owns fresh review and integration; later seams and final rehearsal remain open.
+
+Lane feat/prunable-seam-1b-test-readers-20261221
+
+Reverse: Recombine the tests, restoring the reviewed risk that a pilot skip aborts independent proofs.
+
+### Owned non-directory fixtures skip without hiding kept failures, 2026-12-21
+
+The shared directory guard checks stat type before recursive reads. Owned file replacements and missing owned directories skip, while kept required or descendant inputs and undeclared paths remain strict. Six new actual-guard cases preserve prior mixed, nested, glob and independent-proof controls. Scoped Fallow audit and health reproduced two introduced test-generator complexity findings; workspace/content setup and declaration encoding were separated without baseline edits. Both corrected reports have zero findings. Affected tests passed 155/155 plus census 73/73; quick repo-cli lint/check and scoped Effect/Vitest lint passed. Draft #3797 remains on its published head while this correction is held locally for coordinated integration. Later seams remain open.
+
+Lane feat/prunable-seam-1b-test-readers-20261221
+
+Reverse: Restore exists-only enumeration and the combined fixture generators, reintroducing the reviewed owned-file error and introduced Fallow complexity.
+
+### Seam 1b test readers reconciled with current source, 2026-12-21
+
+The remaining five test-reader files now consult the declaration-aware checkout inventory at their relevant file reads. Repository paths, packet paths, and the relocated @beep/infra-turbo-cache policy fixture retain their actual subjects. The graph census and workflow security assertions remain independent of optional upstream fixture checks. Seam 1b implementation is submitted for parent review after #3392; validation evidence is recorded in research/2026-12-21-seam-1b-test-readers.md. Seam 1b is not claimed merged here. Seams 2 through 5 and the final prune rehearsal remain open.
+
+Lane t3/seam-1b-test-reader-subjects
+
+Reverse: Revert this reader change; the declaration model and earlier source surfaces remain available.
+
 <!-- beep:decisions:end -->
