@@ -23,7 +23,6 @@ import {
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
 import { HistoryRunsQuery, HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
 import { GateHistoryStore, makeGateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore";
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, it } from "@effect/vitest";
 import { assertInclude, assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -40,8 +39,10 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
+import * as Stdio from "effect/Stdio";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
+import * as TestTerminal from "effect/testing/TestTerminal";
 import { zipSync } from "fflate";
 import artifactByName from "./fixtures/ci-gate-reports/artifact-by-name.json" with { type: "json" };
 import runsAtMergeBase from "./fixtures/ci-gate-reports/main-runs-at-merge-base.json" with { type: "json" };
@@ -173,7 +174,9 @@ const baselineFixture = Effect.fnUntraced(function* (marked: boolean, enabled: b
   return { store, spawner, run };
 });
 
-it.layer(NodeServices.layer, { timeout: "60 seconds" })("hermetic baseline entry points", (it) => {
+const baselinePlatform = Layer.mergeAll(Path.layer, Stdio.layerTest({}), TestTerminal.layer());
+
+it.layer(baselinePlatform, { timeout: "60 seconds" })("hermetic baseline entry points", (it) => {
   it.effect("imports the requested gate and subject through baselineLines without opening a history file", () =>
     Effect.gen(function* () {
       const fixture = yield* baselineFixture(true, true);
