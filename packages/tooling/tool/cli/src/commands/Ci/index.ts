@@ -377,6 +377,7 @@ export * from "./MainReplay.service.ts";
  * @since 0.0.0
  */
 export * from "./MainReplay.ts";
+export * from "./MainVerdictDecision.ts";
 /**
  * Public verification-route command (`beep ci route`).
  *
