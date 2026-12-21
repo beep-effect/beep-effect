@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `in-progress` (P3)
+Status: `in-progress` (P4, one working day of operator use pending)
 
 ## Phases
 
@@ -11,8 +11,8 @@ Status: `in-progress` (P3)
 | P0 Research | complete | Create the lab; prove `render` from `@textjs/react/testing` under the repo's Vitest; capture one real `session open --json` report as a fixture. | The test runner question is settled and a fixture exists, or the circuit breaker fired. |
 | P1 Implement | complete | Report schema, lanes service, then the board: ordering, detail pane, keys, filter, error state. | `SPEC.md` acceptance criteria for behaviour are met. |
 | P2 Verify | complete | Frame tests, `quality package-verify`, one manual run against the live ledger. | Verification matrix rows are green or a blocker is documented. |
-| P3 Yeet: PR to mergeable | in-progress | Publish through yeet and drive the PR to mergeable, then merge. | PR merged; zero unresolved review threads. |
-| P4 Close | pending | Run the keep test for one working day, record the verdict, delete the lab on kill, update the exploration's map, write the reflection. | Verdict decision file, reflection and packet state landed. |
+| P3 Yeet: PR to mergeable | complete | Publish through yeet and drive the PR to mergeable, then merge. | PR merged; zero unresolved review threads. |
+| P4 Close | in-progress | Run the keep test for one working day, record the verdict, delete the lab on kill, update the exploration's map, write the reflection. | Verdict decision file, reflection and packet state landed. |
 
 ## Closeout Checklist
 
@@ -102,5 +102,36 @@ Observation for the keep test: the ledger holds 127 live rows, some 35 days old.
 Lane claude/lane-cockpit-spike-e015b2
 
 Reverse: None needed: a measurement, not a choice.
+
+### P4: the keep test waits on the operator's verdict, 2026-12-18
+
+PR #3107 merged on 2026-11-12 (4f1ef2168f), completing P3.
+
+On 2026-12-18 the available shell history contained no command naming
+`lane-cockpit`. The session ledger had no mention of the board outside
+this lane's dispatch. Neither source establishes whether the operator
+tried it for a working day.
+
+At 5ca790aa06, `decodeReportNow` read the live `bun run beep session open --json`
+report as `LanesLoaded` with three live rows and no corrupt rows.
+
+P4 stays active until the operator reports whether they reached for the
+board before rerunning `session open`. The keep test in the verification
+matrix requires that firsthand result. On keep, mark the exploration's
+`operator-cockpit` gate fired. On kill, mark it lapsed and remove the lab
+with `bun run beep delete-package`. Either outcome requires a decision,
+a reflection and a closeout in the final PR.
+
+Lane feat/lane-cockpit-spike
+
+Reverse: None needed: a status reading, not a choice.
+
+### The operator trial is still pending, 2026-12-21
+
+The operator confirmed on 2026-12-21 that they have yet to try the board for a working day. Leave the lab available and the exploration gate open. Record keep or kill after the operator reports whether they reached for the board before rerunning `session open`.
+
+Lane feat/lane-cockpit-spike · PR #3776
+
+Reverse: Record the result after a working day of use.
 
 <!-- beep:decisions:end -->

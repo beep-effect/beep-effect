@@ -200,7 +200,7 @@ const surfaceOverlay = (surface: RoutingSurface): O.Option<CatalogSource> =>
     Match.when("grok-cli", () => O.some<CatalogSource>("grok-cache")),
     Match.when("cursor-seat", () => O.some<CatalogSource>("cursor-agent")),
     Match.when("proxy-workflow", () => O.some<CatalogSource>("proxy-v1-models")),
-    Match.whenOr("claude-code", "junie-cli", O.none<CatalogSource>),
+    Match.whenOr("claude-code", "junie-cli", "antigravity", O.none<CatalogSource>),
     Match.exhaustive
   );
 
@@ -210,7 +210,7 @@ const availableOnSurface = (model: CatalogModel, surface: RoutingSurface): boole
     Match.when("grok-cli", () => model.availability.grokCli),
     Match.when("cursor-seat", () => model.availability.cursor),
     Match.when("proxy-workflow", () => model.availability.proxy),
-    Match.whenOr("claude-code", "junie-cli", () => true),
+    Match.whenOr("claude-code", "junie-cli", "antigravity", () => true),
     Match.exhaustive
   );
 
@@ -291,7 +291,7 @@ const bindingProblem = (
     Match.whenOr("codex-cli", "codex-plugin", "jetbrains-codex", () => model.value.codexLevels),
     Match.when("grok-cli", () => model.value.grokLevels),
     Match.when("proxy-workflow", () => model.value.upstreamLevels),
-    Match.whenOr("claude-code", "cursor-seat", "junie-cli", () => []),
+    Match.whenOr("claude-code", "cursor-seat", "junie-cli", "antigravity", () => []),
     Match.exhaustive
   );
   const effortInvalid = O.exists(

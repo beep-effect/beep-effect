@@ -1910,7 +1910,7 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "10 seconds" })("ai-met
     ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
-  it.effect("runs confirmed retention compact and preserves raw archive objects", () =>
+  it.effect("compacts a confirmed since/until window and preserves raw archive objects", () =>
     Effect.flatMap(temporaryDirectory, (tmpDir) =>
       withRawArchiveKeyEnv(
         Base64.encode(new Uint8Array(32).fill(15)),
@@ -1925,7 +1925,9 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "10 seconds" })("ai-met
             "compact",
             "--data-root",
             dataRoot,
-            "--before",
+            "--since",
+            "2000-01-01T00:00:00Z",
+            "--until",
             `${farFutureUntilEpochMs}`,
             "--confirm",
             "p7-retention-window",

@@ -25,6 +25,7 @@ import type {
   AccountPoolHostStatus,
   ClaudeCommandStatus,
   ConsoleCreditEntry,
+  FailoverMember,
   OpenAiCreditEntry,
   PoolInstanceStatus,
   PoolMcpServerEntry,
@@ -347,24 +348,80 @@ export const renderGrokxScript = (openaiCredits: ReadonlyArray<OpenAiCreditEntry
   );
 };
 
+const R16_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.3-astra", "gpt-6-luna"];
+
+const TOML_SHORT_ESCAPES: Readonly<Record<string, string>> = {
+  "\\": "\\\\",
+  '"': '\\"',
+  "\b": "\\b",
+  "\t": "\\t",
+  "\n": "\\n",
+  "\f": "\\f",
+  "\r": "\\r",
+};
+
+const tomlEscape = (character: string): string =>
+  O.getOrElse(R.get(TOML_SHORT_ESCAPES, character), () =>
+    pipe(
+      Str.charCodeAt(0)(character),
+      O.filter((code) => code < 0x20 || code === 0x7f),
+      O.match({
+        onNone: () => character,
+        onSome: (code) => `\\u${Str.slice(-4)(`0000${Str.toUpperCase(code.toString(16))}`)}`,
+      })
+    )
+  );
+
+const tomlString = (value: string): string => `"${A.join(A.map(Str.split("")(value), tomlEscape), "")}"`;
+
+const tomlTableKey = (id: string): string => (/^[A-Za-z0-9_-]+$/.test(id) ? id : tomlString(id));
+
 /**
+ * Renders the shared Grok configuration for enabled OpenAI credit accounts.
+ *
+ * **Details**
+ * The model table and default come from the enabled OpenAI credit entries, so
+ * every id T3 advertises through an entry's `customModels` has a definition in
+ * the shared Grok runtime and the default is one of them. A failover member
+ * that selects an enabled entry's instance adds its model too, so T3 never
+ * fails over to a model the runtime does not define.
+ *
  * **Example** (Render the OpenAI Grok configuration)
  *
  * ```ts
  * import { renderGrokOpenAiConfigToml } from "@beep/repo-cli/test/Accounts"
  *
- * console.log(renderGrokOpenAiConfigToml().includes("openai-credits")) // true
+ * console.log(renderGrokOpenAiConfigToml({ openaiCredits: [], failoverMembers: [] }).includes("openai-credits")) // true
  * ```
  *
+ * @param input - The OpenAI credit accounts and the usage-limit failover members across every pool.
  * @returns Rendered `~/.grok-openai/config.toml` content.
  * @category formatting
  * @since 0.0.0
  */
-export const renderGrokOpenAiConfigToml = (): string =>
-  A.join(
+export const renderGrokOpenAiConfigToml = ({
+  openaiCredits,
+  failoverMembers,
+}: {
+  readonly openaiCredits: ReadonlyArray<OpenAiCreditEntry>;
+  readonly failoverMembers: ReadonlyArray<FailoverMember>;
+}): string => {
+  const enabled = A.filter(openaiCredits, (entry) => entry.enabled);
+  const enabledInstances = A.map(enabled, (entry) => entry.instanceId);
+  const failoverModels = A.map(
+    A.filter(failoverMembers, (member) => A.contains(enabledInstances, member.instanceId)),
+    (member) => member.model
+  );
+  const defaultModel = O.getOrElse(
+    O.map(A.head(enabled), (entry) => entry.defaultModel),
+    () => "gpt-6.3-astra"
+  );
+  const advertised = [...A.flatMap(enabled, (entry) => [entry.defaultModel, ...entry.customModels]), ...failoverModels];
+  const models = A.dedupe(A.isReadonlyArrayNonEmpty(advertised) ? advertised : R16_OPENAI_MODELS);
+  return A.join(
     [
       "[models]",
-      'default = "gpt-6.2-sol"',
+      `default = ${tomlString(defaultModel)}`,
       'default_reasoning_effort = "medium"',
       "",
       "[model_providers.openai-credits]",
@@ -372,30 +429,21 @@ export const renderGrokOpenAiConfigToml = (): string =>
       'api_backend = "responses"',
       'env_key = "OPENAI_API_KEY"',
       "",
-      '[model."gpt-6.2-sol"]',
-      'model = "gpt-6.2-sol"',
-      'model_provider = "openai-credits"',
-      'name = "GPT-6.2 Sol (OpenAI API credits)"',
-      "context_window = 400_000",
-      "",
-      '[model."gpt-6.2-astra"]',
-      'model = "gpt-6.2-astra"',
-      'model_provider = "openai-credits"',
-      'name = "GPT-6.2 Astra (OpenAI API credits)"',
-      "context_window = 400_000",
-      "",
-      "[model.gpt-6-luna]",
-      'model = "gpt-6-luna"',
-      'model_provider = "openai-credits"',
-      'name = "GPT-6 Luna (OpenAI API credits)"',
-      "context_window = 400_000",
-      "",
+      ...A.flatMap(models, (id) => [
+        `[model.${tomlTableKey(id)}]`,
+        `model = ${tomlString(id)}`,
+        'model_provider = "openai-credits"',
+        `name = ${tomlString(`${id} (OpenAI API credits)`)}`,
+        "context_window = 400_000",
+        "",
+      ]),
       "[marketplace]",
       "default_skills_installs_purged = true",
       "",
     ],
     "\n"
   );
+};
 
 /**
  * **Example** (Render a per-plan Claude CLI wrapper)

@@ -65,7 +65,7 @@ not exist; the tool is `t3_thread_configure`.
 2. **Launch with a pin.** For a child you own: `delegate_task`
    `{task, title, role, target: {providerInstanceId | driverKind, model,
    options: {effort: "medium"}}, isolation: "shared" | "worktree", mode:
-   "async", clientRequestId}`. Pins: Codex `gpt-6.2-sol` medium, Claude
+   "async", clientRequestId}`. Pins: Codex `gpt-6.3-astra` medium, Claude
    `claude-opus-5-5` medium (AGENTS.md "Volume pools"); `target.environmentId`
    plus `projectId` runs it on a linked host. For a top-level thread with its
    own checkout: `t3_thread_launch` `{title, message, modelSelection: {provider,
@@ -348,11 +348,7 @@ the orchestrator copies those attributions into the `--tolerate` text.
 Two more operator rulings from 2026-10-06 (verbatim, relayed by the
 orchestrator session):
 
-- **Codex delegation.** "Also so that we use up my codex credits as well you
-  can instruct sessions that they can delegate work to codex using GPT 6
-  Sol". "GPT 6 Sol" is the operator's shorthand for the current Codex Sol pin,
-  `gpt-6.2-sol` at `medium` effort since 2026-11-27 (pins in AGENTS.md "Volume
-  pools"). Both Claude and Codex may stage,
+- **Codex delegation.** R16 pins `gpt-6.3-astra` medium. Both Claude and Codex may stage,
   commit and publish within their assigned ownership and verified permissions.
   A delegated worker follows its explicit commit boundary; do not infer a
   provider-wide restriction. Register a running delegation under its actual

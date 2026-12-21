@@ -340,9 +340,9 @@ describe("invocations", () => {
 
   it("builds the four routes with their model, effort, read-only mode and report source", () => {
     const byName = (name: string) => A.findFirst(DEFAULT_CRITIC_REVIEWERS, (r) => r.name === name);
-    const astra = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("codex-gpt-6.2-astra")) });
+    const astra = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("codex-gpt-6.3-astra")) });
     expect(astra.executable).toBe("codex");
-    expect(astra.args).toContain("gpt-6.2-astra");
+    expect(astra.args).toContain("gpt-6.3-astra");
     expect(astra.args).toContain('model_reasoning_effort="xhigh"');
     expect(astra.args).toContain("read-only");
     expect(astra.args).toContain("/pack/render/pg-1.png");
@@ -351,8 +351,8 @@ describe("invocations", () => {
     const grok = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("grok-4.7")) });
     expect(grok.args).toContain("--json-schema");
     expect(grok.reportFrom).toStrictEqual(CriticReportSource.cases.stdout.make({ kind: "stdout" }));
-    const fable = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("claude-fable-5.1")) });
-    expect(fable.args).toContain("claude-fable-5-1");
+    const fable = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("claude-fable-5.2")) });
+    expect(fable.args).toContain("claude-fable-5-2");
     // session variables scrubbed; the seat's output and thinking caps added
     expect(fable.env).toStrictEqual({
       HOME: "/home/x",
@@ -389,7 +389,7 @@ describe("invocations", () => {
     expect(grok.args).toEqual(expect.arrayContaining(["--disable-web-search", "--no-subagents", "--no-memory"]));
     expect(grok.args).not.toContain("bypassPermissions");
 
-    const claude = criticInvocation({ ...base, reviewer: byName("claude-fable-5.1") });
+    const claude = criticInvocation({ ...base, reviewer: byName("claude-fable-5.2") });
     expect(flagValue(claude.args, "--permission-mode")).toBe("dontAsk");
     expect(flagValue(claude.args, "--permission-prompts")).toBe("none");
     expect(flagValue(claude.args, "--tools")).toBe("Read");
@@ -425,7 +425,7 @@ describe("invocations", () => {
         Cause.fail(
           DrawingsCommandError.make({
             message:
-              '"gpt-3" is not a known reviewer; known: codex-gpt-6.2-astra, grok-4.7, claude-fable-5.1, kimi-k3, claude-opus-5.5.',
+              '"gpt-3" is not a known reviewer; known: codex-gpt-6.3-astra, grok-4.7, claude-fable-5.2, kimi-k3, claude-opus-5.5.',
           })
         )
       );
@@ -618,10 +618,10 @@ const seatRun = (unavailable: O.Option<CriticSeatUnavailable>) =>
   CriticRunRecord.make({
     order: 3,
     reviewer: CriticReviewer.make({
-      name: "claude-fable-5.1",
+      name: "claude-fable-5.2",
       idPrefix: "F",
       route: "claude",
-      model: "claude-fable-5-1",
+      model: "claude-fable-5-2",
       effort: O.some("xhigh"),
       scope: "matter",
     }),
@@ -636,7 +636,7 @@ const seatRun = (unavailable: O.Option<CriticSeatUnavailable>) =>
 
 describe("criticRunLine", () => {
   it("prints a seat's outcome: its exit and findings, or why it ended without a report", () => {
-    expect(criticRunLine(seatRun(O.none()))).toBe("3. claude-fable-5.1: exit 1, 0 finding(s) (no report)");
+    expect(criticRunLine(seatRun(O.none()))).toBe("3. claude-fable-5.2: exit 1, 0 finding(s) (no report)");
     const stopped = flow(
       (reason: CriticSeatUnavailable["reason"]) =>
         CriticSeatUnavailable.make({ reason, path: O.none(), detail: "detail" }),
@@ -645,10 +645,10 @@ describe("criticRunLine", () => {
       criticRunLine
     );
     expect(stopped("sandbox-deny-path-unresolved")).toBe(
-      "3. claude-fable-5.1: seat unavailable on this host, skipped (detail)"
+      "3. claude-fable-5.2: seat unavailable on this host, skipped (detail)"
     );
-    expect(stopped("time-limit")).toBe("3. claude-fable-5.1: stopped at its time limit, no report (detail)");
-    expect(stopped("output-limit")).toBe("3. claude-fable-5.1: stopped at its output-token cap, no report (detail)");
+    expect(stopped("time-limit")).toBe("3. claude-fable-5.2: stopped at its time limit, no report (detail)");
+    expect(stopped("output-limit")).toBe("3. claude-fable-5.2: stopped at its output-token cap, no report (detail)");
   });
 
   it.effect(
@@ -730,7 +730,7 @@ const stalledStdout = Result.getOrThrowWith(
     is_error: false,
     result: Result.getOrThrowWith(
       S.encodeUnknownResult(UnknownJson)({
-        reviewer: "claude-fable-5.1",
+        reviewer: "claude-fable-5.2",
         verdict: "reject",
         blockers: [],
         priorAssessment: [],
@@ -866,7 +866,7 @@ const grokSeat = (model: string) =>
 
 const fableSeat = (model: string) =>
   CriticReviewer.make({
-    name: "claude-fable-5.1",
+    name: "claude-fable-5.2",
     idPrefix: "F",
     route: "claude",
     model,
@@ -1025,7 +1025,7 @@ describe("critic sequence seats", () => {
         const run = yield* runSeats("time-limit", [fableSeat("claude-stuck"), opusSeat]);
         // the stuck seat was stopped and recorded; the sequence went on to opus
         expect(run.outcomes).toStrictEqual([
-          ["claude-fable-5.1", CRITIC_TIME_LIMIT_EXIT_CODE, null],
+          ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
           ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
         ]);
         const fable = O.getOrThrow(A.head(run.record.runs));
@@ -1039,21 +1039,21 @@ describe("critic sequence seats", () => {
         );
         expect(run.loop.runs).toEqual(run.record.runs);
         const missing =
-          "claude-fable-5.1 (ids F-…) did not finish: the seat ran past its 5-minute limit and was stopped. It wrote no report; there are no F- findings to assess.";
+          "claude-fable-5.2 (ids F-…) did not finish: the seat ran past its 5-minute limit and was stopped. It wrote no report; there are no F- findings to assess.";
         expect(run.allFindings).toContain(missing);
         expect(run.summary).toContain(missing);
         const readFileString7 = yield* fs.readFileString(path.join(run.packDir, "prior", "SUMMARY.md"));
         expect(readFileString7).toContain(missing);
         expect(criticRunLine(fable)).toBe(
-          "1. claude-fable-5.1: stopped at its time limit, no report (the seat ran past its 5-minute limit and was stopped)"
+          "1. claude-fable-5.2: stopped at its time limit, no report (the seat ran past its 5-minute limit and was stopped)"
         );
         expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.5.json"]);
         // a seat that ignores SIGTERM is killed, so stopping it cannot hold the sequence
         assertSome(MutableHashMap.get(spawnedForceKill, `${run.packDir} claude`), "30 seconds");
         // the stopped seat's log and raw output are written even though it printed nothing
-        const readFileString8 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.1.log"));
+        const readFileString8 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.log"));
         expect(readFileString8).toBe("");
-        const readFileString9 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.1.raw"));
+        const readFileString9 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.raw"));
         expect(readFileString9).toBe("");
       })
     );
@@ -1065,7 +1065,7 @@ describe("critic sequence seats", () => {
         const path = yield* Path.Path;
         const run = yield* runSeats("stalled", [fableSeat("claude-stalled"), opusSeat]);
         expect(run.outcomes).toStrictEqual([
-          ["claude-fable-5.1", CRITIC_TIME_LIMIT_EXIT_CODE, null],
+          ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
           ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
         ]);
         const fable = O.getOrThrow(A.head(run.record.runs));
@@ -1076,9 +1076,9 @@ describe("critic sequence seats", () => {
         expect(fable.findings).toBe(0);
         assertNone(fable.reportSha256);
         // what the seat printed before it stalled is kept, in order, named as an exited seat's output is
-        const readFileString10 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.1.log"));
+        const readFileString10 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.log"));
         expect(readFileString10).toBe(stalledStderr);
-        const readFileString11 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.1.raw"));
+        const readFileString11 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.raw"));
         expect(readFileString11).toBe(stalledStdout);
         // what it printed is a whole report with F-01, so only the time limit keeps it out of the loop
         const printed = yield* extractReportText({ route: "claude", text: stalledStdout }).pipe(
@@ -1087,7 +1087,7 @@ describe("critic sequence seats", () => {
         );
         expect(A.map(printed.findings, (found) => found.id)).toStrictEqual(["F-01"]);
         // the report envelope it printed was never decoded: no report file, nothing in prior/, no F-01
-        const exists12 = yield* fs.exists(path.join(run.loopDir, "claude-fable-5.1.json"));
+        const exists12 = yield* fs.exists(path.join(run.loopDir, "claude-fable-5.2.json"));
         expect(exists12).toBe(false);
         expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.5.json"]);
         expect(run.allFindings).not.toContain("F-01");
@@ -1107,7 +1107,7 @@ describe("critic sequence seats", () => {
           ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
           ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
           ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
-          ["claude-fable-5.1", CRITIC_TIME_LIMIT_EXIT_CODE, null],
+          ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
         ]);
         expect(run.priorFiles).toStrictEqual([
           "1-claude-opus-5.5.json",
@@ -1131,7 +1131,7 @@ describe("critic sequence seats", () => {
         const path = yield* Path.Path;
         const run = yield* runSeats("output-limit", [fableSeat("claude-output-capped"), opusSeat]);
         expect(run.outcomes).toStrictEqual([
-          ["claude-fable-5.1", 1, null],
+          ["claude-fable-5.2", 1, null],
           ["claude-opus-5.5", 0, "claude-opus-5.5.json"],
         ]);
         const fable = O.getOrThrow(A.head(run.record.runs));
@@ -1144,13 +1144,13 @@ describe("critic sequence seats", () => {
           CriticSeatLimit.make({ amount: 64000, unit: "output-tokens" })
         );
         const missing =
-          "claude-fable-5.1 (ids F-…) did not finish: claude ended the run with api_error max_output_tokens: one response ran past the 64000 output-token cap. It wrote no report; there are no F- findings to assess.";
+          "claude-fable-5.2 (ids F-…) did not finish: claude ended the run with api_error max_output_tokens: one response ran past the 64000 output-token cap. It wrote no report; there are no F- findings to assess.";
         expect(run.allFindings).toContain(missing);
         expect(run.summary).toContain(missing);
         const readFileString14 = yield* fs.readFileString(path.join(run.packDir, "prior", "SUMMARY.md"));
         expect(readFileString14).toContain(missing);
         // the raw output stays beside the record for the operator
-        const readFileString15 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.1.raw"));
+        const readFileString15 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.raw"));
         expect(readFileString15).toContain("max_output_tokens");
         // every claude seat runs with an output and a thinking cap
         expect(R.keys(run.opusEnv)).toEqual(expect.arrayContaining(R.keys(CRITIC_CLAUDE_LIMITS)));

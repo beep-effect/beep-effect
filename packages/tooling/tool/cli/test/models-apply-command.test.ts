@@ -187,20 +187,20 @@ layer(ModelsApplyLive.pipe(Layer.provideMerge(modelsTestExchangeLayer), Layer.pr
       const render = { _tag: "verbatim" } as const;
       const toml: Locator = { _tag: "toml-top-level-key", key: "model", binding, render };
       const json: Locator = { _tag: "json-key", pointer: ["model"], fallbacks: [], binding, render };
-      const cases: ReadonlyArray<readonly [string, Locator, string, string]> = [
-        ["io.toml", toml, 'model="gpt-6.1-sol"\n', "io-error"],
-        ["clean.toml", toml, 'model="gpt-6.1-sol"\n', "eligible"],
-        ["missing.toml", toml, 'native="keep"\n', "absent-owned-path"],
-        ["missing.json", json, '{"native":"keep"}', "absent-owned-path"],
-        ["bad.txt", toml, 'model="gpt-6.1-sol"\n', "ineligible-format"],
-        ["bytes.toml", toml, 'model="gpt-6.1-sol"\nnative="?"\n', "invalid-bytes"],
-        ["parse.toml", toml, 'model="gpt-6.1-sol"\nbroken=[', "parse-error"],
-        ["parse.json", json, '{"model":"gpt-6.1-sol","broken":}', "parse-error"],
-        ["link.toml", toml, 'model="gpt-6.1-sol"\n', "not-canonical"],
+      const cases: ReadonlyArray<readonly [string, Locator, string, string, "clean" | "missing-locator" | "stale"]> = [
+        ["io.toml", toml, 'model="gpt-6.1-sol"\n', "io-error", "stale"],
+        ["clean.toml", toml, 'model="gpt-6.1-sol"\n', "eligible", "clean"],
+        ["missing.toml", toml, 'native="keep"\n', "absent-owned-path", "missing-locator"],
+        ["missing.json", json, '{"native":"keep"}', "eligible", "missing-locator"],
+        ["bad.txt", toml, 'model="gpt-6.1-sol"\n', "ineligible-format", "stale"],
+        ["bytes.toml", toml, 'model="gpt-6.1-sol"\nnative="?"\n', "invalid-bytes", "stale"],
+        ["parse.toml", toml, 'model="gpt-6.1-sol"\nbroken=[', "parse-error", "stale"],
+        ["parse.json", json, '{"model":"gpt-6.1-sol","broken":}', "parse-error", "stale"],
+        ["link.toml", toml, 'model="gpt-6.1-sol"\n', "not-canonical", "stale"],
       ];
       yield* Effect.forEach(
         cases,
-        Effect.fnUntraced(function* ([name, locator, content, tag]) {
+        Effect.fnUntraced(function* ([name, locator, content, tag, reported]) {
           const file = path.join(home, name);
           const actual = name === "link.toml" ? path.join(home, "canonical.sh") : file;
           const bytes = new TextEncoder().encode(content);
@@ -244,14 +244,14 @@ layer(ModelsApplyLive.pipe(Layer.provideMerge(modelsTestExchangeLayer), Layer.pr
           expect(A.fromIterable(readFile3)).toEqual(A.fromIterable(bytes));
           const exists4 = yield* fs.exists(path.join(home, ".config-backups"));
           expect(exists4).toBe(false);
-          if (tag === "eligible") {
+          if (reported === "clean") {
             expect(report).toContain('"findings": []');
             expect(report).toContain('"hasDrift": false');
             return;
           }
           expect(report).toContain('"targetId": "synthetic.tagged"');
-          expect(report).toContain(`"kind": "${tag === "absent-owned-path" ? "missing-locator" : "stale"}"`);
-          if (tag === "absent-owned-path") expect(report).not.toContain('"current":');
+          expect(report).toContain(`"kind": "${reported}"`);
+          if (reported === "missing-locator") expect(report).not.toContain('"current":');
           else expect(report).toContain(`form: ${tag}:`);
         }),
         { concurrency: 1, discard: true }

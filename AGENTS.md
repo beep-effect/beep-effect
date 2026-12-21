@@ -7,23 +7,20 @@ workflows in skills.
 
 ## Volume pools
 
-Use exact model and effort pins below. Default orchestrator: Claude Code
-`claude-fable-5-1` medium; every Claude child: `claude-opus-5-5` medium;
-Codex substantive work: `gpt-6.2-sol` medium. Preserve the lightweight route
-(`gpt-6-luna`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`). Historical provenance and
-model-parsing fixtures keep the models they recorded.
-Codex CLI pin: `--model gpt-6.2-sol -c 'model_reasoning_effort="medium"'`;
-the Codex plugin uses `--model gpt-6.2-sol --effort medium`.
+Check `beep accounts` first. Orchestrate in order with Antigravity
+`gemini-pro-orchestrator-neon`, `gpt-6.3-astra`, `claude-fable-5-2`, then
+`claude-opus-5-5`. Direct Claude defaults to Fable 5.2 medium with Opus 5.5
+medium for native Claude children. Delegate bulk work to Astra medium.
+Use `--model gpt-6.3-astra -c 'model_reasoning_effort="medium"'` with Codex
+and `--model gpt-6.3-astra --effort medium` with the plugin. Preserve Luna
+for lightweight tasks and Grok for web research. Never substitute Sol.
 
 Before launching a provider, load [agent-pools.md](docs/runbooks/agent-pools.md)
 for its CLI recipe, quota floor, sandbox and credential constraints. Do not use
 model aliases, fast variants or silent same-provider substitutions.
 
 - Fallback is allowed only for confirmed quota, availability or unsupported-model
-  failures. Codex: approved Sol route → Cursor `claude-opus-5-5-medium` → Grok
-  `grok-4.7` medium. Claude: Opus → approved Sol route → the same Cursor → Grok.
-  Direct Claude is not a Codex fallback. Code failures and unfavorable reviews
-  require remediation on the current route.
+  failures. Fix ordinary failures and unfavorable reviews on the current route.
 - Use existing subscriptions and authorized billing only: no purchases, overages,
   credit top-ups or new paid endpoints. Report blockers when the chain is exhausted.
 - The originating orchestrator owns cross-provider launches. Cursor, Grok and Junie
@@ -45,7 +42,7 @@ model aliases, fast variants or silent same-provider substitutions.
   documents or secrets (D11); preserve Cursor's sandbox and git/sudo/pkexec denials
   (D21). Do not work around a failing sandbox by disabling it.
 - `bun run beep models check` verifies native and repository pins. The interactive
-  Codex picker changes its config; leave it on the configured Sol default. Do not
+  Codex picker changes its config; leave it on the configured Astra default. Do not
   set `CLAUDE_CODE_SUBAGENT_MODEL` in proxy wrappers. Agent source changes are left
   for their owning lane to validate and commit.
 
@@ -56,22 +53,22 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 <!-- beep-models:begin volume-pools -->
 | Role | Surface | Model | Effort |
 | --- | --- | --- | --- |
-| child.heavy | claude-code | `claude-opus-5-5` | — |
-| child.heavy | proxy-workflow | `claude-opus-5-5` | — |
-| codex.heavy | codex-cli | `gpt-6.2-sol` | `medium` |
-| codex.heavy | codex-plugin | `gpt-6.2-sol` | `medium` |
-| codex.heavy | proxy-workflow | `gpt-6.2-sol` | `medium` |
-| codex.heavy | jetbrains-codex | `gpt-6.2-sol` | `medium` |
-| codex.plan | codex-cli | `gpt-6.2-sol` | `medium` |
+| child.heavy | claude-code | `claude-opus-5-5` | `medium` |
+| codex.heavy | codex-cli | `gpt-6.3-astra` | `medium` |
+| codex.heavy | codex-plugin | `gpt-6.3-astra` | `medium` |
+| codex.heavy | proxy-workflow | `gpt-6.3-astra` | `medium` |
+| codex.heavy | jetbrains-codex | `gpt-6.3-astra` | `medium` |
+| codex.plan | codex-cli | `gpt-6.3-astra` | `medium` |
 | fallback.cursor | cursor-seat | `claude-opus-5-5-medium` | — |
 | fallback.grok | grok-cli | `grok-4.7` | `medium` |
 | child.lightweight | proxy-workflow | `gpt-6-luna` | — |
 | research.web | grok-cli | `grok-4.7` | `xhigh` |
 | research.web | proxy-workflow | `grok-4.7` | — |
-| orchestrator | claude-code | `claude-fable-5-1` | `medium` |
-| orchestrator | proxy-workflow | `claude-fable-5-1` | — |
-| review.panel | codex-cli | `gpt-6.2-astra` | `xhigh` |
-| review.panel | claude-code | `claude-fable-5-1` | `xhigh` |
+| orchestrator | claude-code | `claude-fable-5-2` | `medium` |
+| orchestrator | antigravity | `gemini-pro-orchestrator-neon` | — |
+| orchestrator | codex-cli | `gpt-6.3-astra` | `medium` |
+| review.panel | codex-cli | `gpt-6.3-astra` | `xhigh` |
+| review.panel | claude-code | `claude-fable-5-2` | `xhigh` |
 | review.panel | grok-cli | `grok-4.7` | `xhigh` |
 | muse.opt-in | proxy-workflow | `muse-wonder-1.0` | `medium` |
 | junie.default | junie-cli | `gemini-3-flash-preview` | — |
@@ -82,7 +79,7 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 | qa.judge | claude-code | `claude-opus-5-5` | — |
 | deprecated.routable | proxy-workflow | `gpt-daybreak-blue-latest` | — |
 
-superseded: gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
+superseded: gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end volume-pools -->
 
 <!-- BEGIN asking-benjamin (rulings R14 and R15, 2026-12-04). Projected by beep; edit the source in beep-effect

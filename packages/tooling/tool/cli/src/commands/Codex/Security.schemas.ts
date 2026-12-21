@@ -34,6 +34,27 @@ const $I = $RepoCliId.create("commands/Codex/Security.schemas");
 export const SECURITY_PACKAGE_VERSION = "0.1.27";
 
 /**
+ * Model every budgeted scan runs on: the newest Astra the pinned scanner prices.
+ *
+ * **Details**
+ * The adapter always passes `--max-cost`, and the pinned scanner refuses a
+ * budgeted scan whose model has no entry in its price table. Version 0.1.27
+ * prices `gpt-6-astra` but neither `gpt-6.3-astra` nor `gpt-6.2-sol`, so this
+ * pin moves only together with {@link SECURITY_PACKAGE_VERSION}, after the
+ * new release's price table is checked.
+ *
+ * **Example** (Reading the scan model)
+ * ```ts import.meta.vitest name="Reading the scan model"
+ * import { SECURITY_SCAN_MODEL } from "@beep/repo-cli/commands/Codex/Security.schemas"
+ * SECURITY_SCAN_MODEL // => "gpt-6-astra"
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const SECURITY_SCAN_MODEL = "gpt-6-astra";
+
+/**
  * Version of the plugin bundled inside the pinned package.
  *
  * **Example** (Reading the supported producer version)
