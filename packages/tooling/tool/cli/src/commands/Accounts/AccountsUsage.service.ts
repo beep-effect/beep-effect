@@ -255,7 +255,7 @@ const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | u
     });
   });
 type BillingRow = NonNullable<AccountsStatusReport["apiCredits"]>[number];
-type BillingGrant = NonNullable<AccountPoolManifest["consoleCredits"][number]["grant"]>;
+type BillingGrant = NonNullable<AccountPoolManifest["consoleCredits"][number]["grants"]>[number];
 const BillingKind = LiteralKit(["anthropicadmin", "openaiadmin", "venice"]);
 const BillingRequest = S.Struct({
   kind: BillingKind,
@@ -296,8 +296,37 @@ const grantInterval = (grant: BillingGrant, now: DateTime.Utc) => {
     grant.expiresAt === undefined
       ? DateTime.add(anchor, { months: months + 1 })
       : DateTime.add(grant.expiresAt, { months });
-  return { start, end };
+  return { start, end, amount: grant.amount };
 };
+
+const grantWindow = (grants: A.NonEmptyReadonlyArray<BillingGrant>, now: DateTime.Utc) => {
+  const intervals = A.map(grants, (grant) => grantInterval(grant, now));
+  const active = A.filter(
+    intervals,
+    (g) => DateTime.isLessThanOrEqualTo(g.start, now) && DateTime.isGreaterThan(g.end, now)
+  );
+  if (A.isReadonlyArrayNonEmpty(active)) {
+    return A.reduce(A.tailNonEmpty(active), active[0], (sum, g) => ({
+      start: DateTime.min(sum.start, g.start),
+      end: DateTime.min(sum.end, g.end),
+      amount: sum.amount + g.amount,
+    }));
+  }
+  const upcoming = A.filter(intervals, (g) => DateTime.isGreaterThan(g.start, now));
+  return A.isReadonlyArrayNonEmpty(upcoming)
+    ? A.sortWith(upcoming, (g) => g.start, DateTime.Order)[0]
+    : A.lastNonEmpty(A.sortWith(intervals, (g) => g.end, DateTime.Order));
+};
+
+const saveBillingCache = Effect.fnUntraced(function* (
+  fs: FileSystem.FileSystem,
+  cache: string,
+  row: Parameters<typeof BillingCache.encode>[0]
+) {
+  const encoded = yield* BillingCache.encode(row);
+  yield* fs.writeFileString(`${cache}.tmp`, encoded, { mode: 0o600 });
+  yield* fs.rename(`${cache}.tmp`, cache);
+});
 
 const billingRequest = (
   input: typeof BillingRequest.Type,
@@ -401,42 +430,41 @@ const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpCli
       const hash = new Bun.CryptoHasher("sha256").update(input.ref).digest("hex");
       const base = `${input.kind}-${input.name}-${hash}`;
       const keyFile = `${home}/.config/beep/account-pool/${base}.key`;
-      const cache = `${cacheDir}/${base}-${DateTime.toEpochMillis(input.start)}-${input.amount}.json`;
+      const expiry = input.kind === "venice" ? 0 : DateTime.toEpochMillis(input.end);
+      const cache = `${cacheDir}/${base}-${DateTime.toEpochMillis(input.start)}-${expiry}-${input.amount}.json`;
       const readCache = fs
         .readFileString(cache)
         .pipe(Effect.flatMap(BillingCache.decode), Effect.option, Effect.map(O.getOrUndefined));
       const previous = yield* readCache;
       if (previous !== undefined && DateTime.toEpochMillis(now) - DateTime.toEpochMillis(previous.attempt) < 900000)
         return previous;
-      yield* fs.makeDirectory(cacheDir, { recursive: true, mode: 0o700 });
-      const lock = `${cache}.lock`;
-      const locked = yield* fs.makeDirectory(lock).pipe(Effect.option);
-      if (O.isNone(locked)) {
-        const info = yield* fs.stat(lock);
-        if (O.exists(info.mtime, (t) => DateTime.toEpochMillis(now) - t.getTime() > 900000)) yield* fs.remove(lock);
-        return previous ?? { status: "unavailable" as const };
-      }
       return yield* Effect.gen(function* () {
-        const latest = yield* readCache;
-        if (latest !== undefined && DateTime.toEpochMillis(now) - DateTime.toEpochMillis(latest.attempt) < 900000)
-          return latest;
-        const key = yield* readBillingKey(fs, home, keyFile);
-        const outcome =
-          key.length === 0
-            ? { status: "key unavailable" as const }
-            : yield* fetchBilling(client, input, key, now).pipe(
-                Effect.timeout(REQUEST_TIMEOUT),
-                Effect.orElseSucceed(() => ({ status: "unavailable" as const }))
-              );
-        const row = { ...(outcome.status === "measured" ? {} : latest), ...outcome, attempt: now };
-        const encoded = yield* BillingCache.encode(row);
-        yield* fs.writeFileString(`${cache}.tmp`, encoded, { mode: 0o600 });
-        yield* fs.rename(`${cache}.tmp`, cache);
-        return row;
-      }).pipe(Effect.ensuring(fs.remove(lock).pipe(Effect.ignore)));
+        yield* fs.makeDirectory(cacheDir, { recursive: true, mode: 0o700 });
+        const lock = `${cache}.lock`;
+        const locked = yield* fs.makeDirectory(lock).pipe(Effect.option);
+        if (O.isNone(locked)) {
+          const info = yield* fs.stat(lock);
+          if (O.exists(info.mtime, (t) => DateTime.toEpochMillis(now) - t.getTime() > 900000)) yield* fs.remove(lock);
+          return previous ?? { status: "unavailable" as const };
+        }
+        return yield* Effect.gen(function* () {
+          const latest = (yield* readCache) ?? previous;
+          if (latest !== undefined && DateTime.toEpochMillis(now) - DateTime.toEpochMillis(latest.attempt) < 900000)
+            return latest;
+          const key = yield* readBillingKey(fs, home, keyFile);
+          const outcome =
+            key.length === 0
+              ? { status: "key unavailable" as const }
+              : yield* fetchBilling(client, input, key, now).pipe(
+                  Effect.timeout(REQUEST_TIMEOUT),
+                  Effect.orElseSucceed(() => ({ status: "unavailable" as const }))
+                );
+          const row = { ...(outcome.status === "measured" ? {} : latest), ...outcome, attempt: now };
+          yield* saveBillingCache(fs, cache, row).pipe(Effect.ignore);
+          return row;
+        }).pipe(Effect.ensuring(fs.remove(lock).pipe(Effect.ignore)));
+      }).pipe(Effect.orElseSucceed(() => previous ?? { status: "unavailable" as const }));
     });
-    const safeRead = (input: typeof BillingRequest.Type) =>
-      read(input).pipe(Effect.orElseSucceed(() => ({ status: "unavailable" as const })));
     const rows: Array<BillingRow> = [];
     const entries = [
       ...A.map(manifest.consoleCredits, (c) => ({ ...c, kind: "anthropicadmin" as const })),
@@ -449,16 +477,15 @@ const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpCli
       entries,
       Effect.fnUntraced(function* (entry): Effect.fn.Return<BillingRow> {
         const label = (entry.kind === "anthropicadmin" ? "Anthropic Console " : "OpenAI Platform ") + entry.name;
-        if (entry.grant === undefined) return { label, status: "grant not configured" };
-        const { start, end } = grantInterval(entry.grant, now);
-        const amount = entry.grant.amount;
+        if (entry.grants === undefined) return { label, status: "grant not configured" };
+        const { start, end, amount } = grantWindow(entry.grants, now);
         const base = { label, amount, expiresAt: end };
         if (DateTime.isGreaterThan(start, now)) return { ...base, status: "upcoming" };
         if (DateTime.isLessThanOrEqualTo(end, now)) return { ...base, status: "expired", remaining: 0 };
         if (entry.adminKeyRef === undefined) return { ...base, status: "admin access unavailable" };
         return {
           ...base,
-          ...(yield* safeRead({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount })),
+          ...(yield* read({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount })),
         };
       }),
       { concurrency: 4 }
@@ -469,7 +496,7 @@ const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpCli
       rows.push({
         label: "Venice bundled",
         amount,
-        ...(yield* safeRead({
+        ...(yield* read({
           kind: "venice",
           name: "default",
           ref: manifest.venice.keyRef,
@@ -1040,14 +1067,17 @@ const isOk = (usage: AccountUsage): boolean => usage.outcome._tag === "Ok";
  * @since 0.0.0
  */
 export const dedupeAccountUsages = (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage> =>
-  A.filter(usages, (usage, index) => {
+  A.flatMap(usages, (usage, index) => {
     const twins = A.filter(usages, (other) => sameAccount(usage, other));
     const readable = A.filter(twins, isOk);
     const preferred = O.getOrElse(
       A.head(usage.account.provider === "claude" ? A.sort(readable, newestFirst) : readable),
       () => usage
     );
-    return preferred === usage && A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index));
+    if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index))) return [];
+    const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
+    const polledAt = A.last(A.sort(attempts, DateTime.Order));
+    return [O.isSome(polledAt) ? AccountUsage.make({ ...usage, polledAt }) : usage];
   });
 
 /**

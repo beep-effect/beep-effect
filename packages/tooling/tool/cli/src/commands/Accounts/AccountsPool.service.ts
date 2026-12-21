@@ -691,7 +691,7 @@ const billingKeys = (manifest: AccountPoolManifest) => [
   ),
   ...(manifest.venice !== undefined ? [{ kind: "venice", name: "default", ref: manifest.venice.keyRef }] : []),
 ];
-const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray<string> =>
+const collectManifestSecretRefs = (manifest: AccountPoolManifest, local: boolean): ReadonlyArray<string> =>
   A.dedupe([
     ...A.map(manifest.claudePlans, (plan) => plan.tokenRef),
     ...A.map(manifest.consoleCredits, (credit) => credit.apiKeyRef),
@@ -699,7 +699,7 @@ const collectManifestSecretRefs = (manifest: AccountPoolManifest): ReadonlyArray
       A.filter(manifest.openaiCredits, (credit) => credit.enabled),
       (credit) => credit.apiKeyRef
     ),
-    ...A.map(billingKeys(manifest), (k) => k.ref),
+    ...(local ? A.map(billingKeys(manifest), (k) => k.ref) : []),
     ...collectMcpSecretRefs(manifest.mcpServers),
   ]);
 
@@ -747,19 +747,21 @@ const selectMachines = (
 const creditKeyPath = (provider: string, name: string, reference: string): string =>
   `.config/beep/account-pool/${provider}-${name}-${sha256Hex(reference)}.key`;
 
-const staleCreditKeys = (names: ReadonlyArray<string>, manifest: AccountPoolManifest) => {
-  const currentPaths = HashSet.fromIterable(collectSecretFilePaths(manifest));
+const staleCreditKeys = (
+  names: ReadonlyArray<string>,
+  secretFilePaths: ReadonlyArray<string>,
+  manifest: AccountPoolManifest
+) => {
+  const currentPaths = HashSet.fromIterable(secretFilePaths);
   const accounts = HashSet.fromIterable([
-    ...A.map(manifest.consoleCredits, (c) => `anthropicadmin-${c.name}`),
-    ...A.map(manifest.openaiCredits, (c) => `openaiadmin-${c.name}`),
-    "venice-default",
     ...A.map(manifest.consoleCredits, (entry) => `console-${entry.name}`),
     ...A.map(manifest.openaiCredits, (entry) => `openai-${entry.name}`),
   ]);
   return A.flatMap(names, (name) => {
     const match = /^((?:console|openai|anthropicadmin|openaiadmin|venice)-[a-z0-9-]+)-[0-9a-f]{64}\.key$/.exec(name);
     const rel = `.config/beep/account-pool/${name}`;
-    return match !== null && HashSet.has(accounts, match[1] ?? "") && !HashSet.has(currentPaths, rel) ? [rel] : [];
+    if (match === null || HashSet.has(currentPaths, rel)) return [];
+    return /^(?:anthropicadmin|openaiadmin|venice)-/.test(name) || HashSet.has(accounts, match[1] ?? "") ? [rel] : [];
   });
 };
 
@@ -860,6 +862,41 @@ const appendClaudePlanFiles = (input: {
   }
 };
 
+/**
+ * Report billing files skipped after successful token storage.
+ *
+ * **Example** (Inspect the staging function)
+ *
+ * ```ts
+ * import { stageTokenBillingKeys } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(typeof stageTokenBillingKeys) // function
+ * ```
+ *
+ * @returns The stored reference and individual staging failures.
+ * @category services
+ * @since 0.0.0
+ */
+export const stageTokenBillingKeys = Effect.fn("AccountsPool.stageTokenBillingKeys")(function* <E>(
+  reference: string,
+  manifest: AccountPoolManifest,
+  stage: (key: ReturnType<typeof billingKeys>[number]) => Effect.Effect<boolean, E>
+) {
+  const skippedFiles: Array<AccountPoolPlanItem> = [];
+  for (const key of billingKeys(manifest)) {
+    const staged = yield* stage(key).pipe(Effect.option);
+    if (!O.contains(staged, true))
+      skippedFiles.push(
+        AccountPoolPlanItem.make({
+          item: creditKeyPath(key.kind, key.name, key.ref),
+          action: "skipped",
+          detail: O.isNone(staged) ? "could not stage billing key" : "billing key unavailable",
+        })
+      );
+  }
+  return { reference, skippedFiles };
+});
+
 const appendBillingKeys = (
   manifest: AccountPoolManifest,
   resolvedSecrets: HashMap.HashMap<string, Redacted.Redacted<string>>,
@@ -882,7 +919,7 @@ const appendBillingKeys = (
 const buildManagedFiles = (
   manifest: AccountPoolManifest,
   resolvedSecrets: HashMap.HashMap<string, Redacted.Redacted<string>>,
-  options: { readonly includeSecretFiles: boolean }
+  options: { readonly includeSecretFiles: boolean; readonly local: boolean }
 ): { readonly files: ReadonlyArray<ManagedFileSpec>; readonly skippedFiles: ReadonlyArray<AccountPoolPlanItem> } => {
   const files: Array<ManagedFileSpec> = [
     {
@@ -918,7 +955,7 @@ const buildManagedFiles = (
     },
   ];
   const skippedFiles: Array<AccountPoolPlanItem> = [];
-  if (options.includeSecretFiles) appendBillingKeys(manifest, resolvedSecrets, files, skippedFiles);
+  if (options.includeSecretFiles && options.local) appendBillingKeys(manifest, resolvedSecrets, files, skippedFiles);
   for (const credit of manifest.consoleCredits) {
     appendCreditManagedFiles({
       files,
@@ -1232,7 +1269,10 @@ export class AccountsPool extends Context.Service<
     readonly token: (options: {
       readonly planName: string;
       readonly manifestPath: string;
-    }) => Effect.Effect<{ readonly reference: string }, AccountsError>;
+    }) => Effect.Effect<
+      { readonly reference: string; readonly skippedFiles: ReadonlyArray<AccountPoolPlanItem> },
+      AccountsError
+    >;
     readonly enroll: (options: {
       readonly hosts: ReadonlyArray<string>;
       readonly dryRun: boolean;
@@ -1260,8 +1300,8 @@ const unreachableHostPlan = (host: string, error: string): AccountPoolHostPlan =
     error,
   });
 
-const collectSecretFilePaths = (manifest: AccountPoolManifest): ReadonlyArray<string> => [
-  ...A.map(billingKeys(manifest), (k) => creditKeyPath(k.kind, k.name, k.ref)),
+const collectSecretFilePaths = (manifest: AccountPoolManifest, local: boolean): ReadonlyArray<string> => [
+  ...(local ? A.map(billingKeys(manifest), (k) => creditKeyPath(k.kind, k.name, k.ref)) : []),
   ...A.map(manifest.consoleCredits, (credit) => creditKeyPath("console", credit.name, credit.apiKeyRef)),
   ...A.map(
     A.filter(manifest.openaiCredits, (credit) => credit.enabled),
@@ -1327,7 +1367,7 @@ const buildPlanItemsForProbe = (input: {
         detail: exists ? "present (redacted; verified on enroll)" : "missing (redacted; written on enroll)",
       });
     }),
-    ...retiredKeyItems(staleCreditKeys(input.probe.cacheNames, input.manifest), true),
+    ...retiredKeyItems(staleCreditKeys(input.probe.cacheNames, input.secretFilePaths, input.manifest), true),
     ...input.managedFiles.skippedFiles,
   ];
   return { items, warnings };
@@ -1529,9 +1569,9 @@ const captureClaudeSetupToken = (input: {
   );
 
 const resolveManifestSecrets = Effect.fn("AccountsPool.resolveManifestSecrets")(
-  (manifest: AccountPoolManifest): Effect.Effect<HashMap.HashMap<string, Redacted.Redacted<string>>> =>
+  (manifest: AccountPoolManifest, local: boolean): Effect.Effect<HashMap.HashMap<string, Redacted.Redacted<string>>> =>
     Effect.gen(function* () {
-      const refs = collectManifestSecretRefs(manifest);
+      const refs = collectManifestSecretRefs(manifest, local);
       let resolvedSecrets = HashMap.empty<string, Redacted.Redacted<string>>();
       for (const ref of refs) {
         const value = yield* readOpSecret(ref);
@@ -1627,7 +1667,11 @@ const enrollSingleMachine = Effect.fn("AccountsPool.enrollSingleMachine")(functi
 
   const fingerprintFile = yield* buildFingerprintFileSpec(merged.secretFingerprints);
   const files = O.isSome(fingerprintFile) ? [...input.managed.files, fingerprintFile.value] : input.managed.files;
-  const retire = staleCreditKeys(probe.cacheNames, input.manifest);
+  const retire = staleCreditKeys(
+    probe.cacheNames,
+    collectSecretFilePaths(input.manifest, input.machine.transport === "local"),
+    input.manifest
+  );
   const payload = {
     retire,
     dryRun: input.dryRun,
@@ -1797,7 +1841,12 @@ const statusSingleMachine = Effect.fn("AccountsPool.statusSingleMachine")(functi
           [...input.manifest.claudePlans, ...input.manifest.chatgptPlans],
           (p) => p.instanceId === row.instanceId
         );
+        const credit = A.findFirst(
+          [...input.manifest.consoleCredits, ...A.filter(input.manifest.openaiCredits, (c) => c.enabled)],
+          (c) => c.instanceId === row.instanceId
+        );
         const desired = {
+          ...(O.isSome(credit) ? { displayName: credit.value.displayName } : {}),
           ...(O.isSome(managed) ? { displayName: managed.value.displayName, usageAccess: "allowed" as const } : {}),
           ...input.manifest.instances?.[row.instanceId],
         };
@@ -1818,13 +1867,13 @@ const makeAccountsPool = Effect.gen(function* () {
     plan: Effect.fn("AccountsPool.plan")(function* ({ hosts, manifestPath }) {
       const manifest = yield* loadManifestFromPath(fs, manifestPath);
       const machines = yield* selectMachines(manifest, hosts);
-      const managedFiles = buildManagedFiles(manifest, HashMap.empty(), { includeSecretFiles: false });
-      const secretFilePaths = collectSecretFilePaths(manifest);
-      const probeFilePaths = [...A.map(managedFiles.files, (file) => file.relativePath), ...secretFilePaths];
+      const managedFiles = buildManagedFiles(manifest, HashMap.empty(), { includeSecretFiles: false, local: false });
 
       const results: Array<AccountPoolHostPlan> = [];
       let hadFailure = false;
       for (const machine of machines) {
+        const secretFilePaths = collectSecretFilePaths(manifest, machine.transport === "local");
+        const probeFilePaths = [...A.map(managedFiles.files, (file) => file.relativePath), ...secretFilePaths];
         const outcome = yield* planSingleMachine({
           fs,
           path,
@@ -1882,29 +1931,33 @@ const makeAccountsPool = Effect.gen(function* () {
 
       yield* storeTokenInOp(plan.value.tokenRef, tokenValue);
       const home = yield* localHomedir;
-      for (const key of billingKeys(manifest)) {
-        const value = yield* readOpSecret(key.ref);
-        if (O.isNone(value))
-          return yield* AccountsError.make({
-            reason: "io",
-            message: `Billing key unavailable for ${key.kind}-${key.name}`,
-          });
-        yield* applyLocalFile(fs, path, home, billingFile(key, value.value), false).pipe(
-          Effect.mapError(() => AccountsError.make({ reason: "io", message: "Could not stage billing key" }))
-        );
-      }
-      return { reference: plan.value.tokenRef };
+      return yield* stageTokenBillingKeys(
+        plan.value.tokenRef,
+        manifest,
+        Effect.fnUntraced(function* (key) {
+          const value = yield* readOpSecret(key.ref);
+          if (O.isNone(value)) return false;
+          yield* applyLocalFile(fs, path, home, billingFile(key, value.value), false);
+          return true;
+        })
+      );
     }),
 
     enroll: Effect.fn("AccountsPool.enroll")(function* ({ hosts, dryRun, manifestPath }) {
       const manifest = yield* loadManifestFromPath(fs, manifestPath);
       const machines = yield* selectMachines(manifest, hosts);
-      const resolvedSecrets = yield* resolveManifestSecrets(manifest);
-      const managed = buildManagedFiles(manifest, resolvedSecrets, { includeSecretFiles: true });
+      const resolvedSecrets = yield* resolveManifestSecrets(
+        manifest,
+        A.some(machines, (m) => m.transport === "local")
+      );
 
       const results: Array<AccountPoolHostPlan> = [];
       let hadFailure = false;
       for (const machine of machines) {
+        const managed = buildManagedFiles(manifest, resolvedSecrets, {
+          includeSecretFiles: true,
+          local: machine.transport === "local",
+        });
         const outcome = yield* enrollSingleMachine({
           fs,
           path,

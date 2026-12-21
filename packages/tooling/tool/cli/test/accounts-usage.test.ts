@@ -760,6 +760,46 @@ describe("accounts board rendering", () => {
     expect(single).toContain("1 limit reset unused");
   });
 
+  it("wraps wide Claude details and stale API credits without losing the observation time", () => {
+    const usage = AccountUsage.make({
+      account: account("demo"),
+      outcome: AccountUsageOutcome.cases.Ok.make({
+        identity: O.none(),
+        plan: O.none(),
+        windows: [weekly(40, inHours(10))],
+        credits: [
+          CreditBalance.make({
+            label: `${Str.repeat("界", 60)} tail`,
+            unit: "usd",
+            remaining: 40,
+            limit: O.none(),
+            expiresAt: O.none(),
+          }),
+        ],
+        limitResets: O.none(),
+        asOf: O.none(),
+      }),
+    });
+    const report = AccountsStatusReport.make({
+      ...reportOf([usage]),
+      apiCredits: [
+        {
+          label: `Anthropic Console ${Str.repeat("x", 75)}`,
+          amount: 200,
+          remaining: 50,
+          status: "admin access unavailable",
+          expiresAt: DateTime.add(now, { hours: 10 }),
+          asOf: now,
+        },
+      ],
+    });
+    const board = plainBoard(report, 64);
+    expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+    expect(board).toContain("tail");
+    expect(board).toContain("admin access unavailable");
+    expect(board).toContain(`last good ${DateTime.formatIso(now)}`);
+  });
+
   it("keeps every line inside the board at the minimum width with a long label", () => {
     const board = plainBoard(
       reportOf(
@@ -1045,6 +1085,43 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("live account poller", (i
 });
 
 it.layer(inheritedPlatform, { timeout: "30 seconds" })("local snapshots", (it) => {
+  it.layer(TestClock.layer())("cache persistence clock", (it) => {
+    it.effect("keeps the measured balance and observation time if cache rename fails", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const fs = yield* FileSystem.FileSystem;
+        const ref = "op://TEST/venice/credential";
+        const hash = new Bun.CryptoHasher("sha256").update(ref).digest("hex");
+        const files = {
+          ".config/beep/account-pool.yaml": `claudePlans: []
+chatgptPlans: []
+consoleCredits: []
+openaiCredits: []
+venice: {keyRef: ${ref}, monthlyAmount: 200}
+machines: [{name: local, transport: local}]
+mcpServers: {}
+failover: {enabled: true, waitForReset: true, pools: []}`,
+          [`.config/beep/account-pool/venice-default-${hash}.key`]: "fixture",
+        };
+        const client = HttpClient.make((request) =>
+          Effect.succeed(respond(request, '{"balances":{"bundledCredits":42,"usd":null}}'))
+        );
+        let attempted = false;
+        const failing = FileSystem.make({
+          ...fs,
+          rename: (from, to) => {
+            attempted = true;
+            return fs.rename(`${from}.missing`, to);
+          },
+        });
+        const report = yield* runLive(files, client, loadAccountsReport(O.none())).pipe(
+          Effect.provideService(FileSystem.FileSystem, failing)
+        );
+        expect(attempted).toBe(true);
+        expect(report.apiCredits?.[0]).toMatchObject({ status: "measured", remaining: 42, asOf: now });
+      })
+    );
+  });
   it.layer(TestClock.layer())("billing clock", (it) => {
     it.effect("reads T3 model limits and reset options, prices paginated grants and keeps last good balances", () =>
       Effect.gen(function* () {
@@ -1062,14 +1139,18 @@ consoleCredits:
     defaultModel: example
     apiKeyRef: op://TEST/project/credential
     adminKeyRef: ${ref}
-    grant: {amount: 200, grantedAt: "2026-01-01T00:00:00Z", expiresAt: "2026-01-07T00:00:00Z"}
+    grants:
+      - {amount: 200, grantedAt: "2026-01-01T00:00:00Z", expiresAt: "2026-01-07T00:00:00Z"}
 openaiCredits:
   - name: demo
     instanceId: openai_demo
     displayName: Demo
     apiKeyRef: op://TEST/project/credential
     adminKeyRef: ${ref}
-    grant: {amount: 100, grantedAt: "2025-12-01T00:00:00Z", monthly: true}
+    grants:
+      - {amount: 25, grantedAt: "2026-01-04T00:00:00Z", expiresAt: "2026-01-06T00:00:00Z"}
+      - {amount: 100, grantedAt: "2025-12-01T00:00:00Z", monthly: true}
+      - {amount: 75, grantedAt: "2026-01-08T00:00:00Z", monthly: true}
 venice: {keyRef: ${ref}, monthlyAmount: 200}
 gemini: {monthlyAmount: 100}
 machines: [{name: local, transport: local}]
@@ -1130,22 +1211,28 @@ failover: {enabled: true, waitForReset: true, pools: []}
               "API credits",
               "$135.14 of $200.00",
               "configured $100.00",
-              "$99.75 of $100.00",
+              "$124.75 of $125.00",
             ])
               expect(board).toContain(part);
             expect(report.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+            expect(report.apiCredits?.[1]?.expiresAt).toEqual(DateTime.makeUnsafe("2026-01-06T00:00:00Z"));
             expect(report.groups[0]?.rows).toHaveLength(1);
             expect(report.groups[0]?.rows[0]?.usage.account.label).toBe("alpha@example.invalid");
             yield* loadAccountsReport(O.some(report));
             expect(calls).toBe(4);
             yield* TestClock.adjust("16 minutes");
             const stale = yield* loadAccountsReport(O.some(report));
-            expect(stale.apiCredits?.[0]?.status).toBe("admin access unavailable");
-            expect(stale.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+            expect(stale.apiCredits?.[0]).toMatchObject({
+              status: "admin access unavailable",
+              remaining: expect.closeTo(198.745),
+            });
             expect(stale.groups[0]?.rows[0]?.estimated).toBe(true);
             yield* TestClock.adjust("2 days");
             const expired = yield* loadAccountsReport(O.none());
-            expect(expired.apiCredits?.[0]).toMatchObject({ status: "expired", remaining: 0 });
+            const [consoleRow, openaiRow] = expired.apiCredits ?? [];
+            expect(openaiRow).toMatchObject({ amount: 100 });
+            expect(openaiRow).not.toHaveProperty("remaining");
+            expect(consoleRow).toMatchObject({ status: "expired", remaining: 0 });
           })
         );
       })
@@ -2370,6 +2457,19 @@ describe("Claude poll floor", () => {
       outcome: AccountUsageOutcome.cases.Failed.make({ detail: "rate limited" }),
       polledAt: O.some(DateTime.subtract(now, { minutes: minutesAgo })),
     });
+
+  it("keeps the newest failed attempt on a readable snapshot without advancing its observation time", () => {
+    const asOf = O.some(DateTime.subtract(now, { minutes: 30 }));
+    const snapshot = ok(account.label, [weekly(10, inHours(5))], "claude", asOf);
+    const selected = dedupeAccountUsages([polledAt(1), snapshot, polledAt(8)]);
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.outcome).toEqual(snapshot.outcome);
+    expect(selected[0]?.polledAt).toEqual(polledAt(1).polledAt);
+    assertSome(
+      recentReading(selected, account, now),
+      AccountUsage.make({ ...snapshot, polledAt: polledAt(1).polledAt })
+    );
+  });
 
   it("reuses any Claude row polled inside five minutes, and nothing older", () => {
     assertSome(recentReading([polledAt(2)], account, now), polledAt(2));

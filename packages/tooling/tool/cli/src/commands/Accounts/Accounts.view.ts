@@ -375,25 +375,41 @@ const expandedClaude = (row: AccountRanking) =>
   (row.usage.outcome.resetDetails !== undefined ||
     A.some(row.usage.outcome.windows, isScoped) ||
     A.isReadonlyArrayNonEmpty(row.usage.outcome.credits));
+const splitOversizedPart = (part: string, width: number, lines: Array<string>) => {
+  let line = Fmt.width(part) > width ? Fmt.stripControls(part) : part;
+  while (Fmt.width(line) > width) {
+    const chunk = Fmt.truncate(line, width, { ellipsis: "" });
+    lines.push(chunk);
+    line = Str.slice(chunk.length)(line);
+  }
+  return line;
+};
+
+const wrapParts = (parts: ReadonlyArray<string>, width: number) => {
+  const lines: Array<string> = [];
+  let line = "";
+  for (const part of parts) {
+    const joined = line.length === 0 ? part : line + SEPARATOR + part;
+    if (Fmt.width(joined) <= width) {
+      line = joined;
+      continue;
+    }
+    if (line.length > 0) lines.push(line);
+    line = splitOversizedPart(part, width, lines);
+  }
+  if (line.length > 0) lines.push(line);
+  return lines;
+};
 const wrapDetails = (
   head: string,
   details: ReadonlyArray<string>,
   columns: Columns,
   palette: Palette,
   indent: string
-) => {
-  const lines = [framed(head, columns, palette)];
-  let line = "";
-  for (const part of details) {
-    const joined = line.length === 0 ? part : line + SEPARATOR + part;
-    if (Fmt.width(joined) > columns.inner - indent.length && line.length > 0) {
-      lines.push(framed(indent + line, columns, palette));
-      line = part;
-    } else line = joined;
-  }
-  if (line.length > 0) lines.push(framed(indent + line, columns, palette));
-  return lines;
-};
+) => [
+  framed(head, columns, palette),
+  ...A.map(wrapParts(details, columns.inner - indent.length), (line) => framed(indent + line, columns, palette)),
+];
 const rowLines = (
   section: AccountSection,
   row: AccountRanking,
@@ -540,17 +556,20 @@ export const renderAccountsBoard: {
           ` ${palette.accent("▶")} use next   ${palette.accent("●")} signed in to the CLI   bars: weekly or billing-cycle quota left`
         )
       : palette.dim(` ${palette.accent("▶")} use next   ${palette.accent("●")} CLI login   bars: quota left`);
-  const credits = A.map(report.apiCredits ?? [], (row) =>
-    A.join(
-      [
-        `  ${row.label}`,
-        ...(row.remaining === undefined
-          ? []
-          : [`${money(row.remaining) + (row.amount === undefined ? "" : ` of ${money(row.amount)}`)} left`]),
-        ...(row.usd === undefined ? [] : [`USD ${money(row.usd)}`]),
-        ...billingStatus(row),
-      ],
-      SEPARATOR
+  const credits = A.flatMap(report.apiCredits ?? [], (row) =>
+    A.map(
+      wrapParts(
+        [
+          row.label,
+          ...(row.remaining === undefined
+            ? []
+            : [`${money(row.remaining) + (row.amount === undefined ? "" : ` of ${money(row.amount)}`)} left`]),
+          ...(row.usd === undefined ? [] : [`USD ${money(row.usd)}`]),
+          ...billingStatus(row),
+        ],
+        width - 2
+      ),
+      (line) => `  ${line}`
     )
   );
   if (!A.isReadonlyArrayNonEmpty(report.groups) && credits.length === 0) {
@@ -558,7 +577,13 @@ export const renderAccountsBoard: {
       [
         heading,
         "",
-        palette.dim(" no accounts: sign in through the proxy (cli-proxy-api --claude-login) or add a snapshot file"),
+        ...A.map(
+          wrapParts(
+            [" no accounts: sign in through the proxy (cli-proxy-api --claude-login) or add a snapshot file"],
+            width
+          ),
+          palette.dim
+        ),
       ],
       "\n"
     );

@@ -120,6 +120,7 @@
     {"name":"AccountsPool.resolveManifestSecrets","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.runRemoteNode","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.runSsh","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"AccountsPool.stageTokenBillingKeys","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.status","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.statusSingleMachine","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AccountsPool.storeTokenInOp","owner":"@beep/repo-cli","family":"tooling","conforms":true},

@@ -88,11 +88,14 @@ The board shows reset kinds, the next grant expiry and prepaid balances.
 ACP drivers only accept the name. Check missing instances with `pool plan` and drift with `pool status`.
 
 The report's `apiCredits` section uses the private pool manifest. On each Console or enabled OpenAI
-entry, set `adminKeyRef` and a `grant` with a USD `amount`, an ISO `grantedAt`, and an ISO
+entry, set `adminKeyRef` and a nonempty `grants` list. Give each grant a USD `amount`, an ISO `grantedAt`, and an ISO
 `expiresAt` or `monthly: true`. Recurring grants with an expiry repeat both calendar dates in UTC.
-Each OpenAI entry can supply its own `customModels`. Configure `venice.keyRef` and
+The total includes active grants only. Subtract spend once from the earliest active start through now
+and show the nearest expiry. Each OpenAI entry can supply its own `customModels`. Configure `venice.keyRef` and
 `venice.monthlyAmount` for a measured bundle, and `gemini.monthlyAmount` for a configured cap.
-Enrollment stages billing keys on the selected hosts and token capture stages them locally.
+Use a read-only or usage-scoped `adminKeyRef` for cost reports. OpenAI supports Read only admin keys.
+Only the local status host receives billing keys. Remote enrollment removes previously staged billing
+keys and keeps the Console and OpenAI inference keys. Token capture stages billing keys locally.
 Status reads only the corresponding local billing key files and reuses readings for 15 minutes.
 Failed refreshes retain the last good balance and its observation time.
 

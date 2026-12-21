@@ -9,6 +9,7 @@ import { Fn, LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 
 const $I = $RepoCliId.create("commands/Accounts/AccountsPool.schemas");
@@ -172,7 +173,7 @@ export class ConsoleCreditEntry extends S.Opaque<ConsoleCreditEntry, { readonly 
     displayName: S.NonEmptyString,
     apiKeyRef: OpSecretReference,
     adminKeyRef: S.optionalKey(OpSecretReference),
-    grant: S.optionalKey(Grant),
+    grants: Grant.pipe(S.NonEmptyArray, S.optionalKey),
     defaultModel: S.NonEmptyString,
     customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_CONSOLE_MODELS))),
   }).pipe(
@@ -241,7 +242,7 @@ export class OpenAiCreditEntry extends S.Opaque<OpenAiCreditEntry, { readonly br
     displayName: S.NonEmptyString,
     apiKeyRef: OpSecretReference,
     adminKeyRef: S.optionalKey(OpSecretReference),
-    grant: S.optionalKey(Grant),
+    grants: Grant.pipe(S.NonEmptyArray, S.optionalKey),
     defaultModel: S.NonEmptyString.pipe(S.withDecodingDefaultKey(Effect.succeed("gpt-6.3-astra"))),
     customModels: S.Array(S.NonEmptyString).pipe(S.withDecodingDefaultKey(Effect.succeed(DEFAULT_OPENAI_MODELS))),
     enabled: S.Boolean.pipe(S.withDecodingDefaultKey(Effect.succeed(true))),
@@ -605,8 +606,13 @@ export class AccountPoolManifest extends S.Opaque<AccountPoolManifest, { readonl
   S.Struct({
     instances: S.optionalKey(
       S.Record(
-        S.NonEmptyString,
+        S.String,
         S.Struct({ displayName: S.optionalKey(S.NonEmptyString), usageAccess: S.optionalKey(UsagePermission) })
+      ).check(
+        S.makeFilter(
+          (overrides) =>
+            A.every(R.keys(overrides), S.is(ProviderInstanceSlug)) || "Invalid provider instance override id"
+        )
       )
     ),
     venice: S.optionalKey(S.Struct({ keyRef: OpSecretReference, monthlyAmount: S.Finite.check(S.isGreaterThan(0)) })),

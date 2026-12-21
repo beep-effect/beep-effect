@@ -427,13 +427,18 @@ describe("beep palantiri parcel account-headroom", () => {
         // Account labels stay private to the owner.
         expect(((yield* fs.stat(file)).mode & 0o777).toString(8)).toBe("600");
         expect(((yield* fs.stat(root)).mode & 0o777).toString(8)).toBe("700");
+        const current = yield* fs.readFileString(file);
+        const legacy = Str.replace(current, "accounts-status/v3", "accounts-status/v2");
+        expect(legacy).toContain("accounts-status/v2");
+        yield* fs.writeFileString(file, legacy);
         const cached = yield* read;
+        expect(cached.report.schemaVersion).toBe("accounts-status/v3");
         const got3 = yield* Ref.get(polls);
         expect(got3).toBe(2);
         expect(cached.report.generatedAt).toEqual(first.report.generatedAt);
         assertSome(first.expectedProviders, ["claude", "codex"]);
         // Age the snapshot past the five-minute bound.
-        const written = yield* fs.readFileString(file).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
+        const written = yield* AccountsStatusReportJson.decode(current);
         const sixMinutesEarlier = (at: DateTime.Utc) => DateTime.subtract(at, { minutes: 6 });
         const aged = AccountsStatusReport.make({
           ...written,

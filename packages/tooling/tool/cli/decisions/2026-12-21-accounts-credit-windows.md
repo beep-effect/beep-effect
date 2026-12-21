@@ -16,3 +16,5 @@ specifies decimal cents. The [OpenAI costs endpoint](https://platform.openai.com
 returns amounts in currency units. Sum every page before subtracting spend. Neither contract
 exposes the promotional balance. Venice reports bundled and cash balances directly. Gemini's
 configured cap cannot establish unused funds.
+
+Sum the active grants for each organization. Their intervals all contain the observation time, so one cost query from the earliest active start counts overlapping spend once. Show the first active expiry. In a gap, show the next grant or the most recent expiry.

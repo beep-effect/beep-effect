@@ -12,3 +12,5 @@ Use the snapshot email, the matching plan email, then the instance ID. Prefer re
 observations by time, retain the five-minute poll floor, and mark older snapshots estimated.
 Only the unscoped weekly window determines weekly headroom. Version 3 adds reset options and
 API credits. Palantiri accepts both versions during deployment and projects only the usage fields.
+
+The disk reader upgrades version 2 snapshots in memory so the first version 3 poll retains its previous observations and cadence. Writers always emit version 3.

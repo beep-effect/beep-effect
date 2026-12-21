@@ -20,6 +20,7 @@ import {
   renderGrokcScript,
   renderGrokOpenAiConfigToml,
   renderGrokxScript,
+  stageTokenBillingKeys,
 } from "@beep/repo-cli/test/Accounts";
 import { it } from "@beep/test-runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -218,6 +219,34 @@ process.exit(1);
 });
 
 it.layer(poolSandboxLayer, { timeout: "30 seconds" })("accounts pool", (it) => {
+  it.effect("keeps the stored token and reports missing and unwritable billing keys separately", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(
+        `${yaml}\nvenice: {keyRef: op://TEST/venice/credential, monthlyAmount: 200}\n`
+      );
+      const attempted: Array<string> = [];
+      const result = yield* stageTokenBillingKeys("op://TEST/demo/credential", manifest, ({ kind }) => {
+        attempted.push(kind);
+        return kind === "openaiadmin" ? Effect.fail("write failed") : Effect.succeed(kind === "venice");
+      });
+      expect(attempted).toEqual(["anthropicadmin", "openaiadmin", "venice"]);
+      expect(result.reference).toBe("op://TEST/demo/credential");
+      expect(A.map(result.skippedFiles, (item) => item.detail)).toEqual([
+        "billing key unavailable",
+        "could not stage billing key",
+      ]);
+    })
+  );
+
+  it.effect("rejects an empty grant list", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const empty = Str.replace(yaml, "    grants:", "    grants: []\n    ignored:");
+      const rejected = yield* decodeAccountPoolManifestYaml(empty).pipe(Effect.isFailure);
+      expect(rejected).toBe(true);
+    })
+  );
   it.effect("rejects enrollment before reading a manifest outside the active sandbox", () =>
     Effect.gen(function* () {
       const pool = yield* AccountsPool;
@@ -366,6 +395,11 @@ failover:
 `;
       const hyphenatedFailed = yield* decodeAccountPoolManifestYaml(hyphenatedInstanceId).pipe(Effect.isFailure);
       expect(hyphenatedFailed).toBe(true);
+      const yamlText = yield* readExampleManifest;
+      const invalidOverride = yield* decodeAccountPoolManifestYaml(
+        `${yamlText}\ninstances:\n  invalid-id: {displayName: Demo}\n`
+      ).pipe(Effect.isFailure);
+      expect(invalidOverride).toBe(true);
       expect(deriveProviderInstanceId({ prefix: "codex", name: "gmail-2" })).toBe("codex_gmail_2");
       expect(deriveProviderInstanceId({ prefix: "openai_credits", name: "gmail-2" })).toBe("openai_credits_gmail_2");
     })
@@ -993,6 +1027,62 @@ failover:
     })
   );
 
+  it.effect("retires billing files on a simulated remote but keeps inference keys", () =>
+    Effect.gen(function* () {
+      const { fakeHome, tmpRoot, manifestFile, fs, writeSecrets, sandboxEnv } = yield* createPoolTestSandbox;
+      yield* Effect.gen(function* () {
+        const original = yield* fs.readFileString(manifestFile);
+        const billingRef = "op://TEST/billing/credential";
+        yield* writeSecrets({ [billingRef]: "fixture-billing" });
+        const remote = pipe(
+          original,
+          Str.replace("machines:", "machines:\n  - name: remote\n    transport: ssh\n    sshWrapper: sandbox-ssh"),
+          Str.replaceAll("    apiKeyRef:", `    adminKeyRef: ${billingRef}\n    apiKeyRef:`)
+        );
+        yield* fs.writeFileString(manifestFile, `${remote}\nvenice: {keyRef: ${billingRef}, monthlyAmount: 200}\n`);
+        yield* fs.writeFileString(
+          `${tmpRoot}/bin/sandbox-ssh`,
+          '#!/bin/bash\nlast="${!#}"\n[[ "$last" == "check" ]] && exit 1\n[[ "$last" == "-fN" ]] && exit 0\nexec sh -c "$last"\n',
+          { mode: 0o755 }
+        );
+        const dir = `${fakeHome}/.config/beep/account-pool`;
+        yield* fs.makeDirectory(dir, { recursive: true });
+        yield* fs.makeDirectory(`${fakeHome}/.local/bin`, { recursive: true });
+        yield* fs.symlink(process.execPath, `${fakeHome}/.local/bin/node`);
+        const digest = new Bun.CryptoHasher("sha256").update(billingRef).digest("hex");
+        for (const base of ["anthropicadmin-alpha", "openaiadmin-removed", "venice-default"]) {
+          yield* fs.writeFileString(`${dir}/${base}-${digest}.key`, "previous");
+        }
+        const runRemote = (action: string) =>
+          Bun.spawnSync(
+            [
+              "bun",
+              `${import.meta.dirname}/../src/bin.ts`,
+              "--",
+              "accounts",
+              "pool",
+              action,
+              "--host",
+              "remote",
+              "--manifest",
+              manifestFile,
+            ],
+            { env: sandboxEnv }
+          );
+        const plan = runRemote("plan");
+        expect(plan.exitCode, plan.stderr.toString()).toBe(0);
+        expect(Str.split(plan.stdout.toString(), "retire cached key")).toHaveLength(4);
+        const enrolled = runRemote("enroll");
+        expect(enrolled.exitCode, enrolled.stderr.toString()).toBe(0);
+        const files = yield* fs.readDirectory(dir);
+        const keys = A.filter(files, Str.endsWith(".key"));
+        expect(keys).toHaveLength(2);
+        expect(keys).toContainEqual(expect.stringMatching(/^console-alpha-/));
+        expect(keys).toContainEqual(expect.stringMatching(/^openai-alpha-/));
+      }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+    })
+  );
+
   it.effect("stages billing keys privately and reports presentation drift", () =>
     Effect.gen(function* () {
       const { fakeHome, manifestFile, fs, writeSecrets } = yield* createPoolTestSandbox;
@@ -1024,12 +1114,17 @@ failover:
         }
         yield* fs.writeFileString(
           manifestFile,
-          `${billingManifest}\ninstances:\n  codex_alpha: {displayName: New, usageAccess: denied}\n`
+          `${pipe(billingManifest, Str.replace("Console (alpha)", "New Console"), Str.replace("OpenAI (alpha)", "New OpenAI"))}\ninstances:\n  codex_alpha: {displayName: New, usageAccess: denied}\n`
         );
         const drift = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
         const codex = A.findFirst(drift.hosts[0]?.instances ?? [], (i) => i.instanceId === "codex_alpha");
         expect(O.getOrUndefined(codex)?.drift).toContain("usageAccess allowed → denied");
         expect(O.getOrUndefined(codex)?.drift).toContain("displayName ChatGPT (alpha) → New");
+        for (const provider of ["Console", "OpenAI"]) {
+          expect(drift.hosts[0]?.instances).toContainEqual(
+            expect.objectContaining({ drift: `displayName ${provider} (alpha) → New ${provider}` })
+          );
+        }
         yield* fs.writeFileString(manifestFile, original);
       }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
     })
