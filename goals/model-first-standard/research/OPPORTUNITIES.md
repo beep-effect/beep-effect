@@ -101,3 +101,16 @@
   exemptions or baseline changes; replay both exact hosted tasks.
 - Prevention: use hosted task outcomes to select the owning law command. A scoped
   linter or worker-deferred receipt cannot stand in for an unexecuted law.
+
+## 2026-12-21 — branch coverage exposed a filesystem candidate error
+
+- Evidence: the initial focused V8 run left fourteen lines, twenty-two statements,
+  three functions and thirty-four branches uncovered. New behavior cases passed
+  sixty-eight tests and reproduced ENOTDIR for a direct extensionless file when
+  resolution also probed its impossible index.ts child.
+- Fix: omit directory-child probes when the target is already a file, preserving
+  extension alternatives; cover metadata, command, import and ratchet refusal
+  paths. Unsupported malformed module expressions now fail closed.
+- Prevention: include direct files, directories, extension substitutions and
+  non-code terminals in resolution fixtures. Test the command's typed refusal
+  through Result rather than coupling error assertions to Cause stack annotations.

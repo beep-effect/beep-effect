@@ -114,3 +114,23 @@ baseline version field on the candidate. Both were reproduced before replacement
 with Effect collections and S.tag. This preserves membership, lookup and decoded
 version behavior without an exemption or ratchet change. The previous passing
 worker receipt deferred these laws to hosted CI; it did not establish their pass.
+
+## Coverage closure
+
+The focused V8 diagnostic on the collection/tag candidate found fourteen lines,
+twenty-two statements, three functions and thirty-four branches uncovered.
+Eighteen behavioral cases cover the command paths, invalid/missing export metadata,
+shared-kernel and outside/unowned paths, import-equals semantics, unsupported
+module expressions, asset/file resolution, package identities and ratchet integrity.
+The extensionless-file case exposed and fixes an ENOTDIR probe beneath an existing
+file. Unsupported malformed module edges fail closed. Simplifications remove only
+fallbacks excluded by nonempty-split, length and AST-parent invariants; ordinary
+invalid input still receives explicit findings. The private handoff records final
+V8 counts, test results, package proof and the committed-head receipt. Coverage
+baselines and thresholds are unchanged; inherited ontology rows belong to the parent.
+
+Final focused V8 verification passes all sixty-nine tests and covers ModelFirst.ts
+at 331/331 lines, 381/381 statements, 87/87 functions and 226/226 branches. Every
+metric has zero uncovered units. Strict checker/test lint and Effect Vitest policy
+also pass; the isolated Fallow diagnostic has no over-ceiling function. The private
+handoff retains the raw V8 JSON and summary so counts can be checked independently.

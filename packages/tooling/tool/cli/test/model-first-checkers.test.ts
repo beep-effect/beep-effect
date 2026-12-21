@@ -6,10 +6,16 @@ import {
   modelFirstContextNamesFor,
 } from "@beep/repo-cli/commands/Architecture/internal/ModelFirstTemplates";
 import { CI_LANE_DESCRIPTORS, CiLaneRunOptions, ciLaneStepsForTesting } from "@beep/repo-cli/commands/Ci";
-import { collectModelFirstRatchetFailures, collectModelFirstViolations } from "@beep/repo-cli/commands/Lint";
+import {
+  collectModelFirstRatchetFailures,
+  collectModelFirstViolations,
+  runModelFirstLint,
+} from "@beep/repo-cli/commands/Lint";
 import { githubCheckCheapGateLanes } from "@beep/repo-cli/test/Quality";
+import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import { expect, it } from "@effect/vitest";
+import { assertFailure } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -18,6 +24,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as TestConsole from "effect/testing/TestConsole";
 
 const encode = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
 const ExportManifest = S.Struct({ exports: S.Record(S.String, S.Unknown) });
@@ -27,10 +34,10 @@ const predictionTargets: R.ReadonlyRecord<string, string> = {
   handler: "@beep/notes-model/Note/NoteSummary.handler",
   adapter: "@beep/notes-host/Adapters",
 };
-const fixture = Effect.fnUntraced(function* () {
+const fixture = Effect.fnUntraced(function* (rootOverride?: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "model-first-checkers-" });
+  const root = rootOverride ?? (yield* fs.makeTempDirectoryScoped({ prefix: "model-first-checkers-" }));
   const write = Effect.fnUntraced(function* (file: string, text: string) {
     yield* fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true });
     yield* fs.writeFileString(path.join(root, file), text);
@@ -76,6 +83,13 @@ const fixture = Effect.fnUntraced(function* () {
   return { root, write, register, workspaces, addContext, scan: collectModelFirstViolations(root) };
 });
 
+const readExports = Effect.fnUntraced(function* (root: string, file: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const source = yield* fs.readFileString(path.join(root, file));
+  return yield* decodeExportManifest(source);
+});
+
 const liveFoundation = [
   {
     directory: "packages/foundation/modeling/identity",
@@ -109,7 +123,7 @@ const liveFoundation = [
   },
 ];
 
-it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), { timeout: "60 seconds" })(
   "model-first checkers",
   (it) => {
     it.effect(
@@ -746,5 +760,206 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
       expect(lane._tag).toBe("Some");
       if (lane._tag === "Some") expect(lane.value.tier).toBe("cheap-gates");
     });
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), { timeout: "60 seconds" })(
+  "model-first rejection paths and command",
+  (it) => {
+    for (const probe of [
+      { name: "null denial", source: null, mirror: null },
+      { name: "mirror-only entry", source: undefined, mirror: "./dist/Missing.js" },
+      { name: "invalid numeric target", source: 42, mirror: 42 },
+      { name: "invalid conditional mirror", source: { default: "./src/Notes.model.ts" }, mirror: 7 },
+    ]) {
+      it.effect(
+        `validates publish mirrors for ${probe.name}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* fixture();
+          const file = "packages/notes/model/package.json";
+          const manifest = yield* readExports(root, file);
+          const mirror = R.map(manifest.exports, (target) =>
+            S.is(S.String)(target) ? Str.replace(/\.ts$/u, ".js")(Str.replace("./src/", "./dist/")(target)) : target
+          );
+          const updated = yield* encode({
+            name: "@beep/notes-model",
+            version: "0.0.0",
+            exports: { ...manifest.exports, "./Probe": probe.source },
+            publishConfig: { exports: { ...mirror, "./Probe": probe.mirror } },
+          });
+          yield* write(file, updated);
+          const findings = yield* scan;
+          if (probe.name === "null denial") expect(findings).toEqual([]);
+          else expect(A.some(findings, (entry) => entry.detail === "publish mirror differs at ./Probe")).toBe(true);
+        })
+      );
+    }
+
+    it.effect(
+      "rejects missing modern export maps and workspace entries without an export map",
+      Effect.fnUntraced(function* () {
+        const { write, workspaces, register, scan } = yield* fixture();
+        workspaces.push("packages/foundation/modeling/bridge");
+        const bridge = yield* encode({ name: "@beep/bridge", version: "0.0.0" });
+        const model = yield* encode({ name: "@beep/notes-model", version: "0.0.0" });
+        yield* write("packages/foundation/modeling/bridge/package.json", bridge);
+        yield* write("packages/notes/model/package.json", model);
+        yield* write("packages/notes/model/src/Notes.model.ts", 'import "@beep/bridge";\n');
+        yield* register();
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => entry.detail === "missing exact export map")).toBe(true);
+        expect(A.some(findings, (entry) => Str.includes("unlisted entry @beep/bridge")(entry.detail))).toBe(true);
+      })
+    );
+
+    it.effect(
+      "rejects unowned root and partial shared paths from a pure model",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("packages/notes/model/src/Notes.model.ts", 'import "../../../..";\nimport "../../../shared";\n');
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("forbidden ../../../..")(entry.detail))).toBe(true);
+        expect(A.some(findings, (entry) => Str.includes("forbidden ../../../shared")(entry.detail))).toBe(true);
+      })
+    );
+
+    for (const source of [
+      "type Shape = import(Foreign).Shape;",
+      "type Shape = import(42).Shape;",
+      "import Unknown = require(target);",
+    ]) {
+      it.effect(
+        `fails closed on an unsupported module edge: ${source}`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* fixture();
+          yield* write("packages/notes/model/src/Notes.model.ts", source);
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("unresolvable import")(entry.detail))).toBe(true);
+        })
+      );
+    }
+
+    for (const typeOnly of [false, true]) {
+      it.effect(
+        `checks foundation import-equals with declaration-level type erasure: ${typeOnly}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/foundation/modeling/bridge");
+          const manifest = yield* encode({
+            name: "@beep/bridge",
+            version: "0.0.0",
+            exports: { ".": "./src/index.ts" },
+          });
+          yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+          yield* write(
+            "packages/foundation/modeling/bridge/src/index.ts",
+            `import ${typeOnly ? "type " : ""}Shape = require("type-fest");`
+          );
+          yield* write("packages/notes/model/src/Notes.model.ts", 'import "@beep/bridge";\n');
+          yield* register();
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("forbidden type-fest")(entry.detail))).toBe(!typeOnly);
+        })
+      );
+    }
+
+    for (const role of ["domain", "contract"]) {
+      it.effect(
+        `permits only the legacy shared kernel from a model: ${role}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, addContext, scan } = yield* fixture();
+          if (role === "contract") yield* addContext("shared");
+          else {
+            workspaces.push("packages/shared/domain");
+            const manifest = yield* encode({
+              name: "@beep/shared-domain",
+              version: "0.0.0",
+              exports: { ".": "./src/index.ts" },
+            });
+            yield* write("packages/shared/domain/package.json", manifest);
+            yield* write("packages/shared/domain/src/index.ts", "export {};\n");
+          }
+          const specifier = role === "domain" ? "@beep/shared-domain" : "@beep/shared-contract/Note/Note.id";
+          yield* write("packages/notes/model/src/Notes.model.ts", `import "${specifier}";\n`);
+          yield* register();
+          const findings = yield* scan;
+          if (role === "domain") expect(findings).toEqual([]);
+          else expect(A.some(findings, (entry) => Str.includes(`forbidden ${specifier}`)(entry.detail))).toBe(true);
+        })
+      );
+    }
+
+    it.effect(
+      "checks existing host assets as terminals and follows extensionless source files",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("packages/notes/host/src/Adapters.ts", 'import "./Data.json";\nimport "./Plain";\n');
+        yield* write("packages/notes/host/src/Data.json", "{}");
+        yield* write("packages/notes/host/src/Plain", "export {};\n");
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+
+    it.effect(
+      "rejects host relative imports that escape the workspace before filesystem traversal",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("packages/notes/host/src/Adapters.ts", 'import "../../../../../escape.ts";\n');
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("outside the workspace")(entry.detail))).toBe(true);
+      })
+    );
+
+    it.effect(
+      "rejects mismatched package names and the resulting missing required role identity",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        const file = "packages/notes/model/package.json";
+        const manifest = yield* readExports(root, file);
+        const updated = yield* encode({ name: "@beep/incorrect-model", version: "0.0.0", exports: manifest.exports });
+        yield* write(file, updated);
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => entry.detail === "package name does not match context and role")).toBe(true);
+        expect(A.some(findings, (entry) => entry.detail === "missing model package")).toBe(true);
+      })
+    );
+
+    it.effect(
+      "rejects swapped baseline rule identities and duplicate finding rows",
+      Effect.fnUntraced(function* () {
+        const { root, write } = yield* fixture();
+        const baseline = yield* encode({
+          schemaVersion: "model-first-baseline/v1",
+          rule: "exact-exports",
+          entries: ["removed.ts: old", "removed.ts: old"],
+        });
+        yield* write("standards/model-first.role-placement.baseline.json", baseline);
+        const failures = yield* collectModelFirstRatchetFailures(root);
+        expect(A.contains(failures, "role-placement: baseline rule mismatch")).toBe(true);
+        expect(A.contains(failures, "role-placement: duplicate baseline entries")).toBe(true);
+      })
+    );
+
+    it.effect(
+      "runs the command with a discovered root and reports a typed refusal for violations",
+      Effect.fnUntraced(function* () {
+        const { write } = yield* fixture(process.cwd());
+        yield* write("bun.lock", "");
+        yield* runModelFirstLint();
+        const logs = yield* TestConsole.logLines;
+        expect(A.contains(logs, "[model-first] OK: role placement, exact exports and context imports")).toBe(true);
+        yield* write("packages/notes/contract/src/Note/Bad.aggregate.ts", "export const Bad = 1;\n");
+        const outcome = yield* Effect.result(runModelFirstLint());
+        assertFailure(
+          outcome,
+          CliReportedExit.make({ message: "model-first: architecture violations found", exitCode: 1 })
+        );
+        const errors = yield* TestConsole.errorLines;
+        expect(
+          A.some(errors, (line) => S.is(S.String)(line) && Str.includes("[model-first] role-placement")(line))
+        ).toBe(true);
+      })
+    );
   }
 );

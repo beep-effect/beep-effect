@@ -186,14 +186,12 @@ const checkNamedPlacement = (state: ScanContext) => {
 
 const checkMixedRoles = (state: ScanContext) => {
   const { manifests, report } = state;
-  const modernContexts = HashSet.fromIterable(
-    A.map(
-      A.filter(
-        A.fromIterable(HashMap.values(manifests)),
-        ({ directory }) => isContextDirectory(directory) && isRole(roleOf(directory))
-      ),
-      ({ directory }) => contextOf(directory)
-    )
+  const modernContexts = manifests.pipe(
+    HashMap.values,
+    A.fromIterable,
+    A.filter(({ directory }) => isContextDirectory(directory) && isRole(roleOf(directory))),
+    A.map(({ directory }) => contextOf(directory)),
+    HashSet.fromIterable
   );
   for (const { directory } of HashMap.values(manifests)) {
     if (
@@ -207,8 +205,10 @@ const checkMixedRoles = (state: ScanContext) => {
 };
 
 const ownerOf = (state: ScanContext, file: string) =>
-  A.findFirst(A.fromIterable(HashMap.values(state.manifests)), ({ directory }) =>
-    Str.startsWith(`${directory}/`)(file)
+  state.manifests.pipe(
+    HashMap.values,
+    A.fromIterable,
+    A.findFirst(({ directory }) => Str.startsWith(`${directory}/`)(file))
   );
 
 const normalizeExports = (exports: R.ReadonlyRecord<string, unknown>): R.ReadonlyRecord<string, unknown> =>
@@ -218,12 +218,13 @@ const normalizeExports = (exports: R.ReadonlyRecord<string, unknown>): R.Readonl
 
 const exportPatterns = (exports: R.ReadonlyRecord<string, unknown>) => {
   const byLength = A.sortWith(R.toEntries(exports), ([pattern]) => pattern.length, Order.flip(Order.Number));
-  return A.sortWith(byLength, ([pattern]) => (Str.split(pattern, "*")[0] ?? "").length, Order.flip(Order.Number));
+  return A.sortWith(byLength, ([pattern]) => A.headNonEmpty(Str.split(pattern, "*")).length, Order.flip(Order.Number));
 };
 const wildcardTargets = (exports: R.ReadonlyRecord<string, unknown>, key: string): ReadonlyArray<string> => {
   for (const [pattern, value] of exportPatterns(exports)) {
     if (!Str.includes("*")(pattern)) continue;
-    const [prefix = "", suffix = ""] = Str.split(pattern, "*");
+    const prefix = A.headNonEmpty(Str.split(pattern, "*"));
+    const suffix = Str.slice(prefix.length + 1)(pattern);
     if (!Str.startsWith(prefix)(key) || !Str.endsWith(suffix)(key)) continue;
     const middle = Str.slice(prefix.length, key.length - suffix.length)(key);
     return A.map(targets(value), (target) => Str.replace("*", middle)(target));
@@ -263,14 +264,21 @@ const sourceCandidates = (state: ScanContext, target: string) => {
     ...A.map(sourceReplacements[extension] ?? [], (suffix) => Str.slice(0, -extension.length)(target) + suffix),
   ]);
 };
+const sourceFileExists = Effect.fnUntraced(function* (state: ScanContext, file: string) {
+  const absolute = state.path.join(state.repoRoot, file);
+  if (!(yield* state.fs.exists(absolute))) return false;
+  const stat = yield* state.fs.stat(absolute);
+  return stat.type === "File";
+});
 const existingSources = Effect.fnUntraced(function* (state: ScanContext, target: string) {
+  const directFile = yield* sourceFileExists(state, target);
+  const candidates = A.filter(
+    sourceCandidates(state, target),
+    (candidate) => !directFile || !Str.startsWith(`${target}/`)(candidate)
+  );
   const files: Array<string> = [];
-  for (const candidate of sourceCandidates(state, target)) {
-    const absolute = state.path.join(state.repoRoot, candidate);
-    const exists = yield* state.fs.exists(absolute);
-    if (!exists) continue;
-    const stat = yield* state.fs.stat(absolute);
-    if (stat.type === "File") files.push(candidate);
+  for (const candidate of candidates) {
+    if (yield* sourceFileExists(state, candidate)) files.push(candidate);
   }
   return files;
 });
@@ -325,11 +333,9 @@ const checkExports = (
 
 const isComposer = (role: typeof Role.Type, parts: ReadonlyArray<string>, base: string) =>
   role === "host" && parts.length === 1 && A.contains(["Adapters.ts", "Host.ts", "Config.ts"], base);
-const validRolePlacement = (role: typeof Role.Type, kind: string, parts: ReadonlyArray<string>) => {
+const validRolePlacement = (role: typeof Role.Type, kind: string, parts: A.NonEmptyReadonlyArray<string>) => {
   if (role === "host" && parts.length === 1 && A.contains(["http", "mcp", "route"], kind)) return true;
-  return A.contains(rootKinds, kind)
-    ? parts.length === 1
-    : parts.length === 2 && /^[A-Z][A-Za-z0-9]*$/u.test(parts[0] ?? "");
+  return A.contains(rootKinds, kind) ? parts.length === 1 : parts.length === 2 && /^[A-Z][A-Za-z0-9]*$/u.test(parts[0]);
 };
 
 const checkRoleFile = (state: ScanContext, role: typeof Role.Type, sourceDirectory: string, file: string) => {
@@ -348,20 +354,35 @@ const checkRoleFile = (state: ScanContext, role: typeof Role.Type, sourceDirecto
   return kind;
 };
 
-const importTypeEdge = (entry: import("ts-morph").ImportTypeNode): ReadonlyArray<typeof ImportEdge.Type> => {
+const importTypeEdge = (
+  state: ScanContext,
+  file: string,
+  current: string,
+  entry: import("ts-morph").ImportTypeNode
+): ReadonlyArray<typeof ImportEdge.Type> => {
   const argument = entry.getArgument();
-  if (!Node.isLiteralTypeNode(argument)) return [];
-  const literal = argument.getLiteral();
-  return Node.isStringLiteral(literal) ? [{ specifier: literal.getLiteralValue(), typeOnly: true }] : [];
+  const literal = Node.isLiteralTypeNode(argument) ? argument.getLiteral() : undefined;
+  if (literal === undefined || !Node.isStringLiteral(literal)) {
+    state.report("context-imports", file, `unresolvable import type in ${current}`);
+    return [];
+  }
+  return [{ specifier: literal.getLiteralValue(), typeOnly: true }];
 };
-const equalsImportEdge = (entry: import("ts-morph").ExternalModuleReference): ReadonlyArray<typeof ImportEdge.Type> => {
-  const expression = entry.getExpression();
-  if (expression === undefined || !Node.isStringLiteral(expression)) return [];
-  const declaration = entry.getParent();
+const equalsImportEdge = (
+  state: ScanContext,
+  file: string,
+  current: string,
+  entry: import("ts-morph").ExternalModuleReference
+): ReadonlyArray<typeof ImportEdge.Type> => {
+  const expression = entry.getExpressionIfKind(SyntaxKind.StringLiteral);
+  if (expression === undefined) {
+    state.report("context-imports", file, `unresolvable import equals in ${current}`);
+    return [];
+  }
   return [
     {
       specifier: expression.getLiteralValue(),
-      typeOnly: Node.isImportEqualsDeclaration(declaration) && declaration.isTypeOnly(),
+      typeOnly: entry.getParentIfKindOrThrow(SyntaxKind.ImportEqualsDeclaration).isTypeOnly(),
     },
   ];
 };
@@ -371,12 +392,16 @@ const specifiersOf = (state: ScanContext, node: SourceFile, file: string, curren
       specifier: entry.getModuleSpecifierValue(),
       typeOnly: entry.isTypeOnly(),
     })),
-    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ExternalModuleReference), equalsImportEdge),
+    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ExternalModuleReference), (entry) =>
+      equalsImportEdge(state, file, current, entry)
+    ),
     ...A.flatMap(node.getExportDeclarations(), (entry) => {
       const specifier = entry.getModuleSpecifierValue();
       return specifier === undefined ? [] : [{ specifier, typeOnly: entry.isTypeOnly() }];
     }),
-    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ImportType), importTypeEdge),
+    ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ImportType), (entry) =>
+      importTypeEdge(state, file, current, entry)
+    ),
   ];
   for (const call of node.getDescendantsOfKind(SyntaxKind.CallExpression)) {
     if (!A.contains(["import", "require"], call.getExpression().getText())) continue;
@@ -443,7 +468,7 @@ const destinationOf = (state: ScanContext, target: string | undefined) =>
     ? ""
     : O.getOrElse(
         O.map(ownerOf(state, target), (owner) => owner.directory),
-        () => Str.split(target, "/src/")[0] ?? ""
+        () => A.headNonEmpty(Str.split(target, "/src/"))
       );
 const canFollowPredictionModel = (state: ScanContext, origin: typeof Origin.Type, edge: typeof SourceEdge.Type) => {
   if (origin.role !== "web") return false;
