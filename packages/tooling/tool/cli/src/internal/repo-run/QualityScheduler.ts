@@ -42,6 +42,7 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
@@ -2094,7 +2095,9 @@ const cpuFits = (
   leases: ReadonlyArray<YeetAdmissionLease>,
   ticket: YeetAdmissionTicket,
   cpu: O.Option<AdmissionCpuPolicy>
-): boolean => !O.exists(cpu, (policy) => cpuSlotTotal(leases) + cpuSlotRequest(ticket) > policy.slots);
+): boolean =>
+  cpuSlotRequest(ticket) === 0 ||
+  !O.exists(cpu, (policy) => cpuSlotTotal(leases) + cpuSlotRequest(ticket) > policy.slots);
 
 const readCpuPolicy = Effect.fnUntraced(function* (mode: AdmissionCpuMode) {
   if (AdmissionCpuMode.is.off(mode)) return O.none<AdmissionCpuPolicy>();
@@ -2312,7 +2315,8 @@ const projectedHeadStart = (
         released,
         (step) =>
           step.freed >= Num.min(head.weightTokens, policy.capacityTokens) &&
-          !O.exists(policy.cpu, (cpu) => step.cpuSlots + cpuSlotRequest(head) > cpu.slots)
+          (cpuSlotRequest(head) === 0 ||
+            !O.exists(policy.cpu, (cpu) => step.cpuSlots + cpuSlotRequest(head) > cpu.slots))
       ),
       O.map((step) => step.end)
     );
@@ -3054,7 +3058,10 @@ const isOvershootLoser = (
     cumulative = cumulative + lease.weightTokens;
     cumulativeCpu += cpuSlotRequest(lease);
     if (lease.pid === own.pid && lease.startedAt === own.startedAt) {
-      return cumulative > capacityTokens || O.exists(cpu, (policy) => cumulativeCpu > policy.slots);
+      return (
+        cumulative > capacityTokens ||
+        (cpuSlotRequest(own) > 0 && O.exists(cpu, (policy) => cumulativeCpu > policy.slots))
+      );
     }
   }
   return false;
@@ -3093,7 +3100,7 @@ export const isOvershootLoserForTesting: {
     own: YeetAdmissionLease,
     cpu: O.Option<AdmissionCpuPolicy>
   ): boolean;
-} = dual((args) => typeof args[0] !== "number", isOvershootLoser);
+} = dual((args) => !P.isNumber(args[0]), isOvershootLoser);
 
 interface AdmissionAttempt<OriginLease> {
   readonly admitted: O.Option<AdmittedState<OriginLease>>;
@@ -3242,7 +3249,8 @@ const stageSelfLease = Effect.fnUntraced(function* (
   const cpu = AdmissionCpuMode.is.on(cpuMode) ? yield* readCpuPolicy(cpuMode) : O.none<AdmissionCpuPolicy>();
   if (
     A.reduce(prefix, lease.weightTokens, (total, candidate) => total + candidate.weightTokens) > scopedCapacity ||
-    O.exists(cpu, (policy) => cpuSlotTotal(prefix) + cpuSlotRequest(lease) > policy.slots)
+    (cpuSlotRequest(lease) > 0 &&
+      O.exists(cpu, (policy) => cpuSlotTotal(prefix) + cpuSlotRequest(lease) > policy.slots))
   ) {
     const fs = yield* FileSystem.FileSystem;
     yield* fs.remove(leasePath, { force: true }).pipe(Effect.ignore);

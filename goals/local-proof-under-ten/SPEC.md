@@ -196,9 +196,11 @@ tom-pc-1-wsl 5 → 1, beep-worker 3 → 1, dankserver 2 → 1.
 | `AdmissionSnapshot`, `AdmissionPressureStamp` | `cpuSlotsActive`, `cpuSlotsCapacity` | `quality scheduler status` prints them |
 
 **Service contract.** `QualityScheduler.admit` keeps its signature; the request carries the unit. `selfMayAttempt`
-(`QualityScheduler.ts:2050-2072`) gains one conjunct, `activeCpuSlots + ticket.cpuSlots <= cpuSlots`, mirrored in the
+(`QualityScheduler.ts:2050-2072`) gains a conjunct for positive-slot requests, `activeCpuSlots + ticket.cpuSlots <= cpuSlots`, mirrored in the
 overshoot re-check (`:3105-3118`), `isOvershootLoser` (`:2933`) and the SCHE-06 verdicts. Memory and CPU are both
-required; neither replaces the other.
+required for CPU-holding work; neither replaces the other. Zero-slot work never waits on CPU occupancy, even
+when a shadow admission, a reduced pool or mixed revisions leave existing holders over capacity. Memory,
+checkout exclusion, ordering and fairness still apply.
 
 **Light tickets past a CPU-blocked head.** With backfill off, `selfMayAttempt` stops at the first ticket ahead that
 is not skippable, so a heavy ticket waiting on a slot would hold back a light ticket (`cpuSlots: 0`) behind it. A
@@ -733,6 +735,8 @@ Shadow evidence is an optional cpuShadow payload on existing admission and relea
 This slice changes no root-task or final-check admission caller, width-sharing membership, compute-profile default, deadline, memory weight calibration, backfill setting, enforcement setting or machine configuration. Slices 13 through 15, activation, the live shadow window and the memory census remain separate. The SCHE-07 census is neither run nor accepted here.
 
 The separate [December 21 SCHE-07 census](../history/2026-12-21-sche-07-memory-shadow-census.md), supplied by the orchestrator, fails on undercharges and incomplete coverage. It holds slices 13 and 15 and reinforces that this slice ships with the CPU key off. This lane collected no additional census data.
+
+Review correction: the CPU conjunct applies only to positive-slot work. A zero-slot request must remain eligible when legacy or shadow holders exceed the current pool, provided memory and the existing ordering, fairness and checkout constraints permit it. This applies to selection, EASY projection, deterministic prefix checks, promotion rollback and the shadow verdict. The shared budget boundary schemas now live in MemoryStats.schemas.ts, with re-exports preserving the Quality command API, so the shell reader no longer imports a command module. The official scoped schema-catalog writer refreshes only the canonical repo-cli shard. No policy fingerprint, cache baseline, task configuration or exception is widened.
 
 Reverse: Keep the cpu protocol key off; revert this slice to remove the implementation while existing additive records remain readable.
 

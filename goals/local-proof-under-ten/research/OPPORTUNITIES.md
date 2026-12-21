@@ -35,3 +35,25 @@ Option assertions now use the existing Effect Vitest assertion helpers. Running
 `beep lint effect-vitest --files <changed-test>` before committing would catch
 this scoped policy gate without a final-check round trip. The baseline was not
 refreshed or widened.
+
+## Slice 13a: supplement worker proof with scoped publication checks
+
+The official scoped schema-catalog check reported a stale repo-cli shard after the
+worker final-check had passed. The policy-fingerprint check also rejected the new
+shell-to-command import from the host-budget reader. Both checks are hosted routes
+on the worker profile. The shared budget boundary was moved below the command layer,
+and the supported narrowed writer regenerated only the canonical repo-cli shard.
+Scoped catalog and fingerprint checks before publication would have caught both
+issues earlier; the worker receipt does not establish their hosted results.
+
+Independent review also found that an overfull CPU pool blocked zero-slot work.
+The CPU predicate and promotion checks now charge only positive-slot requests;
+synthetic regressions retain memory limits and queue constraints while exercising
+on and shadow modes, legacy holders and reduced capacity. No activation or live
+resource experiment was used to reproduce the defect.
+
+The expanded promotion-race fixture initially reached the test watchdog because
+it advanced virtual time without first observing the retry. It now observes the
+retry counter and advances the TestClock in bounded steps before joining the
+producer. The fixture passes without increasing a timeout or removing an assertion;
+its final source blob is retained with the private Node and Bun rerun receipts.

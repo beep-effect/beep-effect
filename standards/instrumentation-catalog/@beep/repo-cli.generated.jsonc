@@ -3174,6 +3174,7 @@
     {"name":"QualityScheduler.reapAdmissionState","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.recordAdmissionRoute","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.setAdmissionBackfillProtocol","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"QualityScheduler.setAdmissionCpuProtocol","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.setAdmissionEvictionProtocol","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.setAdmissionFairnessProtocol","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"QualityScheduler.setAdmissionPressureProtocol","owner":"@beep/repo-cli","family":"tooling","conforms":true},

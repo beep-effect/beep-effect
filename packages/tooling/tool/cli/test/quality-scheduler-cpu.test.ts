@@ -1,6 +1,7 @@
 import * as NodeOS from "node:os";
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { ScopedPackageName } from "@beep/package-json/PackageName";
 import { QualityHostBudgetFile } from "@beep/repo-cli/commands/Quality";
 import {
   AdmissionAttemptVerdict,
@@ -15,6 +16,7 @@ import {
   AdmissionUnit,
   admissionAttemptVerdict,
   admissionCpuSlotsForPlan,
+  admissionTokenWeight,
   currentEffectiveUserIdOption,
   isOvershootLoserForTesting,
   MemoryStats,
@@ -41,6 +43,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
@@ -116,6 +120,8 @@ describe("SCHE-02 default-off CPU policy", () => {
       expect(AdmissionCpuPolicy.make({ poolCpus }).slots).toBe(slots);
     }
     expect(cpu.minRunCpus).toBe(4);
+    expect(admissionTokenWeight("quality-task")).toBe(3);
+    expect(admissionTokenWeight("final-check-gate")).toBe(3);
     expect(admissionCpuSlotsForPlan("quality-task", 3, 3, cpu)).toBe(1);
     expect(admissionCpuSlotsForPlan("quality-task", 2, 1, cpu)).toBe(0);
     expect(admissionCpuSlotsForPlan("quality-task", 2, 2, cpu)).toBe(1);
@@ -132,6 +138,8 @@ describe("SCHE-02 default-off CPU policy", () => {
     expect(mayAttempt(third, [third], [])).toBe(true);
     expect(mayAttempt(third, [third], A.take(holds, 1))).toBe(true);
     expect(mayAttempt(third, [third])).toBe(false);
+    const unspecified = YeetAdmissionTicket.make({ ...third, unit: O.none() });
+    expect(mayAttempt(unspecified, [unspecified])).toBe(false);
     expect(mayAttempt(third, [third], holds, 20, false)).toBe(true);
     expect(mayAttempt(third, [third], [], 2)).toBe(false);
   });
@@ -200,6 +208,99 @@ describe("SCHE-02 default-off CPU policy", () => {
     expect(isOvershootLoserForTesting(20, A.getUnsafe(leases, 2), O.some(cpu))(state)).toBe(true);
     expect(isOvershootLoserForTesting(state, 20, A.getUnsafe(leases, 2))).toBe(false);
     expect(isOvershootLoserForTesting(state, 2, A.getUnsafe(leases, 0), O.some(cpu))).toBe(true);
+  });
+
+  it("keeps zero-slot work eligible in an overfull pool while preserving memory, ordering and checkout constraints", () => {
+    const legacy = A.makeBy(3, (index) =>
+      leaseOf(`legacy-${index}`, {
+        pid: index + 10,
+        admittedAtMillis: index,
+        kind: "full-proof",
+        unit: O.none(),
+        etaMillis: O.some(20_000),
+      })
+    );
+    const heavy = ticketOf("a-heavy");
+    A.forEach(["quality-task", "publish", "review-fix", "cache"] as const, (kind) => {
+      const light = YeetAdmissionTicket.make({ ...ticketOf("b-light", 0, 1), kind, etaMillis: O.some(1_000) });
+      expect(mayAttempt(light, [light], legacy, 20)).toBe(true);
+      expect(mayAttempt(light, [light], legacy, 9)).toBe(false);
+      expect(mayAttempt(light, [heavy, light], legacy, 20)).toBe(true);
+      expect(mayAttempt(light, [heavy, light], legacy, 12)).toBe(false);
+      const sameCheckout = YeetAdmissionTicket.make({ ...light, checkoutRoot: A.getUnsafe(legacy, 0).checkoutRoot });
+      expect(mayAttempt(sameCheckout, [sameCheckout], legacy, 20)).toBe(false);
+      A.forEach(["off", "easy"] as const, (backfill) => {
+        const view = AdmissionBackfillView.make({ nowMillis: 1_000, tickets: [light], leases: legacy, finished: [] });
+        expect(
+          AdmissionAttemptVerdict.guards.Attempt(admissionAttemptVerdict(view, policyOf(backfill), light.nonce))
+        ).toBe(true);
+        expect(
+          AdmissionAttemptVerdict.guards.Wait(
+            admissionAttemptVerdict(
+              view,
+              AdmissionBackfillPolicy.make({ ...policyOf(backfill), capacityTokens: 9 }),
+              light.nonce
+            )
+          )
+        ).toBe(true);
+        const behind = AdmissionBackfillView.make({ ...view, tickets: [heavy, light] });
+        expect(
+          AdmissionAttemptVerdict.guards.Attempt(admissionAttemptVerdict(behind, policyOf(backfill), light.nonce))
+        ).toBe(true);
+      });
+      const own = leaseOf("own", { ...Struct.omit(light, ["schemaVersion"]), pid: 30, admittedAtMillis: 10 });
+      const leases = A.append(legacy, own);
+      const state = {
+        leases: A.map(leases, (lease) => ({ path: lease.nonce, lease })),
+        tickets: [],
+        dead: [],
+        deadLeases: [],
+        deadTickets: [],
+        quarantined: [],
+      };
+      expect(isOvershootLoserForTesting(state, 20, own, O.some(cpu))).toBe(false);
+      expect(isOvershootLoserForTesting(state, 9, own, O.some(cpu))).toBe(true);
+    });
+    expect(mayAttempt(heavy, [heavy], legacy, 20)).toBe(false);
+    const light = ticketOf("b-light", 0, 1);
+    const fairView = AdmissionBackfillView.make({
+      nowMillis: 1_000,
+      tickets: [heavy, light],
+      leases: legacy,
+      finished: [],
+    });
+    const tight = AdmissionBackfillPolicy.make({ ...policyOf(), capacityTokens: 12 });
+    expect(AdmissionAttemptVerdict.guards.Wait(admissionAttemptVerdict(fairView, tight, light.nonce))).toBe(true);
+    const unblocked = AdmissionBackfillView.make({ ...fairView, leases: [] });
+    expect(AdmissionAttemptVerdict.guards.Wait(admissionAttemptVerdict(unblocked, policyOf(), light.nonce))).toBe(true);
+    const nextHeavy = ticketOf("b-heavy");
+    const positive = AdmissionBackfillView.make({ ...fairView, tickets: [heavy, nextHeavy] });
+    expect(AdmissionAttemptVerdict.guards.Wait(admissionAttemptVerdict(positive, policyOf(), nextHeavy.nonce))).toBe(
+      true
+    );
+    const memoryHead = ticketOf("a-zero", 0, 5);
+    const longLight = YeetAdmissionTicket.make({ ...ticketOf("b-zero", 0, 1), etaMillis: O.some(7_000) });
+    const memoryHolder = leaseOf("memory-only", {
+      weightTokens: 3,
+      etaMillis: O.some(5_000),
+      unit: AdmissionUnit.cases.tier.makeOption({ cpuSlots: 0 }),
+    });
+    const reservationView = AdmissionBackfillView.make({
+      nowMillis: 1_000,
+      tickets: [memoryHead, longLight],
+      leases: A.append(legacy, memoryHolder),
+      finished: [],
+    });
+    const reservationPolicy = AdmissionBackfillPolicy.make({ ...policyOf("easy"), capacityTokens: 14 });
+    const longVerdict = admissionAttemptVerdict(reservationView, reservationPolicy, longLight.nonce);
+    expect(AdmissionAttemptVerdict.match(longVerdict, { Attempt: () => "attempt", Wait: ({ reason }) => reason })).toBe(
+      "ends-after-head-start"
+    );
+    const shortLight = YeetAdmissionTicket.make({ ...longLight, etaMillis: O.some(3_000) });
+    const shortView = AdmissionBackfillView.make({ ...reservationView, tickets: [memoryHead, shortLight] });
+    expect(
+      AdmissionAttemptVerdict.guards.Attempt(admissionAttemptVerdict(shortView, reservationPolicy, shortLight.nonce))
+    ).toBe(true);
   });
 
   it.effect("keeps old markers default-off and old full-proof leases charged with the key on", () =>
@@ -295,6 +396,7 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
           expect(initial.cpu).toBe("off");
           yield* scheduler.setUnitProtocol("on");
           yield* scheduler.setCpuProtocol("shadow");
+          yield* scheduler.setPressureProtocol("on");
           for (const lease of holds) {
             const live = YeetAdmissionLease.make({ ...lease, pid: process.pid, procStart: "424242" });
             const leasesDir = path.join(root, "leases");
@@ -320,13 +422,53 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
           const history = yield* readAdmissionJournalHistory(root);
           const admitted = A.filter(history.events, S.is(AdmissionJournalAdmitted));
           expect(admitted).toHaveLength(1);
-          const shadow = O.getOrThrow(A.getUnsafe(admitted, 0).cpuShadow);
+          const firstAdmission = A.getUnsafe(admitted, 0);
+          const stamp = O.getOrThrow(firstAdmission.pressure);
+          assertSome(stamp.cpuSlotsActive, 3);
+          assertSome(stamp.cpuSlotsCapacity, 2);
+          const shadow = O.getOrThrow(firstAdmission.cpuShadow);
           expect([shadow.cpuSlotsActive, shadow.cpuSlotsCapacity, shadow.requestedSlots, shadow.wouldWait]).toEqual([
             2,
             2,
             1,
             true,
           ]);
+          const extra = YeetAdmissionLease.make({
+            ...leaseOf("three"),
+            kind: "full-proof",
+            unit: O.none(),
+            pid: process.pid,
+            procStart: "424242",
+          });
+          const extraPath = path.join(root, "leases", "three.lease.json");
+          const extraText = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(extra);
+          yield* fs.writeFileString(extraPath, extraText);
+          for (const mode of ["shadow", "on"] as const) {
+            yield* scheduler.setCpuProtocol(mode);
+            for (const kind of ["quality-task", "publish", "review-fix", "cache"] as const) {
+              const light = AdmissionRequest.make({
+                ...request,
+                kind,
+                weightTokens: 1,
+                unit: AdmissionUnit.cases.tier.make({ cpuSlots: 0 }),
+              });
+              const result = yield* scheduler.admit(light, noAdmissionOriginGate, Effect.succeed("light ran"));
+              expect(result).toBe("light ran");
+              const latest = yield* readAdmissionJournalHistory(root);
+              const latestAdmission = O.getOrThrow(A.last(A.filter(latest.events, S.is(AdmissionJournalAdmitted))));
+              if (mode === "shadow") {
+                const lightShadow = O.getOrThrow(latestAdmission.cpuShadow);
+                expect([lightShadow.cpuSlotsActive, lightShadow.requestedSlots, lightShadow.wouldWait]).toEqual([
+                  3,
+                  0,
+                  false,
+                ]);
+              } else {
+                assertNone(latestAdmission.cpuShadow);
+              }
+            }
+          }
+          yield* fs.remove(extraPath);
           yield* scheduler.setCpuProtocol("on");
           const enqueued = yield* Deferred.make<void>();
           const fiber = yield* scheduler
@@ -375,6 +517,25 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
             false
           );
           assertNone(offLease.cpuShadow);
+          for (const unit of [
+            AdmissionUnit.cases.lane.make({ lane: "check", cpuSlots: 1 }),
+            AdmissionUnit.cases.package.make({
+              packageName: ScopedPackageName.make("@beep/repo-cli"),
+              task: "check",
+              cpuSlots: 1,
+            }),
+          ]) {
+            const scoped = AdmissionRequest.make({ ...request, unit });
+            const result = yield* scheduler.admit(scoped, noAdmissionOriginGate, scheduler.observe());
+            const held = O.getOrThrow(
+              A.findFirst(result.leases, (lease) => lease.checkoutRoot === request.checkoutRoot)
+            );
+            assertSome(
+              O.map(held.unit, (unit) => "cpuSlots" in unit),
+              false
+            );
+          }
+
           yield* scheduler.setCpuProtocol("on");
           for (const text of [
             '{"schema":"fleet-host-budget/v1","budget":{"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}',
@@ -393,6 +554,59 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
           yield* fs.remove(budgetPath);
           const noBudget = yield* scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("no budget"));
           expect(noBudget).toBe("no budget");
+          yield* scheduler.setUnitProtocol("off");
+          for (const kind of ["quality-task", "final-check-gate"] as const) {
+            const scoped = AdmissionRequest.make({ ...request, kind });
+            const result = yield* scheduler.admit(scoped, noAdmissionOriginGate, scheduler.observe());
+            const held = O.getOrThrow(
+              A.findFirst(result.leases, (lease) => lease.checkoutRoot === request.checkoutRoot)
+            );
+            expect(held.kind).toBe("full-proof");
+            assertNone(held.unit);
+          }
+          yield* scheduler.setUnitProtocol("on");
+          const budgetText =
+            '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":10,"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}';
+          yield* fs.writeFileString(budgetPath, budgetText);
+          const reads = yield* Ref.make(0);
+          const raceStats = MemoryStats.of({
+            totalGib: Effect.succeed(128),
+            ceilingGib: Effect.succeed(128),
+            availableGib: Effect.gen(function* () {
+              const count = yield* Ref.getAndUpdate(reads, (n) => n + 1);
+              if (count === 1) {
+                yield* fs.writeFileString(
+                  budgetPath,
+                  '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":4,"run_cpus":4,"turbo_concurrency":2,"vitest_max_workers":2}}'
+                );
+              }
+              return 100;
+            }).pipe(Effect.orDie),
+          });
+          const raceUsed = yield* Deferred.make<void>();
+          const racer = yield* scheduler
+            .admit(request, noAdmissionOriginGate, Deferred.succeed(raceUsed, undefined))
+            .pipe(Effect.provideService(MemoryStats, raceStats), Effect.forkChild);
+          yield* Effect.repeat(TestClock.adjust("1 second"), {
+            until: () => Ref.get(reads).pipe(Effect.map((count) => count >= 3)),
+            times: 30,
+          });
+          const attempts = yield* Ref.get(reads);
+          expect(attempts).toBeGreaterThanOrEqual(3);
+          const beforeRelease = yield* Deferred.poll(raceUsed);
+          assertNone(beforeRelease);
+          const rolledBack = yield* scheduler.observe();
+          expect(rolledBack.leases).toHaveLength(1);
+          expect(rolledBack.tickets).toHaveLength(1);
+          yield* fs.writeFileString(budgetPath, budgetText);
+          yield* Effect.repeat(TestClock.adjust("1 second"), {
+            until: () => P.isNotUndefined(racer.pollUnsafe()),
+            times: 30,
+          });
+          expect(P.isNotUndefined(racer.pollUnsafe())).toBe(true);
+          yield* Fiber.join(racer);
+          const afterRelease = yield* Deferred.poll(raceUsed);
+          assertTrue(O.isSome(afterRelease));
         }).pipe(provideRuntimeRootForTesting(choice));
       })
     );
