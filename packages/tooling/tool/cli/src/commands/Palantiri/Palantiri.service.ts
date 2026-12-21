@@ -70,6 +70,7 @@ import {
   AccountsUsage,
   layerAccountsUsageLive,
   loadAccountsReport,
+  refreshClaudeDetails,
   retainLastGood,
 } from "../Accounts/AccountsUsage.service.ts";
 import { openSessionRows } from "../Session/Session.schemas.ts";
@@ -148,7 +149,9 @@ const decodeStoredSnapshot = (text: string) =>
 
 const readAccountSnapshot = Effect.fnUntraced(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
-  return yield* fs.readFileString(file).pipe(Effect.map(decodeStoredSnapshot), Effect.orElseSucceed(O.none));
+  const stored = yield* fs.readFileString(file).pipe(Effect.map(decodeStoredSnapshot), Effect.orElseSucceed(O.none));
+  const now = yield* DateTime.now;
+  return O.map(stored, refreshClaudeDetails(now));
 });
 
 /**
