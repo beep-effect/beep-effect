@@ -55,9 +55,50 @@ const readExampleManifest = Effect.gen(function* () {
   return yield* fs.readFileString(manifestPath);
 });
 
+const poolSandboxLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const original = yield* Config.String("HOME");
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "pool-suite-" });
+    const pool = yield* AccountsPool;
+    const checkHome = Effect.gen(function* () {
+      const home = yield* Config.String("HOME").pipe(Effect.orDie);
+      const resolved = path.resolve(home);
+      const activeHome = yield* Config.String("HOME").pipe(
+        Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv()),
+        Effect.orDie
+      );
+      if (
+        resolved === path.resolve(original) ||
+        !Str.startsWith(resolved, root + path.sep) ||
+        resolved !== activeHome
+      ) {
+        return yield* Effect.die(new Error("Account pool test refused to write outside the active temporary HOME"));
+      }
+    });
+    const guarded = AccountsPool.of({
+      ...pool,
+      enroll: Effect.fnUntraced(function* (options) {
+        yield* checkHome;
+        return yield* pool.enroll(options);
+      }),
+      token: Effect.fnUntraced(function* (options) {
+        yield* checkHome;
+        return yield* pool.token(options);
+      }),
+    });
+    return Layer.merge(
+      Layer.succeed(AccountsPool, guarded),
+      ConfigProvider.layer(ConfigProvider.fromUnknown({ HOME: root }))
+    );
+  })
+).pipe(Layer.provide(AccountsPoolLive), Layer.provideMerge(NodeServices.layer));
+
 const createPoolTestSandbox = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const tmpRoot = yield* fs.makeTempDirectoryScoped({ prefix: "beep-account-pool-test-" });
+  const directory = yield* Config.String("HOME");
+  const tmpRoot = yield* fs.makeTempDirectoryScoped({ directory, prefix: "beep-account-pool-test-" });
   const fakeHome = `${tmpRoot}/home`;
   const fakeBin = `${tmpRoot}/bin`;
   yield* fs.makeDirectory(fakeHome, { recursive: true });
@@ -176,7 +217,16 @@ process.exit(1);
   };
 });
 
-it.layer(Layer.merge(NodeServices.layer, AccountsPoolLive), { timeout: "30 seconds" })("accounts pool", (it) => {
+it.layer(poolSandboxLayer, { timeout: "30 seconds" })("accounts pool", (it) => {
+  it.effect("rejects enrollment before reading a manifest outside the active sandbox", () =>
+    Effect.gen(function* () {
+      const pool = yield* AccountsPool;
+      const result = yield* pool
+        .enroll({ hosts: ["local"], manifestPath: "/fixture/missing.yaml", dryRun: true })
+        .pipe(Effect.exit);
+      expect(String(result)).toContain("refused to write outside the active temporary HOME");
+    })
+  );
   it.effect("overrides every presentation driver while leaving ACP permissions and absent instances alone", () =>
     Effect.gen(function* () {
       const yaml = yield* readExampleManifest;
@@ -943,22 +993,11 @@ failover:
     })
   );
 
-  it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
+  it.effect("stages billing keys privately and reports presentation drift", () =>
     Effect.gen(function* () {
-      const { tmpRoot, fakeHome, manifestFile, fs, writeSecrets, sandboxEnv } = yield* createPoolTestSandbox;
+      const { fakeHome, manifestFile, fs, writeSecrets } = yield* createPoolTestSandbox;
       yield* Effect.gen(function* () {
         const pool = yield* AccountsPool;
-        yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
-
-        const statusRes = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
-        expect(statusRes.hadFailure).toBe(false);
-        expect(statusRes.hosts[0]?.t3Version).toBe("t3 v0.1.15-test");
-        expect(statusRes.hosts[0]?.claudeCommands[0]).toEqual({
-          plan: "alpha",
-          wrapperInstalled: true,
-          signedIn: true,
-          tier: "max_5x",
-        });
         const original = yield* fs.readFileString(manifestFile);
         const billingRef = "op://TEST/billing/credential";
         const billingManifest = pipe(
@@ -992,7 +1031,25 @@ failover:
         expect(O.getOrUndefined(codex)?.drift).toContain("usageAccess allowed → denied");
         expect(O.getOrUndefined(codex)?.drift).toContain("displayName ChatGPT (alpha) → New");
         yield* fs.writeFileString(manifestFile, original);
+      }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+    })
+  );
+  it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
+    Effect.gen(function* () {
+      const { tmpRoot, fakeHome, manifestFile, fs, sandboxEnv } = yield* createPoolTestSandbox;
+      yield* Effect.gen(function* () {
+        const pool = yield* AccountsPool;
+        yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
 
+        const statusRes = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
+        expect(statusRes.hadFailure).toBe(false);
+        expect(statusRes.hosts[0]?.t3Version).toBe("t3 v0.1.15-test");
+        expect(statusRes.hosts[0]?.claudeCommands[0]).toEqual({
+          plan: "alpha",
+          wrapperInstalled: true,
+          signedIn: true,
+          tier: "max_5x",
+        });
         const runCli = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
         yield* runCli(["plan", "--host", "local", "--manifest", manifestFile]);
         yield* runCli(["enroll", "--dry-run", "--host", "local", "--manifest", manifestFile]);

@@ -242,6 +242,16 @@ const creditOf = (credit: CreditBalance): string =>
     " "
   );
 
+const money = (n: number) => `$${n.toFixed(2)}`;
+const billingExpiry = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) =>
+  row.expiresAt === undefined ? [] : [(row.status === "expired" ? "expired " : "expires ") + shortDate(row.expiresAt)];
+const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) => [
+  ...(row.status === "measured"
+    ? []
+    : [row.status + (row.status === "configured" && row.amount !== undefined ? ` ${money(row.amount)}` : "")]),
+  ...billingExpiry(row),
+  ...(row.asOf !== undefined && row.status !== "measured" ? [`last good ${DateTime.formatIso(row.asOf)}`] : []),
+];
 const LOW_SESSION_PERCENT = 20;
 
 const sessionDetail = (row: AccountRanking, now: DateTime.Utc, palette: Palette): O.Option<string> =>
@@ -359,6 +369,31 @@ const columnsFor = (width: number, labels: ReadonlyArray<string>): Columns => {
 const framed = (content: string, columns: Columns, palette: Palette): string =>
   `${palette.border("│")} ${content}${Str.repeat(Math.max(columns.inner - Fmt.width(content), 0))(" ")} ${palette.border("│")}`;
 
+const expandedClaude = (row: AccountRanking) =>
+  row.usage.account.provider === "claude" &&
+  row.usage.outcome._tag === "Ok" &&
+  (row.usage.outcome.resetDetails !== undefined ||
+    A.some(row.usage.outcome.windows, isScoped) ||
+    A.isReadonlyArrayNonEmpty(row.usage.outcome.credits));
+const wrapDetails = (
+  head: string,
+  details: ReadonlyArray<string>,
+  columns: Columns,
+  palette: Palette,
+  indent: string
+) => {
+  const lines = [framed(head, columns, palette)];
+  let line = "";
+  for (const part of details) {
+    const joined = line.length === 0 ? part : line + SEPARATOR + part;
+    if (Fmt.width(joined) > columns.inner - indent.length && line.length > 0) {
+      lines.push(framed(indent + line, columns, palette));
+      line = part;
+    } else line = joined;
+  }
+  if (line.length > 0) lines.push(framed(indent + line, columns, palette));
+  return lines;
+};
 const rowLines = (
   section: AccountSection,
   row: AccountRanking,
@@ -393,24 +428,8 @@ const rowLines = (
   );
   const details = detailsOf(row, now, palette);
   const indent = "   ";
-  if (
-    row.usage.account.provider === "claude" &&
-    row.usage.outcome._tag === "Ok" &&
-    (row.usage.outcome.resetDetails !== undefined ||
-      A.some(row.usage.outcome.windows, isScoped) ||
-      A.isReadonlyArrayNonEmpty(row.usage.outcome.credits))
-  ) {
-    const lines = [framed(head, columns, palette)];
-    let line = "";
-    for (const part of details) {
-      const joined = line.length === 0 ? part : line + SEPARATOR + part;
-      if (Fmt.width(joined) > columns.inner - indent.length && line.length > 0) {
-        lines.push(framed(indent + line, columns, palette));
-        line = part;
-      } else line = joined;
-    }
-    if (line.length > 0) lines.push(framed(indent + line, columns, palette));
-    return lines;
+  if (expandedClaude(row)) {
+    return wrapDetails(head, details, columns, palette, indent);
   }
   const detailLine = joinWholePartsThatFit(details, columns.inner - indent.length);
   return Str.isEmpty(detailLine)
@@ -521,7 +540,6 @@ export const renderAccountsBoard: {
           ` ${palette.accent("▶")} use next   ${palette.accent("●")} signed in to the CLI   bars: weekly or billing-cycle quota left`
         )
       : palette.dim(` ${palette.accent("▶")} use next   ${palette.accent("●")} CLI login   bars: quota left`);
-  const money = (n: number) => `$${n.toFixed(2)}`;
   const credits = A.map(report.apiCredits ?? [], (row) =>
     A.join(
       [
@@ -530,13 +548,7 @@ export const renderAccountsBoard: {
           ? []
           : [`${money(row.remaining) + (row.amount === undefined ? "" : ` of ${money(row.amount)}`)} left`]),
         ...(row.usd === undefined ? [] : [`USD ${money(row.usd)}`]),
-        ...(row.status === "measured"
-          ? []
-          : [row.status + (row.status === "configured" && row.amount !== undefined ? ` ${money(row.amount)}` : "")]),
-        ...(row.expiresAt === undefined
-          ? []
-          : [(row.status === "expired" ? "expired " : "expires ") + shortDate(row.expiresAt)]),
-        ...(row.asOf !== undefined && row.status !== "measured" ? [`last good ${DateTime.formatIso(row.asOf)}`] : []),
+        ...billingStatus(row),
       ],
       SEPARATOR
     )

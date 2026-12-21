@@ -1023,6 +1023,73 @@ const mergeMcpServers = (input: {
   return { nextMcp, skippedMcpSecrets, mcpServerChanges };
 };
 
+const desiredFor = (
+  manifest: AccountPoolManifest,
+  id: string,
+  override: NonNullable<AccountPoolManifest["instances"]>[string] | undefined
+) => {
+  const managed = A.some([...manifest.claudePlans, ...manifest.chatgptPlans], (p) => p.instanceId === id);
+  return { ...(managed ? { usageAccess: "allowed" as const } : {}), ...override };
+};
+const presentationEntry = (
+  id: string,
+  previous: unknown,
+  next: Record<string, unknown>,
+  desired: ReturnType<typeof desiredFor>,
+  change: InstanceChangeEntry | undefined,
+  redactForPlan: boolean
+): InstanceChangeEntry => {
+  const before = isPlainRecord(previous) ? previous : {};
+  const diff = presentationDiff({
+    current: { ...before, driver: next.driver },
+    desired: { ...desired, ...(P.isString(next.displayName) ? { displayName: next.displayName } : {}) },
+  });
+  return {
+    instanceId: id,
+    action: canonicalEqual(previous, next, redactForPlan)
+      ? change?.action === "unverified"
+        ? ("unverified" as const)
+        : ("unchanged" as const)
+      : ("changed" as const),
+    detail: A.join(A.filter([change?.detail ?? "override", diff.detail], Str.isNonEmpty), ", "),
+  };
+};
+const recordPresentation = (changes: Array<InstanceChangeEntry>, index: number, entry: InstanceChangeEntry) => {
+  const change = changes[index];
+  if (change === undefined) changes.push(entry);
+  else if (change.action !== "skipped" || entry.action === "changed") changes[index] = entry;
+};
+const applyPresentations = (
+  manifest: AccountPoolManifest,
+  instanceChanges: Array<InstanceChangeEntry>,
+  existingInstances: Readonly<Record<string, unknown>>,
+  nextInstances: Record<string, unknown>,
+  redactForPlan: boolean
+) => {
+  const overrides = manifest.instances ?? {};
+  const targets = A.dedupe([...A.map(instanceChanges, (c) => c.instanceId), ...R.keys(overrides)]);
+  for (const id of targets) {
+    const current = nextInstances[id];
+    const previous = existingInstances[id];
+    const override = O.getOrUndefined(R.get(overrides, id));
+    const index = O.getOrElse(
+      A.findFirstIndex(instanceChanges, (c) => c.instanceId === id),
+      () => -1
+    );
+    const change = instanceChanges[index];
+    if (!isPlainRecord(current) || !R.has(nextInstances, id)) {
+      if (override !== undefined)
+        instanceChanges.push({ instanceId: id, action: "skipped", detail: "instance missing on host" });
+      continue;
+    }
+    const desired = desiredFor(manifest, id, override);
+    const next = { ...current, ...presentationDiff({ current, desired }).patch };
+    nextInstances[id] = next;
+
+    const entry = presentationEntry(id, previous, next, desired, change, redactForPlan);
+    recordPresentation(instanceChanges, index, entry);
+  }
+};
 const buildDesiredFailover = (
   manifest: AccountPoolManifest,
   skippedInstanceIds: MutableHashSet.MutableHashSet<string>
@@ -1120,45 +1187,7 @@ export const mergeT3Settings = (input: {
     entries: manifest.openaiCredits,
   });
 
-  const overrides = manifest.instances ?? {};
-  const targets = A.dedupe([...A.map(instanceChanges, (c) => c.instanceId), ...R.keys(overrides)]);
-  for (const id of targets) {
-    const current = nextInstances[id];
-    const previous = existingInstances[id];
-    const override = R.has(overrides, id) ? overrides[id] : undefined;
-    const index = O.getOrElse(
-      A.findFirstIndex(instanceChanges, (c) => c.instanceId === id),
-      () => -1
-    );
-    const change = instanceChanges[index];
-    if (!isPlainRecord(current) || !R.has(nextInstances, id)) {
-      if (override !== undefined)
-        instanceChanges.push({ instanceId: id, action: "skipped", detail: "instance missing on host" });
-      continue;
-    }
-    const managed =
-      A.some(manifest.claudePlans, (p) => p.instanceId === id) ||
-      A.some(manifest.chatgptPlans, (p) => p.instanceId === id);
-    const desired = { ...(managed ? { usageAccess: "allowed" as const } : {}), ...override };
-    const next = { ...current, ...presentationDiff({ current, desired }).patch };
-    nextInstances[id] = next;
-    const before = isPlainRecord(previous) ? previous : {};
-    const diff = presentationDiff({
-      current: { ...before, driver: next.driver },
-      desired: { ...desired, ...(P.isString(next.displayName) ? { displayName: next.displayName } : {}) },
-    });
-    const entry = {
-      instanceId: id,
-      action: canonicalEqual(previous, next, redactForPlan)
-        ? change?.action === "unverified"
-          ? ("unverified" as const)
-          : ("unchanged" as const)
-        : ("changed" as const),
-      detail: A.join(A.filter([change?.detail ?? "override", diff.detail], Str.isNonEmpty), ", "),
-    };
-    if (change === undefined) instanceChanges.push(entry);
-    else if (change.action !== "skipped" || diff.detail.length > 0) instanceChanges[index] = entry;
-  }
+  applyPresentations(manifest, instanceChanges, existingInstances, nextInstances, redactForPlan);
   const existingMcp = isPlainRecord(existing.mcpServers) ? existing.mcpServers : {};
   const { nextMcp, skippedMcpSecrets, mcpServerChanges } = mergeMcpServers({
     existingMcp,

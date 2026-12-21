@@ -860,6 +860,25 @@ const appendClaudePlanFiles = (input: {
   }
 };
 
+const appendBillingKeys = (
+  manifest: AccountPoolManifest,
+  resolvedSecrets: HashMap.HashMap<string, Redacted.Redacted<string>>,
+  files: Array<ManagedFileSpec>,
+  skippedFiles: Array<AccountPoolPlanItem>
+) => {
+  for (const key of billingKeys(manifest)) {
+    const value = HashMap.get(resolvedSecrets, key.ref);
+    if (O.isSome(value)) files.push(billingFile(key, value.value));
+    else
+      skippedFiles.push(
+        AccountPoolPlanItem.make({
+          item: creditKeyPath(key.kind, key.name, key.ref),
+          action: "skipped",
+          detail: "billing key unavailable",
+        })
+      );
+  }
+};
 const buildManagedFiles = (
   manifest: AccountPoolManifest,
   resolvedSecrets: HashMap.HashMap<string, Redacted.Redacted<string>>,
@@ -899,20 +918,7 @@ const buildManagedFiles = (
     },
   ];
   const skippedFiles: Array<AccountPoolPlanItem> = [];
-  if (options.includeSecretFiles)
-    for (const key of billingKeys(manifest)) {
-      const value = HashMap.get(resolvedSecrets, key.ref);
-      if (O.isSome(value)) files.push(billingFile(key, value.value));
-      else
-        skippedFiles.push(
-          AccountPoolPlanItem.make({
-            item: creditKeyPath(key.kind, key.name, key.ref),
-            action: "skipped",
-            detail: "billing key unavailable",
-          })
-        );
-    }
-
+  if (options.includeSecretFiles) appendBillingKeys(manifest, resolvedSecrets, files, skippedFiles);
   for (const credit of manifest.consoleCredits) {
     appendCreditManagedFiles({
       files,
@@ -1675,6 +1681,13 @@ interface RawHostStatus {
   readonly t3Version: string | null;
 }
 
+const decodePresentation = S.decodeUnknownOption(
+  S.Struct({
+    driver: S.optionalKey(S.String),
+    displayName: S.optionalKey(S.String),
+    usageAccess: S.optionalKey(S.String),
+  })
+);
 const probeLocalStatus = Effect.fn("AccountsPool.probeLocalStatus")(function* (
   fs: FileSystem.FileSystem,
   path: Path.Path,
@@ -1690,16 +1703,7 @@ const probeLocalStatus = Effect.fn("AccountsPool.probeLocalStatus")(function* (
   const instances: ReadonlyArray<PoolInstanceStatus> = A.map(instanceIds, (instanceId) =>
     PoolInstanceStatus.make({
       instanceId,
-      ...O.getOrElse(
-        S.decodeUnknownOption(
-          S.Struct({
-            driver: S.optionalKey(S.String),
-            displayName: S.optionalKey(S.String),
-            usageAccess: S.optionalKey(S.String),
-          })
-        )(providerInstances[instanceId]),
-        () => ({})
-      ),
+      ...O.getOrElse(decodePresentation(providerInstances[instanceId]), () => ({})),
       present: R.has(providerInstances, instanceId),
     })
   );
@@ -1877,6 +1881,7 @@ const makeAccountsPool = Effect.gen(function* () {
       });
 
       yield* storeTokenInOp(plan.value.tokenRef, tokenValue);
+      const home = yield* localHomedir;
       for (const key of billingKeys(manifest)) {
         const value = yield* readOpSecret(key.ref);
         if (O.isNone(value))
@@ -1884,7 +1889,7 @@ const makeAccountsPool = Effect.gen(function* () {
             reason: "io",
             message: `Billing key unavailable for ${key.kind}-${key.name}`,
           });
-        yield* applyLocalFile(fs, path, Os.homedir(), billingFile(key, value.value), false).pipe(
+        yield* applyLocalFile(fs, path, home, billingFile(key, value.value), false).pipe(
           Effect.mapError(() => AccountsError.make({ reason: "io", message: "Could not stage billing key" }))
         );
       }

@@ -187,10 +187,10 @@ const T3Credit = S.Struct({
 });
 const T3Json = JsonStringCodec(
   S.Struct({
-    schemaVersion: S.Literal("t3-usage-snapshot/v1"),
+    schemaVersion: S.tag("t3-usage-snapshot/v1"),
     writtenAt: S.DateTimeUtcFromString,
     instanceId: S.NonEmptyString,
-    driver: S.Literal("claudeAgent"),
+    driver: S.tag("claudeAgent"),
     displayName: S.NonEmptyString,
     account: S.Struct({ email: S.optionalKey(S.NonEmptyString), plan: S.optionalKey(S.String) }),
     usage: S.Struct({
@@ -209,34 +209,35 @@ const T3Json = JsonStringCodec(
     prepaidCredits: S.Array(T3Credit),
   })
 );
+const windowKinds = HashMap.fromIterable<string, UsageWindow["kind"]>([
+  ["seven_day", "weekly"],
+  ["five_hour", "session"],
+  ["monthly_spend", "cycle"],
+]);
+const t3Window = (w: typeof T3Window.Type) => {
+  const scoped = Str.startsWith("seven_day_")(w.id);
+  const kind = scoped ? "weekly-scoped" : O.getOrUndefined(HashMap.get(windowKinds, w.id));
+  return kind === undefined
+    ? []
+    : [
+        UsageWindow.make({
+          kind,
+          scope: scoped ? O.some(w.label) : O.none(),
+          usedPercent: w.usedPercent,
+          resetsAt: O.fromNullishOr(w.resetsAt),
+        }),
+      ];
+};
+const t3Label = (email: string | undefined, instanceId: string, manifest: AccountPoolManifest | undefined) => {
+  const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
+  return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
+};
 const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | undefined) =>
   O.flatMap(T3Json.decodeOption(body), (snapshot) => {
     const { usage, account } = snapshot;
     if (usage.unavailable !== undefined || usage.needsUsageAccess === true) return O.none<AccountUsage>();
-    const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === snapshot.instanceId);
-    const label = account.email ?? O.getOrUndefined(plan)?.email ?? snapshot.instanceId;
-    const windows = A.flatMap(usage.windows, (w) => {
-      const scoped = Str.startsWith("seven_day_")(w.id);
-      const kind = scoped
-        ? "weekly-scoped"
-        : w.id === "seven_day"
-          ? "weekly"
-          : w.id === "five_hour"
-            ? "session"
-            : w.id === "monthly_spend"
-              ? "cycle"
-              : undefined;
-      return kind === undefined
-        ? []
-        : [
-            UsageWindow.make({
-              kind,
-              scope: scoped ? O.some(w.label) : O.none(),
-              usedPercent: w.usedPercent,
-              resetsAt: O.fromNullishOr(w.resetsAt),
-            }),
-          ];
-    });
+    const label = t3Label(account.email, snapshot.instanceId, manifest);
+    const windows = A.flatMap(usage.windows, t3Window);
     return AccountUsage.makeOption({
       account: AccountRef.make({ provider: "claude", label, source }),
       outcome: AccountUsageOutcome.cases.Ok.make({
@@ -264,8 +265,8 @@ const BillingRequest = S.Struct({
   amount: S.Finite,
 });
 const PageFields = { has_more: S.Boolean, next_page: S.String.pipe(S.NullOr, S.optionalKey) };
-const AnthropicCost = S.Struct({ amount: S.NumberFromString.check(S.isFinite()), currency: S.Literal("USD") });
-const OpenAiCost = S.Struct({ amount: S.Struct({ value: S.Finite, currency: S.Literal("usd") }) });
+const AnthropicCost = S.Struct({ amount: S.NumberFromString.check(S.isFinite()), currency: S.tag("USD") });
+const OpenAiCost = S.Struct({ amount: S.Struct({ value: S.Finite, currency: S.tag("usd") }) });
 const AnthropicBucket = S.Struct({ results: S.Array(AnthropicCost) });
 const OpenAiBucket = S.Struct({ results: S.Array(OpenAiCost) });
 const AnthropicCosts = JsonStringCodec(S.Struct({ ...PageFields, data: S.Array(AnthropicBucket) }));
@@ -297,12 +298,12 @@ const grantInterval = (grant: BillingGrant, now: DateTime.Utc) => {
   return { start, end };
 };
 
-const fetchBilling = Effect.fn("AccountsUsage.fetchBilling")(function* (
-  client: HttpClient.HttpClient,
+const billingRequest = (
   input: typeof BillingRequest.Type,
   key: string,
-  now: DateTime.Utc
-) {
+  now: DateTime.Utc,
+  page: string | undefined
+) => {
   const anthropic = input.kind === "anthropicadmin";
   const venice = input.kind === "venice";
   const url = venice
@@ -313,46 +314,85 @@ const fetchBilling = Effect.fn("AccountsUsage.fetchBilling")(function* (
   const headers = anthropic
     ? { "x-api-key": key, "anthropic-version": "2026-10-21" }
     : { authorization: `Bearer ${key}` };
+
+  const params = venice
+    ? {}
+    : anthropic
+      ? { starting_at: DateTime.formatIso(input.start), ending_at: DateTime.formatIso(now) }
+      : {
+          start_time: Math.floor(DateTime.toEpochMillis(input.start) / 1000),
+          end_time: Math.floor(DateTime.toEpochMillis(now) / 1000),
+        };
+  return HttpClientRequest.get(url).pipe(
+    HttpClientRequest.setHeaders(headers),
+    HttpClientRequest.setUrlParams({ ...params, ...(page === undefined ? {} : { page }) })
+  );
+};
+const veniceReading = Effect.fnUntraced(function* (body: string, now: DateTime.Utc) {
+  const { balances } = yield* VeniceBalance.decode(body);
+  return {
+    status: "measured" as const,
+    remaining: balances.bundledCredits,
+    ...(balances.usd !== null && balances.usd > 0 ? { usd: balances.usd } : {}),
+    asOf: now,
+  };
+});
+const billingFailure = (status: number, venice: boolean) =>
+  !venice && isRejectedStatus(status)
+    ? { status: "admin access unavailable" as const }
+    : { status: "unavailable" as const };
+const pageCost = (buckets: ReadonlyArray<typeof AnthropicBucket.Type | typeof OpenAiBucket.Type>) => {
+  let total = 0;
+  for (const bucket of buckets)
+    for (const entry of bucket.results)
+      total += typeof entry.amount === "number" ? entry.amount / 100 : entry.amount.value;
+  return total;
+};
+const nextBillingPage = (cursor: string | null | undefined, page: string | undefined) =>
+  cursor == null || cursor === page
+    ? Effect.fail(AccountsError.make({ reason: "decode", message: "Billing response has no next page cursor." }))
+    : Effect.succeed(cursor);
+const decodeCostPage = (anthropic: boolean, body: string) =>
+  anthropic ? AnthropicCosts.decode(body) : OpenAiCosts.decode(body);
+const fetchBilling = Effect.fn("AccountsUsage.fetchBilling")(function* (
+  client: HttpClient.HttpClient,
+  input: typeof BillingRequest.Type,
+  key: string,
+  now: DateTime.Utc
+) {
+  const anthropic = input.kind === "anthropicadmin";
+  const venice = input.kind === "venice";
   let total = 0;
   let page: string | undefined;
   for (let index = 0; index < 100; index++) {
-    const params = venice
-      ? {}
-      : anthropic
-        ? { starting_at: DateTime.formatIso(input.start), ending_at: DateTime.formatIso(now) }
-        : {
-            start_time: Math.floor(DateTime.toEpochMillis(input.start) / 1000),
-            end_time: Math.floor(DateTime.toEpochMillis(now) / 1000),
-          };
-    const request = HttpClientRequest.get(url).pipe(
-      HttpClientRequest.setHeaders(headers),
-      HttpClientRequest.setUrlParams({ ...params, ...(page === undefined ? {} : { page }) })
-    );
+    const request = billingRequest(input, key, now, page);
     const response = yield* client.execute(request);
     const body = yield* response.text;
-    if (!venice && isRejectedStatus(response.status)) return { status: "admin access unavailable" as const };
-    if (response.status !== 200) return { status: "unavailable" as const };
-    if (venice) {
-      const { balances } = yield* VeniceBalance.decode(body);
-      return {
-        status: "measured" as const,
-        remaining: balances.bundledCredits,
-        ...(balances.usd !== null && balances.usd > 0 ? { usd: balances.usd } : {}),
-        asOf: now,
-      };
-    }
-    const result = anthropic ? yield* AnthropicCosts.decode(body) : yield* OpenAiCosts.decode(body);
-    for (const bucket of result.data)
-      for (const entry of bucket.results)
-        total += typeof entry.amount === "number" ? entry.amount / 100 : entry.amount.value;
+    if (response.status !== 200) return billingFailure(response.status, venice);
+    if (venice) return yield* veniceReading(body, now);
+    const result = yield* decodeCostPage(anthropic, body);
+    total += pageCost(result.data);
     if (!result.has_more)
       return { status: "measured" as const, remaining: Math.max(0, input.amount - total), asOf: now };
-    if (result.next_page == null || result.next_page === page) break;
-    page = result.next_page;
+    page = yield* nextBillingPage(result.next_page, page);
   }
   return { status: "unavailable" as const };
 });
 
+const readBillingKey = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, home: string, keyFile: string) {
+  const dir = yield* fs.lstat(`${home}/.config/beep/account-pool`).pipe(Effect.option);
+  const info = yield* fs.lstat(keyFile).pipe(Effect.option);
+  return O.isSome(dir) &&
+    dir.value.type === "Directory" &&
+    O.isSome(info) &&
+    (info.value.mode & 0o777) === 0o600 &&
+    info.value.type === "File"
+    ? yield* fs.readFileString(keyFile).pipe(
+        Effect.map(Str.trim),
+        Effect.orElseSucceed(() => "")
+      )
+    : "";
+});
 const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpClient, home: string) =>
   Effect.fn("AccountsUsage.billing")(function* (manifest: AccountPoolManifest) {
     const now = yield* DateTime.now;
@@ -380,19 +420,7 @@ const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpCli
         const latest = yield* readCache;
         if (latest !== undefined && DateTime.toEpochMillis(now) - DateTime.toEpochMillis(latest.attempt) < 900000)
           return latest;
-        const dir = yield* fs.lstat(`${home}/.config/beep/account-pool`).pipe(Effect.option);
-        const info = yield* fs.lstat(keyFile).pipe(Effect.option);
-        const key =
-          O.isSome(dir) &&
-          dir.value.type === "Directory" &&
-          O.isSome(info) &&
-          (info.value.mode & 0o777) === 0o600 &&
-          info.value.type === "File"
-            ? yield* fs.readFileString(keyFile).pipe(
-                Effect.map(Str.trim),
-                Effect.orElseSucceed(() => "")
-              )
-            : "";
+        const key = yield* readBillingKey(fs, home, keyFile);
         const outcome =
           key.length === 0
             ? { status: "key unavailable" as const }
