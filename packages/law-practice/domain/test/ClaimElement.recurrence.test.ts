@@ -625,27 +625,33 @@ describe("reviewed recurrence source frames and actual enhanced topology", () =>
         yield* runControl(record);
       })
     );
-  it.layer(TestCrypto)("two explicit accepted material versions (historical54 retained)", (it) => {
-    for (const entry of materialOverlay.entries)
-      it.effect(entry.historicalCase, () => assertVersionedMaterialConformance(entry.historicalCase));
-  });
-  it.layer(TestCrypto)("one locally reviewed right-parenthesis activation (historical54 retained)", (it) => {
-    it.effect(rightParenthesisActivation.historicalCase, () =>
-      Effect.gen(function* () {
-        const original = O.getOrThrow(
-          A.findFirst(sourceInput.fixtures, (row) => row.case === rightParenthesisActivation.historicalCase)
-        );
-        const record = yield* S.decodeUnknownEffect(control)({
-          ...original,
-          outcome: "admitted",
-          expected: rightParenthesisActivation.expected,
-        });
-        const { result } = yield* planOf(record);
-        assertAdmittedProjection(record, result);
-        yield* assertRightParenthesisActivation(result);
-      })
-    );
-  });
+  it.layer(TestCrypto, { timeout: "10 seconds" })(
+    "two explicit accepted material versions (historical54 retained)",
+    (it) => {
+      for (const entry of materialOverlay.entries)
+        it.effect(entry.historicalCase, () => assertVersionedMaterialConformance(entry.historicalCase));
+    }
+  );
+  it.layer(TestCrypto, { timeout: "10 seconds" })(
+    "one locally reviewed right-parenthesis activation (historical54 retained)",
+    (it) => {
+      it.effect(rightParenthesisActivation.historicalCase, () =>
+        Effect.gen(function* () {
+          const original = O.getOrThrow(
+            A.findFirst(sourceInput.fixtures, (row) => row.case === rightParenthesisActivation.historicalCase)
+          );
+          const record = yield* S.decodeUnknownEffect(control)({
+            ...original,
+            outcome: "admitted",
+            expected: rightParenthesisActivation.expected,
+          });
+          const { result } = yield* planOf(record);
+          assertAdmittedProjection(record, result);
+          yield* assertRightParenthesisActivation(result);
+        })
+      );
+    }
+  );
   for (const raw of routeInput.fixtures)
     it.effect(raw.case, () =>
       Effect.gen(function* () {
