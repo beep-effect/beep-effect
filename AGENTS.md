@@ -238,7 +238,7 @@ standing authority for procedural work and states what requires Benjamin.
   unrelated goal arrives after at least three thread compactions, ask once with
   the harness ask tool. On yes, start it in a new titled thread in the right
   project with a brief handoff. “Stay here” always wins.
-- Use this thread’s existing T3 worktree. If it has none, call
+- In T3, use this thread’s existing worktree. If it has none, call
   `t3_worktree_handoff` as the last action of the turn.
 - Use the standing authority within the goal. Record in-scope implementation
   choices, their reasons and how to reverse them in a decision file
