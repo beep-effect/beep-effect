@@ -463,6 +463,42 @@ describe("beep session", () => {
       )
     );
 
+    it.effect("closes a vanished lane's live row from the clone and refuses a present or unrecorded checkout", () =>
+      withScratchCheckout(({ clone, lane, stateRoot }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          yield* withCwd(lane, runSession(["note", "--state", "blocked", "--next", "driver merges", "--pr", "9"]));
+
+          const present = yield* Effect.exit(
+            withCwd(clone, runSession(["note", "--state", "done", "--next", "merged", "--checkout", lane]))
+          );
+          expect(present._tag).toBe("Failure");
+
+          yield* fs.remove(lane, { recursive: true });
+          const unrecorded = yield* Effect.exit(
+            withCwd(
+              clone,
+              runSession(["note", "--state", "done", "--next", "merged", "--checkout", path.join(clone, "missing")])
+            )
+          );
+          expect(unrecorded._tag).toBe("Failure");
+
+          const closed = yield* captureOutput(
+            withCwd(clone, runSession(["note", "--state", "done", "--next", "merged as #9", "--checkout", lane]))
+          );
+          expect(closed).toContain("[session] noted done for lane (feat/lane): merged as #9");
+          const after = yield* captureOutput(withCwd(clone, runSession(["open"])));
+          expect(after).toContain("no live sessions recorded");
+          const ledger = yield* fs.readFileString(path.join(stateRoot, sessionLedgerFileName(repository)));
+          assertSome(
+            O.map(A.last(decodeSessionLedger(ledger).rows), (row) => [row.checkout, row.branch, row.pr]),
+            [path.resolve(lane), "feat/lane", O.some(9)]
+          );
+        })
+      )
+    );
+
     it.effect("records a detached lane under the literal HEAD branch", () =>
       withScratchCheckout(({ lane }) =>
         Effect.gen(function* () {
