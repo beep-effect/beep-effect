@@ -15,7 +15,8 @@ separates workstation adoption from checks on a worker with an older manifest.
 - **P2 Verify, complete.** The admission transcript records zero git commands and
   16 pulse rows. The API checks and hook tests pass. The marked instructions
   match the revision verified on the workstation.
-- **P3 Publish.** Run final checks and resolve hosted review before merging.
+- **P3 Publish, complete.** [PR #3781](https://github.com/beep-effect/beep-effect/pull/3781)
+  merged the acceptance evidence and initial reflection.
 - **P4 Close.** Include the reflection and final PR binding in the same change.
   Verify completion after merge.
 
