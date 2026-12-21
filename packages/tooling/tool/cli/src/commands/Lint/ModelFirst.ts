@@ -17,6 +17,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { identity } from "effect/Function";
 import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -45,7 +46,7 @@ const WorkspaceEntry = S.Struct({ directory: S.String, manifest: Manifest }).pip
   $I.annoteSchema("ModelFirstWorkspaceEntry", { description: "A registered workspace and its source export manifest." })
 );
 const Baseline = S.Struct({
-  schemaVersion: S.Literal("model-first-baseline/v1"),
+  schemaVersion: S.tag("model-first-baseline/v1"),
   rule: Rule,
   entries: S.Array(S.String),
 }).pipe(
@@ -151,7 +152,7 @@ const packageName = (specifier: string) =>
 
 interface ScanContext {
   readonly fs: FileSystem.FileSystem;
-  readonly manifests: ReadonlyMap<string, typeof WorkspaceEntry.Type>;
+  readonly manifests: HashMap.HashMap<string, typeof WorkspaceEntry.Type>;
   readonly path: Path.Path;
   readonly predictions: ReadonlyArray<string>;
   readonly project: Project;
@@ -170,7 +171,7 @@ const readSource = Effect.fnUntraced(function* (state: ScanContext, file: string
 
 const checkNamedPlacement = (state: ScanContext) => {
   const { manifests, report } = state;
-  for (const { directory, manifest } of manifests.values()) {
+  for (const { directory, manifest } of HashMap.values(manifests)) {
     if (!isSliceDirectory(directory)) continue;
     const namedRole = /-(contract|model|host|web)$/u.exec(manifest.name)?.[1];
     if (namedRole !== undefined && directory !== `packages/${contextOf(directory)}/${namedRole}`) {
@@ -185,24 +186,30 @@ const checkNamedPlacement = (state: ScanContext) => {
 
 const checkMixedRoles = (state: ScanContext) => {
   const { manifests, report } = state;
-  const modernContexts = new Set(
+  const modernContexts = HashSet.fromIterable(
     A.map(
       A.filter(
-        A.fromIterable(manifests.values()),
+        A.fromIterable(HashMap.values(manifests)),
         ({ directory }) => isContextDirectory(directory) && isRole(roleOf(directory))
       ),
       ({ directory }) => contextOf(directory)
     )
   );
-  for (const { directory } of manifests.values()) {
-    if (isSliceDirectory(directory) && modernContexts.has(contextOf(directory)) && !isRole(roleOf(directory))) {
+  for (const { directory } of HashMap.values(manifests)) {
+    if (
+      isSliceDirectory(directory) &&
+      HashSet.has(modernContexts, contextOf(directory)) &&
+      !isRole(roleOf(directory))
+    ) {
       report("role-placement", `${directory}/package.json`, "legacy role mixed into a model-first context");
     }
   }
 };
 
 const ownerOf = (state: ScanContext, file: string) =>
-  A.findFirst(A.fromIterable(state.manifests.values()), ({ directory }) => Str.startsWith(`${directory}/`)(file));
+  A.findFirst(A.fromIterable(HashMap.values(state.manifests)), ({ directory }) =>
+    Str.startsWith(`${directory}/`)(file)
+  );
 
 const normalizeExports = (exports: R.ReadonlyRecord<string, unknown>): R.ReadonlyRecord<string, unknown> =>
   R.keys(exports).length > 0 && A.every(R.keys(exports), (key) => !Str.startsWith(".")(key))
@@ -228,7 +235,7 @@ const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyA
   const { manifests, path, repoRoot } = state;
   if (Str.startsWith(".")(specifier))
     return [path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier))];
-  const owner = manifests.get(packageName(specifier));
+  const owner = O.getOrUndefined(HashMap.get(manifests, packageName(specifier)));
   if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
   const exports = normalizeExports(owner.manifest.exports ?? {});
@@ -292,7 +299,7 @@ const checkExports = (
   const packageFile = `${directory}/package.json`;
   const exportMap = normalizeExports(manifest.exports ?? {});
   if (manifest.exports === undefined) report("exact-exports", packageFile, "missing exact export map");
-  const exported = new Set<string>();
+  let exported = HashSet.empty<string>();
   const checkTarget = (key: string, target: string) => {
     if (target === "./package.json") return;
     const file = path.join(directory, target);
@@ -300,7 +307,7 @@ const checkExports = (
       report("exact-exports", packageFile, `export ${key} targets no source file: ${target}`);
       return;
     }
-    exported.add(file);
+    exported = HashSet.add(exported, file);
   };
   const checkEntry = (key: string, value: unknown) => {
     const entries = targets(value);
@@ -312,7 +319,7 @@ const checkExports = (
   };
   for (const [key, value] of R.toEntries(exportMap)) checkEntry(key, value);
   checkMirror(state, packageFile, exportMap, manifest.publishConfig?.exports);
-  const rootTargets = new Set(A.map(targets(exportMap["."]), (target) => path.join(directory, target)));
+  const rootTargets = HashSet.fromIterable(A.map(targets(exportMap["."]), (target) => path.join(directory, target)));
   return { exported, rootTargets };
 };
 
@@ -478,7 +485,10 @@ const importProblem = (
 ): O.Option<string> => {
   const { specifier } = edge;
   if (forbiddenImport(state, origin, edge, target)) return O.some(`forbidden ${specifier}`);
-  if ((state.manifests.has(packageName(specifier)) || Str.startsWith("@beep/")(specifier)) && target === undefined)
+  if (
+    (HashMap.has(state.manifests, packageName(specifier)) || Str.startsWith("@beep/")(specifier)) &&
+    target === undefined
+  )
     return O.some(`unlisted entry ${specifier}`);
   if (target !== undefined && (Str.startsWith("../")(target) || state.path.isAbsolute(target)))
     return O.some(`outside the workspace: ${specifier}`);
@@ -523,10 +533,10 @@ const followEdge = Effect.fnUntraced(function* (
   return A.dedupe(A.flatten(files));
 });
 const checkImports = Effect.fnUntraced(function* (state: ScanContext, origin: typeof Origin.Type) {
-  const seen = new Set<string>();
+  let seen = HashSet.empty<string>();
   const visit = Effect.fnUntraced(function* (current: string): Effect.fn.Return<void, PlatformError> {
-    if (seen.has(current)) return;
-    seen.add(current);
+    if (HashSet.has(seen, current)) return;
+    seen = HashSet.add(seen, current);
     const node = yield* readSource(state, current);
     for (const declaration of specifiersOf(state, node, origin.file, current)) {
       const files = yield* followEdge(state, origin, { from: current, ...declaration });
@@ -546,13 +556,13 @@ const checkSource = Effect.fnUntraced(function* (
 ) {
   const sourceDirectory = `${directory}/src`;
   const kind = checkRoleFile(state, role, sourceDirectory, file);
-  if (!surface.exported.has(file)) state.report("exact-exports", file, "source file has no exact export");
+  if (!HashSet.has(surface.exported, file)) state.report("exact-exports", file, "source file has no exact export");
   const source = yield* readSource(state, file);
   const pureReexports = A.every(
     source.getStatements(),
     (statement) => Node.isExportDeclaration(statement) && statement.getModuleSpecifier() !== undefined
   );
-  if ((surface.rootTargets.has(file) || file === `${sourceDirectory}/index.ts`) && !pureReexports)
+  if ((HashSet.has(surface.rootTargets, file) || file === `${sourceDirectory}/index.ts`) && !pureReexports)
     state.report("exact-exports", file, "root entry must contain only re-exports");
   yield* checkImports(state, { file, kind, role, context: contextOf(directory) });
 });
@@ -570,7 +580,7 @@ const checkPackage = Effect.fnUntraced(function* (
   if (manifest.name !== `@beep/${context}-${role}`)
     report("role-placement", packageFile, "package name does not match context and role");
   for (const required of ["contract", "model", "host"]) {
-    if (!manifests.has(`@beep/${context}-${required}`))
+    if (!HashMap.has(manifests, `@beep/${context}-${required}`))
       report("role-placement", packageFile, `missing ${required} package`);
   }
   const sourceDirectory = `${directory}/src`;
@@ -599,11 +609,11 @@ export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(funct
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directories = yield* workspaceDirectories(repoRoot);
-  const manifests = new Map<string, typeof WorkspaceEntry.Type>();
+  let manifests = HashMap.empty<string, typeof WorkspaceEntry.Type>();
   for (const absolute of HashMap.values(directories)) {
     const directory = path.relative(repoRoot, absolute);
     const manifest = yield* fs.readFileString(path.join(absolute, "package.json")).pipe(Effect.flatMap(decodeManifest));
-    manifests.set(manifest.name, { directory, manifest });
+    manifests = HashMap.set(manifests, manifest.name, { directory, manifest });
   }
   const predictions = yield* fs
     .readFileString(path.join(repoRoot, "standards/model-first.prediction-screens.json"))
@@ -622,7 +632,7 @@ export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(funct
   };
   checkNamedPlacement(state);
   checkMixedRoles(state);
-  for (const { directory, manifest } of manifests.values()) yield* checkPackage(state, directory, manifest);
+  for (const { directory, manifest } of HashMap.values(manifests)) yield* checkPackage(state, directory, manifest);
   return A.sort(
     violations,
     Order.mapInput(Order.String, (entry: typeof Finding.Type) => `${entry.rule}:${entry.file}:${entry.detail}`)

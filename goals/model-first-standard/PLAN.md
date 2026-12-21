@@ -98,6 +98,8 @@ Hosted review follow-up: the actual Repo Sanity command inventory now runs `lint
 
 The final focused proof covers forty-one checker cases and ten hosted Repo Sanity owner cases. Policy fingerprint and scoped schema-catalog checks are current with no root seal regeneration. Scoped strict lint is clean for the checker and its tests; unrelated existing CiLane comment-law warnings are preserved and attributed per the parent. A source-only Fallow diagnostic initially found cognitive complexity fourteen in the new test's nested target selection; a data table reduced it to the configured ceiling of eight. The isolated diagnostic reports no cognitive/cyclomatic ceiling violation in the three touched TypeScript files; it is not a full dependency/coverage or hosted Fallow proof.
 
+The published-head Lint Policy red was reproduced with the exact root `lint:schema-tag-idioms` script and package `lint:laws` script from the CLI workspace. The candidate had five native collection allocations and one fixed schemaVersion field spelled with S.Literal. Scanner membership/lookup now uses Effect HashMap/HashSet, and the fixed baseline version uses S.tag (constructor default only; decoding still requires the literal). No rule exemption or baseline entry was added. The package's existing terse-effect advisories and unrelated CiLane comment warnings are attributed rather than changed. Reversal: revert the collection/tag-law follow-up commit.
+
 Lane model-first-standard-step-3
 
 Reverse: Revert the review-fix commit.

@@ -90,3 +90,14 @@
 - Prevention: each required-check acceptance test must reach the command plan
   executed by the hosted workflow. Test allowed closures through package roots,
   retaining both declaring-file and package provenance.
+
+## 2026-12-21 — broad policy contains laws absent from scoped oxlint
+
+- Evidence: strict scoped oxlint and worker final-check passed, while hosted Lint
+  Policy failed exact package `lint:laws` on five scanner Map/Set allocations and
+  root `lint:schema-tag-idioms` on a fixed version field. Both failures reproduced
+  on the candidate with their actual package selectors before correction.
+- Fix: use Effect collections and the fixed-tag schema constructor without
+  exemptions or baseline changes; replay both exact hosted tasks.
+- Prevention: use hosted task outcomes to select the owning law command. A scoped
+  linter or worker-deferred receipt cannot stand in for an unexecuted law.

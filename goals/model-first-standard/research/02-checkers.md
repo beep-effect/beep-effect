@@ -108,3 +108,9 @@ root configuration changes. A scoped Fallow diagnostic caught and removed a new
 test complexity violation; the isolated metric check does not establish hosted
 Fallow or coverage results. Existing CiLane comment warnings remain attributed
 outside the requested repair, as directed by the parent.
+
+The exact hosted law tasks exposed five native Map/Set allocations and one fixed
+baseline version field on the candidate. Both were reproduced before replacement
+with Effect collections and S.tag. This preserves membership, lookup and decoded
+version behavior without an exemption or ratchet change. The previous passing
+worker receipt deferred these laws to hosted CI; it did not establish their pass.
