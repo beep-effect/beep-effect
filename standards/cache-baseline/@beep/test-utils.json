@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/test-utils",
   "review": {
-    "reviewer": "Claude Opus 5.5, chore/deps-update-tsrs-sync",
-    "reason": "Record the root scripts digest change from deps:update gaining its version-sync --write step and the root turbo.json source digest after the policy fingerprint adds EffectTsgoResolver.ts, plus the BEEP_VITEST_MAX_WORKERS_PLANNED passThroughEnv name #3732 left unrecorded on package subjects; configuration review only, no qualification is granted.",
+    "reviewer": "Codex, route-soundness-repair TEST-10",
+    "reason": "Record the setup edge for 344 cached computations and the uncached eyecite test. Refresh the root Turbo digest with the six fingerprint inputs from #3787 preserved. Keep all qualifications, exceptions and cache flags unchanged.",
     "basis": {
-      "path": "docs/reports/deps-update-version-sync-cache-review-2026-12-05.md",
-      "sha256": "056b34de1ea88f6797ab3611aaf63945c4c30d1c4d86c43243a1ca9ff099a4f8"
+      "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
+      "sha256": "1ba9fc5c6dabd336483bd93fcbeb6b561157c5680ac1f06c7cc0181c3e2d90d6"
     }
   },
   "nodes": [
@@ -506,6 +506,7 @@
       "commandDigest": "86e8a79a5839b7f0e969fb4364af262640c92ce51adcc7258070825a983aa9be",
       "dependencies": [
         "@beep/fc-runs#transit",
+        "@beep/glob#transit",
         "@beep/identity#transit",
         "@beep/repo-gate-vitest#transit",
         "@beep/schema#transit",
@@ -550,6 +551,7 @@
           ".beep/gates/test/**"
         ],
         "dependsOn": [
+          "@beep/glob#transit",
           "@beep/repo-gate-vitest#transit",
           "@beep/utils#transit",
           "^transit"
@@ -656,6 +658,7 @@
       "commandDigest": "86e8a79a5839b7f0e969fb4364af262640c92ce51adcc7258070825a983aa9be",
       "dependencies": [
         "@beep/fc-runs#transit",
+        "@beep/glob#transit",
         "@beep/identity#transit",
         "@beep/schema#transit",
         "@beep/test-runner#transit",
@@ -695,6 +698,7 @@
         ],
         "outputs": [],
         "dependsOn": [
+          "@beep/glob#transit",
           "@beep/utils#transit",
           "^transit"
         ],

@@ -2661,7 +2661,7 @@ const runCapturedCommand = Effect.fn("AIMetrics.runCapturedCommand")(function* (
   const captured = CapturedCommandResult.make({
     args,
     command,
-    exitCode: result.exitCode,
+    exitCode: result.exitCode ?? 1,
     stderr: decodeBytes(result.stderr),
     stdout: decodeBytes(result.stdout),
   });

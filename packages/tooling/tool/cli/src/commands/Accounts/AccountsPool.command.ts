@@ -102,6 +102,7 @@ export const accountsPoolTokenCommand = Command.make(
       const service = yield* AccountsPool;
       const result = yield* service.token({ planName: plan, manifestPath: manifest });
       yield* Console.log(`stored ${result.reference}`);
+      for (const skipped of result.skippedFiles) yield* Console.warn(`skipped ${skipped.item}: ${skipped.detail}`);
     });
     yield* reportFailure(program);
   })

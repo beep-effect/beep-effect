@@ -19,6 +19,7 @@ import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
+import { QualityHostBudgetFile, QualityPositiveWidth } from "../../internal/repo-run/MemoryStats.schemas.ts";
 import {
   GITHUB_CHECK_MODE_VALUES,
   GithubCheckMode as GithubCheckModeSchema,
@@ -26,6 +27,8 @@ import {
 import type * as Effect from "effect/Effect";
 import type * as AST from "effect/SchemaAST";
 import type { GithubCheckMode as GithubCheckModeType } from "../../internal/repo-run/RepoRun.proofs.ts";
+
+export { QualityHostBudgetFile, QualityPositiveWidth } from "../../internal/repo-run/MemoryStats.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Quality/Quality.schemas");
 
@@ -517,29 +520,6 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
 ) {}
 
 /**
- * **Example** (Decode a positive width)
- *
- * ```ts
- * import { QualityPositiveWidth } from "@beep/repo-cli/commands/Quality"
- * import * as S from "effect/Schema"
- *
- * console.log(S.is(QualityPositiveWidth)(3)) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const QualityPositiveWidth = S.Int.check(S.isGreaterThan(0)).pipe(
-  $I.annoteSchema("QualityPositiveWidth", { description: "A positive integer worker or task width." })
-);
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type QualityPositiveWidth = typeof QualityPositiveWidth.Type;
-
-/**
  * Where the host budget of a local quality run came from.
  *
  * **Example** (Check the derived source)
@@ -565,44 +545,6 @@ export const QualityHostBudgetSource = LiteralKit(["host-file", "derived"]).pipe
  * @since 0.0.0
  */
 export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type;
-
-/**
- * **Details**
- *
- * The fleet writes `~/.config/beep/host-budget.json` with schema
- * `fleet-host-budget/v1`. Only the `budget` widths a check run reads are
- * declared; every other field the file carries is ignored.
- *
- * **Example** (Decode a fleet host-budget file)
- *
- * ```ts
- * import { QualityHostBudgetFile } from "@beep/repo-cli/commands/Quality"
- * import * as S from "effect/Schema"
- *
- * const file = S.decodeUnknownSync(QualityHostBudgetFile)({
- *   schema: "fleet-host-budget/v1",
- *   budget: { run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 3 }
- * })
- * console.log(file.budget.turbo_concurrency) // 3
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schema: S.tag("fleet-host-budget/v1"),
-    budget: S.Struct({
-      run_cpus: QualityPositiveWidth,
-      turbo_concurrency: QualityPositiveWidth,
-      vitest_max_workers: QualityPositiveWidth,
-    }),
-  }).pipe(
-    $I.annoteSchema("QualityHostBudgetFile", {
-      description: "The widths a quality run reads from the fleet host-budget file.",
-    })
-  )
-) {}
 
 /**
  * **Details**

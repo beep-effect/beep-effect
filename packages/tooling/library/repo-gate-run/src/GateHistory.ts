@@ -11,6 +11,7 @@ import { RunDelta } from "@beep/gate-report/ConsoleDocument";
 import { GateReport } from "@beep/gate-report/GateReport";
 import { Item } from "@beep/gate-report/Item";
 import { fingerprint } from "@beep/gate-report/ItemKey";
+import { Count } from "@beep/gate-report/Scalars";
 import { HistoryLabel } from "@beep/gate-report/Vocabulary";
 import { $RepoGateRunId } from "@beep/identity/packages";
 import * as A from "effect/Array";
@@ -26,11 +27,6 @@ import type * as Duration from "effect/Duration";
 const $I = $RepoGateRunId.create("GateHistory");
 
 /**
- * What history says about a report: a label per item, keyed by the item
- * key's fingerprint, the delta since the previous run of the same gate
- * and subject, and why the main baseline is absent when it is, which the
- * console says once.
- *
  * **Example** (Build an empty answer)
  *
  * ```ts
@@ -47,10 +43,11 @@ export class HistoryAnswer extends S.Opaque<HistoryAnswer, { readonly brand: uni
     labels: S.Record(S.String, HistoryLabel).pipe(S.withConstructorDefault(Effect.succeed({}))),
     delta: S.OptionFromOptionalKey(RunDelta).pipe(S.withConstructorDefault(Effect.succeedNone)),
     baseline: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    baselineDistance: S.OptionFromOptionalKey(Count).pipe(S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("HistoryAnswer", {
       description:
-        "History labels by item fingerprint, the delta since the previous run, and why the main baseline is absent.",
+        "History labels by item fingerprint, the delta since the previous run, and the main baseline absence or ancestor distance.",
     })
   )
 ) {}

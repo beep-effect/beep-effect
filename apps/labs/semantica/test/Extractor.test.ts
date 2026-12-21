@@ -618,7 +618,7 @@ describe("relation preview replay cap", () => {
       ({ tail }) =>
         Effect.gen(function* () {
           const { canonical } = yield* makeCanonical("Ada knows Bob.");
-          const prefix = A.makeBy(256, () => ExtractionCandidate.make({ label: "person", text: "Bob" }));
+          const prefix = A.replicate(ExtractionCandidate.make({ label: "unmapped", text: "Bob" }), 256);
           const response = yield* encodePreviewResponse({ extractions: A.append(prefix, tail) });
           const parsed = yield* parseModelOutput(response);
           const original = A.getUnsafe(parsed, 256);

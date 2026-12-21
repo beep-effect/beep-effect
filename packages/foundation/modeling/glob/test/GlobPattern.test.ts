@@ -12,6 +12,18 @@ import { deliberatelyInvalid } from "./deliberatelyInvalid.ts";
 import { legacySamples } from "./legacyOracle.ts";
 
 describe("GlobPattern.compile", () => {
+  it.effect("each question mark consumes one Unicode code point", () =>
+    Effect.gen(function* () {
+      const single = yield* GlobPattern.compile("?");
+      const pair = yield* GlobPattern.compile("??");
+      const mixed = yield* GlobPattern.compile("file-?[-].txt");
+      assert.isTrue(single.matches("𐀍"));
+      assert.isFalse(pair.matches("𐀍"));
+      assert.isTrue(pair.matches("𐀍a"));
+      assert.isTrue(mixed.matches("file-𐀍-.txt"));
+    })
+  );
+
   it.effect("compiles and matches with segment-scoped star", () =>
     Effect.gen(function* () {
       const p = yield* GlobPattern.compile("packages/*");

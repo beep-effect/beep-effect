@@ -16,10 +16,11 @@ a judge stricter; none removes proof. Concretely:
   inside Heavy / Lint Policy, which docs-only PRs never start. #3039 gave Repo Sanity a goals-only path, but it runs
   only the private-home-paths law there. A small hosted docs-policy job (D8), set up like that goals-only path,
   returns the knowledge and packet verdicts before merge.
-- **The test families key on the `@beep/glob` setup closure (TEST-10).** `vitest.setup.ts` line 34 imports
-  `GlobPattern` from `@beep/glob`, but the root `test`, `test:property` and `doctest` tasks depend only on `^transit` and
-  `@beep/utils#transit` (`turbo.json` lines 5374, 5419 and 67 respectively), so 127 of 200 test tasks replay a cached green after a
-  glob edit.
+- **The test families key on the `@beep/glob` setup closure (TEST-10).** `vitest.setup.ts` imports
+  `GlobPattern` from `@beep/glob`. At `429877dbf4` only 74 entries per family reached that workspace's
+  transit task, although a glob edit already changed every cacheable hash. The original audit's 127 of
+  200 stale replays did not recur. Slice 6 gives `test`, `test:property` and `doctest` an explicit setup
+  dependency and checks reachability independently of those hash changes.
 - **A bare `bun run coverage` judges against the merge base it planned from (COVE-02).**
 - **final-check receipts are versioned by gate set, and the docs name the exact gates (YEET-08).** The receipt is
   tagged `yeet-final-check/v1` with no gate-set digest, and AGENTS.md still names an "Effect Diagnostics" gate that
@@ -131,11 +132,11 @@ Status checked against `origin/main` at c90929b1ff1 on 2026-11-10 (decision "Eve
 | --- | --- | --- | --- | --- |
 | ROUT-03 | Register goal-folder data consumers; narrow the #2999 widening for consumed paths | slice 1 landed in #3064 (census test and `ciGoalDataConsumers` rows in `codeRoots`, checked at 5e09d90a6da); slice 2 landed (PLAN slice 4): #3245 selected coverage owners for goal paths from the registry; slice 4 maps the `packages/law-practice/use-cases/test/fixtures/` prefix to `@beep/law-practice-server` in CoverageScope and declares every census path as a `test` input in its reader package's `turbo.json` (new files for `packages/law-practice/server` and `packages/foundation/modeling/ontology`), which the census now checks positively and which `turbo --affected` follows | Generated census of every `goals/` path a test reads, spawns or imports, or a `turbo.json` declares, plus the existing cross-package fixture read the ROUT-09 audit found (law-practice-server coverage tests read `packages/law-practice/use-cases/test/fixtures` by relative path, unregistered as a fixture owner and excluded from transit; PLAN ROUT-09 entry); each non-docs-only, mapped in CoverageScope and a per-package Turbo input; mutations of a `.py` probe, a `.ts` ops script, the frozen JSON fixture and a research JSON each selected and red | none |
 | ROUT-02 | Docs-policy job: knowledge and packet policy on docs-only and goals-only PRs | open (#3010 and #3011 add no job or lane id; #3039 added a Repo Sanity goals-only path that runs only the private-home-paths law, check.yml line 329) | Completeness test derived from `turbo.json` inputs against fixed probe paths with an explicit exclusion list (fails today on `lint:effect-imports-markdown`); goals-only and docs-only fixtures select the docs-policy job; replaying #2909's head goes red | ROUT-03; HOST-06 (heavy-pool-diet) |
-| TEST-10 | Key `test`, `test:property` and `doctest` on `@beep/glob#transit` with a setup-closure invariant (merges TURB-04) | open (`turbo.json` lines 5374, 5419, 67) | Dry-run hash A/B in a disposable worktree: every hash in the three families changes on a `GlobPattern.ts` edit, a control edit leaves them stable (pre-fix `@beep/identity#test=efb65c7d1bcb4fc1`); invariant over cacheable families only; cache-qualification baseline re-recorded in the same PR | none |
+| TEST-10 | Key `test`, `test:property` and `doctest` on `@beep/glob#transit` with a setup-closure invariant (merges TURB-04) | Slice 6 is in review in #3801 with the three dependencies and a [review of the 217 affected baseline subjects](./research/test-10-cache-review.md) | Dry-run hash A/B in an isolated worktree. A `GlobPattern.ts` edit changes every cacheable hash in all three families. A root README edit changes none. Check setup reachability and regenerate the reviewed baseline in the same PR. | none |
 | COVE-02 | Bare `bun run coverage` judges against the merge base it planned from | landed (slice 2): the bare run carries its resolved merge base as the comparison base, so `compareCoverageRegressionBaseline` judges against the base it planned from | Fixture in `quality-tasks.test.ts`: a lowered row in a dirty baseline fails the bare run with the self-judge line; the same fixture passes on the current tree | none |
 | YEET-08 | Versioned final-check receipts by gate set, exact gate names, named hosted obligations | slice 1 landed (#3177): receipts are `yeet-final-check/v2` with a `gateSetDigest` (the sorted `FinalCheckGate` literals); `finalCheckRefusal` refuses a v1 receipt or a digest mismatch on the head, and the ancestor refresh, the unchanged-rewrite carry and `requireFinalCheck` refuse it as `receipt-gate-set-mismatch`; `yeet-final-check-docs-drift.test.ts` ties AGENTS.md, SKILL.md and the gates-and-proof table to the literals; AGENTS.md no longer names "Effect Diagnostics"; the three documents stay on the code route through `ciTestedDocumentPatterns`, so a docs-only edit to one still runs the test. Slices 2-3 open | A v1 receipt is refused on the head path and the ancestor-carry path; a docs-drift test ties AGENTS.md and SKILL.md gate names to the `FinalCheckGate` literals; later slices: commitlint argv equals check.yml `--from/--to`, codegen and IPC planned only when `should_run` | slice 1 none; slices 2-3 SCHE-02 (local-proof-under-ten) |
 | COVE-03 | Local coverage children and baseline writes on Node 22.23.4 from one shared pin | open (`.nvmrc` 24.22.1; check.yml pins 22.23.4 at three sites) | Wrong runtime refused with no rows written; `bunx --bun` law-practice-server argv unchanged; pin-drift test against check.yml; A/B on `@beep/acp` plus 2-4 v8 packages in hosted producer mode matches hosted rows within 0.001 | none |
-| COVE-08 | Fixed comparator context name, removing the conditional on the job name | open (check.yml `coverage-regression` job, Heavy / Coverage Regression: its `name:` is still the conditional on `needs.admission.outputs.legacy_coverage`, which has been the constant `'false'` since #3116, so only the literal name and the dead output remain) | Route replay of context emission on docs, source and main events | coordinated with PERIH-01's probe-deletion slice (heavy-pool-diet), see Constraints |
+| COVE-08 | Fixed comparator context name, removing the conditional on the job name | Slice 5 landed in #3794. It sets the job and its gate report to `Heavy / Coverage Regression`. It removes the last consumers and the constant output left by #3116. The CI reader still recognizes migration-era runs. | Route replay of context emission on docs, source and main events | coordinated with PERIH-01's probe-deletion slice (heavy-pool-diet), see Constraints |
 | COVE-04 | Label coverage failure rows (inherited, environment) | open | Synthetic fixtures; exit status unchanged | COVE-03 |
 | PERIH-10 | Classify PRs against base-ref CI patterns | landed (slice 12): change-profile and the heavy lane-skip read take the patterns file from the pull request's base commit; a base without the file uses the compiled-in patterns; an unreadable or undecodable base file keeps every profile active | Canonical base patterns plus a widened head give `docs_only=false`; a push gives the full profile; a base from an older schema decodes or falls back explicitly; every call site covered or listed as excluded with a reason | ROUT-03; PERIH-11 (heavy-pool-diet) |
 | ROUT-07 | Differential test across the seven classifiers, then one RoutePlan registry | open | Differential parity over corpus heads; zero unadmitted disagreements | ROUT-03; ROUT-05 (certainty-scorecard) |
@@ -207,17 +208,20 @@ Status checked against `origin/main` at c90929b1ff1 on 2026-11-10 (decision "Eve
       it red. Slice 1 merged by 2026-11-16, or the regex rolled back.
 - [ ] **Docs/goals knowledge policy (ROUT-02):** goals-only and docs-only fixtures select the docs-policy job; its task
       list passes the completeness test; replaying #2909's head goes red.
-- [ ] **Glob setup closure (TEST-10):** a `GlobPattern.ts` edit changes every `test`, `test:property` and `doctest`
-      hash in a dry run; a control edit changes none; the cache-qualification baseline is re-recorded and the policy fingerprint resealed in the same PR.
+- [x] **Glob setup closure (TEST-10).** In the final dry run, edits to `GlobPattern.ts` and `FastCheckRuns.ts`
+      each changed all 653 cacheable hashes. The README control changed none. All three families reached
+      the shared setup workspaces. Regenerating the reviewed baseline and resealing the policy fingerprint
+      left the fingerprint byte-identical. The subsequent cache audit reported zero findings.
 - [ ] **Bare-coverage self-judge (COVE-02):** a lowered row in a dirty baseline fails a bare `bun run coverage` with the
       self-judge line; the clean tree passes.
 - [ ] **Final-check receipt versioning (YEET-08 slice 1):** a v1 receipt is refused on the head and ancestor-carry
       paths; the docs-drift test fails if AGENTS.md or the yeet skill names a gate that `FinalCheckGate` lacks.
 - [ ] **Node coverage runtime (COVE-03):** a local coverage run on another Node is refused with no rows written; the pin
       drift test fails when check.yml and the shared pin disagree; the A/B matches hosted rows within 0.001.
-- [ ] **COVE-08:** the comparator job name is a literal, `ci-runner-security.test.ts` asserts it, and the
+- [x] **COVE-08:** the comparator job name is a literal, `ci-runner-security.test.ts` asserts it, and the
       `legacy_coverage` output is gone if PERIH-01's probe deletion landed first; route replay shows the same context on docs, source and main
-      events. **COVE-04:** synthetic failure rows carry their label and the exit status is unchanged.
+      events.
+- [ ] **COVE-04:** synthetic failure rows carry their label and the exit status is unchanged.
 - [x] **PERIH-10:** a widened head pattern over canonical base patterns gives `docs_only=false`; an older-schema base
       decodes or falls back explicitly; every call site is covered or listed as excluded with a reason.
 - [ ] **ROUT-07:** the differential reports zero unadmitted disagreements over the corpus heads; each admitted

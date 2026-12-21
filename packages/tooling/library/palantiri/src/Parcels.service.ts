@@ -77,7 +77,7 @@ const $I = $PalantiriId.create("Parcels.service");
  * const source = AccountHeadroomSource.of({
  *   snapshot: Effect.succeed(
  *     AccountHeadroomInput.make({
- *       report: AccountsReportInput.make({ schemaVersion: "accounts-status/v2", generatedAt: DateTime.makeUnsafe(0), groups: [] }),
+ *       report: AccountsReportInput.make({ schemaVersion: "accounts-status/v3", generatedAt: DateTime.makeUnsafe(0), groups: [] }),
  *       expectedProviders: O.some([])
  *     })
  *   )
@@ -318,7 +318,7 @@ export interface ParcelsShape {
  * const source = Layer.succeed(AccountHeadroomSource, {
  *   snapshot: Effect.succeed(
  *     AccountHeadroomInput.make({
- *       report: AccountsReportInput.make({ schemaVersion: "accounts-status/v2", generatedAt: DateTime.makeUnsafe(0), groups: [] }),
+ *       report: AccountsReportInput.make({ schemaVersion: "accounts-status/v3", generatedAt: DateTime.makeUnsafe(0), groups: [] }),
  *       expectedProviders: O.some([])
  *     })
  *   )

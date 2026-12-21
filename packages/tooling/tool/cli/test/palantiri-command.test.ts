@@ -104,6 +104,8 @@ const reportSource = Effect.gen(function* () {
     Effect.provideService(AccountsUsage, stubAccountsUsage(polls))
   );
   const text = yield* AccountsStatusReportJson.encode(report);
+  const legacy = Str.replace("accounts-status/v3", "accounts-status/v2")(text);
+  yield* S.decodeEffect(AccountsReportInputJson)(legacy);
   return AccountHeadroomInput.make({
     report: yield* S.decodeEffect(AccountsReportInputJson)(text),
     expectedProviders: O.some(["claude", "codex"]),
@@ -356,7 +358,8 @@ describe("beep palantiri parcel account-headroom", () => {
           generatedAt: oldAt,
           groups: groupAccounts(rankAccounts([okUsage(ref, 25)], oldAt), []),
         });
-        yield* AccountsStatusReportJson.encode(before).pipe(Effect.flatMap((text) => fs.writeFileString(file, text)));
+        const encoded = yield* AccountsStatusReportJson.encode(before);
+        yield* fs.writeFileString(file, Str.replace(encoded, "accounts-status/v3", "accounts-status/v2"));
         const failed = AccountUsage.make({
           account: ref,
           outcome: AccountUsageOutcome.cases.Failed.make({ detail: "offline" }),
@@ -370,6 +373,7 @@ describe("beep palantiri parcel account-headroom", () => {
         yield* stage;
         yield* stage; // Repeated retention must keep the original asOf.
         const kept = yield* fs.readFileString(file).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
+        expect(kept.schemaVersion).toBe("accounts-status/v3");
         const outcomes = A.flatMap(kept.groups, (group) => A.map(group.rows, (row) => row.usage.outcome));
         expect(A.map(outcomes, (outcome) => outcome._tag)).toEqual(["Ok"]);
         expect(A.flatMap(kept.groups, (group) => A.map(group.rows, (row) => row.signedIn))).toEqual([true]);
@@ -425,13 +429,18 @@ describe("beep palantiri parcel account-headroom", () => {
         // Account labels stay private to the owner.
         expect(((yield* fs.stat(file)).mode & 0o777).toString(8)).toBe("600");
         expect(((yield* fs.stat(root)).mode & 0o777).toString(8)).toBe("700");
+        const current = yield* fs.readFileString(file);
+        const legacy = Str.replace(current, "accounts-status/v3", "accounts-status/v2");
+        expect(legacy).toContain("accounts-status/v2");
+        yield* fs.writeFileString(file, legacy);
         const cached = yield* read;
+        expect(cached.report.schemaVersion).toBe("accounts-status/v3");
         const got3 = yield* Ref.get(polls);
         expect(got3).toBe(2);
         expect(cached.report.generatedAt).toEqual(first.report.generatedAt);
         assertSome(first.expectedProviders, ["claude", "codex"]);
         // Age the snapshot past the five-minute bound.
-        const written = yield* fs.readFileString(file).pipe(Effect.flatMap(AccountsStatusReportJson.decode));
+        const written = yield* AccountsStatusReportJson.decode(current);
         const sixMinutesEarlier = (at: DateTime.Utc) => DateTime.subtract(at, { minutes: 6 });
         const aged = AccountsStatusReport.make({
           ...written,
@@ -477,7 +486,7 @@ describe("beep palantiri parcel account-headroom", () => {
 
 describe("accounts report to parcel input", () => {
   it.effect.prop(
-    "every accounts-status/v2 report decodes as the parcel input with the same rows",
+    "every accounts-status/v3 report decodes as the parcel input with the same rows",
     [Arbitrary.schema(AccountsStatusReport)],
     Effect.fnUntraced(function* ([report]) {
       const text = yield* AccountsStatusReportJson.encode(report);

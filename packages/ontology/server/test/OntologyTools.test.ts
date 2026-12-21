@@ -1,11 +1,21 @@
+import { IRI } from "@beep/identity/Iri";
 import { TermIri } from "@beep/identity/Term";
+import {
+  CurrentMcpCaller,
+  fromApprovedToolsPolicy,
+  McpCallerIdentity,
+  TierGate,
+  TierGatePolicy,
+  TierGateVerdict,
+} from "@beep/mcp-kit";
 import { OntoViolation, RoleWithoutKind } from "@beep/ontology/Gufo";
 import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
-import { OntologyToolsLive } from "@beep/ontology-server/tools";
+import { OntologyMcpMutationHandlersLive, OntologyToolsLive } from "@beep/ontology-server/tools";
 import { OntologyFilePath } from "@beep/ontology-use-cases/aggregates/Session";
 import {
   CapabilityMetadataRequest,
   ExportProvenanceRequest,
+  OntologyMutationToolkit,
   OntologySearchRequest,
   OntologySparqlQueryRequest,
   OntologyToolService,
@@ -32,9 +42,12 @@ import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import * as Sink from "effect/Sink";
+import * as Stream from "effect/Stream";
 import type { OntologyToolServiceShape } from "@beep/ontology-use-cases/tools";
 
 const decodeOntologyFilePath = S.decodeEffect(OntologyFilePath);
+const encodeProposedBatch = S.encodeEffect(ProposeChangeBatchRequest);
 
 const fixtureResources = A.join(
   A.makeBy(205, (index) => `ex:item-${index} ex:value "${index}" .`),
@@ -111,6 +124,54 @@ const addName = (person: string, name: string) =>
   });
 
 describe("ontology agent toolkit real-engine handlers", () => {
+  const decision = IRI.make("urn:beep:test:approved-proposal");
+  const policy = fromApprovedToolsPolicy(TierGatePolicy.make({ approvedTools: ["ontology_propose_change_batch"] }));
+  const gate = TierGate.of({
+    evaluate: Effect.fn("TierGate.evaluate")((request) =>
+      policy.evaluate(request).pipe(
+        Effect.map((verdict) =>
+          TierGateVerdict.match(verdict, {
+            approved: ({ audit }) => TierGateVerdict.make({ verdict: "approved", audit, authorizedBy: decision }),
+            refused: (refusal) => refusal,
+          })
+        )
+      )
+    ),
+    recordOutcome: Effect.fn("TierGate.recordOutcome")(() => Effect.void),
+  });
+  const governed = OntologyMcpMutationHandlersLive.pipe(
+    Layer.provide(Layer.succeed(TierGate, gate)),
+    Layer.provideMerge(Layer.fresh(TestLayer))
+  );
+  it.layer(governed, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "records the persisted gate decision on a proposal dispatched through MCP",
+      Effect.fnUntraced(function* () {
+        const tools = yield* OntologyToolService;
+        const toolkit = yield* OntologyMutationToolkit;
+        const path = yield* decodeOntologyFilePath("ontology.ttl");
+        const opened = yield* tools.openInspect(OpenInspectRequest.make({ path }));
+        const args = yield* encodeProposedBatch(
+          ProposeChangeBatchRequest.make({
+            path,
+            expectedFingerprint: opened.fingerprint,
+            operations: [addName("alice", "Alice")],
+          })
+        );
+        const response = yield* toolkit
+          .handle("ontology_propose_change_batch", args)
+          .pipe(
+            Stream.unwrap,
+            Stream.run(Sink.last()),
+            Effect.flatMap(Effect.fromOption),
+            Effect.provideService(CurrentMcpCaller, McpCallerIdentity.makeOption({ clientId: S.Natural.make(1) }))
+          );
+        expect(response.isFailure).toBe(false);
+        expect(response.result).toMatchObject({ appliedOperations: [{ authorizedBy: decision }] });
+      })
+    );
+  });
+
   it.layer(Layer.fresh(TestLayer), { timeout: "30 seconds" })((it) => {
     it.effect(
       "runs open, snapshot, search, SPARQL, validation, provenance, and capability metadata",

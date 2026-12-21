@@ -99,6 +99,21 @@ const ModuleSegment = S.String.check(S.isPattern(/^[A-Za-z][A-Za-z0-9_-]{0,11}$/
 const LibraryModule = CodeId.make("@beep/repo-cli/commands/Research/Library/Library.schemas");
 const CatalogModule = CodeId.make("@beep/repo-cli/commands/Research/Catalog/Catalog.schemas");
 
+const libraryShard = Result.getOrThrow(
+  decodeShard({
+    namespace: { prefix: "research-library", iri: "https://beep-effect.com/ns/research-library/" },
+    terms: ["Artifact", "Capture"],
+    bindings: A.map(["Artifact", "Capture"], (local) => ({
+      code: `${LibraryModule}/${local}`,
+      local,
+      since: committed.release,
+    })),
+    deprecations: [{ term: retiredLibraryNamespace, since: committed.release }],
+  })
+);
+const libraryTable = Result.getOrThrow(RegistryTable.fromShards([libraryShard]));
+const librarySnapshot = RegistryTable.snapshot(libraryTable, TermSnapshot.empty);
+
 describe("term stability", () => {
   it("L0-3 the published term set changes only with a deprecation record", () => {
     const table = tableOf(committedShards);
@@ -134,12 +149,12 @@ describe("term stability", () => {
     "L0-3 an unchanged published term set keeps its release, neither wound back nor bumped",
     [ReleaseVersion],
     ([release]) => {
-      const restated = TermSnapshot.make({ ...committed, release });
+      const restated = TermSnapshot.make({ ...librarySnapshot, release });
       const order = Order.Tuple([Order.BigInt, Order.BigInt, Order.BigInt])(
         releaseNumbers(release),
-        releaseNumbers(committed.release)
+        releaseNumbers(librarySnapshot.release)
       );
-      const tags = A.map(snapshotViolations(committed, restated), (violation) => violation._tag);
+      const tags = A.map(snapshotViolations(librarySnapshot, restated), (violation) => violation._tag);
       expect(tags).toStrictEqual(order === 0 ? [] : order < 0 ? ["ReleaseRegressed"] : ["ReleaseOverstated"]);
     },
     { arbitrary: fcRuns(50) }
@@ -234,11 +249,11 @@ describe("term stability", () => {
       });
       if (Result.isFailure(added)) return;
       const next = RegistryTable.snapshot(
-        tableOf(A.append(committedShards, Result.getOrThrow(encodeShard(added.success)))),
-        committed
+        Result.getOrThrow(RegistryTable.fromShards([libraryShard, added.success])),
+        librarySnapshot
       );
       expect(
-        snapshotViolations(committed, next),
+        snapshotViolations(librarySnapshot, next),
         "A PN_LOCAL may hold a code point RFC 3987 refuses in an IRI; the shard check refuses those."
       ).toStrictEqual([]);
       expect(next.release).toBe(nextMinorRelease);
@@ -304,12 +319,12 @@ describe("term stability", () => {
     "L0-3 rebinding a module to any new path publishes no module-derived IRI",
     [ModuleSegment, ModuleSegment],
     ([area, module]) => {
-      const before = tableOf(committedShards);
+      const before = libraryTable;
       const target = CodeId.make(`@beep/repo-cli/${area}/${module}`);
       const after = Result.getOrThrow(
         RegistryTable.rebind(before, CodeIdMove.make({ from: LibraryModule, to: target }))
       );
-      const previous = RegistryTable.snapshot(before, committed);
+      const previous = librarySnapshot;
       const next = RegistryTable.snapshot(after, previous);
 
       expect(snapshotViolations(previous, next)).toStrictEqual([]);

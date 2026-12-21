@@ -12,13 +12,17 @@ import { A, Str } from "@beep/utils";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import { readQualityHostBudgetFile } from "../../internal/repo-run/MemoryStats.service.ts";
 import { invokerAncestryPids } from "../../internal/repo-run/ProcessAttachment.ts";
+import type * as FileSystem from "effect/FileSystem";
+import type * as Path from "effect/Path";
+
+export { QUALITY_HOST_BUDGET_FILE, readQualityHostBudgetFile } from "../../internal/repo-run/MemoryStats.service.ts";
+
 import { QualityScheduler } from "../../internal/repo-run/QualityScheduler.service.ts";
 import { MemoryStats } from "../../internal/repo-run/QualityScheduler.ts";
 import {
@@ -27,7 +31,6 @@ import {
   QualityConcurrencyPlan,
   QualityHardwareProfile,
   QualityHostBudget,
-  QualityHostBudgetFile,
   QualityLocalConcurrencyOverride,
   QualityPositiveWidth,
   QualityProfileConfig,
@@ -40,6 +43,7 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as Scope from "effect/Scope";
 import type { AdmissionSnapshot } from "../../internal/repo-run/QualityScheduler.schemas.ts";
+import type { QualityHostBudgetFile } from "./Quality.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Quality/Quality.plan");
 
@@ -279,70 +283,6 @@ export const detectQualityProfile = (
       hostBudgetFile,
     })
   );
-
-/**
- * Path of the fleet host-budget file, relative to the home directory.
- *
- * **Example** (Read the relative path)
- *
- * ```ts
- * import { QUALITY_HOST_BUDGET_FILE } from "@beep/repo-cli/test/Quality"
- *
- * console.log(QUALITY_HOST_BUDGET_FILE) // ".config/beep/host-budget.json"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json";
-
-const QUALITY_HOST_BUDGET_READ_TIMEOUT = "2 seconds";
-const QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT = BigInt(64 * 1024);
-
-const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityHostBudgetFile));
-
-/**
- * Read the fleet host-budget file under a home directory.
- *
- * **Details**
- *
- * A missing, unreadable or invalid file yields `None` and is never fatal; the
- * plan then falls back to the derived budget. So does a path that is not a
- * regular file, a file larger than 64 KiB, or a read that takes longer than
- * two seconds.
- *
- * **Example** (Build the reader effect)
- *
- * ```ts
- * import { readQualityHostBudgetFile } from "@beep/repo-cli/test/Quality"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readQualityHostBudgetFile("/home/user"))) // true
- * ```
- *
- * @param homeDirectory - The home directory holding `.config/beep/host-budget.json`.
- * @returns The decoded file, or `None`.
- * @category configuration
- * @since 0.0.0
- */
-export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostBudgetFile")(function* (
-  homeDirectory: string
-): Effect.fn.Return<O.Option<QualityHostBudgetFile>, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(homeDirectory, QUALITY_HOST_BUDGET_FILE);
-  const none = O.none<QualityHostBudgetFile>();
-  return yield* fs.stat(file).pipe(
-    Effect.flatMap((info) =>
-      info.type === "File" && info.size <= QUALITY_HOST_BUDGET_FILE_BYTE_LIMIT
-        ? Effect.map(fs.readFileString(file), decodeHostBudgetFileJson)
-        : Effect.succeed(none)
-    ),
-    Effect.orElseSucceed(() => none),
-    Effect.timeoutOption(QUALITY_HOST_BUDGET_READ_TIMEOUT),
-    Effect.map(O.flatten)
-  );
-});
 
 /**
  * Environment name of the Turbo task width the fleet host budget exports.

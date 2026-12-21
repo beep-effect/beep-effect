@@ -20,6 +20,7 @@ import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import {
+  BaselineSnapshot,
   HistoryItemSeries,
   HistoryRunRecord,
   HistoryRunView,
@@ -60,6 +61,7 @@ export class StoredObservation extends S.Opaque<StoredObservation, { readonly br
 ) {}
 
 type State = {
+  readonly baselines: ReadonlyArray<BaselineSnapshot>;
   readonly runs: ReadonlyArray<HistoryRunRecord>;
   readonly rows: ReadonlyArray<StoredObservation>;
   readonly ingested: HashMap.HashMap<string, HistoryRunRecord>;
@@ -130,6 +132,7 @@ const pruneRows = (rows: ReadonlyArray<StoredObservation>, window: number): Read
 const inserted = (state: State, record: HistoryRunRecord, config: HistoryConfig): State => {
   const full = withAbsentPassed(record, knownIn(state, record));
   return {
+    ...state,
     runs: pruneRuns([...state.runs, full], full, config.retainRuns),
     rows: pruneRows([...state.rows, ...rowsOf(full)], config.window),
     ingested: HashMap.set(state.ingested, record.runId, record),
@@ -244,15 +247,40 @@ const itemSeriesOf = (state: State, query: HistoryItemQuery): ReadonlyArray<Hist
  * @since 0.0.0
  */
 export const makeMemoryBackend = Effect.fnUntraced(function* (config: HistoryConfig) {
-  const state = yield* Ref.make<State>({ runs: [], rows: [], ingested: HashMap.empty() });
+  const state = yield* Ref.make<State>({ baselines: [], runs: [], rows: [], ingested: HashMap.empty() });
   const read = <A>(f: (current: State) => A) => Effect.map(Ref.get(state), f);
   const backend: HistoryBackend = {
-    insert: (record) =>
-      Ref.modify(state, (current): readonly [boolean, State] =>
-        HashMap.has(current.ingested, record.runId)
-          ? [false, current]
-          : [true, inserted(current, HistoryRunRecord.make(record), config)]
+    baseline: (query) =>
+      read((current) =>
+        A.filter(
+          current.baselines,
+          (snapshot) =>
+            snapshot.coordinates.mergeBase === query.mergeBase &&
+            snapshot.record.gate === query.gate &&
+            snapshot.record.subject === query.subject
+        )
       ),
+    insert: (record, baseline) =>
+      Ref.modify(state, (current): readonly [boolean, State] => {
+        const exists = HashMap.has(current.ingested, record.runId);
+        const next = exists ? current : inserted(current, HistoryRunRecord.make(record), config);
+        if (baseline === undefined) return [!exists, next];
+        const sameRun = (held: BaselineSnapshot) =>
+          held.coordinates.mergeBase === baseline.mergeBase &&
+          held.record.gate === record.gate &&
+          held.record.subject === record.subject &&
+          held.record.runId === record.runId;
+        const previous = A.findFirst(next.baselines, sameRun);
+        if (O.isSome(previous) && previous.value.coordinates.distance <= baseline.distance) return [!exists, next];
+        const snapshot = BaselineSnapshot.make({ coordinates: baseline, record });
+        return [
+          !exists,
+          {
+            ...next,
+            baselines: [...A.filter(next.baselines, (held) => !sameRun(held)), snapshot],
+          },
+        ];
+      }),
     recorded: (query) => read((current) => recordedOf(current, query)),
     lane: (query) => read((current) => laneOf(current, query)),
     previous: (query) => read((current) => previousOf(current, query)),

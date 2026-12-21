@@ -3936,6 +3936,16 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
               yield* expectCommandSuccess(["scheduler", "protocol", "--pressure", "off"]);
               const pressureOff = yield* admissionProtocolStatus();
               expect(pressureOff.pressure).toBe("off");
+              yield* expectCommandSuccess(["scheduler", "protocol", "--cpu", "shadow"]);
+              const cpuShadow = yield* admissionProtocolStatus();
+              expect(cpuShadow.cpu).toBe("shadow");
+              yield* expectCommandSuccess(["scheduler", "protocol", "--cpu", "on"]);
+              const cpuOn = yield* admissionProtocolStatus();
+              expect(cpuOn.cpu).toBe("on");
+              yield* expectCommandSuccess(["scheduler", "protocol", "--cpu", "off"]);
+              const cpuOff = yield* admissionProtocolStatus();
+              expect(cpuOff.cpu).toBe("off");
+
               yield* expectCommandSuccess([
                 "scheduler",
                 "protocol",

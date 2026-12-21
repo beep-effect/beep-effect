@@ -156,4 +156,36 @@ Reverse: Supersede with the fourteen-day hosted read on December 13.
 
 Reverse: Supersede with a certified read anchored at the next deployment.
 
+### Select the newest operationally eligible missing-verdict SHA, 2026-12-21
+
+Parent-reviewed Greptile P1 on draft PR 3803 identified starvation: a cancelled head was selected before checking its total per-SHA attempt budget and prior claims. The decision now validates both complete snapshots and all census joins and dates first, rejects ambiguous original event ordering globally, then chooses the first candidate in original Check creation order with an available summed attempt budget and no prior claim. Exhausted and claimed SHAs are skipped without bypassing global evidence checks; tied or inconsistent evidence on skipped candidates still refuses. An empty candidate set retains no-eligible-push; when every candidate is operationally ineligible, the newest candidate retains its specific expired-run, attempt-bound or already-proposed reason. Fixtures cover exhausted/claimed newest candidates, mixed sets, several available older commits, summed per-SHA ceilings, ties and invalid skipped evidence. The patch remains offline/default-off, with no live read, write, rerun, workflow or scheduler integration. Independent review is required before this local correction is pushed. Existing activation and hosted observation gates remain open; P1 remains in progress and P2b pending.
+
+Lane feat/main-verdict-offline-decision-20261221
+
+Reverse: Revert this selection correction; keep the offline decision inactive and the starvation finding open for repair.
+
+### Validate the whole offline main census before ordering missing verdicts, 2026-12-21
+
+Independent review found that validating only the selected row could overlook another missing open or cancelled run, git committer time was not event ordering, and reused census run IDs were unbounded. The staged decision now validates every census row against the complete main Check listing before selection and refuses missing, mixed-SHA, extra or contradictory joins and stale open claims. It locally reuses CiCertaintyMainRow fields with canonical lowercase 40-digit SHAs and at most 1000 positive integral run IDs. The normalized ordering contract uses original Check workflow-run created_at values reported by GitHub Actions REST (workflow-runs#get-a-workflow-run), not git %cI, update timestamps or run IDs; equal run creation timestamps refuse rather than invent an order. This orders the observed original Check events and does not reconstruct an unavailable push delivery timestamp. Normalized referenced_workflows must be an explicit array: never-started REST runs may expose null or absent fields, which a future bounded offline capture adapter must handle without inventing workflow SHAs or granting completeness by default. No REST capture, live rerun, automation or workflow is added. All prior kill-switch, attempt, freshness, race, idle-main and claim controls remain. The impossible empty-selected-run branch is removed by carrying the actual selected run with each candidate. Independent review, real capture and claim integration, later activation and post-activation scorecard proof remain open; P1 stays in progress and P2b remains pending.
+
+Lane feat/main-verdict-offline-decision-20261221
+
+Reverse: Revert the correction and its checkpoint; keep slice 4 inactive and the prior implementation under review.
+
+### Validate original run dates against each evidence capture, 2026-12-21
+
+Independent recheck found that a run updated after the initial capture but before the recheck could pass the earlier date guard. Both snapshots now validate every main Check run against its own capturedAt, including non-selected census rows and completed runs outside the census. A happy path with distinct legitimate capture times and the reported future-of-initial-capture case are deterministic fixtures. The base-scoped Fallow audit also exposed introduced complexity in the decision entry point and census callback. Named control, snapshot, row-verdict and candidate stages now apply the same fail-closed controls within existing thresholds; no root inputs, thresholds, baselines or manifests change. Fallow audit and health against 429877dbf4 pass with zero findings; the actual Go compiler reports effect-tsgo 0.74.4 and validates the relevant package. This remains a staged offline proposal, with no workflow, raw REST adapter, live read/write integration, rerun or automation. Independent review and the existing activation, exclusive-claim, immediate revalidation and hosted scorecard gates remain open. P1 stays in progress and P2b stays pending.
+
+Lane feat/main-verdict-offline-decision-20261221
+
+Reverse: Revert this timestamp and validation-stage correction while keeping re-dispatch inactive and the offline decision under review.
+
+### Stage the offline missing-main-verdict decision without activation, 2026-12-21
+
+This bounded slice 4 change consumes existing certainty mainRows and explicit complete Check run evidence. It proposes only the newest eligible cancelled non-docs main push, preserving event SHA separately from referenced heavy workflow identities. Missing, partial, stale, duplicate, changed or busy evidence fails closed. The explicit kill switch, freshness bound, per-SHA attempt ceiling and prior-claim input are mandatory. No workflow, command registration, scheduler, rerun endpoint or live configuration is changed. The approved cap-five admission remains the basis (2026-11-29-raise-heavy-fleet-cap); the 70/83 read does not complete slice 4. Independent review, exclusive claim and immediate live revalidation, bounded read-only capture integration, subsequent separately authorized activation and the post-deployment seven-day scorecard remain open gates. P1 remains in progress and P2b remains pending. A pure offline decision cannot close the race after its final snapshot; callers must not treat Proposed as write authorization.
+
+Lane feat/main-verdict-offline-decision-20261221
+
+Reverse: Revert the isolated decision module, its facade export, fixtures and this checkpoint; no live state changes.
+
 <!-- beep:decisions:end -->

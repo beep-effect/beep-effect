@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -33,11 +33,16 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-The slice move shipped in #2853. Governed proposals and repairs now record the decision that
-authorized them. The package checks cover six packages, and the focused runtime suites cover
-72 tests across ten files.
+The slice move shipped in #2853. The decision links in #3780 connect governed proposals and
+repairs to their approvals. The [final PR](https://github.com/beep-effect/beep-effect/pull/3799)
+preserves those links across partial writes, later saves and repeated graph content.
 
 ## Latest Evidence
+
+The [durability tests](./research/durable-evidence.md) cover both mutation paths. The server
+suite passed 70 tests and the use-case suite passed 67. Fifteen focused desktop tests passed,
+including a ledger lookup for each of three recovered decisions. The desktop quick check
+passed. The full desktop audit exceeded the local memory limit.
 
 [`research/p2-link-evidence.md`](./research/p2-link-evidence.md): the real desktop MCP/PGlite
 probe resolves a removal, an addition and a verified repair to the allowed ledger row for

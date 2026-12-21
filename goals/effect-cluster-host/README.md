@@ -8,7 +8,7 @@ Source: [`ops/manifest.json`](./ops/manifest.json)
 
 ## Mission
 
-Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.87, the library fixes as root patches, the conformance suite as a package, a local swarm recipe.
+Make Effect Cluster on Postgres a host the monorepo can run a slice on: Alchemy beta.88, the library fixes as root patches, the conformance suite as a package, a local swarm recipe.
 
 ## Launch
 
@@ -31,11 +31,14 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — not started.
+P0 source comparison complete. P1 initial routing patch in verification; strict shard fencing, conformance, swarm proof and descriptors remain.
 
 ## Latest Evidence
 
-Not started.
+See [upstream comparison](./research/UPSTREAM-COMPARISON.md) and the
+[reversible patch ledger](./research/PATCH-LEDGER.md). Beta.88 already fixes the
+lease retry, commit version/held check and undefined-argument encoding. The first
+patch addresses the remaining runner background routing gap only.
 
 ## Notes
 

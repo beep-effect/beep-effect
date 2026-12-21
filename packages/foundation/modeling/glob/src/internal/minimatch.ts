@@ -33,6 +33,7 @@ import * as HashSet from "effect/HashSet";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
+import * as RE from "effect/RegExp";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -101,36 +102,6 @@ const dotStarTest = (f: string) => f !== "." && f !== ".." && Str.startsWith("."
 const starRE = /^\*+$/;
 const starTest = (f: string) => f.length !== 0 && !Str.startsWith(".")(f);
 const starTestDot = (f: string) => f.length !== 0 && f !== "." && f !== "..";
-const qmarksRE = /^\?+([^+@!?*[(]*)?$/;
-const qmarksTestNocase = ([$0, ext = ""]: RegExpMatchArray) => {
-  const noext = qmarksTestNoExt([$0]);
-  if (ext === "") return noext;
-  const lower = Str.toLowerCase(ext);
-  return (f: string) => noext(f) && Str.endsWith(lower)(Str.toLowerCase(f));
-};
-const qmarksTestNocaseDot = ([$0, ext = ""]: RegExpMatchArray) => {
-  const noext = qmarksTestNoExtDot([$0]);
-  if (ext === "") return noext;
-  const lower = Str.toLowerCase(ext);
-  return (f: string) => noext(f) && Str.endsWith(lower)(Str.toLowerCase(f));
-};
-const qmarksTestDot = ([$0, ext = ""]: RegExpMatchArray) => {
-  const noext = qmarksTestNoExtDot([$0]);
-  return ext === "" ? noext : (f: string) => noext(f) && Str.endsWith(ext)(f);
-};
-const qmarksTest = ([$0, ext = ""]: RegExpMatchArray) => {
-  const noext = qmarksTestNoExt([$0]);
-  return ext === "" ? noext : (f: string) => noext(f) && Str.endsWith(ext)(f);
-};
-const qmarksTestNoExt = ([$0]: [string]) => {
-  const len = $0.length;
-  return (f: string) => f.length === len && !Str.startsWith(".")(f);
-};
-const qmarksTestNoExtDot = ([$0]: [string]) => {
-  const len = $0.length;
-  return (f: string) => f.length === len && f !== "." && f !== "..";
-};
-
 const anyCharButSlashUnescapedSinceNewRegExpTakesSlashLiterally = "[^/]";
 
 const star = `${anyCharButSlashUnescapedSinceNewRegExpTakesSlashLiterally}*?`;
@@ -234,7 +205,6 @@ const collapseParentSegments = (
 };
 
 const globMagic = /[?*]|[+@!]\(.*?\)|\[|]/;
-const regExpEscape = Str.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
 
 const fastTestForMostCommonPartShapesFirstMatchWins = (
   pattern: string,
@@ -247,8 +217,6 @@ const fastTestForMostCommonPartShapesFirstMatchWins = (
 };
 
 const selectLaterFastTest = (pattern: string, options: EngineOptionsInput): null | ((f: string) => boolean) => {
-  const mQmarks = O.getOrNull(Str.match(qmarksRE)(pattern));
-  if (mQmarks !== null) return qmarksTestFor(options)(mQmarks);
   if (starDotStarRE.test(pattern)) return options.dot === true ? starDotStarTestDot : starDotStarTest;
   return dotStarRE.test(pattern) ? dotStarTest : null;
 };
@@ -256,11 +224,6 @@ const selectLaterFastTest = (pattern: string, options: EngineOptionsInput): null
 const starDotExtTestFor = (options: EngineOptionsInput): ((ext: string) => (f: string) => boolean) => {
   if (options.nocase === true) return options.dot === true ? starDotExtTestNocaseDot : starDotExtTestNocase;
   return options.dot === true ? starDotExtTestDot : starDotExtTest;
-};
-
-const qmarksTestFor = (options: EngineOptionsInput): ((m: RegExpMatchArray) => (f: string) => boolean) => {
-  if (options.nocase === true) return options.dot === true ? qmarksTestNocaseDot : qmarksTestNocase;
-  return options.dot === true ? qmarksTestDot : qmarksTest;
 };
 
 const demoteGlobstars = (globParts: Array<Array<string>>): void => {
@@ -470,7 +433,7 @@ const regExpSourceOfPartCollectingFlags = (
   if (p instanceof RegExp) {
     for (const f of p.flags) MutableHashSet.add(flags, f);
   }
-  return P.isString(p) ? regExpEscape(p) : p === GLOBSTAR ? GLOBSTAR : p._src;
+  return P.isString(p) ? RE.escape(p) : p === GLOBSTAR ? GLOBSTAR : p._src;
 };
 
 const rewriteGlobstarAt = (

@@ -437,9 +437,19 @@ export const issueCanonicalLabels = Effect.fnUntraced(function* <E>(
     const paths = yield* Effect.forEach(pending, (label) => hashNDegree(label, issue(makeIssuer("b"), label)[1]), {
       concurrency: 1,
     });
+    const componentKey = (path: HashPath) => {
+      const rename = relabelQuad((label) =>
+        O.getOrElse(HashMap.get(issuedCanonical.issued, label), () => HashMap.getUnsafe(path.issuer.issued, label))
+      );
+      const component = A.dedupe(A.flatMap(path.issuer.order, quadsOf));
+      return sortByCodePoint(A.map(component, (quad) => nquadLine(rename(quad))));
+    };
     const ordered = A.sort(
       paths,
-      Order.mapInput(Order.String, (path: HashPath) => path.hash)
+      Order.combine(
+        Order.mapInput(Order.String, (path: HashPath) => path.hash),
+        Order.mapInput(Order.Array(byCodePoint), componentKey)
+      )
     );
     yield* Ref.update(canonical, (issuer) =>
       A.reduce(ordered, issuer, (next, path) => A.reduce(path.issuer.order, next, (inner, old) => issue(inner, old)[1]))

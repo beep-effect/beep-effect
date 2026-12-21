@@ -168,9 +168,10 @@ const checkoutScope = Effect.fnUntraced(function* (repoRoot: string) {
   const git = yield* Git;
   const head = yield* Effect.option(git.revParse(repoRoot, "HEAD"));
   if (O.isNone(head)) return O.none<HistoryScope>();
+  const mergeBase = yield* Effect.option(git.mergeBase(repoRoot, "HEAD", "origin/main"));
   const branch = yield* git.currentBranch(repoRoot).pipe(Effect.orElseSucceed(O.none<string>));
   const recorded = O.getOrElse(branch, constant(`detached@${head.value}`));
-  return HistoryScope.makeOption({ branch: recorded, head });
+  return HistoryScope.makeOption({ branch: recorded, head, mergeBase });
 });
 
 const autoTarget = Effect.fnUntraced(function* (repoRoot: string) {

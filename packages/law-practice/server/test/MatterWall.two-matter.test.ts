@@ -40,6 +40,7 @@ import {
   AuthorizedSourceTextResolver,
   MatterAuthorityConfig,
   MatterAuthorityLayer,
+  MatterWallLive,
 } from "@beep/law-practice-server/MatterAuthority";
 import {
   loadPracticeKgBundleContext,
@@ -73,6 +74,7 @@ import * as LanguageModel from "effect/ai/LanguageModel";
 import { McpServerClient } from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 import * as Model from "effect/ai/Model";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -548,15 +550,22 @@ const toolRows = Effect.fn("TwoMatterTest.toolRows")(function* (name: string, ar
   return A.map(result.data.rows, (row) => R.fromEntries(A.zip(result.data.columns, row)));
 });
 
+const encodeHostAuthority = S.encodeEffect(S.fromJsonString(MatterAuthorityConfig));
+
 const asPrincipal =
   (bundle: { readonly bundleDir: string; readonly corpusRoot: string }, principal: LawPrincipalId) =>
   <Out, E, Req>(read: Effect.Effect<Out, E, Req>) =>
     Effect.gen(function* () {
       const context = yield* loadPracticeKgBundleContext(bundle.bundleDir, bundle.corpusRoot);
       const resources = makePracticeKgHostResourcesLayer(context);
+      const authority = yield* encodeHostAuthority(wallConfig());
+      const config = ConfigProvider.fromUnknown({
+        BEEP_LAW_PRACTICE_PRINCIPAL: `${principal}`,
+        BEEP_LAW_PRACTICE_MATTER_AUTHORITY: authority,
+      });
       const host = Layer.mergeAll(McpServer.McpServer.layer, PracticeKgToolkitLayer).pipe(
         Layer.provideMerge(resources),
-        Layer.provide(wallFor(principal))
+        Layer.provide(MatterWallLive.pipe(Layer.provide(ConfigProvider.layer(config))))
       );
       return yield* read.pipe(provideScopedLayer(host));
     });

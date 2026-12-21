@@ -71,7 +71,7 @@ const discoveryLayer = Layer.mergeAll(
 const repositoryRoot = NodeURL.fileURLToPath(new URL("../../../../..", import.meta.url));
 // A checked-in test whose native-subject EV010 row is a reviewed exception, so the scan
 // below always reports at least one finding for it.
-const scannedTestFile = "packages/tooling/tool/cli/test/basic-ftp-compatibility.test.ts";
+const scannedTestFile = "packages/tooling/tool/cli/test/build-turbo-outputs.test.ts";
 
 const fixtureInventoryFileSystem = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem;

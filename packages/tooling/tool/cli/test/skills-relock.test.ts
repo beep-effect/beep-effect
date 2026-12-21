@@ -51,6 +51,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
 
 const TestLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
 
@@ -598,10 +599,12 @@ layer(TestLayer, { timeout: "60 seconds" })("skills update train reports", (it) 
 });
 
 layer(TestLayer, { timeout: "30 seconds" })("skills update train Renovate manager", (it) => {
-  it.effect("matches every vendored lock entry's pin and no local entry", () =>
+  it.effect("matches every vendored lock entry's pin and no local entry", (ctx) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const argument = S.decodeEffect(RenovateConfig);
+      const checkoutInventory = yield* currentCheckoutInventory;
+      skipWhenCheckoutPathsPruned(ctx, checkoutInventory, ["renovate.json"]);
       const readFileString4 = yield* fs.readFileString(`${repoRootDir}renovate.json`);
       const renovate = yield* argument(readFileString4);
       const manager = A.getUnsafe(renovate.customManagers, 0);

@@ -242,6 +242,23 @@ const creditOf = (credit: CreditBalance): string =>
     " "
   );
 
+const money = (n: number) => `$${n.toFixed(2)}`;
+const billingExpiry = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) =>
+  row.expiresAt === undefined ? [] : [(row.status === "expired" ? "expired " : "expires ") + shortDate(row.expiresAt)];
+const billingDescription = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) => {
+  if (row.status === "measured") return [];
+  if (row.amount === undefined || row.remaining !== undefined) return [row.status];
+  const amount = money(row.amount);
+  if (row.status === "configured") return [`configured ${amount}`];
+  if (row.status === "configured-grant") return [`${amount} grant (configured, balance not readable)`];
+  if (row.expiresAt === undefined) return [`${amount} monthly allowance (configured, balance unavailable)`, row.status];
+  return [`${amount} configured`, row.status];
+};
+const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) => [
+  ...billingDescription(row),
+  ...billingExpiry(row),
+  ...(row.asOf !== undefined && row.status !== "measured" ? [`last good ${DateTime.formatIso(row.asOf)}`] : []),
+];
 const LOW_SESSION_PERCENT = 20;
 
 const sessionDetail = (row: AccountRanking, now: DateTime.Utc, palette: Palette): O.Option<string> =>
@@ -270,7 +287,15 @@ const ageDetail = (row: AccountRanking, palette: Palette): ReadonlyArray<string>
     onNone: A.empty<string>,
     onSome: (hours) => [
       (hours >= STALE_HOURS ? palette.warn : palette.dim)(`as of ${renderHours(hours)} ago`),
-      ...(row.estimated ? [palette.dim("a limit reset since then")] : A.empty<string>()),
+      ...(row.estimated
+        ? [
+            palette.dim(
+              row.usage.account.provider === "claude"
+                ? "estimated · stale or reset since reading"
+                : "a limit reset since then"
+            ),
+          ]
+        : A.empty<string>()),
     ],
   });
 
@@ -278,7 +303,7 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: ({ detail }) => [palette.dim(detail)],
     Failed: ({ detail }) => [palette.dim(detail)],
-    Ok: ({ plan, windows, credits, limitResets }) => [
+    Ok: ({ plan, windows, credits, limitResets, resetDetails }) => [
       ...O.toArray(sessionDetail(row, now, palette)),
       ...A.map(
         [
@@ -289,6 +314,13 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
                   : "no usage reported (idle)",
               ]
             : A.empty<string>()),
+          ...A.map(
+            A.filter(
+              windows,
+              (w) => row.usage.account.provider === "claude" && w.kind === "weekly" && A.some(windows, isScoped)
+            ),
+            (w) => `week (all models) ${percent(leftOf(w))} left`
+          ),
           ...otherWindowDetails(row),
           ...A.map(credits, creditOf),
           ...O.toArray(
@@ -297,6 +329,13 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
               (count) => `${count} limit reset${count === 1 ? "" : "s"} unused`
             )
           ),
+          ...A.map(
+            A.filter(resetDetails?.options ?? [], (o) => o.availableCount > 0),
+            (o) => `${o.availableCount} ${Str.replace(/ reset$/i, "")(o.label)}`
+          ),
+          ...(resetDetails?.nextExpiresAt === undefined
+            ? []
+            : [`next expires ${shortDate(resetDetails.nextExpiresAt)}`]),
           ...O.toArray(O.map(plan, (value) => `plan ${value}`)),
         ],
         (text) => palette.dim(text)
@@ -337,6 +376,47 @@ const columnsFor = (width: number, labels: ReadonlyArray<string>): Columns => {
 const framed = (content: string, columns: Columns, palette: Palette): string =>
   `${palette.border("│")} ${content}${Str.repeat(Math.max(columns.inner - Fmt.width(content), 0))(" ")} ${palette.border("│")}`;
 
+const expandedClaude = (row: AccountRanking) =>
+  row.usage.account.provider === "claude" &&
+  row.usage.outcome._tag === "Ok" &&
+  (row.usage.outcome.resetDetails !== undefined ||
+    A.some(row.usage.outcome.windows, isScoped) ||
+    A.isReadonlyArrayNonEmpty(row.usage.outcome.credits));
+const splitOversizedPart = (part: string, width: number, lines: Array<string>) => {
+  let line = Fmt.width(part) > width ? Fmt.stripControls(part) : part;
+  while (Fmt.width(line) > width) {
+    const chunk = Fmt.truncate(line, width, { ellipsis: "" });
+    lines.push(chunk);
+    line = Str.slice(chunk.length)(line);
+  }
+  return line;
+};
+
+const wrapParts = (parts: ReadonlyArray<string>, width: number) => {
+  const lines: Array<string> = [];
+  let line = "";
+  for (const part of parts) {
+    const joined = line.length === 0 ? part : line + SEPARATOR + part;
+    if (Fmt.width(joined) <= width) {
+      line = joined;
+      continue;
+    }
+    if (line.length > 0) lines.push(line);
+    line = splitOversizedPart(part, width, lines);
+  }
+  if (line.length > 0) lines.push(line);
+  return lines;
+};
+const wrapDetails = (
+  head: string,
+  details: ReadonlyArray<string>,
+  columns: Columns,
+  palette: Palette,
+  indent: string
+) => [
+  framed(head, columns, palette),
+  ...A.map(wrapParts(details, columns.inner - indent.length), (line) => framed(indent + line, columns, palette)),
+];
 const rowLines = (
   section: AccountSection,
   row: AccountRanking,
@@ -371,6 +451,9 @@ const rowLines = (
   );
   const details = detailsOf(row, now, palette);
   const indent = "   ";
+  if (expandedClaude(row)) {
+    return wrapDetails(head, details, columns, palette, indent);
+  }
   const detailLine = joinWholePartsThatFit(details, columns.inner - indent.length);
   return Str.isEmpty(detailLine)
     ? [framed(head, columns, palette)]
@@ -452,7 +535,7 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
  * import * as DateTime from "effect/DateTime"
  *
  * const report = AccountsStatusReport.make({
- *   schemaVersion: "accounts-status/v2",
+ *   schemaVersion: "accounts-status/v3",
  *   generatedAt: DateTime.makeUnsafe(0),
  *   groups: [],
  * })
@@ -480,18 +563,45 @@ export const renderAccountsBoard: {
           ` ${palette.accent("▶")} use next   ${palette.accent("●")} signed in to the CLI   bars: weekly or billing-cycle quota left`
         )
       : palette.dim(` ${palette.accent("▶")} use next   ${palette.accent("●")} CLI login   bars: quota left`);
-  if (!A.isReadonlyArrayNonEmpty(report.groups)) {
+  const credits = A.flatMap(report.apiCredits ?? [], (row) =>
+    A.map(
+      wrapParts(
+        [
+          row.label,
+          ...(row.remaining === undefined
+            ? []
+            : [`${money(row.remaining) + (row.amount === undefined ? "" : ` of ${money(row.amount)}`)} left`]),
+          ...(row.usd === undefined ? [] : [`USD ${money(row.usd)}`]),
+          ...billingStatus(row),
+        ],
+        width - 2
+      ),
+      (line) => `  ${line}`
+    )
+  );
+  if (!A.isReadonlyArrayNonEmpty(report.groups) && credits.length === 0) {
     return A.join(
       [
         heading,
         "",
-        palette.dim(" no accounts: sign in through the proxy (cli-proxy-api --claude-login) or add a snapshot file"),
+        ...A.map(
+          wrapParts(
+            [" no accounts: sign in through the proxy (cli-proxy-api --claude-login) or add a snapshot file"],
+            width
+          ),
+          palette.dim
+        ),
       ],
       "\n"
     );
   }
   return A.join(
-    [heading, legend, ...A.flatMap(report.groups, (group) => panelLines(group, width, report.generatedAt, palette))],
+    [
+      heading,
+      legend,
+      ...A.flatMap(report.groups, (group) => panelLines(group, width, report.generatedAt, palette)),
+      ...(credits.length === 0 ? [] : ["", palette.title(" API credits"), ...credits]),
+    ],
     "\n"
   );
 });

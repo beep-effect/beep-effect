@@ -1,0 +1,9 @@
+---
+title: "Validate the whole offline main census before ordering missing verdicts"
+date: 2026-12-21
+kind: checkpoint
+lane: "feat/main-verdict-offline-decision-20261221"
+reversal: "Revert the correction and its checkpoint; keep slice 4 inactive and the prior implementation under review."
+---
+
+Independent review found that validating only the selected row could overlook another missing open or cancelled run, git committer time was not event ordering, and reused census run IDs were unbounded. The staged decision now validates every census row against the complete main Check listing before selection and refuses missing, mixed-SHA, extra or contradictory joins and stale open claims. It locally reuses CiCertaintyMainRow fields with canonical lowercase 40-digit SHAs and at most 1000 positive integral run IDs. The normalized ordering contract uses original Check workflow-run created_at values reported by GitHub Actions REST (workflow-runs#get-a-workflow-run), not git %cI, update timestamps or run IDs; equal run creation timestamps refuse rather than invent an order. This orders the observed original Check events and does not reconstruct an unavailable push delivery timestamp. Normalized referenced_workflows must be an explicit array: never-started REST runs may expose null or absent fields, which a future bounded offline capture adapter must handle without inventing workflow SHAs or granting completeness by default. No REST capture, live rerun, automation or workflow is added. All prior kill-switch, attempt, freshness, race, idle-main and claim controls remain. The impossible empty-selected-run branch is removed by carrying the actual selected run with each candidate. Independent review, real capture and claim integration, later activation and post-activation scorecard proof remain open; P1 stays in progress and P2b remains pending.

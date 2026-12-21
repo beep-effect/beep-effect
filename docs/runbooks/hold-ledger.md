@@ -42,10 +42,14 @@ as the config entry.
      with the question and the rubric for answering it.
    - `exitAction`: `Unpin`, `Rewrite` (the file to change) or
      `EscalateToGoal` (the goal that owns the work).
-3. Append one `HoldClaimVersion` line: id `<holdId>@1`, logical key
-   `hold:<holdId>`, a lease of at most 90 days in `validTime`, and the
-   evidence you ran in `supportedBy`. Validate the line by decoding it through
-   `HoldClaimVersion` (the ledger refuses to read a row that does not decode).
+3. Append one `hold-claim-record/v2` `Core` event; do not hand-write it,
+   because its claim id is the content address of the core. Decode the
+   proposition, build a `HoldClaimCore` (logical key `holdLogicalKey`, no
+   `supersedes`, a lease of at most 90 days, the asserting agent), mint its id
+   with `holdArrows.mint` from
+   `packages/tooling/tool/cli/src/commands/Holds/internal/HoldStore.ts`, and
+   append the `HoldCoreEvent` with `HoldLedger.appendEvents`, followed by an
+   `Evidence` event that names the evidence you ran (see Renew for the layers).
 4. Run `bun run beep holds lint --write` to regenerate the held list, then
    `bun run beep holds lint`.
 
@@ -84,8 +88,23 @@ anchors are gone. `--dry-run` plans with the fresh runs and writes nothing.
 
 Renew only with fresh evidence: a new probe run whose control reproduces, or,
 for a `Judgement` hold, a verdict from the `qa.judge` pin bound to the current
-diff. Append a new version (`<holdId>@<n+1>`) whose `supersedes` names the
-current one, with a new lease and the new evidence in `supportedBy`. The
+diff. The ledger now writes only `hold-claim-record/v2` events, whose claim
+ids are content addresses, so do not hand-write a row. Build the events with
+`makeHoldRenewal` (`packages/tooling/tool/cli/src/commands/Holds/internal/HoldStore.ts`)
+from the current claim, the revised proposition, a lease of at most 90 days,
+the asserting agent and the new evidence refs in `supportedBy`, then append them with `HoldLedger.appendEvents` from a
+`layerHoldLedger(repoRoot)` program that also provides the platform services
+and `Digest.layerWebCrypto`. An imported (v1) predecessor gets a `Succession`
+event; a hold that comes back after a tombstone is renewed from that tombstoned
+claim the same way. Evidence is never carried forward: `makeHoldRenewal` writes
+an `Evidence` event only when `supportedBy` is non-empty, and a new core needs
+its own `HoldClaimEvent.cases.Evidence` event naming the claim's reference.
+Every ref must resolve to a record a maintainer can read: the `id` of a
+`hold-ledger/runs.jsonl` probe run, or `<holdId>@<what ran>-pr-<n>` for the PR
+whose body records that evidence under the same ref, with its commands and
+outcomes.
+`bun run beep holds why <package>` lists the refs a hold carries. Run
+`bun run beep holds lint --write` afterwards. The
 renewal count is the length of the chain.
 
 ## Escalate
@@ -109,12 +128,17 @@ entry stays, as with `xml-validator-module-scope-buffer` once its override is
 removed and its catalog version updated), append a tombstone in the same PR as
 the config change:
 
-1. Copy the hold's live line from `hold-ledger/claims.jsonl`.
-2. Set `id` to the next unused `<holdId>@<n>`, `supersedes` to the live id,
-   `knowledge.recordedAt` to now, and `review` to
-   `{"_tag":"Retracted","reason":"<what ended it, with the PR>","at":<now ms>}`.
-3. Append it as the last line, run `bun run beep holds lint --write` to
-   regenerate the held list, then `bun run beep holds lint`.
+1. Find the hold's live claim reference. A hold admitted or renewed as a v2
+   `Core` event has a native reference, `{"_tag":"Native","claim":"sha256:<digest>"}`,
+   copied from the `claim` field of the `Evidence` event whose `supportedBy`
+   names the hold (`grep -F '"<holdId>@' hold-ledger/claims.jsonl`). A hold
+   still on its v1 record has an imported reference,
+   `{"_tag":"Imported","ledger":"holds","oldId":"<holdId>@<n>"}`.
+2. Append a v2 `Review` event naming that reference, with `at` set to now in
+   milliseconds:
+   `{"version":"hold-claim-record/v2","event":"Review","claim":<reference>,"review":{"_tag":"Retracted","reason":"<what ended it, with the PR>","at":<now ms>},"at":<now ms>}`.
+3. Run `bun run beep holds lint --write` to regenerate the held list, then
+   `bun run beep holds lint`.
 
 A hold that comes back later is a new record that cites the tombstone in its
 evidence.

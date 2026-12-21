@@ -233,4 +233,20 @@ P2 verification is in progress for slice 10. The ROUT-05 capture through 2026-11
 
 Reverse: Revert the slice 10 changes and restore the previous packet phase note.
 
+### Slice 5 fixes the coverage comparison name, 2026-12-21
+
+The reusable workflow retired its old coverage producer in #3116. Admission had set `legacy_coverage` to the string `false` ever since. The comparator and its gate report now both name `Heavy / Coverage Regression` directly. Removing the constant and resolving the two names produces the same parsed workflow as this change. A replay of the guard skips a docs PR, either individual docs signal and a cancelled run. It admits a source PR and a push to main. The check remains non-required and still gates Yeet. Historical runs retain their reader alias. Restoring the old expression makes the name and dead-output assertions fail. All 70 CI runner security tests passed on both Node and Bun with a single worker and a 90-second local timeout. The repository timeout, comparison code and coverage floors are unchanged.
+
+Lane fix/coverage-context-name
+
+Reverse: Revert this slice to restore the false admission output and the two conditional names together.
+
+### TEST-10 checks the shared Vitest setup dependencies, 2026-12-21
+
+The shared setup imports GlobPattern. Give test, test:property and doctest an explicit @beep/glob#transit dependency. Only 74 entries in each family previously reached it, although a glob edit already changed every cacheable hash. The new graph assertion failed on the original definitions and passed after the change. The dry run then reached glob for all 217 unit, 218 property and 218 doctest entries. An edit to the root README changed no hash. The reviewed baseline covers 216 packages and the root digest, including the disabled eyecite test. No cache flag or qualification changed. The source digest on main predates the six fingerprint inputs from #3787. We kept all six inputs and checked each change across the same 217 subjects. The policy fingerprint matches main and the cache audit has no findings. See [the reviewed inventory](https://github.com/beep-effect/beep-effect/blob/363814d5f7b6129f57b00699418c356b328bc08b/goals/route-soundness-repair/research/test-10-cache-review.md).
+
+Lane fix/vitest-setup-transit
+
+Reverse: Revert the three transit edges, the invariant and the reviewed baseline together. Regenerate the baseline against any intervening changes to the root tasks.
+
 <!-- beep:decisions:end -->

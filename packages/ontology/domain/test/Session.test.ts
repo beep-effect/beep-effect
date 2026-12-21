@@ -101,6 +101,27 @@ describe("Ontology Session aggregate", () => {
       expect(S.is(ChangeOperation)({ ...legacy, authorizedBy: "not an IRI" })).toBe(false);
     })
   );
+
+  it.effect.prop(
+    "preserves the decision link for additions and removals without adding it to legacy entries",
+    [Arbitrary.schema(IRI)],
+    Effect.fnUntraced(function* ([authorizedBy]) {
+      const operations = A.make(
+        ChangeOperation.make({ kind: "addQuad", partition: "asserted", quad: nameQuad }),
+        ChangeOperation.make({ kind: "removeQuad", partition: "asserted", quad: nameQuad })
+      );
+      for (const legacy of operations) {
+        const linked = ChangeOperation.make({ ...legacy, authorizedBy });
+        const encoded = yield* S.encodeEffect(ChangeOperation)(linked);
+        const decoded = yield* S.decodeEffect(ChangeOperation)(encoded);
+        expect(decoded.kind).toBe(legacy.kind);
+        expect(decoded.authorizedBy).toBe(authorizedBy);
+        const encodedLegacy = yield* S.encodeEffect(ChangeOperation)(legacy);
+        expect(encodedLegacy).not.toHaveProperty("authorizedBy");
+      }
+    })
+  );
+
   it("derives asserted and authored partitions from base plus change log", () => {
     const session = appendChange(
       createSession(

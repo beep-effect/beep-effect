@@ -128,6 +128,9 @@ const backedBy =
     );
 
 const failingStore = GateHistoryStore.of({
+  importBaseline: Effect.fn("GateHistoryStore.importBaseline")(function* () {
+    return yield* GateHistoryError.make({ reason: "write-failed", message: "disk full" });
+  }),
   ingest: Effect.fn("GateHistoryStore.ingest")(function* () {
     return yield* GateHistoryError.make({ reason: "write-failed", message: "disk full" });
   }),
@@ -143,6 +146,9 @@ const failingStore = GateHistoryStore.of({
 });
 
 const dyingStore = GateHistoryStore.of({
+  importBaseline: Effect.fn("GateHistoryStore.importBaseline")(function* () {
+    return yield* Effect.die("unused");
+  }),
   ingest: Effect.fn("GateHistoryStore.ingest")(function* () {
     return yield* Effect.die(new Error("store vanished\nsecond line"));
   }),

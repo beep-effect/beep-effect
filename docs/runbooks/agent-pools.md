@@ -58,7 +58,7 @@ cannot expire while it waits; then weekly percent left per hour until reset. Eve
 quota left. A detail line shows the session window, model-scoped windows, credit balances (Claude
 cloud session credits with their expiry, metered under Cloud below; ChatGPT credits), unused ChatGPT limit resets, and the plan.
 A poll that fails keeps the account's last good reading, marked with its age. `bun run beep accounts
-status` prints the same board once; `--json` emits the `accounts-status/v2` report (one group per
+status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per
 provider). Muse reports no windows while its five-hour window is idle. Kimi Code shows its
 five-hour window as the session, the monthly total as the cycle, the monthly coding limit as a
 cycle scoped to `coding`, the legacy seven-day limit as the week when a plan has one, the Extra
@@ -77,6 +77,27 @@ running lane the signal is still the request itself. A delegation that fails wit
 account's rate limit") marks the Opus pool below floor for the session: finish what is already
 running and report exhausted routes to the orchestrator.
 `claude` shows the live windows with `/usage`.
+
+Claude usage also comes from T3's `t3-usage-snapshot/v1` files in
+`usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). Set each
+`claudePlans[].email` to match the statusline label when T3 omits the email.
+The freshest reading wins. Fable has its own weekly limit alongside the all-models limit.
+The board shows reset kinds, the next grant expiry and prepaid balances.
+`instances` maps existing instance IDs to optional `displayName` and `usageAccess`
+(`allowed` or `denied`). Enrolling Claude and Codex enables usage by default.
+ACP drivers only accept the name. Check missing instances with `pool plan` and drift with `pool status`.
+
+The report's `apiCredits` section uses the private pool manifest. On each Console or enabled OpenAI
+entry, set `adminKeyRef` and a nonempty `grants` list. Give each grant a USD `amount`, an ISO `grantedAt`, and an ISO
+`expiresAt` or `monthly: true`. Recurring grants with an expiry repeat both calendar dates in UTC.
+The total includes active grants only. Subtract spend once from the earliest active start through now
+and show the nearest expiry. Each OpenAI entry can supply its own `customModels`. Configure `venice.keyRef` and
+`venice.monthlyAmount` for a measured bundle, and `gemini.monthlyAmount` for a configured cap.
+Use a read-only or usage-scoped `adminKeyRef` for cost reports. OpenAI supports Read only admin keys.
+Only the local status host receives billing keys. Remote enrollment removes previously staged billing
+keys and keeps the Console and OpenAI inference keys. Token capture stages billing keys locally.
+Status reads only the corresponding local billing key files and reuses readings for 15 minutes.
+Failed refreshes retain the last good balance and its observation time.
 
 ### Codex
 

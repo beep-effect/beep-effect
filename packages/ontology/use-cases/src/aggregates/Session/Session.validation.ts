@@ -71,6 +71,7 @@ import * as S from "effect/Schema";
 import {
   OntologyFilePath,
   OntologyFileStore,
+  OntologyMutationEvidence,
   SerializeTurtleRequest,
   TurtleCodec,
   TurtleDocumentText,
@@ -257,6 +258,7 @@ export class ExportOntologyProvenanceCommand extends S.Opaque<
     session: Session,
     provPath: OntologyFilePath,
     datasetPath: OntologyFilePath,
+    mutationId: S.optionalKey(OntologyMutationEvidence.fields.id),
   }).pipe(
     $I.annoteSchema("ExportOntologyProvenanceCommand", {
       description: "Provenance and dataset-description export command.",
@@ -853,16 +855,24 @@ const exportOntologyProvenance = Effect.fn("Ontology.Validation.exportProvenance
       prefixes,
     })
   );
-  yield* fileStore.write(WriteOntologyFileRequest.make({ path: command.provPath, source: provSerialized.source }));
+  const notice =
+    command.mutationId === undefined
+      ? ""
+      : `# Prepared mutation ${command.mutationId}; only the graph evidence pointer establishes publication.\n`;
+  const provSource = `${notice}${provSerialized.source}`;
+  const datasetSource = `${notice}${datasetSerialized.source}`;
   yield* fileStore.write(
-    WriteOntologyFileRequest.make({ path: command.datasetPath, source: datasetSerialized.source })
+    WriteOntologyFileRequest.make({ path: command.provPath, source: provSource, createOnly: true })
+  );
+  yield* fileStore.write(
+    WriteOntologyFileRequest.make({ path: command.datasetPath, source: datasetSource, createOnly: true })
   );
 
   return ExportOntologyProvenanceResult.make({
     provPath: command.provPath,
     datasetPath: command.datasetPath,
-    provSource: provSerialized.source,
-    datasetSource: datasetSerialized.source,
+    provSource,
+    datasetSource,
   });
 });
 
