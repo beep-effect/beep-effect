@@ -22,6 +22,7 @@ import {
   decodeSessionLedger,
   layerSessionLedgerMemory,
   makeSessionLedgerLive,
+  noteVanishedCheckout,
   openSessionRows,
   RegisterReport,
   RegisterReportJson,
@@ -44,7 +45,7 @@ import {
 import { SweepGitState, sweepWritesLedgerDone } from "@beep/repo-cli/test/Yeet";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, expect, it, vi } from "@effect/vitest";
-import { assertInclude, assertNone, assertSome } from "@effect/vitest/utils";
+import { assertInclude, assertNone, assertSome, deepStrictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -59,6 +60,7 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as ChildProcess from "effect/process/ChildProcess";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
@@ -459,6 +461,68 @@ describe("beep session", () => {
           );
           // A checkout git cannot read is ignored by the best-effort sweep row.
           yield* recordSweepDone({ gitCwd: path.join(clone, "missing"), checkout: lane, branch: "x" });
+        })
+      )
+    );
+
+    it.effect("closes a vanished lane's live row from the clone and refuses a present or unrecorded checkout", () =>
+      withScratchCheckout(({ clone, lane, stateRoot }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          yield* withCwd(lane, runSession(["note", "--state", "blocked", "--next", "driver merges", "--pr", "9"]));
+
+          const present = yield* Effect.exit(
+            withCwd(clone, runSession(["note", "--state", "done", "--next", "merged", "--checkout", lane]))
+          );
+          expect(present._tag).toBe("Failure");
+
+          yield* fs.remove(lane, { recursive: true });
+          const unrecorded = yield* Effect.exit(
+            withCwd(
+              clone,
+              runSession(["note", "--state", "done", "--next", "merged", "--checkout", path.join(clone, "missing")])
+            )
+          );
+          expect(unrecorded._tag).toBe("Failure");
+
+          const closed = yield* captureOutput(
+            withCwd(clone, runSession(["note", "--state", "done", "--next", "merged as #9", "--checkout", lane]))
+          );
+          expect(closed).toContain("[session] noted done for lane (feat/lane): merged as #9");
+          const after = yield* captureOutput(withCwd(clone, runSession(["open"])));
+          expect(after).toContain("no live sessions recorded");
+          const ledger = yield* fs.readFileString(path.join(stateRoot, sessionLedgerFileName(repository)));
+          assertSome(
+            O.map(A.last(decodeSessionLedger(ledger).rows), (row) => [row.checkout, row.branch, row.pr]),
+            [path.resolve(lane), "feat/lane", O.some(9)]
+          );
+        })
+      )
+    );
+
+    it.effect("keeps a vanished lane's role on a live note and releases it only when asked", () =>
+      withScratchCheckout(({ clone, lane, stateRoot }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          yield* withCwd(lane, runSession(["note", "--role", "orchestrator", "--next", "gate the queue", "--pr", "4"]));
+          yield* fs.remove(lane, { recursive: true });
+
+          yield* captureOutput(
+            withCwd(clone, runSession(["note", "--state", "blocked", "--next", "await the gate", "--checkout", lane]))
+          );
+          yield* captureOutput(
+            withCwd(clone, runSession(["note", "--role", "member", "--next", "hand back", "--checkout", lane]))
+          );
+          const ledger = yield* fs.readFileString(path.join(stateRoot, sessionLedgerFileName(repository)));
+          deepStrictEqual(
+            A.map(A.takeRight(decodeSessionLedger(ledger).rows, 2), (row) => [row.state, row.role, row.pr]),
+            [
+              ["blocked", O.some("orchestrator"), O.some(4)],
+              ["open", O.some("member"), O.some(4)],
+            ]
+          );
         })
       )
     );
@@ -1175,6 +1239,54 @@ describe("session ledger row supersession", () => {
   it("keeps the newer row when an older one for the same checkout is read after it", () => {
     const rows = openSessionRows([row({ next: "newer", recordedAt: 2 }), row({ next: "older", recordedAt: 1 })]);
     expect(A.map(rows, (item) => item.next)).toStrictEqual(["newer"]);
+  });
+});
+
+describe("session note for a vanished checkout", () => {
+  it.layer(Layer.fresh(Layer.merge(testLayer, layerSessionLedgerMemory)), { timeout: "30 seconds" })((it) => {
+    it.effect("refuses to close a vanished lane whose row changes while the note is built", () =>
+      withScratchCheckout(({ clone, lane }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const target = path.resolve(lane);
+          yield* fs.remove(lane, { recursive: true });
+          const inner = yield* SessionLedger;
+          yield* inner.append(row({ checkout: target, recordedAt: 1_000 }));
+          const lists = yield* Ref.make(0);
+          const recreated = row({ checkout: target, recordedAt: 2_000, next: "recreated" });
+          const racing = SessionLedger.of({
+            append: inner.append,
+            list: Effect.fn("SessionLedgerTest.racingList")(function* (value: CheckoutRepository) {
+              const count = yield* Ref.updateAndGet(lists, (seen) => seen + 1);
+              if (count === 2) {
+                yield* inner.append(recreated);
+              }
+              return yield* inner.list(value);
+            }),
+          });
+          const exit = yield* Effect.exit(
+            noteVanishedCheckout({
+              cwd: clone,
+              checkout: lane,
+              state: "done",
+              next: "merged",
+              summary: O.none(),
+              pr: O.none(),
+            }).pipe(Effect.provideService(SessionLedger, racing))
+          );
+          expect(exit._tag).toBe("Failure");
+          const rows = yield* inner.list(repository);
+          assertSome(
+            O.map(
+              A.findFirst(openSessionRows(rows), (live) => live.checkout === target),
+              (live) => live.next
+            ),
+            "recreated"
+          );
+        })
+      )
+    );
   });
 });
 

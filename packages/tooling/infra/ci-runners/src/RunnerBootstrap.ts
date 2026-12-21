@@ -61,7 +61,11 @@ const runnerToolbeltPostInstall = `(
     dnf install -y git unzip zip jq
     logger -t beep-ci-toolbelt "installed git unzip zip jq for heavy lanes"
   fi
-  dnf install -y ${playwrightChromiumLibraries}
+  if ! dnf install -y ${playwrightChromiumLibraries}; then
+    logger -t beep-ci-toolbelt "Chromium library install failed, retrying once"
+    sleep 5
+    dnf install -y ${playwrightChromiumLibraries} || exit 1
+  fi
   logger -t beep-ci-toolbelt "installed Playwright Chromium's libraries: ${playwrightChromiumLibraries}"
 )
 `;

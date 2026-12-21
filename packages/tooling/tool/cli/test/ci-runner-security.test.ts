@@ -31,6 +31,11 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import {
+  currentCheckoutInventory,
+  skipWhenCheckoutDirectoryPruned,
+  skipWhenCheckoutPathsPruned,
+} from "./support/CheckoutSkip.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
 
@@ -2002,10 +2007,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
   it.effect(
     "keeps the legacy non-ephemeral burst launcher retired",
-    Effect.fnUntraced(function* () {
+    Effect.fnUntraced(function* (ctx) {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
+      const checkoutInventory = yield* currentCheckoutInventory;
+      yield* skipWhenCheckoutDirectoryPruned(ctx, checkoutInventory, repoRoot, "goals/speed-loop/ops/runner-burst", [
+        "goals/speed-loop/ops/runner-burst/README.md",
+        "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh",
+      ]);
       const burstRoot = path.join(repoRoot, "goals/speed-loop/ops/runner-burst");
       const readDirectory15 = yield* fs.readDirectory(burstRoot);
       const entries = A.sort(readDirectory15, Order.String);
@@ -2794,7 +2804,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
-        "check.yml:Coverage Artifact Migration",
         "cache-warm.yml:Warm Turbo cache",
         // Scheduled read-only scorecard of hosted runs (goals/certainty-scorecard MEAS-01); it judges no head.
         "certainty-nightly.yml:Certainty Nightly Report",
@@ -4342,6 +4351,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
+  it.effect("pins portable producer build tools to the checkout policy", (ctx) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* findRepoRoot();
+      const checkoutInventory = yield* currentCheckoutInventory;
+      skipWhenCheckoutPathsPruned(ctx, checkoutInventory, [
+        "packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt",
+      ]);
+      const text = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
+      const jobs = yield* workflowJobs(parseWorkflowYaml(text));
+      const steps = jobSteps(jobs, "producer-prepare");
+      const buildTools = yield* fs.readFileString(
+        `${root}/packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt`
+      );
+      expectPinnedProducerBuildTools(stepRun(steps, "Install pinned portable build tools"), buildTools);
+    })
+  );
+
   it.effect("keeps candidate adapter builds main-only, credential-free and separate from proof", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -4429,10 +4456,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(hostSetup).toContain("perl --version");
       assertPrunesAptSourcesBefore(hostSetup, '"${privilege[@]}" apt-get update');
       expect(stepIndexByName(steps, hostTools)).toBeLessThan(stepIndexByName(steps, "Build pinned portable candidate"));
-      const buildTools = yield* fs.readFileString(
-        `${root}/packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt`
-      );
-      expectPinnedProducerBuildTools(stepRun(steps, "Install pinned portable build tools"), buildTools);
+
       const build = stepByName(steps, "Build pinned portable candidate");
       expect(build.run).toContain("packages/tooling/infra/turbo-cache/r2-pilot/policy.sh cargo-build-musl");
       expect(build.run).toContain("packages/tooling/infra/turbo-cache/r2-pilot/policy.sh prepare");
@@ -4783,9 +4807,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}"
       );
-      expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"])).toBe(
-        "${{ needs.admission.outputs.legacy_coverage == 'true' && 'Coverage Artifact Migration' || 'Heavy / Coverage Regression' }}"
-      );
+      const coverageName = yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"]);
+      expect(coverageName).toBe("Heavy / Coverage Regression");
+      expect(stepByName(comparison, "Report gate records").with).toMatchObject({ "job-name": coverageName });
       const heavyLaneParameters31 = yield* heavyLaneParameters(policy.heavyWorkflow);
       expect(A.some(heavyLaneParameters31, (lane) => A.contains(lane.ids, "coverage"))).toBe(false);
       expect(policy.heavyWorkflowText).not.toContain("Verify coverage runtime features");
@@ -5058,7 +5082,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(text).not.toContain("steps.coverage-rollout");
       expect(text).not.toContain(".referenced_workflows[]?");
       expect(text).not.toContain("legacy_integration");
-      expect(yamlAt(workflow, ["jobs", "admission", "outputs", "legacy_coverage"])).toBe("false");
+      expect(text).not.toContain("legacy_coverage");
       expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration");
       const laneGate = stepByName(jobSteps(jobs, "coverage-regression"), "Determine comparison execution");
       expect(laneGate.env).not.toHaveProperty("LEGACY_COVERAGE");

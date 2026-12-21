@@ -13,7 +13,8 @@ jobs:
     name: Count shared runner demand
     if: >-
       vars.BEEP_SHARD_OVERFLOW == 'on' &&
-      vars.BEEP_SHARD_OVERFLOW_USAGE == 'on' &&
+      vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' &&
+      github.run_attempt == '1' &&
       github.repository == 'beep-effect/beep-effect' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/check.yml' &&
@@ -82,6 +83,7 @@ jobs:
             console.log('Partner usage unavailable. Beep shards stay hosted.')
           }
           NODE
+      # The exact count in both the name and the payload is public on Beep.
       - name: Publish only the count
         if: steps.usage.outputs.count != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

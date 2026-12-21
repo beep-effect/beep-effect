@@ -81,7 +81,7 @@ same driver.
 - The window `W` is configuration, default 10 runs per series per branch. The reader and the
   retention use the same `W`; upstream reads 20 and keeps 10 (study section 3.3). Runs are retained
   newest 200 per `(gate, subject, branch)`; pruning a run never deletes the observations still in
-  a window (upstream `0003_run_retention.ts:92-155`).
+  a window (upstream `0003_run_retention.ts:28-64`).
 
 ### The two comparison series
 
@@ -217,7 +217,7 @@ Paths are relative to `.repos/vitest-agent` at `1cf1ab94`.
 | `.repos/vitest-agent/packages/engine/src/services/HistoryTracker.ts:26` | port; key becomes the series key |
 | `.repos/vitest-agent/packages/engine/src/utils/persist-transaction.ts:175`, `.repos/vitest-agent/okf/invariants/persist-transaction-no-yield.md` | port the invariant |
 | `.repos/vitest-agent/packages/engine/src/layers/DataStoreLive.ts:217,458`, `DataReaderLive.ts:498,711-730` | read for invariants; the second flaky rule is replaced |
-| `.repos/vitest-agent/packages/engine/src/migrations/0003_run_retention.ts:92-155` | read for the retention invariant; result tables only |
+| `.repos/vitest-agent/packages/engine/src/migrations/0003_run_retention.ts:28-64` | read for the retention invariant; result tables only |
 | `.repos/vitest-agent/packages/engine/src/utils/resolve-project-key-from-cwd.ts:17-38` | read for the repository-key canonicalization |
 | `.repos/vitest-agent/okf/decisions/31-deterministic-xdg-path-resolution.md:117-125` | read; one file shared by worktrees is kept, the shared window is not |
 
@@ -400,6 +400,17 @@ A replay must render what the original run rendered, but the window and the run 
 The same table decides a replay, so a run id ingested before adds nothing even after its run row was pruned. The table is not pruned: a row is the run id, the branch and the labels of the items that had one, typically under a kilobyte, so ten thousand runs take under ten megabytes. Version 1 stores are migrated from the run ids their rows still hold, with no kept answer.
 
 Reverse: Drop gate_history_ingested, recompute the answer of a replay from the retained window, and judge a replay by the run row alone.
+
+### Import hosted baselines explicitly and retain their evidence by merge base, 2026-12-21
+
+P4 reuses MainFeed and its bounded first-parent lookup over hosted main push runs. The explicit gate baseline command takes task-outcomes job suffixes; no network runs on the verdict path. Schema version 3 adds an additive baseline snapshot table keyed by merge base, gate, subject and original report run id. Each hosted report, observations, retention and snapshot commit in the existing no-yield transaction. Snapshots remain outside ordinary history pruning so importing another merge base cannot silently erase the lane's comparison evidence. Closest hosted head wins; reports at that head on the selected input contribute retry evidence. The carrier head and main branch override cached report metadata. Ordinary imports remain idempotent on original run id. Existing schema and run rows are retained; reversal needs no destructive migration.
+
+`HistoryAnswer.baselineDistance` is an optional count, defaulting to none when
+older persisted answers decode. It carries the ancestor selection notice
+separately from `baseline`, which remains an absence reason. The console renders
+one baseline notice and preserves its existing budget and verdict behavior.
+
+Reverse: Remove the baseline command and snapshot reads; keep the additive SQLite table until a separately tested data migration.
 
 <!-- beep:decisions:end -->
 

@@ -91,7 +91,7 @@ export const MAIN_FEED_ANCESTOR_LIMIT = 100;
  * @category models
  * @since 0.0.0
  */
-export const FeedJobKey = S.String.check(S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/u)).pipe(
+export const FeedJobKey = S.String.check(S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._+-]*$/u)).pipe(
   $I.annoteSchema("FeedJobKey", {
     description: "The <job>-<partition> suffix of a job's task-outcomes artifact name.",
   })
@@ -319,7 +319,7 @@ export const lookupMainFeed = Effect.fn("CiMainFeed.lookup")(function* (request:
       )
     ).pipe(Effect.map((page) => page.workflow_runs));
 
-  const atMergeBase = yield* listRuns({ head_sha: request.mergeBase });
+  const atMergeBase = yield* listRuns({ head_sha: request.mergeBase, branch: "main" });
   const hit = yield* O.match(newestThatRan(atMergeBase), {
     onSome: (run) => Effect.succeedSome({ run, distance: 0 }),
     onNone: () =>

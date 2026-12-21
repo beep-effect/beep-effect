@@ -42,7 +42,13 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import {
+  currentCheckoutInventory,
+  skipWhenCheckoutDirectoryPruned,
+  skipWhenCheckoutPathsPruned,
+} from "./support/CheckoutSkip.ts";
+import {
   expectReportedExit,
+  gitFixture,
   NodeTestLayer,
   permutedDirectoryReadsFileSystem,
   temporaryWorkingDirectory,
@@ -61,6 +67,15 @@ const FIXTURES_ROOT = NodeURL.fileURLToPath(new URL("./fixtures/goals-plan", imp
 const REGEN = Bun.env.REGEN_GOLDENS === "1";
 const PILOT_SLUG = "knowledge-surface-automation";
 const PROJECTION_REPEAT_RUNS = 20;
+
+const skipPrunedPilotSnapshot = Effect.fnUntraced(function* (
+  ctx: { readonly skip: (note?: string) => void },
+  repoRoot: string
+) {
+  const inventory = yield* currentCheckoutInventory;
+  const packet = `goals/${PILOT_SLUG}`;
+  yield* skipWhenCheckoutDirectoryPruned(ctx, inventory, repoRoot, packet, [`${packet}/ops/manifest.json`]);
+});
 
 const encodeGoalManifest = S.encodeUnknownEffect(GoalManifest);
 
@@ -105,6 +120,42 @@ const expectGolden = Effect.fn("expectGolden")(function* (name: string, plan: Ma
   const golden = yield* fs.readFileString(goldenPath);
   expect(rendered).toBe(golden);
 });
+const gitPorcelain = (repoRoot: string): string => {
+  const result = Bun.spawnSync(["git", "status", "--porcelain"], {
+    cwd: repoRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(result.exitCode, "git status --porcelain must succeed").toBe(0);
+  return result.stdout.toString();
+};
+
+const proveIndexPermutationParity = Effect.fnUntraced(function* (repoRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const generated = yield* Effect.forEach(
+    A.makeBy(PROJECTION_REPEAT_RUNS, (index) => index),
+    (index) =>
+      buildPortfolioIndexContent(repoRoot).pipe(
+        Effect.provideService(FileSystem.FileSystem, permutedDirectoryReadsFileSystem(fs, index))
+      ),
+    { concurrency: 1 }
+  );
+  expect(A.length(generated)).toBe(PROJECTION_REPEAT_RUNS);
+  const first = A.head(generated);
+  first.pipe(O.isSome, assertTrue);
+  if (O.isNone(first)) return generated;
+  expect(A.every(generated, (content) => content === first.value)).toBe(true);
+  return generated;
+});
+
+const proveMinimalCompilerZeroWrite = Effect.fnUntraced(function* (repoRoot: string) {
+  const before = gitPorcelain(repoRoot);
+  const plan = yield* compileMaterializationPlan(minimalInput, []);
+  expect(gitPorcelain(repoRoot)).toBe(before);
+  expect(A.length(plan.entries)).toBeGreaterThan(0);
+  return plan;
+});
+
 const commandTestLayer = PacketEventStoreLive.pipe(Layer.provideMerge(NodeTestLayer));
 
 it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) => {
@@ -228,9 +279,10 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   describe("goals adopt --plan evergreen pilot", { concurrent: false }, () => {
     it.effect(
       "retains every live pilot file once, preserves the five unmodeled manifest keys, and creates nothing authored",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           expect(snapshot.exists).toBe(true);
           const plan = yield* compileAdoptionPlan(snapshot, O.none());
@@ -276,9 +328,10 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
 
     it.effect(
       "is idempotent and a fixed point: recompiling matches, and the simulated overlay plans zero creates",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           const first = yield* compileAdoptionPlan(snapshot, O.none());
           const second = yield* compileAdoptionPlan(snapshot, O.none());
@@ -315,10 +368,12 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   });
 
   describe("goals adopt --plan preservation counterfactual", { concurrent: false }, () => {
-    it.effect("proves the naive decode-encode round trip destroys the pilot's unmodeled keys", () =>
+    it.effect("proves the naive decode-encode round trip destroys the pilot's unmodeled keys", (ctx) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const repoRoot = yield* findRepoRoot();
+        const checkoutInventory = yield* currentCheckoutInventory;
+        skipWhenCheckoutPathsPruned(ctx, checkoutInventory, [`goals/${PILOT_SLUG}/ops/manifest.json`]);
         const manifestText = yield* fs.readFileString(`${repoRoot}/goals/${PILOT_SLUG}/ops/manifest.json`);
         const parsedRecord = pipe(
           parseGoalManifestText(manifestText),
@@ -449,11 +504,11 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
 
   describe("goals adopt --plan index parity", { concurrent: false }, () => {
     it.effect(
-      "regenerating the local index around a retain-only pilot plan is deterministic",
-      () =>
+      "a retain-only pilot adoption preserves its manifest",
+      (ctx) =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
           const repoRoot = yield* findRepoRoot();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           const plan = yield* compileAdoptionPlan(snapshot, O.none());
           const manifestWrites = A.filter(
@@ -461,18 +516,16 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
             (entry) => entry.path === `${snapshot.packetPath}/ops/manifest.json` && entry.action !== "preserve"
           );
           expect(A.length(manifestWrites)).toBe(0);
-          const generated = yield* Effect.forEach(
-            A.makeBy(PROJECTION_REPEAT_RUNS, (index) => index),
-            (index) =>
-              buildPortfolioIndexContent(repoRoot).pipe(
-                Effect.provideService(FileSystem.FileSystem, permutedDirectoryReadsFileSystem(fs, index))
-              ),
-            { concurrency: 1 }
-          );
-          const first = A.head(generated);
-          first.pipe(O.isSome, assertTrue);
-          if (O.isNone(first)) return;
-          expect(A.every(generated, (content) => content === first.value)).toBe(true);
+        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      60_000
+    );
+
+    it.effect(
+      "regenerates the local index deterministically across all 20 directory permutations",
+      () =>
+        Effect.gen(function* () {
+          const repoRoot = yield* findRepoRoot();
+          yield* proveIndexPermutationParity(repoRoot);
           // The local goals/INDEX.md projection is git-ignored workstation state; drift against it is
           // the `goals index --check` command's job (covered below on a temp dir), not this test's.
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
@@ -745,25 +798,67 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   describe("goals plan zero-write proof", { concurrent: false }, () => {
     it.effect(
       "leaves git status byte-identical around compilation and snapshotting",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
-          const porcelain = (): string => {
-            const result = Bun.spawnSync(["git", "status", "--porcelain"], {
-              cwd: repoRoot,
-              stdout: "pipe",
-              stderr: "pipe",
-            });
-            expect(result.exitCode, "git status --porcelain must succeed").toBe(0);
-            return result.stdout.toString();
-          };
-          const before = porcelain();
+          const before = gitPorcelain(repoRoot);
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           yield* compileAdoptionPlan(snapshot, O.none());
-          yield* compileMaterializationPlan(minimalInput, []);
-          expect(porcelain()).toBe(before);
+          expect(gitPorcelain(repoRoot)).toBe(before);
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       30_000
     );
+    it.effect("leaves git status byte-identical around minimal bootstrap compilation", () =>
+      Effect.gen(function* () {
+        const repoRoot = yield* findRepoRoot();
+        yield* proveMinimalCompilerZeroWrite(repoRoot);
+      })
+    );
+
+    for (const mode of ["prune", "owned"]) {
+      it.effect(
+        `runs all 20 index permutations and the minimal zero-write proof with the pilot declared ${mode}`,
+        () =>
+          Effect.andThen(
+            temporaryWorkingDirectory,
+            Effect.gen(function* () {
+              const repoRoot = yield* Effect.sync(() => process.cwd());
+              yield* writeProjectFile(
+                "standards/checkout-prune.jsonc",
+                `{ "version": 1, "${mode}": [{ "path": "goals/${PILOT_SLUG}", "why": "Pilot declaration regression" }] }`
+              );
+              if (mode === "owned")
+                yield* writeProjectFile(`goals/${PILOT_SLUG}/README.md`, "# Checkout-owned pilot\n");
+              for (const input of [minimalInput, fullInput]) {
+                const plan = yield* compileMaterializationPlan(input, []);
+                const manifest = O.getOrThrow(
+                  A.findFirst(plan.entries, (entry) => Str.endsWith("/ops/manifest.json")(entry.path))
+                );
+                const payload = yield* S.decodeUnknownEffect(S.String)(manifest.payload);
+                yield* writeProjectFile(manifest.path, payload);
+              }
+              yield* gitFixture(repoRoot);
+              const notes: Array<string> = [];
+              yield* skipPrunedPilotSnapshot(
+                {
+                  skip: (note) => {
+                    notes.push(note ?? "");
+                  },
+                },
+                repoRoot
+              );
+              expect(A.length(notes)).toBe(1);
+              expect(A.getUnsafe(notes, 0)).toContain(`packet goals/${PILOT_SLUG}`);
+              const generated = yield* proveIndexPermutationParity(repoRoot);
+              expect(A.length(generated)).toBe(20);
+              expect(A.getUnsafe(generated, 0)).toContain("example-goal");
+              const plan = yield* proveMinimalCompilerZeroWrite(repoRoot);
+              expect(plan.slug).toBe(minimalInput.slug);
+            })
+          ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+        30_000
+      );
+    }
   });
 });

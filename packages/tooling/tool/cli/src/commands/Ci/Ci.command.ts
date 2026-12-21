@@ -31,14 +31,12 @@ import { writeCacheLocalSummary } from "./CiCacheLocalSummary.ts";
 import { runCachePilotInputs } from "./CiCachePilotInputs.ts";
 import { ciCompileBinaryCommand } from "./CiCompileBinary.ts";
 import { ciFailuresCommand } from "./CiFailures.ts";
-import { ciAppendGateReportsCommand } from "./CiGateProjection.ts";
 import { ciGovernanceCommands } from "./CiGovernance.ts";
 import { ciLaneCommand, ciLocalCommand } from "./CiLane.ts";
 import { ciPartitionsCommand } from "./CiPartitions.command.ts";
 import { ciRerunRunnerLossCommand } from "./CiRerunRunnerLoss.ts";
 import { appendStepSummary, CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
 import { ciShardOverflowPreflightCommand } from "./CiShardOverflowPreflight.ts";
-import { ciTaskOutcomesCommand } from "./CiTaskOutcomes.ts";
 import { ciUnitTimingsCommand } from "./CiUnitTimings.ts";
 import { ciLedgerCommand } from "./CostLedger.ts";
 import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts";
@@ -435,7 +433,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     ...ciGovernanceCommands,
     ciAdmissionCommand,
     appendTurboSummaryCommand,
-    ciAppendGateReportsCommand,
     ciDependencyReviewCommand,
     ciFailuresCommand,
     ciFleetMissedEventCheckCommand,
@@ -449,7 +446,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciRerunRunnerLossCommand,
     ciRouteCommand,
     ciShardOverflowPreflightCommand,
-    ciTaskOutcomesCommand,
     ciUnitTimingsCommand,
   ])
 );
