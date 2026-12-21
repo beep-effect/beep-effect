@@ -13,6 +13,7 @@ import {
   AccountsUsage,
   AccountUsage,
   AccountUsageOutcome,
+  accountQuotaHandler,
   accountSection,
   accountsViewport,
   ClaudeUsageBodyJson,
@@ -94,6 +95,8 @@ import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
@@ -1808,7 +1811,7 @@ describe("accounts command", () => {
   it("registers the status subcommand", () => {
     expect(accountsCommand.name).toBe("accounts");
     expect(A.flatMap(accountsCommand.subcommands, (group) => A.map(group.commands, (command) => command.name))).toEqual(
-      ["status", "secrets-layout", "pool"]
+      ["status", "serve", "secrets-layout", "pool"]
     );
   });
 });
@@ -3042,4 +3045,87 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude rate limits and A
       expect(accountSection("antigravity")).toBe("antigravity");
     })
   );
+});
+
+describe("T3 HTTP quota source", () => {
+  const getQuota = (authorization: string, maxAgeMs = 300000) =>
+    accountQuotaHandler(Redacted.make("fixture"))(maxAgeMs).pipe(
+      Effect.provideService(
+        HttpServerRequest.HttpServerRequest,
+        HttpServerRequest.fromWeb(new Request("http://127.0.0.1/usage", { headers: { authorization } }))
+      ),
+      Effect.map((response) => HttpServerResponse.toWeb(response))
+    );
+  const quotaServices = Layer.mergeAll(
+    MemoryFileSystem.layer,
+    Path.layer,
+    Layer.succeed(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromEnv({ env: { BEEP_PALANTIRI_STATE_ROOT: "/quota" } })
+    )
+  );
+  it.layer(quotaServices, { concurrent: false })((it) => {
+    it.effect("rejects absent and incorrect bearer credentials before reading a missing file", () =>
+      Effect.gen(function* () {
+        for (const token of ["", "Basic fixture", "Bearer invalid"]) {
+          expect((yield* getQuota(token)).status).toBe(401);
+        }
+        expect((yield* getQuota("Bearer fixture")).status).toBe(503);
+      })
+    );
+    it.effect("maps fresh windows anonymously and drops retained readings before the file expires", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* TestClock.setTime(DateTime.toEpochMillis(now) + 1000);
+        const report = reportOf([
+          ok("a@example.com", [
+            weekly(25, inHours(2)),
+            UsageWindow.make({ kind: "cycle-scoped", scope: O.some("Pro"), usedPercent: 60, resetsAt: O.none() }),
+          ]),
+          ok("b@example.com", [session(10)], "claude", inHours(-1)),
+          failed("c@example.com"),
+        ]);
+        yield* fs.makeDirectory("/quota");
+        const encoded = yield* AccountsStatusReportJson.encode(report);
+        yield* fs.writeFileString("/quota/account-headroom.json", encoded);
+        const response = yield* getQuota("Bearer fixture", 1000);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("cache-control")).toBe("no-store");
+        const body = yield* Effect.promise(() => response.json());
+        expect(body).toEqual({
+          version: 1,
+          generatedAt: DateTime.formatIso(now),
+          ageMs: 1000,
+          accounts: [
+            {
+              id: "claude-1",
+              label: "claude #1 · 1s old",
+              asOf: DateTime.formatIso(now),
+              ageMs: 1000,
+              windows: [
+                {
+                  id: "weekly-1",
+                  kind: "weekly",
+                  label: "weekly",
+                  usedPercent: 25,
+                  resetsAt: "2026-01-05T02:00:00.000Z",
+                },
+                { id: "cycle-scoped-2", kind: "monthly", label: "cycle-scoped · Pro", usedPercent: 60 },
+              ],
+            },
+          ],
+        });
+        yield* TestClock.adjust(Duration.millis(1));
+        const expired = yield* getQuota("Bearer fixture", 1000);
+        expect(expired.status).toBe(503);
+        const expiredBody = yield* Effect.promise(() => expired.json());
+        expect(expiredBody).toEqual({
+          version: 1,
+          generatedAt: DateTime.formatIso(now),
+          ageMs: 1001,
+          accounts: [],
+        });
+      })
+    );
+  });
 });

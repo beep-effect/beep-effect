@@ -46,6 +46,37 @@ and acceptance gates.
 
 ## Meters
 
+### T3 Code HTTP usage limits
+
+Run the server on the same host as the T3 **server**. Keep the accounts screen
+running in a separate terminal, or refresh with `bun run beep accounts status`.
+The endpoint rereads the Palantiri snapshot on each request and never polls a provider.
+
+Choose a dedicated bearer token in 1Password. Replace the example reference with
+the field that holds it. Keep only the reference in the shell.
+
+```sh
+BEEP_ACCOUNTS_T3_KEY='op://Agent/Account quotas/token' \
+  op run -- bun run beep accounts serve --t3 --port 18518 --max-age 300
+```
+
+In T3 **Settings → Providers → Usage limit sources**, add an HTTP quota source.
+Use `http://127.0.0.1:18518/usage` and a label such as **Local accounts**.
+For **Bearer token**, choose the environment's configured 1Password secret provider
+and enter the same `op://Agent/Account quotas/token` reference. If the provider
+is missing, enable secret references and configure 1Password in that environment
+first. A reference entered as a literal token will fail authentication.
+
+The defaults are loopback port 18518 and a 300-second age limit. T3 displays
+provider ordinals such as `claude #1` with the reading age at refresh time. These
+rows are display-only. Ordinals can change when logins change and do not identify
+a T3 provider instance. The version 1 response includes snapshot `generatedAt`
+and `ageMs`, plus `asOf` and `ageMs` per account. Failed, undated, future or
+expired readings are omitted. A missing or unreadable snapshot, an expired or
+future snapshot, or no usable windows returns HTTP 503. For a decoded snapshot,
+the 503 body still reports its timestamp and age with an empty account list.
+T3 shows a source error on 503. Missing or incorrect credentials return HTTP 401.
+
 ### Opus
 
 `bun run beep accounts` opens a live screen of every Claude, Codex, Muse Code, Grok Build, and Kimi
