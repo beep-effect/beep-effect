@@ -24,6 +24,7 @@ import * as PlatformError from "effect/PlatformError";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 import type { ReadOntologyFileRequest, WriteOntologyFileRequest } from "@beep/ontology-use-cases/aggregates/Session";
 
 const utf8Encoder = new TextEncoder();
@@ -50,8 +51,8 @@ const publishGraph = Effect.fn("Ontology.FileStore.publishGraph")(function* (
   const publish = createOnly ? fileSystem.link(staging, target) : fileSystem.rename(staging, target);
   yield* Ref.set(publicationAttempted, true);
   yield* publish.pipe(
-    Effect.catchCause((cause) =>
-      Effect.gen(function* () {
+    Effect.catchCause(
+      Effect.fnUntraced(function* (cause) {
         const conflict =
           createOnly && O.exists(Cause.findErrorOption(cause), (error) => error.reason._tag === "AlreadyExists");
         if (conflict) {
@@ -338,13 +339,13 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
           ),
         () => fileSystem.remove(`${target}.lock`)
       ).pipe(
-        Effect.catchCause((cause) =>
-          Effect.gen(function* () {
+        Effect.catchCause(
+          Effect.fnUntraced(function* (cause) {
             if (yield* Ref.get(publicationAttempted)) {
               return yield* OntologyFileStoreError.make({
                 reason: "publicationIndeterminate",
                 path: request.path,
-                ...(request.recoveryPath === undefined ? {} : { recoveryPath: request.recoveryPath }),
+                ...Struct.pick(request, ["recoveryPath"]),
                 message: `Ontology publication may have committed: ${request.path}. Inspect its evidence chain before retrying.${request.recoveryPath === undefined ? "" : ` Prior graph: ${request.recoveryPath}.`}`,
               });
             }

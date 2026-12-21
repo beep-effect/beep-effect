@@ -72,3 +72,13 @@
   branching in the file-link fixture. Derive the cases from the existing Effect test
   dependency and separate graph creation faults from evidence-file faults. Run the
   scoped audit alongside coverage to catch test-only dependency changes.
+- 2026-12-21. The server check reported TS377171 on four assertions that yielded
+  effects inline. Read the journal and filesystem values before asserting on them
+  so a failed read and a failed assertion remain distinguishable.
+- 2026-12-21. The deprecated API check found no TypeScript project for the
+  recovery subprocess in `test/fixtures/recover-evidence.ts`. Give that file a
+  local project extending the server test configuration. Keep the vendored
+  ontology fixtures outside its scope.
+- 2026-12-21. The affected lint run caught two generator callbacks and one test
+  policy finding after package verification passed. Check the affected lint tasks
+  and the scoped Effect Vitest report before publishing the combined changes.

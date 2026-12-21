@@ -402,16 +402,21 @@ describe("durable ontology mutation evidence", () => {
           const fixture = yield* Fixture;
           const sessions = yield* SessionUseCases;
           const path = yield* Path.Path;
+          const fs = yield* FileSystem.FileSystem;
           const target = path.join(fixture.root, ontologyPath);
+          const original = path.join(fixture.root, "original.ttl");
           const opened = yield* sessions.openFile(
             OpenOntologyFileCommand.make({ path: ontologyPath, sessionId: SessionId.make("desktop-create") })
           );
-          yield* fixture.fs.remove(target);
+          yield* fs.link(target, original);
+          yield* fs.remove(target);
           yield* Ref.set(fixture.fault, fault);
           const result = yield* Effect.exit(
             sessions.saveFile(SaveOntologyFileCommand.make({ path: ontologyPath, session: opened.session }))
           );
-          const contents = yield* fixture.fs.readFileString(target);
+          const contents = yield* fs.readFileString(target);
+          const retained = yield* fs.readFileString(original);
+          expect(retained).toBe(fixture.source);
           if (fault === "none") {
             const saved = yield* result;
             expect(contents).toBe(saved.source);
@@ -421,7 +426,8 @@ describe("durable ontology mutation evidence", () => {
             if (fault === "stale") expect(contents).toBe(competingSource);
             else expect(contents).toContain("alice");
           }
-          const files = yield* fixture.fs.readDirectory(fixture.root);
+          yield* fs.remove(original);
+          const files = yield* fs.readDirectory(fixture.root);
           expect(files).toEqual([ontologyPath]);
         })
       );

@@ -94,7 +94,9 @@ All previously reported regression rows clear their existing floors: validation 
 branches reached 73.2%.
 No baseline or floor changed. The coverage summary is retained in the private handoff artifacts.
 
-The same integrated branch passed all 79 server tests in six files with Istanbul coverage.
-Handler branches are 100%. The changed file-store retains 100% lines, statements and functions,
-with 96.87% branches. This run includes the reserved-namespace overwrite and in-flight-lock
-checks and eight physical creation cases. Six of those cases failed before the fix.
+The integrated branch passed all 79 server tests in six files with Istanbul coverage.
+Handler branches are 100%. The file store covers all lines, statements and functions
+and 29 of 30 branches (96.66%). This run includes the reserved-namespace overwrite
+and in-flight-lock checks and eight physical creation cases. Six of those cases failed
+before the fix. Each creation case keeps a hard link to the original graph and verifies
+that the old bytes survive both successful and failed creation attempts.
