@@ -22,3 +22,13 @@ New artifacts use reserved, UUID-only filenames in the existing workspace root. 
 always treats that namespace as no-replace, even if a generic write omits the create-only
 flag or reaches it through an alias. Keeping artifacts in an existing directory also avoids
 an unsynced newly created ancestor in the durability path.
+
+Graph rename and parent-directory acknowledgement run without cooperative interruption. A
+rename error is reconciled under the writer lock against the captured original bytes or confirmed
+absence, including legacy calls without an expected-source precondition. If that state remains
+intact, the failure is an ordinary rejection. Once publication may have happened,
+directory open/sync, rename acknowledgement, staging cleanup and lock-release failures become
+`publicationIndeterminate`, never an assertion that the graph stayed unchanged. Governed writes
+carry the exact immutable prior-graph recovery path in that error. Recovery inspects the current
+graph and this snapshot before retrying; it must not overwrite a later cooperating writer.
+An indeterminate result deliberately does not claim durable success or roll back another edit.

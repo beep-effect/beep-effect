@@ -1,3 +1,4 @@
+import * as NodeURL from "node:url";
 import { IRI } from "@beep/identity/Iri";
 import { $OntologyServerId } from "@beep/identity/packages";
 import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
@@ -18,6 +19,7 @@ import {
 import { makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import { it } from "@beep/test-runner";
+import * as NodeChildProcessSpawner from "@effect/platform-node/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";
@@ -32,12 +34,33 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import type { OntologyToolServiceShape } from "@beep/ontology-use-cases/tools";
 
 const $I = $OntologyServerId.create("test/OntologyDurability");
-const Fault = LiteralKit(["none", "prov", "dataset", "sync", "mkdir", "stale", "save", "crash"]);
+const Fault = LiteralKit([
+  "none",
+  "previous",
+  "prov",
+  "dataset",
+  "sync",
+  "mkdir",
+  "stale",
+  "save",
+  "crash",
+  "directory-open",
+  "directory-sync",
+  "rename-ack",
+  "rename-unreadable",
+  "cleanup",
+  "staging-cleanup",
+  "post-read",
+  "prepublish-read",
+]);
 const actor = OntologyChangeActor.make("urn:beep:test:durability-actor");
 const authorizedBy = IRI.make("urn:beep:execution-authority:decision:durability-fixture");
 const ontologyPath = OntologyFilePath.make("ontology.ttl");
@@ -54,12 +77,16 @@ class Fixture extends Context.Service<
     readonly fs: FileSystem.FileSystem;
     readonly fault: Ref.Ref<typeof Fault.Type>;
     readonly events: Ref.Ref<ReadonlyArray<string>>;
+    readonly afterGraphWrite: Ref.Ref<Effect.Effect<void>>;
   }
 >()($I`Fixture`) {}
+class PeerTools extends Context.Service<PeerTools, OntologyToolServiceShape>()($I`PeerTools`) {}
 
 const injected = () =>
   PlatformError.badArgument({ module: "FileSystem", method: "write", description: "injected evidence failure" });
-const nativePlatform = Layer.merge(NodeFileSystem.layer, NodePath.layer);
+const nativePlatform = NodeChildProcessSpawner.layer.pipe(
+  Layer.provideMerge(Layer.merge(NodeFileSystem.layer, NodePath.layer))
+);
 const fixtureLayer = (entrypoint: "proposal" | "repair") =>
   Layer.unwrap(
     Effect.gen(function* () {
@@ -71,19 +98,51 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
       yield* fs.writeFileString(graphPath, initial);
       const fault = yield* Ref.make<typeof Fault.Type>("none");
       const events = yield* Ref.make<ReadonlyArray<string>>([]);
+      const afterGraphWrite = yield* Ref.make<Effect.Effect<void>>(Effect.void);
       const wrapped = FileSystem.FileSystem.of({
         ...fs,
+        makeTempDirectoryScoped: Effect.fn("Durability.makeTempDirectoryScoped")((options) =>
+          Effect.acquireRelease(fs.makeTempDirectory(options), (directory) =>
+            Effect.gen(function* () {
+              yield* fs.remove(directory, { recursive: true });
+              const recorded = yield* Ref.get(events);
+              if (A.contains(recorded, "graph-rename") && (yield* Ref.get(fault)) === "staging-cleanup")
+                return yield* injected();
+            }).pipe(Effect.orDie)
+          )
+        ),
+        readFileString: Effect.fn("Durability.readFileString")(function* (target, encoding) {
+          const current = yield* Ref.get(fault);
+          const recorded = yield* Ref.get(events);
+          if (
+            target === graphPath &&
+            (((current === "post-read" || current === "rename-unreadable") && A.contains(recorded, "graph-rename")) ||
+              (current === "prepublish-read" && A.contains(recorded, "link-dataset")))
+          ) {
+            yield* Ref.update(
+              events,
+              A.append(current === "prepublish-read" ? "read-failed-before-rename" : "read-failed-after-rename")
+            );
+            return yield* injected();
+          }
+          return yield* fs.readFileString(target, encoding);
+        }),
         makeDirectory: Effect.fn("Durability.makeDirectory")(function* (target, options) {
           if ((yield* Ref.get(fault)) === "mkdir") return yield* injected();
           yield* fs.makeDirectory(target, options);
         }),
         open: Effect.fn("Durability.open")(function* (target, options) {
+          const recorded = yield* Ref.get(events);
+          const published = A.contains(recorded, "graph-rename");
+          if (target === root && published && (yield* Ref.get(fault)) === "directory-open") return yield* injected();
           const file = yield* fs.open(target, options);
           return {
             [FileSystem.FileTypeId]: FileSystem.FileTypeId,
             stat: file.stat,
             sync: Effect.gen(function* () {
               if ((yield* Ref.get(fault)) === "sync") return yield* injected();
+              if (target === root && published && (yield* Ref.get(fault)) === "directory-sync")
+                return yield* injected();
               yield* file.sync;
               yield* Ref.update(events, A.append(target === root ? "sync-directory" : "sync-payload"));
             }),
@@ -97,7 +156,11 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
         }),
         link: Effect.fn("Durability.link")(function* (from, to) {
           const current = yield* Ref.get(fault);
-          const kind = Str.endsWith(".prov.ttl")(to) ? "prov" : "dataset";
+          const kind = Str.endsWith(".previous.ttl")(to)
+            ? "previous"
+            : Str.endsWith(".prov.ttl")(to)
+              ? "prov"
+              : "dataset";
           if (current === kind) return yield* injected();
           yield* fs.link(from, to);
           yield* Ref.update(events, A.append(`link-${kind}`));
@@ -123,12 +186,25 @@ const fixtureLayer = (entrypoint: "proposal" | "repair") =>
             yield* Ref.update(events, A.append("graph-rename"));
           }
           yield* fs.rename(from, to);
+          if (to === graphPath && (current === "rename-ack" || current === "rename-unreadable"))
+            return yield* injected();
+        }),
+        remove: Effect.fn("Durability.remove")(function* (target, options) {
+          yield* fs.remove(target, options);
+          if (target === `${graphPath}.lock` && (yield* Ref.get(fault)) === "cleanup") return yield* injected();
+          if (target === `${graphPath}.lock`) yield* yield* Ref.getAndSet(afterGraphWrite, Effect.void);
         }),
       });
-      return OntologyToolsLive.pipe(
+      const toolsLayer = OntologyToolsLive.pipe(
         Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ ONTOLOGY_WORKSPACE_ROOT: root }))),
         Layer.provide(Layer.mergeAll(Layer.succeed(FileSystem.FileSystem, wrapped), NodePath.layer)),
-        Layer.provideMerge(Layer.succeed(Fixture, { root, source: initial, fs, fault, events }))
+        Layer.provideMerge(Layer.succeed(Fixture, { root, source: initial, fs, fault, events, afterGraphWrite }))
+      );
+      const primary = yield* Layer.build(toolsLayer);
+      const peer = yield* Layer.build(toolsLayer);
+      return Layer.merge(
+        Layer.succeedContext(primary),
+        Layer.succeed(PeerTools, Context.get(peer, OntologyToolService))
       );
     })
   );
@@ -188,7 +264,36 @@ describe("durable ontology mutation evidence", () => {
             yield* Ref.set(fixture.fault, fault);
             const result = yield* Effect.exit(mutate(entrypoint));
             const graph = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
-            if (fault !== "none") {
+            if (
+              fault === "directory-open" ||
+              fault === "directory-sync" ||
+              fault === "rename-ack" ||
+              fault === "rename-unreadable" ||
+              fault === "cleanup" ||
+              fault === "staging-cleanup"
+            ) {
+              const failure = yield* Effect.flip(result);
+              expect(failure._tag).toBe("OntologyToolExecutionError");
+              if (failure._tag === "OntologyToolExecutionError")
+                expect(failure.operation).toBe("publication-indeterminate");
+              const pointer = A.head(Str.split("\n")(graph)).pipe(
+                O.getOrThrow,
+                Str.slice("# beep-ontology-evidence ".length)
+              );
+              const evidence = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(pointer);
+              const prior = yield* Effect.fromOption(O.fromUndefinedOr(evidence.previousGraphPath));
+              const before = yield* fixture.fs.readFileString(path.join(fixture.root, prior));
+              expect(before).toBe(fixture.source);
+              expect(failure.message).toContain(prior);
+              const journal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
+              expect(journal).toContain(authorizedBy);
+              if (fault === "rename-unreadable") {
+                const recorded = yield* Ref.get(fixture.events);
+                expect(recorded).toContain("read-failed-after-rename");
+              }
+              return;
+            }
+            if (fault !== "none" && fault !== "post-read") {
               if (fault === "crash") {
                 Exit.match(result, {
                   onSuccess: () => expect.fail("interrupted publication returned success"),
@@ -215,6 +320,9 @@ describe("durable ontology mutation evidence", () => {
             yield* result;
             const events = yield* Ref.get(fixture.events);
             expect(events).toEqual([
+              "sync-payload",
+              "link-previous",
+              "sync-directory",
               "sync-payload",
               "link-prov",
               "sync-directory",
@@ -248,6 +356,7 @@ describe("durable ontology mutation evidence", () => {
             const originalJournal = yield* fixture.fs.readFileString(path.join(fixture.root, evidence.provPath));
             expect(originalJournal).toBe(journal);
             const tools = yield* OntologyToolService;
+            yield* Ref.set(fixture.fault, "none");
             const reopened = yield* tools.openInspect(OpenInspectRequest.make({ path: ontologyPath }));
             expect(reopened.fingerprint).toBeTruthy();
             const lockPath = path.join(fixture.root, `${ontologyPath}.lock`);
@@ -270,4 +379,150 @@ describe("durable ontology mutation evidence", () => {
       });
     }
   }
+  for (const entrypoint of S.Literals(["proposal", "repair"]).literals) {
+    it.layer(fixtureLayer(entrypoint).pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
+      it.effect(
+        `${entrypoint}: returns its committed snapshot after an independent writer commits`,
+        Effect.fnUntraced(function* () {
+          const fixture = yield* Fixture;
+          const peer = yield* PeerTools;
+          const primary = yield* OntologyToolService;
+          expect(peer).not.toBe(primary);
+          const path = yield* Path.Path;
+          const nativeFs = yield* FileSystem.FileSystem;
+          const probe = path.join(fixture.root, "peer-link-probe");
+          yield* nativeFs.link(path.join(fixture.root, ontologyPath), probe);
+          yield* nativeFs.remove(probe);
+          const firstFingerprint = yield* Ref.make(O.none<string>());
+          const laterFingerprint = yield* Ref.make(O.none<string>());
+          const firstQuadCount = yield* Ref.make(0);
+          yield* Ref.set(
+            fixture.afterGraphWrite,
+            Effect.gen(function* () {
+              const opened = yield* peer.openInspect(OpenInspectRequest.make({ path: ontologyPath }));
+              yield* Ref.set(firstFingerprint, O.some(opened.fingerprint));
+              const ownValidation = yield* peer.validate(ValidateOntologyRequest.make({ path: ontologyPath }));
+              yield* Ref.set(firstQuadCount, ownValidation.result.dataQuadCount);
+              const later = yield* peer.proposeChangeBatch(
+                ProposeChangeBatchRequest.make({
+                  path: ontologyPath,
+                  expectedFingerprint: opened.fingerprint,
+                  operations: [
+                    ChangeOperation.make({
+                      kind: "addQuad",
+                      partition: "asserted",
+                      quad: makeQuad(
+                        makeNamedNode("https://example.test/bob"),
+                        makeNamedNode("https://example.test/name"),
+                        makeLiteral("Bob")
+                      ),
+                    }),
+                  ],
+                }),
+                actor,
+                authorizedBy
+              );
+              yield* Ref.set(laterFingerprint, O.some(later.currentFingerprint));
+            }).pipe(Effect.orDie)
+          );
+          const response = yield* mutate(entrypoint);
+          const change = "change" in response ? response.change : response;
+          const first = yield* Ref.get(firstFingerprint);
+          const last = yield* Ref.get(laterFingerprint);
+          expect(change.currentFingerprint).toBe(O.getOrThrow(first));
+          expect(change.currentFingerprint).not.toBe(O.getOrThrow(last));
+          if ("validation" in response) {
+            const firstCount = yield* Ref.get(firstQuadCount);
+            expect(response.validation.dataQuadCount).toBe(firstCount);
+            const later = yield* peer.validate(ValidateOntologyRequest.make({ path: ontologyPath }));
+            expect(later.result.dataQuadCount).toBe(response.validation.dataQuadCount + 1);
+          }
+        })
+      );
+    });
+    it.layer(fixtureLayer(entrypoint).pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
+      it.effect(
+        `${entrypoint}: recovers committed history in a fresh process amid abandoned attempts`,
+        Effect.fnUntraced(function* () {
+          const fixture = yield* Fixture;
+          const tools = yield* OntologyToolService;
+          const path = yield* Path.Path;
+          const fs = yield* FileSystem.FileSystem;
+          const probe = path.join(fixture.root, "restart-link-probe");
+          yield* fs.link(path.join(fixture.root, ontologyPath), probe);
+          yield* fs.remove(probe);
+          yield* mutate(entrypoint);
+          const quad = makeQuad(
+            makeNamedNode("https://example.test/carol"),
+            makeNamedNode("https://example.test/name"),
+            makeLiteral("Carol")
+          );
+          const next = Effect.fnUntraced(function* (kind: "addQuad" | "removeQuad") {
+            const opened = yield* tools.openInspect(OpenInspectRequest.make({ path: ontologyPath }));
+            return yield* tools.proposeChangeBatch(
+              ProposeChangeBatchRequest.make({
+                path: ontologyPath,
+                expectedFingerprint: opened.fingerprint,
+                operations: [ChangeOperation.make({ kind, partition: "asserted", quad })],
+              }),
+              actor,
+              authorizedBy
+            );
+          });
+          yield* Ref.set(fixture.fault, "save");
+          const abandoned = yield* next("addQuad").pipe(Effect.flip);
+          expect(abandoned._tag).toBe("OntologyToolExecutionError");
+          yield* Ref.set(fixture.fault, "none");
+          yield* next("addQuad");
+          yield* next("removeQuad");
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const recovered = yield* spawner.string(
+            ChildProcess.make("bun", [
+              NodeURL.fileURLToPath(new URL("./fixtures/recover-evidence.ts", import.meta.url)),
+              fixture.root,
+            ])
+          );
+          const decodeJournals = S.String.pipe(S.Array, S.fromJsonString, S.decodeEffect);
+          const journals = yield* decodeJournals(recovered);
+          expect(journals).toHaveLength(3);
+          for (const journal of journals) expect(journal).toContain(authorizedBy);
+          const files = yield* fixture.fs.readDirectory(fixture.root);
+          const prepared = A.filter(files, Str.endsWith(".prov.ttl"));
+          expect(prepared).toHaveLength(4);
+        }),
+        { timeout: 120_000 }
+      );
+    });
+  }
+  it.layer(fixtureLayer("proposal").pipe(Layer.provideMerge(nativePlatform)), { timeout: "60 seconds" })((it) => {
+    it.effect(
+      "legacy writes distinguish unreadable prior state from uncertain acknowledgement",
+      Effect.fnUntraced(function* () {
+        const fixture = yield* Fixture;
+        const path = yield* Path.Path;
+        const fs = yield* FileSystem.FileSystem;
+        const probe = path.join(fixture.root, "legacy-link-probe");
+        yield* fs.link(path.join(fixture.root, ontologyPath), probe);
+        yield* fs.remove(probe);
+        yield* mutate("proposal");
+        const original = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
+        const store = yield* OntologyFileStore;
+        yield* Ref.set(fixture.fault, "prepublish-read");
+        const rejected = yield* store
+          .write(WriteOntologyFileRequest.make({ path: ontologyPath, source: `${original}\n` }))
+          .pipe(Effect.flip);
+        expect(rejected.reason).toBe("writeFailed");
+        const retained = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
+        expect(retained).toBe(original);
+        yield* Ref.set(fixture.fault, "rename-ack");
+        const failure = yield* store
+          .write(WriteOntologyFileRequest.make({ path: ontologyPath, source: `${original}\n` }))
+          .pipe(Effect.flip);
+        expect(failure.reason).toBe("publicationIndeterminate");
+        expect(failure.recoveryPath).toBeUndefined();
+        const current = yield* fixture.fs.readFileString(path.join(fixture.root, ontologyPath));
+        expect(current).toBe(`${original}\n`);
+      })
+    );
+  });
 });

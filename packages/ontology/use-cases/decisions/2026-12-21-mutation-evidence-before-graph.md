@@ -21,3 +21,14 @@ Sidecars are prepared evidence. Their presence alone does not assert graph commi
 or interrupted saves retain the prepared artifacts for investigation and return no successful
 mutation response. Repeated graph states have distinct mutation IDs and cannot replace prior
 provenance or dataset artifacts. Standalone provenance export also uses no-replace writes.
+
+Every new pointer also names an immutable exact copy of the previously opened graph, published
+before the provenance/dataset pair. That copy retains its predecessor pointer. The latest graph
+therefore roots a complete committed history, excluding abandoned preparations without scanning
+or guessing filenames. `readCommittedOntologyEvidence` follows this chain, terminates at legacy
+graphs and refuses malformed, missing or cyclic history. The exact prior bytes also provide
+recovery context when physical publication acknowledgement is indeterminate.
+
+Proposal fingerprints and repair validation come from the attempt's validated immutable snapshot.
+No mutable graph reread follows publication: another cooperating service may legitimately commit
+before this caller returns. Its later state cannot invalidate an earlier committed response.

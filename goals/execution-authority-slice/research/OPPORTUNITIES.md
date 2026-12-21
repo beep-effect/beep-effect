@@ -1,5 +1,25 @@
 # Execution receipts
 
+- 2026-12-21. Independent review of `d079d5ccbe` found three persistence-contract gaps:
+  parent-directory sync fails after graph rename, replacing a lone pointer loses historical
+  commitment, and an unlocked reread can observe another writer. The follow-up adds explicit
+  uncertain publication with prior bytes, a rooted predecessor chain, and snapshot responses.
+  Faults after rename, fresh-process history recovery amid abandoned attempts and independent
+  service interleaving belong in the original acceptance contract.
+- 2026-12-21. The new before-image workflow passed runtime fixtures whose contexts exposed
+  storage, while package verification caught `missingEffectContext: OntologyFileStore` in
+  the service's captured-provider helper. Supplying the captured port explicitly fixes the
+  real service boundary. A scoped cleanup fault also initially bypassed the wrapped removal
+  because the native scoped helper captured its own filesystem; owning acquisition/release
+  in the fixture makes that injection exercise the actual finalizer boundary.
+- 2026-12-21. Package verification caught a predicate passed to Effect v4 `catchFilter`,
+  which requires a Result-returning Filter. Reading the installed API and using `catchIf`
+  preserves the typed platform error. The regression now proves an unreadable existing file
+  is never treated as absent by a legacy write. The successful use-case package proof is
+  preserved separately from an exit-130 batch whose desktop proof was interrupted. The scope
+  journal attributes that interruption to the kernel OOM killer at the worker's 6 GiB memory
+  cap and 256 MiB swap cap. Recording the per-package partial results and checking survivors
+  prevents repeating the same oversized desktop audit or discarding the green use-case proof.
 - 2026-12-21. Starting from a checkout that predated #2853 caused modify/delete conflicts
   with retired graph wiring. Comparing against the current remote base before applying
   local edits keeps unrelated wiring out of a feature change.

@@ -14,16 +14,30 @@ import {
   ReadOntologyFileResult,
 } from "@beep/ontology-use-cases/aggregates/Session";
 import * as A from "effect/Array";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type { ReadOntologyFileRequest, WriteOntologyFileRequest } from "@beep/ontology-use-cases/aggregates/Session";
 
 const utf8Encoder = new TextEncoder();
+
+const readExistingSource = Effect.fn("Ontology.FileStore.readExistingSource")(
+  (fileSystem: FileSystem.FileSystem, target: string) =>
+    fileSystem.readFileString(target).pipe(
+      Effect.asSome,
+      Effect.catchIf(
+        (error) => error.reason._tag === "NotFound",
+        () => Effect.succeedNone
+      )
+    )
+);
 
 const OntologyWorkspacePathSegment = S.NonEmptyString.check(
   S.isPattern(/^(?!\.{1,2}$).+$/u, {
@@ -241,6 +255,7 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
       });
     }),
     write: Effect.fn("Ontology.FileStore.write")(function* (request: WriteOntologyFileRequest) {
+      const publicationAttempted = yield* Ref.make(false);
       const target = yield* resolveWritePath(fileSystem, path, canonicalRoot, request.path);
       const directory = path.dirname(target);
       yield* fileSystem
@@ -269,9 +284,9 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
               yield* staged.writeAll(utf8Encoder.encode(request.source));
               yield* staged.sync;
               const finalTarget = yield* resolveWritePath(fileSystem, path, canonicalRoot, request.path);
+              const priorSource = yield* readExistingSource(fileSystem, finalTarget);
               if (request.expectedSource !== undefined) {
-                const current = yield* fileSystem.readFileString(finalTarget);
-                if (current !== request.expectedSource) {
+                if (O.isNone(priorSource) || priorSource.value !== request.expectedSource) {
                   return yield* writePathRejected(request.path, "Ontology source changed before atomic publication.");
                 }
               }
@@ -281,7 +296,25 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
               ) {
                 yield* fileSystem.link(staging, finalTarget);
               } else {
-                yield* fileSystem.rename(staging, finalTarget);
+                yield* Effect.uninterruptible(
+                  Effect.gen(function* () {
+                    yield* Ref.set(publicationAttempted, true);
+                    yield* fileSystem.rename(staging, finalTarget).pipe(
+                      Effect.catchCause((cause) =>
+                        Effect.gen(function* () {
+                          const unchanged = yield* readExistingSource(fileSystem, finalTarget).pipe(
+                            Effect.map((current) => Eq.equals(current, priorSource))
+                          );
+                          if (unchanged) yield* Ref.set(publicationAttempted, false);
+                          return yield* Effect.failCause(cause);
+                        })
+                      )
+                    );
+                    const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
+                    yield* parent.sync;
+                  })
+                );
+                return;
               }
               const parent = yield* fileSystem.open(path.dirname(finalTarget), { flag: "r" });
               yield* parent.sync;
@@ -289,10 +322,22 @@ export const makeFileSystemOntologyFileStore = Effect.fn("Ontology.FileStore.mak
           ),
         () => fileSystem.remove(`${target}.lock`)
       ).pipe(
-        Effect.mapError((error) =>
-          S.is(OntologyFileStoreError)(error)
-            ? error
-            : writePathRejected(request.path, `Failed to publish ontology sidecar file: ${request.path}.`)
+        Effect.catchCause((cause) =>
+          Effect.gen(function* () {
+            if (yield* Ref.get(publicationAttempted)) {
+              return yield* OntologyFileStoreError.make({
+                reason: "publicationIndeterminate",
+                path: request.path,
+                ...(request.recoveryPath === undefined ? {} : { recoveryPath: request.recoveryPath }),
+                message: `Ontology publication may have committed: ${request.path}. Inspect its evidence chain before retrying.${request.recoveryPath === undefined ? "" : ` Prior graph: ${request.recoveryPath}.`}`,
+              });
+            }
+            if (Cause.hasInterruptsOnly(cause)) return yield* Effect.interrupt;
+            const error = Cause.findErrorOption(cause);
+            return yield* O.isSome(error) && S.is(OntologyFileStoreError)(error.value)
+              ? error.value
+              : writePathRejected(request.path, `Failed to publish ontology sidecar file: ${request.path}.`);
+          })
         )
       );
     }),

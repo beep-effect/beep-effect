@@ -10,7 +10,9 @@ import {
   OntologySparqlRunner,
   OntologyValidationRunnerLive,
   ParseTurtleResult,
+  ReadOntologyFileRequest,
   ReadOntologyFileResult,
+  readCommittedOntologyEvidence,
   SerializeTurtleResult,
   SessionUseCasesLayer,
   TurtleCodec,
@@ -60,7 +62,8 @@ const unexpected = Effect.fn("ToolServiceTest.unexpected")(() => Effect.die("unu
 const fixture = Layer.unwrap(
   Effect.gen(function* () {
     const files = new Map<string, string>();
-    files.set(filePath, yield* S.encodeEffect(jsonDataset)(makeDataset([])));
+    const initialSource = yield* S.encodeEffect(jsonDataset)(makeDataset([]));
+    files.set(filePath, initialSource);
     const writes = yield* Ref.make<ReadonlyArray<WriteOntologyFileRequest>>([]);
     const store = Layer.succeed(
       OntologyFileStore,
@@ -107,6 +110,7 @@ const fixture = Layer.unwrap(
         }),
       })
     );
+    const digest = yield* Digest.Digest;
     const canonical = Layer.succeed(
       CanonicalizationService,
       CanonicalizationService.of({
@@ -116,9 +120,7 @@ const fixture = Layer.unwrap(
             A.sort(A.map(A.fromIterable(request.dataset.quads), serializeQuad), Order.String),
             "\n"
           );
-          const fingerprint = yield* Digest.Digest.use((digest) =>
-            digest.digestHex(Digest.sha256, new TextEncoder().encode(canonicalText))
-          ).pipe(Effect.provide(Digest.layerWebCrypto));
+          const fingerprint = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(canonicalText));
           return DatasetFingerprint.make({ canonicalText, fingerprint: Sha256Hex.make(fingerprint) });
         }),
       })
@@ -132,7 +134,7 @@ const fixture = Layer.unwrap(
       Layer.provide(OntologyReasonerLive),
       Layer.provide(Layer.succeed(OntologySparqlRunner, { run: unexpected })),
       Layer.provide(canonical),
-      Layer.provide(ports),
+      Layer.provideMerge(ports),
       Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ ONTOLOGY_WORKSPACE_ROOT: "/workspace" }))),
       Layer.provide(
         FileSystem.layerNoop({ realPath: Effect.fn("ToolServiceTest.realPath")((path) => Effect.succeed(path)) })
@@ -141,7 +143,7 @@ const fixture = Layer.unwrap(
       Layer.provideMerge(Layer.succeed(State, { files, writes }))
     );
   })
-);
+).pipe(Layer.provide(Digest.layerWebCrypto));
 
 describe("ontology tool service evidence orchestration", () => {
   it.effect.prop(
@@ -177,10 +179,13 @@ describe("ontology tool service evidence orchestration", () => {
         const changed = yield* tools.proposeChangeBatch(request, actor, decision);
         expect(changed.currentFingerprint).not.toBe(opened.fingerprint);
         const writes = yield* Ref.get(state.writes);
-        expect(writes).toHaveLength(3);
-        const first = O.getOrThrow(A.get(writes, 0));
-        const second = O.getOrThrow(A.get(writes, 1));
-        const graph = O.getOrThrow(A.get(writes, 2));
+        expect(writes).toHaveLength(4);
+        const previous = O.getOrThrow(A.get(writes, 0));
+        expect(previous.source).toBe(original);
+        expect(previous.createOnly).toBe(true);
+        const first = O.getOrThrow(A.get(writes, 1));
+        const second = O.getOrThrow(A.get(writes, 2));
+        const graph = O.getOrThrow(A.get(writes, 3));
         expect(first.createOnly).toBe(true);
         expect(second.createOnly).toBe(true);
         expect(first.source).toContain(decision);
@@ -188,6 +193,8 @@ describe("ontology tool service evidence orchestration", () => {
         expect(graph.source).toContain("# beep-ontology-evidence");
         const reopened = yield* tools.openInspect(OpenInspectRequest.make({ path: filePath }));
         expect(reopened.fingerprint).toBe(changed.currentFingerprint);
+        const history = yield* readCommittedOntologyEvidence(ReadOntologyFileRequest.make({ path: filePath }));
+        expect(history).toHaveLength(1);
         const stale = yield* tools.proposeChangeBatch(request, actor).pipe(Effect.flip);
         expect(stale._tag).toBe("OntologyCasConflict");
         const noOp = yield* tools
@@ -213,6 +220,41 @@ describe("ontology tool service evidence orchestration", () => {
           actor
         );
         expect(legacy.appliedOperations[0].authorizedBy).toBeUndefined();
+      })
+    );
+  });
+  it.layer(fixture, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "rejects malformed and cyclic history while retaining legacy pointer compatibility",
+      Effect.fnUntraced(function* () {
+        const state = yield* State;
+        const request = ReadOntologyFileRequest.make({ path: filePath });
+        const initialHistory = yield* readCommittedOntologyEvidence(request);
+        expect(initialHistory).toEqual([]);
+        state.files.set(filePath, "");
+        const emptyHistory = yield* readCommittedOntologyEvidence(request);
+        expect(emptyHistory).toEqual([]);
+        state.files.set(filePath, "# beep-ontology-evidence invalid\n");
+        expect((yield* readCommittedOntologyEvidence(request).pipe(Effect.flip)).reason).toBe("readFailed");
+        const legacy = OntologyMutationEvidence.make({
+          id: "00000000-0000-4000-8000-000000000001",
+          provPath: OntologyFilePath.make("prov.ttl"),
+          datasetPath: OntologyFilePath.make("data.ttl"),
+        });
+        const encode = S.encodeEffect(S.fromJsonString(OntologyMutationEvidence));
+        state.files.set(filePath, `# beep-ontology-evidence ${yield* encode(legacy)}\n`);
+        const legacyHistory = yield* readCommittedOntologyEvidence(request);
+        expect(legacyHistory).toEqual([legacy]);
+        state.files.set(
+          filePath,
+          `# beep-ontology-evidence ${yield* encode(OntologyMutationEvidence.make({ ...legacy, previousGraphPath: filePath }))}\n`
+        );
+        expect((yield* readCommittedOntologyEvidence(request).pipe(Effect.flip)).message).toContain("Cycle");
+        state.files.set(
+          filePath,
+          `# beep-ontology-evidence ${yield* encode(OntologyMutationEvidence.make({ ...legacy, previousGraphPath: OntologyFilePath.make("missing.ttl") }))}\n`
+        );
+        expect((yield* readCommittedOntologyEvidence(request).pipe(Effect.flip)).reason).toBe("notFound");
       })
     );
   });

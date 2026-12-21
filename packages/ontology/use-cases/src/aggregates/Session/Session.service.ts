@@ -17,8 +17,11 @@ import { A } from "@beep/utils";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
+import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import {
   OpenOntologyFileResult,
   SaveOntologyFileResult,
@@ -27,6 +30,7 @@ import {
 } from "./Session.commands.ts";
 import {
   OntologyFileStore,
+  OntologyFileStoreError,
   OntologyMutationEvidence,
   ParseTurtleRequest,
   ReadOntologyFileRequest,
@@ -37,9 +41,58 @@ import {
 } from "./Session.ports.ts";
 import type { ChangeOperation } from "@beep/ontology-domain/aggregates/Session";
 import type { OpenOntologyFileCommand, SaveOntologyFileCommand } from "./Session.commands.ts";
-import type { OntologyFileStoreError } from "./Session.ports.ts";
 
 const $I = $OntologyUseCasesId.create("aggregates/Session/Session.service");
+
+/**
+ * Reads committed evidence newest first by following immutable prior graph snapshots.
+ *
+ * **Example** (Recover published history)
+ *
+ * ```ts
+ * import { readCommittedOntologyEvidence, ReadOntologyFileRequest, OntologyFilePath } from "@beep/ontology-use-cases/aggregates/Session"
+ * const history = readCommittedOntologyEvidence(ReadOntologyFileRequest.make({ path: OntologyFilePath.make("graph.ttl") }))
+ * console.log(history)
+ * ```
+ *
+ * **Details**
+ * Legacy graphs terminate the chain. Unreferenced prepared artifacts are excluded.
+ *
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const readCommittedOntologyEvidence = Effect.fn("Ontology.readCommittedEvidence")(function* (
+  request: ReadOntologyFileRequest
+) {
+  const fileStore = yield* OntologyFileStore;
+  let next = O.some(request.path);
+  let visited = HashSet.empty<string>();
+  let evidence: ReadonlyArray<OntologyMutationEvidence> = [];
+  while (O.isSome(next)) {
+    const path = next.value;
+    if (HashSet.has(visited, path)) {
+      return yield* OntologyFileStoreError.make({
+        reason: "readFailed",
+        path,
+        message: "Cycle in ontology evidence history.",
+      });
+    }
+    visited = HashSet.add(visited, path);
+    const file = yield* fileStore.read(ReadOntologyFileRequest.make({ path }));
+    const first = A.head(Str.split("\n")(file.source));
+    if (O.isNone(first) || !Str.startsWith("# beep-ontology-evidence ")(first.value)) break;
+    const pointer = yield* S.decodeEffect(S.fromJsonString(OntologyMutationEvidence))(
+      Str.slice("# beep-ontology-evidence ".length)(first.value)
+    ).pipe(
+      Effect.mapError(() =>
+        OntologyFileStoreError.make({ reason: "readFailed", path, message: "Invalid ontology evidence pointer." })
+      )
+    );
+    evidence = A.append(evidence, pointer);
+    next = O.fromUndefinedOr(pointer.previousGraphPath);
+  }
+  return evidence;
+});
 
 const serializableSessionDataset = (session: SerializeOntologySessionCommand["session"]) => {
   const partitions = deriveSessionGraphPartitions(session);
@@ -159,6 +212,9 @@ export const makeSessionUseCases = Effect.fn("Ontology.SessionUseCases.make")(fu
           path: command.path,
           source,
           ...(command.expectedSource === undefined ? {} : { expectedSource: command.expectedSource }),
+          ...(command.evidence?.previousGraphPath === undefined
+            ? {}
+            : { recoveryPath: command.evidence.previousGraphPath }),
         })
       );
 

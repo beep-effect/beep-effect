@@ -38,6 +38,7 @@ import {
   InferOntologySessionInput,
   OntologyFilePath,
   OntologyFileStore,
+  OntologyFileStoreError,
   OntologyMutationEvidence,
   OntologyReasoner,
   OntologySparqlRunner,
@@ -50,6 +51,7 @@ import {
   SaveOntologyFileCommand,
   SessionUseCases,
   searchOntologyResources,
+  WriteOntologyFileRequest,
 } from "../aggregates/Session/index.ts";
 import {
   CapabilityMetadataResponse,
@@ -253,7 +255,7 @@ const applyAndSave = Effect.fn("Ontology.Tools.applyAndSave")(function* (
   const application = applyChangeOperationsWithDelta(opened.session, attributedOperations);
   yield* ensureRealDelta(application);
   yield* ensureSharedPartitionClassification(application, request.operations);
-  yield* ensureShaclNotWorsened(opened.session, application.session);
+  const committedValidation = yield* ensureShaclNotWorsened(opened.session, application.session);
   yield* ensureGufoConformance(application);
 
   const mutationId = yield* SecureRandom.SecureRandom.use((random) => random.uuidV4());
@@ -271,6 +273,9 @@ const applyAndSave = Effect.fn("Ontology.Tools.applyAndSave")(function* (
       changeLog: [],
     })
   );
+  const previousGraphPath = yield* decodeOntologyFilePath(`.beep-ontology-evidence-${mutationId}.previous.ttl`).pipe(
+    Effect.mapError(mapLayerError("provenance-journal-path"))
+  );
   const evidence = OntologyMutationEvidence.make({
     id: mutationId,
     provPath: yield* decodeOntologyFilePath(`.beep-ontology-evidence-${mutationId}.prov.ttl`).pipe(
@@ -279,7 +284,18 @@ const applyAndSave = Effect.fn("Ontology.Tools.applyAndSave")(function* (
     datasetPath: yield* decodeOntologyFilePath(`.beep-ontology-evidence-${mutationId}.dataset.ttl`).pipe(
       Effect.mapError(mapLayerError("provenance-journal-path"))
     ),
+    previousGraphPath,
   });
+  const fileStore = yield* OntologyFileStore;
+  yield* fileStore
+    .write(
+      WriteOntologyFileRequest.make({
+        path: previousGraphPath,
+        source: opened.source,
+        createOnly: true,
+      })
+    )
+    .pipe(Effect.mapError(mapLayerError("provenance-before-image")));
   const validation = yield* OntologyValidationRunner;
   yield* validation
     .exportProvenance(
@@ -301,17 +317,24 @@ const applyAndSave = Effect.fn("Ontology.Tools.applyAndSave")(function* (
         evidence,
       })
     )
-    .pipe(Effect.mapError(mapLayerError("save")));
-  const saved = yield* openSavedOntology(request);
-  yield* ensureCas(currentFingerprint, saved.fingerprint);
+    .pipe(
+      Effect.mapError((error) =>
+        S.is(OntologyFileStoreError)(error) && error.reason === "publicationIndeterminate"
+          ? executionError("publication-indeterminate", error.message, true)
+          : mapLayerError("save")(error)
+      )
+    );
 
-  return ProposeChangeBatchResponse.make({
-    path: request.path,
-    previousFingerprint: opened.fingerprint,
-    currentFingerprint: saved.fingerprint,
-    appliedOperations: attributedOperations,
-    delta: application.delta,
-  });
+  return {
+    validation: committedValidation,
+    change: ProposeChangeBatchResponse.make({
+      path: request.path,
+      previousFingerprint: opened.fingerprint,
+      currentFingerprint,
+      appliedOperations: attributedOperations,
+      delta: application.delta,
+    }),
+  };
 });
 
 const inferForTool = Effect.fn("Ontology.Tools.inferForTool")(function* (session: Session) {
@@ -371,7 +394,7 @@ const ensureShaclNotWorsened = Effect.fnUntraced(function* (before: Session, aft
         }),
         "Validate the ontology, revise the batch so it adds no SHACL violation, and retry."
       )
-    : undefined;
+    : proposed;
 });
 
 const ensureGufoConformance = (application: SessionChangeApplication) => {
@@ -521,6 +544,7 @@ const makeOntologyToolService = Effect.gen(function* () {
       A2,
       E,
       | SessionUseCases
+      | OntologyFileStore
       | OntologySparqlRunner
       | OntologyValidationRunner
       | CanonicalizationService
@@ -530,6 +554,7 @@ const makeOntologyToolService = Effect.gen(function* () {
   ) =>
     effect.pipe(
       Effect.provideService(SessionUseCases, sessions),
+      Effect.provideService(OntologyFileStore, fileStore),
       Effect.provideService(SecureRandom.SecureRandom, random),
       Effect.provideService(OntologySparqlRunner, sparql),
       Effect.provideService(OntologyValidationRunner, validation),
@@ -624,7 +649,8 @@ const makeOntologyToolService = Effect.gen(function* () {
       mutationSemaphore.withPermit(
         provideDependencies(
           openSavedOntology(request).pipe(
-            Effect.flatMap((opened) => applyAndSave(request, opened, actor, authorizedBy))
+            Effect.flatMap((opened) => applyAndSave(request, opened, actor, authorizedBy)),
+            Effect.map((result) => result.change)
           )
         )
       )
@@ -673,10 +699,12 @@ const makeOntologyToolService = Effect.gen(function* () {
               expectedFingerprint: request.expectedFingerprint,
               operations,
             });
-            const change = yield* applyAndSave(changeRequest, opened, actor, authorizedBy);
-            const saved = yield* openSavedOntology(request);
-            const after = yield* validateSession(saved.session, false);
-            return RepairOntologyResponse.make({ proposal, change, validation: after });
+            const committed = yield* applyAndSave(changeRequest, opened, actor, authorizedBy);
+            return RepairOntologyResponse.make({
+              proposal,
+              change: committed.change,
+              validation: committed.validation,
+            });
           })
         )
       )

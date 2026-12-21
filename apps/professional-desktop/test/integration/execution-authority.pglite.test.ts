@@ -12,7 +12,12 @@ import { ExecutionLedgerDrizzle } from "@beep/execution-authority-server/Executi
 import { ExecutionLedger } from "@beep/execution-authority-use-cases/ExecutionLedger";
 import { IRI } from "@beep/identity/Iri";
 import { ChangeOperation, OntologyChangeActor } from "@beep/ontology-domain/aggregates/Session";
-import { OntologyMutationEvidence } from "@beep/ontology-use-cases/aggregates/Session";
+import { OntologyFileStoreLayer } from "@beep/ontology-server/aggregates/Session";
+import {
+  OntologyMutationEvidence,
+  ReadOntologyFileRequest,
+  readCommittedOntologyEvidence,
+} from "@beep/ontology-use-cases/aggregates/Session";
 import {
   ExportProvenanceRequest,
   ExportProvenanceTool,
@@ -40,6 +45,7 @@ import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import * as A from "effect/Array";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -98,8 +104,8 @@ const makeAcceptanceLayer = () =>
     Layer.merge(NodeServices.layer)
   );
 
-const makeDecisionLinkLayer = (approvedMutation: string) =>
-  Layer.unwrap(
+const makeDecisionLinkLayer = (approvedMutation: string) => {
+  const server = Layer.unwrap(
     Effect.gen(function* () {
       yield* migrateOnBoot;
       const ledger = yield* ExecutionLedger;
@@ -110,6 +116,15 @@ const makeDecisionLinkLayer = (approvedMutation: string) =>
       });
     })
   ).pipe(Layer.provideMerge(makeAcceptanceLayer()));
+  return Layer.unwrap(
+    Effect.gen(function* () {
+      const { root } = yield* HttpServerFixture;
+      return OntologyFileStoreLayer.pipe(
+        Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ ONTOLOGY_WORKSPACE_ROOT: root })))
+      );
+    })
+  ).pipe(Layer.provideMerge(server));
+};
 
 const RunKeyRow = S.Struct({ run_key: S.String });
 const DecisionLinkRow = S.Struct({ hash: S.String, verdict: S.Literals(["allowed", "denied"]) });
@@ -310,6 +325,24 @@ describe("professional desktop execution authority PgLite acceptance", { concurr
         expect(firstJournalAfterRecurrence).toBe(first.provenance);
         const firstDatasetAfterRecurrence = yield* fs.readFileString(path.join(root, first.evidence.datasetPath));
         expect(firstDatasetAfterRecurrence).toBe(first.dataset);
+        const recovered = yield* readCommittedOntologyEvidence(ReadOntologyFileRequest.make({ path: ontologyPath }));
+        expect(recovered).toHaveLength(3);
+        const sql = yield* SqlClient.SqlClient;
+        let hashes: ReadonlyArray<string> = [];
+        for (const entry of recovered) {
+          const journal = yield* fs.readFileString(path.join(root, entry.provPath));
+          const links = O.getOrThrow(Str.match(/urn:beep:execution-authority:decision:[a-f0-9]{64}/g)(journal));
+          const hash = A.head(links).pipe(O.getOrThrow, Str.slice("urn:beep:execution-authority:decision:".length));
+          const rows = yield* SqlSchema.findAll({
+            Request: S.String,
+            Result: DecisionLinkRow,
+            execute: (decisionHash) =>
+              sql`SELECT hash, verdict FROM execution_authority_decision WHERE hash = ${decisionHash}`,
+          })(hash);
+          expect(rows).toEqual([{ hash, verdict: "allowed" }]);
+          hashes = A.append(hashes, hash);
+        }
+        expect(A.dedupe(hashes)).toHaveLength(3);
       }),
       pgliteIntegrationTimeoutMillis
     );

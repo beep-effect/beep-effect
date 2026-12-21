@@ -54,3 +54,6 @@ No separate deferral: persistence fixes and package-owned coverage ship together
 - **HIGH:** Sync evidence bytes and directory entries before publishing the graph pointer.
 - **HIGH:** An uncommitted prepared artifact is not a successful edit; propagate failures.
 - **MEDIUM:** Fail closed on an abandoned writer lock rather than evicting an in-flight owner.
+- **HIGH:** Preserve a rooted commitment chain; retained prepared files alone do not prove history.
+- **HIGH:** A post-rename failure needs explicit uncertainty and exact recovery bytes.
+- **HIGH:** A later cooperating writer cannot invalidate this call's committed snapshot response.
