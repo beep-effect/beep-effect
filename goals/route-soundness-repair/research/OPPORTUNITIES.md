@@ -1,5 +1,11 @@
 # Opportunities
 
+- On #3801 the transit and setup task decoders brought the Turbo fixture to four
+  codec assertions. Hosted Lint Policy job 156986536686 flagged the missing
+  schema-derived property with `SFV4-arbitrary-tests`. The focused examples passed
+  locally. Exercising generated task shapes with the codec during the edit loop
+  would have caught this before the hosted run.
+
 - The TEST-10 dry run at `429877dbf4` changed all 653 cacheable graph hashes on a
   `GlobPattern.ts` edit even though only 74 entries per family reached the glob
   transit task. A hash-only test would pass with the dependency missing. Check

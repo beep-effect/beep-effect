@@ -3,8 +3,10 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { workspacePackages } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { computeTransitiveClosure, FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph";
+import { fcRuns } from "@beep/test-utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -46,10 +48,12 @@ const Configuration = S.Struct({
     docgen: S.Unknown,
   }),
 });
-const decodeTransit = S.decodeUnknownEffect(S.Struct({ dependsOn: S.Array(S.String) }));
-const decodeSetupTask = S.decodeUnknownEffect(
-  S.Struct({ cache: S.optionalKey(S.Boolean), dependsOn: S.Array(S.String), inputs: S.Array(S.String) })
-);
+const TransitTask = S.Struct({ dependsOn: S.Array(S.String) });
+const SetupTask = S.Struct({ ...TransitTask.fields, cache: S.optionalKey(S.Boolean), inputs: S.Array(S.String) });
+const decodeTransit = S.decodeUnknownEffect(TransitTask);
+const decodeSetupTask = S.decodeUnknownEffect(SetupTask);
+const encodeSetupTask = S.encodeEffect(SetupTask);
+const setupTaskEquivalence = S.toEquivalence(SetupTask);
 const Summary = S.Struct({ tasks: S.Array(DoctestTaskSummary) });
 const decodeConfiguration = S.decodeEffect(S.fromJsonString(Configuration));
 const decodeSummary = S.decodeEffect(S.fromJsonString(Summary));
@@ -65,6 +69,22 @@ const writeFile = Effect.fn("DoctestTurboTest.writeFile")(function* (root: strin
 const writeJson = Effect.fn("DoctestTurboTest.writeJson")(function* (root: string, file: string, value: unknown) {
   yield* writeFile(root, file, `${yield* jsonStringifyPretty(value)}\n`);
 });
+
+it.effect.prop(
+  "preserves generated setup inputs, cache settings and the ordered transit dependencies",
+  [Arbitrary.schema(SetupTask)],
+  Effect.fnUntraced(function* ([task]) {
+    const encoded = yield* encodeSetupTask(task);
+    const decoded = yield* decodeSetupTask(encoded);
+    const transit = yield* decodeTransit(encoded);
+    expect(setupTaskEquivalence(decoded, task)).toBe(true);
+    expect("cache" in decoded).toBe("cache" in task);
+    expect(transit.dependsOn).toEqual(task.dependsOn);
+    yield* Effect.flip(decodeSetupTask({ ...encoded, inputs: [...encoded.inputs, false] }));
+    yield* Effect.flip(decodeTransit({ ...encoded, dependsOn: [...encoded.dependsOn, false] }));
+  }),
+  { arbitrary: fcRuns(32) }
+);
 
 it.layer(PlatformLayer, { timeout: "30 seconds" })("shared Vitest inputs", (it) => {
   it.effect(
