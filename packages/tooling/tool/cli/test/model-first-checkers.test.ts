@@ -133,6 +133,24 @@ const filesystemSpecifier = Effect.fnUntraced(function* (absolute: string, form:
   return url.href;
 });
 
+const fileOrderFixture = Effect.fnUntraced(function* (
+  files: R.ReadonlyRecord<string, string>,
+  specifier = "./Helper",
+  exports: unknown = { ".": "./src/index.ts" }
+) {
+  const setup = yield* fixture();
+  const directory = "packages/foundation/modeling/file-order";
+  setup.workspaces.push(directory);
+  const manifest = yield* encode({ name: "@beep/file-order", version: "0.0.0", exports });
+  yield* setup.write(`${directory}/package.json`, manifest);
+  const literal = yield* encode(specifier);
+  yield* setup.write(`${directory}/src/index.ts`, `require(${literal});\n`);
+  for (const [file, source] of R.toEntries(files)) yield* setup.write(`${directory}/src/${file}`, source);
+  yield* setup.write("packages/notes/model/src/Notes.model.ts", 'import "@beep/file-order";\n');
+  yield* setup.register();
+  return setup;
+});
+
 const liveFoundation = [
   {
     directory: "packages/foundation/modeling/identity",
@@ -1615,5 +1633,206 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, BunPath.layer), { timeout: "60 s
         );
       }
     }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first file before directory",
+  (it) => {
+    const safe = "export {};\n";
+    const forbidden = 'import "node:fs";\n';
+    const cases: ReadonlyArray<{
+      name: string;
+      files: R.ReadonlyRecord<string, string>;
+      specifier: string;
+      forbidden: boolean;
+    }> = [
+      {
+        name: "JavaScript file shadows directory",
+        files: { "Helper.js": safe, "Helper/index.js": forbidden },
+        specifier: "./Helper",
+        forbidden: false,
+      },
+      {
+        name: "TypeScript file shadows directory",
+        files: { "Helper.ts": safe, "Helper/index.ts": forbidden },
+        specifier: "./Helper",
+        forbidden: false,
+      },
+      {
+        name: "JavaScript directory fallback",
+        files: { "Helper/index.js": forbidden },
+        specifier: "./Helper",
+        forbidden: true,
+      },
+      {
+        name: "TypeScript directory fallback",
+        files: { "Helper/index.ts": forbidden },
+        specifier: "./Helper",
+        forbidden: true,
+      },
+      {
+        name: "selected JavaScript file is traced",
+        files: { "Helper.js": forbidden, "Helper/index.js": safe },
+        specifier: "./Helper",
+        forbidden: true,
+      },
+      {
+        name: "selected TypeScript file is traced",
+        files: { "Helper.ts": forbidden, "Helper/index.ts": safe },
+        specifier: "./Helper",
+        forbidden: true,
+      },
+      {
+        name: "exact extensionless file shadows suffixed files",
+        files: { Helper: safe, "Helper.js": forbidden, "Helper.ts": forbidden },
+        specifier: "./Helper",
+        forbidden: false,
+      },
+      {
+        name: "selected exact extensionless file is traced",
+        files: { Helper: forbidden, "Helper.js": safe },
+        specifier: "./Helper",
+        forbidden: true,
+      },
+      {
+        name: "JavaScript source replacement stays checked",
+        files: { "Helper.js": safe, "Helper.ts": forbidden },
+        specifier: "./Helper.js",
+        forbidden: true,
+      },
+      {
+        name: "module source replacement stays checked",
+        files: { "Helper.mjs": safe, "Helper.mts": forbidden },
+        specifier: "./Helper.mjs",
+        forbidden: true,
+      },
+      {
+        name: "CommonJS source replacement stays checked",
+        files: { "Helper.cjs": safe, "Helper.cts": forbidden },
+        specifier: "./Helper.cjs",
+        forbidden: true,
+      },
+    ];
+    for (const probe of cases) {
+      it.effect(
+        probe.name,
+        Effect.fnUntraced(function* () {
+          const { scan } = yield* fileOrderFixture(probe.files, probe.specifier);
+          const findings = yield* scan;
+          if (probe.forbidden)
+            expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+          else expect(findings).toEqual([]);
+        })
+      );
+    }
+    for (const extension of ["js", "ts"]) {
+      for (const suffix of ["/", "/."]) {
+        it.effect(
+          `retains explicit directory intent for ${extension} through ${suffix}`,
+          Effect.fnUntraced(function* () {
+            const { scan } = yield* fileOrderFixture(
+              { [`Helper.${extension}`]: safe, [`Helper/index.${extension}`]: forbidden },
+              `./Helper${suffix}`
+            );
+            const findings = yield* scan;
+            expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+          })
+        );
+      }
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seconds" })(
+  "model-first declared resolution targets",
+  (it) => {
+    for (const form of ["absolute", "url"]) {
+      for (const suffix of ["", "/", "/."]) {
+        it.effect(
+          `retains file and directory intent for ${form} with suffix ${suffix}`,
+          Effect.fnUntraced(function* () {
+            const { root, write, scan } = yield* fileOrderFixture({
+              "Helper.js": "export {};\n",
+              "Helper/index.js": 'import "node:fs";\n',
+            });
+            const path = yield* Path.Path;
+            const base = yield* filesystemSpecifier(
+              path.join(root, "packages/foundation/modeling/file-order/src/Helper"),
+              form
+            );
+            const literal = yield* encode(`${base}${suffix}`);
+            yield* write("packages/foundation/modeling/file-order/src/index.ts", `require(${literal});\n`);
+            const findings = yield* scan;
+            if (suffix === "") expect(findings).toEqual([]);
+            else expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+          })
+        );
+      }
+    }
+    for (const exports of [
+      ["./src/Helper", "./src/Helper/"],
+      [{ default: "./src/Helper" }, { browser: ["./src/Helper/."] }],
+    ]) {
+      it.effect(
+        `checks every separately declared file and directory target: ${String(exports)}`,
+        Effect.fnUntraced(function* () {
+          const { scan } = yield* fileOrderFixture(
+            { "Helper.js": "export {};\n", "Helper/index.js": 'import "node:fs";\n' },
+            "./Helper",
+            exports
+          );
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+        })
+      );
+    }
+    for (const suffix of ["", "/"]) {
+      it.effect(
+        `preserves file and directory selection through a foundation wildcard: ${suffix}`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* fileOrderFixture(
+            { "Helper.js": "export {};\n", "Helper/index.js": 'import "node:fs";\n' },
+            "./Helper",
+            { "./*": "./src/*" }
+          );
+          const literal = yield* encode(`@beep/file-order/Helper${suffix}`);
+          yield* write("packages/notes/model/src/Notes.model.ts", `import ${literal};\n`);
+          const findings = yield* scan;
+          if (suffix === "") expect(findings).toEqual([]);
+          else expect(A.some(findings, (entry) => Str.includes("forbidden node:fs")(entry.detail))).toBe(true);
+        })
+      );
+    }
+    it.effect(
+      "rejects the filesystem-root URL outside the checkout",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("packages/notes/host/src/Adapters.ts", 'require("file:///");\n');
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("outside the workspace: file:///")(entry.detail))).toBe(true);
+      })
+    );
+    it.effect(
+      "rejects an unowned root source file from a pure model",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fixture();
+        yield* write("Root.ts", "export {};\n");
+        yield* write("packages/notes/model/src/Notes.model.ts", 'import "../../../../Root.ts";\n');
+        const findings = yield* scan;
+        expect(A.some(findings, (entry) => Str.includes("forbidden ../../../../Root.ts")(entry.detail))).toBe(true);
+      })
+    );
+    it.effect(
+      "preserves an explicit checkout-root directory without turning it into an absolute slash",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        yield* write("index.js", "export {};\n");
+        const literal = yield* encode(`${root}/.`);
+        yield* write("packages/notes/host/src/Adapters.ts", `require(${literal});\n`);
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
   }
 );

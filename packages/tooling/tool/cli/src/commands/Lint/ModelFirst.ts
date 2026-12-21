@@ -260,6 +260,11 @@ const wildcardTargets = (exports: R.ReadonlyRecord<string, unknown>, key: string
   return [];
 };
 
+const preserveDirectoryIntent = (specifier: string, target: string) => {
+  if (!/(?:\/|(?:^|\/)\.{1,2})$/u.test(specifier) || Str.endsWith("/")(target)) return target;
+  return `${target || "."}/`;
+};
+
 const normalizeFileSpecifier = Effect.fnUntraced(function* (state: ScanContext, specifier: string) {
   if (Str.includes("\u0000")(specifier)) return O.none<string>();
   if (!/^file:/iu.test(specifier)) return O.some(specifier);
@@ -271,20 +276,30 @@ const normalizeFileSpecifier = Effect.fnUntraced(function* (state: ScanContext, 
     .fromFileUrl(url.value)
     .pipe(
       Effect.option,
-      Effect.map(O.filter((target: string) => state.path.isAbsolute(target) && !Str.includes("\u0000")(target)))
+      Effect.map(O.filter((target: string) => state.path.isAbsolute(target) && !Str.includes("\u0000")(target))),
+      Effect.map(O.map((target) => preserveDirectoryIntent(url.value.pathname, target)))
     );
 });
 
 const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyArray<string> => {
   const { manifests, path, repoRoot } = state;
   if (Str.startsWith(".")(specifier) || path.isAbsolute(specifier))
-    return [path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier))];
+    return [
+      preserveDirectoryIntent(
+        specifier,
+        path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier))
+      ),
+    ];
   const owner = O.getOrUndefined(HashMap.get(manifests, packageName(specifier)));
   if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
   const exports = normalizeExports(owner.manifest.exports);
   const candidates = R.has(exports, key) ? targets(exports[key]) : wildcardTargets(exports, key);
-  return A.dedupe(A.map(A.filter(candidates, Str.startsWith("./")), (target) => path.join(owner.directory, target)));
+  return A.dedupe(
+    A.map(A.filter(candidates, Str.startsWith("./")), (target) =>
+      preserveDirectoryIntent(target, path.join(owner.directory, target))
+    )
+  );
 };
 
 const sourceExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
@@ -296,12 +311,7 @@ const sourceReplacements: R.ReadonlyRecord<string, ReadonlyArray<string>> = {
 };
 const sourceCandidates = (state: ScanContext, target: string) => {
   const extension = state.path.extname(target);
-  if (extension === "")
-    return [
-      target,
-      ...A.map(sourceExtensions, (suffix) => target + suffix),
-      ...A.map(sourceExtensions, (suffix) => state.path.join(target, `index${suffix}`)),
-    ];
+  if (extension === "") return [target, ...A.map(sourceExtensions, (suffix) => target + suffix)];
   return A.dedupe([
     target,
     ...A.map(sourceReplacements[extension] ?? [], (suffix) => Str.slice(0, -extension.length)(target) + suffix),
@@ -314,16 +324,17 @@ const sourceFileExists = Effect.fnUntraced(function* (state: ScanContext, file: 
   return stat.type === "File";
 });
 const existingSources = Effect.fnUntraced(function* (state: ScanContext, target: string) {
-  const directFile = yield* sourceFileExists(state, target);
-  const candidates = A.filter(
-    sourceCandidates(state, target),
-    (candidate) => !directFile || !Str.startsWith(`${target}/`)(candidate)
+  const directory = Str.endsWith("/")(target);
+  const extensionless = state.path.extname(target) === "";
+  if (!directory && extensionless && (yield* sourceFileExists(state, target))) return [target];
+  const files = yield* Effect.filter(directory ? [] : sourceCandidates(state, target), (candidate) =>
+    sourceFileExists(state, candidate)
   );
-  const files: Array<string> = [];
-  for (const candidate of candidates) {
-    if (yield* sourceFileExists(state, candidate)) files.push(candidate);
-  }
-  return files;
+  if (A.isReadonlyArrayNonEmpty(files) || (!directory && !extensionless)) return files;
+  return yield* Effect.filter(
+    A.map(sourceExtensions, (suffix) => state.path.join(target, `index${suffix}`)),
+    (candidate) => sourceFileExists(state, candidate)
+  );
 });
 
 const checkMirror = (state: ScanContext, file: string, source: R.ReadonlyRecord<string, unknown>, mirror: unknown) => {

@@ -169,3 +169,16 @@ attribution separately from checker correctness and hosted proof.
   fixtures, retain safe percent/query/fragment controls, and run compiler laws
   as well as runtime tests. A generic decoder/untyped catch first failed the
   package check; a native-helper alternative exposed the Bun discrepancy.
+
+## 2026-12-21 — file selection must precede directory fallback
+
+- Six of twenty-six new cases failed because extensionless imports collected
+  shadowed directory indexes alongside resolved files. Exact unsuffixed files
+  also collected suffixed alternatives.
+- Select files before index fallbacks. Preserve explicit directory intent before
+  normalization and keep separately declared export alternatives independent.
+- Include filesystem-root URLs alongside checkout-root controls. Independent
+  review caught an intermediate helper that changed an absolute root to a
+  relative directory. Its regression failed before the guard correction.
+- Retain JavaScript and TypeScript variants, source replacements, wildcards and
+  transitive forbidden-import controls in the focused runtime suites.
