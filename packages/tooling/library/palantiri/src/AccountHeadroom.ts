@@ -121,7 +121,7 @@ const toItem =
  * import * as DateTime from "effect/DateTime"
  *
  * const now = DateTime.makeUnsafe("2026-10-14T12:00:00Z")
- * const report = AccountsReportInput.make({ schemaVersion: "accounts-status/v2", generatedAt: now, groups: [] })
+ * const report = AccountsReportInput.make({ schemaVersion: "accounts-status/v3", generatedAt: now, groups: [] })
  * console.log(accountHeadroomItems(report, now).length) // 0
  * ```
  *
@@ -260,7 +260,7 @@ const envelopeFreshness = (
  * import * as O from "effect/Option"
  *
  * const now = DateTime.makeUnsafe("2026-10-14T12:00:00Z")
- * const report = AccountsReportInput.make({ schemaVersion: "accounts-status/v2", generatedAt: now, groups: [] })
+ * const report = AccountsReportInput.make({ schemaVersion: "accounts-status/v3", generatedAt: now, groups: [] })
  * const parcel = reduceAccountHeadroom(AccountHeadroomInput.make({ report, expectedProviders: O.some([]) }), now, 20)
  * console.log(parcel.freshness._tag) // "Fresh"
  * console.log(parcel.summary) // "0 of 0 accounts fresh"

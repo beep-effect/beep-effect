@@ -20,6 +20,7 @@ import {
   renderGrokcScript,
   renderGrokOpenAiConfigToml,
   renderGrokxScript,
+  stageTokenBillingKeys,
 } from "@beep/repo-cli/test/Accounts";
 import { it } from "@beep/test-runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -32,10 +33,12 @@ import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -53,9 +56,50 @@ const readExampleManifest = Effect.gen(function* () {
   return yield* fs.readFileString(manifestPath);
 });
 
+const poolSandboxLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const original = yield* Config.String("HOME");
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "pool-suite-" });
+    const pool = yield* AccountsPool;
+    const checkHome = Effect.gen(function* () {
+      const home = yield* Config.String("HOME").pipe(Effect.orDie);
+      const resolved = path.resolve(home);
+      const activeHome = yield* Config.String("HOME").pipe(
+        Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv()),
+        Effect.orDie
+      );
+      if (
+        resolved === path.resolve(original) ||
+        !Str.startsWith(resolved, root + path.sep) ||
+        resolved !== activeHome
+      ) {
+        return yield* Effect.die(new Error("Account pool test refused to write outside the active temporary HOME"));
+      }
+    });
+    const guarded = AccountsPool.of({
+      ...pool,
+      enroll: Effect.fnUntraced(function* (options) {
+        yield* checkHome;
+        return yield* pool.enroll(options);
+      }),
+      token: Effect.fnUntraced(function* (options) {
+        yield* checkHome;
+        return yield* pool.token(options);
+      }),
+    });
+    return Layer.merge(
+      Layer.succeed(AccountsPool, guarded),
+      ConfigProvider.layer(ConfigProvider.fromUnknown({ HOME: root }))
+    );
+  })
+).pipe(Layer.provide(AccountsPoolLive), Layer.provideMerge(NodeServices.layer));
+
 const createPoolTestSandbox = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const tmpRoot = yield* fs.makeTempDirectoryScoped({ prefix: "beep-account-pool-test-" });
+  const directory = yield* Config.String("HOME");
+  const tmpRoot = yield* fs.makeTempDirectoryScoped({ directory, prefix: "beep-account-pool-test-" });
   const fakeHome = `${tmpRoot}/home`;
   const fakeBin = `${tmpRoot}/bin`;
   yield* fs.makeDirectory(fakeHome, { recursive: true });
@@ -174,7 +218,84 @@ process.exit(1);
   };
 });
 
-it.layer(Layer.merge(NodeServices.layer, AccountsPoolLive), { timeout: "30 seconds" })("accounts pool", (it) => {
+it.layer(poolSandboxLayer, { timeout: "30 seconds" })("accounts pool", (it) => {
+  it.effect("keeps the stored token and reports missing and unwritable billing keys separately", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(
+        `${yaml}\nvenice: {keyRef: op://TEST/venice/credential, monthlyAmount: 200}\n`
+      );
+      const attempted: Array<string> = [];
+      const result = yield* stageTokenBillingKeys("op://TEST/demo/credential", manifest, ({ kind }) => {
+        attempted.push(kind);
+        return kind === "openaiadmin" ? Effect.fail("write failed") : Effect.succeed(kind === "venice");
+      });
+      expect(attempted).toEqual(["anthropicadmin", "openaiadmin", "venice"]);
+      expect(result.reference).toBe("op://TEST/demo/credential");
+      expect(A.map(result.skippedFiles, (item) => item.detail)).toEqual([
+        "billing key unavailable",
+        "could not stage billing key",
+      ]);
+    })
+  );
+
+  it.effect("rejects an empty grant list", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const empty = Str.replace(yaml, "    grants:", "    grants: []\n    ignored:");
+      const rejected = yield* decodeAccountPoolManifestYaml(empty).pipe(Effect.isFailure);
+      expect(rejected).toBe(true);
+    })
+  );
+  it.effect("rejects enrollment before reading a manifest outside the active sandbox", () =>
+    Effect.gen(function* () {
+      const pool = yield* AccountsPool;
+      const result = yield* pool
+        .enroll({ hosts: ["local"], manifestPath: "/fixture/missing.yaml", dryRun: true })
+        .pipe(Effect.exit);
+      expect(String(result)).toContain("refused to write outside the active temporary HOME");
+    })
+  );
+  it.effect("overrides every presentation driver while leaving ACP permissions and absent instances alone", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const drivers = [
+        "codex",
+        "claudeAgent",
+        "grok",
+        "cursor",
+        "opencode",
+        "pi",
+        "antigravity",
+        "muse",
+        "acpRegistry",
+      ];
+      const entries = A.join(
+        A.map(drivers, (d) => `  ${d}: {displayName: Example, usageAccess: allowed}`),
+        "\n"
+      );
+      const manifest = yield* decodeAccountPoolManifestYaml(
+        yaml +
+          "\ninstances:\n" +
+          entries +
+          "\n  absent: {usageAccess: allowed}\n  codex_acct_a: {usageAccess: denied}\n"
+      );
+      const existing = { providerInstances: R.fromEntries(A.map(drivers, (d) => [d, { driver: d }] as const)) };
+      const result = mergeT3Settings({ existing, manifest, remoteHome: "/fixture", resolvedSecrets: HashMap.empty() });
+      const next = result.next.providerInstances as Record<string, Record<string, unknown>>;
+      for (const driver of drivers) {
+        expect(next[driver]?.displayName).toBe("Example");
+        expect(next[driver]?.usageAccess).toBe(driver === "acpRegistry" ? undefined : "allowed");
+      }
+      expect(next.codex_acct_a?.usageAccess).toBe("denied");
+      expect(next.absent).toBeUndefined();
+      expect(result.instanceChanges).toContainEqual({
+        instanceId: "absent",
+        action: "skipped",
+        detail: "instance missing on host",
+      });
+    })
+  );
   it.effect("decodes the committed example account pool manifest", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -274,6 +395,11 @@ failover:
 `;
       const hyphenatedFailed = yield* decodeAccountPoolManifestYaml(hyphenatedInstanceId).pipe(Effect.isFailure);
       expect(hyphenatedFailed).toBe(true);
+      const yamlText = yield* readExampleManifest;
+      const invalidOverride = yield* decodeAccountPoolManifestYaml(
+        `${yamlText}\ninstances:\n  invalid-id: {displayName: Demo}\n`
+      ).pipe(Effect.isFailure);
+      expect(invalidOverride).toBe(true);
       expect(deriveProviderInstanceId({ prefix: "codex", name: "gmail-2" })).toBe("codex_gmail_2");
       expect(deriveProviderInstanceId({ prefix: "openai_credits", name: "gmail-2" })).toBe("openai_credits_gmail_2");
     })
@@ -314,6 +440,7 @@ failover:
       const instances = first.next.providerInstances as Record<string, Record<string, unknown>>;
       expect(instances.claudeAgent).toEqual(existing.providerInstances.claudeAgent);
       expect(instances.claude_acct_a).toEqual({
+        usageAccess: "allowed",
         driver: "claudeAgent",
         displayName: "Claude (acct-a)",
         enabled: true,
@@ -333,6 +460,7 @@ failover:
         },
       });
       expect(instances.codex_acct_a).toEqual({
+        usageAccess: "allowed",
         driver: "codex",
         displayName: "ChatGPT (acct-a)",
         enabled: true,
@@ -899,6 +1027,141 @@ failover:
     })
   );
 
+  it.effect("retires billing files on a simulated remote but keeps inference keys", () =>
+    Effect.gen(function* () {
+      const { fakeHome, tmpRoot, manifestFile, fs, writeSecrets, sandboxEnv } = yield* createPoolTestSandbox;
+      yield* Effect.gen(function* () {
+        const original = yield* fs.readFileString(manifestFile);
+        const billingRef = "op://TEST/billing/credential";
+        yield* writeSecrets({ [billingRef]: "fixture-billing" });
+        const remote = pipe(
+          original,
+          Str.replace("machines:", "machines:\n  - name: remote\n    transport: ssh\n    sshWrapper: sandbox-ssh"),
+          Str.replaceAll("    apiKeyRef:", `    adminKeyRef: ${billingRef}\n    apiKeyRef:`)
+        );
+        yield* fs.writeFileString(manifestFile, `${remote}\nvenice: {keyRef: ${billingRef}, monthlyAmount: 200}\n`);
+        yield* fs.writeFileString(
+          `${tmpRoot}/bin/sandbox-ssh`,
+          '#!/bin/bash\nlast="${!#}"\n[[ "$last" == "check" ]] && exit 1\n[[ "$last" == "-fN" ]] && exit 0\nexec sh -c "$last"\n',
+          { mode: 0o755 }
+        );
+        const dir = `${fakeHome}/.config/beep/account-pool`;
+        yield* fs.makeDirectory(dir, { recursive: true });
+        yield* fs.makeDirectory(`${fakeHome}/.local/bin`, { recursive: true });
+        yield* fs.symlink(process.execPath, `${fakeHome}/.local/bin/node`);
+        const digest = new Bun.CryptoHasher("sha256").update(billingRef).digest("hex");
+        for (const base of ["anthropicadmin-alpha", "openaiadmin-removed", "venice-default"]) {
+          yield* fs.writeFileString(`${dir}/${base}-${digest}.key`, "previous");
+        }
+        const runRemote = (action: string) =>
+          Bun.spawnSync(
+            [
+              "bun",
+              `${import.meta.dirname}/../src/bin.ts`,
+              "--",
+              "accounts",
+              "pool",
+              action,
+              "--host",
+              "remote",
+              "--manifest",
+              manifestFile,
+            ],
+            { env: sandboxEnv }
+          );
+        const plan = runRemote("plan");
+        expect(plan.exitCode, plan.stderr.toString()).toBe(0);
+        expect(Str.split(plan.stdout.toString(), "retire cached key")).toHaveLength(4);
+        const enrolled = runRemote("enroll");
+        expect(enrolled.exitCode, enrolled.stderr.toString()).toBe(0);
+        const after = runRemote("plan");
+        expect(after.exitCode, after.stderr.toString()).toBe(0);
+        expect(after.stdout.toString()).not.toMatch(/anthropicadmin-|openaiadmin-|venice-default-|retire cached key/);
+        const files = yield* fs.readDirectory(dir);
+        const keys = A.filter(files, Str.endsWith(".key"));
+        expect(keys).toHaveLength(2);
+        expect(keys).toContainEqual(expect.stringMatching(/^console-alpha-/));
+        expect(keys).toContainEqual(expect.stringMatching(/^openai-alpha-/));
+      }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+    })
+  );
+
+  it.effect("stages billing keys privately and reports presentation drift", () =>
+    Effect.gen(function* () {
+      const { fakeHome, manifestFile, fs, writeSecrets } = yield* createPoolTestSandbox;
+      yield* Effect.gen(function* () {
+        const pool = yield* AccountsPool;
+        const original = yield* fs.readFileString(manifestFile);
+        const billingRef = "op://TEST/billing/credential";
+        const billingManifest = pipe(
+          original,
+          Str.replace(
+            "    apiKeyRef: op://TEST/console-alpha/credential",
+            `    adminKeyRef: ${billingRef}\n    apiKeyRef: op://TEST/console-alpha/credential`
+          ),
+          Str.replace(
+            "    apiKeyRef: op://TEST/openai-alpha/credential",
+            `    adminKeyRef: ${billingRef}\n    apiKeyRef: op://TEST/openai-alpha/credential`
+          )
+        );
+        yield* fs.writeFileString(
+          manifestFile,
+          `${billingManifest}\nvenice: {keyRef: ${billingRef}, monthlyAmount: 200}\n`
+        );
+        yield* writeSecrets({ [billingRef]: "fixture" });
+        yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
+        const digest = new Bun.CryptoHasher("sha256").update(billingRef).digest("hex");
+        for (const base of ["anthropicadmin-alpha", "openaiadmin-alpha", "venice-default"]) {
+          const info = yield* fs.stat(`${fakeHome}/.config/beep/account-pool/${base}-${digest}.key`);
+          expect(info.mode & 0o777).toBe(0o600);
+        }
+        yield* fs.writeFileString(
+          manifestFile,
+          `${pipe(billingManifest, Str.replace("Console (alpha)", "New Console"), Str.replace("OpenAI (alpha)", "New OpenAI"))}\ninstances:\n  codex_alpha: {displayName: New, usageAccess: denied}\n`
+        );
+        const drift = yield* pool.status({ hosts: ["local"], manifestPath: manifestFile });
+        const codex = A.findFirst(drift.hosts[0]?.instances ?? [], (i) => i.instanceId === "codex_alpha");
+        expect(O.getOrUndefined(codex)?.drift).toContain("usageAccess allowed → denied");
+        expect(O.getOrUndefined(codex)?.drift).toContain("displayName ChatGPT (alpha) → New");
+        for (const [instanceId, provider] of [
+          ["credits_alpha", "Console"],
+          ["openai_credits_alpha", "OpenAI"],
+        ]) {
+          expect(drift.hosts[0]?.instances).toContainEqual(
+            expect.objectContaining({ instanceId, drift: `displayName ${provider} (alpha) → New ${provider}` })
+          );
+        }
+        expect(drift.hosts[0]?.instances).not.toContainEqual(
+          expect.objectContaining({ instanceId: "openai_credits_beta" })
+        );
+        yield* fs.writeFileString(manifestFile, original);
+      }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+    })
+  );
+  it.effect(
+    "reports command failures for an unknown plan and unreadable host settings without replacing the file",
+    () =>
+      Effect.gen(function* () {
+        const { fakeHome, manifestFile, fs } = yield* createPoolTestSandbox;
+        yield* Effect.gen(function* () {
+          const run = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
+          const missing = yield* run(["token", "absent", "--manifest", manifestFile]).pipe(Effect.flip);
+          expect(missing).toMatchObject({ exitCode: 1, message: expect.stringContaining("absent") });
+          const dir = `${fakeHome}/.t3/userdata`;
+          yield* fs.makeDirectory(dir, { recursive: true });
+          const file = `${dir}/settings.json`;
+          yield* fs.writeFileString(file, "{invalid");
+          for (const action of ["plan", "enroll", "status"]) {
+            const args = action === "enroll" ? [action, "--dry-run"] : [action];
+            const failure = yield* run([...args, "--host", "local", "--manifest", manifestFile]).pipe(Effect.flip);
+            expect(failure).toMatchObject({ exitCode: 1, message: expect.stringContaining(`during ${action}`) });
+          }
+          const preserved = yield* fs.readFileString(file);
+          expect(preserved).toBe("{invalid");
+        }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ HOME: fakeHome })));
+      })
+  );
+
   it.effect("reports AccountsPoolLive status, runs CLI subcommands, and guards corrupt settings.json", () =>
     Effect.gen(function* () {
       const { tmpRoot, fakeHome, manifestFile, fs, sandboxEnv } = yield* createPoolTestSandbox;
@@ -915,7 +1178,6 @@ failover:
           signedIn: true,
           tier: "max_5x",
         });
-
         const runCli = Command.runWith(accountsPoolCommand, { version: "0.0.0" });
         yield* runCli(["plan", "--host", "local", "--manifest", manifestFile]);
         yield* runCli(["enroll", "--dry-run", "--host", "local", "--manifest", manifestFile]);

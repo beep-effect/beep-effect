@@ -147,7 +147,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })("lint effect-vitest --files", (it
     Effect.gen(function* () {
       // A checked-in test whose native-subject EV010 row is a reviewed exception.
       const timing = yield* runEffectVitestFilesLint(
-        scopedOptions(["packages/tooling/tool/cli/test/basic-ftp-compatibility.test.ts"])
+        scopedOptions(["packages/tooling/tool/cli/test/build-turbo-outputs.test.ts"])
       );
       expect(timing.fileCount).toBe(1);
       assertTrue(timing.findingCount >= 1);

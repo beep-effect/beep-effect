@@ -8,6 +8,7 @@
   "spans": [
     {"name":"GateAudience.selectAudience","owner":"@beep/repo-gate-run","family":"tooling","conforms":true},
     {"name":"GateHistory.read","owner":"@beep/repo-gate-run","family":"tooling","conforms":true},
+    {"name":"GateHistoryStore.importBaseline","owner":"@beep/repo-gate-run","family":"tooling","conforms":true},
     {"name":"GateQueries.showItem","owner":"@beep/repo-gate-run","family":"tooling","conforms":true},
     {"name":"GateQueries.showRun","owner":"@beep/repo-gate-run","family":"tooling","conforms":true},
     {"name":"GateRecorder.record","owner":"@beep/repo-gate-run","family":"tooling","conforms":true},

@@ -18,8 +18,10 @@ import {
   OntologyValidationRunner,
   OntologyValidationRunnerLive,
   ParseTurtleResult,
+  ReadOntologyFileRequest,
   ReadOntologyFileResult,
   RunOntologyValidationInput,
+  readCommittedOntologyEvidence,
   SerializeTurtleResult,
   SessionUseCasesLayer,
   TurtleCodec,
@@ -138,7 +140,7 @@ describe("Ontology validation and provenance", () => {
   });
   const fileStore = OntologyFileStore.of({
     read: Effect.fn("OntologyFileStore.read")((request) =>
-      Effect.succeed(ReadOntologyFileResult.make({ path: request.path, source: "" }))
+      Effect.succeed(ReadOntologyFileResult.make({ path: request.path, source: writes.get(request.path) ?? "" }))
     ),
     write: Effect.fn("OntologyFileStore.write")((request) =>
       Effect.sync(() => {
@@ -159,7 +161,7 @@ describe("Ontology validation and provenance", () => {
         })
       )
     ),
-    Layer.provide(
+    Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(TurtleCodec, turtle),
         Layer.succeed(OntologyFileStore, fileStore),
@@ -196,7 +198,9 @@ describe("Ontology validation and provenance", () => {
             authorizedBy
           );
           expect(response.appliedOperations[0]?.authorizedBy).toBe(authorizedBy);
-          const journal = writes.get(`${path}.${fingerprint}.prov.ttl`);
+          const history = yield* readCommittedOntologyEvidence(ReadOntologyFileRequest.make({ path }));
+          expect(history).toHaveLength(1);
+          const journal = writes.get(O.getOrThrow(A.head(history)).provPath);
           expect(journal).toBeDefined();
           expect(journal).not.toContain(claimed);
           if (authorizedBy === undefined) expect(journal).not.toContain("wasInfluencedBy");
@@ -346,6 +350,47 @@ describe("Ontology validation and provenance", () => {
       );
     });
   }
+  it.layer(ValidationTestLayer, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "exports decision association and refuses unattributed operations",
+      Effect.fnUntraced(function* () {
+        const runner = yield* OntologyValidationRunner;
+        const base = testSession();
+        const authorizedBy = IRI.make("urn:beep:test:allowed-decision");
+        const attributed = Session.make({
+          ...base,
+          changeLog: A.map(base.changeLog, (change) => ChangeOperation.make({ ...change, authorizedBy })),
+        });
+        const exported = yield* runner.exportProvenance(
+          ExportOntologyProvenanceCommand.make({
+            session: attributed,
+            provPath: OntologyFilePath.make("linked.prov.ttl"),
+            datasetPath: OntologyFilePath.make("linked.dataset.ttl"),
+          })
+        );
+        expect(exported.provSource).toContain("wasInfluencedBy");
+        expect(exported.provSource).toContain(authorizedBy);
+        expect(exported.provSource).toContain(testActor);
+        const missingActor = Session.make({
+          ...base,
+          changeLog: A.map(base.changeLog, ({ kind, partition, quad }) =>
+            ChangeOperation.make({ kind, partition, quad })
+          ),
+        });
+        const refused = yield* runner
+          .exportProvenance(
+            ExportOntologyProvenanceCommand.make({
+              session: missingActor,
+              provPath: OntologyFilePath.make("refused.prov.ttl"),
+              datasetPath: OntologyFilePath.make("refused.dataset.ttl"),
+            })
+          )
+          .pipe(Effect.flip);
+        expect(refused._tag).toBe("OntologyValidationError");
+        expect(writes.has("refused.prov.ttl")).toBe(false);
+      })
+    );
+  });
   it.layer(ValidationTestLayer, { timeout: "30 seconds" })((it) => {
     it.effect(
       "offers verified minCount, datatype, and class repairs from the real SHACL engine",

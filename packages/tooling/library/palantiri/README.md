@@ -19,7 +19,7 @@ import * as DateTime from "effect/DateTime"
 import * as O from "effect/Option"
 
 const now = DateTime.makeUnsafe(0)
-const report = AccountsReportInput.make({ schemaVersion: "accounts-status/v2", generatedAt: now, groups: [] })
+const report = AccountsReportInput.make({ schemaVersion: "accounts-status/v3", generatedAt: now, groups: [] })
 const parcel = reduceAccountHeadroom(AccountHeadroomInput.make({ report, expectedProviders: O.some([]) }), now, 20)
 
 console.log(parcel.freshness._tag) // "Fresh"

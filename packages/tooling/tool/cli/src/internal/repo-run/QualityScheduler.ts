@@ -17,6 +17,7 @@
  * @since 0.0.0
  */
 
+import * as NodeOS from "node:os";
 import { $RepoCliId } from "@beep/identity/packages";
 import * as OptionUtils from "@beep/utils/Option";
 import * as A from "effect/Array";
@@ -41,12 +42,14 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 import * as Tuple from "effect/Tuple";
 import { admissionEscalationLevel } from "./AdmissionBackpressure.schemas.ts";
 import {
@@ -86,6 +89,7 @@ import {
   MemoryStats,
   parseMeminfoFieldGib,
   readAdmissionHostPressure,
+  readQualityHostBudgetFile,
 } from "./MemoryStats.service.ts";
 import { isProcessIdentityAlive, processStartIdentityForPid } from "./ProcessIdentity.ts";
 import {
@@ -97,6 +101,9 @@ import {
   AdmissionClaimSinkState,
   AdmissionConfig,
   AdmissionCoordinationProtocol,
+  AdmissionCpuMode,
+  AdmissionCpuPolicy,
+  AdmissionCpuShadow,
   AdmissionEtaEstimator,
   AdmissionFairnessMode,
   AdmissionLeaseReapClaim,
@@ -110,8 +117,10 @@ import {
   AdmissionRoute,
   AdmissionSnapshot,
   AdmissionTicketReapClaim,
+  AdmissionUnit,
   AdmissionUsageInterval,
   AdmissionWorkKind,
+  admissionCpuSlotCapacity,
   ComputeProfileRefusal,
   DeadLeaseScopePlan,
   QualitySchedulerError,
@@ -799,6 +808,27 @@ const tryCreateExclusive = Effect.fnUntraced(function* (
       )
     )
   );
+});
+
+/**
+ * Persist the CPU admission mode while preserving the other protocol gates.
+ *
+ * **Example** (Reference the default-off gate writer)
+ *
+ * ```ts
+ * import { setAdmissionCpuProtocol } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(typeof setAdmissionCpuProtocol) // "function"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const setAdmissionCpuProtocol = Effect.fn("QualityScheduler.setAdmissionCpuProtocol")(function* (
+  cpu: AdmissionCpuMode
+) {
+  const directories = yield* ensureAdmissionDirectories();
+  return yield* writeAdmissionProtocol(directories.root, (current) => AdmissionProtocol.make({ ...current, cpu }));
 });
 
 /**
@@ -1646,6 +1676,7 @@ const promotionAdmissionEvent = (transition: AdmissionPromotionTransition): Admi
     admittedAtMillis: transition.lease.admittedAtMillis,
     attemptId: transition.ticket.attemptId,
     unit: transition.ticket.unit,
+    cpuShadow: transition.ticket.cpuShadow,
     weightSource: transition.ticket.weightSource,
     owner: transition.ticket.owner,
     pressure: transition.pressure,
@@ -1918,11 +1949,14 @@ const readAdmissionPressureStamp = Effect.fnUntraced(function* (
   state: LiveAdmissionState,
   capacityTokens: number,
   availableGib: number,
-  nonce: string
+  nonce: string,
+  cpu: O.Option<AdmissionCpuPolicy> = O.none()
 ): Effect.fn.Return<AdmissionPressureStamp, never, FileSystem.FileSystem> {
   const queued = A.filter(state.tickets, ({ ticket }) => ticket.nonce !== nonce);
   const host = yield* readAdmissionHostPressure(A.map(state.leases, ({ lease }) => lease));
   return AdmissionPressureStamp.make({
+    cpuSlotsActive: O.map(cpu, () => cpuSlotTotal(scanLeases(state))),
+    cpuSlotsCapacity: O.map(cpu, admissionCpuSlotCapacity),
     capacityTokens,
     activeTokens: activeTokenTotal(state),
     queuedTokens: A.reduce(queued, 0, (total, { ticket }) => total + ticket.weightTokens),
@@ -1943,9 +1977,10 @@ const stampAdmittedPressure = Effect.fnUntraced(function* (
   nonce: string
 ): Effect.fn.Return<O.Option<AdmissionPressureStamp>, never, FileSystem.FileSystem | Path.Path> {
   const protocol = yield* readAdmissionProtocol(directories.root);
+  const cpu = yield* readCpuPolicy(protocol.cpu);
   return yield* AdmissionPressureEmission.match(protocol.pressure, {
     off: () => Effect.succeedNone,
-    on: () => Effect.asSome(readAdmissionPressureStamp(state, capacityTokens, availableGib, nonce)),
+    on: () => Effect.asSome(readAdmissionPressureStamp(state, capacityTokens, availableGib, nonce, cpu)),
   });
 });
 
@@ -1964,7 +1999,8 @@ const readReleasedPressureStamp = Effect.fnUntraced(function* (
   const availableGib = yield* stats.availableGib;
   const leases = A.map(state.leases, ({ lease }) => lease);
   const capacityTokens = yield* capacityTokensFor(stats, availableGib, leases, config, O.none());
-  return yield* readAdmissionPressureStamp(state, capacityTokens, availableGib, nonce);
+  const cpu = yield* readCpuPolicy((yield* readAdmissionProtocol(directories.root)).cpu);
+  return yield* readAdmissionPressureStamp(state, capacityTokens, availableGib, nonce, cpu);
 });
 
 const stampReleasedPressure = Effect.fnUntraced(function* (
@@ -2046,29 +2082,77 @@ const isTicketSkippable = (
 // chartered FIFO). A ticket blocked on its origin keeps retrying — its own
 // stamp is ignored for itself — while later origins may proceed; concurrent
 // attempts are resolved by the overshoot rollback in tryAdmitSelf.
+const cpuSlotRequest = (record: YeetAdmissionTicket | YeetAdmissionLease): 0 | 1 =>
+  record.kind === "full-proof"
+    ? 1
+    : record.kind === "quality-task" || record.kind === "final-check-gate"
+      ? O.getOrElse(
+          O.map(record.unit, (unit) => unit.cpuSlots ?? 1),
+          () => 1
+        )
+      : 0;
+
+const cpuSlotTotal = (leases: ReadonlyArray<YeetAdmissionLease>): number => Num.sumAll(A.map(leases, cpuSlotRequest));
+
+const cpuFits = (
+  leases: ReadonlyArray<YeetAdmissionLease>,
+  ticket: YeetAdmissionTicket,
+  cpu: O.Option<AdmissionCpuPolicy>
+): boolean =>
+  cpuSlotRequest(ticket) === 0 ||
+  !O.exists(cpu, (policy) => cpuSlotTotal(leases) + cpuSlotRequest(ticket) > admissionCpuSlotCapacity(policy));
+
+const readCpuPolicy = Effect.fnUntraced(function* (mode: AdmissionCpuMode) {
+  if (AdmissionCpuMode.is.off(mode)) return O.none<AdmissionCpuPolicy>();
+  const file = yield* readQualityHostBudgetFile(NodeOS.homedir());
+  return O.map(
+    O.flatMap(file, (file) => O.fromUndefinedOr(file.budget.agent_pool_cpus)),
+    (poolCpus) => AdmissionCpuPolicy.make({ poolCpus })
+  );
+});
+
+const lightCpuBypassFits = (
+  leases: ReadonlyArray<YeetAdmissionLease>,
+  earlier: ReadonlyArray<YeetAdmissionTicket>,
+  capacityTokens: number,
+  activeTokens: number,
+  self: YeetAdmissionTicket,
+  cpu: O.Option<AdmissionCpuPolicy>
+): boolean => {
+  if (O.isNone(cpu) || cpuSlotRequest(self) > 0) return false;
+  let reserved = 0;
+  for (const ahead of earlier) {
+    reserved += ahead.weightTokens;
+    if (cpuFits(leases, ahead, cpu) || activeTokens + reserved > capacityTokens) return false;
+  }
+  return activeTokens + reserved + self.weightTokens <= capacityTokens;
+};
+
 const selfMayAttempt = (
   state: LiveAdmissionState,
   capacityTokens: number,
   nowMillis: number,
   config: AdmissionConfig,
-  self: YeetAdmissionTicket
+  self: YeetAdmissionTicket,
+  cpu: O.Option<AdmissionCpuPolicy> = O.none()
 ): boolean => {
   const ordered = A.sort(
     A.map(state.tickets, ({ ticket }) => ticket),
     ticketOrder(nowMillis, config)
   );
-  for (const ticket of ordered) {
-    if (ticket.pid === self.pid && ticket.nonce === self.nonce) {
-      return (
-        !isTicketSkippable(state, ticket, nowMillis, config, true) &&
-        activeTokenTotal(state) + ticket.weightTokens <= capacityTokens
-      );
-    }
-    if (!isTicketSkippable(state, ticket, nowMillis, config, false)) {
-      return false;
-    }
-  }
-  return false;
+  const isSelf = (ticket: YeetAdmissionTicket): boolean => ticket.pid === self.pid && ticket.nonce === self.nonce;
+  const leases = scanLeases(state);
+  const activeTokens = activeTokenTotal(state);
+  return O.exists(A.findFirst(ordered, isSelf), (ticket) => {
+    if (isTicketSkippable(state, ticket, nowMillis, config, true)) return false;
+    const earlier = A.filter(
+      A.takeWhile(ordered, (ahead) => !isSelf(ahead)),
+      (ahead) => !isTicketSkippable(state, ahead, nowMillis, config, false)
+    );
+    return A.isReadonlyArrayEmpty(earlier)
+      ? activeTokens + ticket.weightTokens <= capacityTokens && cpuFits(leases, ticket, cpu)
+      : lightCpuBypassFits(leases, earlier, capacityTokens, activeTokens, ticket, cpu);
+  });
 };
 
 const isProtected = (policy: AdmissionBackfillPolicy, nowMillis: number, ticket: YeetAdmissionTicket): boolean =>
@@ -2208,10 +2292,14 @@ const projectedEnd = (nowMillis: number, lease: YeetAdmissionLease): O.Option<nu
 
 const projectedEnds = (
   view: AdmissionBackfillView
-): O.Option<ReadonlyArray<{ readonly end: number; readonly weight: number }>> =>
+): O.Option<ReadonlyArray<{ readonly end: number; readonly weight: number; readonly cpuSlots: number }>> =>
   O.all(
     A.map(view.leases, (lease) =>
-      O.map(projectedEnd(view.nowMillis, lease), (end) => ({ end, weight: lease.weightTokens }))
+      O.map(projectedEnd(view.nowMillis, lease), (end) => ({
+        end,
+        weight: lease.weightTokens,
+        cpuSlots: cpuSlotRequest(lease),
+      }))
     )
   );
 
@@ -2228,11 +2316,17 @@ const projectedHeadStart = (
     );
     const released = A.scan(
       byEnd,
-      { end: view.nowMillis, freed: policy.capacityTokens - activeTokens(view) },
-      (acc, entry) => ({ end: entry.end, freed: acc.freed + entry.weight })
+      { end: view.nowMillis, freed: policy.capacityTokens - activeTokens(view), cpuSlots: cpuSlotTotal(view.leases) },
+      (acc, entry) => ({ end: entry.end, freed: acc.freed + entry.weight, cpuSlots: acc.cpuSlots - entry.cpuSlots })
     );
     return pipe(
-      A.findFirst(released, (step) => step.freed >= Num.min(head.weightTokens, policy.capacityTokens)),
+      A.findFirst(
+        released,
+        (step) =>
+          step.freed >= Num.min(head.weightTokens, policy.capacityTokens) &&
+          (cpuSlotRequest(head) === 0 ||
+            !O.exists(policy.cpu, (cpu) => step.cpuSlots + cpuSlotRequest(head) > admissionCpuSlotCapacity(cpu)))
+      ),
       O.map((step) => step.end)
     );
   });
@@ -2374,7 +2468,8 @@ export const admissionAttemptVerdict: {
 } = dual(3, (view: AdmissionBackfillView, policy: AdmissionBackfillPolicy, nonce: string): AdmissionAttemptVerdict => {
   const ordered = admissionBackfillOrder(view, policy);
   const active = activeTokens(view);
-  const fits = (ticket: YeetAdmissionTicket): boolean => active + ticket.weightTokens <= policy.capacityTokens;
+  const fits = (ticket: YeetAdmissionTicket): boolean =>
+    active + ticket.weightTokens <= policy.capacityTokens && cpuFits(view.leases, ticket, policy.cpu);
   return pipe(
     A.head(ordered),
     O.flatMap((head) =>
@@ -2389,9 +2484,19 @@ export const admissionAttemptVerdict: {
         if (index === 0) {
           return fits(head) ? AdmissionAttemptVerdict.cases.Attempt.make({ route: "head" }) : wait("capacity");
         }
-        if (fits(head) || AdmissionBackfillMode.is.off(policy.backfill)) {
-          return wait("behind-head");
+        if (AdmissionBackfillMode.is.off(policy.backfill)) {
+          return lightCpuBypassFits(
+            view.leases,
+            A.take(ordered, index),
+            policy.capacityTokens,
+            active,
+            A.getUnsafe(ordered, index),
+            policy.cpu
+          )
+            ? AdmissionAttemptVerdict.cases.Attempt.make({ route: "head" })
+            : wait("behind-head");
         }
+        if (fits(head)) return wait("behind-head");
         if (isBoundBreached(view)) {
           return wait("backfill-disabled");
         }
@@ -2708,13 +2813,18 @@ const selfMayAttemptWith = (
   nowMillis: number,
   config: AdmissionConfig,
   self: YeetAdmissionTicket,
-  context: O.Option<AdmissionBackfillContext>
+  context: O.Option<AdmissionBackfillContext>,
+  cpu: O.Option<AdmissionCpuPolicy> = O.none()
 ): boolean =>
   O.match(context, {
-    onNone: () => selfMayAttempt(state, capacityTokens, nowMillis, config, self),
+    onNone: () => selfMayAttempt(state, capacityTokens, nowMillis, config, self, cpu),
     onSome: (backfill) =>
       AdmissionAttemptVerdict.guards.Attempt(
-        admissionAttemptVerdict(backfillViewFor(state, nowMillis, config, self, backfill), backfill.policy, self.nonce)
+        admissionAttemptVerdict(
+          backfillViewFor(state, nowMillis, config, self, backfill),
+          AdmissionBackfillPolicy.make({ ...backfill.policy, cpu }),
+          self.nonce
+        )
       ),
   });
 
@@ -2787,6 +2897,7 @@ export const selfMayAttemptForTesting = (scan: {
   readonly capacityTokens: number;
   readonly config: AdmissionConfig;
   readonly context: O.Option<AdmissionBackfillContext>;
+  readonly cpu?: O.Option<AdmissionCpuPolicy>;
   readonly leases: ReadonlyArray<YeetAdmissionLease>;
   readonly nowMillis: number;
   readonly self: YeetAdmissionTicket;
@@ -2805,7 +2916,8 @@ export const selfMayAttemptForTesting = (scan: {
     scan.nowMillis,
     scan.config,
     scan.self,
-    scan.context
+    scan.context,
+    scan.cpu
   );
 
 /**
@@ -2861,7 +2973,8 @@ const admissionProgressReport = Effect.fnUntraced(function* (
   position: number,
   waitedMillis: number,
   nowMillis: number,
-  config: AdmissionConfig
+  config: AdmissionConfig,
+  cpu: O.Option<AdmissionCpuPolicy> = O.none()
 ): Effect.fn.Return<void> {
   const owners = A.join(
     A.map(state.leases, ({ lease }) => {
@@ -2872,8 +2985,12 @@ const admissionProgressReport = Effect.fnUntraced(function* (
     "; "
   );
   const waitedSeconds = Math.round(waitedMillis / 1000);
+  const cpuLine = O.getOrElse(
+    O.map(cpu, (policy) => `, CPU slots ${cpuSlotTotal(scanLeases(state))}/${admissionCpuSlotCapacity(policy)}`),
+    () => ""
+  );
   yield* Console.log(
-    `[yeet] admission: waiting ${waitedSeconds}s for ${request.kind}(${request.weightTokens}) — position ${position}, tokens ${activeTokenTotal(state)}/${capacityTokens}, MemAvailable ${availableGib.toFixed(1)} GiB${Str.isNonEmpty(owners) ? `, holders: ${owners}` : ""}`
+    `[yeet] admission: waiting ${waitedSeconds}s for ${request.kind}(${request.weightTokens}) — position ${position}, tokens ${activeTokenTotal(state)}/${capacityTokens}${cpuLine}, MemAvailable ${availableGib.toFixed(1)} GiB${Str.isNonEmpty(owners) ? `, holders: ${owners}` : ""}`
   );
 });
 
@@ -2930,16 +3047,26 @@ const admissionInstantOrder: Order.Order<YeetAdmissionLease> = pipe(
   Order.combine(Order.mapInput(Order.String, (lease: YeetAdmissionLease) => lease.startedAt))
 );
 
-const isOvershootLoser = (state: LiveAdmissionState, capacityTokens: number, own: YeetAdmissionLease): boolean => {
+const isOvershootLoser = (
+  state: LiveAdmissionState,
+  capacityTokens: number,
+  own: YeetAdmissionLease,
+  cpu: O.Option<AdmissionCpuPolicy> = O.none()
+): boolean => {
   const ordered = A.sort(
     A.map(state.leases, ({ lease }) => lease),
     admissionInstantOrder
   );
   let cumulative = 0;
+  let cumulativeCpu = 0;
   for (const lease of ordered) {
     cumulative = cumulative + lease.weightTokens;
+    cumulativeCpu += cpuSlotRequest(lease);
     if (lease.pid === own.pid && lease.startedAt === own.startedAt) {
-      return cumulative > capacityTokens;
+      return (
+        cumulative > capacityTokens ||
+        (cpuSlotRequest(own) > 0 && O.exists(cpu, (policy) => cumulativeCpu > admissionCpuSlotCapacity(policy)))
+      );
     }
   }
   return false;
@@ -2966,8 +3093,19 @@ const isOvershootLoser = (state: LiveAdmissionState, capacityTokens: number, own
  */
 export const isOvershootLoserForTesting: {
   (capacityTokens: number, own: YeetAdmissionLease): (state: LiveAdmissionState) => boolean;
+  (
+    capacityTokens: number,
+    own: YeetAdmissionLease,
+    cpu: O.Option<AdmissionCpuPolicy>
+  ): (state: LiveAdmissionState) => boolean;
   (state: LiveAdmissionState, capacityTokens: number, own: YeetAdmissionLease): boolean;
-} = dual(3, isOvershootLoser);
+  (
+    state: LiveAdmissionState,
+    capacityTokens: number,
+    own: YeetAdmissionLease,
+    cpu: O.Option<AdmissionCpuPolicy>
+  ): boolean;
+} = dual((args) => !P.isNumber(args[0]), isOvershootLoser);
 
 interface AdmissionAttempt<OriginLease> {
   readonly admitted: O.Option<AdmittedState<OriginLease>>;
@@ -3065,6 +3203,7 @@ const stageSelfLease = Effect.fnUntraced(function* (
     stage: ticket.stage,
     forceLocal: ticket.forceLocal,
     unit: ticket.unit,
+    cpuShadow: ticket.cpuShadow,
     weightSource: ticket.weightSource,
     owner: ticket.owner,
     etaMillis: ticket.etaMillis,
@@ -3111,7 +3250,13 @@ const stageSelfLease = Effect.fnUntraced(function* (
     (candidate) => admissionInstantOrder(candidate, lease) < 0
   );
   const scopedCapacity = yield* capacityTokensFor(stats, availableGib7, prefix, config, O.none());
-  if (A.reduce(prefix, lease.weightTokens, (total, candidate) => total + candidate.weightTokens) > scopedCapacity) {
+  const cpuMode = (yield* readAdmissionProtocol(directories.root)).cpu;
+  const cpu = AdmissionCpuMode.is.on(cpuMode) ? yield* readCpuPolicy(cpuMode) : O.none<AdmissionCpuPolicy>();
+  if (
+    A.reduce(prefix, lease.weightTokens, (total, candidate) => total + candidate.weightTokens) > scopedCapacity ||
+    (cpuSlotRequest(lease) > 0 &&
+      O.exists(cpu, (policy) => cpuSlotTotal(prefix) + cpuSlotRequest(lease) > admissionCpuSlotCapacity(policy)))
+  ) {
     const fs = yield* FileSystem.FileSystem;
     yield* fs.remove(leasePath, { force: true }).pipe(Effect.ignore);
     yield* fs.remove(promotionPath, { force: true }).pipe(Effect.ignore);
@@ -3148,6 +3293,7 @@ const heartbeatLoop = Effect.fnUntraced(function* (
 interface PromotionTickInfo {
   readonly availableGib: number;
   readonly capacityTokens: number;
+  readonly cpu?: O.Option<AdmissionCpuPolicy>;
   // The SCHE-06 bound this scan stamps on the contender's own ticket, when it is due.
   readonly deadlineMillis: O.Option<number>;
   readonly nowMillis: number;
@@ -3196,8 +3342,11 @@ const tryPromoteTicket = Effect.fnUntraced(function* <OriginLease, GateError, Ga
     destination
   );
   const protocol = yield* readAdmissionProtocol(directories.root);
+  const cpuPolicy = yield* readCpuPolicy(protocol.cpu);
+  const cpu = AdmissionCpuMode.is.on(protocol.cpu) ? cpuPolicy : O.none<AdmissionCpuPolicy>();
   const backfill = yield* readBackfillContext(directories.root, protocol, capacityTokens, nowMillis, config);
   const info: PromotionTickInfo = {
+    cpu,
     availableGib,
     capacityTokens,
     deadlineMillis: backfillDeadlineFor(state, nowMillis, config, ticket, backfill),
@@ -3205,10 +3354,27 @@ const tryPromoteTicket = Effect.fnUntraced(function* <OriginLease, GateError, Ga
     order: backfillQueueOrderFor(state, nowMillis, backfill),
     state,
   };
-  if (!selfMayAttemptWith(state, capacityTokens, nowMillis, config, ticket, backfill)) {
+  if (!selfMayAttemptWith(state, capacityTokens, nowMillis, config, ticket, backfill, cpu)) {
     return { admitted: O.none(), info, originBusy: hasLegacySameOriginOwner(state, ticket), scopeUnavailable: false };
   }
-  const attempt = yield* tryAdmitSelf(directories, request, ticket, gate, config);
+  const shadow = AdmissionCpuMode.is.shadow(protocol.cpu)
+    ? O.map(cpuPolicy, (policy) =>
+        AdmissionCpuShadow.make({
+          observedAtMillis: nowMillis,
+          cpuSlotsActive: cpuSlotTotal(scanLeases(state)),
+          cpuSlotsCapacity: admissionCpuSlotCapacity(policy),
+          requestedSlots: cpuSlotRequest(ticket),
+          wouldWait: !cpuFits(scanLeases(state), ticket, cpuPolicy),
+        })
+      )
+    : O.none<AdmissionCpuShadow>();
+  const attempt = yield* tryAdmitSelf(
+    directories,
+    request,
+    YeetAdmissionTicket.make({ ...ticket, cpuShadow: shadow }),
+    gate,
+    config
+  );
   if (O.isNone(attempt.admitted)) {
     return { admitted: O.none(), info, originBusy: attempt.originBusy, scopeUnavailable: attempt.scopeUnavailable };
   }
@@ -3257,7 +3423,8 @@ const noteAdmissionWait = Effect.fnUntraced(function* <JournalRequirements = nev
       position,
       waitedMillis,
       info.nowMillis,
-      config
+      config,
+      info.cpu
     );
     next = { ...next, lastProgressMillis: info.nowMillis };
   }
@@ -3510,6 +3677,7 @@ const runAdmitted = Effect.fnUntraced(function* <Success, UseError, UseRequireme
           checkoutRoot: admitted.lease.checkoutRoot,
           branch: admitted.lease.branch,
           unit: admitted.lease.unit,
+          cpuShadow: admitted.lease.cpuShadow,
           weightSource: admitted.lease.weightSource,
           owner: admitted.lease.owner,
           pressure: stamp,
@@ -3583,7 +3751,11 @@ const workerProfileRefusal = (
 // A slice 3 reader keeps the lease charged but leaves it out of its review-fix
 // class cap. So the gate goes on only once every live checkout runs slice 6.
 const preUnitAdmissionWorkKind = (kind: AdmissionWorkKind): AdmissionWorkKind =>
-  AdmissionWorkKind.is.cache(kind) ? AdmissionWorkKind.Enum["review-fix"] : kind;
+  AdmissionWorkKind.is.cache(kind)
+    ? AdmissionWorkKind.Enum["review-fix"]
+    : kind === "quality-task" || kind === "final-check-gate"
+      ? AdmissionWorkKind.Enum["full-proof"]
+      : kind;
 
 // The ticket fields the protocol's units gate decides (SCHE-08): the work kind
 // and the unit, weight source and owner. With the gate off every ticket, lease
@@ -3806,7 +3978,17 @@ export const withQualityAdmission = Effect.fn("QualityScheduler.withQualityAdmis
     branch: admittedRequest.branch,
     command: admittedRequest.command,
   });
-  const unitGatedFields = unitGatedTicketFieldsFor(protocol.units, admittedRequest, owner);
+  const gatedRequest = AdmissionCpuMode.is.off(protocol.cpu)
+    ? AdmissionRequest.make({
+        ...admittedRequest,
+        unit: AdmissionUnit.match(admittedRequest.unit, {
+          tier: (unit) => Struct.omit(unit, ["cpuSlots"]),
+          lane: (unit) => Struct.omit(unit, ["cpuSlots"]),
+          package: (unit) => Struct.omit(unit, ["cpuSlots"]),
+        }),
+      })
+    : admittedRequest;
+  const unitGatedFields = unitGatedTicketFieldsFor(protocol.units, gatedRequest, owner);
   const ticket = YeetAdmissionTicket.make({
     schemaVersion: "yeet-admission-ticket/v1",
     pid: process.pid,
@@ -3989,7 +4171,10 @@ const snapshotAdmissionState = Effect.fnUntraced(function* (
     config,
     O.none()
   );
+  const cpu = yield* readCpuPolicy((yield* readAdmissionProtocol(directories.root)).cpu);
   return AdmissionSnapshot.make({
+    cpuSlotsActive: O.map(cpu, () => cpuSlotTotal(leases)),
+    cpuSlotsCapacity: O.map(cpu, admissionCpuSlotCapacity),
     capacityTokens,
     activeTokens: activeTokenTotal(state),
     memAvailableGib: availableGib,
@@ -4174,6 +4359,7 @@ export const QualitySchedulerLive: Layer.Layer<QualityScheduler> = Layer.effect(
       setPressureProtocol: setAdmissionPressureProtocol,
       setBackfillProtocol: setAdmissionBackfillProtocol,
       setFairnessProtocol: setAdmissionFairnessProtocol,
+      setCpuProtocol: setAdmissionCpuProtocol,
       history: admissionJournalHistory(),
       archive: admissionJournalArchiveStatus(),
       recordRoute: recordAdmissionRoute,

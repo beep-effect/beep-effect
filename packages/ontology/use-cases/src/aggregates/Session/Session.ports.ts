@@ -327,7 +327,12 @@ export class TurtleCodec extends Context.Service<TurtleCodec, TurtleCodecShape>(
  * @category errors
  * @since 0.0.0
  */
-export const OntologyFileStoreErrorReason = LiteralKit(["notFound", "readFailed", "writeFailed"]).pipe(
+export const OntologyFileStoreErrorReason = LiteralKit([
+  "notFound",
+  "readFailed",
+  "writeFailed",
+  "publicationIndeterminate",
+]).pipe(
   $I.annoteSchema("OntologyFileStoreErrorReason", {
     description:
       "Ontology sidecar file-store failure reason. `notFound` is distinct from `readFailed` because callers act on absence (seed a starter document) and must never take that path for a file that exists but could not be read.",
@@ -377,6 +382,7 @@ export class OntologyFileStoreError extends S.TaggedError<OntologyFileStoreError
     reason: OntologyFileStoreErrorReason,
     path: OntologyFilePath,
     message: S.String,
+    recoveryPath: S.optionalKey(OntologyFilePath),
   },
   $I.annoteError<OntologyFileStoreError>("OntologyFileStoreError", {
     description: "Typed sidecar file-store error.",
@@ -440,6 +446,31 @@ export class ReadOntologyFileResult extends S.Opaque<ReadOntologyFileResult, { r
 ) {}
 
 /**
+ * **Example** (Identify immutable mutation evidence)
+ *
+ * ```ts
+ * import { OntologyMutationEvidence } from "@beep/ontology-use-cases/aggregates/Session"
+ * console.log(OntologyMutationEvidence.fields.provPath)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class OntologyMutationEvidence extends S.Opaque<OntologyMutationEvidence, { readonly brand: unique symbol }>()(
+  S.Struct({
+    id: S.String.check(S.isUUID(4)),
+    provPath: OntologyFilePath,
+    datasetPath: OntologyFilePath,
+    previousGraphPath: S.optionalKey(OntologyFilePath),
+  }).pipe(
+    $I.annoteSchema("OntologyMutationEvidence", {
+      description:
+        "Immutable prepared evidence and optional prior-graph recovery link rooted in the graph's atomic commit pointer.",
+    })
+  )
+) {}
+
+/**
  * **Example** (Make write file request)
  *
  * ```ts
@@ -461,6 +492,9 @@ export class WriteOntologyFileRequest extends S.Opaque<WriteOntologyFileRequest,
   S.Struct({
     path: OntologyFilePath,
     source: TurtleDocumentText,
+    createOnly: S.optionalKey(S.Boolean),
+    expectedSource: S.optionalKey(TurtleDocumentText),
+    recoveryPath: S.optionalKey(OntologyFilePath),
   }).pipe(
     $I.annoteSchema("WriteOntologyFileRequest", {
       description: "Write ontology file request.",

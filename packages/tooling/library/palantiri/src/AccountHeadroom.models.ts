@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * The input mirrors the `accounts-status/v2` document that
+ * The input mirrors the `accounts-status/v3` document that
  * `beep accounts status --json` prints, decoded here so this library never imports the CLI. Only
  * the fields the reducer reads are declared; the rest are ignored. The served
  * item carries a provider and a per-provider ordinal, never the account label,
@@ -220,7 +220,7 @@ export class AccountsReportGroup extends S.Opaque<AccountsReportGroup, { readonl
 
 /**
  * The accounts report the account-headroom parcel reduces from: the
- * `accounts-status/v2` document, decoded locally.
+ * `accounts-status/v3` document, decoded locally.
  *
  * **Example** (Decode a report)
  *
@@ -231,7 +231,7 @@ export class AccountsReportGroup extends S.Opaque<AccountsReportGroup, { readonl
  *
  * const report = await Effect.runPromise(
  *   S.decodeUnknownEffect(AccountsReportInput)({
- *     schemaVersion: "accounts-status/v2",
+ *     schemaVersion: "accounts-status/v3",
  *     generatedAt: "2026-10-14T12:00:00.000Z",
  *     groups: []
  *   })
@@ -244,12 +244,12 @@ export class AccountsReportGroup extends S.Opaque<AccountsReportGroup, { readonl
  */
 export class AccountsReportInput extends S.Opaque<AccountsReportInput, { readonly brand: unique symbol }>()(
   S.Struct({
-    schemaVersion: S.tag("accounts-status/v2"),
+    schemaVersion: S.Literals(["accounts-status/v2", "accounts-status/v3"]),
     generatedAt: S.DateTimeUtcFromString,
     groups: S.Array(AccountsReportGroup),
   }).pipe(
     $I.annoteSchema("AccountsReportInput", {
-      description: "The accounts-status/v2 report the account-headroom parcel reduces from.",
+      description: "The accounts-status/v3 report the account-headroom parcel reduces from.",
     })
   )
 ) {}
@@ -266,10 +266,10 @@ export class AccountsReportInput extends S.Opaque<AccountsReportInput, { readonl
  *
  * const report = await Effect.runPromise(
  *   S.decodeUnknownEffect(AccountsReportInputJson)(
- *     '{"schemaVersion":"accounts-status/v2","generatedAt":"2026-10-14T12:00:00.000Z","groups":[]}'
+ *     '{"schemaVersion":"accounts-status/v3","generatedAt":"2026-10-14T12:00:00.000Z","groups":[]}'
  *   )
  * )
- * console.log(report.schemaVersion) // "accounts-status/v2"
+ * console.log(report.schemaVersion) // "accounts-status/v3"
  * ```
  *
  * @category codecs
@@ -298,7 +298,7 @@ export const AccountsReportInputJson = S.fromJsonString(AccountsReportInput).pip
  * import * as O from "effect/Option"
  *
  * const input = AccountHeadroomInput.make({
- *   report: AccountsReportInput.make({ schemaVersion: "accounts-status/v2", generatedAt: DateTime.makeUnsafe(0), groups: [] }),
+ *   report: AccountsReportInput.make({ schemaVersion: "accounts-status/v3", generatedAt: DateTime.makeUnsafe(0), groups: [] }),
  *   expectedProviders: O.some(["claude"])
  * })
  * console.log(O.isSome(input.expectedProviders)) // true
