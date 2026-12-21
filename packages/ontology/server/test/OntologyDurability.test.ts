@@ -524,7 +524,8 @@ describe("durable ontology mutation evidence", () => {
             OpenOntologyFileCommand.make({ path: ontologyPath, sessionId: SessionId.make("desktop-save") })
           );
           yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: ontologyPath, session: desktop.session }));
-          expect(yield* readCommittedOntologyEvidence(historyRequest)).toEqual(history);
+          const savedHistory = yield* readCommittedOntologyEvidence(historyRequest);
+          expect(savedHistory).toEqual(history);
           const quad = makeQuad(
             makeNamedNode("https://example.test/carol"),
             makeNamedNode("https://example.test/name"),

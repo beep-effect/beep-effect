@@ -250,11 +250,13 @@ describe("ontology tool service evidence orchestration", () => {
         );
         const saved = yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: filePath, session }));
         expect(saved.source).toBe(original);
-        expect(O.getOrThrow(A.head(yield* Ref.get(state.writes))).expectedSource).toBe(original);
+        const savedWrites = yield* Ref.get(state.writes);
+        expect(O.getOrThrow(A.head(savedWrites)).expectedSource).toBe(original);
         const copy = OntologyFilePath.make("copy.ttl");
         const created = yield* sessions.saveFile(SaveOntologyFileCommand.make({ path: copy, session }));
         expect(created.source).not.toContain(header);
-        expect(O.getOrThrow(A.last(yield* Ref.get(state.writes))).createOnly).toBe(true);
+        const copiedWrites = yield* Ref.get(state.writes);
+        expect(O.getOrThrow(A.last(copiedWrites)).createOnly).toBe(true);
         const changed = `${original}\n`;
         state.files.set(filePath, changed);
         const stale = yield* sessions
@@ -269,7 +271,8 @@ describe("ontology tool service evidence orchestration", () => {
           .pipe(Effect.flip);
         expect(refused.reason).toBe("readFailed");
         expect(state.files.get(filePath)).toBe(damaged);
-        expect(yield* Ref.get(state.writes)).toHaveLength(2);
+        const finalWrites = yield* Ref.get(state.writes);
+        expect(finalWrites).toHaveLength(2);
       })
     );
   });

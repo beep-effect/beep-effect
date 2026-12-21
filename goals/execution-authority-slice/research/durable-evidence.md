@@ -88,13 +88,13 @@ always treats that namespace as no-replace, even if a generic write omits the cr
 flag or reaches it through an alias. Keeping artifacts in an existing directory also avoids
 an unsynced newly created ancestor in the durability path.
 
-The revised use-case package run passed all 67 tests (nine files) with Istanbul coverage.
+After integrating #3800, all 68 use-case tests passed across nine files with Istanbul coverage.
 All previously reported regression rows clear their existing floors: validation statements
 96.62%, lines 96.47% and functions 93.54%. Tool-service lines reached 67.3% and package
 branches reached 73.2%.
 No baseline or floor changed. The coverage summary is retained in the private handoff artifacts.
 
-Before integrating #3800, the server package passed all 78 tests in six files with Istanbul coverage.
+The same integrated branch passed all 79 server tests in six files with Istanbul coverage.
 Handler branches are 100%. The changed file-store retains 100% lines, statements and functions,
 with 96.87% branches. This run includes the reserved-namespace overwrite and in-flight-lock
 checks and eight physical creation cases. Six of those cases failed before the fix.
