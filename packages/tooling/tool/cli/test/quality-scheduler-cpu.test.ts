@@ -31,6 +31,7 @@ import {
 import { it } from "@beep/test-runner";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
+import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Deferred from "effect/Deferred";
@@ -123,7 +124,7 @@ describe("SCHE-02 default-off CPU policy", () => {
     for (const kind of ["publish", "review-fix", "cache", "merged-preview"] as const) {
       expect(admissionCpuSlotsForPlan(kind, 8, 8, cpu)).toBe(0);
     }
-    expect(S.decodeOption(AdmissionCpuPolicy)({ poolCpus: 0 })._tag).toBe("None");
+    assertNone(S.decodeOption(AdmissionCpuPolicy)({ poolCpus: 0 }));
   });
 
   it("admits two unshared checks on a ten-CPU pool and keeps memory independently binding", () => {
@@ -210,7 +211,8 @@ describe("SCHE-02 default-off CPU policy", () => {
       expect(old.cpu).toBe("off");
       const oldReader = S.Struct(Struct.omit(AdmissionProtocol.fields, ["cpu"]));
       const on = yield* S.encodeEffect(AdmissionProtocol)(AdmissionProtocol.make({ eviction: "off", cpu: "on" }));
-      expect(O.isSome(S.decodeOption(oldReader)(on))).toBe(true);
+      const decodedMarker = S.decodeOption(oldReader)(on);
+      assertTrue(O.isSome(decodedMarker));
       const legacy = A.map(holds, (lease) => YeetAdmissionLease.make({ ...lease, kind: "full-proof", unit: O.none() }));
       const third = ticketOf("third");
       expect(mayAttempt(third, [third], legacy)).toBe(false);
@@ -301,8 +303,8 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
             yield* fs.writeFileString(path.join(leasesDir, `${lease.nonce}.lease.json`), text);
           }
           const snapshot = yield* scheduler.observe();
-          expect(snapshot.cpuSlotsActive).toEqual(O.some(2));
-          expect(snapshot.cpuSlotsCapacity).toEqual(O.some(2));
+          assertSome(snapshot.cpuSlotsActive, 2);
+          assertSome(snapshot.cpuSlotsCapacity, 2);
           const request = AdmissionRequest.make({
             kind: "quality-task",
             weightTokens: 3,
@@ -340,14 +342,14 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
             .pipe(Effect.forkChild);
           yield* TestClock.adjust("10 seconds");
           const reached = yield* Deferred.poll(enqueued);
-          expect(O.isNone(reached)).toBe(true);
+          assertNone(reached);
           const waiting = yield* scheduler.observe();
           expect(waiting.tickets).toHaveLength(1);
           yield* fs.remove(path.join(root, "leases", "one.lease.json"));
           yield* TestClock.adjust("5 seconds");
           yield* Fiber.join(fiber);
           const completed = yield* Deferred.poll(enqueued);
-          expect(O.isSome(completed)).toBe(true);
+          assertTrue(O.isSome(completed));
           yield* scheduler.setCpuProtocol("off");
           const offLease = yield* scheduler.admit(
             request,
@@ -368,8 +370,11 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
               )
             )
           );
-          expect(O.map(offLease.unit, (unit) => "cpuSlots" in unit)).toEqual(O.some(false));
-          expect(O.isNone(offLease.cpuShadow)).toBe(true);
+          assertSome(
+            O.map(offLease.unit, (unit) => "cpuSlots" in unit),
+            false
+          );
+          assertNone(offLease.cpuShadow);
           yield* scheduler.setCpuProtocol("on");
           for (const text of [
             '{"schema":"fleet-host-budget/v1","budget":{"run_cpus":10,"turbo_concurrency":3,"vitest_max_workers":3}}',
@@ -377,7 +382,7 @@ it.layer(SchedulerTestLayer, { concurrent: false, timeout: "20 seconds" })(
           ]) {
             yield* fs.writeFileString(budgetPath, text);
             const noPool = yield* scheduler.observe();
-            expect(O.isNone(noPool.cpuSlotsCapacity)).toBe(true);
+            assertNone(noPool.cpuSlotsCapacity);
             const admittedWithoutPool = yield* scheduler.admit(
               request,
               noAdmissionOriginGate,

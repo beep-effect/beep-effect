@@ -28,3 +28,10 @@ had no Git identity. A command-scoped identity matching the public author alread
 on `origin/main` avoids changing machine settings. Provisioning the worker account's
 Git identity as described by the existing agent-pools runbook would prevent this
 stop; it does not require a repository policy exception.
+
+The first committed-head worker final-check rejected eight `EV006` findings in the
+new CPU fixture, although package lint and type checking had passed. The affected
+Option assertions now use the existing Effect Vitest assertion helpers. Running
+`beep lint effect-vitest --files <changed-test>` before committing would catch
+this scoped policy gate without a final-check round trip. The baseline was not
+refreshed or widened.
