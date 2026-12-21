@@ -252,18 +252,29 @@ const eligibleCandidates = (snapshot: MainVerdictSnapshot): Array<typeof Candida
   return A.sortWith(eligible, (candidate) => candidate.selected.created_at, Order.flip(DateTime.Order));
 };
 
-const candidateRefusal = (
+const candidateIsAmbiguous = (
   request: MainVerdictInput,
   candidate: typeof Candidate.Type,
   candidates: ReadonlyArray<typeof Candidate.Type>
+): boolean => {
+  const { row, selected } = candidate;
+  const owned = A.filter(request.rechecked.runs, (run) => isMainCheck(run) && run.head_sha === row.sha);
+  return (
+    A.some(
+      candidates,
+      (other) =>
+        other.selected.id !== selected.id && DateTime.Equivalence(other.selected.created_at, selected.created_at)
+    ) ||
+    A.some(owned, (other) => other.id !== selected.id && DateTime.Equivalence(other.created_at, selected.created_at))
+  );
+};
+
+const candidateRefusal = (
+  request: MainVerdictInput,
+  candidate: typeof Candidate.Type
 ): O.Option<typeof Reasons.Type> => {
   const { row, selected } = candidate;
   const owned = A.filter(request.rechecked.runs, (run) => isMainCheck(run) && run.head_sha === row.sha);
-  if (
-    A.some(A.drop(candidates, 1), (other) => DateTime.Equivalence(other.selected.created_at, selected.created_at)) ||
-    A.some(owned, (other) => other.id !== selected.id && DateTime.Equivalence(other.created_at, selected.created_at))
-  )
-    return O.some("ambiguous-newest");
   if (DateTime.toEpochMillis(request.now) - DateTime.toEpochMillis(selected.created_at) >= 30 * 24 * 60 * 60 * 1000)
     return O.some("expired-run");
   if (A.reduce(owned, 0, (total, other) => total + other.run_attempt) >= request.maxAttempts)
@@ -273,10 +284,17 @@ const candidateRefusal = (
 
 const decideEligible = (request: MainVerdictInput): MainVerdictDecision => {
   const candidates = eligibleCandidates(request.rechecked);
-  const candidate = A.head(candidates);
-  if (O.isNone(candidate)) return refuse("no-eligible-push");
-  const reason = candidateRefusal(request, candidate.value, candidates);
-  if (O.isSome(reason)) return refuse(reason.value);
+  if (A.some(candidates, (candidate) => candidateIsAmbiguous(request, candidate, candidates)))
+    return refuse("ambiguous-newest");
+  const candidate = A.findFirst(candidates, (candidate) => O.isNone(candidateRefusal(request, candidate)));
+  if (O.isNone(candidate))
+    return O.match(
+      O.flatMap(A.head(candidates), (newest) => candidateRefusal(request, newest)),
+      {
+        onNone: () => refuse("no-eligible-push"),
+        onSome: refuse,
+      }
+    );
   const { selected } = candidate.value;
   return MainVerdictDecision.cases.Proposed.make({
     runId: selected.id,
@@ -299,6 +317,10 @@ const decideEligible = (request: MainVerdictInput): MainVerdictDecision => {
  * rather than infer event order from run IDs. The normalized input requires
  * a referenced-workflows array; a future offline REST adapter must handle
  * never-started runs whose field is null or absent without inventing SHAs.
+ * After global validation, exhausted or previously claimed SHAs are skipped.
+ * Ambiguity remains a global refusal, including otherwise skipped candidates.
+ * When every candidate is ineligible, the newest candidate's specific refusal
+ * is retained; an empty candidate set reports `no-eligible-push`.
  *
  * **Example** (Refuse malformed input)
  *

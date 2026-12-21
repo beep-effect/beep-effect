@@ -50,8 +50,122 @@ const both = (change: (snapshot: ReturnType<typeof fixture>["observed"]) => void
   input.rechecked = structuredClone(input.observed);
   return input;
 };
+const addOlderCandidate = (snapshot: ReturnType<typeof fixture>["observed"]): void => {
+  snapshot.rows.push({ ...snapshot.rows[0]!, sha: olderSha, runIds: [9], committedAt: "2026-12-21T10:00:00Z" });
+  snapshot.runs.push({
+    ...snapshot.runs[0]!,
+    id: 9,
+    head_sha: olderSha,
+    created_at: "2026-12-21T10:01:00Z",
+    updated_at: "2026-12-21T10:02:00Z",
+  });
+};
 
 describe("offline missing main verdict decision", () => {
+  it.each(["exhausted", "claimed"])("selects an older eligible commit when the newest is %s", (kind) => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      if (kind === "exhausted") snapshot.runs[0]!.run_attempt = 3;
+    });
+    if (kind === "claimed") input.proposedShas = [sha];
+    expect(decideMainVerdict(input)).toMatchObject({ _tag: "Proposed", runId: 9, eventSha: olderSha });
+  });
+  it("skips mixed claimed and exhausted commits in original event order", () => {
+    const lastSha = Str.repeat("d", 40);
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      snapshot.runs[1]!.run_attempt = 3;
+      snapshot.rows.unshift({ ...snapshot.rows[0]!, sha: lastSha, runIds: [8], committedAt: "2026-12-21T12:00:00Z" });
+      snapshot.runs.push({ ...snapshot.runs[0]!, id: 8, head_sha: lastSha, created_at: "2026-12-21T09:01:00Z" });
+    });
+    input.proposedShas = [sha];
+    expect(decideMainVerdict(input)).toMatchObject({ _tag: "Proposed", runId: 8, eventSha: lastSha });
+  });
+  it("sums the newest SHA's budget over all original runs before trying an older SHA", () => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      snapshot.rows[0]!.runIds.push(11);
+      snapshot.runs.push({
+        ...snapshot.runs[0]!,
+        id: 11,
+        run_attempt: 2,
+        created_at: "2026-12-21T11:30:00Z",
+        updated_at: "2026-12-21T11:31:00Z",
+      });
+    });
+    expect(decideMainVerdict(input)).toMatchObject({ _tag: "Proposed", runId: 9, eventSha: olderSha });
+  });
+  it("selects the newest of several available older candidates", () => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      const lastSha = Str.repeat("d", 40);
+      snapshot.rows.push({ ...snapshot.rows[0]!, sha: lastSha, runIds: [8] });
+      snapshot.runs.unshift({ ...snapshot.runs[0]!, id: 8, head_sha: lastSha, created_at: "2026-12-21T09:01:00Z" });
+      snapshot.runs[1]!.run_attempt = 3;
+    });
+    expect(decideMainVerdict(input)).toMatchObject({ _tag: "Proposed", runId: 9 });
+  });
+  it.each(["exhausted", "claimed"])("retains the newest %s reason when no candidate is available", (kind) => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      if (kind === "exhausted") snapshot.runs[0]!.run_attempt = 3;
+      else snapshot.runs[1]!.run_attempt = 3;
+    });
+    input.proposedShas = [kind === "claimed" ? sha : olderSha];
+    expect(refuseReason(input)).toBe(kind === "exhausted" ? "attempt-bound" : "already-proposed");
+  });
+  it.each(["claimed", "exhausted"])("refuses tied events even if the newest SHA is %s", (kind) => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      snapshot.runs[1]!.created_at = snapshot.runs[0]!.created_at;
+      snapshot.runs[1]!.updated_at = snapshot.runs[0]!.updated_at;
+      if (kind === "exhausted") snapshot.runs[0]!.run_attempt = 3;
+    });
+    if (kind === "claimed") input.proposedShas = [sha];
+    expect(refuseReason(input)).toBe("ambiguous-newest");
+  });
+  it("refuses ambiguous original runs on a skipped SHA before selecting older work", () => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      snapshot.rows[0]!.runIds.push(11);
+      snapshot.runs.push({ ...snapshot.runs[0]!, id: 11 });
+    });
+    input.proposedShas = [sha];
+    expect(refuseReason(input)).toBe("ambiguous-newest");
+  });
+  it.each([
+    ["missing-run", "stale-verdict"],
+    ["future-date", "stale-verdict"],
+    ["stale-claim", "stale-verdict"],
+    ["busy", "main-busy"],
+    ["duplicate", "duplicate-evidence"],
+    ["unknown-state", "unknown-run-state"],
+  ])("refuses %s evidence on a claimed SHA before selecting older work", (kind, expected) => {
+    const input = both((snapshot) => {
+      addOlderCandidate(snapshot);
+      if (kind === "missing-run") snapshot.rows[0]!.runIds.push(11);
+      if (kind === "future-date") snapshot.runs[0]!.updated_at = "2026-12-21T12:00:01Z";
+      if (kind === "stale-claim") snapshot.runs[0]!.conclusion = "success";
+      if (kind === "busy") snapshot.runs[0]!.status = "queued";
+      if (kind === "duplicate") snapshot.rows.push(snapshot.rows[0]!);
+      if (kind === "unknown-state") snapshot.runs[0]!.status = "unknown";
+    });
+    input.proposedShas = [sha];
+    expect(refuseReason(input)).toBe(expected);
+  });
+  it.each(["changed", "partial", "stale"])(
+    "refuses %s observations even when the newest candidate would be skipped",
+    (kind) => {
+      const input = both(addOlderCandidate);
+      input.proposedShas = [sha];
+      if (kind === "changed") input.rechecked.runs[0]!.run_attempt = 3;
+      if (kind === "partial") input.observed.census = "partial";
+      if (kind === "stale") input.observed.capturedAt = "2026-12-21T11:58:00Z";
+      expect(refuseReason(input)).toBe(
+        kind === "changed" ? "changed-observation" : kind === "partial" ? "incomplete-census" : "stale-observation"
+      );
+    }
+  );
   it("keeps event SHA distinct from referenced heavy workflow SHA", () => {
     expect(decideMainVerdict(fixture())).toEqual({
       _tag: "Proposed",
