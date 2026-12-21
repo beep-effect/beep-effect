@@ -21,7 +21,6 @@ const foreignQuote = (anchor: TextAnchor) =>
 const outsideClaim = (length: number) => (anchor: TextAnchor) =>
   TextAnchor.make({ startChar: length + 1, endChar: length + 1 + anchor.quote.length, quote: anchor.quote });
 
-// Each variant states an independently invalid source/witness mutation; constructors retain all schema invariants.
 const proofMutations =
   (length: number) =>
   (proof: ClaimFiniteSourceProof): ReadonlyArray<ClaimFiniteSourceProof> =>

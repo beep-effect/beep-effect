@@ -5421,7 +5421,6 @@ class RoleCompiler {
 const compileRoles = (claim: PatentClaim, evidence: ClaimLexicalEvidence): O.Option<ClaimClauseRolePlan> => {
   if (evidence.status !== "aligned" || evidence.qualifiedText !== claim.claimText) return O.none();
   if (claim.claimText.length > 32_768 || evidence.tokens.length > 8_192) return O.none();
-  // Reserve the initial source/token work before validating any provider span.
   if (evidence.tokens.length * 32 + claim.claimText.length > 262_144 - evidence.lexicalWorkConsumed) return O.none();
   if (!validClaimLexicalTokens(claim.claimText, evidence.tokens)) return O.none();
   return new RoleCompiler(claim, evidence.tokens, O.some(evidence)).run();
