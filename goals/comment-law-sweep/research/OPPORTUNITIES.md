@@ -94,3 +94,9 @@
 - Doing: obtaining graph context before reviewing the inherited diff.
 - Evidence: `graft map` produced only an upgrade notice and remained active for over two minutes; a separate `timeout 30 graft ask ... --source .` produced no graph result before timing out. Recovery used the inherited diff and its exact source ranges.
 - Prevention: bound context discovery and make the local graph readiness failure explicit before starting a long query.
+
+## 2026-12-21: Yeet publication always submits monitoring in a no-monitor recovery lane
+
+- Doing: preparing the recovered candidate for parent handoff without delegation, new checkouts, or monitoring.
+- Evidence: `yeet open --help` and `yeet publish --help` describe automatic detached readiness monitoring and expose no opt-out. `yeet final-check --dry-run` also plans a merge-base checkout for rewritten-test replay.
+- Prevention: an explicit publish-without-monitor option and a reusable base-test receipt would let a recovery child publish under those constraints; until then, the parent owns publication and baseline replay.
