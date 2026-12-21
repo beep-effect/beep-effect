@@ -14,12 +14,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { GateReport } from "@beep/gate-report/GateReport";
 import {
+  checkedUnitOf,
   classifyItem,
   deltaOf,
   deltaRunOf,
   HistoryConfig,
   Observation,
+  ObservedOutcome,
   observedOutcomes,
   SeriesEvidence,
 } from "@beep/gate-report/History";
@@ -27,16 +31,20 @@ import { fingerprint } from "@beep/gate-report/ItemKey";
 import { $RepoGateRunId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import { GateHistory, HistoryAnswer, HistoryReadError } from "./GateHistory.ts";
 import {
+  BaselineQuery,
   HistoryIngest,
   HistoryRunRecord,
+  HistoryScope,
   LaneQuery,
   PreviousRunQuery,
   RecordedRunQuery,
@@ -44,17 +52,17 @@ import {
   scopedReport,
 } from "./GateHistoryRecord.ts";
 import { makeMemoryBackend } from "./internal/MemoryHistoryBackend.ts";
-import type { GateReport } from "@beep/gate-report/GateReport";
 import type { DeltaRun, GateHistoryError } from "@beep/gate-report/History";
 import type { Item } from "@beep/gate-report/Item";
 import type { HistoryLabel } from "@beep/gate-report/Vocabulary";
 import type {
+  BaselineCoordinates,
+  BaselineSnapshot,
   HistoryBackend,
   HistoryItemQuery,
   HistoryItemSeries,
   HistoryRunsQuery,
   HistoryRunView,
-  HistoryScope,
 } from "./GateHistoryRecord.ts";
 
 const $I = $RepoGateRunId.create("GateHistoryStore");
@@ -89,13 +97,82 @@ const currentObservations = (report: GateReport, branch: string, item: Item): Re
  */
 export const NO_MAIN_BASELINE = "no hosted main report reaches this lane yet";
 
+const newestBaselineFirst = Order.combine(
+  Order.mapInput(Order.Number, (snapshot: BaselineSnapshot) => snapshot.coordinates.distance),
+  Order.flip(
+    Order.combine(
+      Order.mapInput(DateTime.Order, (snapshot: BaselineSnapshot) => snapshot.record.at),
+      Order.mapInput(Order.String, (snapshot: BaselineSnapshot) => snapshot.record.runId)
+    )
+  )
+);
+
+const baselineObservations = (
+  report: GateReport,
+  item: Item,
+  snapshots: ReadonlyArray<BaselineSnapshot>,
+  window: number
+): O.Option<ReadonlyArray<Observation>> => {
+  const newest = A.head(snapshots);
+  if (O.isNone(newest)) return O.none();
+  const selected = newest.value.record;
+  const key = fingerprint(item.key);
+  const observations = A.flatMap(
+    A.filter(
+      snapshots,
+      (snapshot) =>
+        snapshot.coordinates.head === newest.value.coordinates.head &&
+        snapshot.record.inputFingerprint === selected.inputFingerprint
+    ),
+    (snapshot: BaselineSnapshot) => {
+      const record = snapshot.record;
+      const entries = A.filter(record.entries, (entry) => entry.fingerprint === key);
+      const absentDiagnostic =
+        record.itemKind === "diagnostic" &&
+        !record.partial &&
+        A.contains(record.units, checkedUnitOf(report, item)) &&
+        !A.contains(record.unobserved, key) &&
+        A.isReadonlyArrayEmpty(entries);
+      return A.map(absentDiagnostic ? [{ outcome: ObservedOutcome.Enum.passed, attempt: 0 }] : entries, (entry) =>
+        Observation.make({
+          runId: record.runId,
+          inputFingerprint: record.inputFingerprint,
+          head: record.head,
+          branch: "main",
+          origin: "hosted",
+          outcome: entry.outcome,
+          attempt: entry.attempt,
+          at: record.at,
+        })
+      );
+    }
+  );
+  const ordered = A.sort(
+    observations,
+    Order.flip(
+      Order.combine(
+        Order.mapInput(DateTime.Order, (observation: Observation) => observation.at),
+        Order.mapInput(Order.Number, (observation: Observation) => observation.attempt)
+      )
+    )
+  );
+  return A.isReadonlyArrayEmpty(ordered) ? O.none() : O.some(A.take(ordered, window));
+};
+
 const labelEntry =
-  (report: GateReport, branch: string, lane: HashMap.HashMap<string, ReadonlyArray<Observation>>) =>
+  (
+    report: GateReport,
+    branch: string,
+    lane: HashMap.HashMap<string, ReadonlyArray<Observation>>,
+    snapshots: ReadonlyArray<BaselineSnapshot>,
+    window: number
+  ) =>
   (item: Item): O.Option<readonly [string, HistoryLabel]> => {
     const key = fingerprint(item.key);
     const evidence = SeriesEvidence.make({
       current: currentObservations(report, branch, item),
       lane: O.getOrElse(HashMap.get(lane, key), A.empty),
+      main: baselineObservations(report, item, snapshots, window),
     });
     return O.map(classifyItem(item.outcome, evidence), (label) => [key, label] as const);
   };
@@ -105,7 +182,8 @@ const answerOn = Effect.fnUntraced(function* (
   config: HistoryConfig,
   report: GateReport,
   branch: string,
-  partial: boolean
+  partial: boolean,
+  mergeBase: O.Option<string>
 ) {
   const kept = yield* backend.recorded(RecordedRunQuery.make({ runId: report.runId, branch }));
   if (O.isSome(kept)) return kept.value;
@@ -123,11 +201,33 @@ const answerOn = Effect.fnUntraced(function* (
       window: config.window,
     })
   );
+  const foundBaselines = O.isSome(mergeBase)
+    ? yield* backend.baseline(
+        BaselineQuery.make({ mergeBase: mergeBase.value, gate: report.gate, subject: report.subject })
+      )
+    : [];
+  const snapshots = A.sort(
+    A.filter(foundBaselines, (snapshot) => snapshot.record.runId !== report.runId),
+    newestBaselineFirst
+  );
+  const selected = A.head(snapshots);
+  const failed = A.some(report.items, (item) => item.outcome === "failed");
+  const missingBaseline =
+    O.isNone(selected) && failed
+      ? O.some(O.isSome(mergeBase) ? `no main baseline for ${mergeBase.value}` : NO_MAIN_BASELINE)
+      : O.none<string>();
+  const baselineDistance = failed
+    ? O.map(
+        O.filter(selected, (snapshot) => snapshot.coordinates.distance > 0),
+        (snapshot) => snapshot.coordinates.distance
+      )
+    : O.none<number>();
   const previous = partial ? O.none<DeltaRun>() : yield* backend.previous(PreviousRunQuery.make(series));
   return HistoryAnswer.make({
-    labels: R.fromEntries(A.getSomes(A.map(report.items, labelEntry(report, branch, lane)))),
+    labels: R.fromEntries(A.getSomes(A.map(report.items, labelEntry(report, branch, lane, snapshots, config.window)))),
     delta: O.map(previous, deltaOf(deltaRunOf(report))),
-    baseline: A.some(report.items, (item) => item.outcome === "failed") ? O.some(NO_MAIN_BASELINE) : O.none(),
+    baseline: missingBaseline,
+    baselineDistance,
   });
 });
 
@@ -160,6 +260,10 @@ const answerOn = Effect.fnUntraced(function* (
  */
 export interface GateHistoryStoreShape {
   readonly answer: (report: GateReport, scope: HistoryScope) => Effect.Effect<HistoryAnswer, GateHistoryError>;
+  readonly importBaseline: (
+    report: GateReport,
+    coordinates: BaselineCoordinates
+  ) => Effect.Effect<HistoryIngest, GateHistoryError>;
   readonly ingest: (report: GateReport, scope: HistoryScope) => Effect.Effect<HistoryIngest, GateHistoryError>;
   readonly runs: (query: HistoryRunsQuery) => Effect.Effect<ReadonlyArray<HistoryRunView>, GateHistoryError>;
   readonly series: (query: HistoryItemQuery) => Effect.Effect<ReadonlyArray<HistoryItemSeries>, GateHistoryError>;
@@ -192,7 +296,7 @@ export const makeGateHistoryStore = Effect.fnUntraced(function* (
   const rendered = yield* Ref.make(HashMap.empty<string, HistoryAnswer>());
   const answer = Effect.fnUntraced(function* (report: GateReport, scope: HistoryScope) {
     const branch = O.getOrElse(report.branch, () => scope.branch);
-    const found = yield* answerOn(store, config, scopedReport(report, scope), branch, scope.partial);
+    const found = yield* answerOn(store, config, scopedReport(report, scope), branch, scope.partial, scope.mergeBase);
     yield* Ref.update(rendered, HashMap.set(report.runId, found));
     return found;
   });
@@ -202,6 +306,12 @@ export const makeGateHistoryStore = Effect.fnUntraced(function* (
     return O.isSome(shown) ? shown : yield* Effect.option(answer(report, scope));
   });
   return {
+    importBaseline: Effect.fn("GateHistoryStore.importBaseline")(function* (report, coordinates) {
+      const hosted = GateReport.make({ ...report, branch: O.some("main"), head: O.some(coordinates.head) });
+      const record = runRecordOf(hosted, HistoryScope.make({ branch: "main", origin: "hosted" }));
+      const inserted = yield* store.insert(record, coordinates);
+      return HistoryIngest.make({ runId: record.runId, inserted });
+    }),
     ingest: Effect.fnUntraced(function* (report, scope) {
       const record = runRecordOf(report, scope);
       const kept = yield* answerToKeep(report, scope);

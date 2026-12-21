@@ -55,7 +55,14 @@ import * as Semaphore from "effect/Semaphore";
 import * as Str from "effect/String";
 import * as SqlError from "effect/sql/SqlError";
 import { HistoryAnswer } from "./GateHistory.ts";
-import { HistoryItemSeries, HistoryRunView, KnownKey, observesAbsence, withAbsentPassed } from "./GateHistoryRecord.ts";
+import {
+  BaselineSnapshot,
+  HistoryItemSeries,
+  HistoryRunView,
+  KnownKey,
+  observesAbsence,
+  withAbsentPassed,
+} from "./GateHistoryRecord.ts";
 import { GateHistoryStore, makeGateHistoryStore } from "./GateHistoryStore.ts";
 import type { GateHistoryErrorReason } from "@beep/gate-report/History";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -212,6 +219,10 @@ const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.Sq
       ],
       { concurrency: 1, discard: true }
     ),
+  (sql) => sql`CREATE TABLE IF NOT EXISTS gate_history_baselines (
+    merge_base TEXT NOT NULL, gate TEXT NOT NULL, subject TEXT NOT NULL, run_id TEXT NOT NULL, snapshot_json TEXT NOT NULL,
+    PRIMARY KEY (merge_base, gate, subject, run_id)
+  )`,
 ];
 
 /**
@@ -222,7 +233,7 @@ const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.Sq
  * ```ts
  * import { SCHEMA_VERSION } from "@beep/repo-gate-run/GateHistorySqlite";
  *
- * console.log(SCHEMA_VERSION); // 2
+ * console.log(SCHEMA_VERSION); // 3
  * ```
  *
  * @category constants
@@ -510,9 +521,32 @@ const backendOn = (sql: Sql, options: GateHistorySqliteOptions): HistoryBackend 
   const read = <A>(effect: Effect.Effect<A, SqlError.SqlError>) =>
     waitAtMost(sql, options.config.deadlineMs).pipe(Effect.andThen(effect), Effect.mapError(translate("open-failed")));
   return {
-    insert: (record) =>
+    baseline: (query) =>
+      read(
+        sql`SELECT snapshot_json FROM gate_history_baselines
+      WHERE merge_base = ${query.mergeBase} AND gate = ${query.gate} AND subject = ${query.subject}`.pipe(
+          decodeRows(S.Array(S.Struct({ snapshot_json: S.fromJsonString(BaselineSnapshot) }))),
+          Effect.map(A.map((row) => row.snapshot_json))
+        )
+      ),
+    insert: (record, baseline) =>
       waitAtMost(sql, options.busyTimeoutMs).pipe(
-        Effect.andThen(sql.withTransaction(insert(record))),
+        Effect.andThen(
+          sql.withTransaction(
+            Effect.gen(function* () {
+              const inserted = yield* insert(record);
+              if (baseline !== undefined) {
+                const snapshot = yield* S.encodeEffect(S.fromJsonString(BaselineSnapshot))(
+                  BaselineSnapshot.make({ coordinates: baseline, record })
+                ).pipe(Effect.orDie);
+                yield* sql`INSERT INTO gate_history_baselines (merge_base, gate, subject, run_id, snapshot_json)
+              VALUES (${baseline.mergeBase}, ${record.gate}, ${record.subject}, ${record.runId}, ${snapshot})
+              ON CONFLICT (merge_base, gate, subject, run_id) DO UPDATE SET snapshot_json = excluded.snapshot_json`;
+              }
+              return inserted;
+            })
+          )
+        ),
         Effect.provideService(References.PreventSchedulerYield, true),
         Effect.mapError(translate("write-failed"))
       ),
@@ -545,7 +579,8 @@ const openBackend = Effect.fnUntraced(function* (options: GateHistorySqliteOptio
 });
 
 const lazyBackend = (opened: Effect.Effect<HistoryBackend, GateHistoryError>): HistoryBackend => ({
-  insert: (record) => Effect.flatMap(opened, (backend) => backend.insert(record)),
+  baseline: (query) => Effect.flatMap(opened, (backend) => backend.baseline(query)),
+  insert: (record, baseline) => Effect.flatMap(opened, (backend) => backend.insert(record, baseline)),
   recorded: (query) => Effect.flatMap(opened, (backend) => backend.recorded(query)),
   lane: (query) => Effect.flatMap(opened, (backend) => backend.lane(query)),
   previous: (query) => Effect.flatMap(opened, (backend) => backend.previous(query)),

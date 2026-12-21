@@ -1,20 +1,29 @@
+import { GateReport } from "@beep/gate-report/GateReport";
 import {
   downloadFeedArtifact,
   FEED_ARTIFACT_BYTES_MAX,
   FeedArtifactRef,
+  FeedJobKey,
   lookupMainFeed,
   MainFeed,
   MainFeedRequest,
   MainFeedResult,
   readFeedArchive,
 } from "@beep/repo-cli/commands/Ci";
+import { importMainBaseline, lookupSubjectBaseline } from "@beep/repo-cli/commands/Gate";
+import { HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
+import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore";
 import { describe, it } from "@effect/vitest";
 import { assertInclude, assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
 import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { zipSync } from "fflate";
 import artifactByName from "./fixtures/ci-gate-reports/artifact-by-name.json" with { type: "json" };
@@ -103,6 +112,10 @@ const hitOf = (result: MainFeedResult) =>
   });
 
 describe("main feed lookup", () => {
+  it("accepts the grouped job suffixes uploaded by hosted main", () => {
+    assertTrue(S.is(FeedJobKey)("test-unit-shard-repo-cli-1+repo-cli-6"));
+  });
+
   it.effect("returns main's reports at the merge base in three REST requests, red reports included", () => {
     const transport = restRoutes(
       mainRoutes({ atMergeBase: atMergeBaseHit, listing: (name) => artifactNamed(name, 14763290472) })
@@ -120,8 +133,13 @@ describe("main feed lookup", () => {
       assertTrue(A.every(transport.calls, (url) => !Str.includes("graphql")(url.pathname)));
       const runs = transport.calls[0]!;
       deepStrictEqual(
-        [runs.searchParams.get("head_sha"), runs.searchParams.get("event"), runs.searchParams.get("status")],
-        [MERGE_BASE, "push", "completed"]
+        [
+          runs.searchParams.get("head_sha"),
+          runs.searchParams.get("event"),
+          runs.searchParams.get("status"),
+          runs.searchParams.get("branch"),
+        ],
+        [MERGE_BASE, "push", "completed", "main"]
       );
       strictEqual(transport.calls[1]!.searchParams.get("name"), "task-outcomes-45042981200-2-test-unit-shard-unit-e");
       const job = result.jobs[0]!;
@@ -140,6 +158,126 @@ describe("main feed lookup", () => {
       deepStrictEqual(result.missing, []);
     }).pipe(provideBuilt(transport.layer));
   });
+
+  it.effect("AC-H7 imports the downloaded ancestor artifact and labels the same failing item red-on-main", () => {
+    const transport = restRoutes(mainRoutes({ atMergeBase: runsAtMergeBase, onBranch: runsOnBranch }));
+    return Effect.gen(function* () {
+      const result = yield* lookupMainFeed(request({ gates: ["test"] }));
+      const receipt = yield* importMainBaseline(MERGE_BASE, result);
+      assertTrue(A.some(receipt, Str.includes("1 report(s)")));
+      const source = hitOf(result).jobs[0]!.reports[0]!.record.report;
+      const report = GateReport.make({
+        ...source,
+        runId: "lane-red",
+        startedAt: DateTime.makeUnsafe(2000),
+        inputFingerprint: "lane-input",
+        branch: O.some("feature/a"),
+      });
+      const store = yield* GateHistoryStore;
+      const answer = yield* store.answer(
+        report,
+        HistoryScope.make({ branch: "feature/a", mergeBase: O.some(MERGE_BASE) })
+      );
+      deepStrictEqual(R.values(answer.labels), ["red-on-main", "red-on-main"]);
+      assertNone(answer.baseline);
+      assertSome(answer.baselineDistance, 4);
+    }).pipe(provideBuilt(Layer.merge(transport.layer, GateHistoryStore.layerMemory())));
+  });
+
+  it.effect("continues past a main run without the requested subject and keeps the original distance", () =>
+    Effect.gen(function* () {
+      const seen = yield* Ref.make(A.empty<string>());
+      const look = MainFeed.of({
+        lookup: Effect.fn("MainFeed.lookup")((input) => {
+          const report = gateReport({
+            gate: "test",
+            subject: input.mergeBase === MERGE_BASE ? "other" : "@beep/repo-cli",
+            messages: ["red"],
+          });
+          return Ref.update(seen, A.append(input.mergeBase)).pipe(
+            Effect.as(
+              MainFeedResult.cases.MainFeedHit.make({
+                sha: input.mergeBase,
+                distance: 0,
+                runId: 1,
+                runAttempt: 1,
+                requests: 3,
+                missing: [],
+                jobs: [
+                  {
+                    job: "test-unit-shard-unit-e",
+                    artifact: "a",
+                    reports: [
+                      {
+                        entry: packageEntry({ packageDir: PACKAGE, gate: "test", subject: report.subject }),
+                        record: { generatedAt: DateTime.makeUnsafe(0), report },
+                        logBytes: O.none(),
+                      },
+                    ],
+                  },
+                ],
+              })
+            )
+          );
+        }),
+      });
+      const result = yield* lookupSubjectBaseline(request({ ancestors: [ANCESTOR] }), "@beep/repo-cli").pipe(
+        Effect.provideService(MainFeed, look)
+      );
+      const hit = hitOf(result);
+      strictEqual(hit.distance, 1);
+      strictEqual(hit.requests, 6);
+      strictEqual(hit.sha, ANCESTOR);
+      const calls = yield* Ref.get(seen);
+      deepStrictEqual(calls, [MERGE_BASE, ANCESTOR]);
+      const miss = yield* lookupSubjectBaseline(request({ ancestors: [] }), "missing").pipe(
+        Effect.provideService(MainFeed, look)
+      );
+      strictEqual(miss._tag, "MainFeedMiss");
+    })
+  );
+
+  it.effect("refuses a feed index mismatch without writing that report", () =>
+    Effect.gen(function* () {
+      const source = gateReport({ gate: "test", subject: "@beep/repo-cli", messages: ["red"] });
+      const writes = yield* Ref.make(0);
+      const store = yield* GateHistoryStore;
+      const bad = MainFeedResult.cases.MainFeedHit.make({
+        sha: MERGE_BASE,
+        distance: 0,
+        runId: 1,
+        runAttempt: 1,
+        requests: 0,
+        missing: [],
+        jobs: [
+          {
+            job: "test-unit-shard-unit-e",
+            artifact: "a",
+            reports: [
+              {
+                entry: checkEntry,
+                record: { generatedAt: DateTime.makeUnsafe(0), report: source },
+                logBytes: O.none(),
+              },
+            ],
+          },
+        ],
+      });
+      const error = yield* importMainBaseline(MERGE_BASE, bad).pipe(
+        Effect.provideService(GateHistoryStore, {
+          ...store,
+          importBaseline: Effect.fn("GateHistoryStore.importBaseline")(
+            (...args: Parameters<typeof store.importBaseline>) =>
+              Ref.update(writes, (n) => n + 1).pipe(Effect.andThen(store.importBaseline(...args)))
+          ),
+        }),
+        Effect.flip
+      );
+      strictEqual(error._tag, "CiCommandError");
+      const count = yield* Ref.get(writes);
+      strictEqual(count, 0);
+    }).pipe(provideBuilt(GateHistoryStore.layerMemory()))
+  );
 
   it.effect("walks to the nearest first-parent ancestor with a run in four requests", () => {
     const transport = restRoutes(

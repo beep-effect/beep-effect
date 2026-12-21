@@ -297,7 +297,13 @@ const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: 
         onNone: () => withoutHistory(`no answer within ${formatDuration(deadlineMs)}`),
         onSome: (answer): HistoryRead => ({
           answer,
-          omission: O.flatMap(answer.baseline, (reason) => Omission.makeOption({ part: "baseline", reason })),
+          omission: O.flatMap(answer.baseline, (reason) => Omission.makeOption({ part: "baseline", reason })).pipe(
+            O.orElse(() =>
+              O.flatMap(answer.baselineDistance, (distance) =>
+                Omission.makeOption({ part: "baseline-distance", reason: `${distance}` })
+              )
+            )
+          ),
         }),
       })
     ),

@@ -28,10 +28,10 @@ const $I = $RepoGateRunId.create("Omission");
  * @category schemas
  * @since 0.0.0
  */
-export const OmittedPart = LiteralKit(["log", "record", "history", "baseline"]).pipe(
+export const OmittedPart = LiteralKit(["log", "record", "history", "baseline", "baseline-distance"]).pipe(
   $I.annoteSchema("OmittedPart", {
     description:
-      "The part of a gate run that was left out: the raw log, the record, the history read, or the main baseline.",
+      "The part of a gate run that was left out: the raw log, the record, the history read, the main baseline, or its ancestor distance notice.",
   })
 );
 
@@ -105,5 +105,14 @@ const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
 export const omissionLines = (omissions: ReadonlyArray<Omission>): ReadonlyArray<string> => [
   ...A.fromOption(writtenLine(omissions)),
   ...A.fromOption(O.map(reasonOf(omissions, "history"), (reason) => `history not read: ${reason}`)),
-  ...A.fromOption(O.map(reasonOf(omissions, "baseline"), (reason) => `no main baseline: ${reason}`)),
+  ...A.fromOption(
+    O.map(reasonOf(omissions, "baseline"), (reason) => `no main baseline: ${reason}`).pipe(
+      O.orElse(() =>
+        O.map(
+          reasonOf(omissions, "baseline-distance"),
+          (distance) => `main baseline ${distance} commits before merge base`
+        )
+      )
+    )
+  ),
 ];

@@ -46,7 +46,9 @@ describe("console projections", () => {
           budget.maxChars
         );
         assert.strictEqual(A.headNonEmpty(lines), A.lastNonEmpty(lines));
-        const heads = A.map(omissionLines(request.omissions), (line) => A.headNonEmpty(Str.split(line, ":")));
+        const heads = A.map(omissionLines(request.omissions), (line) =>
+          Str.startsWith("main baseline ")(line) ? "main baseline" : A.headNonEmpty(Str.split(line, ":"))
+        );
         assert.isTrue(
           A.every(heads, (head) => A.some(lines, Str.startsWith(head))),
           "a notice is never dropped to fit the budget"

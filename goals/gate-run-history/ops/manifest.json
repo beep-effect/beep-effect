@@ -6,7 +6,7 @@
     "title": "Gate Run History",
     "status": "active",
     "created": "2026-11-18",
-    "updated": "2026-11-18",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/gate-run-history",
@@ -75,12 +75,12 @@
     {
       "id": "P4",
       "name": "Hosted-main baseline",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P5",
       "name": "Port review",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P6",
@@ -105,6 +105,6 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "blockedBy": ["goals/gate-report-core"],
-  "statusNote": "Authored 2026-11-18 at graduation from explorations/agent-verification-output, not started. Every phase waits on goals/gate-report-core (the model, the console slots and the recorder it provides). Lane history and the fix-loop delta (P1 to P3) start when that lands; the hosted-main baseline phase (P4) also waits on goals/ci-gate-reports, which chooses the carrier and uploads main's reports."
+  "blockedBy": [],
+  "statusNote": "P0-P3 landed; ci-gate-reports carrier is on main. P4 production import and real uploaded-red evidence are complete; package verification passed (full library and assigned CLI quick scope). P5 source review is complete at upstream 1cf1ab943b930a27a8d660dce23f3d4cbb52f8ce. Parent owns publication, hosted proof and final closeout binding."
 }

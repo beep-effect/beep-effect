@@ -31,12 +31,11 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 to P3 complete: lane history, labels from lane evidence, the fix-loop delta and the history queries. P4 (hosted-main baseline, `AC-H7`) waits for the carrier `goals/ci-gate-reports` ships; P5 to P7 follow it.
-(P4) also waits on `goals/ci-gate-reports`.
+P0 to P5 complete: the hosted baseline imports through the landed carrier, AC-H7 has real uploaded-red evidence, and the named-source review uses the pinned upstream revision. Package verification passed (full library proof and the assigned CLI lint/typecheck proof). Parent owns publication and final lifecycle binding.
 
 ## Latest Evidence
 
-Not started.
+2026-12-21: [hosted baseline evidence and pinned port review](history/2026-12-21-hosted-baseline.md). The live consumer imported exact and ancestor main reports. Run 50792222290 supplied one genuine hosted failure; a read-only lane replay labelled it red-on-main. The package proofs and focused suites passed; publication follows the committed-head worker receipt.
 
 ## Notes
 
@@ -46,3 +45,15 @@ packet's `BRIEF.md` ("History"), `DECISIONS.md` (`history-baseline`) and
 `goals/gate-report-core/SPEC.md`, whose model and console slots this goal fills. Provenance and
 licenses are in [`research/SOURCES.md`](./research/SOURCES.md); the decisions this goal carries
 are under [`decisions/`](./decisions/).
+
+## Import a hosted baseline
+
+```sh
+bun run beep gate baseline test --subject @beep/repo-cli --job verify-repo-sanity
+```
+
+Use the exact gate and subject recorded by the package or workspace report.
+Repeat `--job` for multiple artifact job-partition suffixes; grouped suffixes
+such as `test-unit-shard-repo-cli-1+repo-cli-6` are accepted. A missing report
+continues through the bounded ancestor lookup. Import again after the lane's
+merge base changes. The gate's render path performs no network lookup.

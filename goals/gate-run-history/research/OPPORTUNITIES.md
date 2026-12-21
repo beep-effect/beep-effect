@@ -24,3 +24,32 @@ Recorded while building the first pull request (2026-11-20 to 2026-11-22).
    waiting on #3446. Evidence: every run failed from about 02:40Z to 03:49Z on 2026-11-22, and the
    messages sent meanwhile were answered by nobody. Prevention: a failed run raises the thread to
    the orchestrator at once.
+6. **Assigned lane predates the goal and cannot start the CLI.** Doing: starting P4 on the
+   assigned implementation lane. Evidence: the packet directory was absent and `beep session
+   open` failed with `Cannot find module '@beep/utils'`. Prevention: prepare implementation
+   lanes from the admitted baseline. Preserved unrelated wiring in a named stash and
+   fast-forwarded the lane to current `origin/main`; the CLI then started successfully.
+7. **Existing graph omits current baseline consumers.** Doing: locating P4 integration with
+   the orchestrator's existing Graft graph and `--no-refresh`. Evidence: `HostedBaseline`
+   had no hits; the next query reported unreadable indexed CLI files. Prevention: stamp
+   graph coverage alongside task admission. Verified the named live files in the assigned
+   lane without refreshing or editing the shared graph.
+8. **Port-review source pin is unavailable in the configured reference.** Doing: P5's
+   named-source review. Evidence: `git cat-file -t 1cf1ab94` fails; the available revision
+   lacks the named persist-transaction and retention migration files, and the cited
+   reader span now discusses coverage. Prevention: retain the packet's exact source
+   revision and a source receipt when the port ships. Recorded the available revision
+   separately and left P5 open rather than substituting another source.
+9. **The consumer rejected artifact names hosted main actually uploads.** Doing: reading
+   grouped unit-test artifacts from main run 49689884252. Evidence: suffixes such as
+   `test-unit-shard-repo-cli-1+repo-cli-6` contain `+`, while FeedJobKey admitted only
+   letters, digits, dots, underscores and hyphens. Prevention: validate the consumer's
+   job domain against the workflow's emitted names. Added `+` to that existing domain
+   and a regression test; the real consumer then downloaded the grouped artifact.
+10. **Concurrent package-wide verification exhausted the shared host.** Doing: package
+    verification beside sibling lanes. Evidence: two T3 server restarts cancelled
+    checks; the orchestrator attributed the episodes to repo-cli package-wide docgen
+    and supplied a shared memory-bounded wrapper. Prevention: proof admission includes
+    every package-wide process. Resumed serial proofs through that wrapper; the
+    orchestrator explicitly assigned CLI lint/check plus focused tests locally and
+    full CLI docgen to hosted verification.
