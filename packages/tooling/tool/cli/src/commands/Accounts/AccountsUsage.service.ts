@@ -43,6 +43,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
@@ -482,10 +483,12 @@ const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpCli
         const base = { label, amount, expiresAt: end };
         if (DateTime.isGreaterThan(start, now)) return { ...base, status: "upcoming" };
         if (DateTime.isLessThanOrEqualTo(end, now)) return { ...base, status: "expired", remaining: 0 };
-        if (entry.adminKeyRef === undefined) return { ...base, status: "admin access unavailable" };
+        if (entry.adminKeyRef === undefined) return { ...base, status: "configured-grant" };
+        const reading = yield* read({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount });
         return {
           ...base,
-          ...(yield* read({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount })),
+          ...reading,
+          status: reading.status === "key unavailable" ? "admin access unavailable" : reading.status,
         };
       }),
       { concurrency: 4 }
@@ -1046,12 +1049,122 @@ export const grokUsageOutcome = (response: S.Struct.Type<typeof GrokUsageRespons
 const sameAccount = (left: AccountUsage, right: AccountUsage): boolean =>
   left.account.provider === right.account.provider && left.account.label === right.account.label;
 
-const isOk = (usage: AccountUsage): boolean => usage.outcome._tag === "Ok";
+type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
+const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
+
+const observationTime = (row: AccountUsage) =>
+  isOk(row) ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt;
+
+const weeklyReset = (row: ReadableUsage) =>
+  A.findFirst(row.outcome.windows, (window) => window.kind === "weekly").pipe(O.flatMap((window) => window.resetsAt));
+
+const withinClaudeFloor = (now: DateTime.Utc) => (at: DateTime.Utc) =>
+  Duration.isLessThan(DateTime.distance(at, now), CLAUDE_POLL_FLOOR);
+
+const optionalResetDetails = (details: ReadableUsage["outcome"]["resetDetails"], omit: boolean) =>
+  details === undefined || omit ? {} : { resetDetails: details };
+
+const expireClaudeDetails =
+  (now: DateTime.Utc) =>
+  (row: AccountUsage): AccountUsage => {
+    if (row.account.provider !== "claude" || !isOk(row)) return row;
+    const { borrowedAt = {}, resetDetails, ...ok } = row.outcome;
+    const fresh = withinClaudeFloor(now);
+    const stamps: Readonly<Record<string, DateTime.Utc>> = borrowedAt;
+    const expired = (at: DateTime.Utc | undefined) => at !== undefined && !fresh(at);
+    const windows = A.filter(ok.windows, (window) => !expired(window.borrowedAt));
+    if (windows.length === ok.windows.length && !A.some(R.values(stamps), expired)) return row;
+    const kept = R.filter(stamps, fresh);
+    return AccountUsage.make({
+      ...row,
+      outcome: AccountUsageOutcome.cases.Ok.make({
+        ...ok,
+        windows,
+        plan: expired(borrowedAt.plan) ? O.none() : ok.plan,
+        credits: expired(borrowedAt.credits) ? [] : ok.credits,
+        limitResets: expired(borrowedAt.limitResets) ? O.none() : ok.limitResets,
+        ...optionalResetDetails(resetDetails, expired(borrowedAt.resetDetails)),
+        ...(R.isEmptyReadonlyRecord(kept) ? {} : { borrowedAt: kept }),
+      }),
+    });
+  };
 
 /**
- * Keep one row per account when the proxy holds several logins for it: a
- * readable login hides an unreadable duplicate, and the first readable one
- * wins.
+ * Remove expired Claude supplements before reusing a staged report.
+ *
+ * **Example** (Filter a cached report at the current poll time)
+ *
+ * ```ts
+ * import { AccountsStatusReport, refreshClaudeDetails } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const generatedAt = DateTime.makeUnsafe(0)
+ * const report = AccountsStatusReport.make({ generatedAt, groups: [] })
+ * console.log(refreshClaudeDetails(generatedAt)(report).groups.length) // 0
+ * ```
+ *
+ * @param now - The time at which the report is read.
+ * @returns A report transformation preserving the original observation time.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const refreshClaudeDetails =
+  (now: DateTime.Utc) =>
+  (report: AccountsStatusReport): AccountsStatusReport => {
+    const rows = A.flatMap(report.groups, (group) => group.rows);
+    const usages = A.map(rows, (row) => expireClaudeDetails(now)(row.usage));
+    if (A.every(rows, (row, index) => row.usage === usages[index])) return report;
+    const signedIn = A.flatMap(rows, (row) => (row.signedIn ? [SignedInLogin.make(row.usage.account)] : []));
+    return AccountsStatusReport.make({
+      ...report,
+      groups: groupAccounts(rankAccounts(usages, report.generatedAt), signedIn),
+    });
+  };
+
+const sameWindow = (left: UsageWindow, right: UsageWindow) =>
+  left.kind === right.kind && O.getOrUndefined(left.scope) === O.getOrUndefined(right.scope);
+
+const supplementReading = (reading: ReadableUsage["outcome"], outcome: ReadableUsage["outcome"], at: DateTime.Utc) => {
+  const borrow = (field: keyof NonNullable<typeof outcome.borrowedAt>, missing: boolean) =>
+    missing ? { [field]: outcome.borrowedAt?.[field] ?? at } : {};
+  const borrowedAt = {
+    ...reading.borrowedAt,
+    ...borrow("plan", O.isNone(reading.plan) && O.isSome(outcome.plan)),
+    ...borrow("credits", A.isReadonlyArrayEmpty(reading.credits) && A.isReadonlyArrayNonEmpty(outcome.credits)),
+    ...borrow("limitResets", O.isNone(reading.limitResets) && O.isSome(outcome.limitResets)),
+    ...borrow("resetDetails", reading.resetDetails === undefined && outcome.resetDetails !== undefined),
+  };
+  const extra = A.map(outcome.windows, (window) =>
+    UsageWindow.make({ ...window, borrowedAt: window.borrowedAt ?? at })
+  );
+  return AccountUsageOutcome.cases.Ok.make({
+    ...reading,
+    ...(R.isEmptyReadonlyRecord<string, DateTime.Utc>(borrowedAt) ? {} : { borrowedAt }),
+    plan: O.orElse(reading.plan, () => outcome.plan),
+    windows: A.dedupeWith(A.appendAll(reading.windows, extra), sameWindow),
+    credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
+    limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
+    ...optionalResetDetails(outcome.resetDetails, reading.resetDetails !== undefined),
+  });
+};
+
+const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<ReadableUsage>, now: DateTime.Utc) =>
+  A.reduce(candidates, primary.outcome, (reading, other) => {
+    const at = observationTime(other);
+    const reset = weeklyReset(other);
+    if (
+      other === primary ||
+      O.isNone(at) ||
+      !withinClaudeFloor(now)(at.value) ||
+      (O.isSome(reset) && !O.contains(weeklyReset(primary), reset.value))
+    )
+      return reading;
+    return supplementReading(reading, other.outcome, at.value);
+  });
+
+/**
+ * Keep one readable login per account. Claude uses the newest observation and
+ * fills missing details from recent readings in the same weekly cycle.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1062,23 +1175,36 @@ const isOk = (usage: AccountUsage): boolean => usage.outcome._tag === "Ok";
  * ```
  *
  * @param usages - Every polled login.
+ * @param now - Observation cutoff for the current poll. Offline callers use the newest reading as their clock.
  * @returns One usage per provider and label.
  * @category utilities
  * @since 0.0.0
  */
-export const dedupeAccountUsages = (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage> =>
-  A.flatMap(usages, (usage, index) => {
-    const twins = A.filter(usages, (other) => sameAccount(usage, other));
-    const readable = A.filter(twins, isOk);
-    const preferred = O.getOrElse(
-      A.head(usage.account.provider === "claude" ? A.sort(readable, newestFirst) : readable),
-      () => usage
-    );
-    if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index))) return [];
-    const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
-    const polledAt = A.last(A.sort(attempts, DateTime.Order));
-    return [O.isSome(polledAt) ? AccountUsage.make({ ...usage, polledAt }) : usage];
-  });
+export const dedupeAccountUsages: {
+  (now: DateTime.Utc): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
+  (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage>;
+  (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountUsage>;
+} = dual(
+  (args) => A.isArray(args[0]),
+  (input: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> => {
+    const usages = now === undefined ? input : A.map(input, expireClaudeDetails(now));
+    return A.flatMap(usages, (usage, index) => {
+      const twins = A.filter(usages, (other) => sameAccount(usage, other));
+      const readable = A.filter(twins, isOk);
+      const claude = usage.account.provider === "claude";
+      const ordered = claude ? A.sort(readable, newestFirst) : readable;
+      const preferred = ordered[0] ?? usage;
+      if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index)))
+        return [];
+      const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
+      const polledAt = A.last(A.sort(attempts, DateTime.Order));
+      const at = now ?? O.getOrUndefined(observationTime(usage));
+      const outcome =
+        claude && isOk(usage) && at !== undefined ? mergeClaudeDetails(usage, ordered, at) : usage.outcome;
+      return [AccountUsage.make({ ...usage, outcome, polledAt })];
+    });
+  }
+);
 
 /**
  * Resolve the proxy's auth directory: `BEEP_ACCOUNTS_AUTH_DIR` when set, else
@@ -1762,20 +1888,13 @@ export const recentReading: {
           row.account.provider === account.provider &&
           row.account.label === account.label &&
           O.exists(readingTimeOf(row), (at) => Duration.isLessThan(DateTime.distance(at, now), floor))
-      )
+      ).pipe(O.map(expireClaudeDetails(now)))
     )
 );
 
 const newestFirst = Order.mapInput(
   Order.Number,
-  (row: AccountUsage) =>
-    -O.getOrElse(
-      O.map(
-        row.outcome._tag === "Ok" ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt,
-        DateTime.toEpochMillis
-      ),
-      () => 0
-    )
+  (row: AccountUsage) => -O.getOrElse(O.map(observationTime(row), DateTime.toEpochMillis), () => 0)
 );
 const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: ReadonlyArray<AccountUsage>) {
   const usage = yield* AccountsUsage;
@@ -1793,7 +1912,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
       }),
     { concurrency: POLL_CONCURRENCY }
   );
-  return dedupeAccountUsages(A.appendAll(polled, snapshots));
+  return dedupeAccountUsages(A.appendAll(polled, snapshots), now);
 });
 
 /**
@@ -1938,6 +2057,6 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
     schemaVersion: "accounts-status/v3",
     generatedAt: now,
     apiCredits: usage.apiCredits === undefined ? [] : yield* usage.apiCredits,
-    groups: groupAccounts(rankAccounts(usages, now), signedIn),
+    groups: groupAccounts(rankAccounts(A.map(usages, expireClaudeDetails(now)), now), signedIn),
   });
 });
