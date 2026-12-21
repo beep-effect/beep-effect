@@ -1,6 +1,10 @@
 # Two-layer native stacks
 
-Read when a change needs another open PR's code and cannot be folded into it, when a gate holds with a `stack-*` reason, or when GitHub rewrote a layer's head. Part of the yeet skill.
+Use this reference to finish an existing stack or investigate a `stack-*`
+hold. The [pilot decision](../../../../goals/yeet-async-merge-and-stacks/decisions/2026-12-21-stop-routine-stacks.md)
+ended routine stacking. For new dependent work, fold it into the open
+parent or publish after the parent lands, as described in step 2c of
+[the Yeet skill](../SKILL.md).
 
 A native GitHub stack chains pull requests base to head on one trunk. Yeet
 supports two layers: a **parent** PR on `main` and one **layer** PR on the
@@ -12,7 +16,7 @@ one push from the top (`goals/yeet-async-merge-and-stacks`).
 
 - Two layers at most. A parent that is already stacked, or that targets
   anything but `main`, refuses the layer.
-- Open a stack only while `main`'s required checks are green. Yeet reads each
+- A link requires green checks on `main`. Yeet reads each
   required context's newest completed run on `main` and refuses on a red or an
   unknown one. There is no override.
 - A lane never force-pushes or rebases a published branch, and never runs
@@ -25,38 +29,17 @@ one push from the top (`goals/yeet-async-merge-and-stacks`).
 - Joins and fans (a layer on two parents, two layers on one parent) are not
   stacks. They stay on the fold or publish-after-parent rule.
 
-## Open a layer
+## Recover a partially linked layer
 
-1. Cut the lane from the parent's branch, not from `main`:
+A layer created during the pilot targeted the parent's branch. If creation
+succeeded but linking failed, confirm the PR, parent and branches before
+retrying the original `--stack-on` command. It finds the existing PR and
+links it. If the PR does not exist, use step 2c instead. A PR on a
+non-`main` base outside a stack receives no workflow.
 
-```bash
-bun run beep worktree new <lane> --branch <branch> --base origin/<parent-branch>
-```
-
-2. Publish it on the parent PR:
-
-```bash
-bun run beep yeet publish --stack-on <parent-pr> --message "type(scope): summary"
-```
-
-   `yeet open --stack-on <parent-pr> --body-file <md>` is the same for a
-   pre-committed head. The PR is created on the parent's branch, linked to
-   the parent through the Stacks REST API, and gets the provenance footer,
-   the `ready-for-heavy` label and the readiness monitor like any Yeet PR.
-   A layer always opens as a draft and needs no final-check receipt to open:
-   it has to exist before its parent merges. `yeet ready` flips it.
-   Its title and body summary come from the layer's own commits.
-3. A refusal changes nothing. It names one of: `parent-not-open`,
-   `parent-off-trunk`, `parent-stacked`, `parent-is-self`,
-   `not-built-on-parent`, `existing-base-mismatch`, `stack-mismatch`,
-   `trunk-red`, `trunk-unknown`.
-4. If the PR was created and the link failed, run the same command again. It
-   finds the PR and links it.
-5. Later pushes are plain `bun run beep yeet publish --message "..."`. Yeet
-   reads the stack from the branch's PR; the flag is not repeated.
-6. Until the pilot's verdict (due 2026-11-27), add the stack's row to
-   `goals/yeet-async-merge-and-stacks/research/stack-pilot-2026-11.md` in the
-   layer's PR before you gate the top; that file names the fields.
+For a linked layer, use ordinary `yeet publish` for subsequent pushes.
+Yeet reads the existing stack from the PR. Keep the same review and
+verification requirements on both layers.
 
 ## Keep the layer on the parent
 
