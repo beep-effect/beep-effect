@@ -43,6 +43,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { appendContainedFileString, readContainedFileStringNoFollow } from "@beep/repo-cli-kit/cli/FsGuards";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { LiteralKit } from "@beep/schema";
+import { getSomesStruct } from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -1685,7 +1686,7 @@ rm -f -- "$incoming"
     );
     return yield* YeetCommandError.make({
       message: `Failed to update the bounded active inbox index "${paths.activePath}": ${Str.trim(result.stderr.toString())}`,
-      ...(result.exitCode === null ? {} : { exitCode: result.exitCode }),
+      ...getSomesStruct({ exitCode: O.fromNullishOr(result.exitCode) }),
     });
   }
 });
