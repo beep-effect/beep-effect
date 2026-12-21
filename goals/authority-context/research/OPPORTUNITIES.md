@@ -75,3 +75,10 @@
   bind encoding effects before assertions.
 - Prevention: run the package's test typecheck as part of the full proof; a
   green Vitest execution does not prove the Effect language-service test rules.
+
+## 2026-12-21 — Reuse the provenance JSON schema
+
+The round-trip story passed while the scoped lint check caught two instances
+of `beep(no-inline-schema-compile)` in `Authority.story.test.ts`. The encoder
+and decoder now share one module-level JSON schema. Include changed test files
+in the scoped lint pass before submitting the package proof.

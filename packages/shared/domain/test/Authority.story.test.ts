@@ -35,6 +35,10 @@ import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 
+const ProvenanceJson = S.fromJsonString(Provenance);
+const encodeProvenanceJson = S.encodeEffect(ProvenanceJson);
+const decodeProvenanceJson = S.decodeEffect(ProvenanceJson);
+
 const principal = UserPrincipal.make({ userId: UserId.make(1) });
 const otherPrincipal = UserPrincipal.make({ userId: UserId.make(2) });
 const agent = AgentPrincipal.make({
@@ -238,8 +242,8 @@ describe("Authority kernel provenance stories", () => {
           },
         ],
       });
-      const json = yield* S.encodeEffect(S.fromJsonString(Provenance))(provenance);
-      const restored = yield* S.decodeEffect(S.fromJsonString(Provenance))(json);
+      const json = yield* encodeProvenanceJson(provenance);
+      const restored = yield* decodeProvenanceJson(json);
       const reencoded = yield* S.encodeEffect(Provenance)(restored);
       assert.deepStrictEqual(reencoded, encoded);
       assert.isFalse(S.is(Invocation)(restored));
