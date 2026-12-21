@@ -3,13 +3,13 @@
   "initiative": {
     "id": "agent-pool-doctrine",
     "title": "Agent Pool Doctrine",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-09-16",
     "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/agent-pool-doctrine",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Document the R16 routing order and seat map, enforce Cursor command restrictions, and verify hook telemetry and the shared Asking Benjamin instructions.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -22,7 +22,17 @@
     "requiresPullRequest": true,
     "requiresMergeable": true,
     "statement": "Not achieved until this goal's work ships as a PR driven to mergeable via /yeet (bun run beep yeet: repair -> verify -> publish --pr -> monitor).",
-    "grandfathered": false
+    "grandfathered": false,
+    "pullRequests": [
+      {
+        "number": 3781,
+        "role": "supporting"
+      },
+      {
+        "number": 3784,
+        "role": "final"
+      }
+    ]
   },
   "currentSourceOfTruth": [
     "AGENTS.md",
@@ -66,12 +76,12 @@
     {
       "id": "P3",
       "name": "Yeet: PR to mergeable",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -89,5 +99,9 @@
     "The implementation would exceed named scope.",
     "Verification requires unnamed credentials, cost, destructive side effects, or policy approval.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3784
+  }
 }

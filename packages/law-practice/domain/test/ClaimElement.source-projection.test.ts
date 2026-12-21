@@ -454,13 +454,17 @@ it.effect("keeps proved semicolon siblings and declines an orphan auxiliary with
       const result = yield* decomposePreparedClaimRoles(prepared, [evidenceFor(text)]);
       assert.strictEqual(result.plans.length, 0);
       const legacy = yield* decomposeClaimInput(input);
-      // A declined plan donates no role facts: same record outcome, and never complete coverage.
       assert.deepStrictEqual(
         A.map(result.decompositions, ({ status }) => status),
-        A.map(legacy, ({ status }) => status)
+        A.map(legacy, ({ status }) => status),
+        "a declined plan donates no role facts, so the record outcome matches the plan-free run"
       );
       const report = yield* inspectPreparedClaimRoles(prepared, [evidenceFor(text)]);
-      assert.strictEqual(O.getOrThrow(A.head(report.records)).status, "partial");
+      assert.strictEqual(
+        O.getOrThrow(A.head(report.records)).status,
+        "partial",
+        "a declined plan never reaches complete coverage"
+      );
     }
   })
 );

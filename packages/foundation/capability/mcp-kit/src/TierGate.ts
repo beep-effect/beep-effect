@@ -23,6 +23,7 @@
  * @since 0.0.0
  */
 
+import { IRI } from "@beep/identity/Iri";
 import { $McpKitId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
@@ -217,7 +218,7 @@ export class TierGateAuditRecord extends S.Opaque<TierGateAuditRecord, { readonl
  * @since 0.0.0
  */
 export const TierGateVerdict = TierGateOutcomeTag.toTaggedUnion("verdict")({
-  approved: { audit: TierGateAuditRecord },
+  approved: { audit: TierGateAuditRecord, authorizedBy: S.optionalKey(IRI) },
   refused: { audit: TierGateAuditRecord },
 }).pipe(
   $I.annoteSchema("TierGateVerdict", {
@@ -562,6 +563,11 @@ const settlementOf = <A, E>(exit: Exit.Exit<A, E>): TierGateSettlement => {
  * `recordOutcome` is total, so the wrapper's error channel is exactly the
  * wrapped effect's error channel.
  *
+ * **Details**
+ *
+ * A callback receives the approval before executing, including the persisted
+ * decision IRI when the gate records one. Existing effect callers are unchanged.
+ *
  * **Example** (Refuse gated dispatch)
  *
  * ```ts
@@ -588,15 +594,17 @@ const settlementOf = <A, E>(exit: Exit.Exit<A, E>): TierGateSettlement => {
  */
 export const dispatchWithTierGate = Effect.fn("dispatchWithTierGate")(function* <A, E, R>(
   request: ToolCallRequest,
-  onApproved: Effect.Effect<A, E, R>
+  onApproved:
+    | Effect.Effect<A, E, R>
+    | ((approval: Extract<TierGateVerdict, { readonly verdict: "approved" }>) => Effect.Effect<A, E, R>)
 ) {
   const gate = yield* TierGate;
   const verdict = yield* gate.evaluate(request);
   return yield* TierGateVerdict.match(verdict, {
-    approved: ({ audit }) =>
-      onApproved.pipe(
+    approved: (approval) =>
+      Effect.suspend(() => (Effect.isEffect(onApproved) ? onApproved : onApproved(approval))).pipe(
         Effect.onExit((exit) => gate.recordOutcome(request, settlementOf(exit))),
-        Effect.map((value) => TierGateDispatchResult.Dispatched({ value, audit }))
+        Effect.map((value) => TierGateDispatchResult.Dispatched({ value, audit: approval.audit }))
       ),
     refused: ({ audit }) => Effect.succeed(TierGateDispatchResult.Refused({ audit })),
   });

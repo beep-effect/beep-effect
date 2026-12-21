@@ -114,9 +114,10 @@ describe("MailTagging taxonomy", () => {
     expect(presets).toStrictEqual(A.map(keys, matterCategoryPreset));
     expect(A.every(presets, isPreset)).toBe(true);
     expect(A.length(A.dedupe(presets))).toBeGreaterThan(10);
-    // Pinned against an independent FNV-1a 32 computation: a changed hash would
-    // recolor every matter category already in a mailbox.
-    expect(matterCategoryPreset(acme)).toBe("preset10");
+    expect(
+      matterCategoryPreset(acme),
+      "pinned against an independent FNV-1a 32 computation: a changed hash recolors every stored matter category"
+    ).toBe("preset10");
     expect(matterCategoryPreset(globex)).toBe("preset11");
   });
 

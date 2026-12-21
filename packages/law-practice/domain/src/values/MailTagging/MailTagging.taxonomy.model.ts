@@ -348,14 +348,13 @@ export class MasterCategoryIntent extends S.Opaque<MasterCategoryIntent, { reado
 const fnvOffsetBasis = 2166136261;
 const fnvPrime = 16777619;
 
-// `Str.split(text, "")` yields one-unit strings, so the fallback is never taken.
-const codeUnit = (character: string): number => O.getOrElse(Str.charCodeAt(character, 0), constant(0));
+const codeUnitOfOneUnitString = (oneUnit: string): number => O.getOrElse(Str.charCodeAt(oneUnit, 0), constant(0));
 
 const fnv1a32 = (text: string): number =>
   A.reduce(
     Str.split(text, ""),
     fnvOffsetBasis,
-    (hash, character) => Math.imul(hash ^ codeUnit(character), fnvPrime) >>> 0
+    (hash, character) => Math.imul(hash ^ codeUnitOfOneUnitString(character), fnvPrime) >>> 0
   );
 
 /**
@@ -384,7 +383,6 @@ const fnv1a32 = (text: string): number =>
 export const matterCategoryPreset = (key: MatterKey): OutlookCategoryPreset =>
   pipe(
     A.get(OutlookCategoryPreset.literals, fnv1a32(key) % A.length(OutlookCategoryPreset.literals)),
-    // The index is a remainder of the literal count, so the fallback is never taken.
     O.getOrElse(constant(OutlookCategoryPreset.Enum.preset0))
   );
 

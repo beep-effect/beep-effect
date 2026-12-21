@@ -10,6 +10,7 @@
  * @since 0.0.0
  */
 
+import { IRI } from "@beep/identity/Iri";
 import { $OntologyDomainId } from "@beep/identity/packages";
 import {
   Dataset,
@@ -114,11 +115,13 @@ const ChangeOperationBase = ChangeOperationKind.toTaggedUnion("kind")({
     partition: GraphPartition,
     quad: Quad,
     actor: OptionalOntologyChangeActor,
+    authorizedBy: S.optionalKey(IRI),
   },
   removeQuad: {
     partition: GraphPartition,
     quad: Quad,
     actor: OptionalOntologyChangeActor,
+    authorizedBy: S.optionalKey(IRI),
   },
 });
 

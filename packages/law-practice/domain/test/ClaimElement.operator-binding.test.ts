@@ -61,11 +61,10 @@ describe("lossless operator source joins", () => {
           const scope = ClaimSourceProofRef.make({ ordinal: rawScope.ordinal, slot: "scope" });
           const validate = (plan: ClaimSourceElementPlan) => validateClaimSourceOwnership(plan, () => true);
           assert.isTrue(validate(source));
-          // These controls contain action-like words inside nominal text, with no predicate binding.
-          if (
+          const actionWordInsideNominalText =
             row.case === "positive-prenominal-action-word-not-predicate" ||
-            row.case === "protected-action-text-whole-technical-core"
-          ) {
+            row.case === "protected-action-text-whole-technical-core";
+          if (actionWordInsideNominalText) {
             assert.isEmpty(source.operatorBindings);
             return;
           }
