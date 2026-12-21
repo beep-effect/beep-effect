@@ -19,6 +19,7 @@ import * as S from "effect/Schema";
 const CreditStatus = LiteralKit([
   "measured",
   "configured",
+  "configured-grant",
   "expired",
   "upcoming",
   "admin access unavailable",
@@ -191,6 +192,7 @@ export class UsageWindow extends S.Opaque<UsageWindow, { readonly brand: unique 
     scope: S.OptionFromNullOr(S.String),
     usedPercent: S.Finite,
     resetsAt: S.OptionFromNullOr(S.DateTimeUtcFromString),
+    borrowedAt: S.optionalKey(S.DateTimeUtcFromString),
   }).pipe($I.annoteSchema("UsageWindow", { description: "One plan-limit window: how full it is and when it resets." }))
 ) {}
 
@@ -278,6 +280,14 @@ export const AccountUsageOutcome = S.TaggedUnion({
     plan: S.OptionFromNullOr(S.String),
     windows: S.Array(UsageWindow),
     credits: S.Array(CreditBalance),
+    borrowedAt: S.optionalKey(
+      S.Struct({
+        plan: S.optionalKey(S.DateTimeUtcFromString),
+        credits: S.optionalKey(S.DateTimeUtcFromString),
+        limitResets: S.optionalKey(S.DateTimeUtcFromString),
+        resetDetails: S.optionalKey(S.DateTimeUtcFromString),
+      })
+    ),
     resetDetails: S.optionalKey(
       S.Struct({
         nextExpiresAt: S.optionalKey(S.DateTimeUtcFromString),
@@ -651,7 +661,7 @@ const hasResetBy =
     O.exists(window.resetsAt, (at) => DateTime.toEpochMillis(at) <= DateTime.toEpochMillis(now));
 
 const restarted = (window: UsageWindow): UsageWindow =>
-  UsageWindow.make({ kind: window.kind, scope: window.scope, usedPercent: 0, resetsAt: O.none() });
+  UsageWindow.make({ ...window, usedPercent: 0, resetsAt: O.none() });
 
 type OkOutcome = (typeof AccountUsageOutcome.cases.Ok)["Type"];
 
@@ -672,7 +682,7 @@ const rankOk = (now: DateTime.Utc, usage: AccountUsage, ok: OkOutcome): AccountR
     );
   const windows = A.map(ok.windows, (window) => (lapsed(window) ? restarted(window) : window));
   const current = AccountUsage.make({
-    account: usage.account,
+    ...usage,
     outcome: AccountUsageOutcome.cases.Ok.make({ ...ok, windows }),
   });
   return rankWindows(now, current, windows, ok.asOf, true);
