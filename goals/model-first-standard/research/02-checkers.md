@@ -1,0 +1,72 @@
+# P1 step 3: model-first checkers
+
+## Contract and landing order
+
+1. Doctrine landed in #3391.
+2. The three-package context scaffolder landed in #3394. Its actual sources,
+   role metadata and export renderer are the fixtures' input; this slice does
+   not change its seven-role legacy commands or add step 4 generators.
+3. This slice adds `bun run beep lint model-first` to the required cheap-gate
+   inventory. It checks role suffix/Module placement, exact source exports and
+   their publish mirrors, and workspace import closures between contexts.
+4. Handler-registry and proof-inventory generation, drift checks and executed
+   outcome coverage remain P1 step 4. Final packet closeout remains step 5.
+
+## Scope and baseline
+
+The checker discovers registered workspaces through the canonical workspace
+reader, including workspace globs. Files are read from model-first packages'
+`src` trees and from workspace entrypoints reached by their imports; it does
+not scan every source file in the monorepo. Seven-role legacy packages remain
+legal until migrated. A model-first context cannot mix in legacy roles.
+
+Role validation covers static filenames and placement. Runtime assertions about
+the kinds of primary exported values remain outside this slice.
+
+At the step-3 base there are no registered `contract`, `model`, `host` or `web`
+context packages. Consequently each day-one baseline under
+`standards/model-first.<rule>.baseline.json` has zero entries. This is a census
+result, not a context-wide exemption. Findings are identified by exact file
+and detail; new findings fail, and stale or duplicate entries fail so removals
+must ratchet the baseline down. There is no baseline rewrite switch.
+
+The optional model import for a prediction screen is recorded as its exact
+repository-relative `.screen.tsx` path in
+`standards/model-first.prediction-screens.json`. The initial list is empty.
+The exception does not allow host, handler or adapter imports.
+
+## Enforcement
+
+- Roles: package path/name agreement, mandatory contract/model/host packages,
+  role-specific suffixes, Module directories, root composers and context files,
+  retired suffixes and nested/kind directories.
+- Exports: no wildcard keys or targets, every source file has an exact entry,
+  entries target existing source files, a root contains only re-exports, and
+  publish conditions/targets mirror the source map.
+- Imports: parse static imports, re-exports, import types, literal dynamic
+  imports and `require`; follow relative and workspace export edges through
+  legal intermediaries. Reject unknown workspace entries, unresolved dynamic
+  imports, out-of-workspace imports, forbidden context closures, drivers in
+  pure packages and Node/React boundaries. Comments and string data are not
+  import edges. External third-party dependencies are terminal nodes.
+
+## Acceptance rows covered
+
+- The checker acceptance row: required-check registration, three separate
+  baselines and planted fixtures that fail each ratchet.
+- Scaffolder/new-checker compatibility: tests use actual scaffold operations
+  and manifest rendering and expect zero findings without baseline additions.
+- Existing scaffold story/typecheck proof remains the step-2 integration suite;
+  this slice does not claim that the separate generator acceptance row is met.
+- Package verification and final-check evidence are recorded in the handoff;
+  a failing or unavailable proof is not a passing acceptance row.
+
+## Local proof boundary
+
+The 14 focused checker fixtures pass, as does the new test file's scoped
+Effect Vitest policy check. The routing-only repo-cli-kit change passes scoped
+lint/typecheck package verification. Full CLI audit/docgen attempts were
+interrupted by worker resource exhaustion; the orchestrator selected bounded
+CLI lint/typecheck verification plus focused tests and normal worker final-check.
+The parent must obtain hosted audit/docgen evidence before treating that
+acceptance row as satisfied. The private handoff records each command result.

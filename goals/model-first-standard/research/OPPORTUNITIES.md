@@ -1,0 +1,53 @@
+# Model-first standard friction receipts
+
+## 2026-12-21 — stale assigned lane and missing declarations
+
+- Task: implement P1 step 3 against the landed doctrine and scaffolder.
+- Evidence: the assigned branch lacked the packet and required a fast-forward
+  to the brief's `origin/main` baseline. Restoring pre-existing Graft wiring
+  produced modify/delete conflicts; the original files were restored and the
+  named backup stash retained. The first CLI invocation could not resolve
+  `@beep/utils`; a frozen install in the assigned lane restored dependencies.
+- Prevention: prepare assigned lanes from the requested base and provision their
+  dependencies before launching implementation.
+- Evidence: raw package `tsrs` reported missing upstream declaration outputs
+  (`TS6305`). Use package-verify's upstream build closure for the authoritative
+  package proof rather than interpreting these as introduced source errors.
+
+## 2026-12-21 — lint registration has two owners
+
+- Task: add `lint model-first`.
+- Evidence: registering the command in `Lint.command.ts` alone let the early
+  entrypoint routing select the root lint sweep. It was interrupted; adding the
+  name to `repo-cli-kit/cli/LintRouting.ts` routed the scoped command correctly.
+- Prevention: derive early lint routing from the command inventory, or give the
+  command-registration workflow a parity assertion. This slice adds an assertion
+  for its routing and required-lane registration.
+
+## 2026-12-21 — cancelled verification and scanner complexity
+
+- Task: verify the step 3 implementation on the shared worker.
+- Evidence: a T3 server restart cancelled the package verification helper
+  before it returned a result. The proof was restarted under the shared heavy
+  job lock; the cancelled attempt is not counted as passing evidence.
+- Prevention: serialize package proofs through the orchestrator's lock and
+  preserve command results independently of the interactive session.
+- Evidence: a diagnostic over a scratch copy of the new scanner alone found
+  several functions above the cognitive ceiling. The implementation was split
+  into export-map, role-grammar and graph traversal helpers; the same diagnostic
+  now places every function within the cognitive and cyclomatic ceilings.
+- Prevention: check function complexity while designing each scanner stage,
+  before requesting the expensive package proof. This diagnostic has no
+  dependency/coverage graph and is not a replacement for the repository gate.
+
+## 2026-12-21 — full CLI docgen exceeds the shared-worker envelope
+
+- Task: collect package handoff proof for the CLI.
+- Evidence: two full verification attempts ended without a terminal result
+  during server restarts. The orchestrator attributed the restarts to
+  package-wide docgen resource use and prescribed a bounded lint/typecheck
+  verification for this package, focused tests and normal worker final-check.
+- Attribution: environment/resource limitation, not a passing docgen result.
+  Full audit/docgen verification remains a hosted requirement for the parent.
+- Prevention: run shared-worker proofs under memory/CPU limits and route
+  package-wide CLI docgen to a runner with the measured memory envelope.

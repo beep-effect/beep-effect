@@ -1927,6 +1927,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const lanes = githubCheckCheapGateLanes("/repo");
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
+        "lint:model-first",
         "version-sync:check-runtime",
         "quality:cache-policy",
         "goals:index-check",
