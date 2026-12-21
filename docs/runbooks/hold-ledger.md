@@ -99,6 +99,10 @@ event; a hold that comes back after a tombstone is renewed from that tombstoned
 claim the same way. Evidence is never carried forward: `makeHoldRenewal` writes
 an `Evidence` event only when `supportedBy` is non-empty, and a new core needs
 its own `HoldClaimEvent.cases.Evidence` event naming the claim's reference.
+Every ref must resolve to a record a maintainer can read: the `id` of a
+`hold-ledger/runs.jsonl` probe run, or `<holdId>@<what ran>-pr-<n>` for the PR
+whose body records that evidence under the same ref, with its commands and
+outcomes.
 `bun run beep holds why <package>` lists the refs a hold carries. Run
 `bun run beep holds lint --write` afterwards. The
 renewal count is the length of the chain.
@@ -124,12 +128,17 @@ entry stays, as with `xml-validator-module-scope-buffer` once its override is
 removed and its catalog version updated), append a tombstone in the same PR as
 the config change:
 
-1. Copy the hold's live line from `hold-ledger/claims.jsonl`.
-2. Set `id` to the next unused `<holdId>@<n>`, `supersedes` to the live id,
-   `knowledge.recordedAt` to now, and `review` to
-   `{"_tag":"Retracted","reason":"<what ended it, with the PR>","at":<now ms>}`.
-3. Append it as the last line, run `bun run beep holds lint --write` to
-   regenerate the held list, then `bun run beep holds lint`.
+1. Find the hold's live claim reference. A hold admitted or renewed as a v2
+   `Core` event has a native reference, `{"_tag":"Native","claim":"sha256:<digest>"}`,
+   copied from the `claim` field of the `Evidence` event whose `supportedBy`
+   names the hold (`grep -F '"<holdId>@' hold-ledger/claims.jsonl`). A hold
+   still on its v1 record has an imported reference,
+   `{"_tag":"Imported","ledger":"holds","oldId":"<holdId>@<n>"}`.
+2. Append a v2 `Review` event naming that reference, with `at` set to now in
+   milliseconds:
+   `{"version":"hold-claim-record/v2","event":"Review","claim":<reference>,"review":{"_tag":"Retracted","reason":"<what ended it, with the PR>","at":<now ms>},"at":<now ms>}`.
+3. Run `bun run beep holds lint --write` to regenerate the held list, then
+   `bun run beep holds lint`.
 
 A hold that comes back later is a new record that cites the tombstone in its
 evidence.
