@@ -62,9 +62,19 @@
 - Fix: preserve type-only edge provenance, use actual foundation sources in the
   scaffold compatibility proof, and retain negative runtime/boundary assertions.
   Resolve relative source spellings, traverse every conditional source target,
-  check actual root entry targets and honor explicit export denials. All twenty-nine
+  check actual root entry targets and honor explicit export denials. All thirty-two
   focused cases pass without baseline additions.
 - Prevention: scaffold compatibility proof must include its real dependency
   closure. Static import graph coverage needs alternate source spellings,
   non-first conditions and manifest-selected root files, not only direct imports
   and conventional filenames.
+
+## 2026-12-21 — inline type bindings preserve runtime module edges
+
+- Evidence: both new inline import/export negative cases failed while thirty
+  existing cases passed. `verbatimModuleSyntax` retains empty module loads for
+  inline bindings, so treating them as erased weakened the foundation boundary.
+- Fix: classify import/export declarations through declaration-level type-only
+  flags; retain import-type nodes and type-only import-equals handling.
+- Prevention: test emitted module-edge semantics, not only binding kinds. The
+  actual foundation closure contains no inline type-binding declarations.

@@ -503,6 +503,27 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
       );
     }
 
+    for (const declaration of ['import { type Get } from "type-fest";', 'export { type Paths } from "type-fest";']) {
+      it.effect(
+        `rejects the runtime edge retained by ${declaration}`,
+        Effect.fnUntraced(function* () {
+          const { write, workspaces, register, scan } = yield* fixture();
+          workspaces.push("packages/foundation/modeling/bridge");
+          const manifest = yield* encode({
+            name: "@beep/bridge",
+            version: "0.0.0",
+            exports: { ".": "./src/index.ts" },
+          });
+          yield* write("packages/foundation/modeling/bridge/package.json", manifest);
+          yield* write("packages/foundation/modeling/bridge/src/index.ts", declaration);
+          yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge";');
+          yield* register();
+          const findings = yield* scan;
+          expect(A.some(findings, (entry) => Str.includes("forbidden type-fest")(entry.detail))).toBe(true);
+        })
+      );
+    }
+
     it.effect(
       "allows only type-only third-party edges declared inside legal foundation",
       Effect.fnUntraced(function* () {
@@ -512,7 +533,7 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         yield* write("packages/foundation/modeling/bridge/package.json", manifest);
         yield* write(
           "packages/foundation/modeling/bridge/src/index.ts",
-          'import {type Get} from "type-fest";\nexport {type Paths} from "type-fest";\ntype Shape = import("type-fest").Paths<{}>;\n'
+          'import type { Get } from "type-fest";\nexport type { Paths } from "type-fest";\ntype Shape = import("type-fest").Paths<{}>;\n'
         );
         yield* write("packages/notes/model/src/Note/Note.aggregate.ts", 'import "@beep/bridge";\n');
         yield* register();

@@ -337,16 +337,6 @@ const checkRoleFile = (state: ScanContext, role: typeof Role.Type, sourceDirecto
   return kind;
 };
 
-const declarationTypeOnly = (entry: import("ts-morph").ImportDeclaration) =>
-  entry.isTypeOnly() ||
-  (entry.getDefaultImport() === undefined &&
-    entry.getNamespaceImport() === undefined &&
-    A.isReadonlyArrayNonEmpty(entry.getNamedImports()) &&
-    A.every(entry.getNamedImports(), (binding) => binding.isTypeOnly()));
-const exportTypeOnly = (entry: import("ts-morph").ExportDeclaration) =>
-  entry.isTypeOnly() ||
-  (A.isReadonlyArrayNonEmpty(entry.getNamedExports()) &&
-    A.every(entry.getNamedExports(), (binding) => binding.isTypeOnly()));
 const importTypeEdge = (entry: import("ts-morph").ImportTypeNode): ReadonlyArray<typeof ImportEdge.Type> => {
   const argument = entry.getArgument();
   if (!Node.isLiteralTypeNode(argument)) return [];
@@ -368,12 +358,12 @@ const specifiersOf = (state: ScanContext, node: SourceFile, file: string, curren
   const edges: Array<typeof ImportEdge.Type> = [
     ...A.map(node.getImportDeclarations(), (entry) => ({
       specifier: entry.getModuleSpecifierValue(),
-      typeOnly: declarationTypeOnly(entry),
+      typeOnly: entry.isTypeOnly(),
     })),
     ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ExternalModuleReference), equalsImportEdge),
     ...A.flatMap(node.getExportDeclarations(), (entry) => {
       const specifier = entry.getModuleSpecifierValue();
-      return specifier === undefined ? [] : [{ specifier, typeOnly: exportTypeOnly(entry) }];
+      return specifier === undefined ? [] : [{ specifier, typeOnly: entry.isTypeOnly() }];
     }),
     ...A.flatMap(node.getDescendantsOfKind(SyntaxKind.ImportType), importTypeEdge),
   ];

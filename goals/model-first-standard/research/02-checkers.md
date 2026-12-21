@@ -67,7 +67,7 @@ The exception does not allow host, handler or adapter imports.
 
 ## Local proof boundary
 
-The 30 focused checker fixtures pass. The compatibility case includes the actual
+The 32 focused checker fixtures pass. The compatibility case includes the actual
 identity, contract-kit and primitive/types manifests and source trees through
 raw imports; it no longer relies solely on empty substrate doubles. Review
 regressions cover the erased `type-fest` dependency, forbidden runtime mutations,
@@ -79,3 +79,9 @@ interrupted by worker resource exhaustion; the orchestrator selected bounded
 CLI lint/typecheck verification plus focused tests and normal worker final-check.
 The parent must obtain hosted audit/docgen evidence before treating that
 acceptance row as satisfied. The private handoff records each command result.
+
+Declaration-level `import type` and `export type` are erased edges. Inline type
+bindings remain runtime edges under the repository’s `verbatimModuleSyntax`
+setting and are rejected for forbidden externals. Both forms failed their new
+negative cases before the correction. An AST census of the twenty-four real
+foundation fixture files found no inline type-binding declarations.
