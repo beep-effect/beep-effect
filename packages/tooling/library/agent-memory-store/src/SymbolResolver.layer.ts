@@ -42,6 +42,28 @@ export const normalizedSymbolSpanHash = (text: string) =>
 const isGlobalSymbol = S.is(GlobalScipSymbol);
 const decodeIndex = S.decodeUnknownEffect(S.fromJsonString(ScipIndex));
 
+const selectDefinitionSpan = Effect.fnUntraced(function* (source: string, range: ScipRange) {
+  const lines = Str.split(/\r?\n/)(source);
+  const startLine = A.get(lines, range.startLine);
+  const endLine = A.get(lines, range.endLine);
+  if (
+    O.isNone(startLine) ||
+    O.isNone(endLine) ||
+    range.endLine < range.startLine ||
+    (range.startLine === range.endLine && range.endCharacter < range.startCharacter) ||
+    range.startCharacter > startLine.value.length ||
+    range.endCharacter > endLine.value.length
+  )
+    return yield* SymbolResolutionError.fromUnknown("invalidRange");
+  const selected = A.take(A.drop(lines, range.startLine), range.endLine - range.startLine + 1);
+  return A.join(
+    A.map(selected, (line, i) =>
+      Str.slice(i === 0 ? range.startCharacter : 0, i === selected.length - 1 ? range.endCharacter : line.length)(line)
+    ),
+    "\n"
+  );
+});
+
 const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath) {
   const fs = yield* FileSystem.FileSystem;
   const digest = yield* Digest.Digest;
@@ -72,28 +94,7 @@ const make = Effect.fnUntraced(function* (root: PosixPath, indexPath: PosixPath)
             ? ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[0], endCharacter: wire[2] })
             : ScipRange.make({ startLine: wire[0], startCharacter: wire[1], endLine: wire[2], endCharacter: wire[3] });
         const source = yield* fs.readFileString(path.join(root, match.value.document.relativePath));
-        const lines = Str.split(/\r?\n/)(source);
-        const startLine = A.get(lines, range.startLine);
-        const endLine = A.get(lines, range.endLine);
-        if (
-          O.isNone(startLine) ||
-          O.isNone(endLine) ||
-          range.endLine < range.startLine ||
-          (range.startLine === range.endLine && range.endCharacter < range.startCharacter) ||
-          range.startCharacter > startLine.value.length ||
-          range.endCharacter > endLine.value.length
-        )
-          return yield* SymbolResolutionError.fromUnknown("invalidRange");
-        const selected = A.take(A.drop(lines, range.startLine), range.endLine - range.startLine + 1);
-        const span = A.join(
-          A.map(selected, (line, i) =>
-            Str.slice(
-              i === 0 ? range.startCharacter : 0,
-              i === selected.length - 1 ? range.endCharacter : line.length
-            )(line)
-          ),
-          "\n"
-        );
+        const span = yield* selectDefinitionSpan(source, range);
         const actualSpanHash = yield* normalizedSymbolSpanHash(span).pipe(Effect.provideService(Digest.Digest, digest));
         const definition = ScipDefinition.make({
           relativePath: PosixPath.make(match.value.document.relativePath),
