@@ -14,7 +14,9 @@ parallelism. No deployment, Docker/swarm operation or external post occurred.
 | Negative control on pristine published beta.88 | Confirmed: 4 expected failures (missing background Sharding and pre-join wait), 2 existing-service cases pass; exit 1. The six cases pass with the patch. |
 | `@beep/alchemy-postgres` unit and PGlite conformance | Passed: 13 files, 119 tests; `bunx --bun --no-install vitest run --maxWorkers=1 --no-file-parallelism --exclude=test/integration/**` from its package |
 | vault-sync in-memory, API and PGlite scenarios | Passed: 3 files, 51 tests; `bunx --bun --no-install vitest run test/vault-sync --maxWorkers=1 --no-file-parallelism` from documents/use-cases |
-| Committed-head worker Yeet final-check | Run after committing this checkpoint; use the generated `.beep/yeet/final-check/<head>.json` receipt and parent handoff for the exact head and worker/hosted gate split |
+| Generated root projection | `bun run beep tsconfig-sync --check` reported no drift after regeneration |
+| Dependency hold | `holds lint` covered every site. The scratch probe reproduced the failure on both beta.88 installs. A second CLI dry run returned `still-holds`. |
+| Phase status and decisions | All 13 manifest capability tests passed. The six packet decisions had zero drift. The goal doctor reported no new blockers. |
 
 No workspace package source or package manifest is edited in this slice, so
 package-verify is not a touched-package handoff requirement. The two dependent

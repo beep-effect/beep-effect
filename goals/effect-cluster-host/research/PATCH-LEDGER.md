@@ -14,5 +14,14 @@ runner-pool identity or startup guard. Those must land as a coherent subsequent
 slice with transaction, startup and bootstrap tests. Do not ship the prototype
 startup guard without its ShardingConfig provision (prototype patch 11).
 
+The `alchemy-cluster-background-sharding` hold tracks the published package.
+Run `bun run beep holds probe alchemy-cluster-background-sharding --dry-run`
+from the checkout. Each side installs into its own scratch directory and sets
+`BEEP_CLUSTER_CANARY_ROOT` to that installation. The repository supplies
+the test harness and Effect runtime. On 2026-12-21 both the pinned control
+and npm latest resolved to unpatched beta.88 and reproduced the missing
+service. An unrecognized entry layout or missing fixture needs investigation
+before any removal decision.
+
 Source comparison and unpublished-main distinctions:
 [UPSTREAM-COMPARISON.md](./UPSTREAM-COMPARISON.md).

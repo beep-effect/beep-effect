@@ -28,3 +28,24 @@ queued jobs, and both passed without resubmission. This was resource admission
 delay, not a code failure. A bounded low-memory queue for tiny checks, separated
 from package-wide proofs, would avoid this head-of-line delay while preserving
 the parent's memory and CPU limits.
+
+## 2026-12-21 — phase status validation
+
+The manifest projection passed locally, then two hosted CLI test shards on
+#3786 reported `GoalPhaseStatus` at `phases[0].status`. The projection checks
+the research file list. The manifest codec accepts `complete` for a finished
+phase. Run the tracked census in `goals-manifest-capabilities.test.ts` after
+changing a phase so an invalid value is caught before publication.
+
+## 2026-12-21 — verify a patch from a clean install
+
+Hosted Repo Sanity and Lint Policy on #3786 identified a stale generated
+root projection and an unrecorded patch. Run `tsconfig-sync --check` and
+`holds lint` whenever a root patch changes. The hold runbook still describes
+the imported v1 envelope. The ledger service writes v2 core and evidence
+events, so an admission command would reduce the risk of writing legacy rows.
+
+The first dry run returned `Inconclusive` because the Bun script environment
+lacked `INIT_CWD`. Resolving the checkout from `npm_config_local_prefix`
+and passing the scratch package path explicitly reproduced the expected
+failure on both sides. Check the dry-run verdict as well as its exit status.
