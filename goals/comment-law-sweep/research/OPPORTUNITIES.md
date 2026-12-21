@@ -100,3 +100,10 @@
 - Doing: preparing the recovered candidate for parent handoff without delegation, new checkouts, or monitoring.
 - Evidence: `yeet open --help` and `yeet publish --help` describe automatic detached readiness monitoring and expose no opt-out. `yeet final-check --dry-run` also plans a merge-base checkout for rewritten-test replay.
 - Prevention: an explicit publish-without-monitor option and a reusable base-test receipt would let a recovery child publish under those constraints; until then, the parent owns publication and baseline replay.
+
+## 2026-12-21 · Keep inventory regeneration independent of package documentation
+
+The complete Effect/Vitest inventory run was interrupted during a concurrent package
+documentation build. Repeating the inventory scan separately completed all 4,278 files
+and preserved every exception reason. Serializing the largest checks and keeping their
+logs separately allowed recovery without rerunning the completed schema inventory.
