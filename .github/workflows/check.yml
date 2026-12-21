@@ -118,9 +118,6 @@ jobs:
       route_receipt: ${{ steps.decide.outputs.route_receipt }}
       # HOST-06 (goals/heavy-pool-diet): heavy lanes that skip for a reason other than the route.
       lane_skips: ${{ steps.decide.outputs.lane_skips }}
-      # heavy.yml@main no longer declares Coverage Regression, so this is a
-      # constant until COVE-08 makes that job name a literal and deletes it.
-      legacy_coverage: 'false'
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1599,10 +1596,7 @@ jobs:
           esac
 
   coverage-regression:
-    # Keep this PR's new artifact proof distinct while @main still runs its
-    # legacy producer. After main retires that producer this becomes the exact
-    # existing coverage context, without a ruleset edit or duplicate check name.
-    name: ${{ needs.admission.outputs.legacy_coverage == 'true' && 'Coverage Artifact Migration' || 'Heavy / Coverage Regression' }}
+    name: Heavy / Coverage Regression
     # The Test Unit halves are read directly: a Test Unit aggregate skipped on
     # success (see the aggregates above) is a pass only beside a successful Test
     # Plan whose hosted and overflow halves each succeeded or, holding nothing,
@@ -1806,7 +1800,7 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/gate-reports
         with:
-          job-name: ${{ needs.admission.outputs.legacy_coverage == 'true' && 'Coverage Artifact Migration' || 'Heavy / Coverage Regression' }}
+          job-name: Heavy / Coverage Regression
           artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
 
       - name: Upload gate reports and task outcomes

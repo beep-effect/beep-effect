@@ -2794,7 +2794,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
-        "check.yml:Coverage Artifact Migration",
         "cache-warm.yml:Warm Turbo cache",
         // Scheduled read-only scorecard of hosted runs (goals/certainty-scorecard MEAS-01); it judges no head.
         "certainty-nightly.yml:Certainty Nightly Report",
@@ -4783,9 +4782,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}"
       );
-      expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"])).toBe(
-        "${{ needs.admission.outputs.legacy_coverage == 'true' && 'Coverage Artifact Migration' || 'Heavy / Coverage Regression' }}"
-      );
+      const coverageName = yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"]);
+      expect(coverageName).toBe("Heavy / Coverage Regression");
+      expect(stepByName(comparison, "Report gate records").with).toMatchObject({ "job-name": coverageName });
       const heavyLaneParameters31 = yield* heavyLaneParameters(policy.heavyWorkflow);
       expect(A.some(heavyLaneParameters31, (lane) => A.contains(lane.ids, "coverage"))).toBe(false);
       expect(policy.heavyWorkflowText).not.toContain("Verify coverage runtime features");
@@ -5058,7 +5057,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(text).not.toContain("steps.coverage-rollout");
       expect(text).not.toContain(".referenced_workflows[]?");
       expect(text).not.toContain("legacy_integration");
-      expect(yamlAt(workflow, ["jobs", "admission", "outputs", "legacy_coverage"])).toBe("false");
+      expect(text).not.toContain("legacy_coverage");
       expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration");
       const laneGate = stepByName(jobSteps(jobs, "coverage-regression"), "Determine comparison execution");
       expect(laneGate.env).not.toHaveProperty("LEGACY_COVERAGE");
