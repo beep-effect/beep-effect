@@ -35,8 +35,9 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P4 Close: the lab merged in #3107 on 2026-11-12. The goal waits on the
-operator's keep-or-kill verdict from the one-day keep test.
+The lab merged in #3107 on 2026-11-12. P4 remains open for a working day
+of operator use. Keep the board open in a terminal pane and see whether
+you reach for it before rerunning `bun run beep session open`.
 
 ## Latest Evidence
 
@@ -49,6 +50,8 @@ operator's keep-or-kill verdict from the one-day keep test.
 - 2026-12-18: no operator run of the board found in shell history or the
   session ledger; the lab still decodes the live report (3 rows)
   ([checkpoint](./decisions/2026-12-18-p4-keep-test-waits-on-the-operator-verdict.md)).
+- On 2026-12-21 the operator confirmed the one-day trial is still pending
+  ([checkpoint](./decisions/2026-12-21-operator-trial-pending.md)).
 - Start the board from the repository root:
   `bun run --cwd apps/labs/lane-cockpit start`.
 

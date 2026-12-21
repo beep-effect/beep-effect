@@ -6,7 +6,7 @@
     "title": "Lane Cockpit Spike",
     "status": "active",
     "created": "2026-11-10",
-    "updated": "2026-12-18",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/lane-cockpit-spike",
@@ -34,7 +34,7 @@
     "goals/lane-cockpit-spike/GOAL.md",
     "goals/lane-cockpit-spike/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
@@ -85,5 +85,5 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "P0-P3 done: the lab merged in #3107 on 2026-11-12. P4 waits on the operator's keep-or-kill verdict; no usage found by 2026-12-18 (decisions/2026-12-18-p4-keep-test-waits-on-the-operator-verdict.md)."
+  "statusNote": "P0 through P3 complete. The lab merged in #3107 on 2026-11-12. On 2026-12-21 the operator confirmed the one-day trial is still pending. P4 stays open for the result."
 }
