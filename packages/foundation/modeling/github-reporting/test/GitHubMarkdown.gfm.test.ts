@@ -15,6 +15,9 @@ const runs = { arbitrary: fcRuns(100) };
 const renderLikeGitHub = (markdown: string): string =>
   micromark(markdown, { allowDangerousHtml: true, extensions: [gfm()], htmlExtensions: [gfmHtml()] });
 
+const renderTableStructure = (markdown: string): string =>
+  micromark(markdown, { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
+
 const escapeHtml = (text: string): string =>
   pipe(
     text,
@@ -42,7 +45,7 @@ describe("GitHubMarkdown under the micromark GFM reference", () => {
     [Arbitrary.schema(HostileRows)],
     ([rows]) =>
       Effect.sync(() => {
-        const rendered = renderLikeGitHub(GitHubMarkdown.table(["a", "b", "c"], rows));
+        const rendered = renderTableStructure(GitHubMarkdown.table(["a", "b", "c"], rows));
         assert.strictEqual(occurrences(rendered, "<table>"), 1);
         assert.deepStrictEqual(
           cellCountsPerRow(rendered),
@@ -52,14 +55,20 @@ describe("GitHubMarkdown under the micromark GFM reference", () => {
     runs
   );
 
+  it("raw HTML in a cell does not count as GFM table structure", () => {
+    const rendered = renderTableStructure(GitHubMarkdown.table(["a", "b", "c"], [["", "<th>", ""]]));
+    assert.deepStrictEqual(cellCountsPerRow(rendered), [3, 3]);
+    assert.include(rendered, "<td>&lt;th&gt;</td>");
+  });
+
   it("a short row is padded with empty cells instead of shifting", () => {
-    const rendered = renderLikeGitHub(GitHubMarkdown.table(["a", "b"], [["only"]]));
+    const rendered = renderTableStructure(GitHubMarkdown.table(["a", "b"], [["only"]]));
     assert.deepStrictEqual(cellCountsPerRow(rendered), [2, 2]);
     assert.include(rendered, "<td>only</td>\n<td></td>");
   });
 
   it("an escaped pipe renders as a literal pipe inside its cell", () => {
-    const rendered = renderLikeGitHub(GitHubMarkdown.table(["Range"], [[">=1 || <2"]]));
+    const rendered = renderTableStructure(GitHubMarkdown.table(["Range"], [[">=1 || <2"]]));
     assert.include(rendered, "<td>&gt;=1 || &lt;2</td>");
   });
 

@@ -73,7 +73,6 @@ const posixClassesAsLocaleIndependentUnicodeProperties: {
 };
 
 const escapeOnlyTheFewMetacharsBracketsNeed = Str.replace(/[[\]\\-]/g, "\\$&");
-const regexpEscape = Str.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
 
 const joinAlreadyEscapedRanges = (ranges: Array<string>): string => A.join(ranges, "");
 
@@ -267,7 +266,7 @@ const singleLiteralCharClassIsAnEscapeNotMagic = (scan: ClassScan): ParseClassRe
   if (negs.length !== 0 || ranges.length !== 1 || soleRange === undefined || scan.negate) return undefined;
   if (!/^\\?.$/.test(soleRange)) return undefined;
   const r = soleRange.length === 2 ? Str.slice(-1)(soleRange) : soleRange;
-  return [regexpEscape(r), false, scan.endPos - scan.pos, false];
+  return [RE.escape(r), false, scan.endPos - scan.pos, false];
 };
 
 const combinedClass = (scan: ClassScan): string => {

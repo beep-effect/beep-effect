@@ -34,6 +34,7 @@ import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as P from "effect/Predicate";
+import * as RE from "effect/RegExp";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { parseClass } from "./braceExpressions.ts";
@@ -163,8 +164,7 @@ const startNoDotUnanchoredSinceRootBindsTheStart = "(?!\\.)";
 
 const dotGuardStartCharsParenLeftToChildExtglobs = HashSet.make("[", ".");
 const dotSegmentsMatchOnlyExactly = HashSet.make("..", ".");
-const reSpecials = HashSet.fromIterable("().*{}+?[]^$\\!");
-const regExpEscape = Str.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+const reSpecials = HashSet.fromIterable("().*{}+?[]^$\\");
 
 const qmark = "[^/]";
 
@@ -326,10 +326,11 @@ const globPieceStep = (scan: GlobPieceScan, c: string): void => {
   if (c === "[" && globPieceClass(scan)) return;
   if (c === "?") {
     scan.re += qmark;
+    scan.uflag = true;
     scan.hasMagic = true;
     return;
   }
-  scan.re += regExpEscape(c);
+  scan.re += RE.escape(c);
 };
 
 const escapedPieceChar = (c: string): string => (HashSet.has(reSpecials, c) ? "\\" : "") + c;
