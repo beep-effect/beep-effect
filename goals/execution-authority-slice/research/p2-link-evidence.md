@@ -1,7 +1,16 @@
 # P2 Session authorization link evidence (2026-12-21)
 
-Baseline: current `origin/main` at `664f7c6feb`, containing P1 from #2853.
-The scoped live-source search found no previous Session `authorizedBy` implementation.
+The integration baseline was `664f7c6feb`, containing the slice move from #2853.
+The Session journal at that revision carried no decision link.
+
+## Rechecking the move
+
+The [P1 evidence](./p1-move-evidence.md) includes the original behavior and migration
+measurements. The December 21 comparison of the recordings was byte-identical after
+mapping the declared table prefix. Both migration tests and the remaining epistemic
+schema identifier test passed again. The retired package list and environment keys
+still reflect the move. The [P1 pull request](https://github.com/beep-effect/beep-effect/pull/2853)
+records the package checks for the move. The package checks below cover the link change.
 
 ## Runtime path
 
@@ -25,12 +34,21 @@ changeset covers the foundation MCP contract and affected ontology/execution-aut
 
 ## Observable-state proof
 
-`apps/professional-desktop/test/integration/execution-authority.pglite.test.ts` now calls the real
-MCP mutation handler with two changes carrying forged actor/decision fields. It reads the saved
-provenance journal, extracts both decision IRIs, and queries `execution_authority_decision` by
-each extracted hash. Both links resolve to the sole newly appended row with verdict `allowed`;
-the forged values are absent. The suite's existing egress-denial, ledger/privacy and chain checks
-also pass: **5 tests**.
+`apps/professional-desktop/test/integration/execution-authority.pglite.test.ts` exercises
+two approved MCP calls using isolated transports. Each transport approves one mutation.
+
+- The proposal removes Alice's name and adds Carol's. Both inputs supply forged actor and
+  decision fields. Both results have the authenticated actor and the same trusted IRI.
+  The file delta has one removal and one addition. The journal contains no forged values.
+- A separate ontology violates a SHACL property constraint. Validation returns a repair
+  proposal. Applying that proposal through MCP produces a conforming ontology. The test
+  checks the proposal ID, verification, operation count and decision links.
+
+For each call the test compares the number of journal links and applied operations with
+the input count. It reads the ledger immediately before and after the mutation, checks
+that every link names the sole new decision and queries the database by the exported
+hash. Exactly one row resolves with verdict `allowed`. The suite passed all six tests,
+including the existing egress, privacy and chain checks.
 
 `packages/ontology/domain/test/Session.test.ts`: **8 tests**, including current IRI round-trip,
 legacy missing-link decoding, and rejection of a malformed IRI.
@@ -40,9 +58,8 @@ approval delivery and refused non-execution. Full `quality package-verify @beep/
 lint, audit (build/check) and docgen after correcting named Effect functions in the new test.
 
 The new `OntologyMutationAuthority.test.ts` exercises both proposal and repair against an
-approving gate with no decision link. It requires an actual `OntologyTierGateRefusal`, rather
-than accepting a generic tool failure that might only signal invalid input. Final proof status
-is recorded below after package verification.
+approving gate with no decision link. It asserts `OntologyTierGateRefusal` specifically so an
+unrelated input error cannot satisfy the test.
 
 ## Boundaries
 
@@ -54,14 +71,6 @@ These targeted searches return no matches:
 
 The SPEC's broad `GovernedTierGate|GovernedEgress` search naturally finds current desktop imports
 from their correct execution-authority home; P1 evidence already records that distinction.
-
-## Publication boundary
-
-The child brief prohibits monitors, merges and additional worktrees. Current `yeet open` always
-submits readiness monitoring (`Yeet.command.ts`, open description; `Handler.ts`, publish tail).
-No monitor-free publication flag is present. The parent was informed and owns publication,
-hosted validation and merge follow-through. Until a final PR exists, this packet stays active;
-no final-PR closeout or post-merge completion claim is fabricated.
 
 ## Package handoff proof
 
@@ -81,12 +90,11 @@ fixed before the final green package reports. No inherited failure was waived.
 
 `bun run beep lint reflection-artifacts` passes with zero blocking or advisory findings.
 Packet launcher length is 3,266 characters; manifest JSON and `git diff --check` pass.
-The exact-head worker final-check runs after the implementation commit; its receipt and commit
-SHA are recorded in the private parent handoff, without creating a readiness monitor.
 
-## Final runtime run
+## Focused runtime checks
 
-The final run used one Vitest worker and serialized each command. **71 tests in 10 files pass**:
+Across the suites below, **72 tests in 10 files passed** with one Vitest worker per command.
+The desktop row includes the six-test rerun after adding the governed repair case.
 
 | Package | Suites | Tests |
 | --- | --- | --- |
@@ -95,15 +103,12 @@ The final run used one Vitest worker and serialized each command. **71 tests in 
 | Ontology use-cases | `Session.validation` | 5 |
 | Ontology server | `OntologyMutationAuthority`, `OntologyTools`, `OntologyPublishTools` | 14 |
 | Execution-authority server | `GovernedTierGate` | 12 |
-| Desktop | `execution-authority.pglite`, `ontology-mcp-http`, `execution-authority-recording.pglite` | 15 |
+| Desktop | `execution-authority.pglite`, `ontology-mcp-http`, `execution-authority-recording.pglite` | 16 |
 
 This includes real legacy direct-service proposal and verified repair behavior, both governed
 handlers refusing a missing decision link, and the unchanged P1 observable-state recording suite.
 
-Worker final-check also enforces scoped Effect/Vitest lifecycle lint. Its first run found three
-introduced fixture findings. The PGlite transport now belongs to a framework-owned `it.layer`
-with a five-minute hook timeout, and the unit handler layer has an explicit timeout. No baseline
-finding was accepted or suppressed. Scoped lint now reports zero introduced findings; the two
-modified suites pass all six tests. Because this final change touches only fixture lifetime and
-hook timeout, `package-verify --quick` rechecked lint and types for ontology server and desktop;
-both pass, in addition to the preceding full six-package proof.
+The initial scoped Effect/Vitest check found three fixture issues. The transport now
+belongs to a framework-owned `it.layer` with an explicit hook timeout. An independent
+client also needs its own transport to keep the previous session header out of its
+initialization request. No inventory exemption was added.

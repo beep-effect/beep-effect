@@ -33,11 +33,9 @@ Before marking the packet closed:
 
 ## Execution Notes
 
-- 2026-12-21: P1 is present on current `origin/main` (#2853). P2 implementation and the
-  real MCP/PGlite link-resolution test are proven; all six touched packages pass full
-  package verification and 71 scoped tests pass across 10 files. The parent
-  orchestrator owns publication and hosted follow-through because this implementation brief
-  prohibits monitoring and current Yeet open starts a monitor. See
+- 2026-12-21. Verified the move in #2853 and repeated the recording comparison, migration
+  and remaining schema identifier tests. The proposal and repair tests resolve the exported
+  decision to the new allowed row for each call. See
   [`research/p2-link-evidence.md`](./research/p2-link-evidence.md).
 
 - Preserve unrelated worktree changes.

@@ -91,25 +91,26 @@ Higher sources outrank lower sources when they conflict.
 
 ## Acceptance Criteria
 
-- [ ] P1: `rg '@beep/epistemic-config|epistemic-domain/values/(ExecutionGrant|GrantSet|ExecutionVerdict|ExecutionRecord)|epistemic-(use-cases|server)/ExecutionLedger|GovernedTierGate|GovernedEgress' packages/epistemic apps packages/_internal`
-      finds no execution code left in epistemic and no import of it.
-- [ ] P1: the desktop sidecar governs MCP mutations and publishes exactly as
+- [x] P1: `rg '@beep/epistemic-config|epistemic-domain/values/(ExecutionGrant|GrantSet|ExecutionVerdict|ExecutionRecord)|epistemic-(use-cases|server)/ExecutionLedger|GovernedTierGate|GovernedEgress' packages/epistemic apps packages/_internal`
+      finds no execution code left in epistemic and no import of it. Inspect any desktop
+      matches for the two governed services to verify their new import source.
+- [x] P1: the desktop sidecar governs MCP mutations and publishes exactly as
       before. The pre-move and post-move recordings match for bound address,
       ledger row counts and column pins.
-- [ ] P1: a PGlite database seeded before the move with decision and outcome
+- [x] P1: a PGlite database seeded before the move with decision and outcome
       rows (including a denial) migrates forward. Every row survives,
       `verifyExecutionDecisionChain` still passes, and the down-migration
       restores the old names.
-- [ ] P1: `@beep/epistemic-config` is retired and recorded in
+- [x] P1: `@beep/epistemic-config` is retired and recorded in
       `changesets.retired-packages.json`. The env keys are `EXECUTION_AUTHORITY_*`.
-- [ ] P1: `ValueSchemaIdentifiers.test.ts` stays green for the remaining
+- [x] P1: `ValueSchemaIdentifiers.test.ts` stays green for the remaining
       epistemic modules.
 - [x] P2: every governed Session change-journal entry carries an `authorizedBy`
       decision IRI next to `OntologyChangeActor`, and a test proves the IRI
       resolves to an allowed decision row.
-- [ ] `bun run beep quality package-verify` passes for every new package and
+- [x] `bun run beep quality package-verify` passes for every new package and
       for each touched epistemic, ontology and desktop package.
-- [ ] No unrelated refactors or formatting churn.
+- [x] No unrelated refactors or formatting churn.
 
 ## Verification Matrix
 
@@ -118,7 +119,7 @@ Higher sources outrank lower sources when they conflict.
 | Packet launcher size | `test "$(wc -m < goals/execution-authority-slice/GOAL.md)" -le 4000` | Passes |
 | Manifest JSON | `jq . goals/execution-authority-slice/ops/manifest.json` | Passes |
 | Whitespace | `git diff --check -- goals/execution-authority-slice` | Passes |
-| Boundary: no execution code left in epistemic | `rg` command from the first acceptance item | No matches |
+| Boundary: no execution code left in epistemic | Split the first search as in [P1 evidence](./research/p1-move-evidence.md#boundary-checks) | No legacy imports or implementations. Desktop uses the governed services from `@beep/execution-authority-server`. |
 | Boundary: no slice-to-slice import | `rg -n '@beep/epistemic-' packages/execution-authority` and `rg -n '@beep/execution-authority-' packages/epistemic packages/ontology` | No matches |
 | Chain survives migration | db-admin migration test over a PGlite database seeded before the move | All rows kept; chain verifies; down step restores names |
 | Package handoff | `bun run beep quality package-verify` per touched package | Passes |
@@ -304,7 +305,17 @@ Reverse: Fold anchoring into this goal's scope
 
 ### Carry the persisted decision IRI through gate approval into Session attribution, 2026-12-21
 
-P1 is merged in #2853 and is present on origin/main 664f7c6feb. Live source has no authorizedBy implementation. The governed gate adds urn:beep:execution-authority:decision:<decision hash> only after appendDecision succeeds and the verdict is allowed. The foundation TierGate approval has an optional IRI, and its additive dispatch callback passes the approval directly to the handler without ambient mutable state. Ontology handlers require the link for governed Session mutations; direct legacy service calls remain compatible. applyAndSave reconstructs attribution from trusted arguments and discards caller-provided actor and authorizedBy. Existing journal entries decode with no link and no fabricated authority. PROV-O export retains the link with prov:wasInfluencedBy. Ontology imports only the foundation IRI and MCP boundary, never the execution-authority slice. The desktop composition already supplies the governed TierGate, so its existing wiring carries the link without new cross-slice dependencies. No database migration or hash-input changes are needed.
+At baseline `664f7c6feb`, the move in #2853 had shipped and Session changes carried an
+actor alone. The governed gate now returns an IRI built from the persisted decision hash.
+It supplies the IRI only after the ledger accepts an allowed decision. The dispatch
+callback passes that approval directly to the mutation handler without shared state.
+
+Require the IRI at the governed mutation boundary. Keep the field optional on the shared
+gate contract and the journal schema so older callers and entries remain readable.
+Reconstruct actor and decision fields from trusted arguments in `applyAndSave`. A caller
+cannot choose its own attribution. Use `prov:wasInfluencedBy` to retain the link in the
+exported provenance. The existing desktop composition supplies the gate, so ontology
+needs only the foundation IRI and MCP contracts. Ledger schema and hash inputs stay fixed.
 
 Reverse: Remove the optional decision link, callback dispatch form and provenance relation; existing journal entries continue to decode.
 

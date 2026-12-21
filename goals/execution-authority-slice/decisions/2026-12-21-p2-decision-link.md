@@ -4,4 +4,14 @@ date: 2026-12-21
 reversal: "Remove the optional decision link, callback dispatch form and provenance relation; existing journal entries continue to decode."
 ---
 
-P1 is merged in #2853 and is present on origin/main 664f7c6feb. Live source has no authorizedBy implementation. The governed gate adds urn:beep:execution-authority:decision:<decision hash> only after appendDecision succeeds and the verdict is allowed. The foundation TierGate approval has an optional IRI, and its additive dispatch callback passes the approval directly to the handler without ambient mutable state. Ontology handlers require the link for governed Session mutations; direct legacy service calls remain compatible. applyAndSave reconstructs attribution from trusted arguments and discards caller-provided actor and authorizedBy. Existing journal entries decode with no link and no fabricated authority. PROV-O export retains the link with prov:wasInfluencedBy. Ontology imports only the foundation IRI and MCP boundary, never the execution-authority slice. The desktop composition already supplies the governed TierGate, so its existing wiring carries the link without new cross-slice dependencies. No database migration or hash-input changes are needed.
+At baseline `664f7c6feb`, the move in #2853 had shipped and Session changes carried an
+actor alone. The governed gate now returns an IRI built from the persisted decision hash.
+It supplies the IRI only after the ledger accepts an allowed decision. The dispatch
+callback passes that approval directly to the mutation handler without shared state.
+
+Require the IRI at the governed mutation boundary. Keep the field optional on the shared
+gate contract and the journal schema so older callers and entries remain readable.
+Reconstruct actor and decision fields from trusted arguments in `applyAndSave`. A caller
+cannot choose its own attribution. Use `prov:wasInfluencedBy` to retain the link in the
+exported provenance. The existing desktop composition supplies the gate, so ontology
+needs only the foundation IRI and MCP contracts. Ledger schema and hash inputs stay fixed.
