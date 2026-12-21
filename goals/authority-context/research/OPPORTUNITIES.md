@@ -82,3 +82,16 @@ The round-trip story passed while the scoped lint check caught two instances
 of `beep(no-inline-schema-compile)` in `Authority.story.test.ts`. The encoder
 and decoder now share one module-level JSON schema. Include changed test files
 in the scoped lint pass before submitting the package proof.
+
+## 2026-12-21 — Check package scripts and generated codec cases with the first examples
+
+The first 24 executable examples in shared-domain made the package eligible for
+doctests. The package script check reported two missing entries. The schema-first
+check also found 15 codec assertions without a property test in the authority
+stories. Run the package script generator after marking the first examples and
+round-trip generated provenance values alongside the fixed examples.
+
+The property passed at runtime but the package check reported TS2741. The
+generator inferred the fields of the opaque schema. Construct the branded
+value with `Provenance.make` before encoding it and check the test types as
+part of the same change.

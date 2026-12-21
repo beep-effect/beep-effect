@@ -26,6 +26,7 @@ import { EntityRef, EntityType } from "@beep/shared-domain/entity/EntityRef";
 import { AgentPrincipal, UserPrincipal } from "@beep/shared-domain/entity/Principal";
 import { ActivityId, AgentId, AgentVersionId, OrganizationId, UserId } from "@beep/shared-domain/identity/Shared";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { assert, describe } from "@effect/vitest";
 import { assertFailure, assertNone, assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -38,6 +39,7 @@ import * as S from "effect/Schema";
 const ProvenanceJson = S.fromJsonString(Provenance);
 const encodeProvenanceJson = S.encodeEffect(ProvenanceJson);
 const decodeProvenanceJson = S.decodeEffect(ProvenanceJson);
+const equivalentProvenance = S.toEquivalence(Provenance);
 
 const principal = UserPrincipal.make({ userId: UserId.make(1) });
 const otherPrincipal = UserPrincipal.make({ userId: UserId.make(2) });
@@ -221,6 +223,19 @@ describe("Authority kernel coverage stories", () => {
 });
 
 describe("Authority kernel provenance stories", () => {
+  it.effect.prop(
+    "round-trips the root, principal, grant references and causal chain through JSON",
+    [Provenance],
+    Effect.fnUntraced(function* ([fields]) {
+      const provenance = Provenance.make(fields);
+      const json = yield* encodeProvenanceJson(provenance);
+      const restored = yield* decodeProvenanceJson(json);
+      assert.isTrue(equivalentProvenance(provenance, restored));
+      if (A.isReadonlyArrayNonEmpty(restored.grants)) assert.isFalse(S.is(Invocation)(restored));
+    }),
+    { arbitrary: fcRuns(25) }
+  );
+
   it.effect(
     "serialized event provenance has exactly ids and causal evidence, with no grant terms",
     Effect.fnUntraced(function* () {
