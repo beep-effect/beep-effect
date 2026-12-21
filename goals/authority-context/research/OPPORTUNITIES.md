@@ -95,3 +95,13 @@ The property passed at runtime but the package check reported TS2741. The
 generator inferred the fields of the opaque schema. Construct the branded
 value with `Provenance.make` before encoding it and check the test types as
 part of the same change.
+
+## 2026-12-21 — The first doctest changes the package cache record
+
+After generating the doctest scripts, `bun run beep cache audit --json` found
+nine instances of `configuration-drift` and one `unreviewed-expansion` for
+`@beep/shared-domain#doctest`. The scripts table feeds every command digest.
+The shared Vitest setup work in #3801 also updates this package record.
+Review the [affected computations](shared-domain-doctest-cache-review.md)
+against the integrated base before regenerating the record. Verify that the
+unit tests, property tests and doctests all retain the glob dependency.
