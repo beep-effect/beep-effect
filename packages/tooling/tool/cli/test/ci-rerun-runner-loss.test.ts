@@ -1059,6 +1059,82 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     })
   );
 
+  layerIt.effect("review3: incomplete null outcomes cannot disappear behind cleanup timeout authority", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = restJob(11, "failure", [
+        step("Set up job", "success"),
+        step("Run check", null),
+        step("Run cleanup", "failure"),
+      ]);
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: false, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "##[group]Run check\nchecking stopped\n##[group]Run cleanup\nTest timed out in 5000ms\n##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ["run rerun --job 11", 0, "Requested"],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).not.toContain("checking stopped");
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
+  layerIt.effect("review3: partially timestamped contradictory regions cannot authorize a retry", () =>
+    Effect.gen(function* () {
+      const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const job = CiWorkflowJob.make({
+        ...restJob(11, "failure", []),
+        steps: [
+          {
+            name: "Run check",
+            conclusion: "failure",
+            started_at: "2026-12-21T12:00:00Z",
+            completed_at: "2026-12-21T12:01:00Z",
+          },
+        ],
+      });
+      const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, dryRun: false, cwd: "." })).pipe(
+        withGh(
+          [
+            [RUN_ENDPOINT, 0, runJson()],
+            [jobsEndpoint(1), 0, jobsJson(1, [job])],
+            [annotationsEndpoint(11), 0, annotationsJson([])],
+            [
+              "repos/{owner}/{repo}/actions/jobs/11/logs",
+              0,
+              encodeJson(
+                "2026-12-21T13:00:01.000Z ##[group]Run check\nTest timed out in 5000ms\n2026-12-21T13:00:03.000Z ##[error]Process completed with exit code 1."
+              ),
+            ],
+            ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", SHA)],
+            ["run rerun --job 11", 0, "Requested"],
+          ],
+          commands
+        ),
+        Effect.flip
+      );
+      expect(error.message).toContain("Manual attention required");
+      expect(error.message).not.toContain("Test timed out");
+      const recorded = yield* Ref.get(commands);
+      expect(reruns(recorded)).toEqual([]);
+    })
+  );
+
   layerIt.effect("review2: cancelled steps without error markers cannot disappear behind cleanup timeouts", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
@@ -2127,6 +2203,69 @@ describe("complete failed-step log evidence boundaries", () => {
     assertSome(result, ["Run check\nTest timed out in 5000ms\nProcess completed with exit code 1."]);
     assertNone(
       isolateFailedJobLogSteps(lines, [apiStep("Run check", "failure", "2026-12-21T13:00:00Z", "2026-12-21T13:01:00Z")])
+    );
+  });
+  it("refuses incomplete log outcomes while preserving separate runner-loss shape and annotation evidence", () => {
+    assertNone(
+      isolateFailedJobLogSteps(`##[group]Run check\nchecking stopped\n##[group]Run cleanup\n${timeout}`, [
+        apiStep("Run check", null),
+        apiStep("Run cleanup", "failure"),
+      ])
+    );
+    expect(runnerLossFailedJob(restJob(11, "failure", [step("Set up job", null)]), evidence([])).runnerLoss).toBe(true);
+    expect(runnerLossFailedJob(restJob(11, "failure", lostSteps), evidence([LOST_MESSAGE])).runnerLoss).toBe(true);
+  });
+
+  it("refuses contradictory partial times for both name and structural mappings", () => {
+    const failed = apiStep("Run check", "failure", "2026-12-21T12:00:00Z", "2026-12-21T12:01:00Z");
+    for (const title of ["Run check", "Run unknown"]) {
+      for (const time of ["11:59:59.000Z", "12:01:01.000Z", "13:00:01.000Z"]) {
+        assertNone(
+          isolateFailedJobLogSteps(
+            `2026-12-21T${time} ##[group]${title}\nTest timed out in 5000ms\n##[error]Process completed with exit code 1.`,
+            [failed]
+          )
+        );
+      }
+    }
+  });
+
+  it("keeps safe partial, absent-log-time and absent-API-time evidence paths", () => {
+    const failed = apiStep("Run check", "failure", "2026-12-21T12:00:00Z", "2026-12-21T12:01:00Z");
+    const expected = ["Run check\nTest timed out in 5000ms\nProcess completed with exit code 1."];
+    assertSome(isolateFailedJobLogSteps(`2026-12-21T12:00:01.000Z ##[group]Run check\n${timeout}`, [failed]), expected);
+    assertSome(isolateFailedJobLogSteps(`##[group]Run check\n${timeout}`, [failed]), expected);
+    assertSome(
+      isolateFailedJobLogSteps(`2026-12-21T12:00:01.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", "2026-12-21T12:00:00Z", null),
+      ]),
+      expected
+    );
+    assertSome(
+      isolateFailedJobLogSteps(`2026-12-21T12:00:01.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", null, "2026-12-21T12:01:00Z"),
+      ]),
+      expected
+    );
+    assertSome(
+      isolateFailedJobLogSteps(`2026-12-21T13:00:01.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure"),
+      ]),
+      expected
+    );
+  });
+  it("honors independently available API bounds and refuses reversed intervals", () => {
+    const outside = `2026-12-21T13:00:01.000Z ##[group]Run check\n${timeout}`;
+    assertNone(isolateFailedJobLogSteps(outside, [apiStep("Run check", "failure", null, "2026-12-21T12:01:00Z")]));
+    assertNone(
+      isolateFailedJobLogSteps(`2026-12-21T11:59:59.000Z ##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", "2026-12-21T12:00:00Z", null),
+      ])
+    );
+    assertNone(
+      isolateFailedJobLogSteps(`##[group]Run check\n${timeout}`, [
+        apiStep("Run check", "failure", "2026-12-21T13:00:00Z", "2026-12-21T12:01:00Z"),
+      ])
     );
   });
 });

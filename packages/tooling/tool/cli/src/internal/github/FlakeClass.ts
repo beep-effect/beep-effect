@@ -487,17 +487,40 @@ const regionStepCandidates = (
   return A.isReadonlyArrayNonEmpty(named) ? (completeTimeEvidence ? A.intersection(named, timed) : named) : timed;
 };
 
+const regionContradictsStepTime = (region: FailedJobLogRegion, step: FailedJobLogStep): boolean => {
+  const start = decodeLogTime(step.started_at);
+  const end = decodeLogTime(step.completed_at);
+  const reversed = O.exists(
+    O.all([start, end]),
+    ([first, last]) => DateTime.toEpochMillis(first) > DateTime.toEpochMillis(last)
+  );
+  return (
+    reversed ||
+    A.some(region.times, (time) => {
+      const value = DateTime.toEpochMillis(time);
+      return (
+        O.exists(start, (first) => value < DateTime.toEpochMillis(first)) ||
+        O.exists(end, (last) => value >= DateTime.toEpochMillis(last) + 1000)
+      );
+    })
+  );
+};
+
 const regionStepIndex = (
   region: FailedJobLogRegion,
   steps: ReadonlyArray<FailedJobLogStep>,
   fallback: O.Option<number>
 ): O.Option<number> => {
   const candidates = regionStepCandidates(region, steps);
-  return candidates.length === 1
-    ? A.head(candidates)
-    : !regionHasCompleteTimeEvidence(region, steps) && candidates.length === 0
-      ? fallback
-      : O.none();
+  const selected =
+    candidates.length === 1
+      ? A.head(candidates)
+      : !regionHasCompleteTimeEvidence(region, steps) && candidates.length === 0
+        ? fallback
+        : O.none();
+  return O.filter(selected, (index) =>
+    O.exists(A.get(steps, index), (step) => !regionContradictsStepTime(region, step))
+  );
 };
 
 const mapFailedLogRegions = (
@@ -557,11 +580,7 @@ export const isolateFailedJobLogSteps: {
   (steps: ReadonlyArray<FailedJobLogStep>): (log: string) => O.Option<ReadonlyArray<string>>;
   (log: string, steps: ReadonlyArray<FailedJobLogStep>): O.Option<ReadonlyArray<string>>;
 } = dual(2, (log: string, steps: ReadonlyArray<FailedJobLogStep>): O.Option<ReadonlyArray<string>> => {
-  if (
-    A.some(steps, (step) =>
-      O.exists(githubConclusion(step.conclusion), (value) => !S.is(KnownFailedJobStepConclusion)(value))
-    )
-  )
+  if (A.some(steps, (step) => !O.exists(githubConclusion(step.conclusion), S.is(KnownFailedJobStepConclusion))))
     return O.none();
   const raw = A.map(Str.split(log, /\r?\n/u), stripEndpointEscapes);
   const lines = A.map(raw, Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, ""));
