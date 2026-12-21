@@ -991,7 +991,7 @@ jobs:
       - name: Read the isolated partner count for this Check attempt
         id: partner-usage
         if: >-
-          vars.BEEP_SHARD_OVERFLOW == 'on' && vars.BEEP_SHARD_OVERFLOW_USAGE == 'on' &&
+          vars.BEEP_SHARD_OVERFLOW == 'on' && vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' &&
           github.run_attempt == '1' && steps.plan.outputs.test_unit != '[]' &&
           (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
         continue-on-error: true

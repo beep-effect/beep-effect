@@ -282,11 +282,11 @@ const recordWithin = Effect.fnUntraced(function* <E, R>(
   });
 });
 
-type HistoryRead = { readonly answer: HistoryAnswer; readonly omission: O.Option<Omission> };
+type HistoryRead = { readonly answer: HistoryAnswer; readonly omissions: ReadonlyArray<Omission> };
 
 const withoutHistory = (reason: string): HistoryRead => ({
   answer: HistoryAnswer.make({}),
-  omission: Omission.makeOption({ part: "history", reason }),
+  omissions: O.toArray(Omission.makeOption({ part: "history", reason })),
 });
 
 const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: number): Effect.Effect<HistoryRead> =>
@@ -297,7 +297,12 @@ const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: 
         onNone: () => withoutHistory(`no answer within ${formatDuration(deadlineMs)}`),
         onSome: (answer): HistoryRead => ({
           answer,
-          omission: O.flatMap(answer.baseline, (reason) => Omission.makeOption({ part: "baseline", reason })),
+          omissions: A.getSomes([
+            O.flatMap(answer.baseline, (reason) => Omission.makeOption({ part: "baseline", reason })),
+            O.flatMap(answer.baselineDistance, (distance) =>
+              Omission.makeOption({ part: "baseline-distance", reason: `${distance}` })
+            ),
+          ]),
         }),
       })
     ),
@@ -363,7 +368,7 @@ export const runGate = Effect.fn("GateRun.runGate")(function* <E, R>(
       report,
       paths: recorded.paths,
       delta: read.answer.delta,
-      omissions: [...recorded.omissions, ...O.toArray(read.omission)],
+      omissions: [...recorded.omissions, ...read.omissions],
       pointers: request.pointers,
     })
   );

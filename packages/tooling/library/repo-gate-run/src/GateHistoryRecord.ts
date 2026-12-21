@@ -59,6 +59,7 @@ export class HistoryScope extends S.Opaque<HistoryScope, { readonly brand: uniqu
   S.Struct({
     branch: Text,
     head: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    mergeBase: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
     origin: ObservationOrigin.pipe(S.withConstructorDefault(Effect.succeed("local" as const))),
     partial: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
   }).pipe(
@@ -387,6 +388,77 @@ export class HistoryItemSeries extends S.Opaque<HistoryItemSeries, { readonly br
 ) {}
 
 /**
+ * **Example** (Describe hosted evidence)
+ *
+ * ```ts
+ * import { BaselineCoordinates } from "@beep/repo-gate-run/GateHistoryRecord";
+ *
+ * console.log(BaselineCoordinates.make({ mergeBase: "base", head: "head", distance: 2 }).distance); // 2
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class BaselineCoordinates extends S.Opaque<BaselineCoordinates, { readonly brand: unique symbol }>()(
+  S.Struct({
+    mergeBase: Text,
+    head: Text,
+    distance: Count,
+  }).pipe(
+    $I.annoteSchema("BaselineCoordinates", {
+      description: "The merge base and selected hosted main head, with its first-parent distance.",
+    })
+  )
+) {}
+
+/**
+ * **Example** (Describe hosted evidence)
+ *
+ * ```ts
+ * import { BaselineQuery } from "@beep/repo-gate-run/GateHistoryRecord";
+ *
+ * console.log(BaselineQuery.make({ mergeBase: "base", gate: "test", subject: "workspace" }).gate); // test
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class BaselineQuery extends S.Opaque<BaselineQuery, { readonly brand: unique symbol }>()(
+  S.Struct({
+    mergeBase: Text,
+    gate: Text,
+    subject: Text,
+  }).pipe(
+    $I.annoteSchema("BaselineQuery", {
+      description: "The merge base, gate and subject of a persisted hosted baseline.",
+    })
+  )
+) {}
+
+/**
+ * **Example** (Describe hosted evidence)
+ *
+ * ```ts
+ * import { BaselineSnapshot } from "@beep/repo-gate-run/GateHistoryRecord";
+ *
+ * console.log(BaselineSnapshot.fields.record === undefined); // false
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class BaselineSnapshot extends S.Opaque<BaselineSnapshot, { readonly brand: unique symbol }>()(
+  S.Struct({
+    coordinates: BaselineCoordinates,
+    record: HistoryRunRecord,
+  }).pipe(
+    $I.annoteSchema("BaselineSnapshot", {
+      description: "A hosted main report retained independently of lane history pruning.",
+    })
+  )
+) {}
+
+/**
  * Persistence for the store: runs and their observations, and the reads the
  * labels, delta and queries need.
  *
@@ -417,7 +489,11 @@ export class HistoryItemSeries extends S.Opaque<HistoryItemSeries, { readonly br
  * @since 0.0.0
  */
 export interface HistoryBackend {
-  readonly insert: (record: HistoryRunRecord) => Effect.Effect<boolean, GateHistoryError>;
+  readonly baseline: (query: BaselineQuery) => Effect.Effect<ReadonlyArray<BaselineSnapshot>, GateHistoryError>;
+  readonly insert: (
+    record: HistoryRunRecord,
+    baseline?: BaselineCoordinates
+  ) => Effect.Effect<boolean, GateHistoryError>;
   readonly lane: (
     query: LaneQuery
   ) => Effect.Effect<HashMap.HashMap<string, ReadonlyArray<Observation>>, GateHistoryError>;

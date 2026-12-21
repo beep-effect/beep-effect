@@ -35,7 +35,9 @@
     "goals/hosted-setup-tax/research/SOURCES.md"
   ],
   "researchReports": [
+    "research/OPPORTUNITIES.md",
     "research/SOURCES.md",
+    "research/perih-05-cache-review.md",
     "research/turb-01/REPLAY.md",
     "research/turb-01/replay-1b-98c2decbdb3.json",
     "research/turb-01/replay-5e09d90a6da.json"
