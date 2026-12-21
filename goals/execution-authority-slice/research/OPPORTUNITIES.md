@@ -4,6 +4,10 @@
   publication. Windows desktop runtimes reject that operation, so even successful graph
   replacements could report failure. A filesystem fixture that rejects directory handles
   while exercising normal saves, proposals and repairs would have caught this before review.
+- The static audit found two over-complex test paths after adding Windows coverage.
+  Routing unrelated renames directly to the filesystem and sharing the expected success
+  rule keeps the two fault matrices consistent. Running the static audit alongside the
+  filesystem tests catches this independently of measured coverage.
 
 - 2026-12-21. Independent review of `d079d5ccbe` found three persistence-contract gaps:
   parent-directory sync fails after graph rename, replacing a lone pointer loses historical

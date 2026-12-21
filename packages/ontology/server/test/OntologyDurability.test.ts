@@ -198,10 +198,11 @@ const fixtureLayer = (entrypoint: "desktop" | "proposal" | "repair", windows = f
           if (current === "stale" && kind === "dataset") yield* fs.writeFileString(graphPath, competingSource);
         }),
         rename: Effect.fn("Durability.rename")(function* (from, to) {
+          if (to !== graphPath) return yield* fs.rename(from, to);
           const current = yield* Ref.get(fault);
-          if (to === graphPath && entrypoint !== "desktop") {
-            if (current === "save") return yield* injected();
-            if (current === "crash") return yield* Effect.interrupt;
+          if (current === "save") return yield* injected();
+          if (current === "crash") return yield* Effect.interrupt;
+          if (entrypoint !== "desktop") {
             const staged = yield* fs.readFileString(from);
             const pointer = A.head(Str.split("\n")(staged)).pipe(
               O.getOrThrow,
@@ -214,9 +215,8 @@ const fixtureLayer = (entrypoint: "desktop" | "proposal" | "repair", windows = f
             expect(datasetBeforeGraph).toContain("dataset");
           }
           yield* fs.rename(from, to);
-          if (to === graphPath) yield* Ref.update(events, A.append("graph-rename"));
-          if (to === graphPath && (current === "rename-ack" || current === "rename-unreadable"))
-            return yield* injected();
+          yield* Ref.update(events, A.append("graph-rename"));
+          if (current === "rename-ack" || current === "rename-unreadable") return yield* injected();
         }),
         remove: Effect.fn("Durability.remove")(function* (target, options) {
           yield* fs.remove(target, options);
@@ -281,6 +281,8 @@ const isIndeterminate = S.is(
   S.Literals(["directory-open", "directory-sync", "rename-ack", "rename-unreadable", "cleanup", "staging-cleanup"])
 );
 const isDirectoryFault = S.is(S.Literals(["directory-open", "directory-sync"]));
+const expectsSuccessfulPublication = (path: Path.Path, fault: FileFault) =>
+  fault === "none" || fault === "post-read" || (path.sep === "\\" && isDirectoryFault(fault));
 
 const exercisePublication = Effect.fnUntraced(function* (entrypoint: "proposal" | "repair", fault: PublicationFault) {
   const fixture = yield* Fixture;
@@ -486,7 +488,7 @@ describe("durable ontology mutation evidence", () => {
           const contents = yield* fs.readFileString(target);
           const retained = yield* fs.readFileString(original);
           expect(retained).toBe(fixture.source);
-          if (fault === "none" || (path.sep === "\\" && isDirectoryFault(fault))) {
+          if (expectsSuccessfulPublication(path, fault)) {
             const saved = yield* result;
             expect(contents).toBe(saved.source);
           } else {
@@ -510,9 +512,8 @@ describe("durable ontology mutation evidence", () => {
           Effect.fnUntraced(function* () {
             const publication = yield* exercisePublication(entrypoint, fault);
             const path = yield* Path.Path;
-            if (path.sep === "\\" && isDirectoryFault(fault)) return yield* checkCommittedPublication(publication);
+            if (expectsSuccessfulPublication(path, fault)) return yield* checkCommittedPublication(publication);
             if (isIndeterminate(fault)) return yield* checkIndeterminatePublication(publication);
-            if (fault === "none" || fault === "post-read") return yield* checkCommittedPublication(publication);
             return yield* checkRejectedPublication(publication);
           }),
           { timeout: 120_000 }
