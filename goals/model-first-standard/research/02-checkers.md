@@ -85,3 +85,26 @@ bindings remain runtime edges under the repository’s `verbatimModuleSyntax`
 setting and are rejected for forbidden externals. Both forms failed their new
 negative cases before the correction. An AST census of the twenty-four real
 foundation fixture files found no inline type-binding declarations.
+
+## Hosted review correction
+
+The required hosted Repo Sanity lane executes `lint model-first` in both its full
+and documentation-only command inventories; the local cheap gate stays in place.
+Tests inspect `ciLaneStepsForTesting`, not merely the local lane list. Root and
+Module-local host HTTP, MCP and route surfaces pass with the supported composers,
+cluster and descriptor roots. No other behavior role gains root placement.
+
+Prediction access follows declaring-file provenance: an exact listed screen in
+the originating web package may enter its own model. Model-internal imports can
+continue after that entry; a web controller cannot inherit the permission from
+a listed screen or its re-exporting root. Negative cases preserve unlisted,
+foreign-model, handler and host/adapter boundaries. Four new cases failed before
+the hosted corrections; a separate legal model-relative closure failed before
+the provenance distinction was completed. Final evidence is in the private handoff.
+
+The completed focused suites contain forty-one checker tests and ten hosted-owner
+tests. Schema-catalog and policy-fingerprint checks are current without generated
+root configuration changes. A scoped Fallow diagnostic caught and removed a new
+test complexity violation; the isolated metric check does not establish hosted
+Fallow or coverage results. Existing CiLane comment warnings remain attributed
+outside the requested repair, as directed by the parent.

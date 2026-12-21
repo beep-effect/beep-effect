@@ -78,3 +78,15 @@
   flags; retain import-type nodes and type-only import-equals handling.
 - Prevention: test emitted module-edge semantics, not only binding kinds. The
   actual foundation closure contains no inline type-binding declarations.
+
+## 2026-12-21 — local lane registration did not prove hosted enforcement
+
+- Evidence: the local cheap-gate assertion passed while the actual hosted Repo
+  Sanity inventory contained no model-first command. Hosted review also exposed
+  root protocol placement and declaration-provenance errors missed by isolated
+  screen fixtures; four new cases reproduced them before remediation.
+- Fix: test the actual hosted command inventory, documented minimal host layouts
+  and re-exported prediction closures with explicit helper-boundary negatives.
+- Prevention: each required-check acceptance test must reach the command plan
+  executed by the hosted workflow. Test allowed closures through package roots,
+  retaining both declaring-file and package provenance.

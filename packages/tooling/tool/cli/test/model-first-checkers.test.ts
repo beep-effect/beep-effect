@@ -5,6 +5,7 @@ import {
   ModelFirstContextRequest,
   modelFirstContextNamesFor,
 } from "@beep/repo-cli/commands/Architecture/internal/ModelFirstTemplates";
+import { CI_LANE_DESCRIPTORS, CiLaneRunOptions, ciLaneStepsForTesting } from "@beep/repo-cli/commands/Ci";
 import { collectModelFirstRatchetFailures, collectModelFirstViolations } from "@beep/repo-cli/commands/Lint";
 import { githubCheckCheapGateLanes } from "@beep/repo-cli/test/Quality";
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
@@ -19,6 +20,13 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
 const encode = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
+const ExportManifest = S.Struct({ exports: S.Record(S.String, S.Unknown) });
+const decodeExportManifest = S.decodeEffect(S.fromJsonString(ExportManifest));
+const predictionTargets: R.ReadonlyRecord<string, string> = {
+  foreign: "@beep/tasks-model/Note/Note.aggregate",
+  handler: "@beep/notes-model/Note/NoteSummary.handler",
+  adapter: "@beep/notes-host/Adapters",
+};
 const fixture = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -624,6 +632,113 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         ).toBe(true);
       })
     );
+
+    it.effect(
+      "accepts supported root and Module-local host surfaces with the minimal composers",
+      Effect.fnUntraced(function* () {
+        const { root, write, scan } = yield* fixture();
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const packageFile = "packages/notes/host/package.json";
+        const original = yield* fs.readFileString(path.join(root, packageFile));
+        const manifest = yield* decodeExportManifest(original);
+        const exports = { ...manifest.exports };
+        for (const file of [
+          "NotesApi.http.ts",
+          "NotesApi.mcp.ts",
+          "Notes.route.ts",
+          "Note/Note.http.ts",
+          "Note/Note.mcp.ts",
+          "Note/Note.route.ts",
+          "Config.ts",
+          "Notes.cluster.ts",
+          "Notes.descriptor.ts",
+        ]) {
+          exports[`./${Str.replace(/\.ts$/u, "")(file)}`] = `./src/${file}`;
+          yield* write(`packages/notes/host/src/${file}`, "export {};\n");
+        }
+        const updated = yield* encode({ name: "@beep/notes-host", version: "0.0.0", exports });
+        yield* write(packageFile, updated);
+        const findings = yield* scan;
+        expect(findings).toEqual([]);
+      })
+    );
+
+    for (const declaration of ["direct", "model-closure", "helper", "unlisted", "foreign", "handler", "adapter"]) {
+      it.effect(
+        `checks the declaring prediction screen through a web root: ${declaration}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, workspaces, register, addContext, scan } = yield* fixture();
+          if (declaration === "foreign") yield* addContext("tasks");
+          workspaces.push("packages/notes/web");
+          const screen = "packages/notes/web/src/Note/Note.screen.tsx";
+          const exports = {
+            ".": "./src/index.ts",
+            "./Note/Note.screen": "./src/Note/Note.screen.tsx",
+            "./Note/Note.controller": "./src/Note/Note.controller.ts",
+          };
+          const manifest = yield* encode({ name: "@beep/notes-web", version: "0.0.0", exports });
+          yield* write("packages/notes/web/package.json", manifest);
+          yield* write("packages/notes/web/src/index.ts", 'export * from "./Note/Note.screen.tsx";\n');
+          const specifier = predictionTargets[declaration] ?? "@beep/notes-model/Note/Note.aggregate";
+          yield* write(
+            screen,
+            declaration === "helper" ? 'import "./Note.controller.ts";\n' : `import "${specifier}";\n`
+          );
+          yield* write(
+            "packages/notes/web/src/Note/Note.controller.ts",
+            declaration === "helper" ? `import "${specifier}";\n` : "export {};\n"
+          );
+          if (declaration === "model-closure") {
+            const fs = yield* FileSystem.FileSystem;
+            const path = yield* Path.Path;
+            const modelFile = "packages/notes/model/package.json";
+            const original = yield* fs.readFileString(path.join(root, modelFile));
+            const model = yield* decodeExportManifest(original);
+            const updated = yield* encode({
+              name: "@beep/notes-model",
+              version: "0.0.0",
+              exports: { ...model.exports, "./Note/Note.rules": "./src/Note/Note.rules.ts" },
+            });
+            yield* write(modelFile, updated);
+            yield* write(
+              "packages/notes/model/src/Note/Note.aggregate.ts",
+              'import "./Note.rules.ts";\nexport const Note = 1;\n'
+            );
+            yield* write("packages/notes/model/src/Note/Note.rules.ts", "export const Rules = 1;\n");
+          }
+          const predictions = yield* encode(declaration === "unlisted" ? [] : [screen]);
+          yield* write("standards/model-first.prediction-screens.json", predictions);
+          yield* register();
+          const findings = yield* scan;
+          if (A.contains(["direct", "model-closure"], declaration)) expect(findings).toEqual([]);
+          else
+            expect(A.some(findings, (entry) => entry.rule === "context-imports" && entry.file === screen)).toBe(true);
+        })
+      );
+    }
+
+    it("runs model-first in every hosted Repo Sanity command inventory", () => {
+      expect(A.some(CI_LANE_DESCRIPTORS, (lane) => lane.id === "repo-sanity" && lane.required)).toBe(true);
+      for (const docsOnly of [false, true])
+        for (const push of [false, true]) {
+          const options = CiLaneRunOptions.make({
+            affected: false,
+            base: "origin/main",
+            head: "HEAD",
+            summarize: false,
+            mode: "affected",
+            to: "HEAD",
+            last: false,
+            changesetStatus: !push,
+            validateEnvelopes: false,
+            docsOnly,
+            push,
+          });
+          const steps = ciLaneStepsForTesting("/repo", "repo-sanity", options);
+          expect(A.filter(steps, (step) => A.join(step.args, " ") === "run beep lint model-first")).toHaveLength(1);
+        }
+    });
 
     it("routes the command and runs it in the required cheap-gate inventory", () => {
       expect(A.contains(LINT_POLICY_SUBCOMMANDS, "model-first")).toBe(true);

@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { isBuiltin } from "node:module";
+import * as NodeModule from "node:module";
 import { $RepoCliId } from "@beep/identity/packages";
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
@@ -318,8 +318,12 @@ const checkExports = (
 
 const isComposer = (role: typeof Role.Type, parts: ReadonlyArray<string>, base: string) =>
   role === "host" && parts.length === 1 && A.contains(["Adapters.ts", "Host.ts", "Config.ts"], base);
-const validRolePlacement = (kind: string, parts: ReadonlyArray<string>) =>
-  A.contains(rootKinds, kind) ? parts.length === 1 : parts.length === 2 && /^[A-Z][A-Za-z0-9]*$/u.test(parts[0] ?? "");
+const validRolePlacement = (role: typeof Role.Type, kind: string, parts: ReadonlyArray<string>) => {
+  if (role === "host" && parts.length === 1 && A.contains(["http", "mcp", "route"], kind)) return true;
+  return A.contains(rootKinds, kind)
+    ? parts.length === 1
+    : parts.length === 2 && /^[A-Z][A-Za-z0-9]*$/u.test(parts[0] ?? "");
+};
 
 const checkRoleFile = (state: ScanContext, role: typeof Role.Type, sourceDirectory: string, file: string) => {
   const { path, report } = state;
@@ -330,7 +334,7 @@ const checkRoleFile = (state: ScanContext, role: typeof Role.Type, sourceDirecto
   const composer = isComposer(role, parts, base);
   if (composer || relative === "index.ts") return kind;
   const validKind = A.contains(roleKinds[role], kind) && /^[A-Z][A-Za-z0-9]*\.[a-z]+\.(?:ts|tsx)$/u.test(base);
-  const validPlacement = validRolePlacement(kind, parts);
+  const validPlacement = validRolePlacement(role, kind, parts);
   const validExtension = kind === "screen" ? Str.endsWith(".tsx")(file) : Str.endsWith(".ts")(file);
   if (!A.every([validKind, validPlacement, validExtension], identity))
     report("role-placement", file, "suffix or Module placement does not match package role");
@@ -393,7 +397,10 @@ const contextImportAllowed = (role: typeof Role.Type, context: string, destinati
 const frameworkForbidden = (role: typeof Role.Type, specifier: string) => {
   const react = /^(?:react|react-dom)(?:\/|$)/u.test(specifier);
   if (isPureRole(role))
-    return A.some([react, isBuiltin(specifier), /^(?:bun:|@effect\/platform-(?:node|bun))/u.test(specifier)], identity);
+    return A.some(
+      [react, NodeModule.isBuiltin(specifier), /^(?:bun:|@effect\/platform-(?:node|bun))/u.test(specifier)],
+      identity
+    );
   return role === "host" && react;
 };
 const isFoundationDirectory = (directory: string) => /^packages\/foundation\/(?:primitive|modeling)\//u.test(directory);
@@ -431,6 +438,17 @@ const destinationOf = (state: ScanContext, target: string | undefined) =>
         O.map(ownerOf(state, target), (owner) => owner.directory),
         () => Str.split(target, "/src/")[0] ?? ""
       );
+const canFollowPredictionModel = (state: ScanContext, origin: typeof Origin.Type, edge: typeof SourceEdge.Type) => {
+  if (origin.role !== "web") return false;
+  const declaringPackage = destinationOf(state, edge.from);
+  if (declaringPackage === `packages/${origin.context}/model`) return true;
+  return (
+    declaringPackage === `packages/${origin.context}/web` &&
+    Str.endsWith(".screen.tsx")(edge.from) &&
+    A.contains(state.predictions, edge.from)
+  );
+};
+
 const forbiddenImport = (
   state: ScanContext,
   origin: typeof Origin.Type,
@@ -438,11 +456,11 @@ const forbiddenImport = (
   target: string | undefined
 ) => {
   const { specifier } = edge;
-  const { file, role, context, kind } = origin;
+  const { role, context } = origin;
   const destination = destinationOf(state, target);
   return A.some(
     [
-      !contextImportAllowed(role, context, destination, kind === "screen" && A.contains(state.predictions, file)),
+      !contextImportAllowed(role, context, destination, canFollowPredictionModel(state, origin, edge)),
       Str.startsWith("packages/drivers/")(destination) && role !== "host",
       frameworkForbidden(role, specifier),
       pureExternalForbidden(state, role, edge, target),

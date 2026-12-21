@@ -1975,6 +1975,7 @@ export const ciLaneStepsForTesting: {
         ]),
       ],
       "repo-sanity": () => {
+        const modelFirst = bunRunStep(repoRoot, "lint:model-first", ["beep", "lint", "model-first"]);
         const homePaths = bunRunStep(repoRoot, "lint:private-home-paths", [
           "beep",
           "laws",
@@ -2002,6 +2003,7 @@ export const ciLaneStepsForTesting: {
         if (options.docsOnly) {
           return [
             homePaths,
+            modelFirst,
             bunRunStep(repoRoot, "ci:repo-sanity:changeset-graph", ["beep", "quality", "changeset-graph"]),
             changesetStatus,
             repoScans,
@@ -2011,6 +2013,7 @@ export const ciLaneStepsForTesting: {
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
           bunRunStep(repoRoot, "lint:schema-catalog", ["beep", "lint", "schema-catalog"]),
+          modelFirst,
           bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
           // The single-checker census baseline records the compiler it was measured with, and a
           // compiler bump that leaves it behind makes the gate's counts incomparable; no lane
