@@ -75,18 +75,21 @@ export const parseClaimTransition: (value: string) => PatentClaimTransition = fl
 export const trimClaimTransitionPreamble = flow(Str.trim, Str.replace(/,?\s+further$/iu, ""), Str.trim);
 
 type TransitionEligibility = (match: RegExpMatchArray) => O.Option<boolean>;
+type ExhaustedSkippedRetained = -1 | 0 | 1;
 type TransitionDisposition = (
   text: string,
   match: RegExpMatchArray,
   charge: ((amount: number) => boolean) | undefined,
   eligible: TransitionEligibility | undefined
-) => number;
+) => ExhaustedSkippedRetained;
 
 const reserveTransitionWork = (charge: ((amount: number) => boolean) | undefined, amount: number): boolean =>
   charge === undefined || charge(amount);
 
-// Numeric dispositions avoid allocating per-candidate state: -1 exhausted, 0 skipped, 1 retained.
-const transitionEligibility = (match: RegExpMatchArray, eligible: TransitionEligibility | undefined): number => {
+const transitionEligibility = (
+  match: RegExpMatchArray,
+  eligible: TransitionEligibility | undefined
+): ExhaustedSkippedRetained => {
   if (eligible === undefined) return 1;
   const accepted = eligible(match);
   if (O.isNone(accepted)) return -1;
@@ -190,7 +193,6 @@ const selectClaimTransition = (
     eligible
   );
   if (exhausted || !reserveTransitionWork(charge, 16)) return O.none();
-  // Only these at-most-two entries are sorted, exactly as in qualification.
   const first = pipe(A.getSomes([A.head(matches.value), implicit]), A.sort(byMatchIndex), A.head);
   const firstIndex = O.match(first, { onNone: () => 0, onSome: (match) => match.index ?? 0 });
   if (!reserveTransitionWork(charge, firstIndex * 4 + 16)) return O.none();
@@ -318,13 +320,13 @@ const selectScopeTransition = (
   charge: (amount: number) => boolean,
   eligible: TransitionEligibility
 ): O.Option<RegExpMatchArray> => {
-  // These modes cannot trigger the selector's later defining-clause override.
-  if (raw === canonical && canonical !== "wherein" && canonical !== "having" && canonical !== "including") {
+  const cannotTriggerDefiningClauseOverride =
+    raw === canonical && canonical !== "wherein" && canonical !== "having" && canonical !== "including";
+  if (cannotTriggerDefiningClauseOverride) {
     if (!charge(end * 4 + 16)) return O.none();
     const prefix = Str.slice(0, end)(text);
-    // A comma may become eligible only because of a later body predicate.
-    // Any such lexical candidate requires the complete original selector.
-    if (O.isNone(Str.match(implicitTransitionPattern)(prefix))) return selectClaimTransition(prefix, charge, eligible);
+    const commaMayWaitOnALaterBodyPredicate = O.isSome(Str.match(implicitTransitionPattern)(prefix));
+    if (!commaMayWaitOnALaterBodyPredicate) return selectClaimTransition(prefix, charge, eligible);
   }
   return selectClaimTransition(text, charge, eligible);
 };

@@ -19,8 +19,6 @@ const $I = $LawPracticeDomainId.create("values/Citation/Citation.mention");
 const sourceEquivalent = S.toEquivalence(SourceTextIdentity);
 const AnchorProof: S.Codec<VerifiedTextAnchor> = VerifiedTextAnchor;
 
-// Named schema-field descriptors retain the public opaque proof type in .d.ts.
-// They describe schemas, not an independently maintained data model.
 type ComponentFields = { readonly name: typeof S.NonEmptyString; readonly anchor: S.Codec<VerifiedTextAnchor> };
 const ComponentFields: ComponentFields = { name: S.NonEmptyString, anchor: AnchorProof };
 

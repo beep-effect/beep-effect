@@ -157,9 +157,8 @@ export const ClaimInputInspection = inspectionStatus
 export type ClaimInputInspection = typeof ClaimInputInspection.Type;
 
 const equivalentRecord = S.toEquivalence(ClaimInputRecord);
-// Preserve named decoded/encoded types in declarations instead of expanding
-// every nested tagged-union case into the report's Opaque base type.
-const inspectionRecord: S.Codec<ClaimInputInspection, typeof ClaimInputInspection.Encoded> = ClaimInputInspection;
+const namedInspectionRecordCodec: S.Codec<ClaimInputInspection, typeof ClaimInputInspection.Encoded> =
+  ClaimInputInspection;
 
 /**
  * Complete source ledger and advisory inspection outcomes, including zero usable claims.
@@ -179,7 +178,7 @@ export class ClaimInputInspectionReport extends S.Opaque<
   S.Struct({
     input: ClaimInputCollection,
     indexStatus: S.Literals(["complete", "incomplete"]),
-    records: S.NonEmptyArray(inspectionRecord),
+    records: S.NonEmptyArray(namedInspectionRecordCodec),
   })
     .check(
       S.makeFilter(
