@@ -61,6 +61,7 @@ import * as Inspectable from "effect/Inspectable";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
+import * as N from "effect/Number";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
@@ -3891,8 +3892,8 @@ const fullScopeStateTasks = (hosted: boolean, leaveJSDocToRatchet: boolean): Rea
       !(leaveJSDocToRatchet && A.contains(policyCachedStateTasks, task))
   );
 const policyUnscopedStateTasks = A.filter(policyStateTasks, (task) => !A.contains(policyCachedStateTasks, task));
-// decision: policy-unscoped-state-width-one
-const POLICY_UNSCOPED_STATE_WIDTH = 1;
+// decision: policy-state-width-from-remaining-slots
+const POLICY_UNSCOPED_STATE_MAX_WIDTH = 2;
 // Root documentation lint always runs oxlint; Turbo owns package/incremental caches. Its worker
 // count comes from the concurrency plan, as the deprecated-API sweep's does, so the root process
 // does not take one thread per core beside the sweep it runs abreast of (perf plan S6). The flag
@@ -4136,39 +4137,37 @@ const changedScopePolicyStages = (
   targets: O.Option<LintPolicyAffectedTargets>,
   plan: QualityConcurrencyPlan,
   leaveJSDocToRatchet: boolean
-): ReadonlyArray<LintPolicyStage> => [
-  policyStage(policyLintTurboStep(repoRoot, "lint:policy:cheap", policyCheapTasks, base, plan)),
-  policyStage(
-    policyLintTurboStep(
-      repoRoot,
-      "lint:policy:medium",
-      [
-        ...policyMediumTasks,
-        ...(O.isNone(targets) ? ["lint:jsdoc"] : []),
-        "lint:jsdoc:root",
-        ...(leaveJSDocToRatchet ? A.empty<string>() : policyCachedStateTasks),
-      ],
-      base,
-      plan,
-      Math.max(1, plan.policyLint - POLICY_UNSCOPED_STATE_WIDTH)
-    ),
-    withProofBase(
-      policyLintTurboStep(
-        repoRoot,
-        "lint:policy:state",
-        policyUnscopedStateTasks,
-        undefined,
-        plan,
-        POLICY_UNSCOPED_STATE_WIDTH
-      ),
-      base
-    ),
-    ...knowledgeDoctorPolicySteps(repoRoot, base, hosted)
-  ),
-  ...changedScopeDocsStages(repoRoot, docsConfig, targets),
-  ...changedScopeDeprecatedApisStages(repoRoot, base, sweeps, targets, plan),
-  testTsgoPolicyStage(repoRoot),
-];
+): ReadonlyArray<LintPolicyStage> => {
+  const stateWidth = N.clamp(plan.policyLint - 2, { minimum: 1, maximum: POLICY_UNSCOPED_STATE_MAX_WIDTH });
+  const mediumWidth = plan.policyLint < 3 ? plan.policyLint : plan.policyLint - stateWidth;
+  const medium = policyLintTurboStep(
+    repoRoot,
+    "lint:policy:medium",
+    [
+      ...policyMediumTasks,
+      ...(O.isNone(targets) ? ["lint:jsdoc"] : []),
+      "lint:jsdoc:root",
+      ...(leaveJSDocToRatchet ? A.empty<string>() : policyCachedStateTasks),
+    ],
+    base,
+    plan,
+    mediumWidth
+  );
+  const state = withProofBase(
+    policyLintTurboStep(repoRoot, "lint:policy:state", policyUnscopedStateTasks, undefined, plan, stateWidth),
+    base
+  );
+  const doctor = knowledgeDoctorPolicySteps(repoRoot, base, hosted);
+  return [
+    policyStage(policyLintTurboStep(repoRoot, "lint:policy:cheap", policyCheapTasks, base, plan)),
+    ...(plan.policyLint < 3
+      ? [policyStage(medium), policyStage(state), ...A.map(doctor, (step) => policyStage(step))]
+      : [policyStage(medium, state, ...doctor)]),
+    ...changedScopeDocsStages(repoRoot, docsConfig, targets),
+    ...changedScopeDeprecatedApisStages(repoRoot, base, sweeps, targets, plan),
+    testTsgoPolicyStage(repoRoot),
+  ];
+};
 
 // The overlay, test-typecheck, effect-vitest and JSDoc ratchet checks are root Turbo
 // tasks (cached, fingerprint-closed) inside the medium and state phases; the JSDoc ratchet
@@ -4310,6 +4309,7 @@ export const rootLintPolicyStepsForTesting: {
 );
 
 type LintPolicyStagesRequest = LintPolicyPlanOptions & {
+  readonly plan?: QualityConcurrencyPlan | undefined;
   readonly base?: string | undefined;
   readonly hosted?: boolean | undefined;
   readonly sweeps?: LintPolicySweeps | undefined;
@@ -4353,7 +4353,7 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * @param repoRoot - Repository root directory.
  * @param request - Scope base (omitted for full scope), hosted posture (defaults to the live CI
  *   detection), sweep selection (defaults to the oxlint sweep), documentation config and Turbo
- *   target probe.
+ *   target probe, with an optional concurrency plan for deterministic profile tests.
  * @returns The plan's stages; each stage's steps run abreast.
  * @category utilities
  * @since 0.0.0
@@ -4370,7 +4370,7 @@ export const rootLintPolicyStagesForTesting: {
       request.sweeps ?? oxlintPolicySweeps,
       request.hosted ?? isCiSync(),
       UNKEYED_ROOT_DOCS_CACHE,
-      localQualityConcurrencyPlan(),
+      request.plan ?? localQualityConcurrencyPlan(),
       request
     )
 );

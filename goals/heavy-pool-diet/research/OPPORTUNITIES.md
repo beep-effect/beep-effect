@@ -72,3 +72,13 @@ identifiers are redacted.
   once. Tables: `history/2026-11-14-perih-11-slice-2-after-the-bump.md`.
 - **Would have prevented it:** one of the two admission paths standing down when the other has
   admitted the same head.
+
+## 2026-12-21: a fresh remote lane has no Git commit identity
+
+- **Doing:** preparing LINT-02 slice 8 for a committed-head worker final-check.
+- **Evidence:** both `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`
+  failed with `empty ident name`; no existing commit identity was configured.
+- **Would have prevented it:** the lane bootstrap verifying commit readiness
+  before assigning publication. The parent supplied an authorized, public
+  repository-owner identity and a command-scoped configuration route; no
+  persistent configuration or signing bypass is needed.
