@@ -192,6 +192,7 @@ export class UsageWindow extends S.Opaque<UsageWindow, { readonly brand: unique 
     scope: S.OptionFromNullOr(S.String),
     usedPercent: S.Finite,
     resetsAt: S.OptionFromNullOr(S.DateTimeUtcFromString),
+    borrowedAt: S.optionalKey(S.DateTimeUtcFromString),
   }).pipe($I.annoteSchema("UsageWindow", { description: "One plan-limit window: how full it is and when it resets." }))
 ) {}
 
@@ -279,6 +280,14 @@ export const AccountUsageOutcome = S.TaggedUnion({
     plan: S.OptionFromNullOr(S.String),
     windows: S.Array(UsageWindow),
     credits: S.Array(CreditBalance),
+    borrowedAt: S.optionalKey(
+      S.Struct({
+        plan: S.optionalKey(S.DateTimeUtcFromString),
+        credits: S.optionalKey(S.DateTimeUtcFromString),
+        limitResets: S.optionalKey(S.DateTimeUtcFromString),
+        resetDetails: S.optionalKey(S.DateTimeUtcFromString),
+      })
+    ),
     resetDetails: S.optionalKey(
       S.Struct({
         nextExpiresAt: S.optionalKey(S.DateTimeUtcFromString),

@@ -68,6 +68,7 @@ import {
   UsageWindow,
   watchAccounts,
 } from "@beep/repo-cli/test/Accounts";
+import { readAccountHeadroomSnapshot } from "@beep/repo-cli/test/Palantiri";
 import { fcRuns } from "@beep/test-utils";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -1216,6 +1217,50 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
       })
     );
 
+    it.effect("expires only the borrowed fields when a recent row or a staged v3 report is reused", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const report = yield* readClaudeSources("2026-01-04T23:56:00Z", "2026-01-08T00:00:00Z");
+        const row = A.getUnsafe(A.getUnsafe(report.groups, 0).rows, 0).usage;
+        const recent = O.getOrThrow(recentReading([row], row.account, now));
+        const before = yield* S.encodeEffect(AccountUsageOutcome)(recent.outcome);
+        expect(before).toMatchObject({
+          plan: "Pro",
+          borrowedAt: { plan: "2026-01-04T23:56:00.000Z" },
+          windows: [
+            { usedPercent: 20 },
+            { usedPercent: 35 },
+            { scope: "Fable", borrowedAt: "2026-01-04T23:56:00.000Z" },
+          ],
+        });
+        const text = yield* AccountsStatusReportJson.encode(report);
+        const later = DateTime.add(now, { minutes: 1 });
+        yield* later.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const reused = O.getOrThrow(recentReading([recent], row.account, later));
+        const after = yield* S.encodeEffect(AccountUsageOutcome)(reused.outcome);
+        expect(after).toMatchObject({
+          plan: null,
+          credits: [],
+          limitResets: null,
+          windows: [{ usedPercent: 20 }, { usedPercent: 35 }],
+        });
+        expect(after).not.toHaveProperty("borrowedAt");
+        expect(after).not.toHaveProperty("resetDetails");
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "staged-account-" });
+        yield* fs.writeFileString(path.join(root, "account-headroom.json"), text, { mode: 0o600 });
+        const stored = yield* readAccountHeadroomSnapshot.pipe(
+          Effect.provideService(
+            ConfigProvider.ConfigProvider,
+            ConfigProvider.fromEnv({ env: { BEEP_PALANTIRI_STATE_ROOT: root } })
+          )
+        );
+        const decoded = yield* stored.pipe(O.getOrThrow, claudeFixtureOutcome);
+        expect(decoded).toEqual(after);
+      })
+    );
+
     it.effect("drops stale or different-cycle T3 fields even when the statusline is only a minute old", () =>
       Effect.gen(function* () {
         yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
@@ -1280,7 +1325,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
         ]);
         const board = plainBoard(decoded, 64);
         expect(board).toContain("$200.00 grant (configured, balance not readable)");
-        expect(board).toContain("Anthropic Console missing · $200.00 grant");
+        expect(board).toContain("Anthropic Console missing · $200.00 configured");
         expect(board).toContain("admin access unavailable");
         expect(board).toContain("expires Jan 10");
         expect(board).not.toContain("$200.00 left");
@@ -1385,6 +1430,10 @@ gemini: {monthlyAmount: 100}`),
         { label: "Venice bundled", status: "unavailable" },
         { label: "Gemini monthly cap", status: "configured", amount: 100 },
       ]);
+      const board = plainBoard(report, 64);
+      expect(board).toContain("$200.00 monthly allowance (configured, balance unavailable)");
+      expect(board).not.toContain("grant");
+      expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
     })
   );
 

@@ -17,3 +17,9 @@ Only borrow fields observed less than five minutes before the poll. If the contr
 has a weekly reset, it must match the newest reading's weekly reset. Use the observation time
 for this check because a failed poll can advance the separate attempt time without updating
 any quota. Keep the latest attempt across all rows for rate limiting.
+
+Each borrowed window carries its own borrowedAt instant. The outcome also records each
+borrowed plan, credit list, reset count and reset detail timestamp independently. A later
+merge preserves those original timestamps. Expire each field at five minutes on reuse,
+on failed-poll fallback and when reading a staged v3 report. Native fields have no borrowed
+timestamp and remain governed by the primary reading. Older reports still decode.

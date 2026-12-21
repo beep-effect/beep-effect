@@ -251,7 +251,8 @@ const billingDescription = (row: NonNullable<AccountsStatusReport["apiCredits"]>
   const amount = money(row.amount);
   if (row.status === "configured") return [`configured ${amount}`];
   if (row.status === "configured-grant") return [`${amount} grant (configured, balance not readable)`];
-  return [`${amount} grant`, row.status];
+  if (row.expiresAt === undefined) return [`${amount} monthly allowance (configured, balance unavailable)`, row.status];
+  return [`${amount} configured`, row.status];
 };
 const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) => [
   ...billingDescription(row),

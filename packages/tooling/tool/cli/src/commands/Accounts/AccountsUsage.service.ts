@@ -43,6 +43,7 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
@@ -1057,32 +1058,109 @@ const observationTime = (row: AccountUsage) =>
 const weeklyReset = (row: ReadableUsage) =>
   A.findFirst(row.outcome.windows, (window) => window.kind === "weekly").pipe(O.flatMap((window) => window.resetsAt));
 
-const canSupplement = (primary: ReadableUsage, other: ReadableUsage, now: DateTime.Utc) => {
-  const reset = weeklyReset(other);
-  return (
-    O.exists(observationTime(other), (at) => Duration.isLessThan(DateTime.distance(at, now), CLAUDE_POLL_FLOOR)) &&
-    (O.isNone(reset) || O.contains(weeklyReset(primary), reset.value))
-  );
-};
+const withinClaudeFloor = (now: DateTime.Utc) => (at: DateTime.Utc) =>
+  Duration.isLessThan(DateTime.distance(at, now), CLAUDE_POLL_FLOOR);
+
+const optionalResetDetails = (details: ReadableUsage["outcome"]["resetDetails"], omit: boolean) =>
+  details === undefined || omit ? {} : { resetDetails: details };
+
+const expireClaudeDetails =
+  (now: DateTime.Utc) =>
+  (row: AccountUsage): AccountUsage => {
+    if (row.account.provider !== "claude" || !isOk(row)) return row;
+    const { borrowedAt = {}, resetDetails, ...ok } = row.outcome;
+    const fresh = withinClaudeFloor(now);
+    const stamps: Readonly<Record<string, DateTime.Utc>> = borrowedAt;
+    const expired = (at: DateTime.Utc | undefined) => at !== undefined && !fresh(at);
+    const windows = A.filter(ok.windows, (window) => !expired(window.borrowedAt));
+    if (windows.length === ok.windows.length && !A.some(R.values(stamps), expired)) return row;
+    const kept = R.filter(stamps, fresh);
+    return AccountUsage.make({
+      ...row,
+      outcome: AccountUsageOutcome.cases.Ok.make({
+        ...ok,
+        windows,
+        plan: expired(borrowedAt.plan) ? O.none() : ok.plan,
+        credits: expired(borrowedAt.credits) ? [] : ok.credits,
+        limitResets: expired(borrowedAt.limitResets) ? O.none() : ok.limitResets,
+        ...optionalResetDetails(resetDetails, expired(borrowedAt.resetDetails)),
+        ...(R.isEmptyReadonlyRecord(kept) ? {} : { borrowedAt: kept }),
+      }),
+    });
+  };
+
+/**
+ * Remove expired Claude supplements before reusing a staged report.
+ *
+ * **Example** (Filter a cached report at the current poll time)
+ *
+ * ```ts
+ * import { AccountsStatusReport, refreshClaudeDetails } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const generatedAt = DateTime.makeUnsafe(0)
+ * const report = AccountsStatusReport.make({ generatedAt, groups: [] })
+ * console.log(refreshClaudeDetails(generatedAt)(report).groups.length) // 0
+ * ```
+ *
+ * @param now - The time at which the report is read.
+ * @returns A report transformation preserving the original observation time.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const refreshClaudeDetails =
+  (now: DateTime.Utc) =>
+  (report: AccountsStatusReport): AccountsStatusReport => {
+    const rows = A.flatMap(report.groups, (group) => group.rows);
+    const usages = A.map(rows, (row) => expireClaudeDetails(now)(row.usage));
+    if (A.every(rows, (row, index) => row.usage === usages[index])) return report;
+    const signedIn = A.flatMap(rows, (row) => (row.signedIn ? [SignedInLogin.make(row.usage.account)] : []));
+    return AccountsStatusReport.make({
+      ...report,
+      groups: groupAccounts(rankAccounts(usages, report.generatedAt), signedIn),
+    });
+  };
 
 const sameWindow = (left: UsageWindow, right: UsageWindow) =>
   left.kind === right.kind && O.getOrUndefined(left.scope) === O.getOrUndefined(right.scope);
 
-const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<ReadableUsage>, now: DateTime.Utc) => {
-  const details = A.filter(candidates, (other) => other !== primary && canSupplement(primary, other, now));
-  return A.reduce(details, primary.outcome, (reading, { outcome }) =>
-    AccountUsageOutcome.cases.Ok.make({
-      ...reading,
-      plan: O.orElse(reading.plan, () => outcome.plan),
-      windows: A.dedupeWith(A.appendAll(reading.windows, outcome.windows), sameWindow),
-      credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
-      limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
-      ...(reading.resetDetails === undefined && outcome.resetDetails !== undefined
-        ? { resetDetails: outcome.resetDetails }
-        : {}),
-    })
+const supplementReading = (reading: ReadableUsage["outcome"], outcome: ReadableUsage["outcome"], at: DateTime.Utc) => {
+  const borrow = (field: keyof NonNullable<typeof outcome.borrowedAt>, missing: boolean) =>
+    missing ? { [field]: outcome.borrowedAt?.[field] ?? at } : {};
+  const borrowedAt = {
+    ...reading.borrowedAt,
+    ...borrow("plan", O.isNone(reading.plan) && O.isSome(outcome.plan)),
+    ...borrow("credits", A.isReadonlyArrayEmpty(reading.credits) && A.isReadonlyArrayNonEmpty(outcome.credits)),
+    ...borrow("limitResets", O.isNone(reading.limitResets) && O.isSome(outcome.limitResets)),
+    ...borrow("resetDetails", reading.resetDetails === undefined && outcome.resetDetails !== undefined),
+  };
+  const extra = A.map(outcome.windows, (window) =>
+    UsageWindow.make({ ...window, borrowedAt: window.borrowedAt ?? at })
   );
+  return AccountUsageOutcome.cases.Ok.make({
+    ...reading,
+    ...(R.isEmptyReadonlyRecord<string, DateTime.Utc>(borrowedAt) ? {} : { borrowedAt }),
+    plan: O.orElse(reading.plan, () => outcome.plan),
+    windows: A.dedupeWith(A.appendAll(reading.windows, extra), sameWindow),
+    credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
+    limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
+    ...optionalResetDetails(outcome.resetDetails, reading.resetDetails !== undefined),
+  });
 };
+
+const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<ReadableUsage>, now: DateTime.Utc) =>
+  A.reduce(candidates, primary.outcome, (reading, other) => {
+    const at = observationTime(other);
+    const reset = weeklyReset(other);
+    if (
+      other === primary ||
+      O.isNone(at) ||
+      !withinClaudeFloor(now)(at.value) ||
+      (O.isSome(reset) && !O.contains(weeklyReset(primary), reset.value))
+    )
+      return reading;
+    return supplementReading(reading, other.outcome, at.value);
+  });
 
 /**
  * Keep one readable login per account. Claude uses the newest observation and
@@ -1108,8 +1186,9 @@ export const dedupeAccountUsages: {
   (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountUsage>;
 } = dual(
   (args) => A.isArray(args[0]),
-  (usages: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> =>
-    A.flatMap(usages, (usage, index) => {
+  (input: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> => {
+    const usages = now === undefined ? input : A.map(input, expireClaudeDetails(now));
+    return A.flatMap(usages, (usage, index) => {
       const twins = A.filter(usages, (other) => sameAccount(usage, other));
       const readable = A.filter(twins, isOk);
       const claude = usage.account.provider === "claude";
@@ -1123,7 +1202,8 @@ export const dedupeAccountUsages: {
       const outcome =
         claude && isOk(usage) && at !== undefined ? mergeClaudeDetails(usage, ordered, at) : usage.outcome;
       return [AccountUsage.make({ ...usage, outcome, polledAt })];
-    })
+    });
+  }
 );
 
 /**
@@ -1808,7 +1888,7 @@ export const recentReading: {
           row.account.provider === account.provider &&
           row.account.label === account.label &&
           O.exists(readingTimeOf(row), (at) => Duration.isLessThan(DateTime.distance(at, now), floor))
-      )
+      ).pipe(O.map(expireClaudeDetails(now)))
     )
 );
 
@@ -1977,6 +2057,6 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
     schemaVersion: "accounts-status/v3",
     generatedAt: now,
     apiCredits: usage.apiCredits === undefined ? [] : yield* usage.apiCredits,
-    groups: groupAccounts(rankAccounts(usages, now), signedIn),
+    groups: groupAccounts(rankAccounts(A.map(usages, expireClaudeDetails(now)), now), signedIn),
   });
 });
