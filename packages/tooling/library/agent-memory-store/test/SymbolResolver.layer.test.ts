@@ -45,7 +45,10 @@ it.layer(TestPlatform, { timeout: "30 seconds" })("SCIP fixtures", (it) => {
       });
       expect(decodeIndex(fixture({}))).toEqual(decodeIndex(fixture({ symbolRoles: 0 })));
       for (const symbolRoles of [null, -1, 0.5, "1"]) {
-        expect(Result.isFailure(decodeIndex(fixture({ symbolRoles })))).toBe(true);
+        assertFailure(
+          Result.mapError(decodeIndex(fixture({ symbolRoles })), (error) => error._tag),
+          "SchemaError"
+        );
       }
       yield* fs.writeFileString(`${directory}/goal.ts`, "const goal = 1\nexport { goal }\n");
       yield* fs.writeFileString(indexPath, yield* encodeFixture(fixture({})));
