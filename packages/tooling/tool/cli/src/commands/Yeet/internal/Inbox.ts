@@ -1685,7 +1685,7 @@ rm -f -- "$incoming"
     );
     return yield* YeetCommandError.make({
       message: `Failed to update the bounded active inbox index "${paths.activePath}": ${Str.trim(result.stderr.toString())}`,
-      exitCode: result.exitCode,
+      ...(result.exitCode === null ? {} : { exitCode: result.exitCode }),
     });
   }
 });

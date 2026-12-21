@@ -135,7 +135,7 @@ const runSpawnSync = (
     env: options?.env ?? Bun.env,
   });
   return {
-    status: result.exitCode,
+    status: result.exitCode ?? 1,
     stdout: result.stdout.toString("utf8"),
     stderr: result.stderr.toString("utf8"),
   };
