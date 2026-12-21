@@ -1045,12 +1045,13 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("live account poller", (i
 });
 
 it.layer(inheritedPlatform, { timeout: "30 seconds" })("local snapshots", (it) => {
-  it.effect("reads T3 model limits and reset options, prices paginated grants and keeps last good balances", () =>
-    Effect.gen(function* () {
-      yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
-      const ref = "op://TEST/billing/credential";
-      const hash = new Bun.CryptoHasher("sha256").update(ref).digest("hex");
-      const manifest = `
+  it.layer(TestClock.layer())("billing clock", (it) => {
+    it.effect("reads T3 model limits and reset options, prices paginated grants and keeps last good balances", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const ref = "op://TEST/billing/credential";
+        const hash = new Bun.CryptoHasher("sha256").update(ref).digest("hex");
+        const manifest = `
 claudePlans:
   - {name: alpha, instanceId: claude_alpha, displayName: Alpha, defaultModel: example, tokenRef: op://TEST/token/credential, email: alpha@example.invalid}
 chatgptPlans: []
@@ -1075,14 +1076,14 @@ machines: [{name: local, transport: local}]
 mcpServers: {}
 failover: {enabled: true, waitForReset: true, pools: []}
 `;
-      const files = {
-        ".config/beep/account-pool.yaml": manifest,
-        [`.config/beep/account-pool/anthropicadmin-demo-${hash}.key`]: "fixture",
-        [`.config/beep/account-pool/openaiadmin-demo-${hash}.key`]: "fixture",
-        [`.config/beep/account-pool/venice-default-${hash}.key`]: "fixture",
-        "snapshots/old.json":
-          '{"schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"alpha@example.invalid","capturedAt":"2026-01-04T20:00:00Z","plan":null,"windows":[]}',
-        ".t3/userdata/usage/instances/claude_alpha.json": `{
+        const files = {
+          ".config/beep/account-pool.yaml": manifest,
+          [`.config/beep/account-pool/anthropicadmin-demo-${hash}.key`]: "fixture",
+          [`.config/beep/account-pool/openaiadmin-demo-${hash}.key`]: "fixture",
+          [`.config/beep/account-pool/venice-default-${hash}.key`]: "fixture",
+          "snapshots/old.json":
+            '{"schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"alpha@example.invalid","capturedAt":"2026-01-04T20:00:00Z","plan":null,"windows":[]}',
+          ".t3/userdata/usage/instances/claude_alpha.json": `{
  "schemaVersion":"t3-usage-snapshot/v1","writtenAt":"2026-01-05T00:00:00Z","driver":"claudeAgent","displayName":"Alpha","instanceId":"claude_alpha","account":{},
  "usage":{"checkedAt":"2026-01-04T23:59:00Z","windows":[
  {"id":"five_hour","kind":"session","label":"5h","usedPercent":30},
@@ -1093,62 +1094,63 @@ failover: {enabled: true, waitForReset: true, pools: []}
  {"creditId":"a","description":"a","label":"Weekly reset","availableCount":1},
  {"creditId":"b","description":"b","label":"Fable reset","availableCount":1}]}},
  "prepaidCredits":[{"id":"x","unit":"usd","label":"prepaid","remaining":50}]}`,
-      };
-      let calls = 0;
-      const client = HttpClient.make((request) => {
-        calls++;
-        if (calls > 4) return Effect.succeed(respond(request, "{}", 403));
-        if (Str.includes("anthropic")(request.url))
-          return Effect.succeed(
-            respond(
-              request,
-              calls > 1 && O.isSome(UrlParams.getFirst(request.urlParams, "page"))
-                ? '{"has_more":false,"data":[]}'
-                : '{"has_more":true,"next_page":"more","data":[{"results":[{"amount":"125.5","currency":"USD"}]}]}'
-            )
-          );
-        if (Str.includes("openai")(request.url))
-          return Effect.succeed(
-            respond(request, '{"has_more":false,"data":[{"results":[{"amount":{"currency":"usd","value":0.25}}]}]}')
-          );
-        return Effect.succeed(respond(request, '{"balances":{"bundledCredits":135.14,"usd":-0.004}}'));
-      });
-      yield* runLive(
-        files,
-        client,
-        Effect.gen(function* () {
-          const report = yield* loadAccountsReport(O.none());
-          const board = plainBoard(report, 100);
-          expect(board).toContain("week (all models) 60% left");
-          for (const part of [
-            "Fable 80% left",
-            "1 Weekly",
-            "1 Fable",
-            "next expires Jan 8",
-            "$50 prepaid",
-            "API credits",
-            "$135.14 of $200.00",
-            "configured $100.00",
-            "$99.75 of $100.00",
-          ])
-            expect(board).toContain(part);
-          expect(report.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
-          expect(report.groups[0]?.rows).toHaveLength(1);
-          expect(report.groups[0]?.rows[0]?.usage.account.label).toBe("alpha@example.invalid");
-          yield* loadAccountsReport(O.some(report));
-          expect(calls).toBe(4);
-          yield* TestClock.adjust("16 minutes");
-          const stale = yield* loadAccountsReport(O.some(report));
-          expect(stale.apiCredits?.[0]?.status).toBe("admin access unavailable");
-          expect(stale.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
-          expect(stale.groups[0]?.rows[0]?.estimated).toBe(true);
-          yield* TestClock.adjust("2 days");
-          const expired = yield* loadAccountsReport(O.none());
-          expect(expired.apiCredits?.[0]).toMatchObject({ status: "expired", remaining: 0 });
-        })
-      );
-    })
-  );
+        };
+        let calls = 0;
+        const client = HttpClient.make((request) => {
+          calls++;
+          if (calls > 4) return Effect.succeed(respond(request, "{}", 403));
+          if (Str.includes("anthropic")(request.url))
+            return Effect.succeed(
+              respond(
+                request,
+                calls > 1 && O.isSome(UrlParams.getFirst(request.urlParams, "page"))
+                  ? '{"has_more":false,"data":[]}'
+                  : '{"has_more":true,"next_page":"more","data":[{"results":[{"amount":"125.5","currency":"USD"}]}]}'
+              )
+            );
+          if (Str.includes("openai")(request.url))
+            return Effect.succeed(
+              respond(request, '{"has_more":false,"data":[{"results":[{"amount":{"currency":"usd","value":0.25}}]}]}')
+            );
+          return Effect.succeed(respond(request, '{"balances":{"bundledCredits":135.14,"usd":-0.004}}'));
+        });
+        yield* runLive(
+          files,
+          client,
+          Effect.gen(function* () {
+            const report = yield* loadAccountsReport(O.none());
+            const board = plainBoard(report, 100);
+            expect(board).toContain("week (all models) 60% left");
+            for (const part of [
+              "Fable 80% left",
+              "1 Weekly",
+              "1 Fable",
+              "next expires Jan 8",
+              "$50 prepaid",
+              "API credits",
+              "$135.14 of $200.00",
+              "configured $100.00",
+              "$99.75 of $100.00",
+            ])
+              expect(board).toContain(part);
+            expect(report.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+            expect(report.groups[0]?.rows).toHaveLength(1);
+            expect(report.groups[0]?.rows[0]?.usage.account.label).toBe("alpha@example.invalid");
+            yield* loadAccountsReport(O.some(report));
+            expect(calls).toBe(4);
+            yield* TestClock.adjust("16 minutes");
+            const stale = yield* loadAccountsReport(O.some(report));
+            expect(stale.apiCredits?.[0]?.status).toBe("admin access unavailable");
+            expect(stale.apiCredits?.[0]?.remaining).toBeCloseTo(198.745);
+            expect(stale.groups[0]?.rows[0]?.estimated).toBe(true);
+            yield* TestClock.adjust("2 days");
+            const expired = yield* loadAccountsReport(O.none());
+            expect(expired.apiCredits?.[0]).toMatchObject({ status: "expired", remaining: 0 });
+          })
+        );
+      })
+    );
+  });
   const snapshot = `{"schemaVersion":"accounts-snapshot/v1","provider":"cursor","label":"me@example.com","capturedAt":"2026-01-04T21:00:00.000Z","plan":"Ultra","windows":[{"kind":"cycle","scope":null,"usedPercent":14,"resetsAt":"2026-01-05T10:00:00.000Z"},{"kind":"cycle-scoped","scope":"Auto","usedPercent":11,"resetsAt":null}]}`;
 
   it.effect("shows a snapshot file as a row and skips one it cannot read", () =>
