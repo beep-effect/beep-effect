@@ -2382,8 +2382,8 @@ const sourceTokenOwnership = (
     return O.none();
   const raw = A.filter(plan.roles.certificates, (p) => p.kind === "token");
   if (raw.length === 0) return O.some([]);
-  // Reserve the builder plus its exhaustion flag and forwarding reservation closure.
-  if (!charge(3)) return O.none();
+  const builderExhaustionFlagAndForwardingClosure = 3;
+  if (!charge(builderExhaustionFlagAndForwardingClosure)) return O.none();
   return new SourceTokenOwnershipBuilder(plan, charge, raw).run();
 };
 
@@ -2915,8 +2915,11 @@ const sourceLabelListMatches = (
   }
   return true;
 };
-// Operational source-local validation cache; never persisted as evidence.
-type SourceLabelValidation = { labelled: number; right: number; raw: O.Option<ReadonlyArray<SourceLabelToken>> };
+type TransientSourceLabelValidationCache = {
+  labelled: number;
+  right: number;
+  raw: O.Option<ReadonlyArray<SourceLabelToken>>;
+};
 const parenthesizedSourceLabelPattern =
   /^\(\s*(?:[a-z]|(?=[ivxlcdm]+\s*\)$)m*(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\s*\)$/u;
 const parenthesizedSourceLabel = (
@@ -2929,7 +2932,7 @@ const parenthesizedSourceLabel = (
   sourceAnchor(plan, label, charge);
 const sourceLabelRawTokens = (
   plan: ClaimSourceElementPlan,
-  state: SourceLabelValidation,
+  state: TransientSourceLabelValidationCache,
   charge: (amount: number) => boolean
 ): boolean => {
   if (O.isSome(state.raw)) return true;
@@ -3075,7 +3078,7 @@ const rightParenthesisDeclaration = (
 const validateSourceLabelDeclaration = (
   plan: ClaimSourceElementPlan,
   declaration: SourceLabelDeclaration,
-  state: SourceLabelValidation,
+  state: TransientSourceLabelValidationCache,
   charge: (amount: number) => boolean
 ): boolean => {
   if (!charge(declaration.items.length * 3 + 2)) return false;
@@ -3096,7 +3099,7 @@ const validateSourceLabelDeclaration = (
 };
 const sourceLabelCensusMatches = (
   plan: ClaimSourceElementPlan,
-  state: SourceLabelValidation,
+  state: TransientSourceLabelValidationCache,
   rightLabels: boolean
 ): boolean => state.labelled === plan.declarations.length && state.right === (rightLabels ? 1 : 0);
 const validateSourceLabelDeclarations = (
@@ -3105,7 +3108,7 @@ const validateSourceLabelDeclarations = (
   rightLabels: boolean
 ): boolean => {
   if (!charge(plan.declarationPlans.length + plan.declarations.length + 1) || !charge(4)) return false;
-  const state: SourceLabelValidation = { labelled: 0, right: 0, raw: O.none() };
+  const state: TransientSourceLabelValidationCache = { labelled: 0, right: 0, raw: O.none() };
   for (const declaration of plan.declarationPlans) {
     if (declaration.kind !== "labelled") continue;
     if (!validateSourceLabelDeclaration(plan, declaration, state, charge)) return false;

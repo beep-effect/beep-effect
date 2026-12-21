@@ -787,6 +787,10 @@ const provenanceDataset = (session: Session): Effect.Effect<Dataset, OntologyVal
           makeQuad(activity, PROV_USED, journal),
           makeQuad(journal, PROV_WAS_GENERATED_BY, activity),
           makeQuad(activity, prov("wasAssociatedWith"), makeNamedNode(actor)),
+          ...O.match(O.fromUndefinedOr(change.authorizedBy), {
+            onNone: A.empty<Quad>,
+            onSome: (decision) => [makeQuad(activity, prov("wasInfluencedBy"), makeNamedNode(decision))],
+          }),
           makeQuad(activity, dcterms("identifier"), integer(index + 1)),
           makeQuad(activity, dcterms("type"), literal(change.kind)),
           makeQuad(activity, dcterms("description"), literal(serializeQuad(change.quad))),

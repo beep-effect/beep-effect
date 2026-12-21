@@ -142,7 +142,6 @@ const rule = {
   sourceRoleUnresolved: AntecedentRuleId.make("source-role-unresolved"),
 };
 
-/** One term of one tree, with the claim it belongs to and its reference. */
 type LocatedTerm = {
   readonly claimNumber: number;
   readonly ref: ClaimTermRef;
@@ -151,10 +150,8 @@ type LocatedTerm = {
   readonly sourceRole: ClaimNominalPolicyRole;
 };
 
-/** A dependency chain from the checked claim towards its root, and whether every step could be followed. */
 type Chain = { readonly claims: A.NonEmptyReadonlyArray<number>; readonly resolvable: boolean };
 
-/** A finding with its sort key. */
 type Ranked = {
   readonly claimNumber: number;
   readonly start: number;
@@ -162,8 +159,8 @@ type Ranked = {
   readonly finding: AntecedentFinding;
 };
 
-/** `O.none()` resolves the term; `O.some(finding)` reports it. */
-type Verdict = O.Option<AntecedentFinding>;
+type FindingUnlessResolved = O.Option<AntecedentFinding>;
+type ExhaustedNoCandidateOrBasis = -1 | 0 | 1;
 
 const isIntroducingDeterminer = S.is(ClaimTermIntroducingDeterminer);
 const isReferringDeterminer = S.is(ClaimTermReferringDeterminer);
@@ -178,7 +175,6 @@ const isReferring = ({ term, sourceRole }: LocatedTerm): boolean =>
   !nonReferringRole(sourceRole) &&
   (isReferringDeterminer(term.determiner) || ClaimTermDeterminer.is.bare(term.determiner));
 
-// Rule `non-referential-idiom`: "the same", "the art", ... carry no antecedent.
 const idiomWords = HashSet.make("same", "like", "art", "other", "following", "case");
 const isIdiom = ({ term }: LocatedTerm): boolean =>
   ClaimTermDeterminer.is.the(term.determiner) && HashSet.has(idiomWords, A.headNonEmpty(Str.split(term.head, " ")));
@@ -227,27 +223,21 @@ const rankedOrder = Order.combineAll([
   Order.mapInput(A.makeOrder(Num.Order), ({ chain }: Ranked) => chain),
 ]);
 
-// The budget is shared by the entire policy invocation. Exhaustion abstains
-// explicitly rather than accepting a partially enumerated dependency graph.
+// decision: antecedent-policy-abstains-on-exhausted-work-budgets
 const MAX_CHAIN_WORK = 8_192;
 const MAX_CHAIN_DEPTH = 128;
-// Term scans use a separate input allowance: 512 weighted scan units per
-// located term supports ordinary multi-parent claims without spending path
-// enumeration capacity. The fixed ceiling bounds total scan work even when
-// an adversary supplies many terms; failed reservations still abstain.
+// decision: antecedent-policy-abstains-on-exhausted-work-budgets
 const TERM_WORK_PER_TERM = 512;
 const MAX_TERM_WORK = 262_144;
 
-// Charge before allocating copied paths or scanning terms, not only on visits.
-// A failed reservation consumes the remainder, so later trees cannot reset it.
+// decision: antecedent-policy-abstains-on-exhausted-work-budgets
 const spendChainWork = (remaining: MutableRef.MutableRef<number>, amount: number): boolean => {
   const available = MutableRef.get(remaining);
   MutableRef.set(remaining, amount <= available ? available - amount : 0);
   return amount <= available;
 };
 
-// Missing/non-earlier parents remain semantic findings; resource limits are
-// separate and discard the incomplete enumeration for the affected claim.
+// decision: antecedent-policy-abstains-on-exhausted-work-budgets
 const chainsOf =
   (claimIndex: HashMap.HashMap<number, PatentClaim>, remaining: MutableRef.MutableRef<number>) =>
   (claim: PatentClaim, depth = 0): O.Option<ReadonlyArray<Chain>> => {
@@ -291,7 +281,6 @@ const chainsOf =
     });
   };
 
-// Number normalization on the last word: ies -> y, (s|x|ch|sh)es -> drop es, final s -> drop.
 const singularRules: ReadonlyArray<readonly [RegExp, string]> = [
   [/ies$/u, "y"],
   [/(s|x|ch|sh)es$/u, "$1"],
@@ -310,7 +299,6 @@ const singularHead = (head: string): string => {
   return A.join(A.append(A.initNonEmpty(words), singularWord(A.lastNonEmpty(words))), " ");
 };
 
-// Zero matches: the step does not apply. One or many: the step decides.
 const byCount = <B>(
   matches: ReadonlyArray<LocatedTerm>,
   onOne: (match: LocatedTerm) => B,
@@ -330,7 +318,6 @@ const byCount = <B>(
 const uncovered = (referring: LocatedTerm, ruleId: AntecedentRuleId): AntecedentFinding =>
   AntecedentFinding.cases["pattern-not-covered"].make({ rule: ruleId, referring: referring.ref });
 
-// In-chain resolution: `O.none()` when no step applies, else the step's verdict.
 const sourceReferenceHead = (referring: LocatedTerm): string => {
   const head =
     referring.sourceRole === "demonstrative-reference"
@@ -340,10 +327,10 @@ const sourceReferenceHead = (referring: LocatedTerm): string => {
 };
 const resolveInChain = (introductions: ReadonlyArray<LocatedTerm>, referring: LocatedTerm, chain: Chain) => {
   const head = sourceReferenceHead(referring);
-  const resolved = (): Verdict => O.none();
+  const resolved = (): FindingUnlessResolved => O.none();
   const ambiguous =
     (ruleId: AntecedentRuleId) =>
-    (first: LocatedTerm, second: LocatedTerm, others: Iterable<LocatedTerm>): Verdict =>
+    (first: LocatedTerm, second: LocatedTerm, others: Iterable<LocatedTerm>): FindingUnlessResolved =>
       // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
       O.some(
         AntecedentFinding.cases["ambiguous-antecedent"].make({
@@ -362,7 +349,7 @@ const resolveInChain = (introductions: ReadonlyArray<LocatedTerm>, referring: Lo
     O.orElse(() =>
       byCount(
         A.filter(introductions, ({ term }) => Str.Equivalence(singularHead(term.head), singularHead(head))),
-        (introducing): Verdict =>
+        (introducing): FindingUnlessResolved =>
           // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
           O.some(
             AntecedentFinding.cases["number-mismatch"].make({
@@ -394,7 +381,6 @@ const resolveInChain = (introductions: ReadonlyArray<LocatedTerm>, referring: Lo
         ambiguous(rule.multipleIntroductions)
       )
     ),
-    // Rule `single-modified-introduction` resolves one modified introduction; several are `ordinal-variants`.
     O.orElse(() =>
       byCount(
         A.filter(introductions, ({ term }) => isSingleModifiedOf(head)(term.head)),
@@ -405,8 +391,11 @@ const resolveInChain = (introductions: ReadonlyArray<LocatedTerm>, referring: Lo
   );
 };
 
-// Rule `chain-through-undecomposed`: only a resolution inside the decomposed claims passes.
-const partialVerdict = (introductions: ReadonlyArray<LocatedTerm>, referring: LocatedTerm, chain: Chain): Verdict =>
+const partialVerdict = (
+  introductions: ReadonlyArray<LocatedTerm>,
+  referring: LocatedTerm,
+  chain: Chain
+): FindingUnlessResolved =>
   pipe(
     resolveInChain(introductions, referring, chain),
     O.filter(O.isNone),
@@ -418,7 +407,7 @@ const fullVerdict =
     introductionsByHead: R.ReadonlyRecord<string, ReadonlyArray<LocatedTerm>>,
     remaining: MutableRef.MutableRef<number>
   ) =>
-  (introductions: ReadonlyArray<LocatedTerm>, referring: LocatedTerm, chain: Chain): Verdict =>
+  (introductions: ReadonlyArray<LocatedTerm>, referring: LocatedTerm, chain: Chain): FindingUnlessResolved =>
     pipe(
       resolveInChain(introductions, referring, chain),
       O.orElse(() => {
@@ -435,7 +424,7 @@ const fullVerdict =
           return O.some(O.some(uncovered(referring, rule.chainWorkLimit)));
         return O.map(
           A.findFirst(candidates, (candidate) => !A.contains(chain.claims, candidate.claimNumber)),
-          (introducing): Verdict =>
+          (introducing): FindingUnlessResolved =>
             // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
             O.some(
               AntecedentFinding.cases["antecedent-outside-chain"].make({
@@ -448,7 +437,7 @@ const fullVerdict =
         );
       }),
       O.getOrElse(
-        (): Verdict =>
+        (): FindingUnlessResolved =>
           // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
           O.some(
             AntecedentFinding.cases["missing-antecedent"].make({
@@ -476,7 +465,7 @@ const compatibleUnknownHead = (head: string, candidate: string): boolean =>
   isSourcePrefixAbbreviatedHead(head)(candidate) ||
   isCountedHead(head)(candidate) ||
   isSingleModifiedOf(head)(candidate);
-const hasAdverseRoleVerdict = (verdict: Verdict): boolean =>
+const hasAdverseRoleVerdict = (verdict: FindingUnlessResolved): boolean =>
   O.exists(verdict, (finding) => finding.kind === "ambiguous-antecedent" || finding.kind === "pattern-not-covered");
 const candidateBasisRule = (
   candidate: LocatedTerm,
@@ -492,12 +481,12 @@ const candidateBasisRule = (
 const roleAwareVerdict = (
   terms: ReadonlyArray<LocatedTerm>,
   referring: LocatedTerm,
-  verdict: Verdict,
+  verdict: FindingUnlessResolved,
   remaining: MutableRef.MutableRef<number>,
   possibleBasis: PossibleBasis,
   privateBasis: PrivateBasis,
   chain: Chain
-): Verdict => {
+): FindingUnlessResolved => {
   if (hasAdverseRoleVerdict(verdict)) return verdict;
   if (!spendChainWork(remaining, (terms.length + 1) * 6)) return O.some(uncovered(referring, rule.chainWorkLimit));
   for (const candidate of terms) {
@@ -522,7 +511,7 @@ const readableVerdict =
     decomposed: HashSet.HashSet<number>,
     referring: LocatedTerm,
     chain: Chain
-  ): Verdict => {
+  ): FindingUnlessResolved => {
     const introductions = A.filter(
       terms,
       (candidate) =>
@@ -540,7 +529,7 @@ const readableVerdict =
 
 // These coverage outcomes do not inspect chain term candidates. Keeping them
 // before preparation avoids charging or allocating work that is never used.
-const chainIndependentVerdict = (referring: LocatedTerm, chain: Chain): Verdict => {
+const chainIndependentVerdict = (referring: LocatedTerm, chain: Chain): FindingUnlessResolved => {
   if (
     ClaimTermDeterminer.is.bare(referring.term.determiner) &&
     referring.sourceRole !== "alias-reference" &&
@@ -612,11 +601,11 @@ const chainAliasReference = (
 const boundedChainVerdict =
   (
     lookup: (chain: Chain, index: number) => O.Option<ReadonlyArray<LocatedTerm>>,
-    read: (terms: ReadonlyArray<LocatedTerm>, referring: LocatedTerm, chain: Chain) => Verdict,
+    read: (terms: ReadonlyArray<LocatedTerm>, referring: LocatedTerm, chain: Chain) => FindingUnlessResolved,
     remaining: MutableRef.MutableRef<number>,
     aliasEligible: AliasEligible
   ) =>
-  (referring: LocatedTerm, chain: Chain, index: number): O.Option<Verdict> => {
+  (referring: LocatedTerm, chain: Chain, index: number): O.Option<FindingUnlessResolved> => {
     let aliasCandidate = false;
     if (aliasEligible !== noAliasEvidence && chain.resolvable && referring.sourceRole === "unknown") {
       // Reserve source-key allocation and acronym-shape inspection before either.
@@ -1133,14 +1122,13 @@ const alternativeBasis = (branches: HashMap.HashMap<string, ReadonlyArray<string
     return O.some(A.some(possible.value, (branch) => compatibleUnknownHead(sourceReferenceHead(referring), branch)));
   };
 };
-// Internal scan outcomes: -1 exhausts work, 0 has no candidate, 1 finds a possible basis. No result escapes policy.
 const privateSingleCandidateBasis = (
   referring: LocatedTerm,
   number: number,
   referenceHead: string,
   candidate: ClaimBoundRolePlan["plan"]["privateCandidates"][number],
   remaining: MutableRef.MutableRef<number>
-): -1 | 0 | 1 => {
+): ExhaustedNoCandidateOrBasis => {
   if (!spendChainWork(remaining, 4)) return -1;
   if (number === referring.claimNumber && candidate.core.endChar > referring.term.anchor.startChar) return 0;
   if (!spendChainWork(remaining, 24 * (candidate.head.quote.length + referenceHead.length + 1) + 8)) return -1;
@@ -1153,7 +1141,7 @@ const privateCandidateBasis = (
   referenceHead: string,
   candidates: ClaimBoundRolePlan["plan"]["privateCandidates"],
   remaining: MutableRef.MutableRef<number>
-): -1 | 0 | 1 => {
+): ExhaustedNoCandidateOrBasis => {
   for (const candidate of candidates) {
     const result = privateSingleCandidateBasis(referring, number, referenceHead, candidate, remaining);
     if (result !== 0) return result;
@@ -1166,7 +1154,7 @@ const privateSourceBasis = (
   number: number,
   referenceHead: string,
   remaining: MutableRef.MutableRef<number>
-): -1 | 0 | 1 => {
+): ExhaustedNoCandidateOrBasis => {
   if (!spendChainWork(remaining, plans.length + 1)) return -1;
   const source = A.findFirst(plans, (entry) => entry.claimNumber === number);
   return O.isNone(source)

@@ -439,8 +439,11 @@ const citationBarriers = Effect.fn("PreambleOwnershipTest.citationBarriers")(fun
     "A cap, wherein the cap is mounted.",
     "The cap of claim 1 with a claim, wherein the claim is mounted.",
   ]);
-  // The unchanged normalizer rejects a second ordinary "claim" word. Keep that public outcome adverse.
-  assert.strictEqual(O.getOrThrow(A.last(ordinary.prepared.qualifications)).status, "normalization-failed");
+  assert.strictEqual(
+    O.getOrThrow(A.last(ordinary.prepared.qualifications)).status,
+    "normalization-failed",
+    'the normalizer rejects a second ordinary "claim" word, and that public outcome stays adverse'
+  );
   const record = O.getOrThrow(O.filter(A.get(ordinary.prepared.input.records, 1), ClaimInputRecord.guards.text));
   const supplied = PreparedClaimInspection.make({
     input: ordinary.prepared.input,
@@ -586,7 +589,6 @@ const dependencyIntroducer = Effect.fn("PreambleOwnershipTest.dependencyIntroduc
 });
 it.effect("owns the complete proved dependency introducer without a metadata donor", dependencyIntroducer);
 
-// Fixture strings are repository data; an absolute path would leak the authoring checkout.
 const absoluteFixturePaths = (value: unknown, at: string): ReadonlyArray<string> => {
   if (P.isString(value)) return Str.startsWith("/")(value) || /^[A-Za-z]:[\\/]/u.test(value) ? [at] : A.empty();
   if (A.isArray(value)) return A.flatMap(value, (item, index) => absoluteFixturePaths(item, `${at}[${index}]`));
@@ -595,6 +597,14 @@ const absoluteFixturePaths = (value: unknown, at: string): ReadonlyArray<string>
   return A.empty();
 };
 it("keeps every recorded fixture path repository-relative", () => {
-  assert.deepStrictEqual(absoluteFixturePaths(fixtures, "plans"), []);
-  assert.deepStrictEqual(absoluteFixturePaths(routeFixtures, "routes"), []);
+  assert.deepStrictEqual(
+    absoluteFixturePaths(fixtures, "plans"),
+    [],
+    "plan fixtures must not leak authoring checkout paths"
+  );
+  assert.deepStrictEqual(
+    absoluteFixturePaths(routeFixtures, "routes"),
+    [],
+    "route fixtures must not leak authoring checkout paths"
+  );
 });

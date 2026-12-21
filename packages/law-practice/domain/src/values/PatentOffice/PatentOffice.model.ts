@@ -33,11 +33,6 @@ export class Metadata extends S.Opaque<Metadata, { readonly brand: unique symbol
     })
   )
 ) {}
-// {
-// 				readonly name: string;
-// 				readonly logo: O.Option<string>;
-// 				readonly flag: O.Option<string>;
-// 			}
 declare module "effect/Schema" {
   namespace Annotations {
     interface Annotations {

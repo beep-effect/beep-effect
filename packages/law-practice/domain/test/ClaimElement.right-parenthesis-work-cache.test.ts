@@ -20,7 +20,6 @@ import * as O from "effect/Option";
 import * as Str from "effect/String";
 import { decomposeFiniteSourceFixture } from "./helpers/ClaimElementFiniteSource.ts";
 
-// Original synthetic lexical data is decoded by the existing finite-source fixture helper.
 const rowOf = (body: string, joined: boolean, procedural = false, root = "system") => {
   const preamble = `A ${root}`;
   const suffix = procedural ? `the steps of: ${body}.` : `: ${body}.`;

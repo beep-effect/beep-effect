@@ -6,7 +6,7 @@
     "title": "Execution Authority Slice",
     "status": "active",
     "created": "2026-11-07",
-    "updated": "2026-11-07",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/execution-authority-slice",
@@ -35,6 +35,7 @@
     "goals/execution-authority-slice/research/SOURCES.md"
   ],
   "researchReports": [
+    "research/OPPORTUNITIES.md",
     "research/SOURCES.md",
     "research/cache-baseline-request-main-19c9aa06b0.json",
     "research/cache-baseline-request-main-6c3a4b3d06.json",
@@ -45,6 +46,9 @@
     "research/cache-baseline-review-main-de49e2a842.md",
     "research/cache-baseline-review.md",
     "research/p1-move-evidence.md",
+    "research/p2-cache-request.json",
+    "research/p2-cache-review.md",
+    "research/p2-link-evidence.md",
     "research/recordings/post-move.json",
     "research/recordings/pre-move.json"
   ],
@@ -68,12 +72,12 @@
     {
       "id": "P1",
       "name": "Implement",
-      "status": "in-progress"
+      "status": "complete"
     },
     {
       "id": "P2",
       "name": "Verify",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P3",

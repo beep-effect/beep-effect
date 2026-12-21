@@ -190,7 +190,6 @@ const selectClaimTransition = (
     eligible
   );
   if (exhausted || !reserveTransitionWork(charge, 16)) return O.none();
-  // Only these at-most-two entries are sorted, exactly as in qualification.
   const first = pipe(A.getSomes([A.head(matches.value), implicit]), A.sort(byMatchIndex), A.head);
   const firstIndex = O.match(first, { onNone: () => 0, onSome: (match) => match.index ?? 0 });
   if (!reserveTransitionWork(charge, firstIndex * 4 + 16)) return O.none();
@@ -318,13 +317,13 @@ const selectScopeTransition = (
   charge: (amount: number) => boolean,
   eligible: TransitionEligibility
 ): O.Option<RegExpMatchArray> => {
-  // These modes cannot trigger the selector's later defining-clause override.
-  if (raw === canonical && canonical !== "wherein" && canonical !== "having" && canonical !== "including") {
+  const cannotTriggerDefiningClauseOverride =
+    raw === canonical && canonical !== "wherein" && canonical !== "having" && canonical !== "including";
+  if (cannotTriggerDefiningClauseOverride) {
     if (!charge(end * 4 + 16)) return O.none();
     const prefix = Str.slice(0, end)(text);
-    // A comma may become eligible only because of a later body predicate.
-    // Any such lexical candidate requires the complete original selector.
-    if (O.isNone(Str.match(implicitTransitionPattern)(prefix))) return selectClaimTransition(prefix, charge, eligible);
+    const commaMayWaitOnALaterBodyPredicate = O.isSome(Str.match(implicitTransitionPattern)(prefix));
+    if (!commaMayWaitOnALaterBodyPredicate) return selectClaimTransition(prefix, charge, eligible);
   }
   return selectClaimTransition(text, charge, eligible);
 };

@@ -2,34 +2,37 @@
 
 ## Status
 
-P1 Implement, first slice landed and reviewed (2026-09-16): SHIP WITH FIXES applied; awaiting the
-operator's go for commit/PR. Worktree `cursor-agent-pool`, branch
-`explore/cursor-agent-pool`.
+Status: `completed-retained`
+
+[PR #3784](https://github.com/beep-effect/beep-effect/pull/3784) records the final status
+and the [closeout reflection](./history/reflections/2026-12-21-codex.md).
+
+The admission work merged in #1162. The R15 instruction update merged in #3738 and the
+R16 routing update merged in #3775. The [acceptance review](./history/2026-12-21-acceptance.md)
+separates workstation adoption from checks on a worker with an older manifest.
 
 ## Phases
 
-- **P0 Research — completed** in the exploration: four grok-4.6 lanes (CLI surface, config parity,
-  quota/models, field reports), a headless hooks smoke test, a live Codex meter probe.
-- **P1 Implement**
-  1. `.cursor/cli.json` deny list (Fable). Done first so the dogfood lane runs under it.
-  2. Runbook `docs/runbooks/agent-pools.md` + `AGENTS.md` "Volume pools" (composer-2.5 lane, D15).
-  3. `HookPulseAgentKind` += `cursor-cli`; `.claude/hooks/hook-pulse.sh` env knob; `.cursor/hooks/
-     hook-pulse.sh` adapter; `.cursor/hooks.json`; conformance test (Fable).
-  4. Review pass on `claude-opus-5-thinking-high` (D18) over the lane's prose.
-  5. Optional PR 2: law-pulse on Cursor `postToolUse` (needs Cursor's `tool_input` shape for writes —
-     `path`/`fileText`, not `file_path`); yeet-inbox P0 deny on `preToolUse`; model-pinned
-     `.cursor/agents`; retire tsgo-045's duplicate recipe by citation.
-- **P2 Verify** — package-verify, deny-list transcript check, pulse rows in the evidence ledger from
-  the dogfood run, docs wrap check.
-- **P3 Yeet** — `bun run beep yeet publish --monitor --pr`; goal slug in the commit.
-- **P4 Close** — reflection via `/reflect agent-pool-doctrine`; flip status in the same PR.
+- **P0 Research, complete.** The exploration measured the available CLI surfaces,
+  sandbox restrictions, hooks and Codex meter.
+- **P1 Implement, complete.** The Cursor deny list, shell hooks and pulse event
+  decoder shipped with the runbook. R16 supersedes the original routing order.
+- **P2 Verify, complete.** The admission transcript records zero git commands and
+  16 pulse rows. The API checks and hook tests pass. The marked instructions
+  match the revision verified on the workstation.
+- **P3 Publish, complete.** [PR #3781](https://github.com/beep-effect/beep-effect/pull/3781)
+  merged the acceptance evidence and initial reflection.
+- **P4 Close, complete.** The final PR binds the status and reflection. The completion
+  receipt checks the merged head against hosted evidence.
 
 ## P4 Closeout Checklist
 
-- [ ] Reflection at `history/reflections/<date>-<agent>.md`; `bun run beep lint reflection-artifacts`.
-- [ ] `bun run beep goals set-status agent-pool-doctrine completed-retained` in the final PR.
-- [ ] `goals/agent-pool-picker` resumed (`set-status ... active`) with the merged seat map as input.
-- [ ] Exploration README Trail updated; Atlas regenerated.
+- [x] Reflection at `history/reflections/<date>-<agent>.md`; `bun run beep lint reflection-artifacts`.
+- [x] `bun run beep goals set-status agent-pool-doctrine completed-retained` in the final PR.
+- [x] Check the picker dependency. Its [November 13 pause](../agent-pool-picker/README.md)
+  stays in force until the picker is picked up after this goal ships.
+- [x] Verify the archived exploration link and run `bun run beep explore atlas --check`.
+  The generated archive stub already points to the full packet.
 
 ## Execution Notes
 
