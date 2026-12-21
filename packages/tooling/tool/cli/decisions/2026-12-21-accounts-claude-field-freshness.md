@@ -4,7 +4,8 @@ date: 2026-12-21
 reversal: Return the newest complete row from dedupeAccountUsages without supplementing it.
 governs:
   - src/commands/Accounts/AccountsUsage.service.ts#mergeClaudeDetails
-  - src/commands/Accounts/AccountsUsage.service.ts#canSupplement
+  - src/commands/Accounts/AccountsUsage.service.ts#expireClaudeDetails
+  - src/commands/Accounts/Accounts.schemas.ts#restarted
 enforcedBy: []
 ---
 
@@ -23,3 +24,7 @@ borrowed plan, credit list, reset count and reset detail timestamp independently
 merge preserves those original timestamps. Expire each field at five minutes on reuse,
 on failed-poll fallback and when reading a staged v3 report. Native fields have no borrowed
 timestamp and remain governed by the primary reading. Older reports still decode.
+
+A reset changes only the displayed usage and reset time. Keep the window's original
+observation and the account's poll time so an estimated reset cannot extend the life of
+a borrowed window or trigger another poll early.

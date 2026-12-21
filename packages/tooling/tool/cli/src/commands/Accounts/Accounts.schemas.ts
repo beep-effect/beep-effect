@@ -661,7 +661,7 @@ const hasResetBy =
     O.exists(window.resetsAt, (at) => DateTime.toEpochMillis(at) <= DateTime.toEpochMillis(now));
 
 const restarted = (window: UsageWindow): UsageWindow =>
-  UsageWindow.make({ kind: window.kind, scope: window.scope, usedPercent: 0, resetsAt: O.none() });
+  UsageWindow.make({ ...window, usedPercent: 0, resetsAt: O.none() });
 
 type OkOutcome = (typeof AccountUsageOutcome.cases.Ok)["Type"];
 
@@ -682,7 +682,7 @@ const rankOk = (now: DateTime.Utc, usage: AccountUsage, ok: OkOutcome): AccountR
     );
   const windows = A.map(ok.windows, (window) => (lapsed(window) ? restarted(window) : window));
   const current = AccountUsage.make({
-    account: usage.account,
+    ...usage,
     outcome: AccountUsageOutcome.cases.Ok.make({ ...ok, windows }),
   });
   return rankWindows(now, current, windows, ok.asOf, true);

@@ -1150,11 +1150,11 @@ const t3Fixture = (id: string, accountFields: string, usageFields: string) => `{
   "prepaidCredits":[]
 }`;
 
-const claudeSources = (checkedAt: string, reset: string | undefined) => ({
+const claudeSources = (checkedAt: string, reset: string | undefined, earlyReset?: string) => ({
   "snapshots/statusline.json": `{
     "schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"user@example.invalid",
     "capturedAt":"2026-01-04T23:59:00Z","plan":null,
-    "windows":[{"kind":"session","scope":null,"usedPercent":20,"resetsAt":null},
+    "windows":[{"kind":"session","scope":null,"usedPercent":20,"resetsAt":${earlyReset === undefined ? "null" : `"${earlyReset}"`}},
       {"kind":"weekly","scope":null,"usedPercent":35,"resetsAt":"2026-01-08T00:00:00Z"}]
   }`,
   ".t3/userdata/usage/instances/demo.json": `{
@@ -1163,15 +1163,15 @@ const claudeSources = (checkedAt: string, reset: string | undefined) => ({
     "usage":{"checkedAt":"${checkedAt}","windows":[
       {"id":"five_hour","kind":"session","label":"5h","usedPercent":40},
       {"id":"seven_day","kind":"weekly","label":"All","usedPercent":50${reset === undefined ? "" : `,"resetsAt":"${reset}"`}},
-      {"id":"seven_day_fable","kind":"weekly","label":"Fable","usedPercent":10}],
+      {"id":"seven_day_fable","kind":"weekly","label":"Fable","usedPercent":10${earlyReset === undefined ? "" : `,"resetsAt":"${earlyReset}"`}}],
       "resetCredits":{"availableCount":1,"options":[{"creditId":"f","label":"Fable reset","description":"Demo","availableCount":1}]}},
     "prepaidCredits":[{"id":"demo","unit":"usd","label":"Prepaid","remaining":0}]
   }`,
 });
 
-const readClaudeSources = (checkedAt: string, reset?: string) =>
+const readClaudeSources = (checkedAt: string, reset?: string, earlyReset?: string) =>
   runLive(
-    claudeSources(checkedAt, reset),
+    claudeSources(checkedAt, reset, earlyReset),
     HttpClient.make(() => Effect.die("unexpected HTTP request")),
     loadAccountsReport(O.none())
   );
@@ -1217,10 +1217,10 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
       })
     );
 
-    it.effect("expires only the borrowed fields when a recent row or a staged v3 report is reused", () =>
+    it.effect("expires reset supplements on live merge, cached reuse and staged v3 reads", () =>
       Effect.gen(function* () {
         yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
-        const report = yield* readClaudeSources("2026-01-04T23:56:00Z", "2026-01-08T00:00:00Z");
+        const report = yield* readClaudeSources("2026-01-04T23:56:00Z", "2026-01-08T00:00:00Z", "2026-01-05T00:00:00Z");
         const row = A.getUnsafe(A.getUnsafe(report.groups, 0).rows, 0).usage;
         const recent = O.getOrThrow(recentReading([row], row.account, now));
         const before = yield* S.encodeEffect(AccountUsageOutcome)(recent.outcome);
@@ -1228,9 +1228,9 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
           plan: "Pro",
           borrowedAt: { plan: "2026-01-04T23:56:00.000Z" },
           windows: [
-            { usedPercent: 20 },
+            { kind: "session", usedPercent: 0, resetsAt: null },
             { usedPercent: 35 },
-            { scope: "Fable", borrowedAt: "2026-01-04T23:56:00.000Z" },
+            { scope: "Fable", usedPercent: 0, resetsAt: null, borrowedAt: "2026-01-04T23:56:00.000Z" },
           ],
         });
         const text = yield* AccountsStatusReportJson.encode(report);
@@ -1242,10 +1242,21 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
           plan: null,
           credits: [],
           limitResets: null,
-          windows: [{ usedPercent: 20 }, { usedPercent: 35 }],
+          windows: [{ kind: "session", usedPercent: 0, resetsAt: null }, { usedPercent: 35 }],
         });
         expect(after).not.toHaveProperty("borrowedAt");
         expect(after).not.toHaveProperty("resetDetails");
+        const primary = AccountUsage.make({
+          ...ok(row.account.label, [session(25), weekly(40, inHours(72))]),
+          polledAt: O.some(later),
+        });
+        const merged = A.getUnsafe(dedupeAccountUsages([primary, recent], later), 0);
+        const current = yield* S.encodeEffect(AccountUsageOutcome)(merged.outcome);
+        expect(current).toMatchObject({
+          windows: [{ usedPercent: 25 }, { usedPercent: 40 }],
+          plan: null,
+          credits: [],
+        });
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "staged-account-" });
