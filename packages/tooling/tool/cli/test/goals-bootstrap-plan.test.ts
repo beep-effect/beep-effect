@@ -41,7 +41,11 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
+import {
+  currentCheckoutInventory,
+  skipWhenCheckoutDirectoryPruned,
+  skipWhenCheckoutPathsPruned,
+} from "./support/CheckoutSkip.ts";
 import {
   expectReportedExit,
   gitFixture,
@@ -69,19 +73,8 @@ const skipPrunedPilotSnapshot = Effect.fnUntraced(function* (
   repoRoot: string
 ) {
   const inventory = yield* currentCheckoutInventory;
-  const fs = yield* FileSystem.FileSystem;
   const packet = `goals/${PILOT_SLUG}`;
-  const directory = `${repoRoot}/${packet}`;
-  const entries = (yield* fs.exists(directory)) ? yield* fs.readDirectory(directory, { recursive: true }) : [];
-  const keptFiles = A.map(
-    A.filter(inventory.declaration.keep, (entry) => entry.isLiteral && Str.startsWith(`${packet}/`)(entry.path)),
-    (entry) => entry.path
-  );
-  skipWhenCheckoutPathsPruned(ctx, inventory, [
-    `${packet}/ops/manifest.json`,
-    ...A.map(entries, (entry) => `${packet}/${entry}`),
-    ...keptFiles,
-  ]);
+  yield* skipWhenCheckoutDirectoryPruned(ctx, inventory, repoRoot, packet, [`${packet}/ops/manifest.json`]);
 });
 
 const encodeGoalManifest = S.encodeUnknownEffect(GoalManifest);

@@ -15,15 +15,21 @@ import {
 } from "@beep/repo-cli-kit/CheckoutSubject";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import { assertExitFailure } from "@effect/vitest/utils";
+import { assertExitFailure, assertExitSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import { skipWhenCheckoutPathsPruned, skipWhenCheckoutPruned, skipWhenPruned } from "./support/CheckoutSkip.ts";
+import {
+  skipWhenCheckoutDirectoryPruned,
+  skipWhenCheckoutPathsPruned,
+  skipWhenCheckoutPruned,
+  skipWhenPruned,
+} from "./support/CheckoutSkip.ts";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
 const inventory = CheckoutInventory.make({
@@ -212,3 +218,148 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })(
     );
   }
 );
+
+it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory fixture declaration guard", (it) => {
+  const packet = "goals/speed-loop";
+  const directory = `${packet}/ops/runner-burst`;
+  const readme = `${directory}/README.md`;
+  const script = `${directory}/teardown-burst-runners.sh`;
+  for (const scenario of [
+    {
+      name: "absent declared",
+      mode: "prune",
+      present: false,
+      keep: "",
+      extra: "",
+      missingReadme: false,
+      skips: true,
+      fails: false,
+    },
+    {
+      name: "absent undeclared",
+      mode: "none",
+      present: false,
+      keep: "",
+      extra: "",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "live owned replacement",
+      mode: "owned",
+      present: true,
+      keep: "",
+      extra: "launch-burst-runners.sh",
+      missingReadme: false,
+      skips: true,
+      fails: false,
+    },
+    {
+      name: "live ordinary upstream",
+      mode: "none",
+      present: true,
+      keep: "",
+      extra: "",
+      missingReadme: false,
+      skips: false,
+      fails: false,
+    },
+    {
+      name: "owned kept expected README",
+      mode: "owned",
+      present: true,
+      keep: readme,
+      extra: "",
+      missingReadme: false,
+      skips: false,
+      fails: false,
+    },
+    {
+      name: "owned kept third launcher",
+      mode: "owned",
+      present: true,
+      keep: `${directory}/launch-burst-runners.sh`,
+      extra: "launch-burst-runners.sh",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "owned kept nested launcher",
+      mode: "owned",
+      present: true,
+      keep: `${directory}/extra/launch.sh`,
+      extra: "extra/launch.sh",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "owned missing literal kept README",
+      mode: "owned",
+      present: true,
+      keep: readme,
+      extra: "",
+      missingReadme: true,
+      skips: false,
+      fails: true,
+    },
+    {
+      name: "owned glob-kept third launcher",
+      mode: "owned",
+      present: true,
+      keep: `${directory}/*launch*.sh`,
+      extra: "launch-burst-runners.sh",
+      missingReadme: false,
+      skips: false,
+      fails: true,
+    },
+  ]) {
+    it.effect(`burst directory guard: ${scenario.name}`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const write = Effect.fnUntraced(function* (relative: string, content: string) {
+          const target = path.join(root, relative);
+          yield* fs.makeDirectory(path.dirname(target), { recursive: true });
+          yield* fs.writeFileString(target, content);
+        });
+        const entry = { path: packet, why: "Directory guard regression" };
+        const declaration = yield* encodeReaderJson({
+          version: 1,
+          prune: scenario.mode === "prune" ? [entry] : [],
+          owned: scenario.mode === "owned" ? [entry] : [],
+          keep: scenario.keep === "" ? [] : [{ path: scenario.keep, why: "Keep the upstream directory assertion" }],
+        });
+        yield* write("standards/checkout-prune.jsonc", declaration);
+        if (scenario.present) {
+          if (!scenario.missingReadme)
+            yield* write(readme, "The manual launch path was retired; there is no break-glass launch exception");
+          yield* write(script, "teardown");
+          if (scenario.extra !== "") yield* write(`${directory}/${scenario.extra}`, "retained launcher");
+        }
+        const inventory = yield* loadCheckoutInventory(root, PrunableLeaves.make({ workspaces: [], packets: [] }));
+        const ctx = recordingContext();
+        let assertions = 0;
+        const checked = yield* Effect.exit(
+          Effect.gen(function* () {
+            yield* skipWhenCheckoutDirectoryPruned(ctx, inventory, root, directory, [readme, script]);
+            if (A.isReadonlyArrayNonEmpty(ctx.notes)) return;
+            assertions += 1;
+            const entries = yield* fs.readDirectory(path.join(root, directory));
+            expect(A.sort(entries, Order.String)).toEqual(["README.md", "teardown-burst-runners.sh"]);
+            const content = yield* fs.readFileString(path.join(root, readme));
+            expect(content).toContain("The manual launch path was retired");
+          }).pipe(Effect.catchCause(() => Effect.fail("directory-reader-failed")))
+        );
+        expect(A.length(ctx.notes)).toBe(scenario.skips ? 1 : 0);
+        expect(assertions).toBe(scenario.skips ? 0 : 1);
+        if (scenario.skips) expect(A.getUnsafe(ctx.notes, 0)).toContain(`packet ${packet}`);
+        if (scenario.fails) assertExitFailure(checked, Cause.fail("directory-reader-failed"));
+        else assertExitSuccess(checked, undefined);
+      })
+    );
+  }
+});

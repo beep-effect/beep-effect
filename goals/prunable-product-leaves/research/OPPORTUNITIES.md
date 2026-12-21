@@ -52,3 +52,14 @@ identifiers are redacted.
 - **Prevention:** give every independent proof its own unconditional test.
   Keep the pilot snapshot/adoption assertions guarded, and exercise the
   independent proof helpers with both declarations in isolated fixtures.
+
+## 2026-12-21: a directory assertion needs every surviving input in its guard
+
+- **Doing:** the second independent review of seam 1b test readers.
+- **Evidence:** the burst retirement assertion checks every directory entry,
+  but the guard named only its two expected files. An owned packet with a
+  kept third launcher could therefore skip the assertion that rejects it.
+- **Prevention:** use one shared directory guard for burst and pilot snapshots.
+  Include the directory, recursively discovered descendants, required inputs
+  and literal kept paths, and test the actual guard with a kept third launcher,
+  nested kept descendants, glob carve-outs and missing literal kept inputs.

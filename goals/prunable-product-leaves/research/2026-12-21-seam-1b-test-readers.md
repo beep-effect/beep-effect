@@ -11,7 +11,7 @@ remain open, and this change still requires parent review and integration.
 | --- | --- | --- |
 | `skills-relock.test.ts` | `renovate.json` | Repository path; only the Renovate manager test skips. |
 | `ci-runner-security.test.ts` | `packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt` | Workspace `@beep/infra-turbo-cache`; the policy assertion is a separate test, leaving every other producer workflow assertion running. The earlier `infra/r2-cache` path is historical. |
-| `ci-runner-security.test.ts` | `goals/speed-loop/ops/runner-burst/` | Packet `goals/speed-loop`; the retirement fixture checks both file paths before reading the directory. |
+| `ci-runner-security.test.ts` | `goals/speed-loop/ops/runner-burst/` | Packet `goals/speed-loop`; the retirement fixture uses the shared directory guard over all descendants, required inputs and literal keep carve-outs. |
 | `goals-bootstrap-plan.test.ts` | `goals/knowledge-surface-automation/ops/manifest.json` and packet snapshot | Packet `goals/knowledge-surface-automation`; five live pilot tests consult inventory before reading. Snapshot tests include the packet file names and literal kept paths in the guard, so a kept file anywhere in the snapshot remains strict. Synthetic compiler fixtures remain unconditional. |
 | `goals-graph.test.ts` | Evergreen pilot capability registrations | Packet `goals/knowledge-surface-automation`; the pilot assertions run separately from the unconditional full census, reference evaluator parity and zero-write proof. |
 | `goal-data-consumer-census.test.ts` | Exclusions for cache-adoption and stacked-PR packets | Resolve the exact exclusion reference through the shared subject rule, preserving file-level keep carve-outs. Owner-workspace pruning remains supported. |
@@ -36,8 +36,8 @@ exclusion references. Existing owner and product-packet cases remain.
 ## Validation
 
 All six focused suites passed, serially with one Vitest worker: checkout
-skip contract 36, skills relock 21, runner security 71, bootstrap plan 33,
-goals graph 20, and consumer census 73 (254 tests total after the review correction). The census uses
+skip contract 45, skills relock 21, runner security 71, bootstrap plan 33,
+goals graph 20, and consumer census 73 (263 tests total after the review corrections). The census uses
 its dedicated `vitest.repo-scans.config.ts`; the package default intentionally
 excludes these repository-scan suites. The five default-config suites also
 passed together with file parallelism disabled before the review correction
@@ -80,3 +80,39 @@ Validation of the correction: bootstrap 33/33; census 73/73, run serially
 with one worker; `package-verify @beep/repo-cli --quick` lint and check green;
 scoped Effect/Vitest lint introduced zero findings. The updated committed
 head receives a fresh normal worker final-check receipt before publication.
+
+## Directory-wide retirement assertion correction
+
+A second review found that the burst guard named only its two expected files,
+although the retirement assertion rejects every unexpected directory entry.
+The reader now uses `skipWhenCheckoutDirectoryPruned`, shared with the pilot
+snapshot guard. It checks the directory itself, every recursively discovered
+entry, required files and literal kept paths before deciding whether to skip.
+A live kept third launcher, nested kept entry or glob-kept file therefore
+keeps the directory assertion strict. A literal kept input remains strict
+when missing as well. Wholly declared-pruned and wholly owned inputs still
+skip with their named packet; undeclared absence reaches the failing read.
+
+Nine isolated filesystem fixtures exercise that actual shared guard, rather
+than a parallel model of the guard. They cover declared and undeclared
+absence, an owned replacement with an unkept third entry, an ordinary live
+upstream directory, a kept expected README, a kept third launcher, a nested
+kept launcher, a missing literal kept README, and a glob-kept third launcher.
+Strict fixtures execute the retirement directory/file assertions and either
+pass or fail as appropriate. The reviewer counterexample reaches and fails
+the unexpected-entry assertion.
+
+The analogous-reader sweep found the pilot snapshot enumeration and moved it
+to the same shared helper. The graph provider and manifest counterfactual
+read only the pilot manifest. The Renovate manager and producer policy are
+file comparisons; their other workflow/census checks remain unconditional.
+Census exclusions classify source references and do not assert the contents
+of their referenced directories. Those readers keep their exact-path guards.
+
+Validation of the directory correction: checkout guard 45/45, runner security
+71/71 and bootstrap 33/33 passed together, serially with one worker and file
+parallelism disabled (149 tests). The consumer census then passed 73/73 using
+its dedicated configuration. Quick repo-cli package lint/check and scoped
+Effect/Vitest lint passed; zero new detector findings. Unaffected skills and
+graph proofs retain their preceding results. A fresh normal worker receipt
+is required for the committed correction before its single branch update.

@@ -82,6 +82,14 @@ Lane feat/prunable-seam-1 · PR #3379
 
 Reverse: Revert the seam 1 PR; the surfaces assert unconditionally again.
 
+### Directory guards preserve kept unexpected burst entries, 2026-12-21
+
+Fixed the second P2 review finding: a shared directory guard includes the directory, every discovered descendant, required inputs and literal kept paths. Burst retirement and pilot snapshots both use it. Nine isolated tests exercise the actual guard, including the kept third launcher, nested and glob-kept descendants, missing literal kept input, valid owned replacement, declared absence and undeclared absence. Checkout 45/45, runner security 71/71 and bootstrap 33/33 passed serially together (149); census 73/73 and quick repo-cli lint/check passed. Public evidence: research/2026-12-21-seam-1b-test-readers.md. Parent owns fresh review and integration; later seams remain open.
+
+Lane feat/prunable-seam-1b-test-readers-20261221
+
+Reverse: Restore the file-only burst guard, reintroducing the reviewed kept-third-entry blind spot.
+
 ### Independent bootstrap and index proofs survive a pruned pilot, 2026-12-21
 
 Fixed the P2 review finding on the first test-reader head: the 20 portfolio-index permutations and minimal bootstrap compiler zero-write proof now run as unconditional tests. Only pilot snapshot and adoption assertions retain the pilot guard. Isolated declared-pruned and declared-owned fixtures record that pilot skip and still execute both independent proof helpers. Bootstrap 33/33, census 73/73 and repo-cli quick package verification passed. Public evidence: research/2026-12-21-seam-1b-test-readers.md. Parent owns fresh review and integration; later seams and final rehearsal remain open.

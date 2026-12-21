@@ -31,7 +31,11 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
+import {
+  currentCheckoutInventory,
+  skipWhenCheckoutDirectoryPruned,
+  skipWhenCheckoutPathsPruned,
+} from "./support/CheckoutSkip.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
 
@@ -2008,7 +2012,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const checkoutInventory = yield* currentCheckoutInventory;
-      skipWhenCheckoutPathsPruned(ctx, checkoutInventory, [
+      yield* skipWhenCheckoutDirectoryPruned(ctx, checkoutInventory, repoRoot, "goals/speed-loop/ops/runner-burst", [
         "goals/speed-loop/ops/runner-burst/README.md",
         "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh",
       ]);
