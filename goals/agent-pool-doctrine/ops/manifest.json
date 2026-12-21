@@ -3,13 +3,13 @@
   "initiative": {
     "id": "agent-pool-doctrine",
     "title": "Agent Pool Doctrine",
-    "status": "active",
+    "status": "completed-retained",
     "created": "2026-09-16",
     "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/agent-pool-doctrine",
-  "lifecycle": "active",
+  "lifecycle": "completed-retained",
   "mission": "Document the R16 routing order and seat map, enforce Cursor command restrictions, and verify hook telemetry and the shared Asking Benjamin instructions.",
   "executionCapable": true,
   "reflectionRequired": true,
@@ -27,6 +27,10 @@
       {
         "number": 3781,
         "role": "supporting"
+      },
+      {
+        "number": 3784,
+        "role": "final"
       }
     ]
   },
@@ -77,7 +81,7 @@
     {
       "id": "P4",
       "name": "Close",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "verificationCommands": [
@@ -95,5 +99,9 @@
     "The implementation would exceed named scope.",
     "Verification requires unnamed credentials, cost, destructive side effects, or policy approval.",
     "The same blocker repeats after reasonable investigation."
-  ]
+  ],
+  "closeout": {
+    "status": "completed-retained",
+    "finalPullRequest": 3784
+  }
 }
