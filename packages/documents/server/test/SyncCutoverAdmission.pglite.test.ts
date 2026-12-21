@@ -198,7 +198,7 @@ describe("vault-sync single-writer cutover", () => {
         );
 
         yield* legacyProjectionsCaughtUp(options.modelName).pipe(
-          Effect.repeat({ until: identity, schedule: Schedule.spaced("10 millis") }),
+          Effect.repeat({ until: identity<boolean>, schedule: Schedule.spaced("10 millis") }),
           Effect.timeout(options.catchUpTimeout),
           Effect.ensuring(Scope.close(modelRuntimeScope, Exit.void))
         );
