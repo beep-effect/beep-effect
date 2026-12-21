@@ -772,26 +772,43 @@ interface McpServerChangeEntry {
  */
 export type MergeT3SettingsResult = ReturnType<typeof mergeT3Settings>;
 
-const mergeSingleClaudePlan = (input: {
-  readonly plan: AccountPoolManifest["claudePlans"][number];
+interface ClaudePlanMergeInput {
   readonly existingInstances: Readonly<Record<string, unknown>>;
-  readonly nextInstances: Record<string, unknown>;
-  readonly resolvedSecrets: ResolvedSecrets;
-  readonly redactForPlan: boolean;
-  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
-  readonly nextSecretFingerprints: Record<string, string>;
-  readonly skippedPlans: Array<string>;
-  readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
   readonly instanceChanges: Array<InstanceChangeEntry>;
-}): void => {
-  const provider = input.plan.t3SecretProvider;
-  const token =
-    provider !== undefined
-      ? { provider, reference: input.plan.tokenRef }
-      : input.redactForPlan
-        ? redactSecretReference({ reference: input.plan.tokenRef })
-        : lookupSecret(input.resolvedSecrets, input.plan.tokenRef);
-  if (token === undefined) {
+  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
+  readonly nextInstances: Record<string, unknown>;
+  readonly nextSecretFingerprints: Record<string, string>;
+  readonly plan: AccountPoolManifest["claudePlans"][number];
+  readonly redactForPlan: boolean;
+  readonly resolvedSecrets: ResolvedSecrets;
+  readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
+  readonly skippedPlans: Array<string>;
+}
+
+const claudeTokenEnvironment = (input: ClaudePlanMergeInput, existingInstance: unknown) => {
+  const { t3SecretProvider: provider, tokenRef, instanceId } = input.plan;
+  const name = "CLAUDE_CODE_OAUTH_TOKEN";
+  if (provider !== undefined) {
+    return [{ name, value: "", sensitive: true, secret: { provider, reference: tokenRef } }];
+  }
+  const token = input.redactForPlan
+    ? redactSecretReference({ reference: tokenRef })
+    : lookupSecret(input.resolvedSecrets, tokenRef);
+  if (token === undefined) return undefined;
+  return keepRedactedVariables({
+    existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
+    desired: [{ name, value: Redacted.isRedacted(token) ? Redacted.value(token) : token, sensitive: true }],
+    fingerprintPrefix: `instance:${instanceId}`,
+    knownSecretFingerprints: input.knownSecretFingerprints,
+    nextSecretFingerprints: input.nextSecretFingerprints,
+    redactForPlan: input.redactForPlan,
+  });
+};
+
+const mergeSingleClaudePlan = (input: ClaudePlanMergeInput): void => {
+  const existingInstance = input.existingInstances[input.plan.instanceId];
+  const environment = claudeTokenEnvironment(input, existingInstance);
+  if (environment === undefined) {
     input.skippedPlans.push(input.plan.name);
     MutableHashSet.add(input.skippedInstanceIds, input.plan.instanceId);
     input.instanceChanges.push({
@@ -801,35 +818,11 @@ const mergeSingleClaudePlan = (input: {
     });
     return;
   }
-  const existingInstance = input.existingInstances[input.plan.instanceId];
   const desired = overlayInstance(existingInstance, {
     driver: "claudeAgent",
     displayName: input.plan.displayName,
     enabled: true,
-    environment:
-      !P.isString(token) && !Redacted.isRedacted(token)
-        ? [
-            {
-              name: "CLAUDE_CODE_OAUTH_TOKEN",
-              value: "",
-              sensitive: true,
-              secret: token,
-            },
-          ]
-        : keepRedactedVariables({
-            existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
-            desired: [
-              {
-                name: "CLAUDE_CODE_OAUTH_TOKEN",
-                value: Redacted.isRedacted(token) ? Redacted.value(token) : token,
-                sensitive: true,
-              },
-            ],
-            fingerprintPrefix: `instance:${input.plan.instanceId}`,
-            knownSecretFingerprints: input.knownSecretFingerprints,
-            nextSecretFingerprints: input.nextSecretFingerprints,
-            redactForPlan: input.redactForPlan,
-          }),
+    environment,
   });
   const isUnchanged = canonicalEqual(existingInstance, desired, input.redactForPlan);
   input.nextInstances[input.plan.instanceId] = desired;
