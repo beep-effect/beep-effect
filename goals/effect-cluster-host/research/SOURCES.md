@@ -24,7 +24,7 @@ external citations.
 
 | Brick | Path | Disposition |
 | --- | --- | --- |
-| Pins and the patch precedent | root `package.json` (`catalog`, `patchedDependencies`); `patches/@alchemy.run%2Fdomain@2.0.0-beta.87.patch` (an in-memory timer fix) | extend |
+| Pins and the patch precedent | root `package.json` (`catalog`, `patchedDependencies`); `patches/@alchemy.run%2Feffect-cluster@2.0.0-beta.88.patch` (background routing); old domain timer patch is absent on current main | compare and extend only missing fixes |
 | Existing conformance shape | `packages/drivers/alchemy-postgres/test/conformance/`; `packages/documents/use-cases/test/vault-sync/scenarios.ts` | reuse the shape |
 | Repo-owned platform | `packages/drivers/alchemy-postgres` | stays; keep green |
 | Effect Cluster in the repo | `packages/drivers/alchemy-postgres/src/AlchemyPostgresWorkflows.ts`; `packages/drivers/duckdb/src/` | precedent |
@@ -44,3 +44,9 @@ external citations.
   target resolves from this file's directory instead, so point it three levels
   up to the repo root first; never copy a relative link out of the
   exploration's ledger unchanged.
+
+## 6. Current-release P0 (2026-12-21)
+
+- [Upstream/prototype comparison](./UPSTREAM-COMPARISON.md): published beta.88, Effect 4.2.1 and immutable upstream main.
+- [Patch ledger](./PATCH-LEDGER.md): carried routing fix, upstream thread, removal and reversal.
+- [Verification](./VERIFICATION.md): commands, attribution and proof limits for this initial slice.
