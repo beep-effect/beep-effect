@@ -25,14 +25,17 @@ import {
 import { RDF_TYPE } from "@beep/rdf/Vocab/Rdf";
 import { SH_NODE, SH_NODE_SHAPE, SH_PATH, SH_PROPERTY } from "@beep/rdf/Vocab/Shacl";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
 import { assertFalse, assertTrue } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import type { Quad } from "@beep/rdf/Rdf";
@@ -75,6 +78,16 @@ const expectSchemaMakeToFail = (run: () => unknown, messagePart: string): void =
 };
 
 describe("Ontology Session aggregate", () => {
+  it.prop(
+    "round-trips schema-derived change operations, decision links included",
+    [Arbitrary.schema(ChangeOperation)],
+    ([change]) => {
+      const encoded = Result.getOrThrow(S.encodeResult(ChangeOperation)(change));
+      const decoded = Result.getOrThrow(S.decodeResult(ChangeOperation)(encoded));
+      pipe(S.toEquivalence(ChangeOperation)(decoded, change), assertTrue);
+    },
+    { arbitrary: { ...fcRuns(10), maxDiscards: fcRuns(10).runs * 100 } }
+  );
   it.effect(
     "round-trips decision IRIs and reads legacy journal entries without inventing authority",
     Effect.fnUntraced(function* () {

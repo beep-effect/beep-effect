@@ -2,11 +2,11 @@
   "schemaVersion": "cache-baseline-package/v1",
   "subject": "@beep/ontology-domain",
   "review": {
-    "reviewer": "Claude Opus 5.5, chore/deps-update-tsrs-sync",
-    "reason": "Record the root scripts digest change from deps:update gaining its version-sync --write step and the root turbo.json source digest after the policy fingerprint adds EffectTsgoResolver.ts, plus the BEEP_VITEST_MAX_WORKERS_PLANNED passThroughEnv name #3732 left unrecorded on package subjects; configuration review only, no qualification is granted.",
+    "reviewer": "Claude Opus 5.5, execution-authority-slice (PR #3780)",
+    "reason": "Record the one new upstream task that @beep/ontology-domain gains on build, check, lint:deprecated-apis and test from the @beep/test-utils devDependency its ChangeOperation property test needs. Preserve commands, cache flags, outputs, environment, declared inputs, epoch and qualification scope; inputs only grow; no qualification or exception.",
     "basis": {
-      "path": "docs/reports/deps-update-version-sync-cache-review-2026-12-05.md",
-      "sha256": "056b34de1ea88f6797ab3611aaf63945c4c30d1c4d86c43243a1ca9ff099a4f8"
+      "path": "goals/execution-authority-slice/research/p2-cache-review.md",
+      "sha256": "740c611d9ed3cd3033c8a3822e345d9cdff2b216c63a53ad3d7d6197fa400aee"
     }
   },
   "nodes": [
@@ -19,6 +19,7 @@
         "@beep/rdf#build",
         "@beep/schema#build",
         "@beep/test-runner#build",
+        "@beep/test-utils#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -78,6 +79,7 @@
         "@beep/repo-gate-record#transit",
         "@beep/schema#build",
         "@beep/test-runner#build",
+        "@beep/test-utils#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -132,6 +134,7 @@
         "@beep/rdf#build",
         "@beep/schema#build",
         "@beep/test-runner#build",
+        "@beep/test-utils#build",
         "@beep/utils#build"
       ],
       "configuration": {
@@ -264,6 +267,7 @@
         "@beep/repo-cli#lint:policy-fingerprint:lint-deprecated-apis",
         "@beep/schema#transit",
         "@beep/test-runner#transit",
+        "@beep/test-utils#transit",
         "@beep/utils#transit"
       ],
       "configuration": {
@@ -462,6 +466,7 @@
         "@beep/rdf#transit",
         "@beep/schema#transit",
         "@beep/test-runner#transit",
+        "@beep/test-utils#transit",
         "@beep/utils#transit"
       ],
       "configuration": {
@@ -510,6 +515,7 @@
         "@beep/repo-gate-vitest#transit",
         "@beep/schema#transit",
         "@beep/test-runner#transit",
+        "@beep/test-utils#transit",
         "@beep/utils#transit",
         "@beep/utils#transit"
       ],
@@ -569,6 +575,7 @@
         "@beep/rdf#build",
         "@beep/schema#build",
         "@beep/test-runner#build",
+        "@beep/test-utils#build",
         "@beep/utils#build"
       ],
       "configuration": {

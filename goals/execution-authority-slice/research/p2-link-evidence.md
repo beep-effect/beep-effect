@@ -29,8 +29,8 @@ records the package checks for the move. The package checks below cover the link
 6. PROV-O export writes the decision as `prov:wasInfluencedBy` on each change activity beside
    `prov:wasAssociatedWith`. The existing desktop composition supplies the governed gate.
 
-No ledger schema migration, hash-label change or cross-slice import is required. An additive
-changeset covers the foundation MCP contract and affected ontology/execution-authority packages.
+No ledger schema migration, hash-label change or cross-slice import is required. Every
+changed workspace is private, so the change carries no changeset (the changeset graph refuses one).
 
 ## Observable-state proof
 
