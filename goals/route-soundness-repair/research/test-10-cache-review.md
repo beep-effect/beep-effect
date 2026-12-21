@@ -1,12 +1,12 @@
 # TEST-10 review of the shared Vitest setup dependency
 
-Reviewed against `429877dbf49b8b39d73add00b49dbaea7b5855f2`. The setup file imports
+Reviewed against `70e208c2dc8ef4db4bfa347c710d55e04e81f113`. The setup file imports
 `@beep/glob/GlobPattern`. Every cacheable test family must include its
 source closure even in packages without a direct dependency on that workspace.
 
 ## Reviewed inputs
 
-The only change to the root task definitions is one additional dependency,
+Relative to this base, the only change to the root tasks is one dependency,
 `@beep/glob#transit`, on each of `test`, `test:property` and `doctest`.
 The `//` subject records the changed digest of `turbo.json`. Its global
 configuration, task definitions and other source records stay unchanged.
@@ -14,10 +14,18 @@ configuration, task definitions and other source records stay unchanged.
 | Input | SHA-256 |
 | --- | --- |
 | Prior baseline source | `01e9624796c7538bac2e654ca9a511ac04fdd9873ddaf7b3741b63683cea711c` |
-| Base checkout | `01e9624796c7538bac2e654ca9a511ac04fdd9873ddaf7b3741b63683cea711c` |
-| Proposed checkout | `3e4bd771af76c06ae33ac6def03b7175e478d1d901cacb74bf4e88a066c25782` |
+| Base checkout | `252aff7e856b5e5fc23188d0c813ff8db072b444e3470ecb4e780f15844efbf2` |
+| Proposed checkout | `0e9b44e3513f499134d6c8e74c83062c274ced6ca2e437e3a057ad2acead45d0` |
 
-The audit named 344 computations on 215 package subjects, with 215 unit,
+The prior source digest predates #3787. That change added `CiLaneId.ts` and
+`CiNix.ts` to the `goals-doctor`, `knowledge` and `quality` fingerprint inputs
+for `@beep/repo-cli`. All six entries remain in place. They account for the
+entire difference between the earlier root configuration at `1133b4c043a`
+and this base. The three setup edges account for the rest of the proposed
+digest. No source record other than `turbo.json` changes. The 217 previous
+shard digests still match the base.
+
+The initial audit named 344 computations on 215 package subjects, with 215 unit,
 85 property and 44 doctest entries. Each gains the same explicit
 setup dependency. Existing graph paths are retained. For the 9 entries where
 a direct dependency was already present through workspace expansion, the

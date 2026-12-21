@@ -9,10 +9,10 @@
   ],
   "review": {
     "reviewer": "Codex, route-soundness-repair TEST-10",
-    "reason": "Record the shared Vitest setup dependency for 344 cached computations and the inherited edge of the uncached @beep/eyecite#test. Refresh only the root source digest. Keep all cache flags, qualifications and exceptions unchanged.",
+    "reason": "Record the setup edge for 344 cached computations and the uncached eyecite test. Refresh the root Turbo digest with the six fingerprint inputs from #3787 preserved. Keep all qualifications, exceptions and cache flags unchanged.",
     "basis": {
       "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
-      "sha256": "6d91a947d9ed9e1db41961be17acc3c2e9dfdfa434845289b9c189577b5be082"
+      "sha256": "1ba9fc5c6dabd336483bd93fcbeb6b561157c5680ac1f06c7cc0181c3e2d90d6"
     }
   },
   "globalConfiguration": {
@@ -236,7 +236,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "3e4bd771af76c06ae33ac6def03b7175e478d1d901cacb74bf4e88a066c25782"
+      "sha256": "0e9b44e3513f499134d6c8e74c83062c274ced6ca2e437e3a057ad2acead45d0"
     }
   ],
   "nodes": [
