@@ -33,6 +33,38 @@ const gunzip = (data: Uint8Array) =>
 const BashSpawner = BunChildProcessSpawner.layer.pipe(Layer.provide([BunFileSystem.layer, BunPath.layer]));
 
 it.layer(BashSpawner)("CiRunners packed post-install in bash", (it) => {
+  it.effect("retries a transient Chromium failure once and stops boot on a second failure", () =>
+    Effect.gen(function* () {
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const toolbelt = yield* Effect.fromOption(A.head(Str.split("\n)\n")(runnerPostInstall)));
+      const run = (failures: number) =>
+        spawner.string(
+          ChildProcess.make("bash", [
+            "-c",
+            `PATH=/nonexistent
+tries=0
+dnf() {
+  if [ "$3" = git ]; then return 0; fi
+  tries=$((tries + 1))
+  printf 'try %s|' "$tries"
+  [ "$tries" -gt ${failures} ]
+}
+sleep() { printf 'sleep %s|' "$1"; }
+logger() { :; }
+${toolbelt}
+)
+printf 'exit %s' "$?"`,
+          ])
+        );
+      const firstTry = yield* run(0);
+      const recovered = yield* run(1);
+      const unavailable = yield* run(2);
+      expect(firstTry).toBe("try 1|exit 0");
+      expect(recovered).toBe("try 1|sleep 5|try 2|exit 0");
+      expect(unavailable).toBe("try 1|sleep 5|try 2|exit 1");
+    })
+  );
+
   it.effect("writes the script, sources it into the same shell, and cleans up", () =>
     Effect.gen(function* () {
       const loader = yield* packPostInstall("fixture_value=sourced-into-this-shell\n");
@@ -91,9 +123,9 @@ describe("CiRunners runner bootstrap", () => {
       "atk at-spi2-atk cairo cups-libs dbus-libs expat fontconfig libdrm libX11 libXcomposite libXdamage libXext " +
       "libXfixes libXrandr libxcb libxkbcommon mesa-libgbm nspr nss pango alsa-lib";
     const toolbelt = Str.indexOf("    dnf install -y git unzip zip jq\n")(runnerPostInstall);
-    const chromium = Str.indexOf(`\n  dnf install -y ${chromiumLibraries}\n`)(runnerPostInstall);
+    const chromium = Str.indexOf(`\n  if ! dnf install -y ${chromiumLibraries}; then\n`)(runnerPostInstall);
     const baked = Str.indexOf("if [ -f /etc/beep-ci/baked-runner ]; then")(runnerPostInstall);
-    const guardEnd = Str.indexOf("\n  fi\n  dnf install -y ")(runnerPostInstall);
+    const guardEnd = Str.indexOf("\n  fi\n  if ! dnf install -y ")(runnerPostInstall);
     const fallback = Str.indexOf("\n  else\n    dnf install -y git unzip zip jq")(runnerPostInstall);
     assertSome(
       O.all([baked, fallback, toolbelt, guardEnd, chromium]).pipe(

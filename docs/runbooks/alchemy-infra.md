@@ -1040,21 +1040,41 @@ count still leaves every shard hosted, even if the workflow just completed.
 Test Plan checks immediately and can wait another 40 seconds for a queued
 collector, subject to a one-minute step timeout. Reruns skip the lookup
 because GitHub does not send another `workflow_run: requested` event.
-Both queues share the 48-runner ceiling. The snapshot cannot reserve
+A job-only rerun can inherit the original split without rerunning Test Plan.
+The called workflow checks the attempt and both switches at placement time.
+It runs that same partition on `ubuntu-24.04` on every retry, preserving its
+checks and artifacts. Both queues share the 48-runner ceiling. The snapshot cannot reserve
 capacity against concurrent submissions.
+
+Before admitting a partner, verify the triggers and fork guards of the
+reusable workflows and their callers. Group membership checks only which
+workflows can run. Keep private repository forking and workflows from fork
+pull requests disabled until the workflows independently reject forks.
 
 Before enabling the reader, the fleet owner restricts the
 `shard-overflow-usage` environment to main and provides
 `OVERFLOW_PARTNER_ACTIONS_READ` there with Actions read access to Inventory
 Import alone. Keep this credential out of repository secrets and Check.
-Enable the repository variable `BEEP_SHARD_OVERFLOW_USAGE=on` after the
-merged CI binary with `--partner-jobs` is pinned. The existing
+The exact demand count is public in the artifact name and payload. The
+artifact expires after one day. Disabling collection cannot retract any
+counts already seen. Leave `BEEP_SHARD_OVERFLOW_USAGE` unset unless the
+fleet owner has approval to publish that count. After approval and pinning
+the merged CI binary with `--partner-jobs`, set the repository variable
+`BEEP_SHARD_OVERFLOW_USAGE=publish-count`. The existing
 `BEEP_SHARD_OVERFLOW` switch still applies. There is no private lookup
 on forks. A disabled reader, a missing credential, a failed or partial
 listing, an expired count, a rerun without a new observation or an old
 binary leaves Beep's shards hosted. A measured zero permits normal
 routing. Turning the usage variable off restores the hosted fallback
 without changing the partner's runner access.
+
+Both pools install the Chromium libraries at boot, including on baked
+images. A failed RPM transaction gets one retry after five seconds. A
+second failure stops registration, which can leave jobs queued in either
+pool. Before admitting partner traffic, verify a fresh runner in each pool
+registers and a Chromium smoke test passes. If installs repeatedly fail,
+restore the previous launch template versions for both pools. Switching
+off overflow routing alone cannot recover jobs already assigned.
 
 Runner image. `productionConfig.image.amiId` in `src/Config.ts` pins the AMI.
 `bun run beep runners bake` writes a fresh image's id there and its receipt to
