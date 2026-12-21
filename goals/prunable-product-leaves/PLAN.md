@@ -82,4 +82,12 @@ Lane feat/prunable-seam-1 · PR #3379
 
 Reverse: Revert the seam 1 PR; the surfaces assert unconditionally again.
 
+### Seam 1b test readers reconciled with current source, 2026-12-21
+
+The remaining five test-reader files now consult the declaration-aware checkout inventory at their relevant file reads. Repository paths, packet paths, and the relocated @beep/infra-turbo-cache policy fixture retain their actual subjects. The graph census and workflow security assertions remain independent of optional upstream fixture checks. Seam 1b implementation is submitted for parent review after #3392; validation evidence is recorded in research/2026-12-21-seam-1b-test-readers.md. Seam 1b is not claimed merged here. Seams 2 through 5 and the final prune rehearsal remain open.
+
+Lane t3/seam-1b-test-reader-subjects
+
+Reverse: Revert this reader change; the declaration model and earlier source surfaces remain available.
+
 <!-- beep:decisions:end -->

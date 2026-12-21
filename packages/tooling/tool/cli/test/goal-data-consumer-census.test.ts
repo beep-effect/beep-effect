@@ -9,9 +9,12 @@ import {
   ciOperationalPatterns,
   isHeavyDocsOnlyPath,
 } from "@beep/repo-cli/commands/Ci";
+import { CheckoutPruneDeclaration } from "@beep/repo-cli-kit/CheckoutPrune";
 import {
   CheckoutInventory,
+  checkoutSubjectOfPath,
   checkoutWorkspaceOf,
+  isCheckoutPathPruned,
   loadCheckoutInventory,
   packetRootsOf,
   packetSubjectOf,
@@ -90,6 +93,7 @@ const GLOB_CHARACTER = /[*?[{]/u;
 
 // Test files whose packet-path literals are classifier inputs, never reads.
 const CLASSIFIER_TABLES: ReadonlyArray<string> = [
+  "packages/tooling/tool/cli/test/checkout-skip.test.ts",
   "packages/tooling/tool/cli/test/ci-heavy-admission.test.ts",
   "packages/tooling/tool/cli/test/coverage-scope-goal-readers.test.ts",
   "packages/tooling/tool/cli/test/goal-data-consumer-census.test.ts",
@@ -412,7 +416,11 @@ const mutationAbsence = (inventory: CheckoutInventory, mutated: string): Readonl
 const exclusionAbsence = (inventory: CheckoutInventory, exclusion: CensusExclusion): ReadonlyArray<CheckoutSubject> =>
   prunedCheckoutSubjects(inventory, [
     workspaceSubject(exclusion.owner),
-    ...A.fromOption(packetSubjectOf(exclusion.reference)),
+    ...A.fromOption(
+      isCheckoutPathPruned(inventory, exclusion.reference)
+        ? checkoutSubjectOfPath(inventory, exclusion.reference)
+        : O.none()
+    ),
   ]);
 
 // The census and the checkout inventory, read once and shared by every test below.
@@ -746,6 +754,48 @@ describe("the checkout-subject rule for census rows", () => {
       A.fromOption(packetSubjectOf("goals/leaf/research/x.json"))
     );
   });
+
+  for (const reference of [
+    "goals/turborepo-quality-cache-adoption/research/errors-only-client-pins.json",
+    "explorations/stacked-pr-adoption/research/",
+  ]) {
+    const subject = A.join(A.take(Str.split(reference, "/"), 2), "/");
+    for (const scenario of [
+      { name: "absent declared", present: false, prune: true, owned: false, keep: false, skips: true },
+      { name: "absent undeclared", present: false, prune: false, owned: false, keep: false, skips: false },
+      { name: "live owned", present: true, prune: false, owned: true, keep: false, skips: true },
+      { name: "live strict", present: true, prune: false, owned: false, keep: false, skips: false },
+      { name: "owned keep carve-out", present: true, prune: false, owned: true, keep: true, skips: false },
+      { name: "absent prune keep carve-out", present: false, prune: true, owned: false, keep: true, skips: false },
+    ]) {
+      it.effect(`census exclusion ${reference}: ${scenario.name}`, () =>
+        Effect.gen(function* () {
+          const entry = { path: subject, why: "Checkout fixture" };
+          const declaration = yield* S.decodeEffect(CheckoutPruneDeclaration)({
+            version: 1,
+            prune: scenario.prune ? [entry] : [],
+            owned: scenario.owned ? [entry] : [],
+            keep: scenario.keep ? [{ path: Str.replace(/\/$/u, "")(reference), why: "Keep assertion strict" }] : [],
+          });
+          const checkout = CheckoutInventory.make({
+            ...inventory,
+            packets: packetRootsOf(scenario.present ? [reference] : []),
+            declaration,
+          });
+          const exclusion = CensusExclusion.make({
+            reference,
+            source: "packages/kept/test/X.test.ts",
+            owner: "@beep/kept",
+            kind: "synthetic-fixture",
+            reason: "Checkout fixture",
+          });
+          expect(exclusionAbsence(checkout, exclusion)).toEqual(
+            scenario.skips ? A.fromOption(packetSubjectOf(reference)) : []
+          );
+        })
+      );
+    }
+  }
 
   it("registers every mutated path in exactly the row whose subjects it inherits", () => {
     for (const [label, mutated] of mutations) {

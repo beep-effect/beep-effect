@@ -1,0 +1,59 @@
+# Seam 1b test readers: current-source reconciliation
+
+This is the second seam 1b change after #3392. It adds guards to the remaining
+five reader files using the inventory and declaration rule already on main.
+It does not close the whole goal: seams 2 through 5 and the prune rehearsal
+remain open, and this change still requires parent review and integration.
+
+## Reader subjects
+
+| Reader | Current input | Subject and scope |
+| --- | --- | --- |
+| `skills-relock.test.ts` | `renovate.json` | Repository path; only the Renovate manager test skips. |
+| `ci-runner-security.test.ts` | `packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt` | Workspace `@beep/infra-turbo-cache`; the policy assertion is a separate test, leaving every other producer workflow assertion running. The earlier `infra/r2-cache` path is historical. |
+| `ci-runner-security.test.ts` | `goals/speed-loop/ops/runner-burst/` | Packet `goals/speed-loop`; the retirement fixture checks both file paths before reading the directory. |
+| `goals-bootstrap-plan.test.ts` | `goals/knowledge-surface-automation/ops/manifest.json` and packet snapshot | Packet `goals/knowledge-surface-automation`; five live pilot tests consult inventory before reading. Snapshot tests include the packet file names and literal kept paths in the guard, so a kept file anywhere in the snapshot remains strict. Synthetic compiler fixtures remain unconditional. |
+| `goals-graph.test.ts` | Evergreen pilot capability registrations | Packet `goals/knowledge-surface-automation`; the pilot assertions run separately from the unconditional full census, reference evaluator parity and zero-write proof. |
+| `goal-data-consumer-census.test.ts` | Exclusions for cache-adoption and stacked-PR packets | Resolve the exact exclusion reference through the shared subject rule, preserving file-level keep carve-outs. Owner-workspace pruning remains supported. |
+
+The file-reader helper uses `isCheckoutPathPruned` before resolving each skip
+subject, and skips a multi-file reader only if every input is pruned. This keeps path-level `keep` entries strict even inside an owned
+packet or workspace. Every skip uses the existing named-subject note.
+Undeclared absence reaches the original assertion or file read.
+
+## Regression evidence
+
+`checkout-skip.test.ts` exercises each fixture class through real temporary
+files and the actual inventory loader. Each has six cases: absent declared,
+absent undeclared, live owned replacement, live stale upstream content, live
+owned with a kept file, and absent declared with a kept file. Strict cases
+actually execute the file read and reject missing or replacement content.
+The policy fixture includes workspace discovery and a package-name declaration.
+Additional cases protect a missing product packet with a keep entry and a mixed burst reader with a kept input in either order.
+The census suite adds the same six declaration cases for both pending
+exclusion references. Existing owner and product-packet cases remain.
+
+## Validation
+
+All six focused suites passed, serially with one Vitest worker: checkout
+skip contract 36, skills relock 21, runner security 71, bootstrap plan 29,
+goals graph 20, and consumer census 73 (250 tests total). The census uses
+its dedicated `vitest.repo-scans.config.ts`; the package default intentionally
+excludes these repository-scan suites. The five default-config suites also
+passed together with file parallelism disabled (177 tests). Bootstrap and
+the census passed again after the snapshot keep guard was completed.
+
+`bun run beep quality package-verify @beep/repo-cli --quick` passed lint and
+check. Scoped `lint effect-vitest --files` found no introduced findings;
+`goals manifest --check`, manifest JSON validation, launcher size and
+`git diff --check` passed. The frozen dependency install completed without
+a lockfile change. No other workspace package was edited.
+
+The parent integration handoff carries the head-pinned receipt from normal
+`BEEP_COMPUTE_PROFILE=worker bun run beep yeet final-check`, without manual
+skips. Hosted-only gates deferred by that profile still require hosted proof;
+local scoped checks alone do not claim whole-goal acceptance.
+
+No real leaf was removed. No declaration is shipped in the full repository.
+No workflow, Turbo configuration, cache baseline or policy fingerprint changes
+are part of this change.

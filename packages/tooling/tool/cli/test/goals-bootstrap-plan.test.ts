@@ -41,6 +41,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
+import { currentCheckoutInventory, skipWhenCheckoutPathsPruned } from "./support/CheckoutSkip.ts";
 import {
   expectReportedExit,
   NodeTestLayer,
@@ -61,6 +62,26 @@ const FIXTURES_ROOT = NodeURL.fileURLToPath(new URL("./fixtures/goals-plan", imp
 const REGEN = Bun.env.REGEN_GOLDENS === "1";
 const PILOT_SLUG = "knowledge-surface-automation";
 const PROJECTION_REPEAT_RUNS = 20;
+
+const skipPrunedPilotSnapshot = Effect.fnUntraced(function* (
+  ctx: { readonly skip: (note?: string) => void },
+  repoRoot: string
+) {
+  const inventory = yield* currentCheckoutInventory;
+  const fs = yield* FileSystem.FileSystem;
+  const packet = `goals/${PILOT_SLUG}`;
+  const directory = `${repoRoot}/${packet}`;
+  const entries = (yield* fs.exists(directory)) ? yield* fs.readDirectory(directory, { recursive: true }) : [];
+  const keptFiles = A.map(
+    A.filter(inventory.declaration.keep, (entry) => entry.isLiteral && Str.startsWith(`${packet}/`)(entry.path)),
+    (entry) => entry.path
+  );
+  skipWhenCheckoutPathsPruned(ctx, inventory, [
+    `${packet}/ops/manifest.json`,
+    ...A.map(entries, (entry) => `${packet}/${entry}`),
+    ...keptFiles,
+  ]);
+});
 
 const encodeGoalManifest = S.encodeUnknownEffect(GoalManifest);
 
@@ -228,9 +249,10 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   describe("goals adopt --plan evergreen pilot", { concurrent: false }, () => {
     it.effect(
       "retains every live pilot file once, preserves the five unmodeled manifest keys, and creates nothing authored",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           expect(snapshot.exists).toBe(true);
           const plan = yield* compileAdoptionPlan(snapshot, O.none());
@@ -276,9 +298,10 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
 
     it.effect(
       "is idempotent and a fixed point: recompiling matches, and the simulated overlay plans zero creates",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           const first = yield* compileAdoptionPlan(snapshot, O.none());
           const second = yield* compileAdoptionPlan(snapshot, O.none());
@@ -315,10 +338,12 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   });
 
   describe("goals adopt --plan preservation counterfactual", { concurrent: false }, () => {
-    it.effect("proves the naive decode-encode round trip destroys the pilot's unmodeled keys", () =>
+    it.effect("proves the naive decode-encode round trip destroys the pilot's unmodeled keys", (ctx) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const repoRoot = yield* findRepoRoot();
+        const checkoutInventory = yield* currentCheckoutInventory;
+        skipWhenCheckoutPathsPruned(ctx, checkoutInventory, [`goals/${PILOT_SLUG}/ops/manifest.json`]);
         const manifestText = yield* fs.readFileString(`${repoRoot}/goals/${PILOT_SLUG}/ops/manifest.json`);
         const parsedRecord = pipe(
           parseGoalManifestText(manifestText),
@@ -450,10 +475,11 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   describe("goals adopt --plan index parity", { concurrent: false }, () => {
     it.effect(
       "regenerating the local index around a retain-only pilot plan is deterministic",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const repoRoot = yield* findRepoRoot();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           const plan = yield* compileAdoptionPlan(snapshot, O.none());
           const manifestWrites = A.filter(
@@ -745,7 +771,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
   describe("goals plan zero-write proof", { concurrent: false }, () => {
     it.effect(
       "leaves git status byte-identical around compilation and snapshotting",
-      () =>
+      (ctx) =>
         Effect.gen(function* () {
           const repoRoot = yield* findRepoRoot();
           const porcelain = (): string => {
@@ -758,6 +784,7 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
             return result.stdout.toString();
           };
           const before = porcelain();
+          yield* skipPrunedPilotSnapshot(ctx, repoRoot);
           const snapshot = yield* readPacketSnapshot(PILOT_SLUG, repoRoot);
           yield* compileAdoptionPlan(snapshot, O.none());
           yield* compileMaterializationPlan(minimalInput, []);

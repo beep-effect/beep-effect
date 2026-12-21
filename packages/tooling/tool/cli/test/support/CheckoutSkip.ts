@@ -5,6 +5,8 @@
 // assertions fail exactly as before.
 
 import {
+  checkoutSubjectOfPath,
+  isCheckoutPathPruned,
   loadCheckoutInventory,
   prunedCheckoutSubjects,
   prunedCheckoutSubjectsNote,
@@ -58,3 +60,33 @@ export const skipWhenCheckoutPruned: {
 } = dual(3, (ctx: Skippable, inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): void =>
   skipWhenPruned(ctx, prunedCheckoutSubjects(inventory, subjects))
 );
+
+/**
+ * Skip a file reader only when every input belongs to a pruned subject outside every keep carve-out.
+ *
+ * **Example** (Check a repository fixture)
+ * ```ts
+ * import { CheckoutInventory, packetRootsOf } from "@beep/repo-cli-kit/CheckoutSubject"
+ * import * as HashMap from "effect/HashMap"
+ * import { skipWhenCheckoutPathsPruned } from "./CheckoutSkip.ts"
+ *
+ * const inventory = CheckoutInventory.make({
+ *   packets: packetRootsOf([]), workspaces: HashMap.empty(),
+ *   prunedPackets: packetRootsOf([]), prunedWorkspaces: HashMap.empty()
+ * })
+ * skipWhenCheckoutPathsPruned({ skip: () => undefined }, inventory, ["renovate.json"])
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const skipWhenCheckoutPathsPruned: {
+  (inventory: CheckoutInventory, paths: ReadonlyArray<string>): (ctx: Skippable) => void;
+  (ctx: Skippable, inventory: CheckoutInventory, paths: ReadonlyArray<string>): void;
+} = dual(3, (ctx: Skippable, inventory: CheckoutInventory, paths: ReadonlyArray<string>): void => {
+  if (!A.every(paths, (path) => isCheckoutPathPruned(inventory, path))) return;
+  skipWhenPruned(
+    ctx,
+    A.flatMap(paths, (path) => A.fromOption(checkoutSubjectOfPath(inventory, path)))
+  );
+});
