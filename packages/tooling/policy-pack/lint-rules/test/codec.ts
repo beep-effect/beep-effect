@@ -95,7 +95,7 @@ export const jsonReportParser: {
 export class LinterProcessError extends S.TaggedError<LinterProcessError, { readonly brand: unique symbol }>()(
   "LinterProcessError",
   {
-    exitCode: S.Int,
+    exitCode: S.NullOr(S.Int),
     stdout: S.String,
     stderr: S.String,
     signal: S.Option(S.Union([S.String, S.Int])),
