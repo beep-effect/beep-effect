@@ -47,6 +47,7 @@ import * as Stream from "effect/Stream";
 import type { OntologyToolServiceShape } from "@beep/ontology-use-cases/tools";
 
 const decodeOntologyFilePath = S.decodeEffect(OntologyFilePath);
+const encodeProposedBatch = S.encodeEffect(ProposeChangeBatchRequest);
 
 const fixtureResources = A.join(
   A.makeBy(205, (index) => `ex:item-${index} ex:value "${index}" .`),
@@ -150,7 +151,7 @@ describe("ontology agent toolkit real-engine handlers", () => {
         const toolkit = yield* OntologyMutationToolkit;
         const path = yield* decodeOntologyFilePath("ontology.ttl");
         const opened = yield* tools.openInspect(OpenInspectRequest.make({ path }));
-        const args = yield* S.encodeEffect(ProposeChangeBatchRequest)(
+        const args = yield* encodeProposedBatch(
           ProposeChangeBatchRequest.make({
             path,
             expectedFingerprint: opened.fingerprint,

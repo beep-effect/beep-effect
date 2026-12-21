@@ -1,11 +1,21 @@
-import { CurrentMcpCaller, fromApprovedToolsPolicy, McpCallerIdentity, TierGate, TierGatePolicy } from "@beep/mcp-kit";
+import { IRI } from "@beep/identity/Iri";
+import {
+  CurrentMcpCaller,
+  fromApprovedToolsPolicy,
+  McpCallerIdentity,
+  TierGate,
+  TierGatePolicy,
+  TierGateVerdict,
+} from "@beep/mcp-kit";
 import { ChangeOperation } from "@beep/ontology-domain/aggregates/Session";
 import { OntologyMcpMutationHandlersLive } from "@beep/ontology-server/tools";
 import { OntologyFilePath } from "@beep/ontology-use-cases/aggregates/Session";
 import {
+  OntologyActorIdentityRefusal,
   OntologyFingerprint,
   OntologyMutationToolkit,
   OntologyTierGateRefusal,
+  OntologyToolExecutionError,
   OntologyToolService,
   ProposeChangeBatchRequest,
 } from "@beep/ontology-use-cases/tools";
@@ -101,6 +111,109 @@ describe("governed Session attribution", () => {
           );
         expect(repair.isFailure).toBe(true);
         expect(S.is(OntologyTierGateRefusal)(repair.result)).toBe(true);
+      })
+    );
+  });
+});
+
+const approvedDecision = IRI.make("urn:beep:test:persisted-approval");
+const observedMutation = Effect.fn("OntologyMutationAuthority.observed")(function* (
+  _request: unknown,
+  actor: unknown,
+  decision?: IRI
+) {
+  expect(actor).toBe("urn:beep:desktop-rpc-session:mcp-client:1");
+  expect(decision).toBe(approvedDecision);
+  return yield* OntologyToolExecutionError.make({
+    operation: "observed",
+    message: "Observed trusted arguments",
+    recoverable: false,
+  });
+});
+const approvedPolicy = fromApprovedToolsPolicy(
+  TierGatePolicy.make({ approvedTools: ["ontology_propose_change_batch", "ontology_repair"] })
+);
+const approvedHandlers = OntologyMcpMutationHandlersLive.pipe(
+  Layer.provide(
+    Layer.succeed(
+      OntologyToolService,
+      OntologyToolService.of({
+        capabilityMetadata: unexpected,
+        exportProvenance: unexpected,
+        openInspect: unexpected,
+        proposeChangeBatch: observedMutation,
+        repair: observedMutation,
+        search: unexpected,
+        snapshotDescribe: unexpected,
+        sparqlQuery: unexpected,
+        validate: unexpected,
+      })
+    )
+  ),
+  Layer.provide(
+    Layer.succeed(
+      TierGate,
+      TierGate.of({
+        evaluate: Effect.fn("OntologyMutationAuthority.approve")((request) =>
+          approvedPolicy.evaluate(request).pipe(
+            Effect.map((verdict) =>
+              TierGateVerdict.match(verdict, {
+                approved: ({ audit }) =>
+                  TierGateVerdict.make({ verdict: "approved", audit, authorizedBy: approvedDecision }),
+                refused: (refusal) => refusal,
+              })
+            )
+          )
+        ),
+        recordOutcome: approvedPolicy.recordOutcome,
+      })
+    )
+  )
+);
+describe("governed Session approval transport", () => {
+  it.layer(approvedHandlers, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "passes persisted approval to both entrypoints and refuses missing caller identity",
+      Effect.fnUntraced(function* () {
+        const toolkit = yield* OntologyMutationToolkit;
+        const proposalArguments = yield* S.encodeEffect(ProposeChangeBatchRequest)(
+          ProposeChangeBatchRequest.make({
+            ...common,
+            operations: [
+              ChangeOperation.make({
+                kind: "addQuad",
+                partition: "asserted",
+                quad: makeQuad(
+                  makeNamedNode("urn:beep:test:s"),
+                  makeNamedNode("urn:beep:test:p"),
+                  makeLiteral("value")
+                ),
+              }),
+            ],
+          })
+        );
+        const proposal = yield* toolkit
+          .handle("ontology_propose_change_batch", proposalArguments)
+          .pipe(
+            Stream.unwrap,
+            Stream.run(Sink.last()),
+            Effect.flatMap(Effect.fromOption),
+            Effect.provideService(CurrentMcpCaller, O.some(caller))
+          );
+        expect(S.is(OntologyToolExecutionError)(proposal.result)).toBe(true);
+        const repair = yield* toolkit
+          .handle("ontology_repair", { ...common, proposalId: "proposal-1" })
+          .pipe(
+            Stream.unwrap,
+            Stream.run(Sink.last()),
+            Effect.flatMap(Effect.fromOption),
+            Effect.provideService(CurrentMcpCaller, O.some(caller))
+          );
+        expect(S.is(OntologyToolExecutionError)(repair.result)).toBe(true);
+        const missing = yield* toolkit
+          .handle("ontology_repair", { ...common, proposalId: "proposal-1" })
+          .pipe(Stream.unwrap, Stream.run(Sink.last()), Effect.flatMap(Effect.fromOption));
+        expect(S.is(OntologyActorIdentityRefusal)(missing.result)).toBe(true);
       })
     );
   });

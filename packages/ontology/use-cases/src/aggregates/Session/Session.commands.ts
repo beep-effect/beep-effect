@@ -9,7 +9,7 @@ import { $OntologyUseCasesId } from "@beep/identity/packages";
 import { Session, SessionId } from "@beep/ontology-domain/aggregates/Session";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { OntologyFilePath, TurtleDocumentText } from "./Session.ports.ts";
+import { OntologyFilePath, OntologyMutationEvidence, TurtleDocumentText } from "./Session.ports.ts";
 
 const $I = $OntologyUseCasesId.create("aggregates/Session/Session.commands");
 
@@ -177,6 +177,8 @@ export class SaveOntologyFileCommand extends S.Opaque<SaveOntologyFileCommand, {
   S.Struct({
     path: OntologyFilePath,
     session: Session,
+    expectedSource: S.optionalKey(TurtleDocumentText),
+    evidence: S.optionalKey(OntologyMutationEvidence),
   }).pipe(
     $I.annoteSchema("SaveOntologyFileCommand", {
       description: "Command to serialize an ontology session's asserted graph to Turtle.",

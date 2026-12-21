@@ -29,8 +29,8 @@ records the package checks for the move. The package checks below cover the link
 6. PROV-O export writes the decision as `prov:wasInfluencedBy` on each change activity beside
    `prov:wasAssociatedWith`. The existing desktop composition supplies the governed gate.
 
-No ledger schema migration, hash-label change or cross-slice import is required. Every
-changed workspace is private, so the change carries no changeset (the changeset graph refuses one).
+No ledger schema migration, hash-label change or cross-slice import is required. All six
+affected workspaces are private, so no release note is published.
 
 ## Observable-state proof
 
@@ -50,8 +50,13 @@ that every link names the sole new decision and queries the database by the expo
 hash. Exactly one row resolves with verdict `allowed`. The suite passed all six tests,
 including the existing egress, privacy and chain checks.
 
-`packages/ontology/domain/test/Session.test.ts`: **8 tests**, including current IRI round-trip,
-legacy missing-link decoding, and rejection of a malformed IRI.
+`packages/ontology/domain/test/Session.test.ts`: **10 tests**. The suite includes a fixed
+decision link, a legacy entry and a malformed IRI. A property test generates valid IRIs
+from the shared schema. It checks both additions and removals for each IRI, verifies the
+link after a round trip and checks that old entries still encode without the field.
+A second property generates whole change operations and compares each decoded result
+with the original using the schema's equivalence. All ten tests passed together after
+a frozen install. The [cache review](./p2-cache-review.md) covers the test dependency.
 
 `packages/foundation/capability/mcp-kit/test/TierGate.test.ts`: additive callback coverage checks
 approval delivery and refused non-execution. Full `quality package-verify @beep/mcp-kit` passes
@@ -93,13 +98,13 @@ Packet launcher length is 3,266 characters; manifest JSON and `git diff --check`
 
 ## Focused runtime checks
 
-Across the suites below, **72 tests in 10 files passed** with one Vitest worker per command.
+Across the suites below, **74 tests in 10 files passed** with one Vitest worker per command.
 The desktop row includes the six-test rerun after adding the governed repair case.
 
 | Package | Suites | Tests |
 | --- | --- | --- |
 | MCP kit | `TierGate` | 17 |
-| Ontology domain | `Session` | 8 |
+| Ontology domain | `Session` | 10 |
 | Ontology use-cases | `Session.validation` | 5 |
 | Ontology server | `OntologyMutationAuthority`, `OntologyTools`, `OntologyPublishTools` | 14 |
 | Execution-authority server | `GovernedTierGate` | 12 |
@@ -112,3 +117,10 @@ The initial scoped Effect/Vitest check found three fixture issues. The transport
 belongs to a framework-owned `it.layer` with an explicit hook timeout. An independent
 client also needs its own transport to keep the previous session header out of its
 initialization request. No inventory exemption was added.
+
+## Post-merge durability correction
+
+The successful-path results above describe #3780. Its review exposed persistence-order and
+recurring-state overwrites that those checks did not cover. The follow-up protocol and fault
+evidence are in [durable-evidence.md](./durable-evidence.md); graph source now records the exact
+immutable artifact pointer, rather than relying on fingerprint-only filenames.
