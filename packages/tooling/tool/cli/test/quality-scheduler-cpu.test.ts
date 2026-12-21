@@ -31,9 +31,11 @@ import {
   YeetAdmissionTicket,
 } from "@beep/repo-cli/test/RepoRun";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
+import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Deferred from "effect/Deferred";
@@ -50,6 +52,11 @@ import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 
 const cpu = AdmissionCpuPolicy.make({ poolCpus: 10 });
+const encodeCpuPolicy = S.encodeEffect(AdmissionCpuPolicy);
+const decodeCpuPolicy = S.decodeEffect(AdmissionCpuPolicy);
+const cpuPolicyEquivalence = S.toEquivalence(AdmissionCpuPolicy);
+const encodeAdmissionLeaseJson = S.encodeEffect(S.fromJsonString(YeetAdmissionLease));
+const decodeAdmissionLeaseJson = S.decodeEffect(S.fromJsonString(YeetAdmissionLease));
 const ticketOf = (nonce: string, slots: 0 | 1 = 1, weightTokens = 3) =>
   YeetAdmissionTicket.make({
     pid: 1,
@@ -105,6 +112,24 @@ const mayAttempt = (
   });
 
 describe("SCHE-02 default-off CPU policy", () => {
+  it.effect.prop(
+    "round-trips schema-derived CPU policies and preserves the minimum-width admission boundary",
+    [Arbitrary.schema(AdmissionCpuPolicy)],
+    Effect.fnUntraced(function* ([policy]) {
+      const encoded = yield* encodeCpuPolicy(policy);
+      const decoded = yield* decodeCpuPolicy(encoded);
+      expect(cpuPolicyEquivalence(decoded, policy)).toBe(true);
+      expect(Number.isInteger(decoded.slots)).toBe(true);
+      expect(decoded.slots).toBeGreaterThanOrEqual(1);
+      expect(admissionCpuSlotsForPlan("quality-task", decoded.minRunCpus, 1, decoded)).toBe(1);
+      if (decoded.minRunCpus > 1) {
+        expect(admissionCpuSlotsForPlan("quality-task", decoded.minRunCpus - 1, 1, decoded)).toBe(0);
+      }
+      expect(admissionCpuSlotsForPlan("cache", decoded.minRunCpus, 1, decoded)).toBe(0);
+    }),
+    { arbitrary: fcRuns(32) }
+  );
+
   it("derives slot boundaries and classifies the unshared plan before peer widths shrink", () => {
     for (const { poolCpus, slots } of [
       { poolCpus: 1, slots: 1 },
@@ -320,7 +345,7 @@ describe("SCHE-02 default-off CPU policy", () => {
       const oldLeaseReader = S.Struct({
         ...Struct.omit(YeetAdmissionLease.fields, ["cpuShadow", "unit"]),
         kind: S.NonEmptyString,
-        unit: S.optionalKey(S.Struct({ _tag: S.tag("tier") })),
+        unit: S.optionalKey(S.TaggedStruct("tier", {})),
       });
       const encoded: unknown = yield* S.encodeEffect(YeetAdmissionLease)(leaseOf("new-kind"));
       const decoded = yield* S.decodeUnknownEffect(oldLeaseReader)(encoded);
@@ -379,7 +404,7 @@ const assertInitialCpuState = Effect.fnUntraced(function* (root: string) {
     const live = YeetAdmissionLease.make({ ...lease, pid: process.pid, procStart: "424242" });
     const leasesDir = path.join(root, "leases");
     yield* fs.makeDirectory(leasesDir, { recursive: true });
-    const text = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(live);
+    const text = yield* encodeAdmissionLeaseJson(live);
     yield* fs.writeFileString(path.join(leasesDir, `${lease.nonce}.lease.json`), text);
   }
   const snapshot = yield* scheduler.observe();
@@ -419,7 +444,7 @@ const assertOverfullZeroSlotWork = Effect.fnUntraced(function* (root: string, re
     procStart: "424242",
   });
   const extraPath = path.join(root, "leases", "three.lease.json");
-  const extraText = yield* S.encodeEffect(S.fromJsonString(YeetAdmissionLease))(extra);
+  const extraText = yield* encodeAdmissionLeaseJson(extra);
   yield* fs.writeFileString(extraPath, extraText);
   for (const mode of ["shadow", "on"] as const) {
     yield* scheduler.setCpuProtocol(mode);
@@ -486,10 +511,7 @@ const assertCpuMetadataOff = Effect.fnUntraced(function* (root: string, request:
       Effect.flatMap((names) =>
         Effect.forEach(
           names,
-          (name) =>
-            fs
-              .readFileString(path.join(root, "leases", name))
-              .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(YeetAdmissionLease)))),
+          (name) => fs.readFileString(path.join(root, "leases", name)).pipe(Effect.flatMap(decodeAdmissionLeaseJson)),
           { concurrency: 1 }
         )
       ),
