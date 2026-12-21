@@ -1149,6 +1149,147 @@ const t3Fixture = (id: string, accountFields: string, usageFields: string) => `{
   "prepaidCredits":[]
 }`;
 
+const claudeSources = (checkedAt: string, reset: string | undefined) => ({
+  "snapshots/statusline.json": `{
+    "schemaVersion":"accounts-snapshot/v1","provider":"claude","label":"user@example.invalid",
+    "capturedAt":"2026-01-04T23:59:00Z","plan":null,
+    "windows":[{"kind":"session","scope":null,"usedPercent":20,"resetsAt":null},
+      {"kind":"weekly","scope":null,"usedPercent":35,"resetsAt":"2026-01-08T00:00:00Z"}]
+  }`,
+  ".t3/userdata/usage/instances/demo.json": `{
+    "schemaVersion":"t3-usage-snapshot/v1","driver":"claudeAgent","instanceId":"demo",
+    "displayName":"Example","writtenAt":"2026-01-05T00:00:00Z","account":{"email":"user@example.invalid","plan":"Pro"},
+    "usage":{"checkedAt":"${checkedAt}","windows":[
+      {"id":"five_hour","kind":"session","label":"5h","usedPercent":40},
+      {"id":"seven_day","kind":"weekly","label":"All","usedPercent":50${reset === undefined ? "" : `,"resetsAt":"${reset}"`}},
+      {"id":"seven_day_fable","kind":"weekly","label":"Fable","usedPercent":10}],
+      "resetCredits":{"availableCount":1,"options":[{"creditId":"f","label":"Fable reset","description":"Demo","availableCount":1}]}},
+    "prepaidCredits":[{"id":"demo","unit":"usd","label":"Prepaid","remaining":0}]
+  }`,
+});
+
+const readClaudeSources = (checkedAt: string, reset?: string) =>
+  runLive(
+    claudeSources(checkedAt, reset),
+    HttpClient.make(() => Effect.die("unexpected HTTP request")),
+    loadAccountsReport(O.none())
+  );
+
+const claudeFixtureOutcome = (report: AccountsStatusReport) => {
+  const rows = A.flatMap(report.groups, (group) => group.rows);
+  expect(rows).toHaveLength(1);
+  return S.encodeEffect(AccountUsageOutcome)(A.getUnsafe(rows, 0).usage.outcome);
+};
+
+it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness", (it) => {
+  it.layer(TestClock.layer())("snapshot clock", (it) => {
+    it.effect("supplements newer statusline totals with recent T3 fields from the same or an unspecified cycle", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        for (const reset of ["2026-01-08T00:00:00Z", undefined]) {
+          const report = yield* readClaudeSources("2026-01-04T23:58:00Z", reset);
+          const outcome = yield* claudeFixtureOutcome(report);
+          expect(outcome).toMatchObject({
+            _tag: "Ok",
+            plan: "Pro",
+            asOf: "2026-01-04T23:59:00.000Z",
+            windows: [
+              { kind: "session", usedPercent: 20 },
+              { kind: "weekly", usedPercent: 35 },
+              { kind: "weekly-scoped", scope: "Fable", usedPercent: 10 },
+            ],
+            credits: [{ label: "Prepaid", remaining: 0 }],
+            limitResets: 1,
+            resetDetails: { options: [{ label: "Fable reset", availableCount: 1 }] },
+          });
+          const board = plainBoard(report, 64);
+          for (const text of [
+            "session 80% left",
+            "week (all models) 65% left",
+            "Fable 90% left",
+            "plan Pro",
+            "$0 Prepaid",
+            "1 Fable",
+          ])
+            expect(board).toContain(text);
+        }
+      })
+    );
+
+    it.effect("drops stale or different-cycle T3 fields even when the statusline is only a minute old", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const expired = yield* readClaudeSources("2026-01-04T23:55:00Z", "2026-01-08T00:00:00Z");
+        const otherCycle = yield* readClaudeSources("2026-01-04T23:58:00Z", "2026-01-07T00:00:00Z");
+        for (const report of [expired, otherCycle]) {
+          const outcome = yield* claudeFixtureOutcome(report);
+          expect(outcome).toMatchObject({
+            _tag: "Ok",
+            windows: [{ usedPercent: 20 }, { usedPercent: 35 }],
+            plan: null,
+            credits: [],
+            limitResets: null,
+          });
+          expect(outcome).not.toHaveProperty("resetDetails");
+        }
+      })
+    );
+
+    it.effect("keeps the newer T3 totals and never duplicates its model windows", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const report = yield* readClaudeSources("2026-01-05T00:00:00Z", "2026-01-08T00:00:00Z");
+        const outcome = yield* claudeFixtureOutcome(report);
+        expect(outcome).toMatchObject({
+          _tag: "Ok",
+          asOf: DateTime.formatIso(now),
+          plan: "Pro",
+          windows: [{ usedPercent: 40 }, { usedPercent: 50 }, { usedPercent: 10 }],
+          credits: [{ remaining: 0 }],
+          limitResets: 1,
+        });
+      })
+    );
+
+    it.effect("shows a configured Console grant separately from a configured but unreadable administrator key", () =>
+      Effect.gen(function* () {
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const entry = (name: string, admin: string) => `  - name: ${name}
+    instanceId: console_${name}
+    displayName: Demo
+    defaultModel: example
+    apiKeyRef: op://TEST/project/credential
+    grants: [{amount: 200, grantedAt: "2026-01-04T00:00:00Z", expiresAt: "2026-01-10T00:00:00Z"}]
+    ${admin}`;
+        const consoleEntries = [entry("demo", ""), entry("missing", `adminKeyRef: ${billingFixtureRef}`)];
+        const manifest = Str.replace(
+          billingFixtureManifest(""),
+          "consoleCredits: []",
+          `consoleCredits:\n${A.join(consoleEntries, "\n")}`
+        );
+        const report = yield* runLive(
+          { ".config/beep/account-pool.yaml": manifest },
+          HttpClient.make(() => Effect.die("unexpected billing request")),
+          loadAccountsReport(O.none())
+        );
+        const encoded = yield* AccountsStatusReportJson.encode(report);
+        const decoded = yield* AccountsStatusReportJson.decode(encoded);
+        expect(decoded.apiCredits).toMatchObject([
+          { status: "configured-grant", amount: 200 },
+          { status: "admin access unavailable", amount: 200 },
+        ]);
+        const board = plainBoard(decoded, 64);
+        expect(board).toContain("$200.00 grant (configured, balance not readable)");
+        expect(board).toContain("Anthropic Console missing · $200.00 grant");
+        expect(board).toContain("admin access unavailable");
+        expect(board).toContain("expires Jan 10");
+        expect(board).not.toContain("$200.00 left");
+        expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+      })
+    );
+  });
+});
+
 it.layer(inheritedPlatform, { timeout: "30 seconds" })("account snapshot and credit boundaries", (it) => {
   it.effect("uses checkedAt for duplicate emails, keeps anonymous instance IDs and skips inaccessible snapshots", () =>
     Effect.gen(function* () {
@@ -1280,8 +1421,8 @@ gemini: {monthlyAmount: 100}`),
             { status: "grant not configured" },
             { status: "upcoming", amount: 25, expiresAt: DateTime.makeUnsafe("2026-03-01T00:00:00Z") },
             { status: "expired", remaining: 0, expiresAt: now },
-            { status: "admin access unavailable", amount: 100, expiresAt: DateTime.makeUnsafe("2026-01-15T00:00:00Z") },
-            { status: "key unavailable" },
+            { status: "configured-grant", amount: 100, expiresAt: DateTime.makeUnsafe("2026-01-15T00:00:00Z") },
+            { status: "admin access unavailable", amount: 100 },
           ]);
           expect(plainBoard(report, 64)).toContain("expired Jan 5");
         })

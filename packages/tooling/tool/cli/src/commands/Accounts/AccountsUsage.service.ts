@@ -482,10 +482,12 @@ const makeBillingReader = (fs: FileSystem.FileSystem, client: HttpClient.HttpCli
         const base = { label, amount, expiresAt: end };
         if (DateTime.isGreaterThan(start, now)) return { ...base, status: "upcoming" };
         if (DateTime.isLessThanOrEqualTo(end, now)) return { ...base, status: "expired", remaining: 0 };
-        if (entry.adminKeyRef === undefined) return { ...base, status: "admin access unavailable" };
+        if (entry.adminKeyRef === undefined) return { ...base, status: "configured-grant" };
+        const reading = yield* read({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount });
         return {
           ...base,
-          ...(yield* read({ kind: entry.kind, name: entry.name, ref: entry.adminKeyRef, start, end, amount })),
+          ...reading,
+          status: reading.status === "key unavailable" ? "admin access unavailable" : reading.status,
         };
       }),
       { concurrency: 4 }
@@ -1046,12 +1048,45 @@ export const grokUsageOutcome = (response: S.Struct.Type<typeof GrokUsageRespons
 const sameAccount = (left: AccountUsage, right: AccountUsage): boolean =>
   left.account.provider === right.account.provider && left.account.label === right.account.label;
 
-const isOk = (usage: AccountUsage): boolean => usage.outcome._tag === "Ok";
+type ReadableUsage = AccountUsage & { readonly outcome: typeof AccountUsageOutcome.cases.Ok.Type };
+const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag === "Ok";
+
+const observationTime = (row: AccountUsage) =>
+  isOk(row) ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt;
+
+const weeklyReset = (row: ReadableUsage) =>
+  A.findFirst(row.outcome.windows, (window) => window.kind === "weekly").pipe(O.flatMap((window) => window.resetsAt));
+
+const canSupplement = (primary: ReadableUsage, other: ReadableUsage, now: DateTime.Utc) => {
+  const reset = weeklyReset(other);
+  return (
+    O.exists(observationTime(other), (at) => Duration.isLessThan(DateTime.distance(at, now), CLAUDE_POLL_FLOOR)) &&
+    (O.isNone(reset) || O.contains(weeklyReset(primary), reset.value))
+  );
+};
+
+const sameWindow = (left: UsageWindow, right: UsageWindow) =>
+  left.kind === right.kind && O.getOrUndefined(left.scope) === O.getOrUndefined(right.scope);
+
+const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<ReadableUsage>, now: DateTime.Utc) => {
+  const details = A.filter(candidates, (other) => other !== primary && canSupplement(primary, other, now));
+  return A.reduce(details, primary.outcome, (reading, { outcome }) =>
+    AccountUsageOutcome.cases.Ok.make({
+      ...reading,
+      plan: O.orElse(reading.plan, () => outcome.plan),
+      windows: A.dedupeWith(A.appendAll(reading.windows, outcome.windows), sameWindow),
+      credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
+      limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
+      ...(reading.resetDetails === undefined && outcome.resetDetails !== undefined
+        ? { resetDetails: outcome.resetDetails }
+        : {}),
+    })
+  );
+};
 
 /**
- * Keep one row per account when the proxy holds several logins for it: a
- * readable login hides an unreadable duplicate, and the first readable one
- * wins.
+ * Keep one readable login per account. Claude uses the newest observation and
+ * fills missing details from recent readings in the same weekly cycle.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1062,23 +1097,34 @@ const isOk = (usage: AccountUsage): boolean => usage.outcome._tag === "Ok";
  * ```
  *
  * @param usages - Every polled login.
+ * @param now - Observation cutoff for the current poll. Offline callers use the newest reading as their clock.
  * @returns One usage per provider and label.
  * @category utilities
  * @since 0.0.0
  */
-export const dedupeAccountUsages = (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage> =>
-  A.flatMap(usages, (usage, index) => {
-    const twins = A.filter(usages, (other) => sameAccount(usage, other));
-    const readable = A.filter(twins, isOk);
-    const preferred = O.getOrElse(
-      A.head(usage.account.provider === "claude" ? A.sort(readable, newestFirst) : readable),
-      () => usage
-    );
-    if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index))) return [];
-    const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
-    const polledAt = A.last(A.sort(attempts, DateTime.Order));
-    return [O.isSome(polledAt) ? AccountUsage.make({ ...usage, polledAt }) : usage];
-  });
+export const dedupeAccountUsages: {
+  (now: DateTime.Utc): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountUsage>;
+  (usages: ReadonlyArray<AccountUsage>): ReadonlyArray<AccountUsage>;
+  (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountUsage>;
+} = dual(
+  (args) => A.isArray(args[0]),
+  (usages: ReadonlyArray<AccountUsage>, now?: DateTime.Utc): ReadonlyArray<AccountUsage> =>
+    A.flatMap(usages, (usage, index) => {
+      const twins = A.filter(usages, (other) => sameAccount(usage, other));
+      const readable = A.filter(twins, isOk);
+      const claude = usage.account.provider === "claude";
+      const ordered = claude ? A.sort(readable, newestFirst) : readable;
+      const preferred = ordered[0] ?? usage;
+      if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index)))
+        return [];
+      const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
+      const polledAt = A.last(A.sort(attempts, DateTime.Order));
+      const at = now ?? O.getOrUndefined(observationTime(usage));
+      const outcome =
+        claude && isOk(usage) && at !== undefined ? mergeClaudeDetails(usage, ordered, at) : usage.outcome;
+      return [AccountUsage.make({ ...usage, outcome, polledAt })];
+    })
+);
 
 /**
  * Resolve the proxy's auth directory: `BEEP_ACCOUNTS_AUTH_DIR` when set, else
@@ -1768,14 +1814,7 @@ export const recentReading: {
 
 const newestFirst = Order.mapInput(
   Order.Number,
-  (row: AccountUsage) =>
-    -O.getOrElse(
-      O.map(
-        row.outcome._tag === "Ok" ? O.orElse(row.outcome.asOf, () => row.polledAt) : row.polledAt,
-        DateTime.toEpochMillis
-      ),
-      () => 0
-    )
+  (row: AccountUsage) => -O.getOrElse(O.map(observationTime(row), DateTime.toEpochMillis), () => 0)
 );
 const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: ReadonlyArray<AccountUsage>) {
   const usage = yield* AccountsUsage;
@@ -1793,7 +1832,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
       }),
     { concurrency: POLL_CONCURRENCY }
   );
-  return dedupeAccountUsages(A.appendAll(polled, snapshots));
+  return dedupeAccountUsages(A.appendAll(polled, snapshots), now);
 });
 
 /**

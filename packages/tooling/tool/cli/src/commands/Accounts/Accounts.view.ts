@@ -245,10 +245,16 @@ const creditOf = (credit: CreditBalance): string =>
 const money = (n: number) => `$${n.toFixed(2)}`;
 const billingExpiry = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) =>
   row.expiresAt === undefined ? [] : [(row.status === "expired" ? "expired " : "expires ") + shortDate(row.expiresAt)];
+const billingDescription = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) => {
+  if (row.status === "measured") return [];
+  if (row.amount === undefined || row.remaining !== undefined) return [row.status];
+  const amount = money(row.amount);
+  if (row.status === "configured") return [`configured ${amount}`];
+  if (row.status === "configured-grant") return [`${amount} grant (configured, balance not readable)`];
+  return [`${amount} grant`, row.status];
+};
 const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[number]) => [
-  ...(row.status === "measured"
-    ? []
-    : [row.status + (row.status === "configured" && row.amount !== undefined ? ` ${money(row.amount)}` : "")]),
+  ...billingDescription(row),
   ...billingExpiry(row),
   ...(row.asOf !== undefined && row.status !== "measured" ? [`last good ${DateTime.formatIso(row.asOf)}`] : []),
 ];

@@ -1,0 +1,19 @@
+---
+title: Preserve recent Claude details within a weekly cycle
+date: 2026-12-21
+reversal: Return the newest complete row from dedupeAccountUsages without supplementing it.
+governs:
+  - src/commands/Accounts/AccountsUsage.service.ts#mergeClaudeDetails
+  - src/commands/Accounts/AccountsUsage.service.ts#canSupplement
+enforcedBy: []
+---
+
+The statusline can refresh after every prompt and omits scoped windows, plan, reset grants and
+prepaid credits. Prefer the newest readable observation for each account. Keep its source and
+observation time for the row age. Fill gaps in descending observation order, matching windows
+by kind and scope. A zero balance or count is a reported value.
+
+Only borrow fields observed less than five minutes before the poll. If the contributing source
+has a weekly reset, it must match the newest reading's weekly reset. Use the observation time
+for this check because a failed poll can advance the separate attempt time without updating
+any quota. Keep the latest attempt across all rows for rate limiting.

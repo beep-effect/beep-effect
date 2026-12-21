@@ -19,6 +19,7 @@ import * as S from "effect/Schema";
 const CreditStatus = LiteralKit([
   "measured",
   "configured",
+  "configured-grant",
   "expired",
   "upcoming",
   "admin access unavailable",
