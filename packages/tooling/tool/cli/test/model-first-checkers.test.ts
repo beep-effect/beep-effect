@@ -382,7 +382,8 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
           const helper = "packages/notes/model/src/Note/Note.aggregate.ts";
           yield* write(entry, `${loader}(\`./Note/Note.aggregate.ts\`);\n`);
           yield* write(helper, "export {};\n");
-          expect(yield* scan).toEqual([]);
+          const safeFindings = yield* scan;
+          expect(safeFindings).toEqual([]);
           yield* write(helper, 'import "node:fs";\n');
           const findings = yield* scan;
           expect(
@@ -1734,9 +1735,11 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
         const { write, scan } = yield* fileOrderFixture({}, "./Helper", "./lib/Entry.ts");
         const entry = "packages/foundation/modeling/file-order/lib/Entry.ts";
         yield* write(entry, safe);
-        expect(yield* scan).toEqual([]);
+        const safeFindings = yield* scan;
+        expect(safeFindings).toEqual([]);
         yield* write(entry, forbidden);
-        expect(A.some(yield* scan, (item) => Str.includes("forbidden node:fs")(item.detail))).toBe(true);
+        const forbiddenFindings = yield* scan;
+        expect(A.some(forbiddenFindings, (item) => Str.includes("forbidden node:fs")(item.detail))).toBe(true);
       })
     );
     for (const mode of ["export", "import", "dynamic", "require", "equals"]) {
@@ -2440,7 +2443,8 @@ it.layer(Layer.mergeAll(NodeFileSystem.layer, Path.layer), { timeout: "90 second
           const target = handler ? `${model}/NoteSummary.handler.ts` : "packages/drivers/example/src/Driver.ts";
           const link = handler ? `${model}/Note.aggregate.ts` : "Entry.ts";
           const specifier = handler ? "@beep/notes-model/Note/Note.aggregate" : "../../../../../Entry.ts";
-          yield* write("standards/model-first.prediction-screens.json", yield* encode([screen]));
+          const listedScreensJson = yield* encode([screen]);
+          yield* write("standards/model-first.prediction-screens.json", listedScreensJson);
           yield* write(screen, `import "${specifier}";\n`);
           yield* write(target, "export {};\n");
           if (handler) yield* fs.remove(path.join(root, link));
