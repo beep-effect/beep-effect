@@ -132,8 +132,9 @@
   ],
   // Approximates dead-code path suppression; Knip retired in October 2026; narrower detection is accepted.
   "ignorePatterns": [
-    // Vendored upstream skill tree (shadcn showcase assets and scripts) pinned by
-    // skills-lock.json; beep skills update rewrites it byte-for-byte from upstream.
+    // Vendored upstream skill trees that ship assets and scripts, pinned by
+    // skills-lock.json; beep skills update rewrites them byte-for-byte from upstream.
+    ".claude/skills/extract-taste/**",
     ".claude/skills/shadcn/**",
     // Browser QA operators copy this documented harness template beside the app
     // under test; it is a distributed resource, not workspace-owned source.
@@ -410,6 +411,7 @@
   ],
   "duplicates": {
     "ignore": [
+      ".claude/skills/extract-taste/**",
       ".claude/skills/shadcn/**",
       // Preserve the generator's existing clone-scoring exclusion while its
       // imports participate in dependency analysis.
@@ -431,6 +433,7 @@
     // analysis sees its ts-morph consumer; complexity scope stays as on main,
     // where it was never health-scored.
     "ignore": [
+      ".claude/skills/extract-taste/**",
       ".claude/skills/shadcn/**",
       // Preserve the existing generated-source renderer scoring scope.
       "packages/foundation/modeling/html/scripts/generate.ts",

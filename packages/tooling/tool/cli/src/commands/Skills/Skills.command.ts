@@ -358,6 +358,36 @@ export const remoteSkillSources: ReadonlyArray<RemoteSkillSource> = [
     ref: "main",
     skillPath: "skills/turborepo/SKILL.md",
   }),
+  skillSource({
+    name: "better-ui",
+    source: "jakubkrehel/skills",
+    ref: "main",
+    skillPath: "skills/better-ui/SKILL.md",
+  }),
+  skillSource({
+    name: "extract-taste",
+    source: "ibelick/skills",
+    ref: "main",
+    skillPath: "skills/extract-taste/SKILL.md",
+  }),
+  skillSource({
+    name: "improve",
+    source: "shadcn/improve",
+    ref: "main",
+    skillPath: "skills/improve/SKILL.md",
+  }),
+  skillSource({
+    name: "interface-design",
+    source: "Dammyjay93/interface-design",
+    ref: "main",
+    skillPath: ".claude/skills/interface-design/SKILL.md",
+  }),
+  skillSource({
+    name: "ui-sdk",
+    source: "vercel-labs/ui",
+    ref: "main",
+    skillPath: "packages/core/skills/ui-sdk/SKILL.md",
+  }),
 ];
 
 const remoteSkillSourcesByName: Readonly<Record<string, RemoteSkillSource>> = pipe(
