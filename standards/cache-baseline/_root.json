@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Codex, route-soundness-repair TEST-10",
-    "reason": "Record the setup edge for 344 cached computations and the uncached eyecite test. Refresh the root Turbo digest with the six fingerprint inputs from #3787 preserved. Keep all qualifications, exceptions and cache flags unchanged.",
+    "reviewer": "Codex coordinator, authority-context scoped cache review",
+    "reason": "Record only the 34 root $schema URL source-digest changes on integrated TEST-10 main and the shared-domain generated doctest script pair plus its new doctest node. Preserve all 59 root nodes, 12 existing shared-domain nodes apart from the reviewed command-table digest, TEST-10 edges, six CiLaneId/CiNix inputs, cache flags and all qualifications; grant no new qualification.",
     "basis": {
-      "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
-      "sha256": "1ba9fc5c6dabd336483bd93fcbeb6b561157c5680ac1f06c7cc0181c3e2d90d6"
+      "path": "goals/authority-context/research/shared-domain-doctest-cache-review.md",
+      "sha256": "3612f672df33d91e37b86bd9dacd1de35969c1fd21476906ac6bfcd0b8936b76"
     }
   },
   "globalConfiguration": {
@@ -96,127 +96,127 @@
   "sources": [
     {
       "path": "apps/beep-effect-web/turbo.json",
-      "sha256": "e227695f7496f0e5b0df540b71f66d5e1a014fcd49f0ed31f69d6a8820e6ec2b"
+      "sha256": "b8aa01e0c562dc08d5d3f8cc441da2acbe62a60024516c0553fa709e6f9f1346"
     },
     {
       "path": "apps/docket-intake/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/labs/api-docs/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/labs/ciops/turbo.json",
-      "sha256": "55d7345a2ff2617987ccf2ebce36a77941982844c706d817aa9806e9735efa55"
+      "sha256": "2ae924246617b78456e338d6ea8ac47e83356cbd9519c0aec1df422a9a1d21d5"
     },
     {
       "path": "apps/labs/lane-cockpit/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/labs/lejeune-bolt-workbench/turbo.json",
-      "sha256": "e227695f7496f0e5b0df540b71f66d5e1a014fcd49f0ed31f69d6a8820e6ec2b"
+      "sha256": "b8aa01e0c562dc08d5d3f8cc441da2acbe62a60024516c0553fa709e6f9f1346"
     },
     {
       "path": "apps/labs/semantica/turbo.json",
-      "sha256": "c62bfce275b1f532c694e841939fef670be76adb892d58325f5138adabb197c9"
+      "sha256": "5f2678c92c07a5a5846ecd85b3156d6cff89cb5b91b32092e637cdd6ba1c0bef"
     },
     {
       "path": "apps/labs/trustgraph-workbench/turbo.json",
-      "sha256": "e227695f7496f0e5b0df540b71f66d5e1a014fcd49f0ed31f69d6a8820e6ec2b"
+      "sha256": "b8aa01e0c562dc08d5d3f8cc441da2acbe62a60024516c0553fa709e6f9f1346"
     },
     {
       "path": "apps/oip-web/turbo.json",
-      "sha256": "2626ac1e1820504450e145585e66f8faf6a62fb4729bc89a4075d701e79e22af"
+      "sha256": "dcfcf4f39f9046c0a76b7bb04d766e71f300fb80d7b8195d9a7b51460d663920"
     },
     {
       "path": "apps/practice-claude-mod/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/practice-identify/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/practice-m365-contacts/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/practice-mail-tagging/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/practice-review-hub/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/practice-setup/turbo.json",
-      "sha256": "4f4a8f06f47e76ee035917dc73beef40e58daba59b1ec5670375a0f4e5afa81b"
+      "sha256": "530dbfbbd45955a4bc7baed4ea76a887a1ff2a13089afa1fcf529d5a05a35155"
     },
     {
       "path": "apps/professional-desktop/turbo.json",
-      "sha256": "09f840b65b6a76a24c52eb62362abfce15e906270f63ebc2ae3d268e8ee085f2"
+      "sha256": "2163e3a9d2e5b2823d9564787dcb7444b1f29450146c40cb243162dbb7c09cc7"
     },
     {
       "path": "apps/storybook/turbo.json",
-      "sha256": "35de82f7d92ac49c2c7603bd034a71006289d8c5d0da9d56df60593a21c893af"
+      "sha256": "0cfe40eac7c00e8cff7df913d6ee862e9f8413b9b57f83591deae0b8143ba355"
     },
     {
       "path": "apps/todox/turbo.json",
-      "sha256": "28e92a14a100a85a5836bb0815b17cfccc03f7ac49acf7e5768198ce9a91bcc4"
+      "sha256": "9a154cd0d356c302398e4852b83853e8bfe59763752218325983f2c1371c0859"
     },
     {
       "path": "packages/architecture-lab/server/turbo.json",
-      "sha256": "8e39076672003bcff387075bb56e89bff20a92c3a2da0ddb977667ab5e1057fa"
+      "sha256": "66678a7c68ee5168ed254d11e9af24de12d4ed5afd3444dd0286afa6b493af9b"
     },
     {
       "path": "packages/documents/server/turbo.json",
-      "sha256": "8e39076672003bcff387075bb56e89bff20a92c3a2da0ddb977667ab5e1057fa"
+      "sha256": "66678a7c68ee5168ed254d11e9af24de12d4ed5afd3444dd0286afa6b493af9b"
     },
     {
       "path": "packages/drivers/eyecite/turbo.json",
-      "sha256": "84fdc4d212a2beaef2b60d38d333ad8b0e73b606d1448a7c494939ac599d8536"
+      "sha256": "0319a71a1acd34bb3cb3b697b5712620e4a0d46319b465edad487919401bcecc"
     },
     {
       "path": "packages/epistemic/server/turbo.json",
-      "sha256": "8e39076672003bcff387075bb56e89bff20a92c3a2da0ddb977667ab5e1057fa"
+      "sha256": "66678a7c68ee5168ed254d11e9af24de12d4ed5afd3444dd0286afa6b493af9b"
     },
     {
       "path": "packages/execution-authority/server/turbo.json",
-      "sha256": "74eb5ea0fab79ea9ae741acf2973e743d8e93d9afd5a4c16503adf0cfd77f647"
+      "sha256": "5b7d7adea405c911851fdccec66973133b53db571fdb2a2ad1759f87f76f28c8"
     },
     {
       "path": "packages/foundation/modeling/github-reporting/turbo.json",
-      "sha256": "169eaac03a620d00ecda4b137b7fce440c1aaba3100b572cebafa0235d201a66"
+      "sha256": "44596a69bc8390bde5bfc793397b8079c3e9ca5c7f1b65d37fd3cbf8fd8c3ef3"
     },
     {
       "path": "packages/foundation/modeling/identity/turbo.json",
-      "sha256": "cdc6f65aa80b9568df787062601a6e3f1b0ac5ece0c6499aa468c6489e100744"
+      "sha256": "b5f5d194f1530136eb37f4f505ca456a9969c3b0c5441046f6df4ad7ca7b6180"
     },
     {
       "path": "packages/foundation/modeling/ontology/turbo.json",
-      "sha256": "b304af70816c4707499bd6c39353226601dd4d0833a61269d0c55062e35ea603"
+      "sha256": "38c8fed0f675056ce277f5e921fc306137e833387791efe1d5fa97efb3e1eeb3"
     },
     {
       "path": "packages/foundation/primitive/types/turbo.json",
-      "sha256": "fba241aea2c5af98c1ff89b60427f6120c7454de87ff7b95f1063995ac9af5c7"
+      "sha256": "decd3d4ec12367a185cb2ca13fb427070ba51293ffa64d3743d79f6012f17b9a"
     },
     {
       "path": "packages/law-practice/server/turbo.json",
-      "sha256": "e83b0fb919ce827e3d41ebe8380580af454d738ab535a2ee954e6627526c4338"
+      "sha256": "9e9b5d7572d08ef253ba62e30b47b2d39d5799b288ded6a52bc93869196056a8"
     },
     {
       "path": "packages/tooling/infra/ci-runners/turbo.json",
-      "sha256": "7110092cd9dc99729b4a544a3ebbd0f4b7a47ef57b40a470fc5c66073840c225"
+      "sha256": "960291bf38f9547ac00a9aade2201d98b2b47ec40ae1fac64e861d8168a8343a"
     },
     {
       "path": "packages/tooling/library/ai-sync/turbo.json",
-      "sha256": "e004c43f16172ae05d681bde93c26cab59d1651f541b97802e55472e63f51bc1"
+      "sha256": "5149b49dca58bb3e6952c084e50698d8d081d8c0c5430d140d95a8fc97870fae"
     },
     {
       "path": "packages/tooling/policy-pack/repo-configs/turbo.json",
-      "sha256": "29aa2427bb0ff6d15f274450eaaf8557f0b0be8c41339788d8981fce2a51f76c"
+      "sha256": "938e6e6df249e707465e8b4b4b017fd03e786932c3cad8dcbf96656daa0f7937"
     },
     {
       "path": "packages/tooling/test-kit/fc-runs/turbo.json",
@@ -228,15 +228,15 @@
     },
     {
       "path": "packages/tooling/tool/cli/turbo.json",
-      "sha256": "063961c04acd08307881f7bb4bfeeb25c3ac8bd4e239ce1b28376fff238c52ca"
+      "sha256": "cbf7b2849220ad7f627b47c0152bacb499ddf11017bf96afc5e388864022bd76"
     },
     {
       "path": "packages/workspace/server/turbo.json",
-      "sha256": "8e39076672003bcff387075bb56e89bff20a92c3a2da0ddb977667ab5e1057fa"
+      "sha256": "66678a7c68ee5168ed254d11e9af24de12d4ed5afd3444dd0286afa6b493af9b"
     },
     {
       "path": "turbo.json",
-      "sha256": "0e9b44e3513f499134d6c8e74c83062c274ced6ca2e437e3a057ad2acead45d0"
+      "sha256": "e6f7e28eb7d404b3d4a2fa1a342106453b99ada73b1dbb2476e93f1f30fee4cd"
     }
   ],
   "nodes": [

@@ -20,6 +20,7 @@ import { watchAccounts } from "./Accounts.tui.ts";
 import { AccountsBoardLayout, renderAccountsBoard } from "./Accounts.view.ts";
 import { accountsPoolCommand } from "./AccountsPool.command.ts";
 import { AccountsSecretsLayout, AccountsSecretsLayoutLive } from "./AccountsSecretsLayout.service.ts";
+import { accountsServeCommand } from "./AccountsServe.command.ts";
 import { layerAccountsUsageLive, loadAccountsReport } from "./AccountsUsage.service.ts";
 
 const PIPED_WIDTH = 100;
@@ -120,5 +121,5 @@ export const accountsCommand = Command.make(
     "Live screen of every Claude, Codex, SuperGrok, and Muse account: which one to use next, per provider"
   ),
   Command.provide(layerAccountsUsageLive),
-  Command.withSubcommands([accountsStatusCommand, secretsLayoutCommand, accountsPoolCommand])
+  Command.withSubcommands([accountsStatusCommand, accountsServeCommand, secretsLayoutCommand, accountsPoolCommand])
 );

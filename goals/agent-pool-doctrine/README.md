@@ -8,7 +8,9 @@ Source: [`ops/manifest.json`](./ops/manifest.json)
 
 ## Mission
 
-Apply [R16](history/2026-12-16-neon-astra.md), with the Opus pins from [R17](history/2026-12-21-opus-5-6.md),
+Apply [R16](history/2026-12-16-neon-astra.md) as amended by the
+[R16.6 thread handoff ruling](history/2026-12-21-thread-handoff.md),
+with the Opus pins from [R17](history/2026-12-21-opus-5-6.md),
 across model defaults, fallback order and review seats.
 Keep the Cursor pool measurable with pulse hooks, a committed deny list and reusable launch recipes.
 
@@ -47,8 +49,10 @@ Keep the Cursor pool measurable with pulse hooks, a committed deny list and reus
     workstation write route, sign-ins and standing authority (R15).
 13. [R16](./history/2026-12-16-neon-astra.md) records the current routing order and model
     defaults.
-14. [R17](./history/2026-12-21-opus-5-6.md) moves the Opus pins to `claude-opus-5-6`, except Junie.
-15. The [source exploration](../../explorations/cursor-agent-pool/README.md) links to the
+14. The [R16.6 amendment](./history/2026-12-21-thread-handoff.md) covers unrelated goals
+    after three or more thread compactions.
+15. [R17](./history/2026-12-21-opus-5-6.md) moves the Opus pins to `claude-opus-5-6`, except Junie.
+16. The [source exploration](../../explorations/cursor-agent-pool/README.md) links to the
     archived research, including the hooks smoke test and the Codex meter proof.
 
 ## Current Phase

@@ -4,6 +4,7 @@ import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { accountsCommand } from "@beep/repo-cli";
 import {
   AccountGroup,
+  AccountQuotas,
   AccountRanking,
   AccountRef,
   AccountsBoardLayout,
@@ -13,7 +14,9 @@ import {
   AccountsUsage,
   AccountUsage,
   AccountUsageOutcome,
+  accountQuotaHandler,
   accountSection,
+  accountsServeCommand,
   accountsViewport,
   ClaudeUsageBodyJson,
   CodexCliAuth,
@@ -70,6 +73,7 @@ import {
 } from "@beep/repo-cli/test/Accounts";
 import { readAccountHeadroomSnapshot } from "@beep/repo-cli/test/Palantiri";
 import { fcRuns } from "@beep/test-utils";
+import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertFailure, assertNone, assertSome, assertSuccess, assertTrue } from "@effect/vitest/utils";
@@ -90,13 +94,17 @@ import * as Base64Url from "effect/encoding/Base64Url";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
+import * as NetAddress from "effect/net/NetAddress";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -1808,7 +1816,7 @@ describe("accounts command", () => {
   it("registers the status subcommand", () => {
     expect(accountsCommand.name).toBe("accounts");
     expect(A.flatMap(accountsCommand.subcommands, (group) => A.map(group.commands, (command) => command.name))).toEqual(
-      ["status", "secrets-layout", "pool"]
+      ["status", "serve", "secrets-layout", "pool"]
     );
   });
 });
@@ -3042,4 +3050,219 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude rate limits and A
       expect(accountSection("antigravity")).toBe("antigravity");
     })
   );
+});
+
+describe("T3 HTTP quota source", () => {
+  const credential = "fixture-for-t3-quota-source-testing-only";
+  const bearer = `Bearer ${credential}`;
+  it.layer(Layer.merge(inheritedPlatform, FetchHttpClient.layer), { timeout: "30 seconds" })((it) => {
+    const serve = Command.runWith(accountsServeCommand, { version: "0.0.0" });
+    const run = (args: ReadonlyArray<string>, env: Record<string, string>) =>
+      serve(args).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env })));
+
+    it.effect("refuses invalid listener options and missing or malformed credentials", () =>
+      Effect.gen(function* () {
+        for (const args of [
+          ["--t3", "--port", "0"],
+          ["--t3", "--port", "65536"],
+          ["--t3", "--max-age", "0"],
+        ]) {
+          const failure = yield* Effect.flip(run(args, {}));
+          expect(failure).toMatchObject({ _tag: "CliReportedExit", message: expect.stringContaining("--max-age") });
+        }
+        for (const env of [
+          {},
+          { BEEP_ACCOUNTS_T3_KEY: "short" },
+          { BEEP_ACCOUNTS_T3_KEY: `op://${credential}` },
+          { BEEP_ACCOUNTS_T3_KEY: `${credential} invalid` },
+        ]) {
+          const failure = yield* Effect.flip(run(["--t3"], env));
+          expect(failure).toMatchObject({
+            _tag: "CliReportedExit",
+            message: expect.stringContaining("BEEP_ACCOUNTS_T3_KEY"),
+          });
+        }
+      })
+    );
+
+    it.effect("serves only the loopback usage route and releases its listener on interruption", () =>
+      Effect.gen(function* () {
+        const hostname = "127.0.0.1";
+        const address = yield* BunHttpServer.make({ hostname, port: 0 }).pipe(
+          Effect.map((server) => server.address),
+          Effect.scoped
+        );
+        if (!NetAddress.isInetAddress(address)) return yield* Effect.die("Expected a TCP address");
+        const { port } = address;
+        const fiber = yield* run(["--t3", "--port", String(port)], { BEEP_ACCOUNTS_T3_KEY: credential }).pipe(
+          Effect.forkChild
+        );
+        const root = `http://${hostname}:${port}`;
+        const wrongPath = yield* HttpClient.get(root).pipe(Effect.retry({ times: 20 }));
+        expect(wrongPath.status).toBe(404);
+        const wrongMethod = yield* HttpClient.post(`${root}/usage`);
+        expect(wrongMethod.status).toBe(404);
+        const missing = yield* HttpClient.get(`${root}/usage`);
+        expect(missing.status).toBe(401);
+        yield* Fiber.interrupt(fiber);
+        const rebound = yield* BunHttpServer.make({ hostname, port });
+        expect(rebound.address).toEqual(address);
+      })
+    );
+  });
+  const requestQuota = (authorization: string, quotas: typeof AccountQuotas.Service) =>
+    accountQuotaHandler(quotas).pipe(
+      Effect.provideService(
+        HttpServerRequest.HttpServerRequest,
+        HttpServerRequest.fromWeb(new Request("http://127.0.0.1/usage", { headers: { authorization } }))
+      ),
+      Effect.map((response) => HttpServerResponse.toWeb(response))
+    );
+  const getQuota = Effect.fnUntraced(function* (authorization: string, maxAgeMs = 300000) {
+    const layer = AccountQuotas.layer(Redacted.make(credential))(Duration.millis(maxAgeMs));
+    const services = yield* Layer.build(layer);
+    return yield* requestQuota(authorization, Context.get(services, AccountQuotas));
+  });
+  it.effect("distinguishes invalid projections and slow reads from missing snapshots", () =>
+    Effect.gen(function* () {
+      const authorized = () => Effect.succeed(true);
+      const invalid = yield* S.decodeUnknownEffect(S.String)(42).pipe(Effect.flip);
+      const error = yield* requestQuota(bearer, AccountQuotas.of({ authorized, read: Effect.fail(invalid) }));
+      expect(error.status).toBe(500);
+      const slow = yield* requestQuota(bearer, AccountQuotas.of({ authorized, read: Effect.never })).pipe(
+        Effect.forkChild
+      );
+      yield* TestClock.adjust("9 seconds");
+      const expired = yield* Fiber.join(slow);
+      expect(expired.status).toBe(504);
+    })
+  );
+  it.layer(Layer.merge(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds" })((it) => {
+    it.effect("uses the poll time under the poll floor and rejects future data at every level", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = "/poll";
+        yield* fs.makeDirectory(root);
+        const load = Effect.fnUntraced(function* (report: AccountsStatusReport) {
+          const text = yield* AccountsStatusReportJson.encode(report);
+          yield* fs.writeFileString(`${root}/account-headroom.json`, text);
+          return yield* getQuota(bearer).pipe(
+            Effect.provideService(
+              ConfigProvider.ConfigProvider,
+              ConfigProvider.fromEnv({ env: { BEEP_PALANTIRI_STATE_ROOT: root } })
+            )
+          );
+        });
+        const stamp = (seconds: number) => DateTime.makeUnsafe(DateTime.toEpochMillis(now) + seconds * 1000);
+        const polled = (label: string, seconds: number, asOf = O.none<DateTime.Utc>()) =>
+          AccountUsage.make({ ...ok(label, [session(20)], "codex", asOf), polledAt: O.some(stamp(seconds)) });
+        const report = reportOf([
+          polled("a", -299),
+          polled("b", -301),
+          polled("c", 1),
+          polled("d", 0, O.some(stamp(-301))),
+          polled("e", 0, O.some(stamp(1))),
+          ok("f", [UsageWindow.make({ ...session(50), borrowedAt: stamp(1) })], "codex"),
+        ]);
+        yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const upcoming = yield* load(AccountsStatusReport.make({ ...report, generatedAt: stamp(1) }));
+        expect(upcoming.status).toBe(503);
+        const current = yield* load(report);
+        const body = yield* Effect.promise(() => current.json());
+        expect(body).toMatchObject({
+          accounts: [{ id: "codex-1", ageMs: 299000, asOf: DateTime.formatIso(stamp(-299)) }],
+        });
+      })
+    );
+  });
+  const quotaServices = Layer.mergeAll(
+    MemoryFileSystem.layer,
+    Path.layer,
+    Layer.succeed(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromEnv({ env: { BEEP_PALANTIRI_STATE_ROOT: "/quota" } })
+    )
+  );
+  it.layer(quotaServices, { concurrent: false, timeout: "30 seconds" })((it) => {
+    it.effect("rejects absent and incorrect bearer credentials before reading a missing file", () =>
+      Effect.gen(function* () {
+        for (const token of ["", "Basic fixture", "Bearer invalid"]) {
+          const denied = yield* getQuota(token);
+          expect(denied.status).toBe(401);
+          const text = yield* Effect.promise(() => denied.text());
+          expect(text).toBe("");
+        }
+        expect((yield* getQuota(bearer)).status).toBe(503);
+      })
+    );
+    it.effect("maps fresh windows anonymously and drops retained readings before the file expires", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* TestClock.setTime(DateTime.toEpochMillis(now) + 1000);
+        const report = reportOf([
+          ok("a@example.com", [
+            weekly(25, inHours(2)),
+            UsageWindow.make({ ...session(85), borrowedAt: DateTime.makeUnsafe(DateTime.toEpochMillis(now) - 1) }),
+            UsageWindow.make({ kind: "cycle-scoped", scope: O.some("Pro"), usedPercent: 60, resetsAt: O.none() }),
+          ]),
+          ok("b@example.com", [session(10)], "claude", inHours(-1)),
+          failed("c@example.com"),
+          ok("d@example.com", [
+            UsageWindow.make({ ...session(15), borrowedAt: DateTime.makeUnsafe(DateTime.toEpochMillis(now) - 500) }),
+          ]),
+        ]);
+        yield* fs.makeDirectory("/quota");
+        const encoded = yield* AccountsStatusReportJson.encode(report);
+        yield* fs.writeFileString("/quota/account-headroom.json", encoded);
+        const response = yield* getQuota(bearer, 1000);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("cache-control")).toBe("no-store");
+        const body = yield* Effect.promise(() => response.json());
+        expect(body).toEqual({
+          version: 1,
+          generatedAt: DateTime.formatIso(now),
+          ageMs: 1000,
+          accounts: [
+            {
+              id: "claude-1",
+              label: "claude #1 · as of 2026-01-05T00:00:00.000Z",
+              asOf: DateTime.formatIso(now),
+              ageMs: 1000,
+              windows: [
+                {
+                  id: "weekly",
+                  kind: "weekly",
+                  label: "weekly",
+                  usedPercent: 25,
+                  resetsAt: "2026-01-05T02:00:00.000Z",
+                },
+                { id: "cycle-scoped:Pro", kind: "monthly", label: "cycle-scoped · Pro", usedPercent: 60 },
+              ],
+            },
+          ],
+        });
+        const extended = yield* getQuota(bearer, 1500);
+        const extendedBody = yield* Effect.promise(() => extended.json());
+        expect(extendedBody).toMatchObject({
+          accounts: [
+            {
+              id: "claude-1",
+              ageMs: 1001,
+              windows: [{ usedPercent: 25 }, { usedPercent: 85 }, { id: "cycle-scoped:Pro", usedPercent: 60 }],
+            },
+            { id: "claude-4", ageMs: 1500, windows: [{ usedPercent: 15 }] },
+          ],
+        });
+        const expired = yield* getQuota(bearer, 999);
+        expect(expired.status).toBe(503);
+        const expiredBody = yield* Effect.promise(() => expired.json());
+        expect(expiredBody).toEqual({
+          version: 1,
+          generatedAt: DateTime.formatIso(now),
+          ageMs: 1000,
+          accounts: [],
+        });
+      })
+    );
+  });
 });
