@@ -106,17 +106,32 @@
         ]
       },
       "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
+        "required": true,
+        "patchSetHash": "12c79b2cda07dc731688237ccf4e44a385b47f74800d751bf3275e0b257630e7",
+        "series": [
+          {
+            "path": ".agents/skill-patches/better-ui/0001-icons-md.patch",
+            "sha256": "7c1fd6d06510b83f4820276e1eb4c9ead127babaa01ec8b351aea78aa63b55ce",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/better-ui/0002-surfaces-md.patch",
+            "sha256": "31d2ec5e04c8ba4bcb2004585a2dd99cafc1f198e1b6242c220f9bb93e98f71d",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          }
+        ]
       },
       "effective": {
-        "treeHash": "497a03e3035a67513db8e08ce1e8e70d13654b5f999c174840e9f74cd423e322",
+        "treeHash": "2ee770d1ddf8d1a900ff829ba0006197f4a359668140f39e790537d0983a563f",
         "installedTargets": [
           ".claude/skills/better-ui",
           ".agents/skills/better-ui"
         ],
-        "installedTreeHash": "b1ff951a907ac7278026c41c58a9b4a860d9e88ebd9af1441a9ea927c4a1ac3f"
+        "installedTreeHash": "bdcc68f83461965420387ec2c886b6c1022996ce3be448882d9ade1b4416f99d"
       }
     },
     "browser-qa-loop": {
@@ -238,7 +253,7 @@
       },
       "patches": {
         "required": true,
-        "patchSetHash": "e78696d3f4acb4e699a49031b464296c9d35edec397158616c2b82e976a6fa6b",
+        "patchSetHash": "07d66da5a9a2d1749d718f0eb72f6c101b8598addcb8466e28eed76e5cf189fc",
         "series": [
           {
             "path": ".agents/skill-patches/extract-taste/0001-skill-md.patch",
@@ -253,16 +268,30 @@
             "label": "temporary-drift",
             "owner": "@kriegcloud",
             "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/extract-taste/0003-canvas-canvas-js.patch",
+            "sha256": "ff1a6792b35acaaf4917d2a9544e086212cde5d891bf256b12f8a1ec39063a5c",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/extract-taste/0004-measure-mjs.patch",
+            "sha256": "f8474f1fc2e6e3960993112d15be2791c59e88c047832020eab4b00223723d6f",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
           }
         ]
       },
       "effective": {
-        "treeHash": "f6cdab83510238f9b2647d8375cd5e6b65cf9f7378e0567a9b30a6335f4631bd",
+        "treeHash": "a4aabe18e47af2b4e9f3d8ff5cfd297bfe87e2ed6dd237200a8d611d8e7149f0",
         "installedTargets": [
           ".claude/skills/extract-taste",
           ".agents/skills/extract-taste"
         ],
-        "installedTreeHash": "b64b5adde26d4cea13815aaa29cc8e7e6f2491e94031dcc88bda8ee34d0d8101"
+        "installedTreeHash": "08877e14c7450a9e3c885da3fce077e16df75397b495883a143e7e3ad4d2093d"
       }
     },
     "grill-me": {
@@ -396,17 +425,39 @@
         ]
       },
       "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
+        "required": true,
+        "patchSetHash": "cc441ecef75d17c1392b2280d4f9588e420f591069031a90921cf47b68b71c7d",
+        "series": [
+          {
+            "path": ".agents/skill-patches/improve/0001-skill-md.patch",
+            "sha256": "772f4b25f6f1fcc44c118d33635cba00a2ae5cd2851e7db4444b922034dbe033",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/improve/0002-references-closing-the-loop-md.patch",
+            "sha256": "2890da53575dfd781094a3eac274e806ab73611ff98f4d041e220d51bbfc4817",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/improve/0003-references-plan-template-md.patch",
+            "sha256": "595b8011ad5e4d11df41adc290194a0da33513621e1e8f3c10052aaea0959ab0",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          }
+        ]
       },
       "effective": {
-        "treeHash": "2405cb72d18259c202f1cef38d652d432033027b6d5634a7974160b2a8853e86",
+        "treeHash": "18f4bf13eafc27c92badabbdaf9b07a5c1174d3ba0199ba37baaea4c34092b8f",
         "installedTargets": [
           ".claude/skills/improve",
           ".agents/skills/improve"
         ],
-        "installedTreeHash": "2b66a1584e1372c8c4ad9560bdd3db03bc5139ef781f9405a667ab6990695014"
+        "installedTreeHash": "ec32b299bb2dbac97a8c22d523e58febe1dc6298be5a99c95b68ae08438e649d"
       }
     },
     "interface-design": {

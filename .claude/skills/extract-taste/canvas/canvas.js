@@ -75,7 +75,7 @@ neueface-annotate::part(list){left:auto;right:12px;bottom:52px;translate:none}
     s.dataset.trigger = '.tc-comment'
     s.dataset.within = '.tc-frame'
     s.dataset.toolbar = 'false'
-    s.dataset.storageKey = 'taste:' + location.pathname.split('/').slice(-2).join('/') // per page
+    s.dataset.storageKey = 'taste:' + location.pathname // per page
     // comment mode (and so the pins) stays on across reloads and versions, for this tab
     s.onload = () => {
       try { if (sessionStorage.getItem('taste-comment')) window.annotate.enable() } catch {}

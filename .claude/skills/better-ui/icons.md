@@ -40,7 +40,9 @@ Draw every icon with `currentColor` and let CSS state drive the color. Strip har
 ```css
 /* Use the project's color tokens */
 .icon-button { color: var(--icon-muted); }
-.icon-button:hover { color: var(--icon-strong); }
+@media (hover: hover) {
+  .icon-button:hover { color: var(--icon-strong); }
+}
 .icon-button[aria-pressed="true"] { color: var(--icon-active); }
 .icon-button:disabled { opacity: 0.4; }
 ```

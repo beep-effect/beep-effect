@@ -1016,9 +1016,9 @@ external mutation, general UserString and process-hash protocols remain separate
 ## Vendored UI agent skills — MIT and Apache-2.0 material
 
 These agent skills are copies of their upstream trees. `skills-lock.json` pins
-each one's commit, file digests and license digest. `extract-taste` and
-`interface-design` carry local changes, recorded under `.agents/skill-patches/`;
-the others are unmodified.
+each one's commit, file digests and license digest. `better-ui`, `extract-taste`,
+`improve` and `interface-design` carry local changes, recorded under
+`.agents/skill-patches/`; `ui-sdk` is unmodified.
 
 MIT License:
 

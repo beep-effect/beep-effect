@@ -86,7 +86,7 @@ A triangle centered by its bounding box looks pushed toward its flat side, so sh
 Stars, arrows and carets carry uneven visual weight. Fix the `viewBox` or path in the SVG, so the component needs no extra offset. Where the asset cannot change, nudge its wrapper:
 
 ```tsx
-<span className="translate-x-px">
+<span className="inline-block translate-x-px">
   <StarIcon />
 </span>
 ```
@@ -131,8 +131,10 @@ Depth shadows vanish on dark backgrounds, so dark mode keeps one white ring:
   transition-timing-function: ease-out;
 }
 
-.card:hover {
-  box-shadow: var(--shadow-border-hover);
+@media (hover: hover) {
+  .card:hover {
+    box-shadow: var(--shadow-border-hover);
+  }
 }
 ```
 

@@ -84,7 +84,7 @@ executor's environment. Skip the section otherwise.)
 
 ## Scope
 
-**In scope** (the only files you should modify):
+**In scope** (the only files you should modify, besides this plan's row in `plans/README.md`):
 - `src/orders/api.ts`
 - `src/orders/api.test.ts` (create)
 
@@ -132,8 +132,8 @@ Machine-checkable. ALL must hold:
 - [ ] `pnpm typecheck` exits 0
 - [ ] `pnpm test` exits 0; new tests for <X> exist and pass
 - [ ] `grep -rn "<old pattern>" src/` returns no matches
-- [ ] No files outside the in-scope list are modified (`git status`)
-- [ ] `plans/README.md` status row updated
+- [ ] No files outside the in-scope list are modified, other than `plans/README.md` (`git status`)
+- [ ] `plans/README.md` status row updated (not yours if a reviewer maintains the index)
 
 ## STOP conditions
 
@@ -175,7 +175,7 @@ honor its STOP conditions, and update your row when done.
 | 001  | ...   | P1       | S      | —          | TODO   |
 | 002  | ...   | P1       | M      | 001        | TODO   |
 
-Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
+Status values: TODO | IN PROGRESS | DONE | DONE (unmerged: <branch>) | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
 ## Dependency notes
 
