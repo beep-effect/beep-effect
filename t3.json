@@ -2,9 +2,14 @@
   "$schema": "https://t3.codes/schema/t3.json",
   "scripts": [
     {
-      "name": "Install locked dependencies",
-      "command": "bun install --frozen-lockfile",
+      "name": "Install locked dependencies without lifecycle scripts",
+      "command": "bun install --frozen-lockfile --ignore-scripts",
       "runOnWorktreeCreate": true
+    },
+    {
+      "name": "Run full install with lifecycle scripts (trusted branches only)",
+      "command": "bun install --frozen-lockfile --force",
+      "runOnWorktreeCreate": false
     }
   ]
 }
