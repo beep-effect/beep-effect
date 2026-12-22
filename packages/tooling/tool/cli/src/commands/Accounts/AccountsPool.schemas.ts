@@ -48,6 +48,53 @@ const Grant = S.Struct({
 const DEFAULT_OPENAI_MODELS: ReadonlyArray<string> = ["gpt-6.3-astra", "gpt-6-luna"];
 
 /**
+ * **Example** (Identify a T3 1Password provider)
+ *
+ * ```ts
+ * import { T3OnePasswordProvider } from "@beep/repo-cli/test/Accounts"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(T3OnePasswordProvider)({ kind: "one_password" })) // true
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class T3OnePasswordProvider extends S.Opaque<T3OnePasswordProvider, { readonly brand: unique symbol }>()(
+  S.Struct({
+    kind: S.tag("one_password"),
+    config: S.optionalKey(S.Unknown),
+  }).pipe(
+    $I.annoteSchema("T3OnePasswordProvider", {
+      description: "T3 provider entry with the 1Password driver tag and a separately validated configuration.",
+    })
+  )
+) {}
+
+/**
+ * **Example** (Check a T3 1Password account)
+ *
+ * ```ts
+ * import { T3OnePasswordConfig } from "@beep/repo-cli/test/Accounts"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(T3OnePasswordConfig)({ account: "work" })) // true
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class T3OnePasswordConfig extends S.Opaque<T3OnePasswordConfig, { readonly brand: unique symbol }>()(
+  S.Struct({
+    account: S.String.check(S.isMaxLength(253), S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/)),
+  }).pipe(
+    $I.annoteSchema("T3OnePasswordConfig", {
+      description: "Account selector accepted by the T3 1Password driver.",
+    })
+  )
+) {}
+
+/**
  * **Example** (Decode a 1Password reference)
  *
  * ```ts

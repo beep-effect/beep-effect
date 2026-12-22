@@ -20,7 +20,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { AccountsError } from "./Accounts.errors.ts";
-import { AccountPoolManifest } from "./AccountsPool.schemas.ts";
+import { AccountPoolManifest, T3OnePasswordConfig, T3OnePasswordProvider } from "./AccountsPool.schemas.ts";
 import type {
   AccountPoolHostPlan,
   AccountPoolHostStatus,
@@ -795,12 +795,8 @@ interface ClaudePlanMergeInput {
   readonly skippedPlans: Array<string>;
 }
 
-const isOnePasswordProvider = S.is(S.Struct({ kind: S.Literal("one_password"), config: S.optionalKey(S.Unknown) }));
-const isOnePasswordConfig = S.is(
-  S.Struct({
-    account: S.String.check(S.isMaxLength(253), S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/)),
-  })
-);
+const isOnePasswordProvider = S.is(T3OnePasswordProvider);
+const isOnePasswordConfig = S.is(T3OnePasswordConfig);
 
 const literalFallbackReason = (providers: ClaudePlanMergeInput["secretProviders"], id: string) => {
   const provider = O.getOrUndefined(R.get(providers, id));

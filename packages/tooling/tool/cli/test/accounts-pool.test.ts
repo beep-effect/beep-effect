@@ -512,7 +512,11 @@ failover:
       const invalidAccount = "T3 secret provider work has an invalid 1Password account on this host";
       for (const [providers, reason] of [
         [{}, "T3 secret provider work not configured on this host"],
-        [{ work: { kind: "other" } }, "T3 secret provider work is not a 1Password provider on this host"],
+        [{ work: { config: { account: "work" } } }, "T3 secret provider work is not a 1Password provider on this host"],
+        [
+          { work: { kind: "other", config: { account: "work" } } },
+          "T3 secret provider work is not a 1Password provider on this host",
+        ],
         [{ work: { kind: "one_password" } }, invalidAccount],
         [{ work: { kind: "one_password", config: { account: "-bad" } } }, invalidAccount],
         [{ work: { kind: "one_password", config: { account: Str.repeat(254)("a") } } }, invalidAccount],
