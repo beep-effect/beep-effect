@@ -31,9 +31,15 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P1 Implement — step 1 (doctrine) merged in #3391; step 2 (scaffolder) in review; step 3 (checkers) next.
+P1 Implement — doctrine merged in #3391 and scaffolder in #3394. Step 3 adds the
+model-first checker ratchets and fixtures; verification and parent publication
+follow. Step 4 generators remain pending.
 
 ## Latest Evidence
+
+2026-12-21: step 3 implementation and acceptance mapping are documented in
+[`research/02-checkers.md`](./research/02-checkers.md). The checker runs as
+`bun run beep lint model-first` in the required cheap-gate inventory.
 
 2026-11-18: the doctrine amendment to `standards/ARCHITECTURE.md`, `standards/architecture/DECISIONS.md` (entry 2026-11-18), the glossary and chapters 01, 10 and 13. Decisions and checkpoints are under [`decisions/`](./decisions/).
 
