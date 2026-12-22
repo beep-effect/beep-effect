@@ -8,8 +8,8 @@
       "async": false
     },
     {
-      "name": "Run full install with lifecycle scripts (trusted branches only)",
-      "command": "bun install --frozen-lockfile --force",
+      "name": "Patch Effect compiler and install hooks (trusted branches only, required before checks)",
+      "command": "bun install --frozen-lockfile",
       "runOnWorktreeCreate": false
     }
   ]

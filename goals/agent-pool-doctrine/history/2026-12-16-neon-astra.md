@@ -10,7 +10,7 @@ R12 and the asking and authority rules in R14 and R15 continue to apply.
 | R16.3 | Assign independent xhigh panel seats to `gpt-6.3-astra`, `claude-fable-5-2` and `grok-4.7`. | Review remains a named task with explicit effort. |
 | R16.4 | Direct Claude Code uses `claude-fable-5-2` medium. Native Claude children and the final Claude fallback use `claude-opus-5-5` medium. | Full identifiers avoid alias drift. Claude stays off the proxy. |
 | R16.5 | Keep Junie volume, Cursor seats, Grok workers and research, Luna lightweight tasks and opt-in Muse. | Their existing pools remain available for their assigned roles. |
-| R16.6 | Keep account checks, pins, substitution limits, asking rules, YubiKey and 1Password in the global core. Move routing details and the projection table to the on-demand model-routing skill. See the [2026-12-21 amendment](2026-12-21-thread-handoff.md) for the new-thread rule. | Benjamin reported that long sessions and carried context accounted for about 80% of one week's Claude usage. |
+| R16.6 | Keep account checks, pins, substitution limits, asking rules, YubiKey and 1Password in the global core. Move routing details and the projection table to the on-demand model-routing skill. On unrelated work after completion, give a brief handoff and suggest a new thread. “Stay here” overrides this. | Benjamin reported that long sessions and carried context accounted for about 80% of one week's Claude usage. |
 
 ## Verification and adoption
 

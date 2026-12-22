@@ -241,9 +241,15 @@ standing authority for procedural work and states what requires Benjamin.
 - In T3, use this thread’s existing worktree. If it needs one and has none,
   call `t3_worktree_handoff` as the last action of the turn. Shared review and
   research children stay in the checkout they were given.
-- T3’s automatic install skips lifecycle scripts. On a trusted branch, run
-  the full install action or `bun run prepare` before `check:configs` or type
-  checks so `tsrs` has the Effect patch.
+- Import `t3.json` actions in Settings → Projects → Actions, where you can
+  review the command. The thread panel reads the worktree’s file and shows
+  only names. T3 runs imported settings. To update an action, edit it or
+  remove it and re-import it. Matching names or commands hide imports.
+- T3’s automatic worktree install uses `--ignore-scripts`, leaving `tsrs`
+  unpatched. On a trusted branch, run `bun run prepare` or the trusted
+  install action before any check, including `check:configs`. On an
+  untrusted PR branch, disregard local type checks. The stock compiler
+  can pass code that fails Effect diagnostics in CI.
 - Use the standing authority within the goal. Record in-scope implementation
   choices, their reasons and how to reverse them in a decision file
   (`bun run beep goals decisions add <slug> --title "..." --reversal "..."`,
@@ -260,8 +266,10 @@ standing authority for procedural work and states what requires Benjamin.
 - Agents merge their own PRs through `bun run beep yeet merge` once all
   merge conditions hold (see Quality Operator). First verify that the
   20-minute review window has elapsed. The command does not check it.
-  Never use systemd timers or bare `gh pr merge`. An orchestrator session
-  may merge any PR that meets the same gate. A draft is
+  An orchestrator’s merges (including another session’s PR), an S11
+  `--relaxed` merge and a stack go through
+  `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or
+  bare `gh pr merge`. A draft is
   flipped by its owner, or by the orchestrator only after the owner calls it
   final; nobody un-drafts and merges in one step. Whoever merges re-reads the
   review threads immediately before merging: a failed or rate-limited thread
@@ -418,7 +426,8 @@ standing authority for procedural work and states what requires Benjamin.
   hard merge gate: answer and resolve every actionable one via
   `bun run beep yeet reply`; never ask the operator to relay them.
   Mechanics: yeet skill, `references/monitor-and-inbox.md`.
-- Post-merge closeout is the agent's job: once the PR is MERGED, retire the
+- Post-merge closeout is the agent's job. T3 removes its own worktrees.
+  For other worktrees, once the PR is MERGED, retire the
   lane from inside it with `bun run beep yeet sweep --retire`. Preserve other
   live checkouts, never bypass a holder refusal, and refresh affected systemd
   timers yourself. Mechanics: yeet skill, `references/sweep-retire.md`.
@@ -428,8 +437,9 @@ standing authority for procedural work and states what requires Benjamin.
   subset. The default runs the package audit and docgen; failures arm the same
   checkout P0 inbox used by Yeet.
 - Full git checkouts and tool clones never go under `/tmp` (tmpfs is zram-backed
-  memory): agent worktrees belong in the sibling `-worktrees` root, disposable
-  installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
+  memory). T3 manages and removes worktrees under `~/.t3/worktrees/<project>/`.
+  Only worktrees outside T3 belong in the sibling `-worktrees` root. Keep
+  disposable installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
   retire a lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
   (sibling root or the clone's `.claude/worktrees/<name>`; its archive fence
   grants the same invoker and `CLAUDE_PID` session exemption as `--retire`, so
