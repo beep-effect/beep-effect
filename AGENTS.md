@@ -429,9 +429,9 @@ standing authority for procedural work and states what requires Benjamin.
   hard merge gate: answer and resolve every actionable one via
   `bun run beep yeet reply`; never ask the operator to relay them.
   Mechanics: yeet skill, `references/monitor-and-inbox.md`.
-- Post-merge closeout is the agent's job. T3 removes its own worktrees.
-  For other worktrees, once the PR is MERGED, retire the
-  lane from inside it with `bun run beep yeet sweep --retire`. Preserve other
+- After the PR merges, retire the lane from inside its worktree with
+  `bun run beep yeet sweep --retire`, including T3 worktrees. Run this before
+  T3 cleanup so Yeet exports the attempt journals before removal. Preserve other
   live checkouts, never bypass a holder refusal, and refresh affected systemd
   timers yourself. Mechanics: yeet skill, `references/sweep-retire.md`.
 - Package handoff: any agent or sub-agent that edits a workspace package runs
@@ -440,7 +440,8 @@ standing authority for procedural work and states what requires Benjamin.
   subset. The default runs the package audit and docgen; failures arm the same
   checkout P0 inbox used by Yeet.
 - Full git checkouts and tool clones never go under `/tmp` (tmpfs is zram-backed
-  memory). T3 manages and removes worktrees under `~/.t3/worktrees/<project>/`.
+  memory). T3 manages a directory per project under the `worktrees` directory
+  in the user’s `.t3` home.
   Only worktrees outside T3 belong in the sibling `-worktrees` root. Keep
   disposable installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
   retire a lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
