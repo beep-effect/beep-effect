@@ -44,10 +44,10 @@ const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
  *
  * **Example** (Print the ceiling)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Print the ceiling"
  * import { RUNNER_LOSS_RERUN_MAX_ATTEMPT } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(RUNNER_LOSS_RERUN_MAX_ATTEMPT) // 8
+ * RUNNER_LOSS_RERUN_MAX_ATTEMPT // => 8
  * ```
  *
  * @category constants
@@ -60,10 +60,10 @@ export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8;
  *
  * **Example** (Print the per-job bound)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Print the per-job bound"
  * import { RUNNER_LOSS_MAX_JOB_RERUNS } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(RUNNER_LOSS_MAX_JOB_RERUNS) // 1
+ * RUNNER_LOSS_MAX_JOB_RERUNS // => 1
  * ```
  *
  * @category constants
@@ -284,7 +284,7 @@ const JobRerunCount = S.Finite.pipe(
  *
  * **Example** (A lost job)
  *
- * ```ts
+ * ```ts import.meta.vitest name="A lost job"
  * import { RunnerLossFailedJob } from "@beep/repo-cli/commands/Ci"
  *
  * const job = RunnerLossFailedJob.make({
@@ -293,7 +293,7 @@ const JobRerunCount = S.Finite.pipe(
  *   runnerName: "beep-fleet-heavy-i-0747b6f71d6489e73",
  *   runnerLoss: true,
  * })
- * console.log(job.reruns) // 0
+ * job.reruns // => 0
  * ```
  *
  * @category models
@@ -323,7 +323,7 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
  *
  * **Example** (An input whose head is not read yet)
  *
- * ```ts
+ * ```ts import.meta.vitest name="An input whose head is not read yet"
  * import { RunnerLossHead, RunnerLossRerunInput, RunnerLossRun } from "@beep/repo-cli/commands/Ci"
  *
  * const input = RunnerLossRerunInput.make({
@@ -342,7 +342,7 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
  *   failedJobs: [],
  *   head: RunnerLossHead.make({ status: "unchecked" }),
  * })
- * console.log(input.maxJobReruns) // 1
+ * input.maxJobReruns // => 1
  * ```
  *
  * @category models
@@ -598,10 +598,10 @@ export const runnerLossJobReruns: {
 /**
  * **Example** (Represent an unspent history without an executing origin)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Represent an unspent history without an executing origin"
  * import { RunnerLossJobHistory } from "@beep/repo-cli/commands/Ci"
  * const history = RunnerLossJobHistory.make({ reruns: 0 })
- * console.log(history.reruns) // 0
+ * history.reruns // => 0
  * ```
  *
  * @category models
@@ -652,9 +652,9 @@ const historyRowsComplete = (job: CiWorkflowJob, rows: ReadonlyArray<CiWorkflowJ
  *
  * **Example** (Refuse absent history)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse absent history"
  * import { runnerLossJobHistory } from "@beep/repo-cli/commands/Ci"
- * console.log(typeof runnerLossJobHistory) // "function"
+ * typeof runnerLossJobHistory // => "function"
  * ```
  *
  * @category utilities

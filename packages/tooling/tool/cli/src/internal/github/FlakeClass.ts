@@ -48,7 +48,7 @@ const $I = $RepoCliId.create("internal/github/FlakeClass");
  *
  * **Example** (List the fingerprinted flake classes)
  *
- * ```ts
+ * ```ts import.meta.vitest name="List the fingerprinted flake classes"
  * import { YeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
  *
  * console.log(YeetMonitorFlakeClass.literals)
@@ -107,7 +107,7 @@ const stripGithubLogPrefix: (line: string) => string = flow(
  *
  * **Example** (Normalize one decorated line)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Normalize one decorated line"
  * import { stripYeetMonitorLogDecoration } from "@beep/repo-cli/test/Yeet"
  *
  * console.log(stripYeetMonitorLogDecoration("2026-08-04T12:00:00.1234567Z ##[error]boom"))
@@ -134,7 +134,7 @@ const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError
  *
  * **Example** (Refuse a mixed normalized diagnostic)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse a mixed normalized diagnostic"
  * import { classifyNormalizedLog } from "@beep/repo-cli/test/SharedInternals"
  * console.log(classifyNormalizedLog("error TS2322: bad\tx\ty\nTest timed out in 5000ms"))
  * ```
@@ -176,7 +176,7 @@ export const classifyNormalizedLog = (normalized: string): O.Option<YeetMonitorF
  *
  * **Example** (Recognize a timed-out suite)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Recognize a timed-out suite"
  * import { detectYeetMonitorFlakeClass } from "@beep/repo-cli/test/Yeet"
  *
  * console.log(detectYeetMonitorFlakeClass("Test timed out in 5000ms"))
@@ -242,7 +242,7 @@ const isJobLogStepStart = (line: string): boolean =>
  *
  * **Example** (Isolate the failing step)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Isolate the failing step"
  * import { isolateYeetMonitorJobLogFailure } from "@beep/repo-cli/test/Yeet"
  *
  * const log = [
@@ -288,9 +288,9 @@ export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> =
  *
  * **Example** (Inspect the allowlist)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the allowlist"
  * import { MonitorRerunWorkflow } from "@beep/repo-cli/test/SharedInternals"
- * console.log(MonitorRerunWorkflow.literals.length) // 8
+ * MonitorRerunWorkflow.literals.length // => 8
  * ```
  *
  * @category models
@@ -321,10 +321,10 @@ export type MonitorRerunWorkflow = typeof MonitorRerunWorkflow.Type;
 /**
  * **Example** (Refuse an uncertain cancelled step)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse an uncertain cancelled step"
  * import { KnownFailedJobStepConclusion } from "@beep/repo-cli/test/SharedInternals"
  * import * as S from "effect/Schema"
- * console.log(S.is(KnownFailedJobStepConclusion)("cancelled")) // false
+ * S.is(KnownFailedJobStepConclusion)("cancelled") // => false
  * ```
  *
  * @category models
@@ -347,9 +347,9 @@ export type KnownFailedJobStepConclusion = typeof KnownFailedJobStepConclusion.T
  *
  * **Example** (Refuse a production deployment)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse a production deployment"
  * import { monitorRerunWorkflowSupported } from "@beep/repo-cli/test/SharedInternals"
- * console.log(monitorRerunWorkflowSupported("Vercel Deploy", "push")) // false
+ * monitorRerunWorkflowSupported("Vercel Deploy", "push") // => false
  * ```
  *
  * @category predicates
@@ -367,10 +367,10 @@ export const monitorRerunWorkflowSupported: {
 /**
  * **Example** (Describe API step evidence)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Describe API step evidence"
  * import { FailedJobLogStep } from "@beep/repo-cli/test/SharedInternals"
  * const step = FailedJobLogStep.make({ name: "Run check", conclusion: "failure", started_at: null, completed_at: null })
- * console.log(step.name) // "Run check"
+ * step.name // => "Run check"
  * ```
  *
  * @category models
@@ -568,7 +568,7 @@ const failedStepLogEvidence = (
  *
  * **Example** (Refuse an unbounded response)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse an unbounded response"
  * import { isolateFailedJobLogSteps } from "@beep/repo-cli/test/SharedInternals"
  * console.log(isolateFailedJobLogSteps("timeout", []))
  * ```
