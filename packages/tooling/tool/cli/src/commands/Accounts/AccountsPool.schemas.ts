@@ -15,6 +15,7 @@ import * as S from "effect/Schema";
 const $I = $RepoCliId.create("commands/Accounts/AccountsPool.schemas");
 
 const DEFAULT_CONSOLE_MODELS: ReadonlyArray<string> = [
+  "claude-opus-5-6",
   "claude-opus-5-5",
   "claude-sonnet-5-5",
   "claude-haiku-5-5",
@@ -123,7 +124,7 @@ export type ProviderInstanceSlug = typeof ProviderInstanceSlug.Type;
  *   name: "primary",
  *   instanceId: "claude_primary",
  *   displayName: "Claude (primary)",
- *   defaultModel: "claude-opus-5-5",
+ *   defaultModel: "claude-opus-5-6",
  *   tokenRef: "op://VAULT/claude-primary/credential",
  * })) // true
  * ```
@@ -165,8 +166,8 @@ export class ClaudePlanEntry extends S.Opaque<ClaudePlanEntry, { readonly brand:
  *   instanceId: "credits_primary",
  *   displayName: "Console Credits (primary)",
  *   apiKeyRef: "op://VAULT/console-primary/credential",
- *   defaultModel: "claude-opus-5-5",
- *   customModels: ["claude-opus-5-5"],
+ *   defaultModel: "claude-opus-5-6",
+ *   customModels: ["claude-opus-5-6"],
  * })) // true
  * ```
  *
@@ -459,7 +460,7 @@ export class PoolMcpServerEntry extends S.Opaque<PoolMcpServerEntry, { readonly 
  *
  * console.log(S.is(FailoverMember)({
  *   instanceId: "claude_primary",
- *   model: "claude-opus-5-5",
+ *   model: "claude-opus-5-6",
  * })) // true
  * ```
  *
@@ -486,7 +487,7 @@ export class FailoverMember extends S.Opaque<FailoverMember, { readonly brand: u
  *
  * console.log(S.is(FailoverPool)({
  *   name: "claude-plans",
- *   members: [{ instanceId: "claude_primary", model: "claude-opus-5-5" }],
+ *   members: [{ instanceId: "claude_primary", model: "claude-opus-5-6" }],
  * })) // true
  * ```
  *

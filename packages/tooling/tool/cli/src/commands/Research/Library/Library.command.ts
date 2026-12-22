@@ -381,7 +381,7 @@ const mineTriage = Command.make(
     profile: Flag.Literals("profile", ["codex-luna", "claude", "proxy-opus"]).pipe(
       Flag.withDefault("codex-luna"),
       Flag.withDescription(
-        "Runner profile: codex-luna (gpt-6-luna medium), claude (claude-opus-5-5 medium) or proxy-opus (claude-opus-5-5 via the local proxy)"
+        "Runner profile: codex-luna (gpt-6-luna medium), claude (claude-opus-5-6 medium) or proxy-opus (claude-opus-5-6 via the local proxy)"
       )
     ),
   },

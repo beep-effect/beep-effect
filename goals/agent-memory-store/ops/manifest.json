@@ -6,7 +6,7 @@
     "title": "Agent Memory Store",
     "status": "active",
     "created": "2026-11-09",
-    "updated": "2026-11-09",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/agent-memory-store",
@@ -73,7 +73,7 @@
     {
       "id": "P3",
       "name": "Identity and observation",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P4",
@@ -113,5 +113,5 @@
     "A ruling of the 2026-11-09 decision-log entry cannot be met by the phase as designed: the phase stops and reports; the ruling is not routed around.",
     "A spike-derived bar is missed: remediation on the current route, or a decision file re-baselining the bar with a new measurement; never a silent threshold edit."
   ],
-  "statusNote": "P2 Admission complete (PR #3184, merged as f25ed5ed30b, 2026-11-13): op capture against the exported base, live store-side admission (per-node compare-and-set, whole-node three-way merge, held writes as log events, typed status fields with the lifecycle guard) and the capture-admit-export write path; AC-2 is green on the adversarial fixture (0 of 100 runs with loss, 1,000/1,000 contested nodes held with both texts); on the goals history replay (118 clusters, 275 writes) AC-3's per-op landing (3,267/3,364), typed status and lifecycle guard are met, and its resolver-needed ratio (40/275 against 26/279) is judged at P5's exit after the Current Phase owner rule lands; P1 completed in PR #3058. P3 Identity and observation is next."
+  "statusNote": "P3 Identity and observation implementation candidate: write-time tiered identity with abstention and candidate links, exact deferral preserving physical nodes, advisory near-duplicate flags, durable distinct-lineage observations and a local SCIP JSON resolver. Focused AC-4/5/7 tests and P2 write-path regression pass locally; bounded package verification and committed-head final-check are in progress. P2/#3184 remains complete; AC-3 resolver-needed 40/275 versus 26/279 stays open for P5. P4 must wait until P3 merges."
 }

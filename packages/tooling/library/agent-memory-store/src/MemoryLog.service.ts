@@ -79,7 +79,9 @@ export type { Entry } from "effect/eventlog/EventJournal";
  * - `entriesAfter` reads the entries committed after a cursor, in commit
  *   order, so a projection catches up from where it stopped;
  *   `entriesAfter(LogCursor.make(0))` reads the whole log.
- * - `history` reads the entries keyed by one node, oldest first.
+ * - `history` reads revision-producing node entries, oldest first. Companion
+ *   identity records are read through `entriesAfter`, preserving the node
+ *   history contract used by admission and the projector.
  *
  * **Example** (Read the heads of a node)
  *

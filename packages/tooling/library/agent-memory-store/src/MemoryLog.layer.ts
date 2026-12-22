@@ -10,12 +10,15 @@
  * `memory-log-checks-parents-in-the-journal-transaction`: the event handlers
  * run inside the journal's writer transaction (`SqlEventJournal.writeMany`
  * calls them inside `sql.withTransaction`, before it inserts the batch), and
- * in that same transaction they maintain four store tables:
+ * in that same transaction they maintain these store tables:
  *
  * - `agent_memory_heads`: the head revisions of every node;
  * - `agent_memory_nodes`: the file of every node, so a `NodeCreated` whose
  *   predecessor is unknown or in another file is refused with
  *   `UnplacedNodeError`;
+ * - `agent_memory_identity`: current node bytes for indexed identity lookups,
+ *   a disposable projection backfilled by admission for pre-P3 databases;
+ * - `agent_memory_identity_state`: the projection's contiguous journal cursor;
  * - `agent_memory_holds`: every held write and whether it is still open
  *   (decision `held-writes-are-log-events`);
  * - `agent_memory_order`: the commit-order number of every entry, which is the
@@ -63,6 +66,7 @@ import {
   StaleParentsError,
   UnplacedNodeError,
 } from "./AgentMemoryStore.errors.ts";
+import { advanceIdentityIndex, createIdentityIndex, indexCreation, indexRevision } from "./internal/IdentityIndex.ts";
 import { MemoryLog } from "./MemoryLog.service.ts";
 import {
   FolderImportedEvent,
@@ -78,7 +82,7 @@ import type { SqliteClientConfig } from "@beep/sqlite";
 import type * as Arr from "effect/Array";
 import type { Entry } from "effect/eventlog/EventJournal";
 import type { HoldId } from "./Admission.models.ts";
-import type { MemoryEvent } from "./NodeEvent.events.ts";
+import type { MemoryEvent, NodeCreated, NodeRetired, NodeRevised, NodeStatusChanged } from "./NodeEvent.events.ts";
 import type { NodeId } from "./NodeIdentity.models.ts";
 
 /**
@@ -135,6 +139,7 @@ const createTables = Effect.fnUntraced(function* () {
       node_id TEXT PRIMARY KEY,
       file_path TEXT NOT NULL
     )`;
+  yield* createIdentityIndex();
   yield* sql`
     CREATE TABLE IF NOT EXISTS agent_memory_holds (
       hold_id TEXT PRIMARY KEY,
@@ -175,6 +180,7 @@ const recordOrder = Effect.fnUntraced(function* (entry: Entry) {
     INSERT INTO agent_memory_order (sequence, entry_id, event, primary_key)
     SELECT COALESCE(MAX(sequence), 0) + 1, ${entry.id}, ${entry.event}, ${entry.primaryKey}
     FROM agent_memory_order`;
+  yield* advanceIdentityIndex();
 });
 
 const importFolder = Effect.fnUntraced(function* (folderDigest: Sha256Hex, entry: Entry) {
@@ -218,15 +224,7 @@ const checkPlacement = Effect.fnUntraced(function* (payload: {
   }
 });
 
-const createNode = Effect.fnUntraced(function* (
-  payload: {
-    readonly nodeId: NodeId;
-    readonly revisionId: RevisionId;
-    readonly filePath: MemoryFilePath;
-    readonly after: O.Option<NodeId>;
-  },
-  entry: Entry
-) {
+const createNode = Effect.fnUntraced(function* (payload: NodeCreated, entry: Entry) {
   const heads = yield* readHeads(payload.nodeId);
   if (A.isReadonlyArrayNonEmpty(heads)) {
     return yield* StaleParentsError.make({ nodeId: payload.nodeId, parents: [], heads });
@@ -235,22 +233,17 @@ const createNode = Effect.fnUntraced(function* (
   const sql = yield* SqlClient.SqlClient;
   yield* sql`INSERT INTO agent_memory_nodes ${sql.insert({ node_id: payload.nodeId, file_path: payload.filePath })}`;
   yield* writeHead(payload.nodeId, payload.revisionId);
+  yield* indexCreation(payload);
   yield* recordOrder(entry);
 });
 
-const reviseNode = Effect.fnUntraced(function* (
-  payload: {
-    readonly nodeId: NodeId;
-    readonly revisionId: RevisionId;
-    readonly parents: Arr.NonEmptyReadonlyArray<RevisionId>;
-  },
-  entry: Entry
-) {
+const reviseNode = Effect.fnUntraced(function* (payload: NodeRevised | NodeStatusChanged | NodeRetired, entry: Entry) {
   const heads = yield* readHeads(payload.nodeId);
   if (!A.isReadonlyArrayNonEmpty(heads) || !sameRevisions(payload.parents, heads)) {
     return yield* StaleParentsError.make({ nodeId: payload.nodeId, parents: payload.parents, heads });
   }
   yield* writeHead(payload.nodeId, payload.revisionId);
+  yield* indexRevision(payload);
   yield* recordOrder(entry);
 });
 
@@ -306,6 +299,7 @@ const handlers = EventLog.group(MemoryEvents, (group) =>
       Effect.catchIf(importFolder(payload.folderDigest, entry), isStoreFailure, Effect.die)
     )
     .handle("FileImported", ({ entry }) => Effect.catchIf(recordOrder(entry), isStoreFailure, Effect.die))
+    .handle("WriteIdentified", ({ entry }) => Effect.catchIf(recordOrder(entry), isStoreFailure, Effect.die))
     .handle("WriteHeld", ({ payload, entry }) =>
       Effect.catchIf(openHoldOnce(payload.holdId, entry), isStoreFailure, Effect.die)
     )
@@ -322,6 +316,7 @@ const toWriteItem = (event: MemoryEvent) =>
     NodeRetired: ({ payload }) => ({ event: "NodeRetired", payload }) as const,
     FolderImported: ({ payload }) => ({ event: "FolderImported", payload }) as const,
     FileImported: ({ payload }) => ({ event: "FileImported", payload }) as const,
+    WriteIdentified: ({ payload }) => ({ event: "WriteIdentified", payload }) as const,
     WriteHeld: ({ payload }) => ({ event: "WriteHeld", payload }) as const,
     HoldResolved: ({ payload }) => ({ event: "HoldResolved", payload }) as const,
   });

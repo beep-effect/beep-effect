@@ -1463,7 +1463,7 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
 /**
  * The five-reviewer sequence the operator ruled on 2026-10-14, in order:
  * Codex gpt-6.3-astra, Grok 4.7, Claude Fable 5.2, Kimi K3 (synthetic scope),
- * Claude Opus 5.5, every route at its highest effort. The Codex seat moved
+ * Claude Opus 5.6, every route at its highest effort. The Codex seat moved
  * from gpt-6-astra to gpt-6.2-astra with operator ruling R13 (2026-11-29) and
  * to gpt-6.3-astra with R16 (2026-12-16).
  *
@@ -1512,10 +1512,10 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     scope: "synthetic",
   }),
   CriticReviewer.make({
-    name: "claude-opus-5.5",
+    name: "claude-opus-5.6",
     idPrefix: "O",
     route: "claude",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     effort: O.some("xhigh"),
     scope: "matter",
   }),
@@ -1530,7 +1530,7 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
  * import { selectReviewers } from "@beep/repo-cli/commands/Drawings"
  * import * as Effect from "effect/Effect"
  *
- * Effect.runPromise(selectReviewers(["grok-4.7", "claude-opus-5.5"])).then((rs) => console.log(rs.length)) // 2
+ * Effect.runPromise(selectReviewers(["grok-4.7", "claude-opus-5.6"])).then((rs) => console.log(rs.length)) // 2
  * ```
  *
  * @param names - Reviewer names in the desired execution order; every name must match a default reviewer.

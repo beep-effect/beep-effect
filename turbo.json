@@ -80,7 +80,7 @@
     "doctest": {
       "cache": true,
       "outputs": [],
-      "dependsOn": ["^transit", "@beep/utils#transit"],
+      "dependsOn": ["^transit", "@beep/glob#transit", "@beep/utils#transit"],
       "env": ["BEEP_VITEST_DOCTEST"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
@@ -6040,6 +6040,7 @@
     "test": {
       "dependsOn": [
         "^transit",
+        "@beep/glob#transit",
         "@beep/utils#transit",
         "@beep/repo-gate-vitest#transit"
       ],
@@ -6089,7 +6090,7 @@
       "outputs": [".turbo/package-test-typecheck-result.json"]
     },
     "test:property": {
-      "dependsOn": ["^transit", "@beep/utils#transit"],
+      "dependsOn": ["^transit", "@beep/glob#transit", "@beep/utils#transit"],
       "env": ["BEEP_FC_NUM_RUNS", "BEEP_FC_SEED"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [

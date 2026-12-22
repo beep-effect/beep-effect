@@ -54,6 +54,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import { AdmissionOutcome, ConflictResolution, HeldConflict, HoldId } from "./Admission.models.ts";
 import { Admission } from "./Admission.service.ts";
 import { AdmissionError, HoldNotOpenError, StaleParentsError } from "./AgentMemoryStore.errors.ts";
+import { NearDuplicateFlag } from "./Dedupe.models.ts";
 import {
   catchUpHolds,
   holdClosedAfter,
@@ -64,6 +65,7 @@ import {
   textAt,
 } from "./internal/AdmissionLog.ts";
 import { finding, Plan, threeWay } from "./internal/AdmissionPlan.ts";
+import { ensureIdentityIndex, IdentityRow } from "./internal/IdentityIndex.ts";
 import { MemoryLog } from "./MemoryLog.service.ts";
 import {
   HoldResolved,
@@ -79,6 +81,9 @@ import { LineageId } from "./Observation.events.ts";
 import { NodeOperation } from "./Operation.models.ts";
 import { lifecycleOf, replaceStatusValue, statusValueIn } from "./StatusField.models.ts";
 import { lifecycleAllows, StatusTransition } from "./StatusLifecycle.models.ts";
+import { makeWriteIdentityRuntime, simhashDistance } from "./WriteIdentity.behavior.ts";
+import { WriteIdentified } from "./WriteIdentity.events.ts";
+import { IdentityEvidence, IdentityNode, WriteIdentity } from "./WriteIdentity.models.ts";
 import type { MemoryGateViolation } from "./Admission.models.ts";
 import type { HoldRecord, NodeState } from "./internal/AdmissionLog.ts";
 import type { MemoryEvent } from "./NodeEvent.events.ts";
@@ -121,6 +126,7 @@ interface RevisionTarget {
 
 const isStaleParents = S.is(StaleParentsError);
 const isHoldNotOpen = S.is(HoldNotOpenError);
+const decodeIdentityRows = S.decodeUnknownEffect(S.Array(IdentityRow));
 
 const failure = (operation: string, nodeId: O.Option<NodeId>) => (cause: unknown) =>
   AdmissionError.make({ ...AdmissionError.fromUnknown(operation, cause), nodeId });
@@ -157,6 +163,8 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
   const random = yield* SecureRandom.SecureRandom;
   const lock = yield* Semaphore.make(1);
   const fold = makeHoldFold();
+  const identityRuntime = yield* makeWriteIdentityRuntime();
+  const resolveIdentity = identityRuntime.resolve;
 
   const nodeState = (nodeId: NodeId) => readNodeState(log, nodeId);
 
@@ -233,7 +241,72 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
   ) {
     const contentHash = yield* hashed(contentHashOf(text));
     const revisionId = yield* hashed(revisionIdOf(insert.nodeId, [], contentHash));
+    if (insert.kind !== "gap") {
+      yield* ensureIdentityIndex(log).pipe(
+        Effect.provideService(SqlClient.SqlClient, sql),
+        Effect.provideService(Digest.Digest, digest)
+      );
+    }
+    const exactRows =
+      insert.kind === "gap"
+        ? []
+        : yield* sql`SELECT * FROM agent_memory_identity WHERE kind=${insert.kind} AND live=1 AND content_hash=${contentHash} AND text=${text} ORDER BY rowid LIMIT 1`.pipe(
+            Effect.flatMap(decodeIdentityRows)
+          );
+    const rows =
+      insert.kind === "gap"
+        ? []
+        : A.isReadonlyArrayNonEmpty(exactRows)
+          ? exactRows
+          : yield* sql`SELECT * FROM agent_memory_identity WHERE file_path=${insert.filePath} AND kind=${insert.kind} AND live=1 ORDER BY rowid`.pipe(
+              Effect.flatMap(decodeIdentityRows)
+            );
+    const candidates = A.map(rows, (node) =>
+      IdentityNode.make({
+        nodeId: node.node_id,
+        revisionId: node.revision_id,
+        kind: node.kind,
+        text: node.text,
+        symbol: O.none(),
+      })
+    );
+    const identity = yield* hashed(
+      resolveIdentity({
+        nodeId: insert.nodeId,
+        kind: insert.kind,
+        text,
+        symbol: O.none(),
+        evidence: IdentityEvidence.cases.untracked.make({}),
+        candidates,
+      })
+    );
+    const flaggedCandidates =
+      identity.outcome === "minted"
+        ? A.filter(candidates, (candidate) => A.contains(identity.candidates, candidate.nodeId))
+        : [];
+    const flags = yield* Effect.forEach(
+      flaggedCandidates,
+      Effect.fnUntraced(function* (candidate: IdentityNode) {
+        const fingerprint = yield* identityRuntime.fingerprintOf(text);
+        const candidateFingerprint = yield* identityRuntime.fingerprintOf(candidate.text);
+        const distance = simhashDistance(fingerprint, candidateFingerprint);
+        return distance <= 2
+          ? NearDuplicateFlag.makeOption({
+              nodeId: insert.nodeId,
+              candidateNodeId: candidate.nodeId,
+              simhashDistance: distance,
+            })
+          : O.none();
+      }),
+      { concurrency: 1 }
+    ).pipe(Effect.map(A.getSomes));
+    const outcome =
+      identity.outcome === "deferred"
+        ? AdmissionOutcome.cases.deferred.make({ nodeId: identity.targetNodeId, contentHash })
+        : AdmissionOutcome.cases.landed.make({ nodeId: insert.nodeId, revisionId, flags });
     return Plan.Write({
+      outcome,
+      identityRecord: WriteIdentified.make({ nodeId: insert.nodeId, revisionId, author, identity, flags }),
       nodeId: insert.nodeId,
       revisionId,
       event: {
@@ -517,9 +590,28 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
     });
   });
 
+  const writeEvents = (write: Extract<Plan, { readonly _tag: "Write" }>): A.NonEmptyReadonlyArray<MemoryEvent> => {
+    const { event, nodeId, revisionId } = write;
+    if (event._tag === "NodeCreated" && event.payload.kind === "gap") return [event];
+    const record =
+      write.identityRecord ??
+      (event._tag === "NodeRevised" || event._tag === "NodeStatusChanged"
+        ? WriteIdentified.make({
+            nodeId,
+            revisionId,
+            author: event.payload.author,
+            identity: WriteIdentity.cases.continued.make({ nodeId, tier: "operation" }),
+            flags: [],
+          })
+        : undefined);
+    if (record === undefined) return [event];
+    return [event, { _tag: "WriteIdentified", payload: record }];
+  };
+
   const admitPlan = (operation: NodeOperation, author: LineageId) =>
     Plan.$match({
-      Write: ({ event, nodeId, revisionId }) => Effect.as(log.append(event), landed(nodeId, revisionId)),
+      Write: (write) =>
+        Effect.as(log.appendMany(writeEvents(write)), write.outcome ?? landed(write.nodeId, write.revisionId)),
       Keep: ({ nodeId, revisionId }) => Effect.succeed(landed(nodeId, revisionId)),
       Refuse: ({ violation }) => Effect.succeed(rejected(violation)),
       Hold: (hold) => holdWrite(operation, author, hold, []),
@@ -543,7 +635,7 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
     const outcomes: Array<AdmissionOutcome> = [];
     for (const operation of batch.operations) {
       const outcome = yield* admitOne(operation, batch.author, unlandedInserts);
-      if (NodeOperation.guards.insert(operation) && outcome.outcome !== "landed") {
+      if (NodeOperation.guards.insert(operation) && outcome.outcome !== "landed" && outcome.outcome !== "deferred") {
         MutableHashSet.add(unlandedInserts, operation.nodeId);
       }
       outcomes.push(outcome);
@@ -680,10 +772,20 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
 
   const resolvePlan = (record: HoldRecord, resolution: ConflictResolution) =>
     Plan.$match({
-      Write: ({ event, nodeId, revisionId }) =>
+      Write: (write) =>
         Effect.as(
-          log.appendMany([event, settled(record.held.holdId, resolution, O.some(revisionId))]),
-          landed(nodeId, revisionId)
+          log.appendMany(
+            A.append(writeEvents(write), settled(record.held.holdId, resolution, O.some(write.revisionId)))
+          ),
+          AdmissionOutcome.cases.landed.make({
+            nodeId: write.nodeId,
+            revisionId: write.revisionId,
+            claimIdentity: O.map(O.fromNullishOr(write.identityRecord), (record) => record.identity),
+            flags: O.match(O.fromNullishOr(write.identityRecord), {
+              onNone: () => [],
+              onSome: (record) => record.flags,
+            }),
+          })
         ),
       Keep: ({ nodeId, revisionId }) =>
         Effect.as(log.append(settled(record.held.holdId, resolution, O.none())), landed(nodeId, revisionId)),
@@ -775,7 +877,8 @@ const make = Effect.fnUntraced(function* (statusFields: StatusFields) {
  * - `rejected`: `unknownNode`, `unknownRevision`, `nodeIdAlreadyExists`,
  *   `statusOutsideLifecycle` or `backwardStatusMove`.
  *
- * P2 never returns `deferred`: exact-hash deferral arrives with P3.
+ * Exact duplicates return `deferred` with a tier-0 pointer while their physical
+ * nodes retain every byte and placement in the log; gap nodes never defer.
  *
  * **Example** (Compose admission over a memory log)
  *

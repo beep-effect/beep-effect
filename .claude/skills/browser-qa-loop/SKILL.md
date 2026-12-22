@@ -4,7 +4,7 @@ description: >
   Run the browser QA loop against a UI change: a playwright capture harness
   drives real-input scenarios while `bun run beep qa record` captures video and
   a witness event log, `beep qa extract` pulls per-gesture frame strips, GIFs,
-  and contact sheets, an Opus 5.5 vision-judge agent judges the evidence into
+  and contact sheets, an Opus 5.6 vision-judge agent judges the evidence into
   a schema-validated inventory, Fable fixes the findings, and the loop repeats
   until zero required findings. Use for any milestone that changes pointer
   gestures, layout, animation, or user-facing UI — jsdom green is not
@@ -64,7 +64,7 @@ screenshots-only loop.
 3. **Judge** — `bun run beep qa judge-pack --round N` builds `judge/`
    (timeline, file manifest with byte sizes, rendered prompt from
    `resources/judge-prompt.md`). Launch the vision judge as an Agent-tool
-   subagent pinned to `model: "claude-opus-5-5"` (never the `opus` alias):
+   subagent pinned to `model: "claude-opus-5-6"` (never the `opus` alias):
    it reads `<round>/judge/prompt.md` and the evidence files that prompt
    names, edits nothing, and its final message is the verdict. Save that final
    message verbatim to `<round>/judge/stdout.txt`. Then
@@ -84,7 +84,7 @@ screenshots-only loop.
 <!-- beep-models:begin qa-judge -->
 | Role | Surface | Model | Effort |
 | --- | --- | --- | --- |
-| qa.judge | claude-code | `claude-opus-5-5` | — |
+| qa.judge | claude-code | `claude-opus-5-6` | — |
 <!-- beep-models:end qa-judge -->
 
 ## Evidence policy
@@ -175,7 +175,7 @@ correlated against recorded `transitionstart`/`transitionend` events.
 
 ## Environment notes
 
-- The vision judge is the Opus 5.5 Agent-tool subagent from the Judge step;
+- The vision judge is the Opus 5.6 Agent-tool subagent from the Judge step;
   it only reads the round's files. Captures run on the operator side: neither
   the judge nor an opt-in codex sandbox opens listeners (vitest browser mode,
   dev servers).

@@ -169,7 +169,7 @@ describe("research library mine runner profiles", () => {
       "claude",
       "-p",
       "--model",
-      "claude-opus-5-5",
+      "claude-opus-5-6",
       "--effort",
       "medium",
       "--output-format",
@@ -196,7 +196,7 @@ describe("research library mine runner profiles", () => {
       "--no-session-persistence",
     ];
     expect(argvOf("proxy-sol")).toStrictEqual(proxy("gpt-6.3-astra(medium)"));
-    expect(argvOf("proxy-opus")).toStrictEqual(proxy("claude-opus-5-5"));
+    expect(argvOf("proxy-opus")).toStrictEqual(proxy("claude-opus-5-6"));
     expect(argvOf("junie")).toStrictEqual([
       "junie",
       "--model=claude-opus-5-5",
@@ -211,7 +211,7 @@ describe("research library mine runner profiles", () => {
       "cursor-agent",
       "-p",
       "--model",
-      "claude-opus-5-5-medium",
+      "claude-opus-5-6-medium",
       "--output-format",
       "text",
       "--sandbox",
