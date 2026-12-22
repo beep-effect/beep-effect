@@ -312,9 +312,11 @@ Always offer to save: "Want me to save these patterns for future sessions?" If y
 
 ---
 
-# Commands
+# Reviews
 
-- `/interface-design:design-review` — strict craft + hierarchy review of a build, with an approval bar; renders before/after when possible
-- `/interface-design:design-deslop` — fast, diff-scoped pass that strips visual slop from a branch
+The upstream plugin's slash commands are not installed here. When a user asks for one of these in natural language, perform it inline with the checks above:
+
+- **Design review** — strict craft + hierarchy review of a build, with an approval bar; renders before/after when possible
+- **Design deslop** — fast, diff-scoped pass that strips visual slop from a branch
 
 If a user asks for design status, audit, or pattern extraction in natural language: read `.interface-design/system.md` and summarize it, check UI files against it for drift, or scan for repeated spacing/radius/color/component values and propose a system.md — perform the equivalent inline.

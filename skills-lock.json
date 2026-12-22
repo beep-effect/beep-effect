@@ -237,17 +237,32 @@
         ]
       },
       "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
+        "required": true,
+        "patchSetHash": "e78696d3f4acb4e699a49031b464296c9d35edec397158616c2b82e976a6fa6b",
+        "series": [
+          {
+            "path": ".agents/skill-patches/extract-taste/0001-skill-md.patch",
+            "sha256": "07ea0a224d46d0b4ceff0275c6f62ee29d2aef2f096189906c0ad132a85023c0",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/extract-taste/0002-measure-mjs.patch",
+            "sha256": "0c3443296a22af11a152622d3a5952f928c168fae998b302627c403b39568eee",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          }
+        ]
       },
       "effective": {
-        "treeHash": "d41745350a57696ba246f8d2ff9c4b0f2317cb7a19364a64800f5921d6ca1445",
+        "treeHash": "f6cdab83510238f9b2647d8375cd5e6b65cf9f7378e0567a9b30a6335f4631bd",
         "installedTargets": [
           ".claude/skills/extract-taste",
           ".agents/skills/extract-taste"
         ],
-        "installedTreeHash": "c3e867f2b9fe5a4bdba7a22b222e4885f62f7b372ed7f51dc331d44bd77600dd"
+        "installedTreeHash": "b64b5adde26d4cea13815aaa29cc8e7e6f2491e94031dcc88bda8ee34d0d8101"
       }
     },
     "grill-me": {
@@ -441,17 +456,25 @@
         ]
       },
       "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
+        "required": true,
+        "patchSetHash": "ff66b1cc76c1298f3abd670084b1f3d4785e11f61c94a882f55c3abb6bf731de",
+        "series": [
+          {
+            "path": ".agents/skill-patches/interface-design/0001-skill-md.patch",
+            "sha256": "f87e48f335c71e362c8dd217c8e8cab297c35bc70defa956e59c0343337c7dee",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          }
+        ]
       },
       "effective": {
-        "treeHash": "7e263ea9a73edb53fd91d5ec6b8de42e848fc3d7249041a051ce03b4a8f4c559",
+        "treeHash": "abcf4b010d43371b107fda1549c7678549a713c4f611b10f9c30811f3cda9ee4",
         "installedTargets": [
           ".claude/skills/interface-design",
           ".agents/skills/interface-design"
         ],
-        "installedTreeHash": "9f24860e44e5846df2613349861e3313e4c50c0c09e851182199781644b5d7b4"
+        "installedTreeHash": "7b93b7e3b961de6a3365b1615ee59dea4ee2c6f0c6f56120cdb631bdbd94877a"
       }
     },
     "jsdoc-annotation-specialist": {
