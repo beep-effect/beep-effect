@@ -244,7 +244,7 @@ const readSource = Effect.fnUntraced(function* (
     state.report("context-imports", origin, `${file} ${problem}`);
     return O.none<SourceFile>();
   }
-  if (refused?.(path.relative(repoRoot, realFile.value))) return O.none<SourceFile>();
+  if (refused?.(path.relative(repoRoot, realFile.value)) === true) return O.none<SourceFile>();
   const cached = project.getSourceFile(realFile.value);
   if (cached !== undefined) return O.some(cached);
   const text = yield* fs.readFileString(realFile.value);
@@ -367,7 +367,7 @@ const resolve = Effect.fnUntraced(function* (
   });
   if (Str.startsWith(".")(specifier) || path.isAbsolute(specifier)) {
     const directory = path.dirname(edge.from);
-    if (!edge.commonJS && Str.startsWith(".")(specifier) && /[%?#]/u.test(specifier))
+    if (edge.commonJS !== true && Str.startsWith(".")(specifier) && /[%?#]/u.test(specifier))
       return yield* urlTarget(directory, specifier);
     return [preserveDirectoryIntent(specifier, path.relative(repoRoot, path.resolve(repoRoot, directory, specifier)))];
   }
@@ -375,8 +375,10 @@ const resolve = Effect.fnUntraced(function* (
   if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
   const candidates = entryTargets(normalizeExports(owner.manifest.exports), key);
-  const files = yield* Effect.forEach(A.filter(candidates, Str.startsWith("./")), (target) =>
-    urlTarget(owner.directory, target)
+  const files = yield* Effect.forEach(
+    A.filter(candidates, Str.startsWith("./")),
+    (target) => urlTarget(owner.directory, target),
+    { concurrency: 1 }
   );
   return A.dedupe(A.flatten(files));
 });
