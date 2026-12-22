@@ -2000,7 +2000,7 @@ export const retainLastGood: {
                       polledAt: usage.polledAt,
                       outcome: AccountUsageOutcome.cases.Ok.make({
                         ...ok,
-                        asOf: O.orElse(ok.asOf, () => O.some(previousAt)),
+                        asOf: O.orElse(observationTime(kept), () => O.some(previousAt)),
                       }),
                     }),
                   NeedsLogin: () => usage,

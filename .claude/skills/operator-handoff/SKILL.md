@@ -1,6 +1,6 @@
 ---
 name: operator-handoff
-description: One-command orchestrator hand-over for beep-effect. Run `/operator-handoff` in a fresh session to take over the orchestrator role immediately from the on-disk handoff (read HANDOFF.md, claim the role, re-arm gates and monitors, broadcast, resume the queue). Run it in the session that currently holds the role to hand off (convert in-process units, rewrite HANDOFF.md, mark the ledger, tell the operator to start a successor).
+description: One-command orchestrator hand-over for beep-effect. Run `/operator-handoff` in a fresh session to take over the orchestrator role immediately from the on-disk handoff (read HANDOFF.md, claim the role, restore PR watches, broadcast, resume the queue). Run it in the session that currently holds the role to hand off (convert in-process units, rewrite HANDOFF.md, mark the ledger, tell the operator to start a successor).
 ---
 
 # Operator hand-off
@@ -42,28 +42,23 @@ Do these in order, without asking the operator anything:
    Take-over steps 3–5: register list, `yeet gate-table` compared with the snapshot,
    then claim the role (`bun run beep session note --role orchestrator
    --state open --next "<first action>"`) and append `took over from <id>`
-   to `STATE.md`. Its steps 6–8 (broadcast, re-arm pollers, write the
+   to `STATE.md`. Its steps 6–8 (broadcast, restore watches, write the
    header) are steps 5, 4 and 7 below; run them once, from here.
 3. If the gate clone's CLI fails to load a module after main moved, run
    `bun install --frozen-lockfile` there first.
-4. Re-arm what died with the predecessor. Use the commands in the handoff's
-   "Recipes" section:
-   - the monitors (lane/gate, PR health, remote lanes when a remote lane
-     runs), each with the maximum timeout, re-armed on every expiry, and
-     every T3 scheduled task the recipes list (`list_scheduled_tasks`, then
-     `schedule_task` bound to this thread for each missing one);
-   - every merge gate the handoff lists as armed or pending, using the
-     argv-file recipe and verifying `ExecStart` names the right sha;
-   - any wait-then-arm units it lists;
-   - each `background-job` register row: `bun run beep yeet job wait <id>`,
-     or re-submit it when the job is gone (orchestrate Hand-off step 1
-     converts pollers into exactly these detached jobs);
-   - each `systemd-unit` register row: `systemctl --user status <unit>`, and
-     its orphan plan when the unit is inactive;
-   - each `in-process-agent` row the predecessor could not convert: run the
-     authorized parts of its orphan plan and keep its brief on disk.
-   `systemctl --user list-units 'merge-gate-*' 'wait-arm-*'` shows which
-   gates and waiters survived; re-arm only the missing ones.
+4. Restore PR watches with `watch_pull_request` for outstanding promises.
+   When a watch update or child completion shows the gate is met, the
+   orchestrator runs `bun run beep yeet merge-gate <pr> <sha>` directly.
+   Never schedule a merge or poll for readiness.
+   - For detached non-merge jobs only, use `bun run beep yeet job wait <id>`.
+   - `list_scheduled_tasks` covers the project, including wakes still bound
+     to the predecessor’s thread. For each pending one-time wake the
+     predecessor owned, rebind it with
+     `schedule_task {scheduledTaskId, bindToCurrentThread: true}` or delete
+     it and recreate it in this thread at the recorded deadline. Never
+     recreate a wake that already ran.
+   - For each remaining in-process agent, keep its brief on disk and run
+     the authorized parts of its orphan plan.
 5. Send the handoff's "Broadcast" text with `t3_thread_send` to every unit
    in the "Communication routes" table, on its recorded thread link (with its
    `environmentId` on a linked host) and with one stable `clientRequestId`
@@ -73,7 +68,7 @@ Do these in order, without asking the operator anything:
    Never resume a dormant Codex or Claude Desktop task to deliver a message.
 6. Work the "Next actions" list. The standing loop is the orchestrate
    skill's "Run" section: verify each `final <sha40>` (head, draft, threads,
-   conflicts, leak grep, coverage-baseline removals), arm the gate, route
+   conflicts, leak grep, coverage-baseline removals), watch the PR, route
    threads and reds to owners, declare one `unblocks-main` PR per main red
    episode, relay `MERGED` and retire lanes.
 7. Run `bun run beep session handoff --write` and set its `Holder thread:`
@@ -89,11 +84,9 @@ you hand off, so the operator starts the successor, the successor broadcasts
 the move (Take-over step 5 above), and this session goes idle only after the
 successor's claim appears.
 
-1. Convert everything in-process: `Monitor` tasks and background Bash pollers
-   die with the session. Record their exact commands in the handoff's
-   "Recipes" section and move each register row with `bun run beep session
-   register convert`. Gates and waiters must already be `systemd --user`
-   units.
+1. Record each watched PR, its owner, promised head SHA and pending
+   condition in the handoff. Include detached non-merge job IDs and each
+   one-time wake’s task ID and deadline.
 2. Render `HANDOFF.md` in
    [the template's format](../orchestrate/HANDOFF.template.md): `bun run beep
    yeet gate-table > ~/.cache/beep/orchestrator/gate-snapshot.txt`, then
@@ -103,7 +96,7 @@ successor's claim appears.
    the gate snapshot, the live register and the journal pointer. Then fill
    the prose sections by hand: outstanding "final" promises (with owner
    addresses), pending operator decisions, operator-hands items, ordered
-   next actions, recipes (gate arming, monitors, scheduled tasks, workers),
+   next actions, recipes (PR watches, one-time wakes, detached jobs, workers),
    the communication routes table (thread links, pins, last
    `clientRequestId` and `runId`), and the broadcast text.
 3. Retire stale register rows you own, then run `bun run beep session note
@@ -111,9 +104,10 @@ successor's claim appears.
    successor: next session that runs /operator-handoff"`.
 4. Tell the operator: start a new session in this repository and type
    `/operator-handoff`. That session claims the role and sends the
-   broadcast. Once its claim appears in `session open`, go idle: stop your
-   monitors, reply to anything that still reaches you with the successor's
-   id, and forward it there.
+   broadcast. After its acknowledgment and claim in `session open`, call
+   `unwatch_pull_request` for each PR you watched and hand over the pending
+   one-time wakes for rebinding. Go idle and forward late messages to the
+   successor.
 
 ## Guardrails
 

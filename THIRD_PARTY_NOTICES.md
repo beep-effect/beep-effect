@@ -1012,3 +1012,51 @@ records actual source comparisons and merge histories with source, license and
 producer digests. Ordered edition comparisons reuse the previously captured frozen
 edition value classes and existing Effect collection operations. Dynamic subclass,
 external mutation, general UserString and process-hash protocols remain separate.
+
+## Vendored UI agent skills — MIT and Apache-2.0 material
+
+These agent skills are copies of their upstream trees with local changes.
+`skills-lock.json` pins each one's commit, file digests and license digest, and
+`.agents/skill-patches/<skill>/` records every change to an upstream file.
+
+MIT License:
+
+- `.claude/skills/better-ui`: <https://github.com/jakubkrehel/skills>, tree `skills/better-ui`
+  - Pinned commit: [`2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a`](https://github.com/jakubkrehel/skills/commit/2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a)
+  - Copyright (c) 2026 Jakub Krehel
+- `.claude/skills/extract-taste`: <https://github.com/ibelick/skills>, tree `skills/extract-taste`
+  - Pinned commit: [`62ac2c76e189f040b8088e45be3ff4508b04f1b1`](https://github.com/ibelick/skills/commit/62ac2c76e189f040b8088e45be3ff4508b04f1b1)
+  - Copyright (c) 2026 Julien Thibeaut
+- `.claude/skills/improve`: <https://github.com/shadcn/improve>, tree `skills/improve`
+  - Pinned commit: [`cac56e1ebd3c279aa9153616cfeac7b174ab90f9`](https://github.com/shadcn/improve/commit/cac56e1ebd3c279aa9153616cfeac7b174ab90f9)
+  - Copyright (c) 2026 shadcn
+- `.claude/skills/interface-design`: <https://github.com/Dammyjay93/interface-design>, tree `.claude/skills/interface-design`
+  - Pinned commit: [`2f9be3206855bcb2d1d0af262c8bae25cba6658d`](https://github.com/Dammyjay93/interface-design/commit/2f9be3206855bcb2d1d0af262c8bae25cba6658d)
+  - Copyright (c) 2026 Damola Akinleye
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>):
+
+- `.claude/skills/ui-sdk`: <https://github.com/vercel-labs/ui>, tree `packages/core/skills/ui-sdk`
+  - Pinned commit: [`c6507be6c850ecf69147101ec01d8b8aeff181c6`](https://github.com/vercel-labs/ui/commit/c6507be6c850ecf69147101ec01d8b8aeff181c6)
+  - Modified by beep-effect: `SKILL.md`, `references/agent-ready.md`,
+    `references/create-component.md` and `references/testing.md` spell out documentation paths in full

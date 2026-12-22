@@ -2,6 +2,43 @@
 
 Read when `yeet sweep --retire` refuses, names a holder, or you retire a lane from outside it. Part of the yeet skill.
 
+## T3 worktrees
+
+T3 owns cleanup. Yeet recognizes registered T3 lanes, but `--retire` requests
+worktree and branch deletion while the thread still points at that directory.
+After merge, let the lane’s final jobs finish. From the T3 worktree root,
+use the trusted owning clone and its installed dependencies to export the
+journals without removing anything.
+
+```bash
+(
+  set -eu
+  export T3_LANE="$PWD"
+  cd "$(git rev-parse --path-format=absolute --git-common-dir)/.."
+  bun -e '
+    import * as NodeServices from "@effect/platform-node/NodeServices"
+    import * as Effect from "effect/Effect"
+    import * as O from "effect/Option"
+    import { AttemptJournalStore, renderAttemptJournalExport } from "./packages/tooling/tool/cli/src/commands/Yeet/internal/AttemptJournalStore.ts"
+    const result = await Effect.runPromise(AttemptJournalStore.use(store => store.retain(process.env.T3_LANE)).pipe(
+      Effect.provide(AttemptJournalStore.layer),
+      Effect.provide(NodeServices.layer)
+    ))
+    if (O.isNone(result)) console.log("No attempt journals found")
+    else {
+      console.log(renderAttemptJournalExport(result.value))
+      if (result.value._tag !== "exported") process.exitCode = 1
+    }
+  '
+)
+```
+
+Keep the worktree if the export fails or an expected journal is missing.
+Rerunning the export retains existing rows and adds only new ones. After a
+successful export or a confirmed empty lane, leave removal to T3.
+
+## Other worktrees
+
 - From inside a linked worktree (a Claude Code `.claude/worktrees/<name>` lane
   or a sibling `-worktrees` lane) the sweep above only fetch-prunes, because
   `main` lives in the owning clone and the merged branch is checked out right
@@ -99,7 +136,8 @@ cd <clone> && bun run <lane>/packages/tooling/tool/cli/src/bin.ts -- yeet sweep 
 
 ## Post-merge closeout law (moved from `AGENTS.md`)
 
-Post-merge closeout is the agent's job. Once the PR is MERGED, retire the lane
+Post-merge closeout is the agent's job. For T3, follow [T3 worktrees](#t3-worktrees)
+above. For other lanes, once the PR is MERGED, retire the lane
 and sweep its clone from inside the lane as the last command of the session:
 `CLONE="$(git rev-parse --path-format=absolute --git-common-dir)/.." && bun run beep yeet sweep --retire && cd "$CLONE"`.
 First read [lane retirement](standards/git-worktrees.md) and the

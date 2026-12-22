@@ -1,0 +1,22 @@
+diff --git a/SKILL.md b/SKILL.md
+index ececde6ca106..21036dd7dd17 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -17,7 +17,7 @@
+ 
+ `taste/` at the repo root unless the user names a folder. A canvas that exists for the source is
+ updated in place: keep its ids, names and positions. A folder with `v1.html` has been refined:
+-leave it to [refine-taste](../refine-taste/SKILL.md).
++leave it to [refine-taste](https://github.com/ibelick/skills/blob/62ac2c76e189f040b8088e45be3ff4508b04f1b1/skills/refine-taste/SKILL.md), which is not installed here.
+ 
+ `M` = `node <this folder>/measure.mjs`: Node 18+ and any Chromium (Chrome, Edge, Brave, Chromium,
+ or `CHROME_PATH`). **Without them, still do the job** (see "Without Chrome") and say which values
+@@ -194,7 +194,7 @@
+ Palette, Fonts, Type scale and Signature, the elements the work needs, and the Application piece.
+ Copy the values block as is, reuse the pieces' CSS directly, and hold every rule and Avoid. Where
+ the canvas is silent, choose what the Application piece would. Never bring in the source's name,
+-words or pictures. To make a canvas your own first, use [refine-taste](../refine-taste/SKILL.md).
++words or pictures. To make a canvas your own first, use [refine-taste](https://github.com/ibelick/skills/blob/62ac2c76e189f040b8088e45be3ff4508b04f1b1/skills/refine-taste/SKILL.md), which is not installed here.
+ 
+ ## Without Chrome
+ 

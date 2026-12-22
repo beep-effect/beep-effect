@@ -174,9 +174,13 @@ bunx statelyai open apps/professional-desktop/src/intake/DocumentIntake.machine.
 
 ## MCP
 
-`.mcp.json` registers the hosted server `stately` at `https://mcp.stately.ai/mcp`. It needs a
-Stately sign-in the first time it is used, and it must be listed in `enabledMcpjsonServers` in
-`.claude/settings.json` to load in Claude Code sessions.
+The hosted Stately server is opt-in. It needs a personal Stately sign-in on each host, so a shared
+`.mcp.json` entry shows up as "needs a sign-in" for everyone who does not use it. To use it in your
+own sessions, add it at local scope, then sign in with `/mcp`:
+
+```bash
+claude mcp add --transport http --scope local stately https://mcp.stately.ai/mcp
+```
 
 ## Alpha behaviours to know
 

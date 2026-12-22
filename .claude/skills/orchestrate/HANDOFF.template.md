@@ -38,9 +38,9 @@ PR whose row changed since this snapshot is where the predecessor stopped.
 
 A row per PR whose owner said "final <sha>". Cleared when merged or withdrawn.
 
-| PR | final sha | ready at | gate job / waiter | order constraint | owner thread link |
+| PR | final sha | ready at | watch / pending condition | order constraint | owner thread link |
 | --- | --- | --- | --- | --- | --- |
-| #NNNN | abcdef1234 | 2026-10-06T11:10Z | yeet job xyz | after #MMMM | <t3 thread link> |
+| #NNNN | abcdef1234 | 2026-10-06T11:10Z | watched, review window ends 11:30Z (wake task <id>) | after #MMMM | <t3 thread link> |
 
 ## Pending operator decisions
 
@@ -64,15 +64,12 @@ a YubiKey-gated `sudo`, a sign-in. Agents decide everything else.
 
 ## Recipes
 
-Exact commands a successor needs to re-create what dies with this session or must be re-armed:
-merge-gate arming (argv-file recipe), wait-then-arm units, every `Monitor` and background poller
-command with its timeout, every T3 scheduled task (`schedule_task` arguments and task id), and
-worker/lane launch calls (`delegate_task` / `t3_thread_launch` arguments with their pins and
-`clientRequestId`). Paths and ids here are private; never commit.
-
-```bash
-<command>   # what it re-arms, when to re-run it
-```
+List each PR URL, promised SHA and owner for the successor to watch with
+`watch_pull_request`. When a watch update or child completion shows the gate
+is met, the orchestrator runs `bun run beep yeet merge-gate <pr> <sha>`
+directly. Record one-time wake deadlines and task IDs, detached non-merge
+job IDs and worker launch arguments (pins and `clientRequestId`).
+Keep private paths and IDs out of git.
 
 ## Register
 

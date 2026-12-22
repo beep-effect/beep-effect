@@ -178,6 +178,12 @@ export * from "./LintLaws.command.ts";
  * @since 0.0.0
  */
 export * from "./LintPolicy.command.ts";
+export {
+  collectModelFirstRatchetFailures,
+  collectModelFirstViolations,
+  lintModelFirstCommand,
+  runModelFirstLint,
+} from "./ModelFirst.ts";
 /**
  * Type-aware generated Opaque sample roundtrip lint.
  *

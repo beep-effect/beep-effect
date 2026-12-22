@@ -50,6 +50,19 @@ if [ -z "${BEEP_YEET_HOOK_ROOT:-}" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ]; then
   fi
 fi
 
+# Codex names no project directory, and its payload cwd can be outside Git. The
+# process cwd, then this script's own checkout, still identify the project.
+if [ "$root" = "/" ]; then
+  for candidate in "${PWD:-/}" "$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"; do
+    root="${candidate:-/}"
+    while [ "$root" != "/" ] && [ ! -e "$root/.git" ]; do
+      root="${root%/*}"
+      [ -n "$root" ] || root="/"
+    done
+    [ "$root" = "/" ] || break
+  done
+fi
+
 inbox="$root/.beep/inbox"
 failures="$inbox/failures.ndjson"
 active_failures="$inbox/active.ndjson"
@@ -150,7 +163,9 @@ active_ack_ids() {
 # bookkeeping mutex must not hide inbox context or bypass the Stop P0 decision.
 if exec 9>"$inbox/hook-mutex.lock" 2>/dev/null; then
   if command -v flock >/dev/null 2>&1; then
-    flock -w 1 9 2>/dev/null || true
+    # Wait well inside the 2s hook budget. Going on without the lock can only
+    # repeat a reminder; timing out loses it.
+    flock -w 0.3 9 2>/dev/null || true
   fi
 fi
 

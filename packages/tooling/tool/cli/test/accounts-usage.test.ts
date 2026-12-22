@@ -15,6 +15,7 @@ import {
   AccountUsage,
   AccountUsageOutcome,
   accountQuotaHandler,
+  accountQuotaListener,
   accountSection,
   accountsServeCommand,
   accountsViewport,
@@ -96,6 +97,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Headers from "effect/http/Headers";
+import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -3068,12 +3070,16 @@ describe("T3 HTTP quota source", () => {
           ["--t3", "--max-age", "0"],
         ]) {
           const failure = yield* Effect.flip(run(args, {}));
-          expect(failure).toMatchObject({ _tag: "CliReportedExit", message: expect.stringContaining("--max-age") });
+          expect(failure).toMatchObject({ _tag: "ShowHelp", errors: [{ _tag: "InvalidValue" }] });
         }
+        const noSource = yield* Effect.flip(run(["--port", "18518"], {}));
+        expect(noSource).toMatchObject({ _tag: "CliReportedExit", message: expect.stringContaining("--t3") });
         for (const env of [
           {},
           { BEEP_ACCOUNTS_T3_KEY: "short" },
           { BEEP_ACCOUNTS_T3_KEY: `op://${credential}` },
+          { BEEP_ACCOUNTS_T3_KEY: `"op://${credential}"` },
+          { BEEP_ACCOUNTS_T3_KEY: `{{OP://${credential}}}` },
           { BEEP_ACCOUNTS_T3_KEY: `${credential} invalid` },
         ]) {
           const failure = yield* Effect.flip(run(["--t3"], env));
@@ -3087,6 +3093,7 @@ describe("T3 HTTP quota source", () => {
 
     it.effect("serves only the loopback usage route and releases its listener on interruption", () =>
       Effect.gen(function* () {
+        expect(accountQuotaListener).toEqual({ hostname: "127.0.0.1", idleTimeout: 10, maxRequestBodySize: 1024 });
         const hostname = "127.0.0.1";
         const address = yield* BunHttpServer.make({ hostname, port: 0 }).pipe(
           Effect.map((server) => server.address),
@@ -3102,6 +3109,8 @@ describe("T3 HTTP quota source", () => {
         expect(wrongPath.status).toBe(404);
         const wrongMethod = yield* HttpClient.post(`${root}/usage`);
         expect(wrongMethod.status).toBe(404);
+        const oversized = yield* HttpClient.post(`${root}/usage`, { body: HttpBody.uint8Array(new Uint8Array(1025)) });
+        expect(oversized.status).toBe(413);
         const missing = yield* HttpClient.get(`${root}/usage`);
         expect(missing.status).toBe(401);
         yield* Fiber.interrupt(fiber);
@@ -3157,6 +3166,7 @@ describe("T3 HTTP quota source", () => {
         const polled = (label: string, seconds: number, asOf = O.none<DateTime.Utc>()) =>
           AccountUsage.make({ ...ok(label, [session(20)], "codex", asOf), polledAt: O.some(stamp(seconds)) });
         const report = reportOf([
+          polled("g", 0, O.some(stamp(-100))),
           polled("a", -299),
           polled("b", -301),
           polled("c", 1),
@@ -3170,7 +3180,10 @@ describe("T3 HTTP quota source", () => {
         const current = yield* load(report);
         const body = yield* Effect.promise(() => current.json());
         expect(body).toMatchObject({
-          accounts: [{ id: "codex-1", ageMs: 299000, asOf: DateTime.formatIso(stamp(-299)) }],
+          accounts: [
+            { id: "codex-1", ageMs: 299000, asOf: DateTime.formatIso(stamp(-299)) },
+            { id: "codex-7", ageMs: 100000, asOf: DateTime.formatIso(stamp(-100)) },
+          ],
         });
       })
     );
@@ -3195,6 +3208,29 @@ describe("T3 HTTP quota source", () => {
         expect((yield* getQuota(bearer)).status).toBe(503);
       })
     );
+    it.effect("keeps the original poll time when a cached Claude reading survives a failed retry", () =>
+      Effect.gen(function* () {
+        const stamp = (seconds: number) => DateTime.makeUnsafe(DateTime.toEpochMillis(now) + seconds * 1000);
+        const kept = AccountUsage.make({ ...ok("cached", [session(20)]), polledAt: O.some(now) });
+        const retry = AccountUsage.make({ ...failed("cached"), polledAt: O.some(stamp(360)) });
+        const retained = retainLastGood([retry], [kept], stamp(290));
+        const [row] = retained;
+        assertTrue(row !== undefined && row.outcome._tag === "Ok");
+        assertSome(row.polledAt, stamp(360));
+        assertSome(row.outcome.asOf, now);
+        const report = AccountsStatusReport.make({ ...reportOf(retained), generatedAt: stamp(360) });
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.makeDirectory("/quota", { recursive: true });
+        const encoded = yield* AccountsStatusReportJson.encode(report);
+        yield* fs.writeFileString("/quota/account-headroom.json", encoded);
+        yield* stamp(370).pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const response = yield* getQuota(bearer);
+        expect(response.status).toBe(503);
+        const body = yield* Effect.promise(() => response.json());
+        expect(body).toMatchObject({ ageMs: 10000, accounts: [] });
+        yield* fs.remove("/quota/account-headroom.json");
+      })
+    );
     it.effect("maps fresh windows anonymously and drops retained readings before the file expires", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -3202,6 +3238,7 @@ describe("T3 HTTP quota source", () => {
         const report = reportOf([
           ok("a@example.com", [
             weekly(25, inHours(2)),
+            weekly(40, O.none()),
             UsageWindow.make({ ...session(85), borrowedAt: DateTime.makeUnsafe(DateTime.toEpochMillis(now) - 1) }),
             UsageWindow.make({ kind: "cycle-scoped", scope: O.some("Pro"), usedPercent: 60, resetsAt: O.none() }),
           ]),
@@ -3211,7 +3248,7 @@ describe("T3 HTTP quota source", () => {
             UsageWindow.make({ ...session(15), borrowedAt: DateTime.makeUnsafe(DateTime.toEpochMillis(now) - 500) }),
           ]),
         ]);
-        yield* fs.makeDirectory("/quota");
+        yield* fs.makeDirectory("/quota", { recursive: true });
         const encoded = yield* AccountsStatusReportJson.encode(report);
         yield* fs.writeFileString("/quota/account-headroom.json", encoded);
         const response = yield* getQuota(bearer, 1000);
@@ -3236,6 +3273,7 @@ describe("T3 HTTP quota source", () => {
                   usedPercent: 25,
                   resetsAt: "2026-01-05T02:00:00.000Z",
                 },
+                { id: "weekly#2", kind: "weekly", label: "weekly", usedPercent: 40 },
                 { id: "cycle-scoped:Pro", kind: "monthly", label: "cycle-scoped · Pro", usedPercent: 60 },
               ],
             },
@@ -3248,7 +3286,12 @@ describe("T3 HTTP quota source", () => {
             {
               id: "claude-1",
               ageMs: 1001,
-              windows: [{ usedPercent: 25 }, { usedPercent: 85 }, { id: "cycle-scoped:Pro", usedPercent: 60 }],
+              windows: [
+                { usedPercent: 25 },
+                { id: "weekly#2", usedPercent: 40 },
+                { usedPercent: 85 },
+                { id: "cycle-scoped:Pro", usedPercent: 60 },
+              ],
             },
             { id: "claude-4", ageMs: 1500, windows: [{ usedPercent: 15 }] },
           ],

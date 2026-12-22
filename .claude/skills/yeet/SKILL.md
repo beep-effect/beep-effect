@@ -276,7 +276,9 @@ bun run beep yeet sweep --plan
 bun run beep yeet sweep
 ```
 
-- From inside a linked worktree (a Claude Code `.claude/worktrees/<name>` lane
+- For T3 worktrees, [export attempt journals](references/sweep-retire.md#t3-worktrees)
+  and leave removal to T3. Never use `--retire` on a T3 lane.
+- From inside a non-T3 linked worktree (a Claude Code `.claude/worktrees/<name>` lane
   or a sibling `-worktrees` lane) the plain sweep only fetch-prunes. `--retire`
   is the post-merge closeout for that case: it archive-retires the worktree,
   deletes the branch, then sweeps the owning clone. It refuses until the PR is
@@ -459,7 +461,8 @@ for S31b subject limits, exact-text hashes and main-merge changes.
     in one step, and re-read the threads right before merging.
     `bun run beep yeet status --remote` prints a `merge-ready:` line that names the first
     failing criterion, with `review window open: N min left` when the window is the last one.
-11. After the merge lands, run `bun run beep yeet sweep` — or, from a lane
+11. After the merge lands, [export journals for T3](references/sweep-retire.md#t3-worktrees)
+    and leave its worktrees to T3. Otherwise run `bun run beep yeet sweep` — or, from a lane
     worktree, `bun run beep yeet sweep --retire` — or let
     `monitor --until-merged` run the sweep on merged detection — so the next
     branch does not start from a stale clone and the lane does not linger.

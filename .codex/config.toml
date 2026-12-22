@@ -15,6 +15,26 @@
 [skills]
   include_instructions = true
   [[skills.config]]
+    name = "better-ui"
+    enabled = true
+
+  [[skills.config]]
+    name = "extract-taste"
+    enabled = true
+
+  [[skills.config]]
+    name = "improve"
+    enabled = true
+
+  [[skills.config]]
+    name = "interface-design"
+    enabled = true
+
+  [[skills.config]]
+    name = "ui-sdk"
+    enabled = true
+
+  [[skills.config]]
     name = "account-pool"
     enabled = true
 
