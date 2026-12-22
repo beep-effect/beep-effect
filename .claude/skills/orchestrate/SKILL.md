@@ -12,9 +12,10 @@ Claude Code and Codex can both hold it under their approved model and effort
 pins. A skill invocation explains the procedure; it does not claim the role
 or authorize contacting unrelated sessions.
 
-Set `/goal` for multi-step work. While blocked on Benjamin or a long external
-wait, use `/goal pause` in Codex and OpenCode or `/goal clear` in Claude and
-Antigravity. Never clear unfinished criteria in Codex.
+Only orchestrators set `/goal` for multi-step work. While blocked on Benjamin
+or a long external wait, use `/goal pause` on Codex and OpenCode or
+`/goal clear` on Claude. Never clear unfinished Codex criteria. On Antigravity,
+stop the turn and tell Antigravity to drop the goal.
 
 ## Session communication routes
 
