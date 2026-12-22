@@ -21,9 +21,10 @@ versioned source belongs to Beep; each target checkout supplies its own rules.
 
 ## Workflow
 
-Route long test suites, parallel implementation and permitted pre-push checks
-to `beep-worker`, `dankserver` or `tbk-worker`. Run only the gates the host’s
-compute profile allows. On `worker`, these include `expectation-rewrite`,
+Route full checks, long test suites and pre-push gates to `beep-worker` or
+`tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
+checks its worker profile allows. Run only the gates the host’s compute
+profile allows. On `worker`, these include `expectation-rewrite`,
 package-scoped lint and `repo-sanity`. Use `bun run beep yeet open` for
 hosted CI to prove the hosted-only gates. Each worker keeps one
 subscription Codex instance enabled in each delegate project. In step 2 verify

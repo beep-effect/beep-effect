@@ -40,7 +40,7 @@ A row per PR whose owner said "final <sha>". Cleared when merged or withdrawn.
 
 | PR | final sha | ready at | watch / pending condition | order constraint | owner thread link |
 | --- | --- | --- | --- | --- | --- |
-| #NNNN | abcdef1234 | 2026-10-06T11:10Z | yeet job xyz | after #MMMM | <t3 thread link> |
+| #NNNN | abcdef1234 | 2026-10-06T11:10Z | watched, review window ends 11:30Z (wake task <id>) | after #MMMM | <t3 thread link> |
 
 ## Pending operator decisions
 

@@ -326,6 +326,9 @@ standing authority for procedural work and states what requires Benjamin.
 
 ## Quality Operator
 
+- Route full checks, long test suites and pre-push gates to `beep-worker`
+  or `tbk-worker`. Use `dankserver` for implementation lanes and permitted
+  package-scoped checks. Run only the gates the host’s compute profile allows.
 - Every workspace manifest's scripts block is generated: run
   `bun run beep lint package-scripts --write` instead of hand-editing task-facing keys.
 - Quality lane ids name the command they run (`quality:fallow`, `lint:schema-first`);

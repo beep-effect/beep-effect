@@ -225,8 +225,12 @@ update as an enforced writer fence or infer that a Desktop session is dead.
    a person.
 7. Restore `watch_pull_request` for outstanding PRs. Use
    `bun run beep yeet job wait <id>` only for detached non-merge jobs.
-   Check `list_scheduled_tasks` before restoring a missing one-time wake
-   for a known deadline with `schedule_task` bound to this thread. For each
+   `list_scheduled_tasks` covers the project, including wakes still bound
+   to the predecessor’s thread. For each pending one-time wake the
+   predecessor owned, rebind it with
+   `schedule_task {scheduledTaskId, bindToCurrentThread: true}` or delete
+   it and recreate it in this thread at the recorded deadline. Never
+   recreate a wake that already ran. For each
    `in-process-agent` row the predecessor could not convert, run the authorized
    parts of its orphan plan, or relaunch it with `delegate_task` from its brief
    when the plan says so.
@@ -239,9 +243,10 @@ update as an enforced writer fence or infer that a Desktop session is dead.
 
 ## Where to launch
 
-Route long test suites, parallel implementation and permitted pre-push checks
-to `beep-worker`, `dankserver` or `tbk-worker`. Run only the gates the host’s
-compute profile allows. On `worker`, these include `expectation-rewrite`,
+Route full checks, long test suites and pre-push gates to `beep-worker` or
+`tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
+checks its worker profile allows. Run only the gates the host’s compute
+profile allows. On `worker`, these include `expectation-rewrite`,
 package-scoped lint and `repo-sanity`. Use `bun run beep yeet open` for
 hosted CI to prove the hosted-only gates. Check `orchestrator_capabilities`
 for that environment, then use `delegate_task` with `gpt-6.3-astra` on a subscription
@@ -403,9 +408,6 @@ orchestrator session):
      --to-address <thread link> --brief briefs/<name>.md` (it keeps the owns,
      the waiting ask and the orphan plan); a subagent that cannot be
      relaunched keeps its brief and is marked unreachable.
-   - PR watch → record the PR, owner, promised SHA and pending condition
-     for the successor. Preserve detached non-merge job IDs and one-time
-     deadlines in the register.
    - Scratchpad script → move it into the repo CLI or into
      `~/.cache/beep/orchestrator/bin/`; register nothing, record the path in
      HANDOFF "Next actions".
@@ -415,9 +417,11 @@ orchestrator session):
    --write`. That rewrites the holder line, rulings, gate snapshot, register
    and journal pointer and keeps the rest. Then update the prose sections by
    hand: outstanding "final <sha>" promises, pending operator decisions,
-   ordered next actions, recipes (PR watches, detached jobs, one-time
-   wakes and worker launches), communication routes, broadcast text naming the
-   successor.
+   ordered next actions, recipes, communication routes and broadcast text
+   naming the successor. PR watches persist on the server across sessions.
+   Record each watched PR’s URL, owner, promised SHA and pending condition,
+   each one-time wake’s task ID and deadline, detached non-merge job IDs
+   and worker launch arguments.
 3. `bun run beep session note --role member --state blocked --next "handing
    off the orchestrator role; successor: <id>"`.
 4. Send the successor the HANDOFF path with `t3_thread_send` on its thread
@@ -430,8 +434,10 @@ orchestrator session):
    `orchestrator moved to <successor link>; report there` with
    `t3_thread_send` on each unit's recorded thread. Record unreachable units
    in the handoff.
-6. Go idle. Do not merge, route, or answer after the ack; forward anything
-   that still reaches you to the successor.
+6. After the successor’s acknowledgment, call `unwatch_pull_request` for each
+   PR you watched and hand over pending one-time wakes for rebinding.
+   Go idle. After acknowledgment, forward late messages to the successor
+   without merging, routing work or answering on their behalf.
 
 ## What it is not
 

@@ -51,8 +51,12 @@ Do these in order, without asking the operator anything:
    orchestrator runs `bun run beep yeet merge-gate <pr> <sha>` directly.
    Never schedule a merge or poll for readiness.
    - For detached non-merge jobs only, use `bun run beep yeet job wait <id>`.
-   - Check `list_scheduled_tasks` before restoring a missing one-time wake
-     for a known deadline with `schedule_task` bound to this thread.
+   - `list_scheduled_tasks` covers the project, including wakes still bound
+     to the predecessor’s thread. For each pending one-time wake the
+     predecessor owned, rebind it with
+     `schedule_task {scheduledTaskId, bindToCurrentThread: true}` or delete
+     it and recreate it in this thread at the recorded deadline. Never
+     recreate a wake that already ran.
    - For each remaining in-process agent, keep its brief on disk and run
      the authorized parts of its orphan plan.
 5. Send the handoff's "Broadcast" text with `t3_thread_send` to every unit
@@ -81,8 +85,8 @@ the move (Take-over step 5 above), and this session goes idle only after the
 successor's claim appears.
 
 1. Record each watched PR, its owner, promised head SHA and pending
-   condition in the handoff. Include detached non-merge job IDs and any
-   one-time deadlines so the successor can resume the work.
+   condition in the handoff. Include detached non-merge job IDs and each
+   one-time wake’s task ID and deadline.
 2. Render `HANDOFF.md` in
    [the template's format](../orchestrate/HANDOFF.template.md): `bun run beep
    yeet gate-table > ~/.cache/beep/orchestrator/gate-snapshot.txt`, then
@@ -100,9 +104,10 @@ successor's claim appears.
    successor: next session that runs /operator-handoff"`.
 4. Tell the operator: start a new session in this repository and type
    `/operator-handoff`. That session claims the role and sends the
-   broadcast. Once its claim appears in `session open`, go idle: stop your
-   PR watches, reply to anything that still reaches you with the successor's
-   id, and forward it there.
+   broadcast. After its acknowledgment and claim in `session open`, call
+   `unwatch_pull_request` for each PR you watched and hand over the pending
+   one-time wakes for rebinding. Go idle and forward late messages to the
+   successor.
 
 ## Guardrails
 
