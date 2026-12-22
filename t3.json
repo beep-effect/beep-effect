@@ -4,7 +4,8 @@
     {
       "name": "Install locked dependencies without lifecycle scripts",
       "command": "bun install --frozen-lockfile --ignore-scripts",
-      "runOnWorktreeCreate": true
+      "runOnWorktreeCreate": true,
+      "async": false
     },
     {
       "name": "Run full install with lifecycle scripts (trusted branches only)",

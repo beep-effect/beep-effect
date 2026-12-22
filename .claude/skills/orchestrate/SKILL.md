@@ -81,10 +81,14 @@ not exist; the tool is `t3_thread_configure`.
    sharing this checkout. Launch has a retry key: after an error or a lost
    reply, retry with the same `clientRequestId`, never a fresh one. Record the
    returned `link`, thread id and `taskId` in the register before anything
-   else. Use `notifyOnCompletion` and an output schema for `delegate_task`
-   or `t3_thread_launch`, group a wave with `t3_thread_group`, then end the
-   turn. After each wake read the child once at most, with one fallback read
-   if the result is missing. Never poll.
+   else. A `delegate_task` child wakes its parent on completion. Use
+   `notifyOnCompletion` and `outputSchema` only with `t3_thread_launch`.
+   Group a wave with `t3_thread_group`. Notification is best effort. If a
+   result is due at a known time, use `schedule_task` to schedule one wake
+   in this thread at that time (`type: "once"`). End the turn. Read the child at most
+   once on completion. If the notification or result is missing, a later
+   scheduled task, PR watch update, other wake or operator message permits
+   one fallback read. Never poll.
 3. **Send with a stable id.** Before every automated send, check the target
    for a pending operator question. If one is open, queue the message behind
    it so the message cannot count as Benjamin’s answer.
@@ -235,8 +239,11 @@ update as an enforced writer fence or infer that a Desktop session is dead.
 
 ## Where to launch
 
-Default full checks, pre-push gates, long test suites and parallel implementation
-lanes to `beep-worker`, `dankserver` or `tbk-worker`. Check `orchestrator_capabilities`
+Route long test suites, parallel implementation and permitted pre-push checks
+to `beep-worker`, `dankserver` or `tbk-worker`. Run only the gates the host’s
+compute profile allows. On `worker`, these include `expectation-rewrite`,
+package-scoped lint and `repo-sanity`. Use `bun run beep yeet open` for
+hosted CI to prove the hosted-only gates. Check `orchestrator_capabilities`
 for that environment, then use `delegate_task` with `gpt-6.3-astra` on a subscription
 Codex instance (never `credits_*` or `openai_credits_*`). This guides routing only.
 

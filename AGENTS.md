@@ -238,8 +238,12 @@ standing authority for procedural work and states what requires Benjamin.
   unrelated goal arrives after at least three thread compactions, ask once with
   the harness ask tool. On yes, start it in a new titled thread in the right
   project with a brief handoff. “Stay here” always wins.
-- In T3, use this thread’s existing worktree. If it has none, call
-  `t3_worktree_handoff` as the last action of the turn.
+- In T3, use this thread’s existing worktree. If it needs one and has none,
+  call `t3_worktree_handoff` as the last action of the turn. Shared review and
+  research children stay in the checkout they were given.
+- T3’s automatic install skips lifecycle scripts. On a trusted branch, run
+  the full install action or `bun run prepare` before `check:configs` or type
+  checks so `tsrs` has the Effect patch.
 - Use the standing authority within the goal. Record in-scope implementation
   choices, their reasons and how to reverse them in a decision file
   (`bun run beep goals decisions add <slug> --title "..." --reversal "..."`,
@@ -253,9 +257,11 @@ standing authority for procedural work and states what requires Benjamin.
 - A started goal runs to `completed-retained`: finish a phase and start the
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.
-- Agents merge their own PRs once mergeable through `bun run beep yeet merge`
-  (see Quality Operator), never through systemd timers or bare `gh pr merge`. An
-  orchestrator session may merge any PR that meets the same gate. A draft is
+- Agents merge their own PRs through `bun run beep yeet merge` once all
+  merge conditions hold (see Quality Operator). First verify that the
+  20-minute review window has elapsed. The command does not check it.
+  Never use systemd timers or bare `gh pr merge`. An orchestrator session
+  may merge any PR that meets the same gate. A draft is
   flipped by its owner, or by the orchestrator only after the owner calls it
   final; nobody un-drafts and merges in one step. Whoever merges re-reads the
   review threads immediately before merging: a failed or rate-limited thread
