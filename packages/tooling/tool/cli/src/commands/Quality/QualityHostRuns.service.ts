@@ -75,7 +75,7 @@ const unreadableHostRun = Effect.fnUntraced(function* (
   error: PlatformError.PlatformError
 ): Effect.fn.Return<O.Option<HostRunEntry>, PlatformError.PlatformError> {
   if (error.reason._tag === "NotFound") return O.none();
-  if (file === own) return yield* Effect.fail(error);
+  if (file === own) return yield* error;
   return (yield* probeRunGone(pid)) ? O.none() : O.some({ file, pid, born: bornAheadOfAll });
 });
 
@@ -256,9 +256,9 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
       .pipe(Effect.interruptible, Effect.timeout(registryDeadline), Effect.option),
     (result) =>
       O.isSome(result)
-        ? Effect.interruptible(Effect.ignore(fs.remove(own, { force: true }))).pipe(
-            Effect.timeoutOption(registryDeadline)
-          )
+        ? fs
+            .remove(own, { force: true })
+            .pipe(Effect.ignore, Effect.interruptible, Effect.timeoutOption(registryDeadline))
         : Effect.void
   );
   if (O.isNone(created)) return 1;
