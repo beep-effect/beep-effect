@@ -161,6 +161,16 @@ describe("monitor workflow policy and hard bounds", () => {
 });
 
 describe("proven retry history", () => {
+  it("rejects invalid attempts and a current job whose execution differs from the retained row", () => {
+    const job = attemptJob(11, "Check", 1, "2026-09-30T20:00:00Z");
+    for (const attempt of [0, 1.5]) {
+      const invalid = CiWorkflowJob.make({ ...job, run_attempt: attempt });
+      assertNone(runnerLossJobHistory(invalid, [invalid]));
+    }
+    const changed = CiWorkflowJob.make({ ...job, completed_at: "2026-09-30T20:01:00Z" });
+    assertNone(runnerLossJobHistory(changed, [job]));
+  });
+
   it("distinguishes copies, actual executions and first work after a skipped attempt", () => {
     const first = attemptJob(11, "Check", 1, "2026-09-30T20:00:00Z");
     const copy = CiWorkflowJob.make({ ...first, id: 21, run_attempt: 2 });
@@ -973,6 +983,101 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       expect(error.message).toContain("Manual attention required");
       expect(error.message).toContain("step boundaries");
       expect(error.message).not.toContain("Test timed out");
+    })
+  );
+
+  const headPage = (page: number, total: number, ids: ReadonlyArray<number>): GhReply => [
+    `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=${page}`,
+    0,
+    encodeJson({ total_count: total, workflow_runs: A.map(ids, (id) => ({ id })) }),
+  ];
+  const otherRunEndpoint = "repos/{owner}/{repo}/actions/runs/99";
+  const otherPage = (page: number, total: number, jobs: ReadonlyArray<CiWorkflowJob>): GhReply => [
+    `${otherRunEndpoint}/jobs?filter=all&per_page=30&page=${page}`,
+    0,
+    jobsJson(total, jobs),
+  ];
+  const matchingJob = CiWorkflowJob.make({ ...restJob(21, "failure", lostSteps), run_id: 99, name: "Heavy / Job 11" });
+  const expectHistoryRefusal = Effect.fnUntraced(function* (
+    message: string,
+    inventory: ReadonlyArray<GhReply>,
+    changedAttempt?: number
+  ) {
+    const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+    const replies: ReadonlyArray<GhReply> = [
+      [RUN_ENDPOINT, 0, runJson()],
+      [jobsEndpoint(1), 0, jobsJson(1, [restJob(11, "failure", lostSteps)])],
+      ...inventory,
+    ];
+    const respond = answer(replies);
+    let reads = 0;
+    const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+      withGh(replies, commands, (call) => {
+        if (keyOf(argvOf(call)) === otherRunEndpoint) {
+          reads += 1;
+          if (reads === 2 && changedAttempt !== undefined)
+            return answer([[otherRunEndpoint, 0, runJson({ id: 99, run_attempt: changedAttempt })]])(call);
+        }
+        return respond(call);
+      }),
+      Effect.flip
+    );
+    expect(error.message).toContain(message);
+    expect(reruns(yield* Ref.get(commands))).toEqual([]);
+  });
+
+  layerIt.effect("refuses changing, duplicate, truncated or missing head runs before spending a retry", () =>
+    Effect.gen(function* () {
+      const first = headPage(1, 2, [36763005302]);
+      yield* expectHistoryRefusal("head run history changed", [first, headPage(2, 3, [99])]);
+      yield* expectHistoryRefusal("duplicate or inconsistent", [first, headPage(2, 2, [36763005302])]);
+      yield* expectHistoryRefusal("Head run inventory incomplete", [first, headPage(2, 2, [])]);
+      yield* expectHistoryRefusal("current run absent", [headPage(1, 1, [99])]);
+    })
+  );
+
+  layerIt.effect("refuses another run that changes head, job count or attempt during inspection", () =>
+    Effect.gen(function* () {
+      const runs = headPage(1, 2, [36763005302, 99]);
+      const other: GhReply = [otherRunEndpoint, 0, runJson({ id: 99 })];
+      yield* expectHistoryRefusal("other head run history changed", [
+        runs,
+        [otherRunEndpoint, 0, runJson({ id: 99, head_sha: NEWER_SHA })],
+      ]);
+      yield* expectHistoryRefusal("other head history changed during pagination", [
+        runs,
+        other,
+        otherPage(1, 2, [matchingJob]),
+        otherPage(2, 1, []),
+      ]);
+      yield* expectHistoryRefusal("equivalent head history changed", [runs, other, otherPage(1, 1, [matchingJob])], 2);
+    })
+  );
+
+  layerIt.effect("refuses ambiguous names and missing earlier attempts in another matching run", () =>
+    Effect.gen(function* () {
+      const runs = headPage(1, 2, [36763005302, 99]);
+      const second = CiWorkflowJob.make({ ...matchingJob, id: 22 });
+      yield* expectHistoryRefusal("equivalent head history is ambiguous", [
+        runs,
+        [otherRunEndpoint, 0, runJson({ id: 99 })],
+        otherPage(1, 2, [matchingJob, second]),
+      ]);
+      yield* expectHistoryRefusal("cannot establish a retry allowance", [
+        runs,
+        [otherRunEndpoint, 0, runJson({ id: 99, run_attempt: 2 })],
+        otherPage(1, 1, [CiWorkflowJob.make({ ...second, run_attempt: 2 })]),
+      ]);
+    })
+  );
+
+  layerIt.effect("withholds a retry even with runner loss evidence when the last allowed annotation page is full", () =>
+    Effect.gen(function* () {
+      const full = annotationsJson(A.makeBy(100, () => LOST_MESSAGE));
+      yield* expectHistoryRefusal("Annotation inventory incomplete", [
+        headPage(1, 1, [36763005302]),
+        ...A.map(A.range(1, 10), (page): GhReply => [annotationsEndpoint(11, page), 0, full]),
+      ]);
     })
   );
 
