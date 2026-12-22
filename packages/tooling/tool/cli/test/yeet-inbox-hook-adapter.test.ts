@@ -225,16 +225,15 @@ describe("Yeet inbox harness adapter", () => {
         })
       )
     );
-    it.effect("still blocks Stop on an open P0 when another session holds the bookkeeping lock", () =>
+    it.effect("still blocks Stop on an open P0 within the hook timeout when the bookkeeping lock is held", () =>
       withInbox(({ root }) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const bin = yield* fs.makeTempDirectoryScoped({ prefix: "beep-yeet-flock-" });
-          const flock = path.join(bin, "flock");
-          // A contended flock: it records the wait it was given, then fails as a timed-out wait does.
-          yield* fs.writeFileString(flock, '#!/bin/sh\nprintf "%s\\n" "$*" >>"$0.args"\nexit 1\n');
-          yield* fs.chmod(flock, 0o755);
+          const timedOutFlock = path.join(bin, "flock");
+          yield* fs.writeFileString(timedOutFlock, '#!/bin/sh\nprintf "%s\\n" "$*" >>"$0.args"\nexit 1\n');
+          yield* fs.chmod(timedOutFlock, 0o755);
           const inherited = yield* Config.String("PATH");
           const result = yield* runHook(
             root,
@@ -246,9 +245,8 @@ describe("Yeet inbox harness adapter", () => {
           const decision = yield* decodeObject(result.stdout);
           expect(decision).toMatchObject({ decision: "block" });
           expect(result.stdout).toContain("coverage-live");
-          // The harness kills the hook after 2s, so the wait has to stay under half a second.
-          const waits = yield* fs.readFileString(`${flock}.args`);
-          expect(waits).toMatch(/^-w 0\.[0-4]\d* 9\n$/);
+          const recordedFlockArgs = yield* fs.readFileString(`${timedOutFlock}.args`);
+          expect(recordedFlockArgs, "waits under half a second for the lock").toMatch(/^-w 0\.[0-4]\d* 9\n$/);
         })
       )
     );
