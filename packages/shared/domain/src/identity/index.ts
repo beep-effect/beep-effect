@@ -166,6 +166,13 @@ export * as Agents from "./Agents/index.ts";
  */
 export * as ArchitectureLab from "./ArchitectureLab/index.ts";
 /**
+ * Resource identifiers for grants and delegations referenced by authority decisions.
+ *
+ * @category entity-ids
+ * @since 0.0.0
+ */
+export * as Authority from "./Authority/index.ts";
+/**
  * Documents entity-id registry namespace.
  *
  * **Example** (Log SyncItemId table name)

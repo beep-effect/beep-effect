@@ -5,7 +5,8 @@ running in. Do not assume an absolute path; several checkouts exist. All paths
 below are repo-relative.
 
 Outcome: `AGENTS.md` and `docs/runbooks/agent-pools.md` state the pool order
-under [R16](history/2026-12-16-neon-astra.md) and the
+under [R16](history/2026-12-16-neon-astra.md) as amended by
+[R17](history/2026-12-21-opus-5-6.md), and the
 bucket-aware seat
 map, and the structural guards; `.cursor/` carries the deny list and the pulse
 hook adapter; `@beep/repo-ai-metrics` decodes `cursor-cli` rows; a real

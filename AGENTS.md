@@ -9,7 +9,7 @@ workflows in skills.
 
 Check `beep accounts` first. Orchestrate in order with Antigravity
 `gemini-pro-orchestrator-neon`, `gpt-6.3-astra`, `claude-fable-5-2`, then
-`claude-opus-5-5`. Direct Claude defaults to Fable 5.2 medium with Opus 5.5
+`claude-opus-5-6`. Direct Claude defaults to Fable 5.2 medium with Opus 5.6
 medium for native Claude children. Delegate bulk work to Astra medium.
 Use `--model gpt-6.3-astra -c 'model_reasoning_effort="medium"'` with Codex
 and `--model gpt-6.3-astra --effort medium` with the plugin. Preserve Luna
@@ -53,13 +53,13 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 <!-- beep-models:begin volume-pools -->
 | Role | Surface | Model | Effort |
 | --- | --- | --- | --- |
-| child.heavy | claude-code | `claude-opus-5-5` | `medium` |
+| child.heavy | claude-code | `claude-opus-5-6` | `medium` |
 | codex.heavy | codex-cli | `gpt-6.3-astra` | `medium` |
 | codex.heavy | codex-plugin | `gpt-6.3-astra` | `medium` |
 | codex.heavy | proxy-workflow | `gpt-6.3-astra` | `medium` |
 | codex.heavy | jetbrains-codex | `gpt-6.3-astra` | `medium` |
 | codex.plan | codex-cli | `gpt-6.3-astra` | `medium` |
-| fallback.cursor | cursor-seat | `claude-opus-5-5-medium` | — |
+| fallback.cursor | cursor-seat | `claude-opus-5-6-medium` | — |
 | fallback.grok | grok-cli | `grok-4.7` | `medium` |
 | child.lightweight | proxy-workflow | `gpt-6-luna` | — |
 | research.web | grok-cli | `grok-4.7` | `xhigh` |
@@ -74,12 +74,12 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 | junie.default | junie-cli | `gemini-3-flash-preview` | — |
 | junie.volume | junie-cli | `claude-opus-5-5` | — |
 | cursor.volume | cursor-seat | `composer-2.5` | — |
-| cursor.review | cursor-seat | `claude-opus-5-5-high` | — |
+| cursor.review | cursor-seat | `claude-opus-5-6-high` | — |
 | cursor.mechanical | cursor-seat | `composer-2.5` | — |
-| qa.judge | claude-code | `claude-opus-5-5` | — |
+| qa.judge | claude-code | `claude-opus-5-6` | — |
 | deprecated.routable | proxy-workflow | `gpt-daybreak-blue-latest` | — |
 
-superseded: gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
+superseded: claude-opus-5-5-medium, claude-opus-5-5-high, gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end volume-pools -->
 
 <!-- BEGIN asking-benjamin (rulings R14 and R15, 2026-12-04). Projected by beep; edit the source in beep-effect

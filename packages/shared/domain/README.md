@@ -27,6 +27,8 @@ deliberately agree on the same driver-neutral product meaning.
 - `@beep/shared-domain`
 - `@beep/shared-domain/*`
 - `Aggregates`
+- `Authority`
+- `Identity.Authority`
 - `Entities.Membership`
 - `Entities.Organization`
 - `Entities.User`
@@ -57,6 +59,8 @@ project entity models with `toPgTable`.
 | `src/entities/User/`                         | Human account model.                                       |
 | `src/entity/index.ts`                        | Product-entity kit and shared entity primitives. |
 | `src/entity/primitives.ts`                   | Shared driver-neutral entity primitive schemas.        |
+| `src/authority/`                           | Invocation, provenance and pure grant-check language. |
+| `src/identity/Authority/`                  | Canonical authority grant and delegation ids. |
 | `src/identity/index.ts`                      | Shared entity-id modules and identity vocabulary.      |
 | `src/values/index.ts`                        | Shared value objects.                                  |
 | `src/values/ClaimLifecycle/`                 | Shared claim admission lifecycle vocabulary and transition value object. |
@@ -130,6 +134,51 @@ project entity models with `toPgTable`.
 - **Runtime limits:** no live Layers; pure schema-first value objects only. Transition *legality* is enforced by the owning slice's use-cases service, not here.
 - **Coupling acceptors:** Architecture grilling session 2026-06-18 (cross-slice consumption of the epistemic boundary, recorded in `standards/architecture/DECISIONS.md`) chose this promotion; an adversarial review (2026-06-18) verified the routing and flagged the pre-second-consumer status captured above. PR review sign-off pending.
 - **Removal trigger:** retire if a single vertical reclaims sole ownership of the claim lifecycle and all other consumers migrate off the shared vocabulary, or if it is superseded by a different promoted shared contract.
+
+### Promotion record: Authority kernel language
+
+- **Date promoted:** 2026-12-21
+- **Shared product semantics:** An admitted command's authority and its event
+  provenance share one definition of principal, grant coverage and causal hops.
+- **Current consumers:** the kernel's `Authority.story.test.ts` only. Authority
+  contract/model/host and the test consumer are subsequent steps, not existing
+  importers. The explicit model-first doctrine (D7/D27,
+  `standards/ARCHITECTURE.md`, "The Shared Kernel In A Model-First Slice")
+  assigns this first-step language here before those consumers exist.
+- **Rejected homes:**
+  - Owning slice — authority owns grant lifecycle and trusted admission, but
+    every model must agree on the pure grant check without importing its model.
+  - Foundation — represented principals, organization resource scopes and
+    accountability are product language.
+- **Surface:** `Authority` at the package root; `@beep/shared-domain/authority`,
+  `/authority/Ids`, `/authority/Grant` and `/authority/Invocation`: grant and
+  delegation ids (also `Identity.Authority` and `/identity/Authority`), `CapabilityId`, `ResourceScope`, `GrantTerms`,
+  `CapabilityGrant`, `Capability`, `Need`, `TermDimension`, `MissingGrant`,
+  `covers`, `allows`, `inForce`, `widens`, `checkGrant`, `Root`, `Relayer`,
+  `Cause`, `Hop`, `Invocation`, `GrantRef`, `Provenance`, `provenanceOf`, `extend`.
+- **Runtime limits:** no live Layers, aggregate, clock read, credentials or
+  admission constructor helper. Only authority's trusted boundary builds an
+  Invocation. Schema decoding is not proof of admission; the later construction
+  scan must enumerate its known gaps. Events encode Provenance only.
+- **Coupling acceptors:** exploration D7/D24/D27 and the merged model-first
+  doctrine (#3391); implementation review remains pending.
+- **Removal trigger:** retire when a replacement shared contract replaces this
+  vocabulary and all consuming models migrate; preserve read compatibility for
+  any stored provenance.
+
+`GrantTerms` retains the `ExecutionGrant` terms `principal`, `resource` and
+`expiresAt` while naming operations through a declared capability and an optional
+operation set. `null` operations means all operations that declaration permits;
+`[]` permits none. A grant expires at its deadline. `widens` checks only pure
+term containment; live delegation and re-admission belong to authority.
+
+`Root` reuses canonical UserPrincipal/AgentPrincipal values. An agent root names
+an accountable UserId and the existing ActivityId for its run's provenance
+activity; it introduces no parallel run aggregate or budget. Record scope uses
+EntityRef, so equal numeric ids of different entity types never cover each other.
+Grant and delegation ids use the current EntityId factory. Serialized provenance
+contains grant references only and cannot be used as admitted authority.
+
 
 ## Development
 

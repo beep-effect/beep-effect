@@ -580,7 +580,7 @@ it.layer(services, { timeout: "30 seconds" })("research library mine runs", (it)
         "claude",
         "-p",
         "--model",
-        "claude-opus-5-5",
+        "claude-opus-5-6",
         "--effort",
         "medium",
       ]);
