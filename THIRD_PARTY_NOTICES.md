@@ -1015,10 +1015,9 @@ external mutation, general UserString and process-hash protocols remain separate
 
 ## Vendored UI agent skills — MIT and Apache-2.0 material
 
-These agent skills are copies of their upstream trees. `skills-lock.json` pins
-each one's commit, file digests and license digest. `better-ui`, `extract-taste`,
-`improve` and `interface-design` carry local changes, recorded under
-`.agents/skill-patches/`; `ui-sdk` is unmodified.
+These agent skills are copies of their upstream trees with local changes.
+`skills-lock.json` pins each one's commit, file digests and license digest, and
+`.agents/skill-patches/<skill>/` records every change to an upstream file.
 
 MIT License:
 
@@ -1059,3 +1058,5 @@ Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>):
 
 - `.claude/skills/ui-sdk`: <https://github.com/vercel-labs/ui>, tree `packages/core/skills/ui-sdk`
   - Pinned commit: [`c6507be6c850ecf69147101ec01d8b8aeff181c6`](https://github.com/vercel-labs/ui/commit/c6507be6c850ecf69147101ec01d8b8aeff181c6)
+  - Modified by beep-effect: `SKILL.md`, `references/agent-ready.md`,
+    `references/create-component.md` and `references/testing.md` spell out documentation paths in full
