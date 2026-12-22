@@ -677,6 +677,13 @@ export const githubCheckPrePushLanes: {
  */
 export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   githubCheckLane(
+    "lint:model-first",
+    "cheap-gates",
+    "repo-quality",
+    "preflight",
+    bunRunLane(repoRoot, "lint:model-first", ["beep", "lint", "model-first"])
+  ),
+  githubCheckLane(
     "version-sync:check-runtime",
     "cheap-gates",
     "repo-sanity",
