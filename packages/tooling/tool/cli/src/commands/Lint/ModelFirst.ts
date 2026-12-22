@@ -963,7 +963,18 @@ const checkPackage = Effect.fnUntraced(function* (
  * **Example** (Check a checkout)
  *
  * ```ts
- * console.log("bun run beep lint model-first")
+ * import { collectModelFirstViolations } from "@beep/repo-cli/commands/Lint"
+ * import { findRepoRoot } from "@beep/repo-utils/Root"
+ * import * as NodeServices from "@effect/platform-node/NodeServices"
+ * import * as Effect from "effect/Effect"
+ *
+ * const check = Effect.gen(function* () {
+ *   const root = yield* findRepoRoot()
+ *   const findings = yield* collectModelFirstViolations(root)
+ *   console.log(findings.length, "violations")
+ *   for (const { rule, file, detail } of findings) console.log(rule, file, detail)
+ * })
+ * await Effect.runPromise(check.pipe(Effect.provide(NodeServices.layer)))
  * ```
  *
  * @category utilities
@@ -984,13 +995,11 @@ export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(funct
   const policy = "standards/model-first.prediction-screens.json";
   const policyPath = yield* fs.realPath(path.join(repoRoot, policy));
   if (outsideWorkspace(path, path.relative(repoRoot, policyPath)))
-    return yield* Effect.fail(
-      badArgument({
-        module: "ModelFirst",
-        method: "collect",
-        description: `${policy} resolves outside the workspace`,
-      })
-    );
+    return yield* badArgument({
+      module: "ModelFirst",
+      method: "collect",
+      description: `${policy} resolves outside the workspace`,
+    });
   const predictions = yield* fs.readFileString(policyPath).pipe(Effect.flatMap(decodePredictions));
   const violations: Array<typeof Finding.Type> = [];
   const state: ScanContext = {
@@ -1031,7 +1040,17 @@ const baselineFailures = (rule: typeof Rule.Type, baseline: typeof Baseline.Type
  * **Example** (Run the ratchet)
  *
  * ```ts
- * console.log("bun run beep lint model-first")
+ * import { collectModelFirstRatchetFailures } from "@beep/repo-cli/commands/Lint"
+ * import { findRepoRoot } from "@beep/repo-utils/Root"
+ * import * as NodeServices from "@effect/platform-node/NodeServices"
+ * import * as Effect from "effect/Effect"
+ *
+ * const check = Effect.gen(function* () {
+ *   const root = yield* findRepoRoot()
+ *   const failures = yield* collectModelFirstRatchetFailures(root)
+ *   console.log(failures.length === 0 ? "Baseline clean" : failures.join("\n"))
+ * })
+ * await Effect.runPromise(check.pipe(Effect.provide(NodeServices.layer)))
  * ```
  *
  * @category utilities
