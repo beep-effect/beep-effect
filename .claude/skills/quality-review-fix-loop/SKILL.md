@@ -83,7 +83,8 @@ warnings remain.
 - Keep scope tied to this initiative; historical repo-wide debt is not a
   blocker unless the initiative touched it or made it worse.
 - Reviewer/critic agents are read-only: inspect, run non-mutating commands,
-  report. They must not edit.
+  report. They must not edit. Route reviewers that need Chrome to the
+  `claudeAgent` instance, which launches with `--chrome`.
 - Fixer agents edit only their assigned write surface and are told other
   agents share the codebase.
 - Prefer focused fixes; add abstractions only when they remove real

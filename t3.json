@@ -1,0 +1,16 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Install locked dependencies without lifecycle scripts",
+      "command": "bun install --frozen-lockfile --ignore-scripts",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Patch Effect compiler and install hooks (trusted branches only, required before checks)",
+      "command": "bun install --frozen-lockfile",
+      "runOnWorktreeCreate": false
+    }
+  ]
+}
