@@ -253,7 +253,7 @@
       },
       "patches": {
         "required": true,
-        "patchSetHash": "07d66da5a9a2d1749d718f0eb72f6c101b8598addcb8466e28eed76e5cf189fc",
+        "patchSetHash": "ec7f7b63c99b28a8776d494364220c8b7b89bc0ccb3620edc247b8ee1ddda8f4",
         "series": [
           {
             "path": ".agents/skill-patches/extract-taste/0001-skill-md.patch",
@@ -282,16 +282,23 @@
             "label": "temporary-drift",
             "owner": "@kriegcloud",
             "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/extract-taste/0005-canvas-canvas-js.patch",
+            "sha256": "6f865e9eb5ad778f6fc90b602e956c8123ce3250afdd370b807cebd5bd12d953",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
           }
         ]
       },
       "effective": {
-        "treeHash": "a4aabe18e47af2b4e9f3d8ff5cfd297bfe87e2ed6dd237200a8d611d8e7149f0",
+        "treeHash": "0e8242ba1288cc863ccdfb58964d122460c866ea53ddf80c7772b5937d65b38b",
         "installedTargets": [
           ".claude/skills/extract-taste",
           ".agents/skills/extract-taste"
         ],
-        "installedTreeHash": "08877e14c7450a9e3c885da3fce077e16df75397b495883a143e7e3ad4d2093d"
+        "installedTreeHash": "638832ffbbf6597685cbbbb745cc7ea4de3d5c86fd5d6ff953199723b95fb0ca"
       }
     },
     "grill-me": {

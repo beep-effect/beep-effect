@@ -1,0 +1,42 @@
+diff --git a/canvas/canvas.js b/canvas/canvas.js
+index 41d995922c18..210d60fafe21 100644
+--- a/canvas/canvas.js
++++ b/canvas/canvas.js
+@@ -19,6 +19,10 @@
+   const setups = new Map()
+   window.taste = { setup: (id, fn) => setups.set(String(id), fn) }
+ 
++  // file:// pages have no origin a target can name, so only they post to any parent
++  const viewer = location.protocol === 'file:' ? '*' : location.origin
++  const tell = (message) => parent.postMessage({ ...message, at: location.href }, viewer)
++
+   const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+   const finite = (n, lim = LIMIT) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= lim
+   const num = (v, d) => (v != null && v !== '' && Number.isFinite(+v) ? +v : d)
+@@ -116,7 +120,7 @@
+     frame.append(host)
+     document.body.append(frame)
+     mount(host, tpl)
+-    if (window.parent !== window) parent.postMessage({ taste: 'ready', at: location.href }, '*')
++    if (window.parent !== window) tell({ taste: 'ready' })
+   }
+ 
+   function start(templates) {
+@@ -297,7 +301,7 @@
+     if (window.parent !== window && +ver.get('v') >= 1) {
+       const v = +ver.get('v')
+       const last = +ver.get('last') || v
+-      const go = (n) => () => (flush(), parent.postMessage({ taste: 'go', v: n, at: location.href }, '*'))
++      const go = (n) => () => (flush(), tell({ taste: 'go', v: n }))
+       const prev = glyph(btn('', 'Previous version', go(v - 1)), 'M7.5 2.5 4 6l3.5 3.5')
+       const at = btn('v' + v, `v${v} of ${last}${ver.get('note') ? ': ' + ver.get('note') : ''}`, () => {})
+       const next = glyph(btn('', 'Next version', go(v + 1)), 'm4.5 2.5 3.5 3.5-3.5 3.5')
+@@ -704,7 +708,7 @@
+           if (!savedCam) fit()
+           write()
+           world.style.visibility = ''
+-          if (window.parent !== window) parent.postMessage({ taste: 'ready', at: location.href }, '*')
++          if (window.parent !== window) tell({ taste: 'ready' })
+         })
+       )
+     )
