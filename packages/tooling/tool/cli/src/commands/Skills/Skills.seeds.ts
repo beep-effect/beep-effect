@@ -1,11 +1,12 @@
 /**
- * Ratified provenance resolutions for the vendored-skill warehouse's first wave.
+ * Ratified provenance resolutions for the vendored-skill warehouse.
  *
  * **Details**
  *
- * One-time seed table transcribed from
+ * The first wave is transcribed from
  * `goals/knowledge-surface-automation/research/p1-skill-upstream-resolution.md`
- * (ratified as B1/B2 in `research/p2-grill-decisions.md`). Each seed is the
+ * (ratified as B1/B2 in `research/p2-grill-decisions.md`); the UI skills
+ * follow it, each pinned at the revision it was installed from. Each seed is the
  * upstream identity, pinned license digest, and epistemic provenance claim
  * for one installed skill. Lock migration copies these blocks into
  * `skills-lock/v2`; after that the lock is the record and this table only
@@ -157,10 +158,120 @@ const seedInputs: ReadonlyArray<unknown> = [
     provenanceConfidence: "high",
     provenanceEvidence: ["historical-import", "path-history"],
   },
+  {
+    name: "better-ui",
+    sourceType: "github",
+    upstream: {
+      repository: "jakubkrehel/skills",
+      repositoryUrl: "https://github.com/jakubkrehel/skills",
+      treePath: "skills/better-ui",
+      entryPath: "skills/better-ui/SKILL.md",
+      trackingRef: "main",
+      sourceRevision: "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      observedHeadRevision: "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      observedPathRevision: "f8457b0f6c786ae1342d20ecd85ef8e332d652a2",
+    },
+    license: {
+      spdxId: "MIT",
+      path: "LICENSE",
+      sha256: "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f",
+    },
+    provenanceStatus: "exact",
+    provenanceConfidence: "high",
+    provenanceEvidence: ["exact-tree", "path-history"],
+  },
+  {
+    name: "extract-taste",
+    sourceType: "github",
+    upstream: {
+      repository: "ibelick/skills",
+      repositoryUrl: "https://github.com/ibelick/skills",
+      treePath: "skills/extract-taste",
+      entryPath: "skills/extract-taste/SKILL.md",
+      trackingRef: "main",
+      sourceRevision: "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
+      observedHeadRevision: "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
+      observedPathRevision: "dfa72b2542d3fee5ac17ab4b45b41f99cbaeaf5a",
+    },
+    license: {
+      spdxId: "MIT",
+      path: "LICENSE",
+      sha256: "c615621c4cc1676ccde194e7a01b6469ba477780251bd71e007fc473a49c2c2b",
+    },
+    provenanceStatus: "exact",
+    provenanceConfidence: "high",
+    provenanceEvidence: ["exact-tree", "path-history"],
+  },
+  {
+    name: "improve",
+    sourceType: "github",
+    upstream: {
+      repository: "shadcn/improve",
+      repositoryUrl: "https://github.com/shadcn/improve",
+      treePath: "skills/improve",
+      entryPath: "skills/improve/SKILL.md",
+      trackingRef: "main",
+      sourceRevision: "cac56e1ebd3c279aa9153616cfeac7b174ab90f9",
+      observedHeadRevision: "cac56e1ebd3c279aa9153616cfeac7b174ab90f9",
+      observedPathRevision: "bd0aff9ca6b5f195ad3dca54a96e3368c65dab67",
+    },
+    license: {
+      spdxId: "MIT",
+      path: "LICENSE.md",
+      sha256: "00ff8408e93e2ecc4d90c0edeabdf434100c3aff50acc5d330e17eccd4a3faa5",
+    },
+    provenanceStatus: "exact",
+    provenanceConfidence: "high",
+    provenanceEvidence: ["exact-tree", "path-history"],
+  },
+  {
+    name: "interface-design",
+    sourceType: "github",
+    upstream: {
+      repository: "Dammyjay93/interface-design",
+      repositoryUrl: "https://github.com/Dammyjay93/interface-design",
+      treePath: ".claude/skills/interface-design",
+      entryPath: ".claude/skills/interface-design/SKILL.md",
+      trackingRef: "main",
+      sourceRevision: "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      observedHeadRevision: "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      observedPathRevision: "890d9295acdaf57891a20dc2499abfb4b8529784",
+    },
+    license: {
+      spdxId: "MIT",
+      path: "LICENSE",
+      sha256: "54c405ef24e71634b73c994133d028e7a96d1906f42615366296d6583dcaba8f",
+    },
+    provenanceStatus: "exact",
+    provenanceConfidence: "high",
+    provenanceEvidence: ["exact-tree", "path-history"],
+  },
+  {
+    name: "ui-sdk",
+    sourceType: "github",
+    upstream: {
+      repository: "vercel-labs/ui",
+      repositoryUrl: "https://github.com/vercel-labs/ui",
+      treePath: "packages/core/skills/ui-sdk",
+      entryPath: "packages/core/skills/ui-sdk/SKILL.md",
+      trackingRef: "main",
+      sourceRevision: "c6507be6c850ecf69147101ec01d8b8aeff181c6",
+      observedHeadRevision: "c6507be6c850ecf69147101ec01d8b8aeff181c6",
+      observedPathRevision: "8ddf4aae9c4e351243c0a06894121adeec8836e1",
+    },
+    license: {
+      spdxId: "Apache-2.0",
+      path: "LICENSE",
+      sha256: "85dc930b9f77edd477ceddd7658dd3a4bb4411186718d19e137a7a5724ee7007",
+    },
+    provenanceStatus: "exact",
+    provenanceConfidence: "high",
+    provenanceEvidence: ["exact-tree", "path-history"],
+  },
 ];
 
 /**
- * Decodes the ratified first-wave resolution table.
+ * Decodes the ratified resolution table.
  *
  * **Details**
  *

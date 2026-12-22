@@ -126,7 +126,7 @@ documentation diff. The check reads each skill's two installed targets
 them to agree; it validates every `SKILL.md` frontmatter and the Codex skill
 configuration; and it compares the set of skills and their targets with
 `skills-lock.json`. The lock holds a content hash only where git cannot vouch
-for the content by itself: the five vendored skills (upstream pin, patch series
+for the content by itself: the vendored skills (upstream pin, patch series
 and effective tree) and a skill refetched from a floating upstream. A
 repo-authored skill's entry is its targets alone, so editing one never changes
 the lock and two pull requests that edit the same skill do not conflict there. The

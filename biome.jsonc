@@ -33,11 +33,16 @@
       // `.agents` is excluded above, and the skills-command test fails when a
       // vendored target is missing here. `skills-lock.json` is written only by
       // `beep skills`, whose rendering is the canonical byte form.
+      "!.claude/skills/better-ui",
+      "!.claude/skills/extract-taste",
       "!.claude/skills/grill-me",
+      "!.claude/skills/improve",
+      "!.claude/skills/interface-design",
       "!.claude/skills/portless",
       "!.claude/skills/shadcn",
       "!.claude/skills/teach",
       "!.claude/skills/turborepo",
+      "!.claude/skills/ui-sdk",
       "!skills-lock.json",
       "!.grok",
       "!specs",
