@@ -264,8 +264,8 @@ standing authority for procedural work and states what requires Benjamin.
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.
 - Agents merge their own PRs through `bun run beep yeet merge` once all
-  merge conditions hold (see Quality Operator). First verify that the
-  20-minute review window has elapsed. The command does not check it.
+  merge conditions hold (see Quality Operator). The command refuses an
+  open or unknown review window using the same check as `merge-gate`.
   An orchestrator’s merges (including another session’s PR), an S11
   `--relaxed` merge and a stack go through
   `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or
@@ -429,9 +429,10 @@ standing authority for procedural work and states what requires Benjamin.
   hard merge gate: answer and resolve every actionable one via
   `bun run beep yeet reply`; never ask the operator to relay them.
   Mechanics: yeet skill, `references/monitor-and-inbox.md`.
-- After the PR merges, retire the lane from inside its worktree with
-  `bun run beep yeet sweep --retire`, including T3 worktrees. Run this before
-  T3 cleanup so Yeet exports the attempt journals before removal. Preserve other
+- After the PR merges, T3 removes its own worktrees. First export the lane’s
+  attempt journals using the [T3 handoff](.claude/skills/yeet/references/sweep-retire.md#t3-worktrees).
+  Leave the worktree and branch in place for T3. For non-T3 lanes, run
+  `bun run beep yeet sweep --retire` from inside the worktree. Preserve other
   live checkouts, never bypass a holder refusal, and refresh affected systemd
   timers yourself. Mechanics: yeet skill, `references/sweep-retire.md`.
 - Package handoff: any agent or sub-agent that edits a workspace package runs
@@ -444,7 +445,7 @@ standing authority for procedural work and states what requires Benjamin.
   in the user’s `.t3` home.
   Only worktrees outside T3 belong in the sibling `-worktrees` root. Keep
   disposable installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
-  retire a lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
+  retire a non-T3 lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
   (sibling root or the clone's `.claude/worktrees/<name>`; its archive fence
   grants the same invoker and `CLAUDE_PID` session exemption as `--retire`, so
   a desktop session removes its own lane), or from inside it after

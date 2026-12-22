@@ -43,6 +43,8 @@ import { enforceReviewerGate, withReviewerOperatorClient } from "../../Reviewer/
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { renderYeetMergeSettlement, settleYeetMerge, YeetMergeSettlement } from "./AsyncMerge.ts";
 import { provideYeetGhLogin, withYeetGithubCredentialHint } from "./GhOps.ts";
+import { provideYeetHeadMoveClassifier } from "./HeadMove.ts";
+import { readYeetReviewWindow, renderYeetReviewWindow } from "./ReviewWindow.ts";
 import {
   readSquashCommitlintForPullRequest,
   renderSquashCommitlintVerdict,
@@ -198,8 +200,9 @@ const confirmMerged = Effect.fn("Yeet.confirmPullRequestMerged")(function* (
 });
 
 // `gh pr view` carries no stack, so the REST pull request is read once for it.
-const readMergeStackRefusal = Effect.fn("Yeet.readMergeStackRefusal")(function* (
-  pullRequestNumber: number
+const readMergeRefusal = Effect.fn("Yeet.readMergeRefusal")(function* (
+  pullRequestNumber: number,
+  headSha: string
 ): Effect.fn.Return<O.Option<string>, YeetCommandError, YeetGithubServices> {
   const pull = yield* GithubRest.use((rest) => rest.pullRequest(pullRequestNumber)).pipe(
     Effect.mapError((error) =>
@@ -211,7 +214,11 @@ const readMergeStackRefusal = Effect.fn("Yeet.readMergeStackRefusal")(function* 
       })
     )
   );
-  return yield* readYeetStackUngatedRefusal(pull);
+  const stackRefusal = yield* readYeetStackUngatedRefusal(pull);
+  if (O.isSome(stackRefusal)) return stackRefusal;
+  if (pull.headSha !== headSha) return O.some("the pull request head changed before the review window check");
+  const window = yield* readYeetReviewWindow({ prNumber: pullRequestNumber, headSha, pull });
+  return window._tag === "elapsed" ? O.none() : O.some(renderYeetReviewWindow(window));
 });
 
 /**
@@ -375,10 +382,13 @@ export const mergePr = Effect.fn("Yeet.mergePr")(function* (
     });
   }
   // This path gates one pull request; a stacked one merges through `yeet merge-gate`.
-  const stackRefusal = yield* readMergeStackRefusal(view.number).pipe(provideYeetGhLogin(context.repoRoot));
-  if (O.isSome(stackRefusal)) {
+  const refusal = yield* readMergeRefusal(view.number, pinnedHead.value).pipe(
+    provideYeetHeadMoveClassifier(context.repoRoot),
+    provideYeetGhLogin(context.repoRoot)
+  );
+  if (O.isSome(refusal)) {
     return yield* YeetCommandError.make({
-      message: `yeet merge refuses #${view.number}: ${stackRefusal.value}`,
+      message: `yeet merge refuses #${view.number}: ${refusal.value}`,
       command: `gh api repos/{owner}/{repo}/pulls/${view.number}`,
       exitCode: 1,
     });
