@@ -16,6 +16,7 @@ import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { AccountsError } from "./Accounts.errors.ts";
@@ -788,40 +789,48 @@ interface ClaudePlanMergeInput {
   readonly plan: AccountPoolManifest["claudePlans"][number];
   readonly redactForPlan: boolean;
   readonly resolvedSecrets: ResolvedSecrets;
+  readonly secretProviders: Readonly<Record<string, unknown>>;
   readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
   readonly skippedPlans: Array<string>;
 }
 
+const isOnePasswordProvider = S.is(S.Struct({ kind: S.Literal("one_password") }));
+
 const claudeTokenEnvironment = (input: ClaudePlanMergeInput, existingInstance: unknown) => {
   const { t3SecretProvider: provider, tokenRef, instanceId } = input.plan;
   const name = "CLAUDE_CODE_OAUTH_TOKEN";
-  if (provider !== undefined) {
-    return [{ name, value: "", sensitive: true, secret: { provider, reference: tokenRef } }];
+  if (provider !== undefined && !isOnePasswordProvider(input.secretProviders[provider])) {
+    return Result.fail(`T3 secret provider ${provider} not configured on this host`);
   }
   const token = input.redactForPlan
     ? redactSecretReference({ reference: tokenRef })
     : lookupSecret(input.resolvedSecrets, tokenRef);
-  if (token === undefined) return undefined;
-  return keepRedactedVariables({
-    existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
-    desired: [{ name, value: Redacted.isRedacted(token) ? Redacted.value(token) : token, sensitive: true }],
-    fingerprintPrefix: `instance:${instanceId}`,
-    knownSecretFingerprints: input.knownSecretFingerprints,
-    nextSecretFingerprints: input.nextSecretFingerprints,
-    redactForPlan: input.redactForPlan,
-  });
+  if (token === undefined) return Result.fail(`token missing in 1Password (${tokenRef})`);
+  if (provider !== undefined) {
+    return Result.succeed([{ name, value: "", sensitive: true, secret: { provider, reference: tokenRef } }]);
+  }
+  return Result.succeed(
+    keepRedactedVariables({
+      existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
+      desired: [{ name, value: Redacted.isRedacted(token) ? Redacted.value(token) : token, sensitive: true }],
+      fingerprintPrefix: `instance:${instanceId}`,
+      knownSecretFingerprints: input.knownSecretFingerprints,
+      nextSecretFingerprints: input.nextSecretFingerprints,
+      redactForPlan: input.redactForPlan,
+    })
+  );
 };
 
 const mergeSingleClaudePlan = (input: ClaudePlanMergeInput): void => {
   const existingInstance = input.existingInstances[input.plan.instanceId];
   const environment = claudeTokenEnvironment(input, existingInstance);
-  if (environment === undefined) {
+  if (Result.isFailure(environment)) {
     input.skippedPlans.push(input.plan.name);
     MutableHashSet.add(input.skippedInstanceIds, input.plan.instanceId);
     input.instanceChanges.push({
       instanceId: input.plan.instanceId,
       action: "skipped",
-      detail: `token missing in 1Password (${input.plan.tokenRef})`,
+      detail: environment.failure,
     });
     return;
   }
@@ -829,29 +838,24 @@ const mergeSingleClaudePlan = (input: ClaudePlanMergeInput): void => {
     driver: "claudeAgent",
     displayName: input.plan.displayName,
     enabled: true,
-    environment,
+    environment: environment.success,
   });
   const isUnchanged = canonicalEqual(existingInstance, desired, input.redactForPlan);
   input.nextInstances[input.plan.instanceId] = desired;
   input.instanceChanges.push({
     instanceId: input.plan.instanceId,
-    action: !isUnchanged ? "changed" : input.redactForPlan ? "unverified" : "unchanged",
+    action: !isUnchanged
+      ? "changed"
+      : input.redactForPlan && input.plan.t3SecretProvider === undefined
+        ? "unverified"
+        : "unchanged",
     detail: `claudeAgent (${input.plan.displayName})`,
   });
 };
 
-const mergeClaudePlanInstances = (input: {
-  readonly existingInstances: Readonly<Record<string, unknown>>;
-  readonly nextInstances: Record<string, unknown>;
-  readonly manifest: AccountPoolManifest;
-  readonly resolvedSecrets: ResolvedSecrets;
-  readonly redactForPlan: boolean;
-  readonly knownSecretFingerprints: Readonly<Record<string, string>>;
-  readonly nextSecretFingerprints: Record<string, string>;
-  readonly skippedPlans: Array<string>;
-  readonly skippedInstanceIds: MutableHashSet.MutableHashSet<string>;
-  readonly instanceChanges: Array<InstanceChangeEntry>;
-}): void => {
+const mergeClaudePlanInstances = (
+  input: Omit<ClaudePlanMergeInput, "plan"> & { readonly manifest: AccountPoolManifest }
+): void => {
   for (const plan of input.manifest.claudePlans) {
     mergeSingleClaudePlan({ ...input, plan });
   }
@@ -1101,6 +1105,18 @@ const recordPresentation = (changes: Array<InstanceChangeEntry>, index: number, 
   if (change === undefined) changes.push(entry);
   else if (change.action !== "skipped" || entry.action === "changed") changes[index] = entry;
 };
+const presentationTargets = (manifest: AccountPoolManifest, changes: ReadonlyArray<InstanceChangeEntry>) => {
+  const targets = A.dedupe([...A.map(changes, (change) => change.instanceId), ...R.keys(manifest.instances ?? {})]);
+  const skippedClaude = A.filter(
+    changes,
+    (change) =>
+      change.action === "skipped" && A.some(manifest.claudePlans, (plan) => plan.instanceId === change.instanceId)
+  );
+  return A.difference(
+    targets,
+    A.map(skippedClaude, (change) => change.instanceId)
+  );
+};
 const applyPresentations = (
   manifest: AccountPoolManifest,
   instanceChanges: Array<InstanceChangeEntry>,
@@ -1109,8 +1125,7 @@ const applyPresentations = (
   redactForPlan: boolean
 ) => {
   const overrides = manifest.instances ?? {};
-  const targets = A.dedupe([...A.map(instanceChanges, (c) => c.instanceId), ...R.keys(overrides)]);
-  for (const id of targets) {
+  for (const id of presentationTargets(manifest, instanceChanges)) {
     const current = nextInstances[id];
     const previous = existingInstances[id];
     const override = O.getOrUndefined(R.get(overrides, id));
@@ -1196,6 +1211,7 @@ export const mergeT3Settings = (input: {
   const instanceChanges: Array<InstanceChangeEntry> = [];
 
   mergeClaudePlanInstances({
+    secretProviders: isPlainRecord(existing.secretProviders) ? existing.secretProviders : {},
     existingInstances,
     nextInstances,
     manifest,

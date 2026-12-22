@@ -8,7 +8,7 @@ claudePlans:
     displayName: "Claude (acct-a)"
     defaultModel: claude-opus-5-6
     tokenRef: op://VAULT_NAME/claude-setup-token-acct-a/credential
-    # t3SecretProvider: work  # Optional 1Password provider ID configured in T3 on each target.
+    # t3SecretProvider: onepassword  # Optional T3 provider ID. Hosts without it skip this plan.
   - name: acct-b
     instanceId: claude_acct_b
     displayName: "Claude (acct-b)"

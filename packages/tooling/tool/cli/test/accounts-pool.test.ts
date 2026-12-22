@@ -405,55 +405,131 @@ failover:
     })
   );
 
+  const reference = "op://VAULT_NAME/claude-setup-token-acct-a/credential";
+  const resolvedSecrets = HashMap.make([reference, "updated"]);
+  const remoteHome = "/home/alice";
+  const todo = { name: "CLAUDE_CODE_ENABLE_TODO_TOOLS", value: "1", sensitive: false };
+  const local = { name: "LOCAL", value: "", sensitive: true, valueRedacted: true };
+  const token = { name: "CLAUDE_CODE_OAUTH_TOKEN", value: "updated", sensitive: true };
+  const redacted = { ...token, value: "", valueRedacted: true };
+  const secretProviders = { work: { kind: "one_password", label: "Work", config: { account: "work" } } };
+  const stored = { driver: "claudeAgent", environment: [todo, redacted, local] };
+  const referenceYaml = Effect.map(
+    readExampleManifest,
+    Str.replace("    tokenRef:", "    t3SecretProvider: work\n    tokenRef:")
+  );
+  const referenceManifest = Effect.flatMap(referenceYaml, decodeAccountPoolManifestYaml);
+  const claudeInstance = (settings: Readonly<Record<string, unknown>>) =>
+    (settings.providerInstances as Record<string, { readonly environment?: ReadonlyArray<unknown> }>).claude_acct_a;
+
   it.effect("updates only managed variables in place and retains a matching redacted token", () =>
     Effect.gen(function* () {
       const yaml = yield* readExampleManifest;
       const manifest = yield* decodeAccountPoolManifestYaml(yaml);
-      const before = { name: "CLAUDE_CODE_ENABLE_TODO_TOOLS", value: "1", sensitive: false };
-      const after = { name: "LOCAL", value: "", sensitive: true, valueRedacted: true };
-      const token = { name: "CLAUDE_CODE_OAUTH_TOKEN", value: "old", sensitive: true };
-      const existing = (managed: Record<string, unknown>) => ({
-        providerInstances: { claude_acct_a: { driver: "claudeAgent", environment: [before, managed, after] } },
+      const input = { manifest: { ...manifest, mcpServers: {} }, remoteHome, resolvedSecrets };
+      const existing = (environment?: ReadonlyArray<unknown>) => ({
+        providerInstances: { claude_acct_a: { driver: "claudeAgent", environment } },
       });
-      const input = {
-        manifest: { ...manifest, mcpServers: {} },
-        remoteHome: "/home/alice",
-        resolvedSecrets: new Map([["op://VAULT_NAME/claude-setup-token-acct-a/credential", "updated"]]),
-      };
-      const first = mergeT3Settings({ ...input, existing: existing(token) });
-      expect(first.next).toMatchObject(existing({ ...token, value: "updated" }));
+      const old = { ...token, value: "old" };
+      const first = mergeT3Settings({ ...input, existing: existing([todo, old, local]) });
+      expect(claudeInstance(first.next)?.environment).toEqual([todo, token, local]);
       expect(first.next.mcpServers).toEqual({});
-      const redacted = { ...token, value: "", valueRedacted: true };
       const second = mergeT3Settings({
         ...input,
-        existing: existing(redacted),
+        existing: existing(stored.environment),
         knownSecretFingerprints: first.secretFingerprints,
       });
-      expect(second.next).toMatchObject(existing(redacted));
+      expect(claudeInstance(second.next)?.environment).toEqual(stored.environment);
+      for (const [prior, expected] of [
+        [undefined, [token]],
+        [[todo], [todo, token]],
+        [
+          [old, local, old],
+          [token, local],
+        ],
+      ] as const) {
+        const result = mergeT3Settings({ ...input, existing: existing(prior) });
+        expect(claudeInstance(result.next)?.environment).toEqual(expected);
+      }
     })
   );
 
-  it.effect("stores an opted-in Claude token as a T3 secret reference without a literal", () =>
+  it.effect("replaces a matching redacted token with a reference and verifies the next preview", () =>
     Effect.gen(function* () {
       const yaml = yield* readExampleManifest;
-      const manifest = yield* decodeAccountPoolManifestYaml(
-        Str.replace(yaml, "    tokenRef:", "    t3SecretProvider: work\n    tokenRef:")
-      );
-      const input = { manifest, remoteHome: "/home/alice", resolvedSecrets: new Map<string, string>() };
-      const first = mergeT3Settings({ ...input, existing: {} });
-      expect(first.next.providerInstances).toMatchObject({
-        claude_acct_a: {
-          environment: [
-            {
-              name: "CLAUDE_CODE_OAUTH_TOKEN",
-              value: "",
-              sensitive: true,
-              secret: { provider: "work", reference: "op://VAULT_NAME/claude-setup-token-acct-a/credential" },
-            },
-          ],
+      const literal = yield* decodeAccountPoolManifestYaml(yaml);
+      const manifest = yield* referenceManifest;
+      const first = mergeT3Settings({ manifest: literal, remoteHome, resolvedSecrets, existing: { secretProviders } });
+      const input = { manifest, remoteHome, resolvedSecrets, knownSecretFingerprints: first.secretFingerprints };
+      const migrated = mergeT3Settings({
+        ...input,
+        existing: {
+          ...first.next,
+          providerInstances: {
+            ...(first.next.providerInstances as Record<string, unknown>),
+            claude_acct_a: { ...claudeInstance(first.next), environment: stored.environment },
+          },
         },
       });
-      expect(mergeT3Settings({ ...input, existing: first.next }).changed).toBe(false);
+      expect(claudeInstance(migrated.next)?.environment).toEqual([
+        todo,
+        { ...token, value: "", secret: { provider: "work", reference } },
+        local,
+      ]);
+      expect(migrated.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "changed" })
+      );
+      const repeat = mergeT3Settings({ ...input, existing: migrated.next });
+      expect(repeat.changed).toBe(false);
+      const preview = mergeT3Settings({
+        ...input,
+        existing: migrated.next,
+        resolvedSecrets: HashMap.empty(),
+        redactForPlan: true,
+      });
+      expect(preview.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "unchanged" })
+      );
+    })
+  );
+
+  it.effect("preserves the instance and excludes it from failover when the provider or token is unavailable", () =>
+    Effect.gen(function* () {
+      const manifest = yield* referenceManifest;
+      const missingProvider = "T3 secret provider work not configured on this host";
+      const existing = { providerInstances: { claude_acct_a: stored } };
+      for (const [settings, secrets, detail] of [
+        [existing, resolvedSecrets, missingProvider],
+        [{ ...existing, secretProviders: { work: { kind: "other" } } }, resolvedSecrets, missingProvider],
+        [
+          { ...existing, secretProviders },
+          HashMap.empty<string, string>(),
+          `token missing in 1Password (${reference})`,
+        ],
+      ] as const) {
+        const result = mergeT3Settings({ manifest, remoteHome, existing: settings, resolvedSecrets: secrets });
+        expect(result.skippedPlans).toContain("acct-a");
+        expect(result.instanceChanges).toContainEqual({ instanceId: "claude_acct_a", action: "skipped", detail });
+        expect(claudeInstance(result.next)).toEqual(stored);
+        const failover = result.next.usageLimitFailover as { pools: Array<{ members: Array<{ instanceId: string }> }> };
+        expect(A.flatMap(failover.pools, (pool) => A.map(pool.members, (member) => member.instanceId))).not.toContain(
+          "claude_acct_a"
+        );
+      }
+    })
+  );
+
+  it.effect("checks the T3 1Password grammar and length only for opted-in plans", () =>
+    Effect.gen(function* () {
+      const yaml = yield* referenceYaml;
+      const literal = yield* readExampleManifest;
+      const limit = `op://v/i/${Str.repeat(1015)("x")}`;
+      yield* decodeAccountPoolManifestYaml(Str.replace(yaml, reference, limit));
+      for (const invalid of [`${limit}x`, "op://v/i/s/f/extra", "op://v/i/{field}"]) {
+        const rejected = yield* Effect.isFailure(decodeAccountPoolManifestYaml(Str.replace(yaml, reference, invalid)));
+        expect(rejected).toBe(true);
+        yield* decodeAccountPoolManifestYaml(Str.replace(literal, reference, invalid));
+      }
     })
   );
 

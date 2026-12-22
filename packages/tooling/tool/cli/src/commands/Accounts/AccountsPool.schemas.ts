@@ -22,6 +22,12 @@ const DEFAULT_CONSOLE_MODELS: ReadonlyArray<string> = [
   "claude-fable-5-2",
 ];
 
+const isT3TokenReference = S.is(
+  S.String.check(
+    S.isMaxLength(1024),
+    S.isPattern(/^op:\/\/[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+){2,3}(?:\?[a-z-]+=[A-Za-z0-9_-]+)?$/)
+  )
+);
 const UsagePermission = LiteralKit(["allowed", "denied"]);
 const Grant = S.Struct({
   amount: S.Finite.check(S.isGreaterThan(0)),
@@ -147,11 +153,20 @@ export class ClaudePlanEntry extends S.Opaque<ClaudePlanEntry, { readonly brand:
         })
       )
     ),
-  }).pipe(
-    $I.annoteSchema("ClaudePlanEntry", {
-      description: "Claude subscription entry in the account pool manifest.",
-    })
-  )
+  })
+    .check(
+      S.makeFilter(
+        (plan) =>
+          plan.t3SecretProvider === undefined ||
+          isT3TokenReference(plan.tokenRef) ||
+          "Expected a T3 1Password token reference of at most 1024 characters"
+      )
+    )
+    .pipe(
+      $I.annoteSchema("ClaudePlanEntry", {
+        description: "Claude subscription entry in the account pool manifest.",
+      })
+    )
 ) {}
 
 /**
