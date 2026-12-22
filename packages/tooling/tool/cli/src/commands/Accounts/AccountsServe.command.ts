@@ -23,10 +23,26 @@ import * as S from "effect/Schema";
 import { HttpQuotaResponse } from "./AccountsServe.schemas.ts";
 import { AccountQuotas } from "./AccountsServe.service.ts";
 
+/**
+ * Loopback bind address and request limits for the T3 quota listener.
+ *
+ * **Example** (Inspect the idle timeout in seconds)
+ *
+ * ```ts
+ * import { accountQuotaListener } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(accountQuotaListener.idleTimeout) // 10
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const accountQuotaListener = Object.freeze({ hostname: "127.0.0.1", idleTimeout: 10, maxRequestBodySize: 1024 });
+
 const headers = { "cache-control": "no-store" };
 const encodeQuota = Response.schemaJson(HttpQuotaResponse);
 
-const isBearer = S.is(S.String.check(S.isPattern(/^(?!op:\/\/)[!-~]{32,}$/i)));
+const isBearer = S.is(S.String.check(S.isPattern(/^(?!.*op:\/\/)[!-~]{32,}$/i)));
 const badProjection = Effect.logError("Account quota projection failed validation").pipe(
   Effect.as(Response.empty({ status: 500, headers }))
 );
@@ -82,16 +98,19 @@ export const accountQuotaHandler = Effect.fn("Accounts.accountQuotaHandler")(
 export const accountsServeCommand = Command.make(
   "serve",
   {
-    t3: Flag.Boolean("t3"),
-    port: Flag.Int("port").pipe(Flag.withDefault(18518)),
+    t3: Flag.Boolean("t3").pipe(Flag.withDefault(false)),
+    port: Flag.Int("port").pipe(
+      Flag.withSchema(S.Int.check(S.isBetween({ minimum: 1, maximum: 65535 }))),
+      Flag.withDefault(18518)
+    ),
     maxAge: Flag.Int("max-age").pipe(
+      Flag.withSchema(S.Int.check(S.isGreaterThanOrEqualTo(1))),
       Flag.withDefault(Duration.toSeconds(AccountHeadroomSpec.freshnessBound)),
       Flag.withDescription("Maximum snapshot and reading age in seconds")
     ),
   },
   Effect.fn("Accounts.serve")(function* ({ t3, port, maxAge }) {
-    if (!t3 || port < 1 || port > 65535 || maxAge < 1)
-      return yield* failWithPrintedExit("Use --t3, a port from 1 to 65535 and a positive --max-age.");
+    if (!t3) return yield* failWithPrintedExit("Use --t3 to serve T3 account quotas.");
     const key = yield* Config.Redacted("BEEP_ACCOUNTS_T3_KEY").pipe(Effect.option);
     if (O.isNone(key) || !key.value.pipe(Redacted.value, isBearer))
       return yield* failWithPrintedExit(
@@ -102,10 +121,8 @@ export const accountsServeCommand = Command.make(
         const layer = AccountQuotas.layer(key.value)(Duration.seconds(maxAge));
         const services = yield* Layer.build(layer);
         const server = yield* BunHttpServer.make({
-          hostname: "127.0.0.1",
+          ...accountQuotaListener,
           port,
-          idleTimeout: 10,
-          maxRequestBodySize: 1024,
         });
         yield* server.serve(accountQuotaHandler(Context.get(services, AccountQuotas)));
         return yield* Effect.never;
