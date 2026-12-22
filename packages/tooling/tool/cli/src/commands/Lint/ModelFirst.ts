@@ -69,7 +69,7 @@ const Finding = S.Struct({ rule: Rule, file: S.String, detail: S.String }).pipe(
 const Origin = S.Struct({ file: S.String, role: Role, context: S.String, kind: S.String }).pipe(
   $I.annoteSchema("ModelFirstImportOrigin", { description: "The entry file whose dependency closure is checked." })
 );
-const ImportEdge = S.Struct({ specifier: S.String, typeOnly: S.Boolean }).pipe(
+const ImportEdge = S.Struct({ specifier: S.String, typeOnly: S.Boolean, commonJS: S.optionalKey(S.Boolean) }).pipe(
   $I.annoteSchema("ModelFirstImportEdge", { description: "A module edge and whether its declaration is type-only." })
 );
 const SourceEdge = S.Struct({ from: S.String, ...ImportEdge.fields }).pipe(
@@ -216,10 +216,10 @@ const sourceOwnerAllowed = (state: ScanContext, file: string, realFile: string) 
   const actual = ownerOf(state, state.path.relative(state.repoRoot, realFile));
   if (O.isNone(expected)) return O.isNone(actual);
   if (O.isSome(actual) && actual.value.directory !== expected.value.directory) return false;
-  return !outsideWorkspace(
-    state.path,
-    state.path.relative(state.path.join(expected.value.realDirectory, "src"), realFile)
-  );
+  const { directory, realDirectory } = expected.value;
+  const boundary =
+    isContextDirectory(directory) && isRole(roleOf(directory)) ? state.path.join(realDirectory, "src") : realDirectory;
+  return !outsideWorkspace(state.path, state.path.relative(boundary, realFile));
 };
 const sourcePathProblem = (state: ScanContext, file: string, realFile: string) => {
   if (outsideWorkspace(state.path, state.path.relative(state.repoRoot, realFile)))
@@ -227,7 +227,12 @@ const sourcePathProblem = (state: ScanContext, file: string, realFile: string) =
   if (!sourceOwnerAllowed(state, file, realFile)) return "source resolves across package boundary";
   return undefined;
 };
-const readSource = Effect.fnUntraced(function* (state: ScanContext, file: string, origin = file) {
+const readSource = Effect.fnUntraced(function* (
+  state: ScanContext,
+  file: string,
+  origin = file,
+  refused?: (canonical: string) => boolean
+) {
   const { fs, path, repoRoot, project } = state;
   const realFile = yield* fs.realPath(path.join(repoRoot, file)).pipe(Effect.option);
   if (O.isNone(realFile)) {
@@ -239,6 +244,7 @@ const readSource = Effect.fnUntraced(function* (state: ScanContext, file: string
     state.report("context-imports", origin, `${file} ${problem}`);
     return O.none<SourceFile>();
   }
+  if (refused?.(path.relative(repoRoot, realFile.value))) return O.none<SourceFile>();
   const cached = project.getSourceFile(realFile.value);
   if (cached !== undefined) return O.some(cached);
   const text = yield* fs.readFileString(realFile.value);
@@ -299,16 +305,14 @@ const exportPatterns = (exports: R.ReadonlyRecord<string, unknown>) => {
   const byLength = A.sortWith(R.toEntries(exports), ([pattern]) => pattern.length, Order.flip(Order.Number));
   return A.sortWith(byLength, ([pattern]) => A.headNonEmpty(Str.split(pattern, "*")).length, Order.flip(Order.Number));
 };
-const wildcardMatches = (prefix: string, suffix: string, key: string, allowEmptyCapture: boolean) =>
-  Str.startsWith(prefix)(key) &&
-  Str.endsWith(suffix)(key) &&
-  (allowEmptyCapture || key.length > prefix.length + suffix.length);
-const wildcardEntry = (entries: R.ReadonlyRecord<string, unknown>, key: string, allowEmptyCapture = true) => {
+const wildcardMatches = (prefix: string, suffix: string, key: string) =>
+  Str.startsWith(prefix)(key) && Str.endsWith(suffix)(key) && key.length > prefix.length + suffix.length;
+const wildcardEntry = (entries: R.ReadonlyRecord<string, unknown>, key: string) => {
   for (const [pattern, value] of exportPatterns(entries)) {
     if (!Str.includes("*")(pattern)) continue;
     const prefix = A.headNonEmpty(Str.split(pattern, "*"));
     const suffix = Str.slice(prefix.length + 1)(pattern);
-    if (!wildcardMatches(prefix, suffix, key, allowEmptyCapture)) continue;
+    if (!wildcardMatches(prefix, suffix, key)) continue;
     return O.some({ value, middle: Str.slice(prefix.length, key.length - suffix.length)(key) });
   }
   return O.none<{ value: unknown; middle: string }>();
@@ -324,7 +328,7 @@ const entryTargets = (entries: R.ReadonlyRecord<string, unknown>, key: string) =
 const aliasEntry = (entries: R.ReadonlyRecord<string, unknown>, key: string) =>
   R.has(entries, key)
     ? O.some({ value: entries[key], capture: O.none<string>() })
-    : O.map(wildcardEntry(entries, key, false), ({ value, middle }) => ({ value, capture: O.some(middle) }));
+    : O.map(wildcardEntry(entries, key), ({ value, middle }) => ({ value, capture: O.some(middle) }));
 
 const preserveDirectoryIntent = (specifier: string, target: string) => {
   if (!/(?:\/|(?:^|\/)\.{1,2})$/u.test(specifier) || Str.endsWith("/")(target)) return target;
@@ -347,26 +351,35 @@ const normalizeFileSpecifier = Effect.fnUntraced(function* (state: ScanContext, 
     );
 });
 
-const resolve = (state: ScanContext, from: string, specifier: string): ReadonlyArray<string> => {
+const resolve = Effect.fnUntraced(function* (
+  state: ScanContext,
+  origin: typeof Origin.Type,
+  edge: typeof SourceEdge.Type,
+  specifier: string
+) {
   const { manifests, path, repoRoot } = state;
-  if (Str.startsWith(".")(specifier) || path.isAbsolute(specifier))
-    return [
-      preserveDirectoryIntent(
-        specifier,
-        path.relative(repoRoot, path.resolve(repoRoot, path.dirname(from), specifier))
-      ),
-    ];
+  const urlTarget = Effect.fnUntraced(function* (directory: string, target: string) {
+    if (!/[%?#\u0000]/u.test(target)) return [preserveDirectoryIntent(target, path.join(directory, target))];
+    const file = yield* localUrlTarget(state, directory, target);
+    if (O.isNone(file))
+      state.report("context-imports", origin.file, `${edge.from} imports unresolvable URL target ${target}`);
+    return O.toArray(file);
+  });
+  if (Str.startsWith(".")(specifier) || path.isAbsolute(specifier)) {
+    const directory = path.dirname(edge.from);
+    if (!edge.commonJS && Str.startsWith(".")(specifier) && /[%?#]/u.test(specifier))
+      return yield* urlTarget(directory, specifier);
+    return [preserveDirectoryIntent(specifier, path.relative(repoRoot, path.resolve(repoRoot, directory, specifier)))];
+  }
   const owner = O.getOrUndefined(HashMap.get(manifests, packageName(specifier)));
   if (owner === undefined) return [];
   const key = `.${Str.slice(owner.manifest.name.length)(specifier)}`;
-  const exports = normalizeExports(owner.manifest.exports);
-  const candidates = entryTargets(exports, key);
-  return A.dedupe(
-    A.map(A.filter(candidates, Str.startsWith("./")), (target) =>
-      preserveDirectoryIntent(target, path.join(owner.directory, target))
-    )
+  const candidates = entryTargets(normalizeExports(owner.manifest.exports), key);
+  const files = yield* Effect.forEach(A.filter(candidates, Str.startsWith("./")), (target) =>
+    urlTarget(owner.directory, target)
   );
-};
+  return A.dedupe(A.flatten(files));
+});
 
 const aliasTargets = (state: ScanContext, from: string, specifier: string) =>
   O.flatMap(ownerOf(state, from), ({ directory, manifest }) =>
@@ -438,12 +451,12 @@ const collectAliasTargets = Effect.fnUntraced(function* (
   return O.some(A.dedupe(files));
 });
 
-const localAliasTarget = Effect.fnUntraced(function* (state: ScanContext, directory: string, target: string) {
+const localUrlTarget = Effect.fnUntraced(function* (state: ScanContext, directory: string, target: string) {
   const pathname = A.headNonEmpty(Str.split(target, /[?#]/u));
   if (Str.includes("\u0000")(target) || /%2f|%5c/iu.test(pathname)) return O.none<string>();
   const base = yield* state.path.toFileUrl(state.path.join(state.repoRoot, directory)).pipe(Effect.option);
   if (O.isNone(base) || base.value.protocol !== "file:") return O.none<string>();
-  const absolute = yield* normalizeFileSpecifier(state, `${base.value.href}/${Str.slice(2)(target)}`);
+  const absolute = yield* normalizeFileSpecifier(state, `${base.value.href}/${target}`);
   return O.map(absolute, (file) => preserveDirectoryIntent(file, state.path.relative(state.repoRoot, file)));
 });
 
@@ -585,6 +598,7 @@ const equalsImportEdge = (
   return [
     {
       specifier: expression.getLiteralValue(),
+      commonJS: true,
       typeOnly: entry.getParentIfKindOrThrow(SyntaxKind.ImportEqualsDeclaration).isTypeOnly(),
     },
   ];
@@ -610,7 +624,11 @@ const specifiersOf = (state: ScanContext, node: SourceFile, file: string, curren
     if (!A.contains(["import", "require"], call.getExpression().getText())) continue;
     const argument = call.getArguments()[0];
     if (argument !== undefined && (Node.isStringLiteral(argument) || Node.isNoSubstitutionTemplateLiteral(argument)))
-      edges.push({ specifier: argument.getLiteralValue(), typeOnly: false });
+      edges.push({
+        specifier: argument.getLiteralValue(),
+        typeOnly: false,
+        commonJS: call.getExpression().getText() === "require",
+      });
     else state.report("context-imports", file, `unresolvable dynamic import in ${current}`);
   }
   return edges;
@@ -770,7 +788,7 @@ const followAliasTarget = Effect.fnUntraced(function* (
   if (!(yield* spendAliasBudget(budget, 1))) return [];
   if (!Str.startsWith("./")(target))
     return yield* followEdge(state, origin, { ...edge, specifier: target }, aliases, budget);
-  const file = yield* localAliasTarget(state, directory, target);
+  const file = yield* localUrlTarget(state, directory, target);
   if (O.isNone(file)) return unresolvableAlias(state, origin, edge);
   return yield* followTarget(state, origin, edge, file.value);
 });
@@ -852,7 +870,7 @@ const followEdge = Effect.fnUntraced(function* (
     state.report("context-imports", origin.file, `${edge.from} imports unresolvable ${kind} ${edge.specifier}`);
     return [];
   }
-  const targets = resolve(state, edge.from, specifier.value);
+  const targets = yield* resolve(state, origin, edge, specifier.value);
   if (A.isReadonlyArrayEmpty(targets)) {
     reportImportProblem(state, origin, edge, undefined);
     return [];
@@ -864,17 +882,27 @@ const followEdge = Effect.fnUntraced(function* (
 });
 const checkImports = Effect.fnUntraced(function* (state: ScanContext, origin: typeof Origin.Type) {
   let seen = HashSet.empty<string>();
-  const visit = Effect.fnUntraced(function* (current: string): Effect.fn.Return<void, PlatformError> {
+  const visit = Effect.fnUntraced(function* (
+    current: string,
+    incoming?: typeof SourceEdge.Type
+  ): Effect.fn.Return<void, PlatformError> {
     if (HashSet.has(seen, current)) return;
-    const node = yield* readSource(state, current, origin.file);
+    const node = yield* readSource(
+      state,
+      current,
+      origin.file,
+      (canonical) =>
+        incoming !== undefined && canonical !== current && reportImportProblem(state, origin, incoming, canonical)
+    );
     if (O.isNone(node)) return;
     const declaringFile = state.path.relative(state.repoRoot, node.value.getFilePath());
     if (HashSet.has(seen, declaringFile)) return;
     seen = HashSet.add(seen, declaringFile);
     for (const declaration of specifiersOf(state, node.value, origin.file, declaringFile)) {
-      const files = yield* followEdge(state, origin, { from: declaringFile, ...declaration });
+      const edge = { from: declaringFile, ...declaration };
+      const files = yield* followEdge(state, origin, edge);
       for (const file of A.filter(files, (file) => sourcePattern.test(file) || state.path.extname(file) === ""))
-        yield* visit(file);
+        yield* visit(file, edge);
     }
   });
   yield* visit(origin.file);

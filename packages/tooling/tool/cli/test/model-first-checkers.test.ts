@@ -1712,6 +1712,73 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
   (it) => {
     const safe = "export {};\n";
     const forbidden = 'import "node:fs";\n';
+    it.effect(
+      "selects nonempty workspace captures after exact keys and before broader fallback",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fileOrderFixture({ "Safe.ts": safe, "Blocked.ts": forbidden }, "./Helper", {
+          "./app/*.js": "./src/Safe.ts",
+          "./app/exact.js": "./src/Blocked.ts",
+          "./*": "./src/Blocked.ts",
+        });
+        for (const name of [".js", "exact.js", "valid.js"]) {
+          yield* write("packages/notes/model/src/Notes.model.ts", `import "@beep/file-order/app/${name}";\n`);
+          const findings = yield* scan;
+          if (name === "valid.js") expect(findings).toEqual([]);
+          else expect(A.some(findings, (item) => Str.includes("forbidden node:fs")(item.detail))).toBe(true);
+        }
+      })
+    );
+    it.effect(
+      "follows non-slice workspace exports outside src within their package",
+      Effect.fnUntraced(function* () {
+        const { write, scan } = yield* fileOrderFixture({}, "./Helper", "./lib/Entry.ts");
+        const entry = "packages/foundation/modeling/file-order/lib/Entry.ts";
+        yield* write(entry, safe);
+        expect(yield* scan).toEqual([]);
+        yield* write(entry, forbidden);
+        expect(A.some(yield* scan, (item) => Str.includes("forbidden node:fs")(item.detail))).toBe(true);
+      })
+    );
+    for (const mode of ["export", "import", "dynamic", "require", "equals"]) {
+      it.effect(
+        `distinguishes encoded URL targets from literal paths for ${mode}`,
+        Effect.fnUntraced(function* () {
+          const target = "Hidden%23A.ts";
+          const { write, scan } = yield* fileOrderFixture(
+            { "Hidden#A.ts": forbidden, [target]: safe },
+            `./${target}`,
+            mode === "export" ? `./src/${target}?v=1#part` : "./src/index.ts"
+          );
+          const entry = "packages/foundation/modeling/file-order/src/index.ts";
+          if (mode === "import") yield* write(entry, `import "./${target}?v=1#part";\n`);
+          if (mode === "dynamic") yield* write(entry, `import("./${target}");\n`);
+          if (mode === "equals") yield* write(entry, `import Hidden = require("./${target}");\n`);
+          const findings = yield* scan;
+          if (mode === "require" || mode === "equals") expect(findings).toEqual([]);
+          else
+            expect(A.some(findings, (item) => Str.includes("Hidden#A.ts imports forbidden node:fs")(item.detail))).toBe(
+              true
+            );
+        })
+      );
+    }
+    for (const target of ["Bad%ZZ.ts", "Bad%2FFile.ts", "Bad%5CFile.ts", "Bad%00.ts"]) {
+      it.effect(
+        `rejects malformed URL targets in relative imports and export alternatives for ${target}`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* fileOrderFixture({ [target]: safe }, "./Helper", [
+            "./src/index.ts",
+            `./src/${target}`,
+          ]);
+          yield* write("packages/foundation/modeling/file-order/src/index.ts", `import "./${target}";\n`);
+          const findings = yield* scan;
+          for (const prefix of ["./src/", "./"])
+            expect(
+              A.some(findings, (item) => Str.includes(`unresolvable URL target ${prefix}${target}`)(item.detail))
+            ).toBe(true);
+        })
+      );
+    }
     const cases: ReadonlyArray<{
       name: string;
       files: R.ReadonlyRecord<string, string>;
@@ -2360,6 +2427,31 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
 it.layer(Layer.mergeAll(NodeFileSystem.layer, Path.layer), { timeout: "90 seconds" })(
   "model-first physical source ownership",
   (it) => {
+    for (const destination of ["handler", "driver"]) {
+      it.effect(
+        `blocks a web import whose canonical destination is a ${destination}`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* filesystemFixture();
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const screen = "packages/notes/web/src/Note/Note.screen.tsx";
+          const model = "packages/notes/model/src/Note";
+          const handler = destination === "handler";
+          const target = handler ? `${model}/NoteSummary.handler.ts` : "packages/drivers/example/src/Driver.ts";
+          const link = handler ? `${model}/Note.aggregate.ts` : "Entry.ts";
+          const specifier = handler ? "@beep/notes-model/Note/Note.aggregate" : "../../../../../Entry.ts";
+          yield* write("standards/model-first.prediction-screens.json", yield* encode([screen]));
+          yield* write(screen, `import "${specifier}";\n`);
+          yield* write(target, "export {};\n");
+          if (handler) yield* fs.remove(path.join(root, link));
+          yield* fs.symlink(path.join(root, target), path.join(root, link));
+          const findings = yield* scan;
+          expect(
+            A.some(findings, (item) => item.file === screen && Str.includes(`forbidden ${specifier}`)(item.detail))
+          ).toBe(true);
+        })
+      );
+    }
     for (const location of ["outside", "other-package", "unowned", "test-directory", "same-owner"]) {
       for (const form of ["enumerated", "transitive", "directory", "two-hops", "alias"]) {
         it.effect(
