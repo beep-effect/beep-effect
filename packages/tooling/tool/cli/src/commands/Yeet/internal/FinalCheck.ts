@@ -2005,7 +2005,8 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     A.contains(gates, "lint-policy") && !A.some(skips, (skip) => skip.gate === "lint-policy")
       ? yield* resolveFullLintPolicySweeps(repoRoot, mergeBase)
       : O.none<LintPolicySweeps>();
-  const concurrencyPlan = yield* resolveLiveQualityConcurrencyPlan();
+  const waitsForHostSlot = !options.dryRun;
+  const concurrencyPlan = yield* resolveLiveQualityConcurrencyPlan(undefined, waitsForHostSlot);
   const route = yield* Effect.scopedWith((scope) =>
     Layer.buildWithScope(ChangeClassifierLive, scope).pipe(
       Effect.flatMap((context) =>

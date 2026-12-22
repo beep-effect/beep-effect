@@ -18,9 +18,11 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Random from "effect/Random";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { invokerAncestryPids } from "../../internal/repo-run/ProcessAttachment.ts";
+import type * as PlatformError from "effect/PlatformError";
 import type * as Scope from "effect/Scope";
 import type { QualityHostBudgetFile } from "./Quality.schemas.ts";
 
@@ -42,6 +44,7 @@ export const QUALITY_HOST_RUN_ENV = "BEEP_HOST_RUN";
 
 const holderEnv = QUALITY_HOST_RUN_ENV;
 const maxMissedScans = 12;
+const bornAheadOfAll = 0;
 const heartbeat = Duration.toMillis(Duration.minutes(5));
 const limit = Duration.toMillis(Duration.hours(1));
 const registryDeadline = Duration.seconds(2);
@@ -63,6 +66,136 @@ const probeRunGone = (pid: number): Effect.Effect<boolean> =>
     onSuccess: () => false,
   });
 
+type HostRunEntry = { readonly file: string; readonly pid: number; readonly born: number };
+
+const unreadableHostRun = Effect.fnUntraced(function* (
+  file: string,
+  pid: number,
+  own: string,
+  error: PlatformError.PlatformError
+): Effect.fn.Return<O.Option<HostRunEntry>, PlatformError.PlatformError> {
+  if (error.reason._tag === "NotFound") return O.none();
+  if (file === own) return yield* Effect.fail(error);
+  return (yield* probeRunGone(pid)) ? O.none() : O.some({ file, pid, born: bornAheadOfAll });
+});
+
+const readHostRun = Effect.fnUntraced(function* (
+  file: string,
+  pid: number,
+  own: string
+): Effect.fn.Return<O.Option<HostRunEntry>, PlatformError.PlatformError, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  const read = yield* Effect.result(fs.stat(file));
+  if (Result.isFailure(read)) return yield* unreadableHostRun(file, pid, own, read.failure);
+  const info = read.success;
+  if (info.type !== "File" || O.isNone(info.mtime)) return O.none();
+  const mtime = info.mtime.value.getTime();
+  const now = yield* Clock.currentTimeMillis;
+  if (now - mtime >= runLifetimeMillis || (yield* probeRunGone(pid))) {
+    yield* Effect.ignore(fs.remove(file, { force: true }));
+    return O.none();
+  }
+  const born = O.match(info.birthtime, { onNone: () => mtime, onSome: (date) => date.getTime() });
+  return O.some({ file, pid, born });
+});
+
+const scanHostRuns = Effect.fnUntraced(function* (
+  folder: string,
+  own: string
+): Effect.fn.Return<ReadonlyArray<HostRunEntry>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* fs.readDirectory(folder);
+  const entries = yield* Effect.forEach(
+    names,
+    (name) =>
+      O.match(runPidFromName(name), {
+        onNone: () => Effect.succeedNone,
+        onSome: (pid) => readHostRun(path.join(folder, name), pid, own),
+      }),
+    { concurrency: 1 }
+  );
+  return A.sortBy<ReadonlyArray<HostRunEntry>>(
+    Order.mapInput(Order.Number, (entry: HostRunEntry) => entry.born),
+    Order.mapInput(Order.String, (entry: HostRunEntry) => entry.file)
+  )(A.getSomes(entries));
+});
+
+const exposeHolder = (file: string, previous: string | undefined) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      Bun.env[holderEnv] = file;
+    }),
+    () =>
+      Effect.sync(() => {
+        if (Bun.env[holderEnv] !== file) return;
+        if (previous === undefined) delete Bun.env[holderEnv];
+        else Bun.env[holderEnv] = previous;
+      })
+  );
+
+const settledDivisor = (input: {
+  readonly live: O.Option<ReadonlyArray<HostRunEntry>>;
+  readonly ahead: O.Option<number>;
+  readonly slots: number;
+  readonly peers: number;
+  readonly missedScans: number;
+  readonly timedOut: boolean;
+}): O.Option<number> => {
+  const stopsWaiting = input.slots === 0 || input.timedOut;
+  if (O.isNone(input.live)) return stopsWaiting || input.missedScans >= maxMissedScans ? O.some(input.peers) : O.none();
+  return O.match(input.ahead, {
+    onNone: () => O.some(input.peers + 1),
+    onSome: (ahead) => {
+      if (ahead < input.slots) return O.some(1);
+      return stopsWaiting ? O.some(input.peers) : O.none();
+    },
+  });
+};
+
+const reportHostRunStart = (waited: number, divisor: number) =>
+  Console.warn(
+    `[quality] starting after ${Math.floor(waited / 1000)}s${divisor > 1 ? " (no host slot, sharing widths)" : ""}.`
+  );
+
+const reportHostRunWait = Effect.fnUntraced(function* (ahead: O.Option<number>, slots: number, elapsed: number) {
+  if (O.isNone(ahead)) return 0;
+  yield* Console.warn(
+    `[quality] waiting for host slot (${ahead.value} ahead, limit ${slots}, waited ${Math.floor(elapsed / 1000)}s).`
+  );
+  return heartbeat;
+});
+
+const waitForHostSlot = Effect.fnUntraced(function* (
+  folder: string,
+  own: string,
+  slots: number,
+  initialPeers: number
+): Effect.fn.Return<number, never, FileSystem.FileSystem | Path.Path> {
+  const start = yield* Clock.currentTimeMillis;
+  let nextReport = 0;
+  let missedScans = 0;
+  let peers = initialPeers;
+  let settled = O.none<number>();
+  while (O.isNone(settled)) {
+    const live = yield* scanHostRuns(folder, own).pipe(Effect.timeout(registryDeadline), Effect.option);
+    const elapsed = (yield* Clock.currentTimeMillis) - start;
+    const ahead = O.flatMap(
+      live,
+      A.findFirstIndex((entry) => entry.file === own)
+    );
+    missedScans = O.match(live, { onNone: () => missedScans + 1, onSome: () => 0 });
+    peers = O.match(live, { onNone: () => peers, onSome: (entries) => Math.max(1, entries.length) });
+    settled = settledDivisor({ live, ahead, slots, peers, missedScans, timedOut: elapsed >= limit });
+    if (O.isSome(settled)) break;
+    if (elapsed >= nextReport) nextReport += yield* reportHostRunWait(ahead, slots, elapsed);
+    yield* Effect.sleep(Duration.millis(Math.min(5000, limit - elapsed)));
+  }
+  const divisor = O.getOrElse(settled, () => peers);
+  if (nextReport > 0) yield* reportHostRunStart((yield* Clock.currentTimeMillis) - start, divisor);
+  return divisor;
+});
+
 /**
  * Register a local run for the lifetime of the caller's scope and take a census of its peers.
  *
@@ -70,6 +203,8 @@ const probeRunGone = (pid: number): Effect.Effect<boolean> =>
  *
  * Live holders pass their registration to children. A budgeted run waits for
  * its turn before other admission and uses full widths unless the hour expires.
+ * A live peer whose file cannot be read may hold a slot, so it counts ahead of
+ * every other. A run that cannot read its own file retries the whole read.
  *
  * **Example** (Count peers while running a check)
  *
@@ -95,40 +230,11 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
   const folder = path.join(homeDirectory, ".cache", "beep", "host-runs");
   const nonce = yield* Random.nextIntBetween(0, 2_147_483_647);
   const own = path.join(folder, `${process.pid}-${nonce.toString(36)}`);
-  const remove = (file: string) => Effect.ignore(fs.remove(file, { force: true }));
   const slots =
     budget?.agent_pool_cpus === undefined ? 0 : Math.max(1, Math.floor(budget.agent_pool_cpus / budget.run_cpus));
-  const scan = Effect.fnUntraced(function* () {
-    const names = yield* fs.readDirectory(folder);
-    const now = yield* Clock.currentTimeMillis;
-    const entries = yield* Effect.forEach(
-      names,
-      Effect.fnUntraced(function* (name) {
-        const pid = runPidFromName(name);
-        if (O.isNone(pid)) return O.none();
-        const file = path.join(folder, name);
-        const info = yield* Effect.option(fs.stat(file));
-        if (O.isNone(info) || info.value.type !== "File" || O.isNone(info.value.mtime)) return O.none();
-        const mtime = info.value.mtime.value.getTime();
-        if (now - mtime >= runLifetimeMillis || (yield* probeRunGone(pid.value))) {
-          yield* remove(file);
-          return O.none();
-        }
-        const born = O.match(info.value.birthtime, { onNone: () => mtime, onSome: (date) => date.getTime() });
-        return O.some({ file, pid: pid.value, born });
-      }),
-      { concurrency: 1 }
-    );
-    const live = A.getSomes(entries);
-    type Entry = (typeof live)[number];
-    return A.sortBy<typeof live>(
-      Order.mapInput(Order.Number, (entry: Entry) => entry.born),
-      Order.mapInput(Order.String, (entry: Entry) => entry.file)
-    )(live);
-  });
   const initial = yield* fs
     .makeDirectory(folder, { recursive: true })
-    .pipe(Effect.andThen(scan()), Effect.timeout(registryDeadline), Effect.option);
+    .pipe(Effect.andThen(scanHostRuns(folder, own)), Effect.timeout(registryDeadline), Effect.option);
   if (O.isNone(initial)) return 1;
   const ancestors = yield* invokerAncestryPids().pipe(
     Effect.timeoutOption(registryDeadline),
@@ -140,20 +246,8 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
       A.findFirstWithIndex(initial.value, (entry) => entry.pid !== process.pid && HashSet.has(ancestors, entry.pid))
     )
   );
-  const expose = (file: string) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        Bun.env[holderEnv] = file;
-      }),
-      () =>
-        Effect.sync(() => {
-          if (Bun.env[holderEnv] !== file) return;
-          if (previous === undefined) delete Bun.env[holderEnv];
-          else Bun.env[holderEnv] = previous;
-        })
-    );
   if (O.isSome(inherited)) {
-    yield* expose(inherited.value[0].file);
+    yield* exposeHolder(inherited.value[0].file, previous);
     return inherited.value[1] < slots ? 1 : initial.value.length;
   }
   const created = yield* Effect.acquireRelease(
@@ -161,7 +255,11 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
       .writeFileString(own, "", { flag: "wx" })
       .pipe(Effect.interruptible, Effect.timeout(registryDeadline), Effect.option),
     (result) =>
-      O.isSome(result) ? Effect.interruptible(remove(own)).pipe(Effect.timeoutOption(registryDeadline)) : Effect.void
+      O.isSome(result)
+        ? Effect.interruptible(Effect.ignore(fs.remove(own, { force: true }))).pipe(
+            Effect.timeoutOption(registryDeadline)
+          )
+        : Effect.void
   );
   if (O.isNone(created)) return 1;
   yield* Effect.gen(function* () {
@@ -169,52 +267,7 @@ export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
     const stamp = yield* DateTime.nowAsDate;
     yield* fs.utimes(own, stamp, stamp).pipe(Effect.timeout(registryDeadline), Effect.ignore);
   }).pipe(Effect.forever, Effect.forkScoped);
-  const start = yield* Clock.currentTimeMillis;
-  let nextReport = 0;
-  let divisor = 1;
-  let missedScans = 0;
-  let peers = initial.value.length + 1;
-  while (true) {
-    const live = yield* scan().pipe(Effect.timeout(registryDeadline), Effect.option);
-    const elapsed = (yield* Clock.currentTimeMillis) - start;
-    const ahead = O.flatMap(
-      live,
-      A.findFirstIndex((entry) => entry.file === own)
-    );
-    if (O.isNone(live)) {
-      missedScans += 1;
-      if (slots === 0 || elapsed >= limit || missedScans >= maxMissedScans) {
-        divisor = peers;
-        break;
-      }
-      yield* Effect.sleep(Duration.millis(Math.min(5000, limit - elapsed)));
-      continue;
-    }
-    missedScans = 0;
-    peers = Math.max(1, live.value.length);
-    if (O.isNone(ahead)) {
-      divisor = peers + 1;
-      break;
-    }
-    if (ahead.value < slots) break;
-    if (slots === 0 || elapsed >= limit) {
-      divisor = live.value.length;
-      break;
-    }
-    if (elapsed >= nextReport) {
-      yield* Console.warn(
-        `[quality] waiting for host slot (${ahead.value} ahead, limit ${slots}, waited ${Math.floor(elapsed / 1000)}s).`
-      );
-      nextReport += heartbeat;
-    }
-    yield* Effect.sleep(Duration.millis(Math.min(5000, limit - elapsed)));
-  }
-  if (nextReport > 0) {
-    const waited = (yield* Clock.currentTimeMillis) - start;
-    yield* Console.warn(
-      `[quality] starting after ${Math.floor(waited / 1000)}s${divisor > 1 ? " (no host slot, sharing widths)" : ""}.`
-    );
-  }
-  yield* expose(own);
+  const divisor = yield* waitForHostSlot(folder, own, slots, initial.value.length + 1);
+  yield* exposeHolder(own, previous);
   return divisor;
 });

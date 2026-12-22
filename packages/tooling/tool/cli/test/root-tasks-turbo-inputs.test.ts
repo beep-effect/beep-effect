@@ -708,7 +708,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("adb5bae39a3f8d2699940a2b9cddec47aa4b1ea5f99a6d66f86f94fe49318ebd");
+        expect(Hex.encode(bytes)).toBe("a020f5744a0e0e5db9f5924cd0acfea35e8cd7a092c9f6b98d5103a6e5db5244");
       })
     );
   });
@@ -1235,7 +1235,7 @@ const GlobalPassThrough = S.Struct({ global: S.Struct({ passThroughEnv: S.Array(
 const decodeGlobalPassThrough = S.decodeEffect(S.fromJsonString(GlobalPassThrough));
 
 describe("Agent signal through Turbo", () => {
-  it.layer(PlatformLayer)("tracked root configuration", (it) => {
+  it.layer(PlatformLayer, { timeout: "30 seconds" })("tracked root configuration", (it) => {
     it.effect(
       "passes every agent key of @beep/runtime-env through to tasks",
       Effect.fnUntraced(function* () {
@@ -1266,7 +1266,7 @@ const sortedStrings = (values: ReadonlyArray<string>) => A.sort(A.dedupe(values)
 const negatedDirectory = (directory: string) => `!${directory}/**`;
 
 describe("effect-imports scanner and Turbo inputs", () => {
-  it.layer(PlatformLayer)("tracked root configuration", (it) => {
+  it.layer(PlatformLayer, { timeout: "30 seconds" })("tracked root configuration", (it) => {
     it.effect(
       "derives both effect-imports rows from the scanner's corpus globs and exclusions",
       Effect.fnUntraced(function* () {

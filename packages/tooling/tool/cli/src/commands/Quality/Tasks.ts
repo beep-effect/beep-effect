@@ -398,6 +398,47 @@ const parseTestLaneSelection = (args: ReadonlyArray<string>): TestLaneSelectionS
  */
 export const parseTestLaneSelectionForTesting = parseTestLaneSelection;
 
+const isTestLaneFlag = (arg: string): boolean => arg === "--unit" || arg === "--integration";
+const isTestNameOption = (arg: string): boolean => arg === "-t" || Str.startsWith("--testNamePattern")(arg);
+const isTestFilePath = (arg: string): boolean => /\.[cm]?[jt]sx?$/u.test(arg);
+
+/**
+ * Whether a root `test` invocation names the tests to run.
+ *
+ * **Details**
+ *
+ * A name pattern selects tests anywhere. A bare word selects them after the
+ * `--` delimiter, and before it only as a source file path. The word after an
+ * option written without `=` is read as that option's value, so an unclear
+ * command counts as the whole suite.
+ *
+ * **Example** (An option value is not a selector)
+ *
+ * ```ts
+ * import { isFocusedTestSelectionForTesting } from "@beep/repo-cli/commands/Quality/Tasks"
+ *
+ * console.log(isFocusedTestSelectionForTesting(["--", "quality-host-budget"])) // true
+ * console.log(isFocusedTestSelectionForTesting(["--", "--config=vitest.config.ts"])) // false
+ * ```
+ *
+ * @param args - The arguments after the task name.
+ * @returns True when the arguments select part of the suite.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const isFocusedTestSelectionForTesting = (args: ReadonlyArray<string>): boolean =>
+  A.reduce(args, { focused: false, forwarded: false, optionValue: false }, (state, arg) => {
+    if (arg === "--") return { ...state, forwarded: true, optionValue: false };
+    if (Str.startsWith("-")(arg))
+      return {
+        ...state,
+        focused: state.focused || isTestNameOption(arg),
+        optionValue: !isTestLaneFlag(arg) && !Str.includes("=")(arg),
+      };
+    const selects = !state.optionValue && (state.forwarded || isTestFilePath(arg));
+    return { ...state, focused: state.focused || selects, optionValue: false };
+  }).focused;
+
 const parseRootAuditSelection = (args: ReadonlyArray<string>): RootAuditSelectionState =>
   A.match(stripPassthroughDelimiter(args), {
     onEmpty: () => ({
@@ -5561,10 +5602,8 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
     O.map((dir) => runPackageTask(dir, invocation)),
     O.getOrElse(() => {
       const run = runRootTask(repoRoot, invocation);
-      const focused = A.some(
-        invocationArgs(invocation),
-        (arg) => arg === "-t" || Str.startsWith("--testNamePattern")(arg) || /\.[cm]?[jt]sx?$/u.test(arg)
-      );
+      const focused =
+        QualityTaskName.is.test(invocation.task) && isFocusedTestSelectionForTesting(invocationArgs(invocation));
       if (!focused) return provideQualityConcurrency(run);
       const light = Effect.flatMap(resolveLiveQualityConcurrencyPlan(undefined, false), QualityConcurrency.make);
       return Effect.scoped(Effect.provideServiceEffect(run, QualityConcurrency, light));

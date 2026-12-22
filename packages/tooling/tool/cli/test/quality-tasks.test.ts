@@ -32,6 +32,7 @@ import {
   collectGithubCheckLaneWavesForTesting,
   collectQualityTaskLaneRunsForTesting,
   coverageProducerEnvironment,
+  isFocusedTestSelectionForTesting,
   parseTestLaneSelectionForTesting,
   readLintPolicySweeps,
   resolveAffectedCoverageScope,
@@ -12118,6 +12119,20 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   });
 
   describe("parseTestLaneSelection", () => {
+    it.each([
+      { args: ["--unit", "--", "quality-host-budget"], focused: true },
+      { args: ["--unit", "--", "test/internal"], focused: true },
+      { args: ["--unit", "test/quality-tasks.test.ts"], focused: true },
+      { args: ["-t", "host slots"], focused: true },
+      { args: ["--", "--testNamePattern=host"], focused: true },
+      { args: ["--unit", "--", "--config=vitest.config.ts"], focused: false },
+      { args: ["--unit", "--", "--config", "vitest.config.ts"], focused: false },
+      { args: ["--filter", "@beep/repo-cli", "--affected"], focused: false },
+      { args: [], focused: false },
+    ])("reads $args as focused: $focused", ({ args, focused }) => {
+      expect(isFocusedTestSelectionForTesting(args)).toBe(focused);
+    });
+
     it("selects the flagged lanes and keeps the remaining arguments in order", () => {
       const both = parseTestLaneSelectionForTesting([
         "--",

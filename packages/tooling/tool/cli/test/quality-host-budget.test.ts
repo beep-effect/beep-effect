@@ -27,6 +27,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -379,9 +380,13 @@ describe("quality host budget", () => {
     });
 
     const flakyFileSystem = (fs: FileSystem.FileSystem) => {
-      const registryState = { unreadable: false };
+      const registryState = { unreadable: false, unreadableFile: "" };
       const flaky = FileSystem.make({
         ...fs,
+        stat: (path) =>
+          path === registryState.unreadableFile
+            ? Effect.fail(PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method: "stat" }))
+            : fs.stat(path),
         readDirectory: (path, options) => (registryState.unreadable ? Effect.never : fs.readDirectory(path, options)),
       });
       return { registryState, flaky };
@@ -405,6 +410,51 @@ describe("quality host budget", () => {
           yield* TestClock.adjust("10 seconds");
           const admitted = yield* Fiber.join(waiting);
           expect(admitted).toBe(1);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("waits behind a live holder whose file cannot be read", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const { registryState, flaky } = flakyFileSystem(fs);
+          registryState.unreadableFile = peer;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("10 minutes");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* fs.remove(peer);
+          registryState.unreadableFile = "";
+          yield* TestClock.adjust("10 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toBe(1);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("takes no slot while its own file cannot be read", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const { registryState, flaky } = flakyFileSystem(fs);
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("1 second");
+          const names = yield* fs.readDirectory(registry);
+          registryState.unreadableFile = O.getOrThrow(
+            O.map(
+              A.findFirst(names, (name) => name !== "1-peer"),
+              (name) => `${registry}/${name}`
+            )
+          );
+          yield* TestClock.adjust("20 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* Fiber.interrupt(waiting);
         })
       );
     });
