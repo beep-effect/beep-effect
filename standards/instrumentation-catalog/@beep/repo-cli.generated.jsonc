@@ -4341,7 +4341,7 @@
     {"name":"Yeet.readMergeGateForPull","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.readMergeGateLegacy","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.readMergePullRequest","owner":"@beep/repo-cli","family":"tooling","conforms":true},
-    {"name":"Yeet.readMergeStackRefusal","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Yeet.readMergeRefusal","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.readPacketSiblings","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.readPrBodySummary","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.readProofCoordinationFile","owner":"@beep/repo-cli","family":"tooling","conforms":true},
