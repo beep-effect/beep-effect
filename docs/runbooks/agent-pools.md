@@ -8,7 +8,8 @@ signatures. Goal B (`beep agent-pool pick`) automates the picker; until then, ch
 
 ## Pool order
 
-[R16](../../goals/agent-pool-doctrine/history/2026-12-16-neon-astra.md) governs every orchestrator.
+[R16](../../goals/agent-pool-doctrine/history/2026-12-16-neon-astra.md) governs every orchestrator, with the Opus pins
+from [R17](../../goals/agent-pool-doctrine/history/2026-12-21-opus-5-6.md).
 Check `bun run beep accounts status --json` before selection. Retest stale readings before declaring exhaustion.
 
 | Order | Orchestrator | Launch |
@@ -16,7 +17,7 @@ Check `bun run beep accounts status --json` before selection. Retest stale readi
 | 1 | Antigravity, Orchestrator (Neon) | `agy --model gemini-pro-orchestrator-neon -p "<prompt>"` |
 | 2 | GPT 6.3 Astra | `codex exec --model gpt-6.3-astra -c 'model_reasoning_effort="medium"' "<prompt>"` |
 | 3 | Claude Fable 5.2 | `claude --model claude-fable-5-2 --effort medium` |
-| 4 | Claude Opus 5.5 | `claude --model claude-opus-5-5 --effort medium` |
+| 4 | Claude Opus 5.6 | `claude --model claude-opus-5-6 --effort medium` |
 
 Direct Claude starts on Fable. Native Claude children use Opus medium.
 Delegate implementation and proxy Workflow work to Astra medium.
@@ -171,7 +172,7 @@ below; the article wins on conflict.
 | Excluded work | Projects, Routines, Remote Control sessions (they run locally), chat, Cowork, and any Claude use outside a cloud session. Do not count those against the credit. |
 | Order of spend | Once claimed or granted, the bonus applies automatically when a cloud session starts and is spent first. While it lasts, cloud usage does not count toward the plan's usage limits; after it runs out, cloud sessions count against those limits like local sessions. |
 | Weekly-limit banner | A weekly-limit banner **alone** is not enough to hold a cloud lane for quota. Grounding: the article says that while credit remains, cloud session usage is paid for by the credit and does not count toward the plan's usage limits, so a plan-limit banner does not show the credit is spent. Treat a lane as quota-blocked only on an actual quota or rate-limit refusal from the session, attributed as such; it then steps down the orchestrator chain like any other quota failure. A refusal does not prove the bonus is exhausted, and this row waives no other admission gate (see Admission). |
-| Usage credits (paid) | Not needed for the bonus. Keep paid usage credits off, keep auto-reload off, and make no purchase, reload, plan change or billing change to extend cloud work: those are operator money decisions (`AGENTS.md` Autonomy). On Pro, selecting Fable requires usage credits, so a Pro-account cloud lane runs `claude-opus-5-5`. |
+| Usage credits (paid) | Not needed for the bonus. Keep paid usage credits off, keep auto-reload off, and make no purchase, reload, plan change or billing change to extend cloud work: those are operator money decisions (`AGENTS.md` Autonomy). On Pro, selecting Fable requires usage credits, so a Pro-account cloud lane runs `claude-opus-5-6`. |
 | Expiry | November 4, 2026, 11:59 PM PT, which is `2026-11-05T07:59Z` (PST, after daylight time ended November 1). Unused credit is not stated to carry over; plan for none. |
 
 **Reading the meter.** The balance and expiry are account state, never repo state. The
@@ -216,11 +217,11 @@ the org as their first argument (`pm`, `oip`, `gmail` or `krieg`) and pass the r
 - **`grokc <account>`**: the interactive route. Grok Build with an isolated `GROK_HOME`
   whose config defines one provider (`base_url = "https://api.anthropic.com/v1"`,
   `api_backend = "messages"`, the `x-api-key` header read from `ANTHROPIC_API_KEY` through
-  `env_http_headers`, `anthropic-version: 2023-06-01`) and the Opus, Sonnet and Haiku 5.5
-  and Fable 5.2 models, Opus by default. It does not use CLIProxyAPI, which holds no Claude
+  `env_http_headers`, `anthropic-version: 2023-06-01`) and the Opus 5.6 and 5.5, Sonnet 5.5,
+  Haiku 5.5 and Fable 5.2 models, Opus 5.6 by default. It does not use CLIProxyAPI, which holds no Claude
   credential.
 - **`opencode-credits <account>`**: OpenCode with `ANTHROPIC_API_KEY` set, for example
-  `opencode-credits krieg run -m anthropic/claude-opus-5-5 "<prompt>"`.
+  `opencode-credits krieg run -m anthropic/claude-opus-5-6 "<prompt>"`.
 - **`claude-credits <account> -p ...`**: headless Claude Code through
   `--settings '{"apiKeyHelper":"op read <ref>"}'`. The `-p` init event reports
   `apiKeySource: "apiKeyHelper"`.
@@ -255,8 +256,8 @@ https://cursor.com/help/models-and-usage/usage-limits):
 | Tier | Primary | Fallback | Bucket | Input / output ($/1M) |
 | --- | --- | --- | --- | --- |
 | Volume implementation | `composer-2.5` | — | Cursor Models | $0.50 / $2.50 |
-| Fallback (policy 2026-10-01, id 2026-10-14) | `claude-opus-5-5-medium` | — | Other Models | Opus 5.5 list price |
-| Review / adversarial | `claude-opus-5-5-high` | — | Other Models | Opus 5.5 list price |
+| Fallback (policy 2026-10-01, id 2026-12-21) | `claude-opus-5-6-medium` | — | Other Models | Opus 5.6 list price |
+| Review / adversarial | `claude-opus-5-6-high` | — | Other Models | Opus 5.6 list price |
 | Lightweight mechanical | `composer-2.5` | — | Cursor Models | $0.50 / $2.50 |
 
 A seat has no fallback model of its own. When a primary fails on quota, availability or an
@@ -269,12 +270,12 @@ Manifest projection of the Cursor seats (tool-owned block):
 <!-- beep-models:begin cursor-seats -->
 | Role | Surface | Model | Effort |
 | --- | --- | --- | --- |
-| fallback.cursor | cursor-seat | `claude-opus-5-5-medium` | — |
+| fallback.cursor | cursor-seat | `claude-opus-5-6-medium` | — |
 | cursor.volume | cursor-seat | `composer-2.5` | — |
-| cursor.review | cursor-seat | `claude-opus-5-5-high` | — |
+| cursor.review | cursor-seat | `claude-opus-5-6-high` | — |
 | cursor.mechanical | cursor-seat | `composer-2.5` | — |
 
-superseded: gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
+superseded: claude-opus-5-5-medium, claude-opus-5-5-high, gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end cursor-seats -->
 
 **Never list (D16, D18):** any `-fast` id (`composer-2.5-fast` is 6× input), `auto`, `kimi-k3-*`,
@@ -626,25 +627,25 @@ Artifacts: [explorations/cursor-agent-pool/ops/hooks-smoke/](https://github.com/
 Every delegation carries the explicit id and medium effort. Native subagent through the Agent tool:
 
 ```text
-Agent({ subagent_type: "general-purpose", model: "claude-opus-5-5", prompt: "<bounded task>" })
+Agent({ subagent_type: "general-purpose", model: "claude-opus-5-6", prompt: "<bounded task>" })
 ```
 
 Workflow child in a direct Claude session (proxy sessions use the Astra pin under **Proxy sessions** below):
 
 ```js
-await agent("<bounded task>", { model: "claude-opus-5-5", phase: "Implement" })
+await agent("<bounded task>", { model: "claude-opus-5-6", phase: "Implement" })
 ```
 
-Cursor worker, verified 2026-10-14
+Cursor worker, recipe verified 2026-10-14, id listed 2026-12-21
 
 ```sh
 timeout 1800 cursor-agent -p --trust --force --sandbox enabled --workspace "$PWD" \
-  --model claude-opus-5-5-medium --output-format stream-json "<bounded task>" </dev/null
+  --model claude-opus-5-6-medium --output-format stream-json "<bounded task>" </dev/null
 ```
 
-`cursor-agent --list-models` lists `claude-opus-5-5-{low,medium,high,xhigh,max}` since
-2026-10-14 (the bare `claude-opus-5-5` is still accepted and is the same seat). The stream-json
-init event reports `"model":"Claude Opus 5.5 300K Medium"` for `-medium` and `… High` for
+`cursor-agent --list-models` lists `claude-opus-5-6-{low,medium,high,xhigh,max}` since
+2026-12-21. The notes below were taken on the 5.5 seats on 2026-10-14 (the bare
+`claude-opus-5-5` was accepted and was the same seat). The stream-json init event reported `"model":"Claude Opus 5.5 300K Medium"` for `-medium` and `… High` for
 `-high`; the list's "1M" label is cosmetic, and `claude-opus-5-5[effort=medium]` is rejected.
 On 2026-10-14 `--sandbox enabled` failed on the workstation with "Sandbox mode is enabled but not
 available on this system … possibly due to AppArmor configuration". The hint is generic: AppArmor
@@ -697,7 +698,8 @@ the primary entry reports `model: claude-opus-5-5` with a `cost`; Junie also bil
 models there (title, routing), so sum `cost` for the lane. A trivial lane cost about $0.15,
 mostly a one-time 26k-token cache write. The JetBrains route also accepts `claude-fable-5-1`,
 `gpt-6.2-sol`, `gpt-6.2-astra` and `grok-4.7` (bundled catalogue, `junie list-models`
-2026-11-29); keep `claude-opus-5-5` unless a task names another. Junie lanes leave the tree
+2026-11-29); keep `claude-opus-5-5` unless a task names another. Junie 26.12.2 rejects
+`claude-opus-5-6` as an invalid model (2026-12-21), so this route stays on 5.5. Junie lanes leave the tree
 dirty; the orchestrator stages by name and commits. Junie never delegates onward and follows the
 Cursor data boundary (D11).
 
@@ -732,7 +734,7 @@ and the proxy ([R13](../../goals/agent-pool-doctrine/history/2026-11-29-gpt-6-2-
 | Stuck subagent holds `-p` | Single-turn `-p` waits for delegated subagents; kill or avoid Explore subagents. |
 | Cursor Models spill zeros Other | Floor-check dashboard; stop Cursor-bucket lanes before 100%. |
 | `Total usage limit reached` | Mark Cursor below floor; step to grok-build (`grok -m grok-4.7 --effort medium`), then hold and notify when that is exhausted too. |
-| `rate_limit_error` on a `claude-opus-5-5` delegation | Finish running children and report exhaustion to the orchestrator. Hold when the last route is exhausted. |
+| `rate_limit_error` on a `claude-opus-5-6` delegation | Finish running children and report exhaustion to the orchestrator. Hold when the last route is exhausted. |
 | Sudo / YubiKey prompt hang | `Shell(sudo)` and `Shell(pkexec)` in deny list (D21). |
 | Workspace trust hang | `--trust` on every headless lane. |
 | Missing `result/success` + exit 0 | Treat as failure; inspect stderr. |

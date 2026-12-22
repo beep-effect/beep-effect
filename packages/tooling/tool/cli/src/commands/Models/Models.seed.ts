@@ -87,7 +87,7 @@ const reviewPanel = O.some(
 const museOptIn = O.some("claudem; opt-in only, never part of a fallback chain.");
 const junieDefault = O.some("Interactive launch default (~/.junie/settings.json modelForLaunch).");
 const junieVolume = O.some(
-  "Spend-down volume route on the JetBrains AI Pro pool; outside the fallback chains; Junie never delegates onward."
+  "Spend-down volume route on the JetBrains AI Pro pool; outside the fallback chains; Junie never delegates onward. Stays on Opus 5.5: Junie 26.12.2 rejects claude-opus-5-6 (2026-12-21)."
 );
 const x47 = O.some("x_search injection verified on grok-4.7 through CLIProxyAPI 2026-10-14.");
 
@@ -191,7 +191,7 @@ const agentRollout = (id: string, path: string): ModelSyncTarget =>
   ]);
 
 const seedBindings: ReadonlyArray<ModelBinding> = [
-  binding("child.heavy", "claude-code", "claude-opus-5-5", O.some("medium"), [], opusChildren),
+  binding("child.heavy", "claude-code", "claude-opus-5-6", O.some("medium"), ["claude-opus-5-5"], opusChildren),
   binding(
     "codex.heavy",
     "codex-cli",
@@ -232,7 +232,14 @@ const seedBindings: ReadonlyArray<ModelBinding> = [
     ["gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol"],
     codexDefault
   ),
-  binding("fallback.cursor", "cursor-seat", "claude-opus-5-5-medium", O.none(), [], cursorFallback),
+  binding(
+    "fallback.cursor",
+    "cursor-seat",
+    "claude-opus-5-6-medium",
+    O.none(),
+    ["claude-opus-5-5-medium"],
+    cursorFallback
+  ),
   binding("fallback.grok", "grok-cli", "grok-4.7", O.some("medium"), [], grokFallback),
   binding("child.lightweight", "proxy-workflow", "gpt-6-luna", O.none(), ["gpt-5.6-luna"]),
   binding("research.web", "grok-cli", "grok-4.7", O.some("xhigh"), ["grok-4.6", "grok-4.5"], x47),
@@ -247,15 +254,30 @@ const seedBindings: ReadonlyArray<ModelBinding> = [
   binding("junie.default", "junie-cli", "gemini-3-flash-preview", O.none(), [], junieDefault),
   binding("junie.volume", "junie-cli", "claude-opus-5-5", O.none(), [], junieVolume),
   binding("cursor.volume", "cursor-seat", "composer-2.5", O.none()),
-  binding("cursor.review", "cursor-seat", "claude-opus-5-5-high", O.none(), ["claude-opus-5-thinking-high"]),
+  binding("cursor.review", "cursor-seat", "claude-opus-5-6-high", O.none(), [
+    "claude-opus-5-5-high",
+    "claude-opus-5-thinking-high",
+  ]),
   binding("cursor.mechanical", "cursor-seat", "composer-2.5", O.none()),
-  binding("qa.judge", "claude-code", "claude-opus-5-5", O.none(), [], opusChildren),
+  binding("qa.judge", "claude-code", "claude-opus-5-6", O.none(), ["claude-opus-5-5"], opusChildren),
   binding("deprecated.routable", "proxy-workflow", "gpt-daybreak-blue-latest", O.none()),
 ];
 
 const retiredAt = DateTime.makeUnsafe("2026-09-22T00:00:00Z");
 
 const seedSuperseded: ReadonlyArray<SupersededModel> = [
+  SupersededModel.make({
+    id: modelId("claude-opus-5-5-medium"),
+    retiredAt: DateTime.makeUnsafe("2026-12-21T00:00:00Z"),
+    replacedBy: O.some(modelId("claude-opus-5-6-medium")),
+    note: O.some("Superseded by R17."),
+  }),
+  SupersededModel.make({
+    id: modelId("claude-opus-5-5-high"),
+    retiredAt: DateTime.makeUnsafe("2026-12-21T00:00:00Z"),
+    replacedBy: O.some(modelId("claude-opus-5-6-high")),
+    note: O.some("Superseded by R17."),
+  }),
   SupersededModel.make({
     id: modelId("gpt-6.2-sol"),
     retiredAt: DateTime.makeUnsafe("2026-12-16T00:00:00Z"),
@@ -313,13 +335,13 @@ const seedSuperseded: ReadonlyArray<SupersededModel> = [
   SupersededModel.make({
     id: modelId("claude-opus-5"),
     retiredAt: DateTime.makeUnsafe("2026-10-14T00:00:00Z"),
-    replacedBy: O.some(modelId("claude-opus-5-5")),
+    replacedBy: O.some(modelId("claude-opus-5-6")),
     note: O.none(),
   }),
   SupersededModel.make({
     id: modelId("claude-opus-5-thinking-high"),
     retiredAt: DateTime.makeUnsafe("2026-10-14T00:00:00Z"),
-    replacedBy: O.some(modelId("claude-opus-5-5-high")),
+    replacedBy: O.some(modelId("claude-opus-5-6-high")),
     note: O.none(),
   }),
   SupersededModel.make({

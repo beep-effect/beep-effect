@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Codex, December dependency update",
-    "reason": "Refresh workspace manifest inputs for the policy fingerprint. No qualification granted.",
+    "reviewer": "Codex, route-soundness-repair TEST-10",
+    "reason": "Record the setup edge for 344 cached computations and the uncached eyecite test. Refresh the root Turbo digest with the six fingerprint inputs from #3787 preserved. Keep all qualifications, exceptions and cache flags unchanged.",
     "basis": {
-      "path": "docs/reports/deps-cache-review-2026-12-15.md",
-      "sha256": "cf7543bdc03b17dbf5edcc0a5cdfc2504c233a70792164b58e64b14116724708"
+      "path": "goals/route-soundness-repair/research/test-10-cache-review.md",
+      "sha256": "1ba9fc5c6dabd336483bd93fcbeb6b561157c5680ac1f06c7cc0181c3e2d90d6"
     }
   },
   "globalConfiguration": {
@@ -236,7 +236,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "01e9624796c7538bac2e654ca9a511ac04fdd9873ddaf7b3741b63683cea711c"
+      "sha256": "0e9b44e3513f499134d6c8e74c83062c274ced6ca2e437e3a057ad2acead45d0"
     }
   ],
   "nodes": [

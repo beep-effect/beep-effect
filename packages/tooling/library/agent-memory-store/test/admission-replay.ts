@@ -42,6 +42,7 @@ import {
   replaceStatusValue,
   seededNodeIdMinter,
   statusValueIn,
+  toClaimGateResult,
   typeStatusMoves,
 } from "@beep/agent-memory-store";
 import { PosixPath } from "@beep/schema";
@@ -644,7 +645,7 @@ const exportMatchesDisk = (run: ReplayRun): boolean =>
 const holdsAny = (write: AdmittedFixtureWrite): boolean => A.some(write.outcomes, isHeld);
 
 const landsAll = (write: AdmittedFixtureWrite): boolean =>
-  A.every(write.outcomes, (outcome) => outcome.outcome === "landed");
+  A.every(write.outcomes, (outcome) => toClaimGateResult(outcome).verdict === "admitted");
 
 const writesByStratum = (run: ReplayRun): RunVerdict["writesByStratum"] =>
   A.map(A.dedupe(A.map(run.writes, (write) => write.cluster.stratum)), (stratum) => {
@@ -670,7 +671,7 @@ export const verdictOf = (run: ReplayRun): RunVerdict => {
     ).length,
     exportMatchesDisk: exportMatchesDisk(run),
     heldOperations: A.filter(outcomes, isHeld).length,
-    landedOperations: A.filter(outcomes, (outcome) => outcome.outcome === "landed").length,
+    landedOperations: A.filter(outcomes, (outcome) => toClaimGateResult(outcome).verdict === "admitted").length,
     losses: [
       ...writerLosses(oracle),
       ...deleteLosses(oracle),

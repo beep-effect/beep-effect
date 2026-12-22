@@ -341,7 +341,7 @@ export class QaEvidenceRef extends S.Opaque<QaEvidenceRef, { readonly brand: uni
  * ```ts
  * import { QaJudgeRef } from "@beep/qa-capture/QaInventory.schemas"
  *
- * const judge = QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" })
+ * const judge = QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" })
  * console.log(judge.model)
  * ```
  *
@@ -505,7 +505,7 @@ const RequiredCountCoherenceCheck = S.makeFilter(
  *
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 2,
  *   schemaVersion: "qa-inventory/v1",
@@ -596,7 +596,7 @@ export const decodeQaInventory: {
  * import * as Effect from "effect/Effect";
  * const inventory = QaInventory.make({
  *   findings: [],
- *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-5" }),
+ *   judge: QaJudgeRef.make({ effort: "inherited", model: "claude-opus-5-6" }),
  *   requiredCount: 0,
  *   round: 1,
  *   schemaVersion: "qa-inventory/v1",

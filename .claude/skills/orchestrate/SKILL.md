@@ -72,7 +72,7 @@ not exist; the tool is `t3_thread_configure`.
    `{task, title, role, target: {providerInstanceId | driverKind, model,
    options: {effort: "medium"}}, isolation: "shared" | "worktree", mode:
    "async", clientRequestId}`. Pins: Codex `gpt-6.3-astra` medium, Claude
-   `claude-opus-5-5` medium (AGENTS.md "Volume pools"); `target.environmentId`
+   `claude-opus-5-6` medium (AGENTS.md "Volume pools"); `target.environmentId`
    plus `projectId` runs it on a linked host. For a top-level thread with its
    own checkout: `t3_thread_launch` `{title, message, modelSelection: {provider,
    model, options}, workspaceStrategy: {type: "worktree", baseRef, branch},

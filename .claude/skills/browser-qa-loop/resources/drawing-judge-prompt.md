@@ -70,7 +70,7 @@ Your FINAL message must be exactly:
   "schemaVersion": "qa-inventory/v1",
   "round": {{ROUND}},
   "sessionRef": "{{SESSION_REF}}",
-  "judge": { "model": "claude-opus-5-5", "effort": "inherited" },
+  "judge": { "model": "claude-opus-5-6", "effort": "inherited" },
   "findings": [
     {
       "id": "R{{ROUND}}-01",            // R<round>-<nn>, zero-padded, ordered by severity
