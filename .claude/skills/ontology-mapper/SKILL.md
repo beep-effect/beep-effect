@@ -148,8 +148,8 @@ and no autonomous path asserts equivalence:
 ```
 Logically equivalent with formal proof? → propose owl:equivalentClass
 High-confidence equivalence?            → propose skos:exactMatch
-Subject more general than object?       → skos:broadMatch
-Subject more specific than object?      → skos:narrowMatch
+Subject more specific than object?      → skos:broadMatch (the object is broader)
+Subject more general than object?       → skos:narrowMatch (the object is narrower)
 Similar but not fully interchangeable?  → skos:closeMatch
 Merely associated?                      → skos:relatedMatch
 ```
