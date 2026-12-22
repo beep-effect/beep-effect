@@ -37,7 +37,7 @@ import { AccountQuotas } from "./AccountsServe.service.ts";
  * @category constants
  * @since 0.0.0
  */
-export const accountQuotaListener = Object.freeze({ hostname: "127.0.0.1", idleTimeout: 10, maxRequestBodySize: 1024 });
+export const accountQuotaListener = { hostname: "127.0.0.1", idleTimeout: 10, maxRequestBodySize: 1024 } as const;
 
 const headers = { "cache-control": "no-store" };
 const encodeQuota = Response.schemaJson(HttpQuotaResponse);
