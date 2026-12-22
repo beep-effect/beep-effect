@@ -21,6 +21,13 @@
  */
 export * as Aggregates from "./aggregates/index.ts";
 /**
+ * Grant rules, invocation context and the projection used to record event provenance.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * as Authority from "./authority/index.ts";
+/**
  * Shared-kernel entity concepts.
  *
  * **Example** (Log organization table name)

@@ -31,11 +31,18 @@ Use this command for execution-capable sessions:
 
 ## Current Phase
 
-P0 Research — not started.
+P1 Implement — the kernel step is implemented and locally verified. Contract/model,
+host, consumer proof inventory and cluster steps remain open.
 
 ## Latest Evidence
 
-Not started.
+- 134 package tests passed across 10 files, including 12 authority stories.
+- 24 pure documentation examples marked; scoped doctest verification passed.
+- Full `quality package-verify @beep/shared-domain` passed lint, audit and docgen.
+- See the generated [kernel checkpoint](./PLAN.md#checkpoints) and the
+  [implementation decision](./decisions/2026-12-21-kernel-current-identities.md).
+- Worker final-check runs on the committed head; publication and hosted-only
+  verification remain with the parent.
 
 ## Notes
 
