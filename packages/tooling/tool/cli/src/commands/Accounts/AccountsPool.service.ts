@@ -1701,6 +1701,9 @@ const enrollSingleMachine = Effect.fn("AccountsPool.enrollSingleMachine")(functi
   );
   const warnings = [
     ...appliedResult.success.warnings,
+    ...A.flatMap(merged.instanceChanges, (change) =>
+      change.literalFallback === undefined ? [] : [`${change.instanceId}: ${change.literalFallback}`]
+    ),
     ...A.map(merged.skippedMcpSecrets, (key) => `MCP secret missing in 1Password: ${key}`),
   ];
 

@@ -461,16 +461,24 @@ failover:
       const manifest = yield* referenceManifest;
       const first = mergeT3Settings({ manifest: literal, remoteHome, resolvedSecrets, existing: { secretProviders } });
       const input = { manifest, remoteHome, resolvedSecrets, knownSecretFingerprints: first.secretFingerprints };
-      const migrated = mergeT3Settings({
-        ...input,
-        existing: {
-          ...first.next,
-          providerInstances: {
-            ...(first.next.providerInstances as Record<string, unknown>),
-            claude_acct_a: { ...claudeInstance(first.next), environment: stored.environment },
-          },
+      const existing = {
+        ...first.next,
+        providerInstances: {
+          ...(first.next.providerInstances as Record<string, unknown>),
+          claude_acct_a: { ...claudeInstance(first.next), environment: stored.environment },
         },
+      };
+      const migrationPreview = mergeT3Settings({
+        ...input,
+        existing,
+        resolvedSecrets: HashMap.empty(),
+        redactForPlan: true,
       });
+      expect(migrationPreview.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "changed" })
+      );
+      const migrated = mergeT3Settings({ ...input, existing });
+      expect(claudeInstance(migrationPreview.next)?.environment).toEqual(claudeInstance(migrated.next)?.environment);
       expect(claudeInstance(migrated.next)?.environment).toEqual([
         todo,
         { ...token, value: "", secret: { provider: "work", reference } },
@@ -493,28 +501,66 @@ failover:
     })
   );
 
-  it.effect("preserves the instance and excludes it from failover when the provider or token is unavailable", () =>
+  const failoverIds = (settings: Readonly<Record<string, unknown>>) => {
+    const failover = settings.usageLimitFailover as { pools: Array<{ members: Array<{ instanceId: string }> }> };
+    return A.flatMap(failover.pools, (pool) => A.map(pool.members, (member) => member.instanceId));
+  };
+
+  it.effect("previews and refreshes literal tokens in failover when the host cannot use its T3 provider", () =>
     Effect.gen(function* () {
       const manifest = yield* referenceManifest;
-      const missingProvider = "T3 secret provider work not configured on this host";
-      const existing = { providerInstances: { claude_acct_a: stored } };
-      for (const [settings, secrets, detail] of [
-        [existing, resolvedSecrets, missingProvider],
-        [{ ...existing, secretProviders: { work: { kind: "other" } } }, resolvedSecrets, missingProvider],
-        [
-          { ...existing, secretProviders },
-          HashMap.empty<string, string>(),
-          `token missing in 1Password (${reference})`,
-        ],
+      const invalidAccount = "T3 secret provider work has an invalid 1Password account on this host";
+      for (const [providers, reason] of [
+        [{}, "T3 secret provider work not configured on this host"],
+        [{ work: { kind: "other" } }, "T3 secret provider work is not a 1Password provider on this host"],
+        [{ work: { kind: "one_password" } }, invalidAccount],
+        [{ work: { kind: "one_password", config: { account: "-bad" } } }, invalidAccount],
+        [{ work: { kind: "one_password", config: { account: Str.repeat(254)("a") } } }, invalidAccount],
       ] as const) {
-        const result = mergeT3Settings({ manifest, remoteHome, existing: settings, resolvedSecrets: secrets });
-        expect(result.skippedPlans).toContain("acct-a");
-        expect(result.instanceChanges).toContainEqual({ instanceId: "claude_acct_a", action: "skipped", detail });
-        expect(claudeInstance(result.next)).toEqual(stored);
-        const failover = result.next.usageLimitFailover as { pools: Array<{ members: Array<{ instanceId: string }> }> };
-        expect(A.flatMap(failover.pools, (pool) => A.map(pool.members, (member) => member.instanceId))).not.toContain(
-          "claude_acct_a"
+        const existing = { secretProviders: providers, providerInstances: { claude_acct_a: stored } };
+        const input = { manifest, remoteHome, existing };
+        const preview = mergeT3Settings({ ...input, resolvedSecrets: HashMap.empty(), redactForPlan: true });
+        const result = mergeT3Settings({ ...input, resolvedSecrets });
+        for (const merged of [preview, result]) {
+          expect(merged.skippedPlans).not.toContain("acct-a");
+          expect(merged.instanceChanges).toContainEqual(
+            expect.objectContaining({
+              instanceId: "claude_acct_a",
+              action: "changed",
+              detail: expect.stringContaining(`${reason}, using literal token`),
+            })
+          );
+          expect(failoverIds(merged.next)).toContain("claude_acct_a");
+        }
+        expect(claudeInstance(preview.next)?.environment).toEqual(stored.environment);
+        expect(claudeInstance(result.next)?.environment).toEqual([todo, token, local]);
+        const repeat = mergeT3Settings({
+          ...input,
+          existing: result.next,
+          resolvedSecrets: HashMap.empty(),
+          redactForPlan: true,
+        });
+        expect(repeat.instanceChanges).toContainEqual(
+          expect.objectContaining({ instanceId: "claude_acct_a", action: "unverified" })
         );
+      }
+    })
+  );
+
+  it.effect("preserves the instance and excludes it from failover when the token is unavailable", () =>
+    Effect.gen(function* () {
+      const manifest = yield* referenceManifest;
+      for (const providers of [secretProviders, {}]) {
+        const existing = { secretProviders: providers, providerInstances: { claude_acct_a: stored } };
+        const result = mergeT3Settings({ manifest, remoteHome, existing, resolvedSecrets: HashMap.empty() });
+        expect(result.skippedPlans).toContain("acct-a");
+        expect(result.instanceChanges).toContainEqual({
+          instanceId: "claude_acct_a",
+          action: "skipped",
+          detail: `token missing in 1Password (${reference})`,
+        });
+        expect(claudeInstance(result.next)).toEqual(stored);
+        expect(failoverIds(result.next)).not.toContain("claude_acct_a");
       }
     })
   );
@@ -1033,6 +1079,11 @@ failover:
       yield* Effect.gen(function* () {
         const pool = yield* AccountsPool;
 
+        const initialManifest = yield* fs.readFileString(manifestFile);
+        yield* fs.writeFileString(
+          manifestFile,
+          Str.replace(initialManifest, "    tokenRef:", "    t3SecretProvider: work\n    tokenRef:")
+        );
         const planned = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
         expect(planned.hadFailure).toBe(false);
         expect(planned.hosts[0]?.reachable).toBe(true);
@@ -1044,6 +1095,9 @@ failover:
 
         const enrolled = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
         expect(enrolled.hadFailure).toBe(false);
+        expect(enrolled.hosts[0]?.warnings).toContain(
+          "claude_alpha: T3 secret provider work not configured on this host, using literal token"
+        );
         const settingsAfterEnrollment = yield* fs.exists(`${fakeHome}/.t3/userdata/settings.json`);
         expect(settingsAfterEnrollment).toBe(true);
         const fingerprintsExist = yield* fs.exists(`${fakeHome}/.config/beep/account-pool/t3-secret-fingerprints.json`);
@@ -1108,6 +1162,12 @@ failover:
           sensitive: true,
           valueRedacted: true,
         };
+        const withProvider = yield* encodePrettyJson({ ...currentSettings, secretProviders });
+        yield* fs.writeFileString(`${fakeHome}/.t3/userdata/settings.json`, withProvider);
+        const migration = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
+        expect(migration.hosts[0]?.items).toContainEqual(
+          expect.objectContaining({ item: "settings.providerInstances.claude_alpha", action: "would-change" })
+        );
         const settingsJson = yield* encodePrettyJson(currentSettings);
         yield* fs.writeFileString(`${fakeHome}/.t3/userdata/settings.json`, settingsJson);
 

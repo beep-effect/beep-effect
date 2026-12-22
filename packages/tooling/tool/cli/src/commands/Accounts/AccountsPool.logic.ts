@@ -762,6 +762,7 @@ interface InstanceChangeEntry {
   readonly action: "changed" | "unchanged" | "skipped" | "unverified";
   readonly detail: string;
   readonly instanceId: string;
+  readonly literalFallback?: string;
 }
 
 interface McpServerChangeEntry {
@@ -794,31 +795,49 @@ interface ClaudePlanMergeInput {
   readonly skippedPlans: Array<string>;
 }
 
-const isOnePasswordProvider = S.is(S.Struct({ kind: S.Literal("one_password") }));
+const isOnePasswordProvider = S.is(S.Struct({ kind: S.Literal("one_password"), config: S.optionalKey(S.Unknown) }));
+const isOnePasswordConfig = S.is(
+  S.Struct({
+    account: S.String.check(S.isMaxLength(253), S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/)),
+  })
+);
+
+const literalFallbackReason = (providers: ClaudePlanMergeInput["secretProviders"], id: string) => {
+  const provider = O.getOrUndefined(R.get(providers, id));
+  const label = `T3 secret provider ${id}`;
+  if (provider === undefined) return `${label} not configured on this host`;
+  if (!isOnePasswordProvider(provider)) return `${label} is not a 1Password provider on this host`;
+  if (!isOnePasswordConfig(provider.config)) return `${label} has an invalid 1Password account on this host`;
+  return undefined;
+};
 
 const claudeTokenEnvironment = (input: ClaudePlanMergeInput, existingInstance: unknown) => {
   const { t3SecretProvider: provider, tokenRef, instanceId } = input.plan;
   const name = "CLAUDE_CODE_OAUTH_TOKEN";
-  if (provider !== undefined && !isOnePasswordProvider(input.secretProviders[provider])) {
-    return Result.fail(`T3 secret provider ${provider} not configured on this host`);
-  }
   const token = input.redactForPlan
     ? redactSecretReference({ reference: tokenRef })
     : lookupSecret(input.resolvedSecrets, tokenRef);
   if (token === undefined) return Result.fail(`token missing in 1Password (${tokenRef})`);
-  if (provider !== undefined) {
-    return Result.succeed([{ name, value: "", sensitive: true, secret: { provider, reference: tokenRef } }]);
+  const reason = provider === undefined ? undefined : literalFallbackReason(input.secretProviders, provider);
+  if (provider !== undefined && reason === undefined) {
+    return Result.succeed({
+      environment: [{ name, value: "", sensitive: true, secret: { provider, reference: tokenRef } }],
+      literal: false,
+      fallback: undefined,
+    });
   }
-  return Result.succeed(
-    keepRedactedVariables({
+  return Result.succeed({
+    literal: true,
+    fallback: reason === undefined ? undefined : `${reason}, using literal token`,
+    environment: keepRedactedVariables({
       existing: isPlainRecord(existingInstance) ? existingInstance.environment : undefined,
       desired: [{ name, value: Redacted.isRedacted(token) ? Redacted.value(token) : token, sensitive: true }],
       fingerprintPrefix: `instance:${instanceId}`,
       knownSecretFingerprints: input.knownSecretFingerprints,
       nextSecretFingerprints: input.nextSecretFingerprints,
       redactForPlan: input.redactForPlan,
-    })
-  );
+    }),
+  });
 };
 
 const mergeSingleClaudePlan = (input: ClaudePlanMergeInput): void => {
@@ -838,18 +857,15 @@ const mergeSingleClaudePlan = (input: ClaudePlanMergeInput): void => {
     driver: "claudeAgent",
     displayName: input.plan.displayName,
     enabled: true,
-    environment: environment.success,
+    environment: environment.success.environment,
   });
   const isUnchanged = canonicalEqual(existingInstance, desired, input.redactForPlan);
   input.nextInstances[input.plan.instanceId] = desired;
   input.instanceChanges.push({
     instanceId: input.plan.instanceId,
-    action: !isUnchanged
-      ? "changed"
-      : input.redactForPlan && input.plan.t3SecretProvider === undefined
-        ? "unverified"
-        : "unchanged",
-    detail: `claudeAgent (${input.plan.displayName})`,
+    action: !isUnchanged ? "changed" : input.redactForPlan && environment.success.literal ? "unverified" : "unchanged",
+    detail: environment.success.fallback ?? `claudeAgent (${input.plan.displayName})`,
+    ...(environment.success.fallback === undefined ? {} : { literalFallback: environment.success.fallback }),
   });
 };
 
@@ -1091,6 +1107,7 @@ const presentationEntry = (
     desired: { ...desired, ...(P.isString(next.displayName) ? { displayName: next.displayName } : {}) },
   });
   return {
+    ...change,
     instanceId: id,
     action: canonicalEqual(previous, next, redactForPlan)
       ? change?.action === "unverified"
