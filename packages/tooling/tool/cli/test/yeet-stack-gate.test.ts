@@ -322,7 +322,7 @@ const containmentAnswer = (scenario: StackScenario): GithubAnswer => {
 // Every REST read either merge path makes, by path; anything else is a 404.
 const stackReadTable = (scenario: StackScenario, merged: boolean): Readonly<Record<string, GithubAnswer>> => ({
   [`{repo}/pulls/${LOWER}`]: lowerPullAnswer(scenario, merged),
-  [`{repo}/pulls/${TOP}`]: { body: scenario.standalone ? { ...topPullPayload, stack: null } : topPullPayload },
+  [`{repo}/pulls/${TOP}`]: { body: scenario.standalone === true ? { ...topPullPayload, stack: null } : topPullPayload },
   [`{repo}/stacks/${STACK}`]: stackAnswer(scenario),
   [`{repo}/pulls/${LOWER}/commits`]: { body: commits(LOWER_SUBJECT, "Why the lower layer.") },
   [`{repo}/pulls/${TOP}/commits`]: { body: commits(TOP_TITLE, "The top layer.") },
@@ -332,7 +332,7 @@ const stackReadTable = (scenario: StackScenario, merged: boolean): Readonly<Reco
   [`{repo}/commits/${topHead}/check-runs`]: { body: checkRunsFixture },
   [`{repo}/commits/${lowerHead}/check-suites`]: { body: checkSuitesFixture },
   [`{repo}/commits/${topHead}/check-suites`]: {
-    body: scenario.noSuites ? { total_count: 0, check_suites: [] } : checkSuitesFixture,
+    body: scenario.noSuites === true ? { total_count: 0, check_suites: [] } : checkSuitesFixture,
   },
   [`{repo}/issues/${LOWER}/timeline`]: { body: timelineFixture },
   [`{repo}/issues/${TOP}/timeline`]: { body: timelineFixture },
@@ -757,7 +757,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer, TestCons
           { standalone: true, noSuites: status === "unknown" },
           (recording) =>
             Effect.gen(function* () {
-              yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(pushedAtIso)));
+              yield* DateTime.makeUnsafe(pushedAtIso).pipe(DateTime.toEpochMillis, TestClock.setTime);
               const error = yield* mergePr(context).pipe(Effect.flip);
               expect(error.message).toContain(`yeet merge refuses #${TOP}: review window ${status}`);
               expect(puts(recording)).toEqual([]);
