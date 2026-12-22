@@ -51,6 +51,7 @@ import {
   FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH,
   FlakeQuarantineArtifactJson,
 } from "../../Quality/internal/FlakeQuarantine.ts";
+import { provideQualityConcurrency } from "../../Quality/Quality.plan.ts";
 import {
   GITHUB_CHECK_RUN_REPORT_FILE_NAME,
   GithubCheckLaneRunStatus,
@@ -633,7 +634,7 @@ const runWithFullProofCoordinator = Effect.fn("Yeet.runWithFullProofCoordinator"
   });
   const originGate = fullProofAdmissionOriginGate(lockPath, context, request.command);
   const scheduler = yield* QualityScheduler;
-  return yield* schedulerErrorToYeetError(scheduler.admit(request, originGate, use));
+  return yield* scheduler.admit(request, originGate, use).pipe(schedulerErrorToYeetError, provideQualityConcurrency);
 });
 
 const runWithMergedPreviewAdmission = Effect.fn("Yeet.runWithMergedPreviewAdmission")(function* <
@@ -655,7 +656,7 @@ const runWithMergedPreviewAdmission = Effect.fn("Yeet.runWithMergedPreviewAdmiss
   });
   const originGate = fullProofAdmissionOriginGate(lockPath, context, request.command);
   const scheduler = yield* QualityScheduler;
-  return yield* schedulerErrorToYeetError(scheduler.admit(request, originGate, use));
+  return yield* scheduler.admit(request, originGate, use).pipe(schedulerErrorToYeetError, provideQualityConcurrency);
 });
 
 // Review-fix loops take one admission token (class-capped at three concurrent
@@ -677,7 +678,9 @@ const runWithReviewFixAdmission = Effect.fn("Yeet.runWithReviewFixAdmission")(fu
     ...admissionAttemptFields(attempt),
   });
   const scheduler = yield* QualityScheduler;
-  return yield* schedulerErrorToYeetError(scheduler.admit(request, noAdmissionOriginGate, use));
+  return yield* scheduler
+    .admit(request, noAdmissionOriginGate, use)
+    .pipe(schedulerErrorToYeetError, provideQualityConcurrency);
 });
 
 /**

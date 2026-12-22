@@ -12228,14 +12228,13 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       })
     );
 
-    it.effect("keeps the hosted plan unscaled and skips admission under CI", () =>
+    it.effect("keeps the hosted plan unscaled and skips registration and admission under CI", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-hosted-home-" });
-        const plan = yield* withEnvVarEffect(
-          "CI",
-          "true",
+        const plan = yield* withEnvVarsEffect(
+          { CI: "true", BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
           resolveLiveQualityConcurrencyPlan(home).pipe(Effect.provideService(MemoryStats, idleStats))
         );
         expect(plan.profile).toBe("ci");
@@ -12246,7 +12245,7 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       })
     );
 
-    it.effect("keeps the host registration alive after resolving the plan and through the caller scope", () =>
+    it.effect("shares widths without a budget file and holds the registration through the caller scope", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;

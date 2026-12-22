@@ -740,6 +740,12 @@ Review correction: the CPU conjunct applies only to positive-slot work. A zero-s
 
 Reverse: Keep the cpu protocol key off; revert this slice to remove the implementation while existing additive records remain readable.
 
+### Shared host slots until SCHE-02 activation, 2026-12-21
+
+The operator reversed the December 3 no-wait decision on December 21. Concurrent full checks and pushes were dividing one CPU pool into ever smaller shares. Use the existing host-runs registry with inventory-import to queue local heavy work before memory admission. Each admitted run gets its budget widths. After an hour, fall back to shared widths. The SCHE-02 cpu key stays off.
+
+Reverse: Remove the registry wait when the SCHE-02 cpu key turns on.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger

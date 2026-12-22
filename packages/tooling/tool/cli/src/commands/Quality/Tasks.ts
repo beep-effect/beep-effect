@@ -160,7 +160,9 @@ import { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFaile
 import {
   localQualityConcurrencyPlan,
   provideQualityConcurrency,
+  QualityConcurrency,
   qualityConcurrencyPlan,
+  resolveLiveQualityConcurrencyPlan,
   VITEST_MAX_WORKERS_ENV,
 } from "./Quality.plan.ts";
 import {
@@ -5557,7 +5559,16 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
   yield* pipe(
     packageDir,
     O.map((dir) => runPackageTask(dir, invocation)),
-    O.getOrElse(() => provideQualityConcurrency(runRootTask(repoRoot, invocation)))
+    O.getOrElse(() => {
+      const run = runRootTask(repoRoot, invocation);
+      const focused = A.some(
+        invocationArgs(invocation),
+        (arg) => arg === "-t" || Str.startsWith("--testNamePattern")(arg) || /\.[cm]?[jt]sx?$/u.test(arg)
+      );
+      if (!focused) return provideQualityConcurrency(run);
+      const light = Effect.flatMap(resolveLiveQualityConcurrencyPlan(undefined, false), QualityConcurrency.make);
+      return Effect.scoped(Effect.provideServiceEffect(run, QualityConcurrency, light));
+    })
   );
 });
 

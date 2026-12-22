@@ -5596,6 +5596,28 @@
       "reason": "policyFor owns one event payload directory per invocation and releases it right after policy resolution (goals/effect-vitest-canon/research/knowledge-semantic-delta-scope-proof.md). Owner: @beep/repo-cli. Exit: retire when EV004 recognises a helper scope whose close the caller observes before returning (#1855 wave 8 register)."
     },
     {
+      "id": "EV004:packages/tooling/tool/cli/test/quality-host-budget.test.ts:341:scoped@33#1",
+      "lens": "resource",
+      "ruleId": "EV004",
+      "package": "@beep/repo-cli",
+      "file": "packages/tooling/tool/cli/test/quality-host-budget.test.ts",
+      "line": 341,
+      "endLine": 341,
+      "symbol": "scoped",
+      "occurrence": "v2:c8884d9fd3e52ef4c355de8f951ea884c7d4463a767d4ed10ae3ed4400f52c16",
+      "class": "shorter-scope-lifetime-review",
+      "evidence": "Effect.scoped(joinQualityHostRuns(testHome, budget(1)))",
+      "replacement": {
+        "primitive": "readme.resource-safety",
+        "sketch": "readme.resource-safety: Use for redundant-whole-body-scope findings (EV004, candidate class redundant-whole-body-scope); delete only a whole-body Effect.scoped wrapper and retain deliberate shorter scopes."
+      },
+      "severity": "major",
+      "confidence": 0.55,
+      "mechanization": "judgment",
+      "status": "exception",
+      "reason": "The queued run's scope is deliberately shorter than the test: the test interrupts the waiting run and asserts that closing its scope removed only its own registration, and dropping the inner scope would keep the file until the test ends. Owner: @beep/repo-cli. Exit: retire when EV004 recognises assertions that run after a shorter scope closes."
+    },
+    {
       "id": "EV004:packages/tooling/tool/cli/test/session-ledger.test.ts:120:scoped@2#1",
       "lens": "resource",
       "ruleId": "EV004",

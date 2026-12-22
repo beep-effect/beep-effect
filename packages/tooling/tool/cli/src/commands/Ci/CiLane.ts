@@ -62,6 +62,7 @@ import {
   checkCensusRowPackage,
   readCheckCensusBaseline,
 } from "../Quality/CheckCensusGate.ts";
+import { provideQualityConcurrency } from "../Quality/Quality.plan.ts";
 import { QualityCheckConcurrency } from "../Quality/Quality.schemas.ts";
 import {
   QualityTaskStep,
@@ -3312,13 +3313,20 @@ export const ciLaneCommand = Command.make(
         reportCiCommandError(
           CiCommandError.make({ message: "Specify a lane id or pass --list. See beep ci lane --list." })
         ),
-      onSome: (laneId) =>
-        runCiLane(laneId, options).pipe(
+      onSome: (laneId) => {
+        const run = runCiLane(laneId, options);
+        const heavy =
+          !options.dryRun &&
+          !options.compareOnly &&
+          (options.affected ||
+            A.some(CI_LANE_DESCRIPTORS, (lane) => lane.id === laneId && A.contains(lane.flags, "--affected")));
+        return (heavy ? provideQualityConcurrency(run) : run).pipe(
           Effect.catchTags({
             CiCommandError: reportCiCommandError,
             CiLanePartitionError: reportCiCommandError,
           })
-        ),
+        );
+      },
     });
   })
 ).pipe(
