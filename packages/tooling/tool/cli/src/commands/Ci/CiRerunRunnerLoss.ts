@@ -625,23 +625,27 @@ const requestCurrentJobRerun = Effect.fn("Ci.rerunRunnerLoss.requestCurrentJobRe
   attempt: number,
   job: RunnerLossFailedJob
 ): Effect.fn.Return<void, CiCommandError, GhRequirements> {
-  const current = yield* readRun(runId);
-  const head = yield* readHead(current);
-  if (
-    current.run_attempt !== attempt ||
-    current.status !== "completed" ||
-    current.conclusion !== "failure" ||
-    current.head_sha !== run.head_sha ||
-    head.status !== "current"
-  ) {
-    return yield* CiCommandError.make({ message: "Run attempt or head changed before rerun; no write issued." });
-  }
+  const verifyCurrentRun = Effect.gen(function* () {
+    const current = yield* readRun(runId);
+    if (
+      current.run_attempt !== attempt ||
+      current.status !== "completed" ||
+      current.conclusion !== "failure" ||
+      current.head_sha !== run.head_sha ||
+      (yield* readHead(current)).status !== "current"
+    ) {
+      return yield* CiCommandError.make({ message: "Run attempt or head changed before rerun; no write issued." });
+    }
+    return current;
+  });
+  const current = yield* verifyCurrentRun;
   const latestHistories = yield* readOtherHeadHistories(current);
   const spentElsewhere = yield* otherHeadReruns(job.id, job.name, latestHistories);
   if (spentElsewhere > 0)
     return yield* CiCommandError.make({
       message: "Manual attention required: another head run consumed this retry before the write; no rerun issued.",
     });
+  yield* verifyCurrentRun;
   yield* requestRerun(job.id);
 });
 

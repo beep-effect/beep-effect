@@ -604,6 +604,8 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         RUN_ENDPOINT,
         "repos/{owner}/{repo}/pulls/1338",
         `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`,
+        RUN_ENDPOINT,
+        "repos/{owner}/{repo}/pulls/1338",
         "run rerun --job 11",
       ]);
       // Parity: the summary appended is exactly the report printed, the bytes the
@@ -1866,6 +1868,49 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         expect(A.some(endpoints(calls), Str.startsWith("run rerun"))).toBe(false);
       }
     })
+  );
+
+  layerIt.effect("refuses a push or run change during the final retry history scan", () =>
+    Effect.forEach(
+      [
+        { run: {}, liveSha: NEWER_SHA },
+        { run: { run_attempt: 2 }, liveSha: SHA },
+        { run: { head_sha: NEWER_SHA }, liveSha: SHA },
+        { run: { status: "in_progress" }, liveSha: SHA },
+        { run: { conclusion: "success" }, liveSha: SHA },
+      ],
+      Effect.fnUntraced(function* ({ run, liveSha }) {
+        const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+        const inventory = `repos/{owner}/{repo}/actions/runs?head_sha=${SHA}&per_page=100&page=1`;
+        const pull = "repos/{owner}/{repo}/pulls/1338";
+        const replies: ReadonlyArray<GhReply> = [
+          [RUN_ENDPOINT, 0, runJson()],
+          ...failedAttemptReplies,
+          [inventory, 0, encodeJson({ total_count: 1, workflow_runs: [{ id: 36763005302 }] })],
+          [pull, 0, pullJson("open", SHA)],
+          ["run rerun --job 11", 0, "Requested"],
+        ];
+        const base = answer(replies);
+        let scans = 0;
+        const response = (call: GithubFetchCall) => {
+          const endpoint = keyOf(argvOf(call));
+          if (endpoint === inventory) scans += 1;
+          if (scans < 2) return base(call);
+          if (endpoint === RUN_ENDPOINT) return Result.getOrThrow(decodeOutput(runJson(run)));
+          if (endpoint === pull) return Result.getOrThrow(decodeOutput(pullJson("open", liveSha)));
+          return base(call);
+        };
+        const error = yield* decideRun(CiRerunRunnerLossInput.make({ runId: 36763005302, cwd: "." })).pipe(
+          withGh(replies, commands, response),
+          Effect.flip
+        );
+        expect(error.message).toBe("Run attempt or head changed before rerun; no write issued.");
+        expect(scans).toBe(2);
+        const calls = yield* Ref.get(commands);
+        expect(reruns(calls)).toEqual([]);
+      }),
+      { concurrency: 1 }
+    ).pipe(Effect.asVoid)
   );
 
   layerIt.effect("neutralizes untrusted job names before writing console output", () =>
