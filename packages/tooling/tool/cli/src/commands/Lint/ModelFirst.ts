@@ -609,7 +609,7 @@ const specifiersOf = (state: ScanContext, node: SourceFile, file: string, curren
   for (const call of node.getDescendantsOfKind(SyntaxKind.CallExpression)) {
     if (!A.contains(["import", "require"], call.getExpression().getText())) continue;
     const argument = call.getArguments()[0];
-    if (argument !== undefined && Node.isStringLiteral(argument))
+    if (argument !== undefined && (Node.isStringLiteral(argument) || Node.isNoSubstitutionTemplateLiteral(argument)))
       edges.push({ specifier: argument.getLiteralValue(), typeOnly: false });
     else state.report("context-imports", file, `unresolvable dynamic import in ${current}`);
   }
