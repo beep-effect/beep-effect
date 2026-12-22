@@ -169,3 +169,13 @@
   [mcp_servers.phoenix]
     url = "https://dankserver.tailc7c348.ts.net:8447/mcp"
     enabled = false
+
+  # UI Skills' hosted design and interface skills (list_skills, get_skill). Read only, no sign-in.
+  [mcp_servers.ui-skills]
+    url = "https://www.ui-skills.com/mcp"
+
+  # Paper's design canvas (paper.design), through the CLI that Paper Desktop installs in the home directory.
+  # On a machine without Paper Desktop only this server fails to start.
+  [mcp_servers.paper]
+    command = "sh"
+    args = ["-c", "exec \"$HOME/.paper/bin/paper\" mcp"]

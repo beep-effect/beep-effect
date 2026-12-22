@@ -220,6 +220,8 @@ Hermetic or simulated runs are not counted.
 | `beep-m365-outbox` | stdio (`op`) | — | failed: `op` not found, every start | expected failure: Claude cloud lanes skip `op` (`BEEP_CLOUD_SKIP_OP=1`) and carry no secrets |
 | `stately` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
 | `phoenix-docs` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
+| `ui-skills` | http | enabled | not recorded; added 2026-12-21 | expected failure under the current network allowlist (not expanded) |
+| `paper` | stdio (`~/.paper/bin/paper`) | enabled | not recorded; added 2026-12-21 | expected failure: Paper Desktop installs the CLI and is not in the VM |
 | `serena` | stdio | disabled | not attempted | not connected wherever the committed settings are read |
 | `chrome-devtools` | stdio | disabled | not attempted | not connected |
 | `webstorm` | http (loopback IDE) | disabled | not attempted | not connected; workstation IDE only |
