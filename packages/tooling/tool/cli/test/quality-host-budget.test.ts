@@ -488,18 +488,18 @@ describe("quality host budget", () => {
           yield* Effect.forEach(
             ["1-vanished", "1-undated", "1-unborn", "2147483646-locked"],
             (name) => fs.writeFileString(`${registry}/${name}`, ""),
-            { discard: true }
+            { concurrency: 1, discard: true }
           );
           const peers = FileSystem.make({
             ...fs,
-            stat: (path) => {
-              if (path === `${registry}/1-vanished`) return refusal("NotFound");
-              if (path === `${registry}/2147483646-locked`) return refusal("PermissionDenied");
-              const info = fs.stat(path);
-              if (path === `${registry}/1-undated`) return Effect.map(info, (at) => ({ ...at, mtime: O.none() }));
-              if (path === `${registry}/1-unborn`) return Effect.map(info, (at) => ({ ...at, birthtime: O.none() }));
+            stat: Effect.fnUntraced(function* (path: string) {
+              if (path === `${registry}/1-vanished`) return yield* refusal("NotFound");
+              if (path === `${registry}/2147483646-locked`) return yield* refusal("PermissionDenied");
+              const info = yield* fs.stat(path);
+              if (path === `${registry}/1-undated`) return { ...info, mtime: O.none() };
+              if (path === `${registry}/1-unborn`) return { ...info, birthtime: O.none() };
               return info;
-            },
+            }),
           });
           const runs = yield* Effect.scoped(joinQualityHostRuns(testHome)).pipe(
             Effect.provideService(FileSystem.FileSystem, peers)
@@ -517,7 +517,7 @@ describe("quality host budget", () => {
             ...fs,
             stat: (path) => (Str.includes(`/${process.pid}-`)(path) ? refusal("NotFound") : fs.stat(path)),
           });
-          const readOnly = FileSystem.make({ ...fs, writeFileString: () => refusal("PermissionDenied") });
+          const readOnly = FileSystem.make({ ...fs, writeFile: () => refusal("PermissionDenied") });
           const vanished = yield* Effect.scoped(joinQualityHostRuns(testHome, budget(6))).pipe(
             Effect.provideService(FileSystem.FileSystem, vanishing)
           );
