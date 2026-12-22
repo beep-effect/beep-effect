@@ -401,7 +401,7 @@ describe("quality host budget", () => {
             Effect.provideService(FileSystem.FileSystem, flaky),
             Effect.forkChild
           );
-          yield* TestClock.adjust("1 second");
+          yield* TestClock.adjust("290 seconds");
           registryState.unreadable = true;
           yield* TestClock.adjust("20 seconds");
           expect(waiting.pollUnsafe()).toBeUndefined();
@@ -473,6 +473,86 @@ describe("quality host budget", () => {
           yield* TestClock.adjust("2 minutes");
           const divisor = yield* Fiber.join(waiting);
           expect(divisor).toBe(2);
+        })
+      );
+    });
+
+    const refusal = (tag: "NotFound" | "PermissionDenied") =>
+      Effect.fail(PlatformError.systemError({ _tag: tag, module: "FileSystem", method: "stat" }));
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("counts an undated birth and leaves out vanished, undated, folder and dead unreadable peers", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* fs.makeDirectory(`${registry}/1-folder`, { recursive: true });
+          yield* Effect.forEach(
+            ["1-vanished", "1-undated", "1-unborn", "2147483646-locked"],
+            (name) => fs.writeFileString(`${registry}/${name}`, ""),
+            { discard: true }
+          );
+          const peers = FileSystem.make({
+            ...fs,
+            stat: (path) => {
+              if (path === `${registry}/1-vanished`) return refusal("NotFound");
+              if (path === `${registry}/2147483646-locked`) return refusal("PermissionDenied");
+              const info = fs.stat(path);
+              if (path === `${registry}/1-undated`) return Effect.map(info, (at) => ({ ...at, mtime: O.none() }));
+              if (path === `${registry}/1-unborn`) return Effect.map(info, (at) => ({ ...at, birthtime: O.none() }));
+              return info;
+            },
+          });
+          const runs = yield* Effect.scoped(joinQualityHostRuns(testHome)).pipe(
+            Effect.provideService(FileSystem.FileSystem, peers)
+          );
+          expect(runs).toBe(2);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("runs alone when its own registration vanishes or cannot be written", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const vanishing = FileSystem.make({
+            ...fs,
+            stat: (path) => (Str.includes(`/${process.pid}-`)(path) ? refusal("NotFound") : fs.stat(path)),
+          });
+          const readOnly = FileSystem.make({ ...fs, writeFileString: () => refusal("PermissionDenied") });
+          const vanished = yield* Effect.scoped(joinQualityHostRuns(testHome, budget(6))).pipe(
+            Effect.provideService(FileSystem.FileSystem, vanishing)
+          );
+          const unwritten = yield* Effect.scoped(joinQualityHostRuns(testHome, budget(6))).pipe(
+            Effect.provideService(FileSystem.FileSystem, readOnly)
+          );
+          expect(vanished).toBe(1);
+          expect(unwritten).toBe(1);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("restores the caller's holder variable unless another run has changed it", () =>
+        Effect.gen(function* () {
+          yield* Effect.acquireRelease(
+            Effect.sync(() => {
+              Bun.env[holderEnv] = "/elsewhere/1-caller";
+            }),
+            () =>
+              Effect.sync(() => {
+                delete Bun.env[holderEnv];
+              })
+          );
+          yield* Effect.scoped(joinQualityHostRuns(testHome, budget(6)));
+          expect(Bun.env[holderEnv]).toBe("/elsewhere/1-caller");
+          yield* Effect.scoped(
+            Effect.andThen(
+              joinQualityHostRuns(testHome, budget(6)),
+              Effect.sync(() => {
+                Bun.env[holderEnv] = "/elsewhere/2-other";
+              })
+            )
+          );
+          expect(Bun.env[holderEnv]).toBe("/elsewhere/2-other");
         })
       );
     });

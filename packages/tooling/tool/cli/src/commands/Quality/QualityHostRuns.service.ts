@@ -153,10 +153,12 @@ const settledDivisor = (input: {
   });
 };
 
-const reportHostRunStart = (waited: number, divisor: number) =>
-  Console.warn(
+const reportHostRunStart = Effect.fnUntraced(function* (waited: number, divisor: number) {
+  yield* Console.warn(
     `[quality] starting after ${Math.floor(waited / 1000)}s${divisor > 1 ? " (no host slot, sharing widths)" : ""}.`
   );
+  return divisor;
+});
 
 const reportHostRunWait = Effect.fnUntraced(function* (ahead: O.Option<number>, slots: number, elapsed: number) {
   if (O.isNone(ahead)) return 0;
@@ -176,8 +178,7 @@ const waitForHostSlot = Effect.fnUntraced(function* (
   let nextReport = 0;
   let missedScans = 0;
   let peers = initialPeers;
-  let settled = O.none<number>();
-  while (O.isNone(settled)) {
+  while (true) {
     const live = yield* scanHostRuns(folder, own).pipe(Effect.timeout(registryDeadline), Effect.option);
     const elapsed = (yield* Clock.currentTimeMillis) - start;
     const ahead = O.flatMap(
@@ -185,15 +186,12 @@ const waitForHostSlot = Effect.fnUntraced(function* (
       A.findFirstIndex((entry) => entry.file === own)
     );
     missedScans = O.match(live, { onNone: () => missedScans + 1, onSome: () => 0 });
-    peers = O.match(live, { onNone: () => peers, onSome: (entries) => Math.max(1, entries.length) });
-    settled = settledDivisor({ live, ahead, slots, peers, missedScans, timedOut: elapsed >= limit });
-    if (O.isSome(settled)) break;
+    peers = O.match(live, { onNone: () => peers, onSome: (entries) => entries.length });
+    const settled = settledDivisor({ live, ahead, slots, peers, missedScans, timedOut: elapsed >= limit });
+    if (O.isSome(settled)) return nextReport > 0 ? yield* reportHostRunStart(elapsed, settled.value) : settled.value;
     if (elapsed >= nextReport) nextReport += yield* reportHostRunWait(ahead, slots, elapsed);
     yield* Effect.sleep(Duration.millis(Math.min(5000, limit - elapsed)));
   }
-  const divisor = O.getOrElse(settled, () => peers);
-  if (nextReport > 0) yield* reportHostRunStart((yield* Clock.currentTimeMillis) - start, divisor);
-  return divisor;
 });
 
 /**
