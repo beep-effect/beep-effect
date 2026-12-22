@@ -183,7 +183,7 @@ jobs:
             libssl-dev
 
       - name: Setup Rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: stable
           target: ${{ matrix.rust-target }}
@@ -203,7 +203,7 @@ jobs:
 
       - name: Build desktop bundle
         id: tauri
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
           # Auto-provisioned; retained for tauri-action compatibility. Matrix
           # jobs intentionally omit tagName/releaseId, so they cannot mutate

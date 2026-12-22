@@ -201,7 +201,7 @@ jobs:
 
       - name: Install typos
         if: env.BEEP_CI_LANE_INSTALL_TYPOS == 'true'
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: typos-cli@1.50.3
 
@@ -600,7 +600,7 @@ jobs:
           perl --version
 
       - name: Setup pinned Rust without shared caches
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: "1.96.0"
           target: x86_64-unknown-linux-musl

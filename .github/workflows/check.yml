@@ -487,7 +487,7 @@ jobs:
         uses: ./.github/actions/setup-monorepo-ci
 
       - name: Install typos
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: typos-cli@1.50.3
 
@@ -1915,7 +1915,7 @@ jobs:
       # the crate gate.
       - name: Setup Rust toolchain
         if: steps.lane-gate.outputs.should_run == 'true'
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: stable
           components: clippy
@@ -2684,7 +2684,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: OSV vulnerability scan
-        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
         with:
           scan-args: |-
             --lockfile=bun.lock
@@ -2758,7 +2758,7 @@ jobs:
 
       - name: Install Nix
         if: steps.lane-gate.outputs.should_run == 'true'
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           nix_path: nixpkgs=channel:nixos-unstable
 
