@@ -2433,6 +2433,56 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "60 seco
 );
 
 it.layer(Layer.mergeAll(NodeFileSystem.layer, Path.layer), { timeout: "90 seconds" })(
+  "model-first prediction policy containment",
+  (it) => {
+    for (const location of ["inside", "outside"]) {
+      it.effect(
+        `checks a prediction policy linked ${location} the checkout before reading it`,
+        Effect.fnUntraced(function* () {
+          const { root, write, scan } = yield* filesystemFixture();
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const screen = "packages/notes/web/src/Note/Note.screen.tsx";
+          yield* write(screen, 'import "@beep/notes-model/Note/Note.aggregate";\n');
+          const policy = path.join(root, "standards/model-first.prediction-screens.json");
+          const outside = yield* fs.makeTempDirectoryScoped({ prefix: "model-first-policy-" });
+          const target = path.join(location === "inside" ? root : outside, "screens.json");
+          const screens = yield* encode([screen]);
+          yield* fs.writeFileString(target, screens);
+          yield* fs.remove(policy);
+          yield* fs.symlink(target, policy);
+          const canonical = yield* fs.realPath(target);
+          const reads: Array<string> = [];
+          const provider: FileSystem.FileSystem = {
+            ...fs,
+            readFileString: (file, encoding) => {
+              reads.push(file);
+              return fs.readFileString(file, encoding);
+            },
+          };
+          const checked = scan.pipe(Effect.provideService(FileSystem.FileSystem, provider));
+          if (location === "inside") {
+            const findings = yield* checked;
+            expect(findings).toEqual([]);
+            expect(reads).toContain(canonical);
+          } else {
+            const failure = yield* Effect.flip(checked);
+            expect(failure).toMatchObject({
+              reason: {
+                _tag: "BadArgument",
+                description: "standards/model-first.prediction-screens.json resolves outside the workspace",
+              },
+            });
+            expect(reads).not.toContain(canonical);
+          }
+          expect(reads).not.toContain(policy);
+        })
+      );
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(NodeFileSystem.layer, Path.layer), { timeout: "90 seconds" })(
   "model-first physical source ownership",
   (it) => {
     for (const destination of ["handler", "driver"]) {

@@ -21,6 +21,7 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import { badArgument } from "effect/PlatformError";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
@@ -980,9 +981,17 @@ export const collectModelFirstViolations = Effect.fn("ModelFirst.collect")(funct
     const realDirectory = yield* fs.realPath(absolute);
     manifests = HashMap.set(manifests, manifest.name, { directory, realDirectory, manifest });
   }
-  const predictions = yield* fs
-    .readFileString(path.join(repoRoot, "standards/model-first.prediction-screens.json"))
-    .pipe(Effect.flatMap(decodePredictions));
+  const policy = "standards/model-first.prediction-screens.json";
+  const policyPath = yield* fs.realPath(path.join(repoRoot, policy));
+  if (outsideWorkspace(path, path.relative(repoRoot, policyPath)))
+    return yield* Effect.fail(
+      badArgument({
+        module: "ModelFirst",
+        method: "collect",
+        description: `${policy} resolves outside the workspace`,
+      })
+    );
+  const predictions = yield* fs.readFileString(policyPath).pipe(Effect.flatMap(decodePredictions));
   const violations: Array<typeof Finding.Type> = [];
   const state: ScanContext = {
     fs,
