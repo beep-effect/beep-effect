@@ -60,7 +60,9 @@ export * from "./AccountsPool.schemas.ts";
 export * from "./AccountsPool.service.ts";
 export * from "./AccountsSecretsLayout.schemas.ts";
 export * from "./AccountsSecretsLayout.service.ts";
-export * from "./AccountsServe.ts";
+export * from "./AccountsServe.command.ts";
+export * from "./AccountsServe.schemas.ts";
+export * from "./AccountsServe.service.ts";
 /**
  * @category cli-commands
  * @since 0.0.0

@@ -20,7 +20,7 @@ import { watchAccounts } from "./Accounts.tui.ts";
 import { AccountsBoardLayout, renderAccountsBoard } from "./Accounts.view.ts";
 import { accountsPoolCommand } from "./AccountsPool.command.ts";
 import { AccountsSecretsLayout, AccountsSecretsLayoutLive } from "./AccountsSecretsLayout.service.ts";
-import { accountsServeCommand } from "./AccountsServe.ts";
+import { accountsServeCommand } from "./AccountsServe.command.ts";
 import { layerAccountsUsageLive, loadAccountsReport } from "./AccountsUsage.service.ts";
 
 const PIPED_WIDTH = 100;

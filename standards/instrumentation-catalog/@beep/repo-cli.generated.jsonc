@@ -85,6 +85,8 @@
     {"name":"AIMetrics.runCapturedCommand","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AIMetrics.runObservationWorkerProcess","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"AIMetrics.validateLocalMirrorBundle","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Accounts.accountQuotaHandler","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Accounts.authorized","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Accounts.layoutSecretsItem","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Accounts.makeQuotas","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Accounts.scrollBy","owner":"@beep/repo-cli","family":"tooling","conforms":true},
