@@ -36,6 +36,8 @@
   ],
   "researchReports": [
     "research/01-scaffolder-design.md",
+    "research/02-checkers.md",
+    "research/OPPORTUNITIES.md",
     "research/SOURCES.md"
   ],
   "agentLaunchers": [

@@ -26,6 +26,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
+import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -93,6 +94,22 @@ describe("HANDOFF.md parsing", () => {
 });
 
 describe("HANDOFF.md rendering", () => {
+  it("matches the skill template's section titles, table headers and Recipes placeholder", () => {
+    const templates = import.meta.glob<string>("../../../../../.claude/skills/orchestrate/HANDOFF.template.md", {
+      eager: true,
+      import: "default",
+      query: "?raw",
+    });
+    const outline = (text: string) =>
+      A.map(parseHandoffDocument(text).sections, ({ title, body }) => ({
+        title,
+        header: A.findFirst(Str.split(body, "\n"), Str.startsWith("| ")),
+        recipes: title === "Recipes" ? body : undefined,
+      }));
+    const template = A.head(R.values(templates)).pipe(O.getOrThrow);
+    expect(outline(renderHandoff(input({ rulings: [ruling()], register: [unit()] })))).toStrictEqual(outline(template));
+  });
+
   it("writes every template section in order, with placeholders, on a first render", () => {
     const text = renderHandoff(input());
     expect(Str.split(text, "\n")[0]).toBe(

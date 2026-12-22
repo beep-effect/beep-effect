@@ -41,6 +41,7 @@ const LINT_POLICY_SUBCOMMANDS = subcommands(
   "judge-rubric",
   "jsdoc",
   "laws",
+  "model-first",
   "package-scripts",
   "package-test-imports",
   "package-test-typecheck",

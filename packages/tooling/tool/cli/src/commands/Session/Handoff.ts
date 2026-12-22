@@ -94,7 +94,7 @@ const SECTIONS: ReadonlyArray<SectionSpec> = [
     key: "promises",
     title: 'Outstanding "final" promises',
     placeholder:
-      'A row per PR whose owner said "final <sha>". Cleared when merged or withdrawn.\n\n| PR | final sha | ready at | gate job / waiter | order constraint | owner thread link |\n| --- | --- | --- | --- | --- | --- |',
+      'A row per PR whose owner said "final <sha>". Cleared when merged or withdrawn.\n\n| PR | final sha | ready at | watch / pending condition | order constraint | owner thread link |\n| --- | --- | --- | --- | --- | --- |',
   },
   {
     key: "decisions",
@@ -116,7 +116,7 @@ const SECTIONS: ReadonlyArray<SectionSpec> = [
     key: "recipes",
     title: "Recipes",
     placeholder:
-      "Exact commands a successor needs to re-arm what dies with this session: merge-gate arming, monitors, T3 scheduled tasks, worker launches. Paths and ids here are private; never commit.",
+      "List each PR URL, promised SHA and owner for the successor to watch with\n`watch_pull_request`. When a watch update or child completion shows the gate\nis met, the orchestrator runs `bun run beep yeet merge-gate <pr> <sha>`\ndirectly. Record one-time wake deadlines and task IDs, detached non-merge\njob IDs and worker launch arguments (pins and `clientRequestId`).\nKeep private paths and IDs out of git.",
   },
   {
     key: "register",

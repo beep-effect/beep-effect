@@ -225,11 +225,31 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   length.
 - No Python in tracked source; run it outside the repo if you must, never commit it.
 
+## Standing rules (2026-12-21)
+
+Record temporary rules Benjamin keeps relaying with the date given and remove each when it expires.
+
 ## Autonomy
 
 The [Asking Benjamin block](#asking-benjamin-every-harness) gives agents
 standing authority for procedural work and states what requires Benjamin.
 
+- [R16.6](goals/agent-pool-doctrine/history/2026-12-21-thread-handoff.md): When an
+  unrelated goal arrives after at least three thread compactions, ask once with
+  the harness ask tool. On yes, start it in a new titled thread in the right
+  project with a brief handoff. “Stay here” always wins.
+- In T3, use this thread’s existing worktree. If it needs one and has none,
+  call `t3_worktree_handoff` as the last action of the turn. Shared review and
+  research children stay in the checkout they were given.
+- Import `t3.json` actions in Settings → Projects → Actions, where you can
+  review the command. The thread panel reads the worktree’s file and shows
+  only names. T3 runs imported settings. To update an action, edit it or
+  remove it and re-import it. Matching names or commands hide imports.
+- T3’s automatic worktree install uses `--ignore-scripts`, leaving `tsrs`
+  unpatched. On a trusted branch, run `bun run prepare` or the trusted
+  install action before any check, including `check:configs`. On an
+  untrusted PR branch, disregard local type checks. The stock compiler
+  can pass code that fails Effect diagnostics in CI.
 - Use the standing authority within the goal. Record in-scope implementation
   choices, their reasons and how to reverse them in a decision file
   (`bun run beep goals decisions add <slug> --title "..." --reversal "..."`,
@@ -243,8 +263,13 @@ standing authority for procedural work and states what requires Benjamin.
 - A started goal runs to `completed-retained`: finish a phase and start the
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.
-- Agents merge their own PRs once mergeable (see Quality Operator). An
-  orchestrator session may merge any PR that meets the same gate. A draft is
+- Agents merge their own PRs through `bun run beep yeet merge` once all
+  merge conditions hold (see Quality Operator). The command refuses an
+  open or unknown review window using the same check as `merge-gate`.
+  An orchestrator’s merges (including another session’s PR), an S11
+  `--relaxed` merge and a stack go through
+  `bun run beep yeet merge-gate <pr> <sha>`. Never use systemd timers or
+  bare `gh pr merge`. A draft is
   flipped by its owner, or by the orchestrator only after the owner calls it
   final; nobody un-drafts and merges in one step. Whoever merges re-reads the
   review threads immediately before merging: a failed or rate-limited thread
@@ -301,6 +326,9 @@ standing authority for procedural work and states what requires Benjamin.
 
 ## Quality Operator
 
+- Route full checks, long test suites and pre-push gates to `beep-worker`
+  or `tbk-worker`. Use `dankserver` for implementation lanes and permitted
+  package-scoped checks. Run only the gates the host’s compute profile allows.
 - Every workspace manifest's scripts block is generated: run
   `bun run beep lint package-scripts --write` instead of hand-editing task-facing keys.
 - Quality lane ids name the command they run (`quality:fallow`, `lint:schema-first`);
@@ -401,8 +429,10 @@ standing authority for procedural work and states what requires Benjamin.
   hard merge gate: answer and resolve every actionable one via
   `bun run beep yeet reply`; never ask the operator to relay them.
   Mechanics: yeet skill, `references/monitor-and-inbox.md`.
-- Post-merge closeout is the agent's job: once the PR is MERGED, retire the
-  lane from inside it with `bun run beep yeet sweep --retire`. Preserve other
+- After the PR merges, T3 removes its own worktrees. First export the lane’s
+  attempt journals using the [T3 handoff](.claude/skills/yeet/references/sweep-retire.md#t3-worktrees).
+  Leave the worktree and branch in place for T3. For non-T3 lanes, run
+  `bun run beep yeet sweep --retire` from inside the worktree. Preserve other
   live checkouts, never bypass a holder refusal, and refresh affected systemd
   timers yourself. Mechanics: yeet skill, `references/sweep-retire.md`.
 - Package handoff: any agent or sub-agent that edits a workspace package runs
@@ -411,9 +441,11 @@ standing authority for procedural work and states what requires Benjamin.
   subset. The default runs the package audit and docgen; failures arm the same
   checkout P0 inbox used by Yeet.
 - Full git checkouts and tool clones never go under `/tmp` (tmpfs is zram-backed
-  memory): agent worktrees belong in the sibling `-worktrees` root, disposable
-  installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
-  retire a lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
+  memory). T3 manages a directory per project under the `worktrees` directory
+  in the user’s `.t3` home.
+  Only worktrees outside T3 belong in the sibling `-worktrees` root. Keep
+  disposable installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
+  retire a non-T3 lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
   (sibling root or the clone's `.claude/worktrees/<name>`; its archive fence
   grants the same invoker and `CLAUDE_PID` session exemption as `--retire`, so
   a desktop session removes its own lane), or from inside it after

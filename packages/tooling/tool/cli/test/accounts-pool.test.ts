@@ -405,6 +405,184 @@ failover:
     })
   );
 
+  const reference = "op://VAULT_NAME/claude-setup-token-acct-a/credential";
+  const resolvedSecrets = HashMap.make([reference, "updated"]);
+  const remoteHome = "/home/alice";
+  const todo = { name: "CLAUDE_CODE_ENABLE_TODO_TOOLS", value: "1", sensitive: false };
+  const local = { name: "LOCAL", value: "", sensitive: true, valueRedacted: true };
+  const token = { name: "CLAUDE_CODE_OAUTH_TOKEN", value: "updated", sensitive: true };
+  const redacted = { ...token, value: "", valueRedacted: true };
+  const secretProviders = { work: { kind: "one_password", label: "Work", config: { account: "work" } } };
+  const stored = { driver: "claudeAgent", environment: [todo, redacted, local] };
+  const referenceYaml = Effect.map(
+    readExampleManifest,
+    Str.replace("    tokenRef:", "    t3SecretProvider: work\n    tokenRef:")
+  );
+  const referenceManifest = Effect.flatMap(referenceYaml, decodeAccountPoolManifestYaml);
+  const claudeInstance = (settings: Readonly<Record<string, unknown>>) =>
+    (settings.providerInstances as Record<string, { readonly environment?: ReadonlyArray<unknown> }>).claude_acct_a;
+
+  it.effect("updates only managed variables in place and retains a matching redacted token", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const manifest = yield* decodeAccountPoolManifestYaml(yaml);
+      const input = { manifest: { ...manifest, mcpServers: {} }, remoteHome, resolvedSecrets };
+      const existing = (environment?: ReadonlyArray<unknown>) => ({
+        providerInstances: { claude_acct_a: { driver: "claudeAgent", environment } },
+      });
+      const old = { ...token, value: "old" };
+      const first = mergeT3Settings({ ...input, existing: existing([todo, old, local]) });
+      expect(claudeInstance(first.next)?.environment).toEqual([todo, token, local]);
+      expect(first.next.mcpServers).toEqual({});
+      const second = mergeT3Settings({
+        ...input,
+        existing: existing(stored.environment),
+        knownSecretFingerprints: first.secretFingerprints,
+      });
+      expect(claudeInstance(second.next)?.environment).toEqual(stored.environment);
+      for (const [prior, expected] of [
+        [undefined, [token]],
+        [[todo], [todo, token]],
+        [
+          [old, local, old],
+          [token, local],
+        ],
+      ] as const) {
+        const result = mergeT3Settings({ ...input, existing: existing(prior) });
+        expect(claudeInstance(result.next)?.environment).toEqual(expected);
+      }
+    })
+  );
+
+  it.effect("replaces a matching redacted token with a reference and verifies the next preview", () =>
+    Effect.gen(function* () {
+      const yaml = yield* readExampleManifest;
+      const literal = yield* decodeAccountPoolManifestYaml(yaml);
+      const manifest = yield* referenceManifest;
+      const first = mergeT3Settings({ manifest: literal, remoteHome, resolvedSecrets, existing: { secretProviders } });
+      const input = { manifest, remoteHome, resolvedSecrets, knownSecretFingerprints: first.secretFingerprints };
+      const existing = {
+        ...first.next,
+        providerInstances: {
+          ...(first.next.providerInstances as Record<string, unknown>),
+          claude_acct_a: { ...claudeInstance(first.next), environment: stored.environment },
+        },
+      };
+      const migrationPreview = mergeT3Settings({
+        ...input,
+        existing,
+        resolvedSecrets: HashMap.empty(),
+        redactForPlan: true,
+      });
+      expect(migrationPreview.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "changed" })
+      );
+      const migrated = mergeT3Settings({ ...input, existing });
+      expect(claudeInstance(migrationPreview.next)?.environment).toEqual(claudeInstance(migrated.next)?.environment);
+      expect(claudeInstance(migrated.next)?.environment).toEqual([
+        todo,
+        { ...token, value: "", secret: { provider: "work", reference } },
+        local,
+      ]);
+      expect(migrated.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "changed" })
+      );
+      const repeat = mergeT3Settings({ ...input, existing: migrated.next });
+      expect(repeat.changed).toBe(false);
+      const preview = mergeT3Settings({
+        ...input,
+        existing: migrated.next,
+        resolvedSecrets: HashMap.empty(),
+        redactForPlan: true,
+      });
+      expect(preview.instanceChanges).toContainEqual(
+        expect.objectContaining({ instanceId: "claude_acct_a", action: "unchanged" })
+      );
+    })
+  );
+
+  const failoverIds = (settings: Readonly<Record<string, unknown>>) => {
+    const failover = settings.usageLimitFailover as { pools: Array<{ members: Array<{ instanceId: string }> }> };
+    return A.flatMap(failover.pools, (pool) => A.map(pool.members, (member) => member.instanceId));
+  };
+
+  it.effect("previews and refreshes literal tokens in failover when the host cannot use its T3 provider", () =>
+    Effect.gen(function* () {
+      const manifest = yield* referenceManifest;
+      const invalidAccount = "T3 secret provider work has an invalid 1Password account on this host";
+      for (const [providers, reason] of [
+        [{}, "T3 secret provider work not configured on this host"],
+        [{ work: { config: { account: "work" } } }, "T3 secret provider work is not a 1Password provider on this host"],
+        [
+          { work: { kind: "other", config: { account: "work" } } },
+          "T3 secret provider work is not a 1Password provider on this host",
+        ],
+        [{ work: { kind: "one_password" } }, invalidAccount],
+        [{ work: { kind: "one_password", config: { account: "-bad" } } }, invalidAccount],
+        [{ work: { kind: "one_password", config: { account: Str.repeat(254)("a") } } }, invalidAccount],
+      ] as const) {
+        const existing = { secretProviders: providers, providerInstances: { claude_acct_a: stored } };
+        const input = { manifest, remoteHome, existing };
+        const preview = mergeT3Settings({ ...input, resolvedSecrets: HashMap.empty(), redactForPlan: true });
+        const result = mergeT3Settings({ ...input, resolvedSecrets });
+        for (const merged of [preview, result]) {
+          expect(merged.skippedPlans).not.toContain("acct-a");
+          expect(merged.instanceChanges).toContainEqual(
+            expect.objectContaining({
+              instanceId: "claude_acct_a",
+              action: "changed",
+              detail: expect.stringContaining(`${reason}, using literal token`),
+            })
+          );
+          expect(failoverIds(merged.next)).toContain("claude_acct_a");
+        }
+        expect(claudeInstance(preview.next)?.environment).toEqual(stored.environment);
+        expect(claudeInstance(result.next)?.environment).toEqual([todo, token, local]);
+        const repeat = mergeT3Settings({
+          ...input,
+          existing: result.next,
+          resolvedSecrets: HashMap.empty(),
+          redactForPlan: true,
+        });
+        expect(repeat.instanceChanges).toContainEqual(
+          expect.objectContaining({ instanceId: "claude_acct_a", action: "unverified" })
+        );
+      }
+    })
+  );
+
+  it.effect("preserves the instance and excludes it from failover when the token is unavailable", () =>
+    Effect.gen(function* () {
+      const manifest = yield* referenceManifest;
+      for (const providers of [secretProviders, {}]) {
+        const existing = { secretProviders: providers, providerInstances: { claude_acct_a: stored } };
+        const result = mergeT3Settings({ manifest, remoteHome, existing, resolvedSecrets: HashMap.empty() });
+        expect(result.skippedPlans).toContain("acct-a");
+        expect(result.instanceChanges).toContainEqual({
+          instanceId: "claude_acct_a",
+          action: "skipped",
+          detail: `token missing in 1Password (${reference})`,
+        });
+        expect(claudeInstance(result.next)).toEqual(stored);
+        expect(failoverIds(result.next)).not.toContain("claude_acct_a");
+      }
+    })
+  );
+
+  it.effect("checks the T3 1Password grammar and length only for opted-in plans", () =>
+    Effect.gen(function* () {
+      const yaml = yield* referenceYaml;
+      const literal = yield* readExampleManifest;
+      const limit = `op://v/i/${Str.repeat(1015)("x")}`;
+      yield* decodeAccountPoolManifestYaml(Str.replace(yaml, reference, limit));
+      for (const invalid of [`${limit}x`, "op://v/i/s/f/extra", "op://v/i/{field}"]) {
+        const rejected = yield* Effect.isFailure(decodeAccountPoolManifestYaml(Str.replace(yaml, reference, invalid)));
+        expect(rejected).toBe(true);
+        yield* decodeAccountPoolManifestYaml(Str.replace(literal, reference, invalid));
+      }
+    })
+  );
+
   it.effect("merges T3 Code settings idempotently, preserves existing keys, and skips missing Claude tokens", () =>
     Effect.gen(function* () {
       const yamlText = yield* readExampleManifest;
@@ -905,6 +1083,11 @@ failover:
       yield* Effect.gen(function* () {
         const pool = yield* AccountsPool;
 
+        const initialManifest = yield* fs.readFileString(manifestFile);
+        yield* fs.writeFileString(
+          manifestFile,
+          Str.replace(initialManifest, "    tokenRef:", "    t3SecretProvider: work\n    tokenRef:")
+        );
         const planned = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
         expect(planned.hadFailure).toBe(false);
         expect(planned.hosts[0]?.reachable).toBe(true);
@@ -916,6 +1099,9 @@ failover:
 
         const enrolled = yield* pool.enroll({ hosts: ["local"], dryRun: false, manifestPath: manifestFile });
         expect(enrolled.hadFailure).toBe(false);
+        expect(enrolled.hosts[0]?.warnings).toContain(
+          "claude_alpha: T3 secret provider work not configured on this host, using literal token"
+        );
         const settingsAfterEnrollment = yield* fs.exists(`${fakeHome}/.t3/userdata/settings.json`);
         expect(settingsAfterEnrollment).toBe(true);
         const fingerprintsExist = yield* fs.exists(`${fakeHome}/.config/beep/account-pool/t3-secret-fingerprints.json`);
@@ -980,6 +1166,12 @@ failover:
           sensitive: true,
           valueRedacted: true,
         };
+        const withProvider = yield* encodePrettyJson({ ...currentSettings, secretProviders });
+        yield* fs.writeFileString(`${fakeHome}/.t3/userdata/settings.json`, withProvider);
+        const migration = yield* pool.plan({ hosts: ["local"], manifestPath: manifestFile });
+        expect(migration.hosts[0]?.items).toContainEqual(
+          expect.objectContaining({ item: "settings.providerInstances.claude_alpha", action: "would-change" })
+        );
         const settingsJson = yield* encodePrettyJson(currentSettings);
         yield* fs.writeFileString(`${fakeHome}/.t3/userdata/settings.json`, settingsJson);
 

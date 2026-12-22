@@ -6,7 +6,7 @@
     "title": "Authority Context",
     "status": "active",
     "created": "2026-11-17",
-    "updated": "2026-11-17",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/authority-context",
@@ -34,7 +34,11 @@
     "goals/authority-context/GOAL.md",
     "goals/authority-context/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/SOURCES.md",
+    "research/shared-domain-doctest-cache-review.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
@@ -53,12 +57,12 @@
     {
       "id": "P0",
       "name": "Research",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "id": "P1",
       "name": "Implement",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P2",

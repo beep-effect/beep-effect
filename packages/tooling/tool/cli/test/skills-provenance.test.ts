@@ -242,7 +242,7 @@ layer(TestLayer)("skills-lock/v2 schemas", (it) => {
 });
 
 layer(TestLayer, { timeout: "60 seconds" })("skills resolution seeds", (it) => {
-  it.effect("decodes the six ratified first-wave resolutions with unique names", () =>
+  it.effect("decodes every ratified resolution with unique names", () =>
     Effect.gen(function* () {
       const seeds = yield* skillResolutionSeeds;
       expect(A.map(seeds, (seed) => seed.name)).toStrictEqual([
@@ -252,6 +252,11 @@ layer(TestLayer, { timeout: "60 seconds" })("skills resolution seeds", (it) => {
         "shadcn",
         "teach",
         "turborepo",
+        "better-ui",
+        "extract-taste",
+        "improve",
+        "interface-design",
+        "ui-sdk",
       ]);
       const oracle = yield* findSkillResolutionSeed("oracle");
       oracle.pipe(O.isSome, assertTrue);
