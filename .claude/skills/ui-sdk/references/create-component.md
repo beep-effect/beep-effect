@@ -4,7 +4,7 @@ ui-sdk ships its behavior layer as public API. A component it doesn't have is on
 
 ## Read first
 
-1. **The Core docs.** Every package ships them in `docs/`: `docs/core.md` is the whole Core section in one file, the same in every package, since no framework changes it. Each framework's package adds `docs/rendering.md`, how its adapter renders a primitive, and `docs/components/<name>.md` and `docs/utilities/<name>.md` (React's are `docs/hooks/<name>.md`) for the rest. Read `docs/core.md` and `docs/rendering.md` from the package of the framework you render in, like `node_modules/@ui-sdk/react/docs/`. In `core.md`, read the overview, "Build a Component" (a mute button), "Compose Behaviors" (a star rating, the template to copy), "Popups and Layers" under Behaviors if anything opens, and the Behaviors page for each one you use. Search it by heading rather than reading it top to bottom. For another framework, see [Other frameworks](#other-frameworks).
+1. **The Core docs.** Every package ships them in `node_modules/@ui-sdk/<framework>/docs/`: `node_modules/@ui-sdk/<framework>/docs/core.md` is the whole Core section in one file, the same in every package, since no framework changes it. Each framework's package adds `node_modules/@ui-sdk/<framework>/docs/rendering.md`, how its adapter renders a primitive, and `node_modules/@ui-sdk/<framework>/docs/components/<name>.md` and `node_modules/@ui-sdk/<framework>/docs/utilities/<name>.md` (React's are `node_modules/@ui-sdk/<framework>/docs/hooks/<name>.md`) for the rest. Read `node_modules/@ui-sdk/<framework>/docs/core.md` and `node_modules/@ui-sdk/<framework>/docs/rendering.md` from the package of the framework you render in, like `node_modules/@ui-sdk/react/docs/`. In `core.md`, read the overview, "Build a Component" (a mute button), "Compose Behaviors" (a star rating, the template to copy), "Popups and Layers" under Behaviors if anything opens, and the Behaviors page for each one you use. Search it by heading rather than reading it top to bottom. For another framework, see [Other frameworks](#other-frameworks).
 2. **The types.** Every export has JSDoc in `node_modules/@ui-sdk/core/dist/**/*.d.ts` and in each framework's `.d.ts`. A component entry's types point into its folder, like `dist/components/input/input.d.ts`. Read them there. Those JSDoc blocks document the library; your primitive gets none.
 3. **What ui-sdk already has.** List the entries in `node_modules/@ui-sdk/<framework>/package.json`. If one covers part of what you're building, compose it (see [Compose ours](#compose-ours)) rather than rewriting its behavior. If the user named the blocks to use, build from those blocks.
 
@@ -79,7 +79,7 @@ Never bind a slot of yours to an element one of ours already binds. In React our
 
 ## Other frameworks
 
-Each needs its own adapter package at the same version as `@ui-sdk/core`. Install it if it's missing, and say so. Its `docs/rendering.md` shows how that adapter renders a primitive.
+Each needs its own adapter package at the same version as `@ui-sdk/core`. Install it if it's missing, and say so. Its `node_modules/@ui-sdk/<framework>/docs/rendering.md` shows how that adapter renders a primitive.
 
 **Web components** have no `primitive` entry. `createParts` comes from `@ui-sdk/web` itself. [web-components.md](web-components.md) covers what the types don't: component entries define their elements on import, how to find tag names and required inner markup, and how hidden parts differ from React.
 

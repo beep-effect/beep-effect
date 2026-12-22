@@ -1,6 +1,6 @@
 # Test it
 
-`@ui-sdk/core/testing` checks keyboard behavior, focus, ARIA, server output and reading direction. The full page is "Testing" in `docs/core.md`, or https://ui-sdk.dev/docs/core/testing.
+`@ui-sdk/core/testing` checks keyboard behavior, focus, ARIA, server output and reading direction. The full page is "Testing" in `node_modules/@ui-sdk/<framework>/docs/core.md`, or https://ui-sdk.dev/docs/core/testing.
 
 Test what you built, not what ui-sdk already tests: for an interface, check that the right components are wired with names, values and callbacks; for a new component, check every key and state.
 

@@ -433,7 +433,7 @@
       },
       "patches": {
         "required": true,
-        "patchSetHash": "cc441ecef75d17c1392b2280d4f9588e420f591069031a90921cf47b68b71c7d",
+        "patchSetHash": "cf941e2c350f5c7303b61c5cafe18deff1419c4679b33ec7a4bcbcd8492663df",
         "series": [
           {
             "path": ".agents/skill-patches/improve/0001-skill-md.patch",
@@ -455,16 +455,30 @@
             "label": "temporary-drift",
             "owner": "@kriegcloud",
             "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/improve/0004-skill-md.patch",
+            "sha256": "231f71d7ef9f78708cc48075215c452d668da9d759a54479ec3f1b21e0f68b7d",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/improve/0005-references-audit-playbook-md.patch",
+            "sha256": "57bca276291e1e2d25c0ad9dc6f0ed717492f35b7417afccef41e1753f8c6269",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
           }
         ]
       },
       "effective": {
-        "treeHash": "18f4bf13eafc27c92badabbdaf9b07a5c1174d3ba0199ba37baaea4c34092b8f",
+        "treeHash": "263213dd6e77733ae20ab74dcddef7185d97d7dccbc26492b882ab0f417defa1",
         "installedTargets": [
           ".claude/skills/improve",
           ".agents/skills/improve"
         ],
-        "installedTreeHash": "ec32b299bb2dbac97a8c22d523e58febe1dc6298be5a99c95b68ae08438e649d"
+        "installedTreeHash": "869d458881e07a92b98cfc6ec0a2227b059ae104376b33dfcbd302a4243d4eaa"
       }
     },
     "interface-design": {
@@ -1110,17 +1124,46 @@
         ]
       },
       "patches": {
-        "required": false,
-        "patchSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "series": []
+        "required": true,
+        "patchSetHash": "a50b03b288b1721113373ce51a35e554d49b28a61563ad7c8073c47d1d083fe8",
+        "series": [
+          {
+            "path": ".agents/skill-patches/ui-sdk/0001-skill-md.patch",
+            "sha256": "b9d6d7207610e83ed94ef2cb5ea625b5d739278804ff9cafd54601c5e3d786b9",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/ui-sdk/0002-references-agent-ready-md.patch",
+            "sha256": "e6e9be3fe2ac29e93e502665f2099b28494ba8aadfccdf34010dd63c2765ee9c",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/ui-sdk/0003-references-create-component-md.patch",
+            "sha256": "038b6f37d1f482afd8ede2a2f0d4a1844b2591a5e0f8f6de576b129fc83f5ed6",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          },
+          {
+            "path": ".agents/skill-patches/ui-sdk/0004-references-testing-md.patch",
+            "sha256": "b1e2e7550cfbc57279edf44c9c2ae1480eeef678471a33d491adf6a1ae9cd2c0",
+            "label": "temporary-drift",
+            "owner": "@kriegcloud",
+            "dropCondition": "Drop when upstream contains an equivalent change."
+          }
+        ]
       },
       "effective": {
-        "treeHash": "1c5af06342e416c9bb13014057ff9ce569206f44142aa5b23861ebbfa6ddc634",
+        "treeHash": "c8abe607a0c02a2e202e66c32cefbb171a26d6de28441afdc8f0e3191e161ae5",
         "installedTargets": [
           ".claude/skills/ui-sdk",
           ".agents/skills/ui-sdk"
         ],
-        "installedTreeHash": "866b402b3ec5d7609d985f9f066f473c27634ab938f24b61695787c8319ef187"
+        "installedTreeHash": "67403c387faa4527c07bf10bb6935dda3161558808cf7707b9407f164786edc8"
       }
     },
     "unslop": {
