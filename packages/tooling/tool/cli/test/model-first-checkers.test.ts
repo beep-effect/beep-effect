@@ -236,6 +236,44 @@ it.effect.prop(
 );
 
 it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), { timeout: "60 seconds" })(
+  "model-first template imports",
+  (it) => {
+    for (const loader of ["import", "require"]) {
+      it.effect(
+        `follows fixed template literals in ${loader} calls`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* fixture();
+          const entry = "packages/notes/model/src/Notes.model.ts";
+          const helper = "packages/notes/model/src/Note/Note.aggregate.ts";
+          yield* write(entry, `${loader}(\`./Note/Note.aggregate.ts\`);\n`);
+          yield* write(helper, "export {};\n");
+          const safeFindings = yield* scan;
+          expect(safeFindings).toEqual([]);
+          yield* write(helper, 'import "node:fs";\n');
+          const findings = yield* scan;
+          expect(
+            A.some(findings, (item) => item.file === entry && Str.includes("forbidden node:fs")(item.detail))
+          ).toBe(true);
+        })
+      );
+
+      it.effect(
+        `rejects interpolated template literals in ${loader} calls`,
+        Effect.fnUntraced(function* () {
+          const { write, scan } = yield* fixture();
+          const entry = "packages/notes/model/src/Note/Note.aggregate.ts";
+          yield* write(entry, `${loader}(\`./\${name}.ts\`);\n`);
+          const findings = yield* scan;
+          expect(
+            A.some(findings, (item) => item.file === entry && Str.includes("unresolvable dynamic import")(item.detail))
+          ).toBe(true);
+        })
+      );
+    }
+  }
+);
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), { timeout: "60 seconds" })(
   "model-first checkers",
   (it) => {
     it.effect(
@@ -372,39 +410,6 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, TestConsole.layer), 
         expect(A.some(findings, (entry) => Str.includes("unlisted entry")(entry.detail))).toBe(true);
       })
     );
-
-    for (const loader of ["import", "require"]) {
-      it.effect(
-        `follows fixed template literals in ${loader} calls`,
-        Effect.fnUntraced(function* () {
-          const { write, scan } = yield* fixture();
-          const entry = "packages/notes/model/src/Notes.model.ts";
-          const helper = "packages/notes/model/src/Note/Note.aggregate.ts";
-          yield* write(entry, `${loader}(\`./Note/Note.aggregate.ts\`);\n`);
-          yield* write(helper, "export {};\n");
-          const safeFindings = yield* scan;
-          expect(safeFindings).toEqual([]);
-          yield* write(helper, 'import "node:fs";\n');
-          const findings = yield* scan;
-          expect(
-            A.some(findings, (item) => item.file === entry && Str.includes("forbidden node:fs")(item.detail))
-          ).toBe(true);
-        })
-      );
-
-      it.effect(
-        `rejects interpolated template literals in ${loader} calls`,
-        Effect.fnUntraced(function* () {
-          const { write, scan } = yield* fixture();
-          const entry = "packages/notes/model/src/Note/Note.aggregate.ts";
-          yield* write(entry, `${loader}(\`./\${name}.ts\`);\n`);
-          const findings = yield* scan;
-          expect(
-            A.some(findings, (item) => item.file === entry && Str.includes("unresolvable dynamic import")(item.detail))
-          ).toBe(true);
-        })
-      );
-    }
 
     it.effect(
       "rejects Node and React in a model, including nonliteral dynamic imports",
