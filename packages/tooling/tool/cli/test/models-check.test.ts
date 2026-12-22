@@ -130,10 +130,10 @@ layer(Layer.mergeAll(platform, models), { timeout: "30 seconds" })((it) => {
       const decodedModelId1 = yield* decodeModelId("claude-fable-5-2");
       assertSome(argument1, decodedModelId1);
       const argument2 = O.map(pin("child.heavy", "claude-code"), (entry) => entry.modelId);
-      const decodedModelId2 = yield* decodeModelId("claude-opus-5-5");
+      const decodedModelId2 = yield* decodeModelId("claude-opus-5-6");
       assertSome(argument2, decodedModelId2);
       const argument3 = O.map(pin("fallback.cursor", "cursor-seat"), (entry) => entry.modelId);
-      const decodedModelId3 = yield* decodeModelId("claude-opus-5-5-medium");
+      const decodedModelId3 = yield* decodeModelId("claude-opus-5-6-medium");
       assertSome(argument3, decodedModelId3);
       const argument4 = O.map(pin("child.lightweight", "proxy-workflow"), (entry) => entry.modelId);
       const decodedModelId4 = yield* decodeModelId("gpt-6-luna");

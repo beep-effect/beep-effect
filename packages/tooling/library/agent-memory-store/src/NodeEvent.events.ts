@@ -40,6 +40,7 @@ import { LineageId } from "./Observation.events.ts";
 import { NodeOperation } from "./Operation.models.ts";
 import { OccurrenceAnchor } from "./SpanAnchor.models.ts";
 import { StatusTransition } from "./StatusLifecycle.models.ts";
+import { WriteIdentifiedEvent } from "./WriteIdentity.events.ts";
 
 const $I = $AgentMemoryStoreId.create("NodeEvent.events");
 
@@ -537,6 +538,7 @@ export const HoldResolvedEvent = Event.make({
  * @since 0.0.0
  */
 export const MemoryEvents = EventGroup.empty
+  .add(WriteIdentifiedEvent)
   .add(NodeCreatedEvent)
   .add(NodeRevisedEvent)
   .add(NodeStatusChangedEvent)

@@ -31,3 +31,20 @@ checked locally. The resulting manifest at `eae823ba4c` still had an active
 lifecycle. Keep a closeout draft open until the published head contains the
 final PR number, the completed phases and the reflection. Check that head
 again before marking it ready.
+
+## 2026-12-21 · Check the instrumentation catalog in hosted CI
+
+[PR #3799](https://github.com/beep-effect/beep-effect/pull/3799) added three
+spans and merged with every hosted check green, although their catalog shards
+were stale. `observability:catalog-check` runs only in the local cheap gates.
+Hosted CI regenerates shards on draft pull requests labelled
+`compute-profile-worker` and never checks them. `main` was then red for every
+local final check, including the one for the Opus 5.6 change, which touches no
+spans. A second lane hit the same red and committed its own fix.
+[PR #3808](https://github.com/beep-effect/beep-effect/pull/3808) had repaired
+the same omission from #3785 earlier that day, and
+[PR #3810](https://github.com/beep-effect/beep-effect/pull/3810) repaired this
+one.
+
+Running `bun run beep observability catalog --check` in the hosted Repo Sanity
+job would stop the pull request that adds the span.

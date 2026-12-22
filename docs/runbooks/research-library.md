@@ -508,8 +508,8 @@ bun run beep research library mine synthesize <t3.json>
   model_reasoning_effort="medium" --output-schema <schema> -s read-only`.
 - `read` (T2) deep-reads every T1-selected unit. Profiles: `junie`
   (`claude-opus-5-5` medium, the default while JetBrains credits remain), `claude`
-  (`claude -p --model claude-opus-5-5 --effort medium --tools ""`) and `cursor`
-  (`claude-opus-5-5-medium`, fallback only). `junie` and `cursor` refuse any
+  (`claude -p --model claude-opus-5-6 --effort medium --tools ""`) and `cursor`
+  (`claude-opus-5-6-medium`, fallback only). `junie` and `cursor` refuse any
   private-partition unit with `LibraryMinePrivateRouteError` before launching; mine
   the private partition with `--profile claude`.
 - `synthesize` (T3) imports a session-authored `LibrarySynthesisImport` file: an
