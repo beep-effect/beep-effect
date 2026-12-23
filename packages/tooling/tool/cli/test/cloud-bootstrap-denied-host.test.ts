@@ -122,7 +122,21 @@ printf '200 200 %s' "$url"
 case "$1" in
   --version) if [ "$FIXTURE_BUN" = pinned ]; then cat .bun-version; else printf '0.0.0\\n'; fi ;;
   install) printf 'bun-install\\n' >> "$FIXTURE/events"; mkdir -p node_modules; [ "$FIXTURE_BUN_FAIL" != install ] || exit 1 ;;
-  add) printf 'bun-add\\n' >> "$FIXTURE/events"; [ -z "$FIXTURE_HANG_OPTIONAL" ] || exec sleep 20; exit 1 ;;
+  add)
+    printf 'bun-add\\n' >> "$FIXTURE/events"
+    case "$FIXTURE_HANG_OPTIONAL" in
+      1) exec sleep 20 ;;
+      term)
+        exec 9> "$FIXTURE/optional.lock"
+        flock 9
+        sleep 60 &
+        printf '%s %s' "$$" "$!" > "$FIXTURE/optional.pids"
+        kill -TERM "$FIXTURE_BOOTSTRAP_PID"
+        wait
+        ;;
+    esac
+    exit 1
+    ;;
   run)
     printf 'bun-run-%s\\n' "$2" >> "$FIXTURE/events"
     [ "$FIXTURE_BUN_FAIL" != "$2" ] || exit 1
@@ -213,7 +227,7 @@ printf '%s\\n' "$v"
 if [ -n "$FIXTURE_TIMEOUT_KIND" ]; then
   case " $* " in *"--fetch-worker $FIXTURE_TIMEOUT_KIND "*) exit 124 ;; esac
 fi
-if [ -n "$FIXTURE_HANG_OPTIONAL" ]; then
+if [ "$FIXTURE_HANG_OPTIONAL" = 1 ]; then
   case "$*" in
     "--kill-after=5s 60s bun add -g portless"|"--kill-after=5s 60s bun run beep history notes sync")
       shift 2; exec /usr/bin/timeout --kill-after=1s 0.3s "$@" ;;
@@ -244,7 +258,7 @@ type Scenario = {
   readonly gitleaks?: "pinned" | "stale" | "failing";
   readonly tool404?: string;
   readonly timeoutKind?: string;
-  readonly hangOptional?: "1";
+  readonly hangOptional?: "1" | "term";
   readonly bunFail?: "install" | "prepare";
   readonly installFail?: "dir" | "copy";
   readonly mvFail?: "typos" | "term";
@@ -635,6 +649,47 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap require
         "bun-add",
         "bun-run-beep",
       ]);
+    })
+  );
+
+  const optionalStepShell = Effect.fn("CloudBootstrapDeniedHostTest.optionalStepShell")(function* (
+    root: string,
+    script: string
+  ) {
+    const handle = yield* ChildProcess.make("bash", ["-c", script], {
+      cwd: root,
+      env: { PATH: "/usr/bin:/bin" },
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "inherit",
+    });
+    return yield* handle.exitCode;
+  }, Effect.scoped);
+  const killLockHolders = `[ -f optional.pids ] || exit 0
+for pid in $(cat optional.pids); do
+  if [ "/proc/$pid/fd/9" -ef optional.lock ]; then kill -KILL "$pid"; fi
+done`;
+
+  it.effect("stops an optional command and its child when TERM cancels the bootstrap", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixture = yield* prepareFixture();
+      yield* Effect.addFinalizer(() => Effect.ignore(optionalStepShell(fixture.root, killLockHolders)));
+      const result = yield* runBootstrap(
+        fixture,
+        { bun: "pinned", node: "pinned", hangOptional: "term" },
+        { reportStatus: true }
+      );
+      expect(result.stderr).toContain("bootstrap-status=143");
+      const pids = yield* fs.readFileString(path.join(fixture.root, "optional.pids"));
+      expect(pids).toMatch(/^\d+ \d+$/);
+      const lockReleased = yield* optionalStepShell(fixture.root, "flock --timeout 5 optional.lock true");
+      expect(lockReleased, "the command and its child each hold the lock until they exit").toBe(0);
+      const events = yield* fs.readFileString(path.join(fixture.root, "events"));
+      expect(events).not.toContain("bun-run-beep");
+      const runDirectories = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"));
+      expect(runDirectories).toEqual([]);
     })
   );
 
