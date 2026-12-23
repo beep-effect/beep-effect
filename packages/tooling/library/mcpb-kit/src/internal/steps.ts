@@ -26,9 +26,9 @@ import type { McpbRuntimePin } from "../McpbKit.models.ts";
 
 const $I = $McpbKitId.create("internal/steps");
 
-const DuckDbVersion = "2.0.1-r.1";
+const DuckDbVersion = "2.0.1-r.2";
 const WindowsBindingsSha512 =
-  "tIyo4NP52GhxRz5ReL9wy6JqcMNfsRr2mVOO40lsx9GB8jE1SRyXZEVFoIskQST8jTiSZV+ezLOPIof62Va/SA==";
+  "E3QYSYD59h6YHWrUMR9Rw6Dmpv2f6taTJFXFlbQvNbj5GET0u92L9TP2JIuNQhaTN7rg28/b1uMwQCoPRHczrw==";
 const WindowsBindingsUrl = `https://registry.npmjs.org/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-${DuckDbVersion}.tgz`;
 
 class BindingsManifest extends S.Opaque<BindingsManifest, { readonly brand: unique symbol }>()(
