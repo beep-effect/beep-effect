@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+export * from "./FlakeClass.ts";
 export * from "./GhCommand.ts";
 export * from "./GhSchema.ts";
 export * from "./GithubGraphql.ts";

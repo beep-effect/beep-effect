@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Codex coordinator, authority-context scoped cache review",
-    "reason": "Record only the 34 root $schema URL source-digest changes on integrated TEST-10 main and the shared-domain generated doctest script pair plus its new doctest node. Preserve all 59 root nodes, 12 existing shared-domain nodes apart from the reviewed command-table digest, TEST-10 edges, six CiLaneId/CiNix inputs, cache flags and all qualifications; grant no new qualification.",
+    "reviewer": "Codex coordinator, monitor policy cache review",
+    "reason": "Record only the turbo.json source digest from the three FlakeClass.ts seal input additions, on the verified reviewed root relay. Preserve all executable nodes, TEST-10 edges, six CiLaneId/CiNix inputs, scope, profile, epoch, cache flags and qualification state. Grant no qualification.",
     "basis": {
-      "path": "goals/authority-context/research/shared-domain-doctest-cache-review.md",
-      "sha256": "3612f672df33d91e37b86bd9dacd1de35969c1fd21476906ac6bfcd0b8936b76"
+      "path": "goals/yeet-monitor-app-identity/history/2026-12-21-flake-policy-cache-review.md",
+      "sha256": "4ae3602603d22e49208b3d022f6b3fefcf0a311e84474ad11a38a6e91b375b85"
     }
   },
   "globalConfiguration": {
@@ -236,7 +236,7 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "e6f7e28eb7d404b3d4a2fa1a342106453b99ada73b1dbb2476e93f1f30fee4cd"
+      "sha256": "43cbd9e1b17d32b73fc9bffa9e2cf58645a541fcc7f0913e318e72b26809ffb6"
     }
   ],
   "nodes": [

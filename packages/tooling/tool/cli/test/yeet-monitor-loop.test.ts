@@ -142,7 +142,7 @@ const failedJob = (
   name: string,
   flakeClass: O.Option<YeetMonitorFlakeClass>,
   runCompleted = true
-) => YeetMonitorFailedJob.make({ databaseId, name, flakeClass, runCompleted });
+) => YeetMonitorFailedJob.make({ databaseId, name, flakeClass, runCompleted, automaticRerunSupported: true });
 
 // `gh run view --json jobs` reports every step of a job, and a step that never
 // reached a terminal state carries `conclusion: null`. These fixtures keep the
@@ -316,7 +316,7 @@ describe("yeet monitor job-shape fingerprints", () => {
     ]);
 
     expect(renderYeetMonitorJobDecision(plan.decisions[0]!)).toBe(
-      "[yeet] Check: ts2589-no-location flake fingerprint matched; rerunning once -> gh run rerun --job 991"
+      "[yeet] Check: ts2589-no-location flake fingerprint matched; owned by Rerun Runner Loss; recovery is not verified; monitor is read-only"
     );
   });
 
@@ -517,7 +517,7 @@ const runListJson = (
     readonly headSha: string;
     readonly status: string;
   }>
-) => encodeJson(A.map(runs, (run) => ({ ...run, name: "CI" })));
+) => encodeJson(A.map(runs, (run) => ({ ...run, name: "Check", event: "pull_request" })));
 
 const runJobsJson = (
   jobs: ReadonlyArray<{
@@ -912,15 +912,15 @@ describe("applyYeetMonitorJobDecision", () => {
     });
 
   it.layer(BunCrypto.layer)((it) => {
-    it.effect("keeps the allowance spent when GitHub rejects the rerun", () =>
+    it.effect("reports CI ownership without requiring a GitHub client", () =>
       Effect.gen(function* () {
         const result = yield* applyYeetMonitorJobDecision(rerunDecision());
 
         expect(result).toBeUndefined();
         const result1 = yield* TestConsole.logLines;
         const lines = A.map(result1, String);
-        expect(A.some(lines, (line) => Str.includes("allowance spent")(line))).toBe(true);
-        expect(A.some(lines, (line) => Str.includes("unbounded retry loop")(line))).toBe(true);
+        expect(A.some(lines, (line) => Str.includes("owned by Rerun Runner Loss")(line))).toBe(true);
+        expect(A.some(lines, (line) => Str.includes("monitor is read-only")(line))).toBe(true);
       }).pipe(provideLegacyGh, provideSpawner(spawner(1)))
     );
   });
@@ -975,7 +975,114 @@ describe("yeet monitor loop control", () => {
     const rendered = A.map(plan.decisions, renderYeetMonitorJobDecision);
 
     expect(rendered[0]).toContain("ts2589-no-location flake fingerprint matched");
-    expect(rendered[0]).toContain("gh run rerun --job 991");
+    expect(rendered[0]).toContain("owned by Rerun Runner Loss");
     expect(rendered[1]).toContain("needs code fix");
   });
+});
+
+it.effect("reports every admitted flake without a GitHub client or process spawner", () =>
+  Effect.gen(function* () {
+    const jobs = A.map(YeetMonitorFlakeClass.literals, (flakeClass, index) =>
+      failedJob(index + 1, flakeClass, O.some(flakeClass))
+    );
+    const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
+    yield* Effect.forEach(plan.decisions, applyYeetMonitorJobDecision, { concurrency: 1 });
+    const logged = yield* TestConsole.logLines;
+    const lines = A.map(logged, String);
+    expect(A.filter(lines, Str.includes("owned by Rerun Runner Loss"))).toHaveLength(5);
+  })
+);
+
+it("reports manual attention for a matching flake without a supported workflow/event", () => {
+  const job = YeetMonitorFailedJob.make({
+    databaseId: 1,
+    name: "Production deploy",
+    flakeClass: O.some("ci-timeout"),
+    automaticRerunSupported: false,
+  });
+  const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", [job]);
+  expect(A.map(plan.decisions, renderYeetMonitorJobDecision)).toEqual([
+    "[yeet] Production deploy: ci-timeout matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required",
+  ]);
+  const repeated = planYeetMonitorReruns(plan.budget, "abc123", [job]);
+  expect(A.map(repeated.decisions, renderYeetMonitorJobDecision)).toEqual(
+    A.map(plan.decisions, renderYeetMonitorJobDecision)
+  );
+});
+
+it.layer(BunCrypto.layer)((layerIt) => {
+  layerIt.effect("collects all five flake classes and reports a whole monitor cycle without rerun writes", () => {
+    const records = [
+      jobRecord("failure", [jobStep("Set up job", "failure")], "Setup", 1001),
+      jobRecord("failure", [jobStep("Set up job", null)], "Runner", 1002),
+      jobRecord(
+        "failure",
+        [jobStep("Install dependencies", "failure"), jobStep("Run lane", "skipped")],
+        "Install",
+        1003
+      ),
+      jobRecord("failure", [jobStep("Run lane", "failure")], "Compiler", 1004),
+      jobRecord("failure", [jobStep("Run lane", "failure")], "Timeout", 1005),
+    ];
+    const spawner = ScriptedSpawner.make((command, args) => {
+      const line = A.join([command, ...args], " ");
+      if (Str.includes("run list")(line)) {
+        return served(
+          0,
+          runListJson([{ conclusion: "failure", databaseId: 7, headSha: "abc123", status: "completed" }])
+        );
+      }
+      if (Str.includes("actions/runs/7/jobs")(line)) {
+        return served(
+          0,
+          encodeJson({
+            total_count: 5,
+            jobs: A.map(records, ({ databaseId, ...job }) => ({ ...job, id: databaseId })),
+          })
+        );
+      }
+      if (Str.includes("--job 1004 --log-failed")(line)) {
+        return served(0, ts2589FlakeLog);
+      }
+      if (Str.includes("--job 1005 --log-failed")(line)) {
+        return served(0, "Test timed out in 5000ms");
+      }
+      return { exit: 1, stderr: `unexpected read or write: ${line}` };
+    });
+    return Effect.gen(function* () {
+      const jobs = yield* collectYeetMonitorFailedJobs(monitorContext, "abc123");
+      expect(jobs).toHaveLength(5);
+      const expected = ["setup-5xx", "runner-loss", "install-failure", "ts2589-no-location", "ci-timeout"];
+      for (const [job, flakeClass] of A.zip(jobs, expected)) {
+        assertSome(job.flakeClass, flakeClass);
+      }
+      const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
+      yield* Effect.forEach(plan.decisions, applyYeetMonitorJobDecision, { concurrency: 1 });
+      expect(A.some(spawnLines(spawner), Str.includes("/rerun"))).toBe(false);
+      expect(A.some(spawnLines(spawner), Str.includes("run rerun"))).toBe(false);
+      const lines = yield* TestConsole.logLines;
+      expect(A.filter(A.map(lines, String), Str.includes("owned by Rerun Runner Loss"))).toHaveLength(5);
+    }).pipe(provideLegacyGh, provideSpawner(spawner));
+  });
+});
+
+it.layer(BunCrypto.layer)((layerIt) => {
+  for (const conclusion of ["timed_out", "cancelled"]) {
+    layerIt.effect(`a ${conclusion} job cannot claim failure-only CI recovery ownership`, () => {
+      const spawner = monitorSpawner({
+        jobLog: { exitCode: 0, output: "Test timed out in 5000ms" },
+        runList: runListJson([{ conclusion: "failure", databaseId: 7, headSha: "abc123", status: "completed" }]),
+        runJobs: runJobsJson([{ conclusion, databaseId: 991, name: "Check", status: "completed" }]),
+      });
+      return Effect.gen(function* () {
+        const jobs = yield* collectYeetMonitorFailedJobs(monitorContext, "abc123");
+        expect(jobs).toHaveLength(1);
+        expect(A.map(jobs, (job) => job.automaticRerunSupported)).toEqual([false]);
+        const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
+        expect(A.map(plan.decisions, renderYeetMonitorJobDecision)).toEqual([
+          "[yeet] Check: ci-timeout matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required",
+        ]);
+      }).pipe(provideLegacyGh, provideSpawner(spawner));
+    });
+  }
 });
