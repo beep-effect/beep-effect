@@ -84,7 +84,10 @@ warnings remain.
   blocker unless the initiative touched it or made it worse.
 - Reviewer/critic agents are read-only: inspect, run non-mutating commands,
   report. They must not edit. Route reviewers that need Chrome to the
-  `claudeAgent` instance, which launches with `--chrome`.
+  `claudeAgent` instance, which launches with `--chrome`. The pooled token
+  accounts get no Chrome tools, even with `--chrome`. A Chrome reviewer without
+  `mcp__claude-in-chrome__*` tools stops and reports that. Rerun it once
+  `claudeAgent` has quota. Never pass a browser review without them.
 - Fixer agents edit only their assigned write surface and are told other
   agents share the codebase.
 - Prefer focused fixes; add abstractions only when they remove real

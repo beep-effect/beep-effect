@@ -6,7 +6,7 @@
     "title": "Yeet Monitor App Identity",
     "status": "active",
     "created": "2026-11-09",
-    "updated": "2026-11-09",
+    "updated": "2026-12-21",
     "packetAnchorDocument": "SPEC.md"
   },
   "packetPath": "goals/yeet-monitor-app-identity",
@@ -50,12 +50,12 @@
     {
       "id": "P0",
       "name": "Research",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P1",
       "name": "Implement",
-      "status": "pending"
+      "status": "in-progress"
     },
     {
       "id": "P2",
@@ -85,5 +85,5 @@
     "Any spend: purchases, paid services, quota top-ups or plan changes need the operator.",
     "The same blocker repeats after reasonable investigation."
   ],
-  "statusNote": "Authored 2026-11-09, not started: 3a (read-only monitor) is startable after github-budget-ledger; 3b (App identity) is blocked on github-state-worker and 3a. requires lists both edges: github/budget-ledger gates 3a, github/pr-snapshot gates 3b."
+  "statusNote": "Phase 3a implementation in assigned lane: shared five-class CI recovery and read-only monitor reporting. Scoped proof in progress; historical retry enumeration, excluded-event coverage gap and hosted GITHUB_TOKEN rerun evidence remain open. Phase 3b and github-state-worker unchanged; goal active."
 }
