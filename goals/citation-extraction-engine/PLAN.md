@@ -189,6 +189,11 @@ now matches thirteen source histories and forty outcomes, and retained lifetime
 work is separated from each outer call guard. Production hashes, protocol
 dispatch, live registry/cursors and complete sequence replay remain open.
 
+The [primitive Python hash service](./history/evidence/2026-10-31-python-hashes.md)
+now matches 1,056 full byte/Unicode-storage vectors with complete MIT attribution,
+cooperative streaming and captured timing. Exact source Unicode value ownership,
+object protocols and live registry/cursor replay remain open.
+
 ## Delivery Rule
 
 This is one all-in implementation PR to control hosted CI cost. Work may use

@@ -1213,6 +1213,13 @@ global process ownership. See
   tests to reduce cold-loading contention without changing production limits.
   Removing that package configuration override reverses the runner decision.
 
+- **2026-10-31 Python primitive hashes:** a captured service streams frozen
+  SipHash13 over bytes and canonical one/two/four-byte Unicode storage. All
+  1,056 vectors retain full values, including two surrogate-pair controls whose
+  native storage differs from the JSON text projection. Complete MIT attribution
+  is retained. Source Unicode ownership, object protocols and full registry
+  replay remain open; no text-equivalence normalization is introduced.
+
 ## Exception Ledger
 
 The generated oracle evidence fixtures are excluded by exact path from
@@ -1225,7 +1232,9 @@ source callback traces under its dedicated checker. The html-bytes report retain
 complete byte/non-text outcomes under ops/verify-html-bytes.py. The
 cleaner-identities report retains full text and object-identity observations
 under ops/verify-cleaner-identities.py. The unicode-dictionary report retains
-complete transition histories under ops/verify-unicode-dictionary.py. They retain upstream legal spellings, source expressions
+complete transition histories under ops/verify-unicode-dictionary.py. The
+python-hashes report retains full code points/native bytes under its dedicated
+ops/verify-python-hashes.py checker. They retain upstream legal spellings, source expressions
 or hash-bound payloads. Their separate schema/source/hash/coverage validators
 and corruption controls remain required. These exclusions do not apply to
 authored code or unrelated fixtures. Remove each exact exclusion when its
