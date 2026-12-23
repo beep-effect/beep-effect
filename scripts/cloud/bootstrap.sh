@@ -97,16 +97,28 @@ fetch_worker() {
     local version work
     work="${run_dir}/${kind}"
     mkdir -p "${work}"
-    fetch_required nodejs.org "${work}/index.tab" "https://nodejs.org/dist/index.tab" || return 1
+    # The parent only sees an exit status, so each failure records its cause.
+    fetch_node_file() {
+      local rc=0
+      fetch_required nodejs.org "${work}/$1" "$2" || rc=$?
+      [ "${rc}" -eq 0 ] && return 0
+      printf 'could not download %s (curl exit %s)' "$2" "${rc}" > "${run_dir}/${kind}.cause"
+      return "${rc}"
+    }
+    fetch_node_file index.tab "https://nodejs.org/dist/index.tab"
     awk -v requested="v${NODE_VERSION}" '$1 == requested { print $1; exit }' "${work}/index.tab" > "${work}/version"
-    IFS= read -r version < "${work}/version" || return 1
-    [ -n "${version}" ] || return 1
-    fetch_required nodejs.org "${work}/node.tar.xz" \
-      "https://nodejs.org/dist/${version}/node-${version}-linux-x64.tar.xz"
-    fetch_required nodejs.org "${work}/SHASUMS256.txt" \
-      "https://nodejs.org/dist/${version}/SHASUMS256.txt"
+    IFS= read -r version < "${work}/version" || version=""
+    if [ -z "${version}" ]; then
+      printf 'nodejs.org lists no release v%s' "${NODE_VERSION}" > "${run_dir}/${kind}.cause"
+      return 1
+    fi
+    fetch_node_file node.tar.xz "https://nodejs.org/dist/${version}/node-${version}-linux-x64.tar.xz"
+    fetch_node_file SHASUMS256.txt "https://nodejs.org/dist/${version}/SHASUMS256.txt"
     pushd "${work}" >/dev/null
-    grep " node-${version}-linux-x64.tar.xz\$" SHASUMS256.txt | sed 's# .*# node.tar.xz#' | sha256sum --check --strict - >/dev/null
+    if ! grep " node-${version}-linux-x64.tar.xz\$" SHASUMS256.txt | sed 's# .*# node.tar.xz#' | sha256sum --check --strict - >/dev/null; then
+      printf 'checksum verification failed for node-%s-linux-x64.tar.xz' "${version}" > "${run_dir}/${kind}.cause"
+      return 1
+    fi
     popd >/dev/null
     printf 'tarball' > "${run_dir}/${kind}.mode"
   }
@@ -278,6 +290,27 @@ cancel_bootstrap() {
   cleanup_run_dir
   exit "$1"
 }
+# Run an optional command with a deadline and return its status (124 or 137 when
+# the deadline expired). It runs as a background job so that a cancellation
+# reaches the command's whole process group through cleanup_run_dir.
+run_optional() {
+  local limit="$1" status=0
+  shift
+  trap 'cancel_bootstrap 130' INT
+  trap 'cancel_bootstrap 143' TERM
+  trap 'cancel_bootstrap 129' HUP
+  timeout --kill-after=5s "${limit}" "$@" &
+  wait "$!" || status=$?
+  trap - INT TERM HUP
+  return "${status}"
+}
+# Reason text for a non-zero run_optional status.
+optional_failure() {
+  case "$1" in
+    124|137) printf 'timed out (exit %s)' "$1" ;;
+    *) printf 'failed (exit %s)' "$1" ;;
+  esac
+}
 trap cleanup_run_dir EXIT
 trap 'cancel_bootstrap 130' INT
 trap 'cancel_bootstrap 143' TERM
@@ -398,6 +431,7 @@ op_ok=1
 typos_ok=1
 gitleaks_ok=1
 node_ok=1
+node_cause=""
 coverage_node_ok=1
 denied_hosts=""
 # Stable configuration-error exit, before any toolchain or dependency change.
@@ -425,19 +459,21 @@ for entry in "${pids[@]:-}"; do
       continue
     fi
     # An optional worker's denial names its host but stays a warning.
-    optional_cause="download or checksum failed (exit ${worker_status})"
+    worker_cause="download or checksum failed (exit ${worker_status})"
     if [ "${worker_status}" -eq 78 ] && [ -s "${run_dir}/${name}.denied" ]; then
-      optional_cause="download host denied: $(cat "${run_dir}/${name}.denied")"
+      worker_cause="download host denied: $(cat "${run_dir}/${name}.denied")"
     elif [ "${worker_status}" -eq 124 ] || [ "${worker_status}" -eq 137 ]; then
-      optional_cause="download timed out (exit ${worker_status})"
+      worker_cause="download timed out (exit ${worker_status})"
+    elif [ -s "${run_dir}/${name}.cause" ]; then
+      worker_cause="$(cat "${run_dir}/${name}.cause")"
     fi
     case "${name}" in
       bun) bun_failed=1 ;;
-      node) node_ok=0; warn "Node ${NODE_VERSION} provisioning failed." ;;
-      coverage-node) coverage_node_ok=0; warn "Coverage Node ${COVERAGE_NODE_VERSION} provisioning failed: ${optional_cause}." ;;
+      node) node_ok=0; node_cause="${worker_cause}"; warn "Node ${NODE_VERSION} provisioning failed: ${node_cause}." ;;
+      coverage-node) coverage_node_ok=0; warn "Coverage Node ${COVERAGE_NODE_VERSION} provisioning failed: ${worker_cause}." ;;
       op) op_ok=0; warn "1Password CLI download or signature verification failed; skipping op (op-backed secret runs unavailable)." ;;
-      typos) typos_ok=0; warn "typos ${TYPOS_PINNED_VERSION} ${optional_cause}; not installed." ;;
-      gitleaks) gitleaks_ok=0; warn "gitleaks ${GITLEAKS_PINNED_VERSION} ${optional_cause}; not installed." ;;
+      typos) typos_ok=0; warn "typos ${TYPOS_PINNED_VERSION} ${worker_cause}; not installed." ;;
+      gitleaks) gitleaks_ok=0; warn "gitleaks ${GITLEAKS_PINNED_VERSION} ${worker_cause}; not installed." ;;
     esac
   fi
 done
@@ -474,6 +510,7 @@ if [ "${need_node}" = "1" ] && [ "${node_ok}" = "1" ]; then
       set +e
       . "${NVM_DIR}/nvm.sh"
       nvm install "${NODE_VERSION}" >/dev/null
+      nvm_status=$?
       nvm alias default "${NODE_VERSION}" >/dev/null
       nvm use "${NODE_VERSION}" >/dev/null
       nvm_node="$(nvm which "${NODE_VERSION}" 2>/dev/null)"
@@ -485,7 +522,8 @@ if [ "${need_node}" = "1" ] && [ "${node_ok}" = "1" ]; then
         NODE_BIN_DIR="$(dirname "${nvm_node}")"
       else
         node_ok=0
-        warn "nvm did not yield a Node ${NODE_VERSION} binary."
+        node_cause="nvm did not yield a Node ${NODE_VERSION} binary (nvm install exit ${nvm_status})"
+        warn "${node_cause}."
       fi
       ;;
     tarball)
@@ -502,8 +540,15 @@ if [ "${need_node}" = "1" ] && [ "${node_ok}" = "1" ]; then
   fi
 fi
 
-if [ "${node_ok}" != "1" ] || ! command -v node >/dev/null 2>&1 || [ "$(timeout --kill-after=1s 5s node --version 2>/dev/null | sed 's/^v//')" != "${NODE_VERSION}" ]; then
-  die "Node ${NODE_VERSION} is required; refusing to continue with an unverified or older runtime."
+if [ "${node_ok}" = "1" ]; then
+  node_found="$(tool_version node --version)"
+  if [ "${node_found}" != "${NODE_VERSION}" ]; then
+    node_ok=0
+    node_cause="$(command -v node || echo 'no node on PATH') reports version ${node_found:-unknown}"
+  fi
+fi
+if [ "${node_ok}" != "1" ]; then
+  die "Node ${NODE_VERSION} is required; refusing to continue with an unverified or older runtime. Cause: ${node_cause}."
 fi
 
 if [ "${need_coverage_node}" = "1" ] && [ "${coverage_node_ok}" = "1" ]; then
@@ -597,15 +642,6 @@ install_publish_tool typos "${need_typos}" "${typos_ok}"
 install_publish_tool gitleaks "${need_gitleaks}" "${gitleaks_ok}"
 trap - INT TERM HUP
 
-# portless: dev servers run only through portless-wrapped package scripts and it
-# is not a workspace dependency, so it has to be on PATH.
-if ! command -v portless >/dev/null 2>&1; then
-  if ! bun add -g portless >/dev/null 2>&1; then
-    warn "portless install failed; dev servers will not start until it is on PATH."
-  fi
-fi
-[ -x "${BUN_INSTALL}/bin/portless" ] && link_global "${BUN_INSTALL}/bin/portless" portless
-
 persist_path
 
 # ---------------------------------------------------------------------------
@@ -625,12 +661,27 @@ lock_stamp="node_modules/.beep-cloud-bootstrap.lock.sha256"
 prepare_stamp="node_modules/.beep-cloud-bootstrap.prepare.sha256"
 lock_hash="$(sha256sum bun.lock | cut -d' ' -f1)"
 prepare_hash="$(cat bun.lock package.json packages/tooling/tool/cli/src/commands/Toolchain/Toolchain.prune.ts | sha256sum | cut -d' ' -f1)"
+need_install=1
+need_prepare=1
 if [ -d node_modules ] && [ "$(cat "${lock_stamp}" 2>/dev/null || true)" = "${lock_hash}" ]; then
+  need_install=0
+  if [ "$(cat "${prepare_stamp}" 2>/dev/null || true)" = "${prepare_hash}" ]; then
+    need_prepare=0
+  fi
+fi
+# Invalidate each stamp before the work it describes starts. A stamp left over
+# from commit A would otherwise survive a failed or interrupted run on commit B
+# and vouch for the half-changed tree once the checkout returns to A. An install
+# also replaces the patched compiler, so it invalidates both.
+if [ "${need_install}" = "1" ]; then
+  rm -f "${lock_stamp}" "${prepare_stamp}"
+elif [ "${need_prepare}" = "1" ]; then
+  rm -f "${prepare_stamp}"
+fi
+
+if [ "${need_install}" = "0" ]; then
   log "dependencies already match bun.lock; skipping install"
 else
-  # Invalidate preparation before an install can replace the patched compiler.
-  # If installation or stamp publication stops midway, resume must prepare again.
-  rm -f "${prepare_stamp}"
   install_attempts=3
   attempt=1
   while :; do
@@ -647,7 +698,7 @@ else
   printf '%s' "${lock_hash}" > "${lock_stamp}"
 fi
 
-if [ "$(cat "${prepare_stamp}" 2>/dev/null || true)" = "${prepare_hash}" ]; then
+if [ "${need_prepare}" = "0" ]; then
   log "tsgo patch already matches its inputs; skipping prepare"
 else
   bun run prepare
@@ -655,27 +706,44 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 4. Commit-message overlay (refs/notes/history)
+# 4. Optional steps (bounded, never fatal, after all required work)
 # ---------------------------------------------------------------------------
+# portless: dev servers run only through portless-wrapped package scripts and it
+# is not a workspace dependency, so it has to be on PATH.
+if ! command -v portless >/dev/null 2>&1; then
+  optional_status=0
+  run_optional 60s bun add -g portless >/dev/null 2>&1 || optional_status=$?
+  if [ "${optional_status}" -ne 0 ]; then
+    warn "portless install $(optional_failure "${optional_status}"); dev servers will not start until it is on PATH."
+  fi
+fi
+if [ -x "${BUN_INSTALL}/bin/portless" ] && ! link_global "${BUN_INSTALL}/bin/portless" portless; then
+  warn "portless: installed in ${BUN_INSTALL}/bin, but the global link failed."
+fi
+
+# Commit-message overlay (refs/notes/history).
 # Adds the notes fetch refspec and display ref to this clone's config (each only
 # when absent) and fetches the ref, so `git log` shows the corrected messages.
 # Idempotent and never fatal: a VM without the ref or the network still boots.
-if ! bun run beep history notes sync; then
-  warn "history notes sync failed; git log will not show refs/notes/history until it runs."
+optional_status=0
+run_optional 60s bun run beep history notes sync || optional_status=$?
+if [ "${optional_status}" -ne 0 ]; then
+  warn "history notes sync $(optional_failure "${optional_status}"); git log will not show refs/notes/history until it runs."
 fi
 
 op_version=missing
 if [ -n "${op_path}" ]; then
-  op_version="$("${op_path}" --version 2>/dev/null || echo missing)"
+  op_version="$(tool_version "${op_path}" --version)"
 fi
 # Publication readiness is re-read from PATH, so a failed fetch, a refused
 # checksum or a wrong version is reported here instead of a false ready.
+portless_version="$(tool_version portless --version)"
 typos_version="$(tool_version typos --version)"
 gitleaks_version="$(tool_version gitleaks version)"
 publish_missing=""
 [ "${typos_version}" = "${TYPOS_PINNED_VERSION}" ] || publish_missing="typos ${TYPOS_PINNED_VERSION}"
 [ "${gitleaks_version}" = "${GITLEAKS_PINNED_VERSION}" ] || publish_missing="${publish_missing:+${publish_missing}, }gitleaks ${GITLEAKS_PINNED_VERSION}"
-log "ready: bun $(bun --version), node $(node --version 2>/dev/null || echo missing), portless $(portless --version 2>/dev/null || echo missing), op ${op_version}, typos ${typos_version:-missing}, gitleaks ${gitleaks_version:-missing}"
+log "ready: bun $(bun --version), node $(node --version 2>/dev/null || echo missing), portless ${portless_version:-missing}, op ${op_version:-missing}, typos ${typos_version:-missing}, gitleaks ${gitleaks_version:-missing}"
 if [ -n "${publish_missing}" ]; then
   warn "publication tools: NOT ready (missing ${publish_missing}); lefthook pre-commit will fail until they are on PATH."
 else
