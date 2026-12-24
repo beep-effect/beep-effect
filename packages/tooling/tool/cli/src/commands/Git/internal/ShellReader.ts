@@ -13,42 +13,47 @@
  * @since 0.0.0
  */
 
+import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
+import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { characterAt, indexFrom, lineEnd } from "./SourceText.ts";
 
-/**
- * One shell word with its quotes taken off. Each expansion in `text` is one
- * {@link EXPANSION} character. A `loose` word may become several words, and a `glob` word
- * becomes file names.
- *
- * @internal
- * @category models
- * @since 0.0.0
- */
-export interface ShellWord {
-  readonly glob: boolean;
-  readonly loose: boolean;
-  readonly text: string;
-}
+const $I = $RepoCliId.create("commands/Git/internal/ShellReader");
 
 /**
- * One simple command: its words, the files it writes, the text of its
- * here-document, and whether anything else feeds it or may take its input away.
- *
  * @internal
  * @category models
  * @since 0.0.0
  */
-export interface SimpleCommand {
-  readonly body: O.Option<string>;
-  readonly otherInput: boolean;
-  readonly words: ReadonlyArray<ShellWord>;
-  readonly writes: ReadonlyArray<ShellWord>;
-}
+export class ShellWord extends S.Opaque<ShellWord, { readonly brand: unique symbol }>()(
+  S.Struct({
+    glob: S.Boolean.pipe(S.annotateKey({ description: "Whether the shell may turn the word into file names." })),
+    loose: S.Boolean.pipe(S.annotateKey({ description: "Whether the word may become several words." })),
+    text: S.String.pipe(
+      S.annotateKey({ description: "The word's text, where one EXPANSION character stands for each expansion." })
+    ),
+  }).pipe($I.annoteSchema("ShellWord", { description: "One shell word with its quotes taken off." }))
+) {}
+
+/**
+ * @internal
+ * @category models
+ * @since 0.0.0
+ */
+export class SimpleCommand extends S.Opaque<SimpleCommand, { readonly brand: unique symbol }>()(
+  S.Struct({
+    body: S.Option(S.String).pipe(S.annotateKey({ description: "The text of its here-document, when it has one." })),
+    otherInput: S.Boolean.pipe(
+      S.annotateKey({ description: "Whether anything else feeds the command or may take its input away." })
+    ),
+    words: S.Array(ShellWord).pipe(S.annotateKey({ description: "The program and its arguments." })),
+    writes: S.Array(ShellWord).pipe(S.annotateKey({ description: "The files its redirections write." })),
+  }).pipe($I.annoteSchema("SimpleCommand", { description: "One simple command, as the strict reader reads it." }))
+) {}
 
 /**
  * The character that stands for an expansion in a word's text.
@@ -238,7 +243,7 @@ const readWord = (source: string, from: number, depth: number): Reading<WordRead
       commands,
       hasStrayBrace: hasStrayBrace || braces !== 0,
       next: at,
-      word: { text, loose: loose && !lone, glob: glob && !lone },
+      word: ShellWord.make({ text, loose: loose && !lone, glob: glob && !lone }),
     };
   });
 
@@ -279,7 +284,7 @@ type CommandStep = (cursor: Cursor) => Reading<void>;
 const finish = (cursor: Cursor, pipes: boolean): void => {
   const { otherInput, own, redirects, words, writes } = cursor;
   const isCommand = words.length > 0 || redirects;
-  if (isCommand) own.push({ words, writes, otherInput, body: O.none() });
+  if (isCommand) own.push(SimpleCommand.make({ words, writes, otherInput, body: O.none() }));
   cursor.words = [];
   cursor.writes = [];
   cursor.redirects = false;
@@ -343,7 +348,7 @@ const takeSubstitution: CommandStep = (cursor) => {
   if (/\S/.test(characterAt(cursor.at - 3)(cursor.source))) {
     return Result.fail("a process substitution joined to other text");
   }
-  cursor.words.push({ text: `/${EXPANSION}`, loose: false, glob: false });
+  cursor.words.push(ShellWord.make({ text: `/${EXPANSION}`, loose: false, glob: false }));
   return takeProcess(cursor);
 };
 
@@ -391,7 +396,11 @@ const takeLineBreak: CommandStep = (cursor) => {
     onNone: () => Result.void,
     onSome: ({ delimiter, reader }) =>
       Result.map(readBody(source, cursor.at, delimiter), ({ body, next }) => {
-        own.splice(reader, 1, ...A.map(own.slice(reader, reader + 1), (read) => ({ ...read, body: O.some(body) })));
+        own.splice(
+          reader,
+          1,
+          ...A.map(own.slice(reader, reader + 1), (read) => SimpleCommand.make({ ...read, body: O.some(body) }))
+        );
         cursor.pending = O.none();
         cursor.at = next;
       }),
