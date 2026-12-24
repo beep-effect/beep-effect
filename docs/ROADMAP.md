@@ -200,10 +200,6 @@ Only packets that directly feed Lane 1:
 - [`agentic-professional-runtime`](../goals/agentic-professional-runtime/README.md)
   (3/5, untouched since 2026-07-14; `blockedBy: practice-kg-mcp`, resumes at
   the P8 handoff).
-- [`patent-document-schema`](../goals/patent-document-schema/README.md) (5/5)
-  — closes to unblock `document-ast-pattern-classification` →
-  `spar-document-annotation-wire` → `folio-lynx-taxonomy-browse` (added
-  2026-09-12).
 - [`semantic-foundation`](../goals/semantic-foundation/README.md) (5/6) — closed
   after **M1 Intake-Serving Semantic Seed**. Feeder research phases R1-R4 are
   complete; M2-M4 remain gated future capabilities.
@@ -387,7 +383,6 @@ renders their current local status view.
 | Packet | Resumes when |
 | --- | --- |
 | [`hybrid-retrieval-fusion-core`](../goals/hybrid-retrieval-fusion-core/README.md) | A retrieval consumer lands (intake P5, or belief-view RRF follow-on). |
-| [`law-doc-structure-oa-slice`](../goals/law-doc-structure-oa-slice/README.md) | Intake P4 needs OA structure; wave-2 routed findings seed it. |
 | [`law-time-capture-spine`](../goals/law-time-capture-spine/README.md) | The Tom task-set ask is driven (P0 dependency). |
 | [`ingestion-secret-scrub`](../goals/ingestion-secret-scrub/README.md) | First real ingestion of sensitive material; gates the ingestion-security queue. |
 | [`projection-dispatch-core`](../goals/projection-dispatch-core/README.md) | A second projection consumer exists (packet-control-plane-core may supply it). |
@@ -432,13 +427,12 @@ that graduation cohort is chained and waits on its `blockedBy` edges rather
 than on this file —
 [`document-ast-pattern-classification`](../goals/document-ast-pattern-classification/README.md)
 → [`spar-document-annotation-wire`](../goals/spar-document-annotation-wire/README.md)
-→ [`folio-lynx-taxonomy-browse`](../goals/folio-lynx-taxonomy-browse/README.md)
-behind `patent-document-schema`;
+→ [`folio-lynx-taxonomy-browse`](../goals/folio-lynx-taxonomy-browse/README.md);
 [`tracked-changes-ingest-wedge`](../goals/tracked-changes-ingest-wedge/README.md)
 behind the paused `effect-native-legal-eval`;
 [`law-docketing-patent-spine`](../goals/law-docketing-patent-spine/README.md)
 ⇄ [`law-docketing-reliability`](../goals/law-docketing-reliability/README.md)
-as a pair, also behind `law-doc-structure-oa-slice`; and
+as a pair, and
 [`thread-virtualization`](../goals/thread-virtualization/README.md),
 [`epistemic-memory-retention-projections`](../goals/epistemic-memory-retention-projections/README.md),
 [`agentic-governance-laws`](../goals/agentic-governance-laws/README.md),
@@ -483,7 +477,7 @@ the Turborepo quartet in Lane 3 or its queue; the three `semantica-*`
 successors in Labs; `practice-m365-contacts`, `practice-mail-backfill` and
 `lejeune-demo-corpus-and-ontology` under Lane 1 practice operations;
 `lejeune-knowledge-desk-lab` and `repo-cli-modularization` parked;
-`patent-document-schema` in Lane 2 as chain unlocks; the 2026-08-13 vintage
+the 2026-08-13 vintage
 listed under the parked table; and `todox-marketing-site` closed (#1101).
 The rule held for none of them; the funnel policy stands, and the next
 graduation names its lane row in the same PR. **Reconciled again

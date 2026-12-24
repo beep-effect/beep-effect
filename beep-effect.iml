@@ -86,8 +86,6 @@
       <excludeFolder url="file://$MODULE_DIR$/goals/identity-iri-fold" />
       <excludeFolder url="file://$MODULE_DIR$/goals/jsdoc-carrier-migration" />
       <excludeFolder url="file://$MODULE_DIR$/goals/jsdoc-worker-eval" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/law-practice-office-action-extraction-rung" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/law-practice-office-action-spike" />
       <excludeFolder url="file://$MODULE_DIR$/goals/legal-position-relator-runtime" />
       <excludeFolder url="file://$MODULE_DIR$/goals/lint-advisory-hardening" />
       <excludeFolder url="file://$MODULE_DIR$/goals/lint-policy-single-digit" />
@@ -215,13 +213,11 @@
       <excludeFolder url="file://$MODULE_DIR$/goals/ingestion-secret-scrub" />
       <excludeFolder url="file://$MODULE_DIR$/goals/inline-schema-compile-hard-error" />
       <excludeFolder url="file://$MODULE_DIR$/goals/langextract-capability" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/law-doc-structure-oa-slice" />
       <excludeFolder url="file://$MODULE_DIR$/goals/lexical-playground-capability-atlas" />
       <excludeFolder url="file://$MODULE_DIR$/goals/mcp-stateless-kit-and-drivers" />
       <excludeFolder url="file://$MODULE_DIR$/goals/model-routing-sync" />
       <excludeFolder url="file://$MODULE_DIR$/goals/openai-driver" />
       <excludeFolder url="file://$MODULE_DIR$/goals/packet-convention-migration" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/patent-document-schema" />
       <excludeFolder url="file://$MODULE_DIR$/goals/per-module-imports" />
       <excludeFolder url="file://$MODULE_DIR$/goals/practice-box-onboarding" />
       <excludeFolder url="file://$MODULE_DIR$/goals/practice-box-provisioning" />
@@ -265,7 +261,6 @@
       <excludeFolder url="file://$MODULE_DIR$/goals/epistemic-memory-retention-projections" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/agent-observability-rebuild" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/attorney-review-workspace" />
-      <excludeFolder url="file://$MODULE_DIR$/explorations/claim-element-graph" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/claude-mods-law-practice" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/doc-hub-spokes" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/expiring-repo-facts" />
@@ -317,7 +312,6 @@
       <excludeFolder url="file://$MODULE_DIR$/goals/canonical-digest-owner" />
       <excludeFolder url="file://$MODULE_DIR$/goals/catalog-writer-incremental" />
       <excludeFolder url="file://$MODULE_DIR$/goals/ci-fleet-endgame" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/claim-element-antecedent-check" />
       <excludeFolder url="file://$MODULE_DIR$/goals/declaration-only-builds" />
       <excludeFolder url="file://$MODULE_DIR$/goals/epistemic-retention-policy-calibration" />
       <excludeFolder url="file://$MODULE_DIR$/goals/epistemics-foundation-extraction" />

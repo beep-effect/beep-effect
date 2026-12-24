@@ -31,7 +31,7 @@
       "goals/ip-law-knowledge-graph",
       "goals/oppold-corpus-pipeline"
     ],
-    "consumedBy": ["goals/law-practice-office-action-spike"]
+    "consumedBy": []
   },
   "currentSourceOfTruth": [
     "AGENTS.md",

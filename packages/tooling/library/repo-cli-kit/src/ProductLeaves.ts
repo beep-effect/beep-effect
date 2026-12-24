@@ -86,7 +86,5 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
     ] as const,
     workspace
   ),
-  packets: A.map(["goals/claim-check-performance", "explorations/legal-ontology-landscape"], (root) =>
-    PacketRoot.make(root)
-  ),
+  packets: [PacketRoot.make("explorations/legal-ontology-landscape")],
 });
