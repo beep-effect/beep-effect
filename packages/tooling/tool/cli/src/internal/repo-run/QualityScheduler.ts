@@ -4333,7 +4333,7 @@ export const reapAdmissionState = Effect.fn("QualityScheduler.reapAdmissionState
  *   originKey: "",
  *   checkoutRoot: "/repo",
  *   branch: "",
- *   command: "bun run beep cache warm"
+ *   command: "bun run beep cache probe"
  * })
  * const admitted = QualityScheduler.use((scheduler) =>
  *   scheduler.admit(request, noAdmissionOriginGate, Effect.succeed("ran"))

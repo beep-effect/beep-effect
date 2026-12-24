@@ -187,8 +187,8 @@ comparisons fail. The message alone did not establish artifact corruption.
   cleanup KMS grants and immediate successful-job shutdown.
 - Current gp3 100 GiB / 3,000 IOPS / 250 MiB/s. All August provisioned-throughput
   charges were $8.78; about a 1.93% increase in EC2 cost would erase that saving.
-- Turbo cache's 30-day expiry and incomplete-upload cleanup, current 14-day
-  operational logs, and cache-warm schedule pending hit-rate and runtime proof.
+- Turbo cache's 30-day expiry and incomplete-upload cleanup, and current 14-day
+  operational logs, pending hit-rate and runtime proof.
 - Current and previous proven runner images, effective SSM/IaC image pins,
   launch-template references and active bake outputs.
 - Pulumi backend state, historical versions and migration archives; OIP staging

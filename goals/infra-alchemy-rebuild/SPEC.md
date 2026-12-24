@@ -776,7 +776,7 @@ Rollback after (d). `pulumi stack import` of the archive restores state only, an
 | Reader | Uses | Edit at step 4 (option A) | At step 6 |
 | --- | --- | --- | --- |
 | `.github/workflows/heavy.yml` | `runs-on: beep-ec2-heavy`, 9 jobs | `beep-fleet-heavy` | — |
-| `.github/workflows/cache-warm.yml` | `runs-on: beep-ec2-heavy` | `beep-fleet-heavy` | — |
+| the retired `cache-warm` workflow (deleted 2026-12-24) | `runs-on: beep-ec2-heavy` | `beep-fleet-heavy` | — |
 | `.github/workflows/shard-overflow.yml` (called from `check.yml`) | `runs-on: beep-shard-overflow`; comment on the group | `beep-fleet-overflow`; comment | — |
 | `.github/workflows/check.yml` | comment naming the overflow label; `beep runners bake --check --manifest infra/ci-runners/runner-image.json` | comment | bake check reads the stack config instead (AMI item) |
 | the retired `fleet-shadow-check` workflow (deleted by P6, #3567) | `runs-on: beep-ec2-heavy`; reads SSM `/github-action-runners/app/<parameter>` to prove the runner cannot read App secrets | `beep-fleet-heavy` and `/beep-fleet/prod/app/<parameter>`, if kept | delete with the old fleet unless the denial proof is wanted for the new fleet (then keep it, repointed) |

@@ -279,7 +279,7 @@ export const productionConfig: StackConfig = StackConfig.make({
     )("BEEP_SHARD_OVERFLOW"),
     ...A.map(
       ["TURBO_R2_BUCKET", "TURBO_R2_ENABLED", "TURBO_R2_ENDPOINT"],
-      unmanaged("variable", "The R2 pilot's enrollment; @beep/infra-turbo-cache's r2-pilot reads these.")
+      unmanaged("variable", "The R2 pilot's CI enrollment; no workflow has read these since 2026-12-24.")
     ),
     ...A.map(
       ["TURBO_CACHE_API", "TURBO_CACHE_TEAM"],

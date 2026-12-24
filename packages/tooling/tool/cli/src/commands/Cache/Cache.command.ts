@@ -1,5 +1,5 @@
 /**
- * Turbo cache recovery, restoration probes, and evidence dashboard.
+ * Turbo cache remote-read setup, restoration probes, and evidence dashboard.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -39,12 +39,10 @@ import {
   CacheDashboardReport,
   CacheDashboardReportJson,
   CacheLambdaSummary,
+  CacheProbeLane,
   CacheRemoteReadsRequest,
   CacheRunMode,
   CacheWallTime,
-  CacheWarmLane,
-  CacheWarmReceipt,
-  CacheWarmReceiptJson,
 } from "./Cache.schemas.ts";
 import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts";
 
@@ -85,23 +83,7 @@ type TurboRunSummary = typeof TurboRunSummary.Type;
 const decodeUnknownTurboRunSummary = S.decodeUnknownEffect(TurboRunSummary);
 const decodeRuntimeArguments = S.decodeUnknownEffect(S.Array(S.String));
 
-const runText = (command: ReadonlyArray<string>, cwd: string): Effect.Effect<string, CacheCommandError> =>
-  Effect.try({
-    try: () => Bun.spawnSync({ cmd: [...command], cwd, stdout: "pipe", stderr: "pipe", env: Bun.env }),
-    catch: (cause) => CacheCommandError.new(`Unable to run ${A.join(command, " ")}.`, cause),
-  }).pipe(
-    Effect.flatMap((result) =>
-      result.success
-        ? Effect.succeed(Str.trim(result.stdout.toString()))
-        : Effect.fail(
-            CacheCommandError.new(
-              `${A.join(command, " ")} exited ${result.exitCode}: ${Str.trim(result.stderr.toString())}`
-            )
-          )
-    )
-  );
-
-const runInherited = (command: ReadonlyArray<string>, cwd: string): Effect.Effect<CacheWarmLane, CacheCommandError> =>
+const runInherited = (command: ReadonlyArray<string>, cwd: string): Effect.Effect<CacheProbeLane, CacheCommandError> =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
     const exitCode = yield* Effect.tryPromise({
@@ -109,7 +91,7 @@ const runInherited = (command: ReadonlyArray<string>, cwd: string): Effect.Effec
       catch: (cause) => CacheCommandError.new(`Unable to run ${A.join(command, " ")}.`, cause),
     });
     const ended = yield* Clock.currentTimeMillis;
-    return CacheWarmLane.make({ command, durationMs: S.Natural.make(ended - started), exitCode });
+    return CacheProbeLane.make({ command, durationMs: S.Natural.make(ended - started), exitCode });
   }).pipe(
     Effect.filterOrFail(
       (lane) => lane.exitCode === 0,
@@ -117,47 +99,20 @@ const runInherited = (command: ReadonlyArray<string>, cwd: string): Effect.Effec
     )
   );
 
-type CacheWarmRunner = (command: ReadonlyArray<string>, cwd: string) => Effect.Effect<CacheWarmLane, CacheCommandError>;
-
-const writeEncoded = Effect.fn("Cache.writeEncoded")(function* <A>(
-  value: A,
-  codec: { readonly encode: (value: A) => Effect.Effect<string, S.SchemaError> },
-  output: O.Option<string>,
-  print = true,
-  maxBytes: O.Option<number> = O.none(),
-  privateOutput: O.Option<FileSystem.FileSystem> = O.none()
+const writeDashboardReport = Effect.fn("Cache.writeDashboardReport")(function* (
+  report: CacheDashboardReport,
+  output: O.Option<string>
 ) {
-  const encoded = yield* codec.encode(value).pipe(CacheCommandError.mapError("Failed to encode cache report."));
-  if (O.exists(maxBytes, (limit) => new TextEncoder().encode(encoded).byteLength + 1 > limit))
-    return yield* CacheCommandError.new("Cache report exceeds its configured byte bound.");
+  const encoded = yield* CacheDashboardReportJson.encode(report).pipe(
+    CacheCommandError.mapError("Failed to encode cache report.")
+  );
   if (O.isSome(output)) {
-    if (O.isSome(privateOutput)) {
-      yield* privateOutput.value
-        .writeFileString(output.value, `${encoded}\n`, { flag: "wx", mode: 0o600 })
-        .pipe(CacheCommandError.mapError(`Failed to write new private report ${output.value}.`));
-    } else
-      yield* Effect.tryPromise({
-        try: () => Bun.write(output.value, `${encoded}\n`),
-        catch: (cause) => CacheCommandError.new(`Failed to write ${output.value}.`, cause),
-      });
+    yield* Effect.tryPromise({
+      try: () => Bun.write(output.value, `${encoded}\n`),
+      catch: (cause) => CacheCommandError.new(`Failed to write ${output.value}.`, cause),
+    });
   }
-  if (print) yield* Console.log(encoded);
-});
-
-const requiredWarmEnvironment = ["TURBO_API", "TURBO_TOKEN", "TURBO_TEAM"] as const;
-
-const assertWarmEnvironment = Effect.fn("Cache.assertWarmEnvironment")(function* () {
-  for (const name of requiredWarmEnvironment) {
-    if (Str.isEmpty(Str.trim(Bun.env[name] ?? ""))) {
-      return yield* CacheCommandError.new(`cache warm requires ephemeral ${name} injection.`);
-    }
-  }
-  // biome-ignore lint/suspicious/noUndeclaredEnvVars: Declared in turbo.json global.passThroughEnv, which Biome cannot read. Owner: @beep/repo-cli. Exit: Biome reads turbo global.* declarations, or the name joins allowedEnvVars (#1855).
-  if (Str.startsWith("op://")(Bun.env.TURBO_TOKEN ?? "")) {
-    return yield* CacheCommandError.new(
-      "Resolve the write token through `op run`; cache warm never stores references."
-    );
-  }
+  yield* Console.log(encoded);
 });
 
 const cacheGitErrors: GitCommandErrorAdapter<CacheCommandError> = {
@@ -167,169 +122,19 @@ const cacheGitErrors: GitCommandErrorAdapter<CacheCommandError> = {
   onTruncated: O.none(),
 };
 
-const readWarmGitIdentity = Effect.fn("Cache.readWarmGitIdentity")(function* (repoRoot: string) {
-  const git = yield* Git;
-  const tracked = { untrackedFiles: "normal" } as const;
-  const revision = (ref: string) =>
-    git.revParse(repoRoot, ref).pipe(Effect.mapError(adaptGitKitError(GitCommand.revParse(ref), cacheGitErrors)));
-  const [status, head, base, tree] = yield* Effect.all(
-    [
-      git.status(repoRoot, tracked).pipe(Effect.mapError(adaptGitKitError(GitCommand.status(tracked), cacheGitErrors))),
-      revision("HEAD"),
-      revision("origin/main"),
-      revision("HEAD^{tree}"),
-    ],
-    { concurrency: 1 }
-  );
-  return { clean: A.isReadonlyArrayEmpty(status), head, base, tree };
-});
-
-const assertWarmPreconditions = Effect.fn("Cache.assertWarmPreconditions")(function* (repoRoot: string) {
-  const [identity, actualBun, pinnedBun] = yield* Effect.all(
-    [
-      readWarmGitIdentity(repoRoot),
-      runText(["bun", "--version"], repoRoot),
-      Effect.tryPromise({
-        try: () => Bun.file(`${repoRoot}/.bun-version`).text().then(Str.trim),
-        catch: (cause) => CacheCommandError.new("Failed to read .bun-version.", cause),
-      }),
-    ],
-    { concurrency: 1 }
-  );
-  if (!identity.clean) return yield* CacheCommandError.new("cache warm requires a clean checkout.");
-  if (identity.head !== identity.base) {
-    return yield* CacheCommandError.new("cache warm requires HEAD to equal origin/main exactly.");
-  }
-  if (actualBun !== pinnedBun) {
-    return yield* CacheCommandError.new(`cache warm requires Bun ${pinnedBun}; found ${actualBun}.`);
-  }
-  yield* assertWarmEnvironment();
-  return { ...identity, actualBun };
-});
-
-const assertWarmIdentityUnchanged = Effect.fn("Cache.assertWarmIdentityUnchanged")(function* (
-  repoRoot: string,
-  expected: { readonly head: string; readonly base: string; readonly tree: string }
-) {
-  const actual = yield* readWarmGitIdentity(repoRoot);
-  if (
-    !actual.clean ||
-    actual.head !== expected.head ||
-    actual.base !== expected.base ||
-    actual.tree !== expected.tree ||
-    actual.head !== actual.base
-  ) {
-    return yield* CacheCommandError.new("cache warm checkout changed during execution; refusing receipt.");
-  }
-});
-
 const turboCacheFlagPrefix = "--cache=";
-const turboForceEquivalentCacheFlag = `${turboCacheFlagPrefix}local:w,remote:w`;
-
-// decision: cache-warm-two-pass
-const turboWarmStaticTasks = ["build", "check", "lint"] as const;
-// decision: cache-warm-two-pass
-const turboWarmTestTasks = ["test"] as const;
-const turboWarmTestConcurrencyArg = "--concurrency=4";
-
-const turboWarmCommand = (
-  tasks: ReadonlyArray<string>,
-  extraArgs: ReadonlyArray<string> = A.empty()
-): ReadonlyArray<string> => [
-  "bun",
-  "x",
-  "turbo",
-  "run",
-  ...tasks,
-  turboForceEquivalentCacheFlag,
-  ...extraArgs,
-  "--summarize",
-];
-
-const runCacheWarmWith = Effect.fn("Cache.runCacheWarmWith")(function* (
-  repoRoot: string,
-  output: O.Option<string>,
-  runWarmLane: CacheWarmRunner
-) {
-  const preconditions = yield* assertWarmPreconditions(repoRoot);
-  const staticLane = yield* runWarmLane(turboWarmCommand(turboWarmStaticTasks), repoRoot);
-  const testLane = yield* runWarmLane(turboWarmCommand(turboWarmTestTasks, [turboWarmTestConcurrencyArg]), repoRoot);
-  yield* assertWarmIdentityUnchanged(repoRoot, preconditions);
-  const now1 = yield* DateTime.now;
-  const receipt = CacheWarmReceipt.make({
-    generatedAt: DateTime.formatIso(now1),
-    revision: preconditions.head,
-    bunVersion: preconditions.actualBun,
-    lanes: [staticLane, testLane],
-  });
-  yield* writeEncoded(receipt, CacheWarmReceiptJson, output);
-  return receipt;
-});
 
 /**
- * Run exact-main Turbo warming and emit a versioned receipt.
+ * Run one inherited restoration-probe command for focused exit-code tests.
  *
- * **Details**
- *
- * The warm runs two write-only Turbo passes: `build check lint` at Turbo's default concurrency,
- * then `test` at a bounded concurrency so timing-sensitive suites are not starved by static work.
- * The receipt records one lane per pass, in that order; a failing pass stops the warm before any
- * receipt is written.
- *
- * **Example** (Build the warm program)
+ * **Example** (Exercise a failing probe lane)
  *
  * ```ts
- * import { CacheCommandError, CacheWarmReceipt, runCacheWarm } from "@beep/repo-cli/commands/Cache"
- * import type { Git } from "@beep/git/Git"
- * import * as Effect from "effect/Effect";
- * import * as Option from "effect/Option";
- * const warm: Effect.Effect<CacheWarmReceipt, CacheCommandError, Git> = runCacheWarm(".", Option.none())
- * console.log(Effect.isEffect(warm)) // true
- * ```
- *
- * @category use-cases
- * @since 0.0.0
- */
-export const runCacheWarm = Effect.fn("Cache.runCacheWarm")(function* (repoRoot: string, output: O.Option<string>) {
-  return yield* runCacheWarmWith(repoRoot, output, runInherited);
-});
-
-/**
- * Run cache warming with an injected lane runner for focused failure tests.
- *
- * **Example** (Build a cache-warm test effect)
- *
- * ```ts
- * import { CacheCommandError, CacheWarmLane, CacheWarmReceipt } from "@beep/repo-cli/commands/Cache"
- * import { runCacheWarmForTesting } from "@beep/repo-cli/test/Cache"
- * import * as Effect from "effect/Effect";
- * import * as O from "effect/Option"
- *
- * const runner = () =>
- *   Effect.succeed(CacheWarmLane.make({ command: [], durationMs: 0, exitCode: 0 }))
- * const warm: Effect.Effect<CacheWarmReceipt, CacheCommandError> =
- *   runCacheWarmForTesting("/repo", O.none(), runner)
- *
- * console.log(Effect.isEffect(warm)) // true
- * ```
- *
- * @internal
- * @category testing
- * @since 0.0.0
- */
-export const runCacheWarmForTesting = runCacheWarmWith;
-
-/**
- * Run one inherited cache-warm command for focused exit-code tests.
- *
- * **Example** (Exercise a failing cache-warm lane)
- *
- * ```ts
- * import { runCacheWarmLaneForTesting } from "@beep/repo-cli/test/Cache"
+ * import { runCacheProbeLaneForTesting } from "@beep/repo-cli/test/Cache"
  * import * as Effect from "effect/Effect"
  *
  * const exit = Effect.runSync(
- *   Effect.exit(runCacheWarmLaneForTesting(".")(["bun", "-e", "process.exit(7)"]))
+ *   Effect.exit(runCacheProbeLaneForTesting(".")(["bun", "-e", "process.exit(7)"]))
  * )
  *
  * console.log(exit._tag) // "Failure"
@@ -339,9 +144,9 @@ export const runCacheWarmForTesting = runCacheWarmWith;
  * @category testing
  * @since 0.0.0
  */
-export const runCacheWarmLaneForTesting: {
-  (cwd: string): (command: ReadonlyArray<string>) => Effect.Effect<CacheWarmLane, CacheCommandError>;
-  (command: ReadonlyArray<string>, cwd: string): Effect.Effect<CacheWarmLane, CacheCommandError>;
+export const runCacheProbeLaneForTesting: {
+  (cwd: string): (command: ReadonlyArray<string>) => Effect.Effect<CacheProbeLane, CacheCommandError>;
+  (command: ReadonlyArray<string>, cwd: string): Effect.Effect<CacheProbeLane, CacheCommandError>;
 } = dual(2, runInherited);
 
 const unknownStrings = (value: unknown): ReadonlyArray<string> => {
@@ -571,10 +376,6 @@ const renderCacheFailure = <A, R>(effect: Effect.Effect<A, CacheCommandError, R>
     )
   );
 
-const cacheWarmCommand = Command.make("warm", { output: outputFlag }, ({ output }) =>
-  renderCacheFailure(runCacheWarm(process.cwd(), output))
-).pipe(Command.withDescription("Warm remote Turbo artifacts from a clean exact origin/main checkout"));
-
 const cacheProbeCommand = Command.make(
   "probe",
   {
@@ -612,7 +413,7 @@ const cacheDashboardCommand = Command.make(
         .changedFiles(process.cwd(), { base: "origin/main", head: "HEAD" })
         .pipe(Effect.mapError(adaptGitKitError(GitCommand.changedFiles("origin/main", "HEAD"), cacheGitErrors)));
       const report = yield* buildCacheDashboard(runsDir, lambdaLogs, changed);
-      yield* writeEncoded(report, CacheDashboardReportJson, output);
+      yield* writeDashboardReport(report, output);
     }).pipe(renderCacheFailure)
 ).pipe(Command.withDescription("Report first-touch remote hits, wall times, and changed-source tripwires"));
 
@@ -790,14 +591,13 @@ const cacheRemoteReadsCommand = Command.make(
 ).pipe(Command.withDescription("Back up and configure the reference-only workstation remote-read dotenv quad"));
 
 const cacheCommandDefinition = Command.make("cache", {}, () =>
-  Console.log("cache commands: remote-reads, execute, profile, warm, probe, dashboard, r2")
+  Console.log("cache commands: remote-reads, execute, profile, probe, dashboard, r2")
 ).pipe(
   Command.withDescription("Turbo cache recovery and evidence operations"),
   Command.withSubcommands([
     cacheRemoteReadsCommand,
     cacheExecuteCommand,
     cacheProfileCommand,
-    cacheWarmCommand,
     cacheProbeCommand,
     cacheDashboardCommand,
     cacheR2Command,
