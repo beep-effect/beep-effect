@@ -412,7 +412,7 @@ Reverse: goals set-status m365-agent-outbox active when it is picked up
 
 ### D-30: the read-only server leaves with the practice gateway, so its tool-list criterion is retired, 2026-12-24
 
-The great deletion (`goals/great-deletion/decisions/2026-12-24-one-service-one-extension.md`) removes `apps/practice-gateway`. Its `src/M365Provider.ts` is the last importer of the read-only `beep-m365` server in `@beep/m365-mcp`, so the read half loses its only user and goes in the same pull request (the campaign's P5C lane). Settled between this lane and the campaign's orchestrator on 2026-12-24: the campaign deletes it, because the gateway deletion is several merges away and this goal closes first.
+The great deletion (`goals/great-deletion/decisions/2026-12-24-one-service-one-extension.md`) removes the practice gateway app. Its `src/M365Provider.ts` is the last importer of the read-only `beep-m365` server in `@beep/m365-mcp`, so the read half loses its only user and goes in the same pull request (the campaign's P5C lane). Settled between this lane and the campaign's orchestrator on 2026-12-24: the campaign deletes it, because the gateway deletion is several merges away and this goal closes first.
 
 What changes in this SPEC:
 
