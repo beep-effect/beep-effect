@@ -134,9 +134,7 @@
       "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
       "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
       "@beep/shared-tables": ["./packages/shared/tables/src/index.ts"],
-      "@beep/shared-tables/*": [
-        "./packages/shared/tables/src/*"
-      ],
+      "@beep/shared-tables/*": ["./packages/shared/tables/src/*"],
       "@beep/ui/postcss.config": [
         "./packages/foundation/ui-system/ui/postcss.config.mjs"
       ],
@@ -436,9 +434,7 @@
       "@beep/onepassword-cli": [
         "./packages/drivers/onepassword-cli/src/index.ts"
       ],
-      "@beep/onepassword-cli/*": [
-        "./packages/drivers/onepassword-cli/src/*"
-      ],
+      "@beep/onepassword-cli/*": ["./packages/drivers/onepassword-cli/src/*"],
       "@beep/ui/themes/theme-init-script": [
         "./packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx"
       ],
@@ -714,9 +710,7 @@
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
       "@beep/box": ["./packages/drivers/box/src/index.ts"],
-      "@beep/box/*": [
-        "./packages/drivers/box/src/*"
-      ],
+      "@beep/box/*": ["./packages/drivers/box/src/*"],
       "@beep/file-processing": [
         "./packages/foundation/capability/file-processing/src/index.ts"
       ],
@@ -757,15 +751,11 @@
         "./packages/tooling/tool/cli/src/commands/Corpus/index.ts"
       ],
       "@beep/uspto": ["./packages/drivers/uspto/src/index.ts"],
-      "@beep/uspto/*": [
-        "./packages/drivers/uspto/src/*"
-      ],
+      "@beep/uspto/*": ["./packages/drivers/uspto/src/*"],
       "@beep/agents-client/ClientObservability": [
         "./packages/agents/client/src/ClientObservability.ts"
       ],
-      "@beep/html": [
-        "./packages/foundation/modeling/html/src/index.ts"
-      ],
+      "@beep/html": ["./packages/foundation/modeling/html/src/index.ts"],
       "@beep/file-processing/PathSafety": [
         "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
       ],
@@ -866,9 +856,7 @@
       "@beep/mcp-kit": [
         "./packages/foundation/capability/mcp-kit/src/index.ts"
       ],
-      "@beep/mcp-kit/*": [
-        "./packages/foundation/capability/mcp-kit/src/*"
-      ],
+      "@beep/mcp-kit/*": ["./packages/foundation/capability/mcp-kit/src/*"],
       "@beep/repo-cli/commands/Research": [
         "./packages/tooling/tool/cli/src/commands/Research/index.ts"
       ],
@@ -981,9 +969,7 @@
       "@beep/ontology-config/server": [
         "./packages/ontology/config/src/server.ts"
       ],
-      "@beep/ontology-config/test": [
-        "./packages/ontology/config/src/test.ts"
-      ],
+      "@beep/ontology-config/test": ["./packages/ontology/config/src/test.ts"],
       "@beep/repo-cli/commands/Goals": [
         "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
       ],
@@ -1017,9 +1003,7 @@
       ],
       "@beep/graph-3d": ["./packages/drivers/graph-3d/src/index.ts"],
       "@beep/graph-3d/browser": ["./packages/drivers/graph-3d/src/browser.ts"],
-      "@beep/graph-3d/react": [
-        "./packages/drivers/graph-3d/src/react.ts"
-      ],
+      "@beep/graph-3d/react": ["./packages/drivers/graph-3d/src/react.ts"],
       "@beep/agents-client/Chat.layer": [
         "./packages/agents/client/src/Chat.layer.ts"
       ],
@@ -1289,9 +1273,7 @@
       "@beep/codegen-kit": [
         "./packages/tooling/library/codegen-kit/src/index.ts"
       ],
-      "@beep/codegen-kit/*": [
-        "./packages/tooling/library/codegen-kit/src/*"
-      ],
+      "@beep/codegen-kit/*": ["./packages/tooling/library/codegen-kit/src/*"],
       "@beep/shared-domain/entity/AuditEntity": [
         "./packages/shared/domain/src/entity/AuditEntity.ts"
       ],
@@ -1491,9 +1473,7 @@
         "./packages/law-practice/server/src/PracticeKgHost/index.ts"
       ],
       "@beep/mcpb-kit": ["./packages/tooling/library/mcpb-kit/src/index.ts"],
-      "@beep/mcpb-kit/*": [
-        "./packages/tooling/library/mcpb-kit/src/*"
-      ],
+      "@beep/mcpb-kit/*": ["./packages/tooling/library/mcpb-kit/src/*"],
       "@beep/duckdb/DuckDbClient": [
         "./packages/drivers/duckdb/src/DuckDbClient.service.ts"
       ],
@@ -1779,9 +1759,7 @@
       "@beep/party-use-cases": ["./packages/party/use-cases/src/index.ts"],
       "@beep/party-use-cases/*": ["./packages/party/use-cases/src/*"],
       "@beep/party-server": ["./packages/party/server/src/index.ts"],
-      "@beep/party-server/*": [
-        "./packages/party/server/src/*"
-      ],
+      "@beep/party-server/*": ["./packages/party/server/src/*"],
       "@beep/repo-cli-kit": [
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
       ],
@@ -1793,9 +1771,7 @@
         "./packages/tooling/tool/cli/src/commands/History/index.ts"
       ],
       "@beep/firecrawl": ["./packages/drivers/firecrawl/src/index.ts"],
-      "@beep/firecrawl/*": [
-        "./packages/drivers/firecrawl/src/*"
-      ],
+      "@beep/firecrawl/*": ["./packages/drivers/firecrawl/src/*"],
       "@beep/repo-cli/commands/Git": [
         "./packages/tooling/tool/cli/src/commands/Git/index.ts"
       ],
@@ -1920,9 +1896,7 @@
         "./packages/tooling/library/repo-gate-run/src/*"
       ],
       "@beep/csv": ["./packages/foundation/modeling/csv/src/index.ts"],
-      "@beep/csv/*": [
-        "./packages/foundation/modeling/csv/src/*"
-      ],
+      "@beep/csv/*": ["./packages/foundation/modeling/csv/src/*"],
       "@beep/csv/internal/*": [
         "./packages/foundation/modeling/csv/src/internal/*"
       ],

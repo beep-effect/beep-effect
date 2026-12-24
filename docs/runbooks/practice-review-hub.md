@@ -436,8 +436,7 @@ characters section 2 allows), change the 1Password field, restart the hub and
 repeat step 2. Nothing in the device's Claude Code configuration changes.
 Re-create the section 7 `hub-auth.headers` file too if you keep one.
 
-Claude Desktop's chat does not read this registration. It would reach the hub
-through the practice gateway extension, which does not include the hub yet.
+Claude Desktop's chat does not read this registration and cannot reach the hub.
 
 ## 9. Upgrade
 

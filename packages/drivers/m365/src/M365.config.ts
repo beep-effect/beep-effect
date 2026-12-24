@@ -78,25 +78,18 @@ export const DEFAULT_MAX_RETRIES = 3;
  *
  * Least-privilege for read-only ingest; `offline_access` enables silent refresh.
  *
- * **Example** (Check Files.Read.All scope)
+ * **Example** (Check Mail.Read scope)
  *
  * ```ts
  * import { M365_READ_SCOPES } from "@beep/m365"
  *
- * console.log(M365_READ_SCOPES.includes("Files.Read.All")) // true
+ * console.log(M365_READ_SCOPES.includes("Mail.Read")) // true
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
-export const M365_READ_SCOPES = [
-  "offline_access",
-  "User.Read",
-  "Files.Read.All",
-  "Sites.Read.All",
-  "Mail.Read",
-  "Calendars.Read",
-] as const;
+export const M365_READ_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Calendars.Read"] as const;
 
 /**
  * Decoded delegated scopes; arbitrary and write scopes are rejected.
@@ -111,14 +104,9 @@ export const M365_READ_SCOPES = [
  * @category schemas
  * @since 0.0.0
  */
-export const M365DelegatedReadScope = LiteralKit([
-  "offline_access",
-  "User.Read",
-  "Files.Read.All",
-  "Sites.Read.All",
-  "Mail.Read",
-  "Calendars.Read",
-]).pipe($I.annoteSchema("M365DelegatedReadScope", { description: "The approved delegated read scopes." }));
+export const M365DelegatedReadScope = LiteralKit(["offline_access", "User.Read", "Mail.Read", "Calendars.Read"]).pipe(
+  $I.annoteSchema("M365DelegatedReadScope", { description: "The approved delegated read scopes." })
+);
 /**
  * A scope admitted by the delegated read-only configuration.
  *

@@ -200,6 +200,19 @@ const routeFixture = (request: HttpClientRequest.HttpClientRequest): Effect.Effe
 };
 
 describe("@beep/m365 service", () => {
+  it.effect(
+    "accepts only approved delegated read scopes",
+    Effect.fnUntraced(function* () {
+      const config = { tenantId: "common", clientId: "fixture-client" };
+      const accepted = yield* S.decodeEffect(M365ConfigInput)({ ...config, scopes: ["User.Read", "Mail.Read"] });
+      expect(accepted.scopes).toEqual(["User.Read", "Mail.Read"]);
+      for (const scope of ["Contacts.ReadWrite", "Mail.Send", "Files.Read.All", "Sites.Read.All", "unlisted-scope"]) {
+        const result = yield* Effect.exit(S.decodeUnknownEffect(M365ConfigInput)({ ...config, scopes: [scope] }));
+        expect(result._tag).toBe("Failure");
+      }
+    })
+  );
+
   it("keeps encoded schema wire shapes byte-identical", () => {
     const config = Result.getOrThrow(
       decodeM365ConfigInputResult({
@@ -207,7 +220,7 @@ describe("@beep/m365 service", () => {
         clientId: "client-id",
         graphBaseUrl: GRAPH_BASE_URL,
         maxRetries: 3,
-        scopes: ["User.Read", "Files.Read.All"],
+        scopes: ["User.Read", "Mail.Read"],
         tenantId: "common",
         tokenCachePath: ".cache/m365.json",
       })
@@ -231,7 +244,7 @@ describe("@beep/m365 service", () => {
       clientId: "client-id",
       graphBaseUrl: GRAPH_BASE_URL,
       maxRetries: 3,
-      scopes: ["User.Read", "Files.Read.All"],
+      scopes: ["User.Read", "Mail.Read"],
       tenantId: "common",
       tokenCachePath: ".cache/m365.json",
     });
