@@ -407,6 +407,57 @@ export const yeetReviewThreadStateInputFromNode: {
 );
 
 /**
+ * Whether an open thread holds comments from the pull request's own author and nobody else.
+ *
+ * **Details**
+ *
+ * This is how an owner's merge hold looks on GitHub: the owner opens a thread
+ * so the merge gate blocks, and no reviewer is waiting for an answer. The rule
+ * reads who commented and never what they wrote. A thread with more comments
+ * than the read holds, an unnamed commenter, an unknown pull request author or
+ * a bot account is not an author-only thread.
+ *
+ * **Gotchas**
+ *
+ * People who share one GitHub login look like one author, so a review posted
+ * under the author's login counts as author-only.
+ *
+ * **Example** (A thread with no comments names no author)
+ *
+ * ```ts
+ * import { ReviewThreadNode } from "@beep/github/ReviewThread"
+ * import { isAuthorOnlyReviewThread } from "@beep/repo-cli/test/Yeet"
+ * import * as O from "effect/Option"
+ *
+ * const thread = ReviewThreadNode.make({
+ *   id: "PRRT_1", isResolved: false, isOutdated: false, isCollapsed: false, path: "a.ts", line: O.none(),
+ *   startLine: O.none(), diffSide: "RIGHT", resolvedBy: O.none(), comments: [], commentsTruncated: false,
+ *   newestComment: O.none(),
+ * })
+ * console.log(isAuthorOnlyReviewThread(thread, O.some("octocat"))) // false
+ * ```
+ *
+ * @param thread - One thread from `ReviewThread.list` / `listByNodeId`.
+ * @param pullRequestAuthor - The pull request author's login when known.
+ * @returns True when the thread is open and only the author has commented.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const isAuthorOnlyReviewThread: {
+  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => boolean;
+  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean;
+} = dual(
+  2,
+  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean =>
+    !thread.isResolved &&
+    !thread.commentsTruncated &&
+    A.isReadonlyArrayNonEmpty(thread.comments) &&
+    A.every(thread.comments, (comment) =>
+      O.exists(comment.author, (actor) => !actor.isBot && O.contains(pullRequestAuthor, actor.login))
+    )
+);
+
+/**
  * A review thread nobody has resolved.
  *
  * @category models

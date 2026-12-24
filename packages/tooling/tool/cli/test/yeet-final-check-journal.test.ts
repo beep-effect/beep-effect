@@ -56,8 +56,10 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { NodeCommandTestLayer, temporaryWorkingDirectory } from "./support/CommandTest.ts";
@@ -750,5 +752,88 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
       const onHead = yield* readFinalCheckReceipt(root, head);
       assertNone(onHead);
     })
+  );
+});
+
+const hostWithTakenSlot = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const home = yield* fs.makeTempDirectoryScoped({ prefix: "final-check-home-" });
+  const registry = `${home}/.cache/beep/host-runs`;
+  yield* fs.makeDirectory(`${home}/.config/beep`, { recursive: true });
+  yield* fs.writeFileString(
+    `${home}/.config/beep/host-budget.json`,
+    '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":6,"run_cpus":6,"turbo_concurrency":2,"vitest_max_workers":3}}'
+  );
+  yield* fs.makeDirectory(registry, { recursive: true });
+  const holder = yield* ChildProcess.make("sleep", ["300"]);
+  yield* fs.writeFileString(`${registry}/${holder.pid}-holder`, "");
+  const entry = yield* path.fromFileUrl(new URL("../src/bin.ts", import.meta.url));
+  const bunLookup = yield* ChildProcess.make("bun", ["--print", "process.execPath"], { stdin: "ignore" });
+  const bunOutput = yield* bunLookup.stdout.pipe(Stream.decodeText(), Stream.mkString);
+  const bunPath = Str.trim(bunOutput);
+  const outputOf = Effect.fnUntraced(function* (root: string, args: ReadonlyArray<string>, stopAt: string) {
+    const child = yield* ChildProcess.make(bunPath, [entry, "yeet", "final-check", "--base", "HEAD~1", ...args], {
+      cwd: root,
+      extendEnv: true,
+      env: {
+        HOME: home,
+        CI: "",
+        GITHUB_ACTIONS: "",
+        CONTINUOUS_INTEGRATION: "",
+        BEEP_HOST_RUN: "",
+        BEEP_QUALITY_HOST_RUNS_DISABLED: "false",
+      },
+      stdin: "ignore",
+    });
+    const lines = yield* child.all.pipe(
+      Stream.decodeText(),
+      Stream.splitLines,
+      Stream.takeUntil(Str.includes(stopAt)),
+      Stream.runCollect
+    );
+    return A.join(lines, "\n");
+  });
+  return { holder: holder.pid, outputOf };
+});
+
+it.layer(JournalTestLayer, { timeout: "120 seconds" })("final-check beside a run that holds the host slot", (it) => {
+  it.effect(
+    "never queues when every gate is skipped",
+    Effect.fnUntraced(function* () {
+      const root = yield* scratchRepository();
+      const { outputOf } = yield* hostWithTakenSlot;
+      const skips = A.flatMap(FinalCheckGate.literals, (gate) => ["--skip", `${gate}=hosted CI proves it`]);
+      const skipped = yield* outputOf(root, skips, "host slot");
+      assertInclude(skipped, "final-check receipt:");
+      expect(skipped).not.toContain("host slot");
+    }),
+    120_000
+  );
+
+  it.effect(
+    "refuses a dirty tree without queueing",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* coverageWorkspace();
+      const { outputOf } = yield* hostWithTakenSlot;
+      yield* fs.writeFileString(`${root}/README.md`, "dirty\n");
+      const dirty = yield* outputOf(root, ["--gates", "lint"], "host slot");
+      assertInclude(dirty, "the tree has uncommitted changes");
+      expect(dirty).not.toContain("host slot");
+    }),
+    120_000
+  );
+
+  it.effect(
+    "queues for a heavy gate and names that gate and the holder",
+    Effect.fnUntraced(function* () {
+      const root = yield* coverageWorkspace();
+      const { holder, outputOf } = yield* hostWithTakenSlot;
+      const output = yield* outputOf(root, ["--gates", "lint"], "host slot");
+      assertInclude(output, "[quality] final-check lint is waiting for host slot (1 ahead, limit 1");
+      assertInclude(output, `held by PID ${holder} `);
+    }),
+    120_000
   );
 });

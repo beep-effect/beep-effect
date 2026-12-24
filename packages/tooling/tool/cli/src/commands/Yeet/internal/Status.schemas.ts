@@ -130,7 +130,8 @@ export class YeetStatusArtifact extends S.Opaque<YeetStatusArtifact, { readonly 
  * pass and hand-mapping thread ids to comment ids by file. Author, first-line
  * excerpt, and the numeric REST `commentDatabaseId` are exactly the fields that
  * turn the listing into something a reply drafts file can be written from
- * directly — `yeet reply` accepts either identifier.
+ * directly — `yeet reply` accepts either identifier. `authorOnly` is present on
+ * a thread nobody but the pull request's author has commented on.
  *
  * **Example** (Describe one unresolved thread)
  *
@@ -160,6 +161,7 @@ export class YeetStatusReviewThread extends S.Opaque<YeetStatusReviewThread, { r
     path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     commentDatabaseId: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    authorOnly: S.optionalKey(S.Literal(true)),
   }).pipe(
     $I.annoteSchema("YeetStatusReviewThread", {
       description: "One unresolved pull request review thread with the context needed to triage and reply to it.",
