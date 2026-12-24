@@ -173,9 +173,64 @@ describe("reduceAccountHeadroom", () => {
         DateTime.makeUnsafe("2026-10-14T02:00:00.000Z")
       );
       expect(parcel.summary).toBe(
-        "2 of 5 accounts fresh; 1 stale (grok-bot), 2 unreachable (codex, grok); most weekly headroom: claude #2 at 60%"
+        "2 of 5 accounts fresh; 1 stale (grok-bot), 2 unreachable (codex, grok); use first: claude #2 (60% left)"
       );
     })
+  );
+
+  it.effect("names the first account in the report's own order that is fresh and has quota left, per provider", () =>
+    Effect.gen(function* () {
+      const report = yield* decodeReport(
+        accountsStatusJson(NOON, [
+          row("codex", "used-up", ok([window("weekly", 100)])),
+          row("codex", "capped", ok([window("weekly", 5), window("session", 100)])),
+          row("codex", "z-large-plan", ok([window("weekly", 70), { ...window("session", 100), scope: "other" }])),
+          row("codex", "a-small-plan", ok([window("weekly", 9)])),
+          row("cursor", "old", ok([window("cycle", 1)], "2026-10-14T02:00:00.000Z")),
+          row("claude", "only", ok([window("weekly", 45)])),
+          row("kimi", "session-used-up", ok([window("session", 100)])),
+          row("kimi", "scoped-session", ok([{ ...window("session", 10), scope: "other" }])),
+          row("kimi", "session-only", ok([window("session", 20)])),
+          row("kimi", "a-later-week", ok([window("weekly", 50)])),
+        ])
+      );
+      const parcel = reduceAccountHeadroom(inputOf(["claude", "codex", "cursor", "kimi"])(report), NOON_TIME, 20);
+      expect(parcel.summary).toBe(
+        "9 of 10 accounts fresh; 1 stale (cursor); use first: claude #1 (55% left), codex #4 (30% left), kimi #3 (80% of its session left)"
+      );
+    })
+  );
+
+  it.effect(
+    "numbers accounts that share a label by account id, one without an id first, whatever order the report ranks them in",
+    () =>
+      Effect.gen(function* () {
+        const named = (accountId: string, usedPercent: number) => {
+          const base = row("codex", "shared", ok([window("weekly", usedPercent)]));
+          return { ...base, usage: { ...base.usage, account: { ...base.usage.account, accountId } } };
+        };
+        const unnamed = row("codex", "shared", ok([window("weekly", 90)]));
+        const rows = [named("acct-2", 30), unnamed, named("acct-1", 60)];
+        const remaining = Effect.fnUntraced(function* (ranked: typeof rows) {
+          const report = yield* decodeReport(accountsStatusJson(NOON, ranked));
+          const parcel = reduceAccountHeadroom(inputOf(["codex"])(report), NOON_TIME, 20);
+          return [
+            A.map(accountItems(parcel), (item) => [item.account, item.windows[0]?.remainingPercent]),
+            Str.includes("codex #3 (70% left)")(parcel.summary),
+          ];
+        });
+        const ranked = yield* remaining(rows);
+        const reversed = yield* remaining(A.reverse(rows));
+        expect(ranked).toEqual([
+          [
+            [1, 10],
+            [2, 40],
+            [3, 70],
+          ],
+          true,
+        ]);
+        expect(reversed[0]).toEqual(ranked[0]);
+      })
   );
 
   it.effect("is stale when the report marks the reading estimated or a window has reset since it was taken", () =>
@@ -232,10 +287,10 @@ describe("reduceAccountHeadroom", () => {
     })
   );
 
-  it.effect("is Unknown{stale} when the report it served is older than five minutes", () =>
+  it.effect("is Unknown{stale} when the report it served is older than seven minutes", () =>
     Effect.gen(function* () {
       const sampleInput6 = yield* sampleInput;
-      const parcel = reduceAccountHeadroom(sampleInput6, DateTime.add(NOON_TIME, { minutes: 6 }), 20);
+      const parcel = reduceAccountHeadroom(sampleInput6, DateTime.add(NOON_TIME, { minutes: 8 }), 20);
       expect(reasonOf(parcel.freshness)).toBe("stale");
     })
   );

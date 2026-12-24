@@ -29,7 +29,13 @@ import type { ParcelBudget } from "./Parcel.models.ts";
 import type { ParcelEnvelope } from "./ParcelEnvelope.models.ts";
 
 /**
- * Spec of the account-headroom parcel: keyed by account, fresh for 5 minutes.
+ * Spec of the account-headroom parcel: keyed by account, fresh for 7 minutes.
+ *
+ * **Details**
+ *
+ * T3 Code rewrites a usage file, and the accounts board asks Claude again, a few seconds after
+ * five minutes. The bound leaves room for that and for one more refresh of the reader, so a
+ * healthy account does not go stale at the end of each cycle.
  *
  * **Example** (Read the freshness bound)
  *
@@ -37,7 +43,7 @@ import type { ParcelEnvelope } from "./ParcelEnvelope.models.ts";
  * import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom"
  * import * as Duration from "effect/Duration"
  *
- * console.log(Duration.toMinutes(AccountHeadroomSpec.freshnessBound)) // 5
+ * console.log(Duration.toMinutes(AccountHeadroomSpec.freshnessBound)) // 7
  * ```
  *
  * @category constants
@@ -46,11 +52,14 @@ import type { ParcelEnvelope } from "./ParcelEnvelope.models.ts";
 export const AccountHeadroomSpec = ParcelSpec.make({
   id: "account-headroom",
   key: "account",
-  freshnessBound: Duration.minutes(5),
+  freshnessBound: Duration.minutes(7),
   sources: ["accounts-poll", "accounts-retained"],
 });
 
-const byLabel: Order.Order<AccountsReportRow> = Order.mapInput(Order.String, (row) => row.usage.account.label);
+const byLabelThenId: Order.Order<AccountsReportRow> = Order.combine(
+  Order.mapInput(Order.String, (row: AccountsReportRow) => row.usage.account.label),
+  Order.mapInput(Order.String, (row: AccountsReportRow) => row.usage.account.accountId ?? "")
+);
 
 const toWindow = (window: AccountsReportWindow): HeadroomWindow =>
   HeadroomWindow.make({
@@ -114,16 +123,27 @@ const toItem =
         }),
     });
 
+const rowsByProvider = (report: AccountsReportInput) =>
+  A.sort(
+    R.toEntries(
+      A.groupBy(
+        A.flatMap(report.groups, (group) => group.rows),
+        (row) => row.usage.account.provider
+      )
+    ),
+    Order.mapInput(Order.String, ([provider]: readonly [string, unknown]) => provider)
+  );
+
 /**
  * Every account of a report as an anonymized headroom item with its own
  * freshness, ordered by provider then ordinal.
  *
  * **Details**
  *
- * Each provider's accounts are numbered from 1 in label order. The label is
- * read only for that ordering. A live reading's `asOf` is the report's
+ * Each provider's accounts are numbered from 1 in label order, then by account
+ * id. Both are read only for that ordering. A live reading's `asOf` is the report's
  * `generatedAt`; a retained reading keeps its own. An item is `Fresh` when
- * its reading is within the 5-minute bound of `now`, `Unknown{stale}` when
+ * its reading is within the 7-minute bound of `now`, `Unknown{stale}` when
  * older, when the report marks it `estimated`, or when one of its windows has
  * reset since, and `Unknown{unreachable}` when its poll failed or needs a login.
  *
@@ -151,17 +171,8 @@ export const accountHeadroomItems: {
 } = dual(
   2,
   (report: AccountsReportInput, now: DateTime.Utc): ReadonlyArray<AccountHeadroom> =>
-    A.flatMap(
-      A.sort(
-        R.toEntries(
-          A.groupBy(
-            A.flatMap(report.groups, (group) => group.rows),
-            (row) => row.usage.account.provider
-          )
-        ),
-        Order.mapInput(Order.String, ([provider]: readonly [string, unknown]) => provider)
-      ),
-      ([provider, rows]) => A.map(A.sort(rows, byLabel), toItem(now, report.generatedAt, provider))
+    A.flatMap(rowsByProvider(report), ([provider, rows]) =>
+      A.map(A.sort(rows, byLabelThenId), toItem(now, report.generatedAt, provider))
     )
 );
 
@@ -186,33 +197,51 @@ const isAccountWide = (window: HeadroomWindow): boolean => window.kind === "week
 export const freshAccountHeadroom = (items: ReadonlyArray<AccountHeadroom>): ReadonlyArray<AccountHeadroom> =>
   A.filter(items, isFreshItem);
 
-const bestAccountWide = (items: ReadonlyArray<AccountHeadroom>): O.Option<string> =>
-  O.map(
-    A.match(
-      A.flatMap(freshAccountHeadroom(items), (item) =>
-        A.map(A.filter(item.windows, isAccountWide), (window) => ({ item, remaining: window.remainingPercent }))
-      ),
-      {
-        onEmpty: O.none,
-        onNonEmpty: (candidates) =>
-          O.some(
-            A.max(
-              candidates,
-              Order.mapInput(Num.Order, (candidate: { readonly remaining: number }) => candidate.remaining)
+const limitsWholeAccount = (window: HeadroomWindow): boolean =>
+  isAccountWide(window) || (window.kind === "session" && O.isNone(window.scope));
+
+const roomLeft = (item: AccountHeadroom): O.Option<string> => {
+  const limits = A.filter(item.windows, limitsWholeAccount);
+  return isFreshItem(item) && A.every(limits, (window) => window.remainingPercent > 0)
+    ? O.map(
+        O.orElse(A.findFirst(limits, isAccountWide), () => A.head(limits)),
+        ({ kind, remainingPercent }) =>
+          `${item.provider} #${item.account} (${Num.round(remainingPercent, 0)}% ${kind === "session" ? "of its session " : ""}left)`
+      )
+    : O.none();
+};
+
+const firstChoices = (report: AccountsReportInput, items: ReadonlyArray<AccountHeadroom>): string =>
+  A.match(
+    A.flatMap(rowsByProvider(report), ([provider, ranked]) => {
+      const own = A.filter(items, (item) => item.provider === provider);
+      const numbered = A.sort(ranked, byLabelThenId);
+      return A.take(
+        A.flatMap(ranked, (row) =>
+          O.toArray(
+            A.findFirstIndex(numbered, (other) => other === row).pipe(
+              O.flatMap((index) => A.get(own, index)),
+              O.flatMap(roomLeft)
             )
-          ),
-      }
-    ),
-    ({ item, remaining }) => `; most weekly headroom: ${item.provider} #${item.account} at ${Num.round(remaining, 0)}%`
+          )
+        ),
+        1
+      );
+    }),
+    { onEmpty: () => "", onNonEmpty: (choices) => `; use first: ${A.join(choices, ", ")}` }
   );
 
-const summarize = (items: ReadonlyArray<AccountHeadroom>, missing: O.Option<ReadonlyArray<string>>): string => {
+const summarize = (
+  report: AccountsReportInput,
+  items: ReadonlyArray<AccountHeadroom>,
+  missing: O.Option<ReadonlyArray<string>>
+): string => {
   const parts = A.appendAll(
     unknownSplit(items, (item) => item.provider),
     missing.pipe(attributionGap, A.fromOption)
   );
   const split = A.match(parts, { onEmpty: () => "", onNonEmpty: (some) => `; ${A.join(some, ", ")}` });
-  return `${freshAccountHeadroom(items).length} of ${items.length} accounts fresh${split}${O.getOrElse(bestAccountWide(items), () => "")}`;
+  return `${freshAccountHeadroom(items).length} of ${items.length} accounts fresh${split}${firstChoices(report, items)}`;
 };
 
 const missingProviders = (
@@ -257,12 +286,14 @@ const envelopeFreshness = (
  *
  * Freshness has two levels. Each item carries its own (see
  * {@link accountHeadroomItems}). The envelope's describes the read itself:
- * `Fresh` when the poll or snapshot it served from is within 5 minutes,
+ * `Fresh` when the poll or snapshot it served from is within 7 minutes,
  * `Unknown{stale}` when that report is older (a cached reading served without
  * a refresh, or after a failed live poll), and `Unknown{attribution-incomplete}` when an
  * expected provider produced no item or the provider listing itself failed.
  * The summary leads with the split, such
- * as `11 of 13 accounts fresh; 1 stale (grok-bot), 1 unreachable (codex)`.
+ * as `11 of 13 accounts fresh; 1 stale (grok-bot), 1 unreachable (codex)`,
+ * then names the account to use first for each provider: the highest one in the
+ * report's own ranking with a fresh reading and quota left.
  * At most `budget` items are kept, with an N-of-M receipt.
  *
  * **Example** (Reduce an empty report)
@@ -298,7 +329,7 @@ export const reduceAccountHeadroom: {
       spec: AccountHeadroomSpec,
       readAt: now,
       freshness: envelopeFreshness(input, now, missing),
-      summary: summarize(items, missing),
+      summary: summarize(input.report, items, missing),
       items,
       budget,
     })

@@ -449,7 +449,7 @@ describe("since-last-check", () => {
 describe("beep palantiri parcels", () => {
   it("lists every parcel with its key, bound and sources", () => {
     expect(A.map(parcelSpecs, renderParcelSpec)).toEqual([
-      "account-headroom  key=account  bound=300s  sources=accounts-poll, accounts-retained",
+      "account-headroom  key=account  bound=420s  sources=accounts-poll, accounts-retained",
       "lane-reds  key=lane  bound=600s  sources=yeet-inbox, proof-jobs",
       "host-pressure  key=host  bound=60s  sources=proc-pressure, proc-meminfo, admission-slots",
       "app-error-classes  key=app  bound=900s  sources=grafana-query",

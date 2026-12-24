@@ -81,7 +81,7 @@ export class NoToolInput extends S.Opaque<NoToolInput, { readonly brand: unique 
  * const listing = ParcelListing.make({
  *   id: "account-headroom",
  *   key: "account",
- *   freshnessBound: "300s",
+ *   freshnessBound: "420s",
  *   sources: ["accounts-poll", "accounts-retained"],
  *   tool: "palantiri_account_headroom"
  * })

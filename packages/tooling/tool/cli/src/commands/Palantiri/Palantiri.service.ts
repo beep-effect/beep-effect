@@ -327,7 +327,7 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
  * for `account-headroom.json` in the Palantiri state directory
  * (`BEEP_PALANTIRI_STATE_ROOT`, else `$XDG_STATE_HOME/beep/palantiri`, else
  * `$HOME/.local/state/beep/palantiri`). A snapshot younger than the parcel's
- * 5-minute bound is served as-is; otherwise every account is polled, the
+ * 7-minute bound is served as-is; otherwise every account is polled, the
  * previous snapshot's readings stand in for accounts whose poll failed, and
  * the new report replaces the file. When the live poll itself fails, the
  * stale snapshot is served, so the parcel reads `Unknown{stale}` instead of

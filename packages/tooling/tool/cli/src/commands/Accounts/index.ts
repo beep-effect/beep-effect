@@ -39,6 +39,13 @@ export * from "./Accounts.view.ts";
  */
 export * from "./Accounts.wire.schemas.ts";
 /**
+ * Subscription plan names and sizes.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./AccountsPlan.logic.ts";
+/**
  * @category cli-commands
  * @since 0.0.0
  */

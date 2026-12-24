@@ -337,7 +337,7 @@ export const palantiriSinceLastCheckCommand = Command.make(
  * import { renderParcelSpec } from "@beep/repo-cli/test/Palantiri"
  *
  * console.log(renderParcelSpec(AccountHeadroomSpec))
- * // "account-headroom  key=account  bound=300s  sources=accounts-poll, accounts-retained"
+ * // "account-headroom  key=account  bound=420s  sources=accounts-poll, accounts-retained"
  * ```
  *
  * @param spec - A parcel's id, key, freshness bound and sources.
