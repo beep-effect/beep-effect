@@ -176,7 +176,7 @@ export class AccountRef extends S.Opaque<AccountRef, { readonly brand: unique sy
         "The only ChatGPT account known for this email, when the file names none. It is evidence that the account exists, not proof that this usage is its own.",
     }).pipe(S.optionalKey),
     otherSources: S.Array(S.String)
-      .annotateKey({ description: "Other files that named the same ChatGPT account and were merged into this row." })
+      .annotateKey({ description: "Other files that named the same account when they last named one." })
       .pipe(S.optionalKey),
   }).pipe($I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." }))
 ) {}
@@ -198,12 +198,43 @@ const knownAccountIds = (accounts: ReadonlyArray<AccountIdentity>, account: Acco
 
 const onlyId = (ids: ReadonlyArray<string>): O.Option<string> => (ids.length === 1 ? A.head(ids) : O.none());
 
-const idReadFrom = (last: AccountRef, source: string): string | undefined =>
-  A.contains(last.otherSources ?? [], source)
-    ? (last.accountId ?? last.likelyAccountId)
-    : last.source === source
-      ? last.accountId
-      : undefined;
+/**
+ * List the files that named a row's account when they last named one.
+ *
+ * **Details**
+ *
+ * The row's own file is left out when it named no account id and the row only has a
+ * likely one. In one report a file is listed for at most one account.
+ *
+ * **Example** (A collector's reading beside the T3 file that named the account)
+ *
+ * ```ts
+ * import { AccountRef, filesNaming } from "@beep/repo-cli/test/Accounts"
+ *
+ * const named = AccountRef.make({ provider: "codex", label: "me@example.com", source: "/t3/1.json", accountId: "acct-1" })
+ * const inferred = AccountRef.make({
+ *   provider: "codex",
+ *   label: "me@example.com",
+ *   source: "/collector/codex.json",
+ *   likelyAccountId: "acct-1",
+ *   otherSources: ["/t3/1.json"],
+ * })
+ * console.log(filesNaming(named)) // ["/t3/1.json"]
+ * console.log(filesNaming(inferred)) // ["/t3/1.json"]
+ * ```
+ *
+ * @param account - The account of a report row.
+ * @returns The files, the row's own first.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const filesNaming = ({
+  accountId,
+  likelyAccountId,
+  otherSources = [],
+  source,
+}: AccountRef): ReadonlyArray<string> =>
+  accountId === undefined && likelyAccountId !== undefined ? otherSources : [source, ...otherSources];
 
 /**
  * Tell whether two rows or logins are one account, judged among every account in view.
@@ -243,8 +274,8 @@ export const isSameAccountAmong =
  *
  * T3 Code leaves the id out of a usage file when it cannot read the usage. Without this, two
  * failed reads would make two accounts that share an email look like one. The file may have
- * been merged into another file's row then. A likely id of the file's own row does not
- * count, because the file never named it.
+ * been merged into another file's row then; see {@link filesNaming}. An account that already
+ * has a likely id stays as it is.
  *
  * **Example** (Remember the id of a file)
  *
@@ -264,11 +295,12 @@ export const isSameAccountAmong =
 export const withLastAccountId =
   (previous: ReadonlyArray<AccountRef>) =>
   (account: AccountRef): AccountRef => {
-    if (account.accountId !== undefined) return account;
-    const ids = A.flatMap(previous, (last) =>
-      isSameLogin(last, account) ? A.filter([idReadFrom(last, account.source)], P.isNotUndefined) : []
+    if (account.accountId !== undefined || account.likelyAccountId !== undefined) return account;
+    const named = A.filter(
+      previous,
+      (last) => isSameLogin(last, account) && A.contains(filesNaming(last), account.source)
     );
-    return O.match(onlyId(A.dedupe(ids)), {
+    return O.match(onlyId(knownAccountIds(named, account)), {
       onNone: () => account,
       onSome: (accountId) => AccountRef.make({ ...account, accountId }),
     });

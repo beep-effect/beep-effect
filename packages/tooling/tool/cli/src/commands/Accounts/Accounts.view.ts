@@ -199,9 +199,12 @@ const planOf = (row: AccountRanking): O.Option<AccountPlan> =>
 const shortAccountId = ({ accountId }: AccountRef): ReadonlyArray<string> =>
   accountId === undefined ? [] : [`${Str.slice(0, 6)(accountId)}…`];
 
+const isInPlanTable = (plan: AccountPlan): boolean => O.isSome(plan.weeklySize);
+
 const isClearlyAnotherPlan = (left: O.Option<AccountPlan>, right: O.Option<AccountPlan>): boolean =>
-  O.exists(left, (one) =>
-    O.exists(right, (other) => one.name !== other.name && (O.isSome(one.weeklySize) || O.isSome(other.weeklySize)))
+  O.exists(
+    O.all([O.filter(left, isInPlanTable), O.filter(right, isInPlanTable)]),
+    ([one, other]) => one.name !== other.name
   );
 
 const detailsIfLabelIsShared = (group: AccountGroup, row: AccountRanking): ReadonlyArray<string> => {
@@ -524,6 +527,9 @@ const DETAIL_INDENT = "   ";
 
 const besideStatus = (details: ReadonlyArray<string>, width: number): O.Option<string> =>
   O.liftPredicate(A.join(details, SEPARATOR), (line) => Fmt.width(line) <= width);
+const ifCut = (label: string, room: number, palette: Palette): ReadonlyArray<string> =>
+  Fmt.width(label) > room ? [palette.dim(label)] : [];
+
 const rowLines = (
   group: AccountGroup,
   row: AccountRanking,
@@ -539,7 +545,8 @@ const rowLines = (
       ? palette.accent("▶ ")
       : palette.dim(fit(`${index + 1}`, 2))
     : palette.dim("· ");
-  const name = fit(labelOf(group, row), columns.label - 2);
+  const label = labelOf(group, row);
+  const name = fit(label, columns.label - 2);
   const signed = row.signedIn ? palette.accent(" ●") : "  ";
   const [status, tone] = statusOf(row, palette);
   const left = O.match(row.weeklyRemainingPercent, {
@@ -547,7 +554,7 @@ const rowLines = (
     onSome: (value) => `${percent(value)} left`,
   });
   const start = `${marker}${(isNext ? palette.title : (text: string) => text)(name)}${signed} ${tone(fit(status, STATUS_WIDTH))}`;
-  const details = detailsOf(row, now, palette);
+  const details = [...ifCut(label, columns.label - 2, palette), ...detailsOf(row, now, palette)];
   const beside = O.isSome(row.weeklyRemainingPercent)
     ? O.none<string>()
     : besideStatus(details, columns.inner - Fmt.width(start) - 2);

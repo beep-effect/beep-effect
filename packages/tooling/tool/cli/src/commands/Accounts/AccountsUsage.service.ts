@@ -51,6 +51,7 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 import { resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
 import { AccountsError } from "./Accounts.errors.ts";
 import {
@@ -63,6 +64,7 @@ import {
   AccountUsageOutcome,
   CreditBalance,
   CreditUnit,
+  filesNaming,
   groupAccounts,
   isSameAccountAmong,
   rankAccount,
@@ -271,8 +273,9 @@ const t3Unsupported = T3Driver.match({
   antigravity: () => "no usage data for this sign-in",
 });
 const T3_LOCAL_PROXY_PLAN = "Custom API endpoint";
+const T3_PLACEHOLDER_PLANS = ["ChatGPT Subscription", "Claude Subscription"];
 const t3Plan = (plan: string | undefined): O.Option<string> =>
-  O.filter(O.fromNullishOr(plan), P.not(Str.endsWith(" account")));
+  O.filter(O.fromNullishOr(plan), (text) => !Str.endsWith(" account")(text) && !A.contains(T3_PLACEHOLDER_PLANS, text));
 const t3Label = (email: string | undefined, instanceId: string, manifest: AccountPoolManifest | undefined) => {
   const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
@@ -1399,7 +1402,7 @@ const rejectedLogin = (
   newest: ReadableUsage | undefined,
   now: DateTime.Utc | undefined
 ): O.Option<AccountUsage> => {
-  const logins = A.filter(twins, (row) => row.account.origin !== "t3");
+  const logins = A.filter(twins, (row) => row.account.origin !== "t3" && !isOk(row));
   const isStale = (row: ReadableUsage) =>
     now !== undefined && O.exists(rankAccount(row, now).reading, UsageReading.guards.Stale);
   return (newest === undefined || isStale(newest)) &&
@@ -1421,15 +1424,19 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
       )
     : O.none();
 
-const withOtherSources = (account: AccountRef, twins: ReadonlyArray<AccountUsage>): AccountRef => {
-  const id = idOf(account);
-  const otherSources = A.dedupe(
-    A.flatMap(twins, ({ account: twin }) =>
-      id !== undefined && twin.accountId === id && twin.source !== account.source ? [twin.source] : []
-    )
-  );
-  return A.isReadonlyArrayEmpty(otherSources) ? account : AccountRef.make({ ...account, otherSources });
+const withFiles = (account: AccountRef, files: ReadonlyArray<string>): AccountRef => {
+  const otherSources = A.filter(A.dedupe(files), (file) => file !== account.source);
+  return AccountRef.make({
+    ...Struct.omit(account, ["otherSources"]),
+    ...(A.isReadonlyArrayEmpty(otherSources) ? {} : { otherSources }),
+  });
 };
+
+const withFilesNamingIt = (account: AccountRef, twins: ReadonlyArray<AccountRef>): AccountRef =>
+  withFiles(
+    account,
+    A.flatMap(twins, (twin) => (idOf(twin) === idOf(account) ? filesNaming(twin) : []))
+  );
 
 /**
  * Keep one readable login per account: the newest observation. Claude fills
@@ -1443,7 +1450,7 @@ const withOtherSources = (account: AccountRef, twins: ReadonlyArray<AccountUsage
  * is not borrowed: a grant may have been spent on that reset, so the count is
  * unknown. An account T3 Code runs but nobody can read keeps one row, and a
  * rejected Claude proxy login does not stand for it: T3 Code can still use its own.
- * For the other providers a rejected login shows unless T3 Code has a reading the
+ * For the other providers a rejected login shows unless another source has a reading the
  * report still counts as current.
  *
  * Two Codex logins with one email are separate accounts when their account ids
@@ -1504,7 +1511,7 @@ export const dedupeAccountUsages: {
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
       const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
-      const account = withOtherSources(withLikelyId(usage.account), twins);
+      const account = withFilesNamingIt(withLikelyId(usage.account), A.map(twins, accountOf));
       return [AccountUsage.make({ ...usage, account, outcome, polledAt })];
     });
   }
@@ -2257,17 +2264,20 @@ const areOneAccount = (kept: AccountRef, attempt: AccountRef): boolean =>
   A.every([kept, attempt], (account) => idOf(account) === undefined);
 
 const accountOfReading = (kept: AccountRef, attempt: AccountRef): AccountRef =>
-  areOneAccount(kept, attempt) ? attempt : withLikelyAccountId([attempt])(kept);
+  areOneAccount(kept, attempt) ? attempt : withFilesNamingIt(withLikelyAccountId([attempt])(kept), [kept, attempt]);
 
 const isOlderThan = (usage: AccountUsage, kept: ReadableUsage, previousAt: DateTime.Utc): boolean =>
   isOk(usage) &&
   O.exists(observationTime(usage), DateTime.isLessThan(O.getOrElse(observationTime(kept), () => previousAt)));
 
-const isMissingFromT3 =
-  (next: ReadonlyArray<AccountUsage>, now: DateTime.Utc, isSameAccount: ReturnType<typeof isSameAccountAmong>) =>
+const filesReadIn = (rows: ReadonlyArray<AccountUsage>): ReadonlyArray<string> =>
+  A.flatMap(rows, ({ account }) => [account.source, ...(account.otherSources ?? [])]);
+
+const isGoneFromT3 =
+  (filesRead: ReadonlyArray<string>, now: DateTime.Utc) =>
   (row: ReadableUsage): boolean =>
     row.account.origin === "t3" &&
-    !A.some(next, ({ account }) => isSameAccount(row.account, account) || row.account.source === account.source) &&
+    !A.contains(filesRead, row.account.source) &&
     O.exists(observationTime(row), (at) => Duration.isLessThan(DateTime.distance(at, now), T3_RETENTION));
 
 /**
@@ -2289,11 +2299,15 @@ const isMissingFromT3 =
  * A sign-in that reports no usage (`unsupported`, `needs-usage-access`) is a
  * definite answer too. An account only T3 Code knows keeps its last good reading
  * until that reading is seven days old at `now`, after its usage file stops
- * yielding a row; by then every window in that reading is over. An unreadable row
- * without an account id takes the one its file named before. If it named none, it
- * gets no reading back while several accounts share its email. A row that shows the
- * kept reading of another file also keeps that file's account, so a reading without
- * an id is never recorded as a named account's own.
+ * yielding a row; by then every window in that reading is over. When the file names
+ * another account instead, the old account goes at once.
+ *
+ * The poll is merged first, by the same rule and against the same previous rows, so no
+ * reading goes to two rows; see {@link dedupeAccountUsages}. An unreadable row without an
+ * account id takes the one its file named before. If it named none, it gets no reading
+ * back while several accounts share its email. Of several readings of one account the
+ * newest is kept. A row that shows the kept reading of another file also keeps that
+ * file's account, so a reading without an id is never recorded as a named account's own.
  *
  * **Example** (Nothing to keep)
  *
@@ -2304,7 +2318,7 @@ const isMissingFromT3 =
  * console.log(retainLastGood([], [], DateTime.makeUnsafe(0), DateTime.makeUnsafe(5))) // []
  * ```
  *
- * @param next - The newest poll.
+ * @param next - The newest poll, merged or not.
  * @param previous - The rows shown before it.
  * @param previousAt - When the previous rows were polled, the stamp for a reading with no time of its own.
  * @param now - The instant to measure a missing account's reading against.
@@ -2332,9 +2346,19 @@ export const retainLastGood: {
     previousAt: DateTime.Utc,
     now: DateTime.Utc
   ): ReadonlyArray<AccountUsage> => {
-    const rows = nameAsBefore(next, previous);
+    const rows = dedupeAccountUsages(next, now, previous);
     const isSameAccount = isSameAccountAmong(A.map(A.appendAll(rows, previous), accountOf));
-    const readings = A.filter(previous, isOk);
+    const readings = A.sort(
+      A.filter(previous, isOk),
+      Order.flip(
+        Order.mapInput(DateTime.Order, (kept: ReadableUsage) => O.getOrElse(observationTime(kept), () => previousAt))
+      )
+    );
+    const filesRead = filesReadIn(next);
+    const gone = A.filter(
+      A.filter(readings, isGoneFromT3(filesRead, now)),
+      (kept) => !A.some(rows, ({ account }) => isSameAccount(kept.account, account))
+    );
     return A.appendAll(
       A.map(rows, (usage) =>
         O.match(
@@ -2355,7 +2379,10 @@ export const retainLastGood: {
           }
         )
       ),
-      A.map(A.filter(readings, isMissingFromT3(rows, now, isSameAccount)), (kept) => asLastGood(kept, kept, previousAt))
+      A.map(gone, (kept) => {
+        const account = withFiles(kept.account, A.difference(kept.account.otherSources ?? [], filesRead));
+        return asLastGood(kept, AccountUsage.make({ ...kept, account }), previousAt);
+      })
     );
   }
 );
@@ -2400,10 +2427,9 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
   const polled = yield* pollDue(previousRows);
   const signedIn = yield* usage.signedIn;
   const now = yield* DateTime.now;
-  const merged = dedupeAccountUsages(polled, now, previousRows);
   const usages = O.match(previous, {
-    onNone: () => merged,
-    onSome: (report) => retainLastGood(merged, previousRows, report.generatedAt, now),
+    onNone: () => dedupeAccountUsages(polled, now),
+    onSome: (report) => retainLastGood(polled, previousRows, report.generatedAt, now),
   });
   return AccountsStatusReport.make({
     schemaVersion: "accounts-status/v3",

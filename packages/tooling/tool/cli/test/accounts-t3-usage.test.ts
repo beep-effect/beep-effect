@@ -256,6 +256,15 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
     })
   );
 
+  it.effect("names no plan when T3 Code could not tell which one it is", () =>
+    Effect.gen(function* () {
+      const file = Str.replace("ChatGPT Pro 500 Subscription", "ChatGPT Subscription")(codexFile);
+      const rows = yield* withFiles({ "t3/codex.json": file }, pollAccounts);
+      const plans = A.map(rows, ({ outcome }) => (outcome._tag === "Ok" ? O.getOrNull(outcome.plan) : outcome._tag));
+      expect(plans).toEqual([null]);
+    })
+  );
+
   it.effect("shows an unreadable ChatGPT connection only when nothing else reads its account", () =>
     Effect.gen(function* () {
       const alone = yield* withFiles({ "t3/connection.json": connectionFile }, pollAccounts);
