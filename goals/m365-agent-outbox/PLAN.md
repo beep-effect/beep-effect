@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `active`
+Status: `completed-retained`
 
 ## Phases
 
@@ -12,7 +12,7 @@ Status: `active`
 | P1 Implement | complete | Build the slices below. | Acceptance criteria are met. |
 | P2 Verify | complete | Package handoffs, property tests, live smoke after registration. | Verification is green or blockers are documented. |
 | P3 Yeet: PR to mergeable | complete | Publish each slice through yeet and drive it to mergeable. | Each PR is merge-ready; zero unresolved review threads. |
-| P4 Close | in progress | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
+| P4 Close | complete | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
 ## Slices
 

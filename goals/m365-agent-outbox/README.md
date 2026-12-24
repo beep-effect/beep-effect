@@ -2,7 +2,7 @@
 
 ## Status
 
-Lifecycle: `active`
+Lifecycle: `completed-retained`
 
 Resumed on 2026-12-24 by operator approval; it is one of the five law goals that
 survive the great deletion. Decision:
