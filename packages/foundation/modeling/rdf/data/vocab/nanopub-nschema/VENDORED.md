@@ -54,7 +54,6 @@ implied.
   3.0 and is kept in this directory, apart from the MIT-licensed package
   source.
 - The repository's own code that names the `np` term IRIs is not derived from
-  this file: the curated term list in the `pinned-vocabularies` target, the
-  identity registry shard `np.json`, the generated `@beep/rdf` term constants
-  and the nanopublication codec all refer to published identifiers, and stay
-  under the package licenses.
+  this file: the identity registry shard `np.json`, the generated `@beep/rdf`
+  term constants and the nanopublication codec all refer to published
+  identifiers, and stay under the package licenses.

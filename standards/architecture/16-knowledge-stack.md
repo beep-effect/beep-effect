@@ -674,10 +674,10 @@ interchange boundary. Internal kinds stay repo-stable; nothing internal is
 renamed to an external vocabulary until a decision names the kind and its
 consumer. P1 registered six namespaces (`prov:`, `oa:`, `nif:`, `xsd:`,
 `gufo:` and ActivityStreams `as:`) and pinned eleven: those six, `skos:`,
-`doco:` and the SPAR `deo:`, `fabio:` and `cito:`. `bun run beep
-sync-data-to-ts --target pinned-vocabularies` acquires each pinned artifact,
-refuses byte drift, and writes the registry shards and the pin data in
-`@beep/rdf`. SHACL `sh:` and VoID `void:` are registered unpinned, holding the
+`doco:` and the SPAR `deo:`, `fabio:` and `cito:`. The registry shards in
+`@beep/identity` list the terms, and
+`src/Vocab/generated/NamespacePins.data.ts` in `@beep/rdf` holds the pins. No
+command acquires them. SHACL `sh:` and VoID `void:` are registered unpinned, holding the
 terms the repo uses, and every SHACL and VoID constant imports
 `@beep/rdf/Vocab/Shacl` or `@beep/rdf/Vocab/Void`. LKIF and ELI are candidate
 entries with no commitment, like OntoLex `lexicog`, and enter when a decision

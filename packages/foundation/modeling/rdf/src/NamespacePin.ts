@@ -64,8 +64,7 @@ export class PinnedSource extends S.Opaque<PinnedSource, { readonly brand: uniqu
  * `digest` is the SHA-256 of the artifact bytes. `termsDigest` is the SHA-256
  * of the namespace's curated term locals, sorted and joined by a line feed;
  * it equals the digest of the registry shard's `terms` for the same prefix.
- * Neither digest is computed here: the `pinned-vocabularies` acquisition
- * target records them, and the committed pin rows carry them.
+ * Neither digest is computed here: the committed pin rows carry them.
  *
  * **Example** (Read a committed pin)
  *
@@ -154,7 +153,7 @@ export type NamespacePins = typeof NamespacePins.Type;
 const decodeNamespacePins = S.decodeUnknownResult(NamespacePins);
 
 /**
- * Decode the committed namespace pins written by the `pinned-vocabularies` target.
+ * Decode the committed namespace pins.
  *
  * **When to use**
  *
