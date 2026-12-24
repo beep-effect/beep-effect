@@ -139,9 +139,7 @@ authority for the professional runtime product direction.
 
 1. Keep P1 open for the user's product interview tightening across the law and
    dormant wealth proof documents.
-2. Implement the tracked doctrine rung: multi-reference section 103 plus
-   section 101/112 extraction, mapping, and review behavior.
-3. Keep P4 open for the user's native first-run onboarding product design.
+2. Keep P4 open for the user's native first-run onboarding product design.
 
 ## Source material
 
