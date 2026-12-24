@@ -75,12 +75,9 @@ describe("gate staleness assessment", () => {
     expect(assessGateStaleness(descriptor, artifactAt(1_000), O.none()).status).toBe("fresh");
   });
 
-  it("keeps every repo-code gate fresh for a changeset-only change", () => {
+  it("keeps every repo-code gate fresh without an input witness", () => {
     const repoCodeDescriptors = A.filter(YEET_GATE_ARTIFACT_DESCRIPTORS, (entry) => entry.scope === "repo-code");
 
-    expect(A.every(repoCodeDescriptors, (entry) => !isGateInputRelevant(entry.scope, ".changeset/widget.md"))).toBe(
-      true
-    );
     expect(
       A.every(
         repoCodeDescriptors,

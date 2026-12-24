@@ -1,7 +1,7 @@
 import { CatalogResolver } from "@beep/npm-spec/CatalogResolver";
 import { Manifest, UnresolvedDependencyError } from "@beep/npm-spec/Manifest";
 import { WorkspaceResolver } from "@beep/npm-spec/WorkspaceResolver";
-import { CatalogSet, PublishabilityDetector, PublishTarget, WorkspacePackage, Workspaces } from "@beep/repo-workspaces";
+import { CatalogSet, Workspaces } from "@beep/repo-workspaces";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFalse, assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -124,109 +124,6 @@ describe("Workspaces.resolverLayer", () => {
         })
     );
   });
-});
-
-// decision: composite-supplies-no-publishability-detector
-const CUSTOM_REGISTRY = "https://npm.internal.test/";
-
-const unmistakableCustomDetector = Layer.succeed(PublishabilityDetector, {
-  detect: Effect.fn("PublishabilityDetector.detect")((pkg: WorkspacePackage) =>
-    Effect.succeed([
-      PublishTarget.make({
-        name: pkg.name,
-        registry: CUSTOM_REGISTRY,
-        directory: ".",
-        access: "restricted",
-        provenance: false,
-      }),
-    ])
-  ),
-});
-
-const registryOfDetectorInContext = Effect.gen(function* () {
-  const detector = yield* PublishabilityDetector;
-  const targets = yield* detector.detect(
-    WorkspacePackage.make({
-      name: "@x/a",
-      version: "1.2.3",
-      path: "/repo/packages/a",
-      packageJsonPath: "/repo/packages/a/package.json",
-      relativePath: "packages/a",
-      workspaceRoot: "/repo",
-    })
-  );
-  return targets[0]?.registry;
-});
-
-describe("Workspaces.layer — the publishability seam", () => {
-  it.layer(Layer.mergeAll(Workspaces.layer(), unmistakableCustomDetector).pipe(Layer.provideMerge(platform(TREE))), {
-    timeout: "30 seconds",
-  })((it) => {
-    it.effect("a caller's detector is observed when merged AFTER the composite", () =>
-      Effect.gen(function* () {
-        const observedRegistry5 = yield* registryOfDetectorInContext;
-        assert.strictEqual(observedRegistry5, CUSTOM_REGISTRY);
-      })
-    );
-  });
-
-  it.layer(Layer.mergeAll(unmistakableCustomDetector, Workspaces.layer()).pipe(Layer.provideMerge(platform(TREE))), {
-    timeout: "30 seconds",
-  })((it) => {
-    it.effect("and when merged BEFORE it — the order that used to silently lose", () =>
-      Effect.gen(function* () {
-        const observedRegistry6 = yield* registryOfDetectorInContext;
-        assert.strictEqual(
-          observedRegistry6,
-          CUSTOM_REGISTRY,
-          "the regression: a default baked into the composite won this spelling and published to the wrong registry"
-        );
-      })
-    );
-  });
-
-  it.layer(
-    Layer.mergeAll(Workspaces.layer(), PublishabilityDetector.layerNpm).pipe(Layer.provideMerge(platform(TREE))),
-    { timeout: "30 seconds" }
-  )((it) => {
-    it.effect("layerNpm is opt-in and still yields npm semantics", () =>
-      Effect.gen(function* () {
-        const observedRegistry7 = yield* registryOfDetectorInContext;
-        assert.strictEqual(observedRegistry7, "https://registry.npmjs.org/");
-      })
-    );
-  });
-
-  it.layer(
-    Layer.mergeAll(Workspaces.layer(), PublishabilityDetector.layerNone).pipe(Layer.provideMerge(platform(TREE))),
-    { timeout: "30 seconds" }
-  )((it) => {
-    it.effect("layerNone publishes nothing", () =>
-      Effect.gen(function* () {
-        const observedRegistry8 = yield* registryOfDetectorInContext;
-        assert.strictEqual(observedRegistry8, undefined);
-      })
-    );
-  });
-  it.effect("the npm rules are reachable as a VALUE, without entering the tag", () =>
-    Effect.gen(function* () {
-      const targets = yield* PublishabilityDetector.npm.detect(
-        WorkspacePackage.make({
-          name: "@x/a",
-          version: "1.2.3",
-          path: "/repo/packages/a",
-          packageJsonPath: "/repo/packages/a/package.json",
-          relativePath: "packages/a",
-          workspaceRoot: "/repo",
-        })
-      );
-      assert.strictEqual(
-        targets[0]?.registry,
-        "https://registry.npmjs.org/",
-        "silk had to provide PublishabilityDetector inside its own implementation of the tag to reach these rules"
-      );
-    })
-  );
 });
 
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";

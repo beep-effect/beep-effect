@@ -98,7 +98,7 @@ export const COMMENT_LAW_PENDING_DIR = "standards/comment-law/pending";
 const SOURCE_EXTENSION = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const INCLUDED =
   /^(?:apps|packages|infra|tools)\/|^\.claude\/.*\.ts$|^[^/]+\.(?:ts|mts|cts|js|mjs|cjs)$|(?:^|\/)scripts\//;
-const EXCLUDED_ROOT = /^(?:scratchpad|goals|explorations|research|docs|standards|\.repos|\.semgrep)\//;
+const EXCLUDED_ROOT = /^(?:goals|explorations|research|docs|standards|\.repos|\.semgrep)\//;
 const EXCLUDED_DIR =
   /(?:^|\/)(?:generated|_generated|vendor|vendored|sdks|fixtures|__fixtures__|__snapshots__|testdata|dist|node_modules)\//;
 const EXCLUDED_FILE = /\.d\.[cm]?ts$|\.(?:gen|generated)\.[^/]+$/;

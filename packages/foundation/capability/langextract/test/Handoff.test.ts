@@ -44,7 +44,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { sourceForText } from "./support/handoff.ts";
 
-const personClass = TermIri.make(iri("semantica:person"));
+const personClass = TermIri.make(iri("schema:Person"));
 const person = ExtractionTarget.make({
   name: "person",
   kind: "entity",
@@ -57,8 +57,8 @@ const relation = ExtractionTarget.make({
     subject: "subject",
     object: "object",
     predicate: "predicate",
-    predicates: { knows: TermIri.make(iri("semantica:shows")), observes: TermIri.make(iri("semantica:selected")) },
-    endpoint: TermIri.make(iri("semantica:relation-endpoint")),
+    predicates: { knows: TermIri.make(iri("schema:knows")), observes: TermIri.make(iri("dcterms:relation")) },
+    endpoint: TermIri.make(iri("schema:Thing")),
   }),
 });
 const targets = [person, relation] as const;

@@ -170,7 +170,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         "packages/consumer/tsconfig.test.json",
         "packages/consumer/package.json",
         "vitest.shared.ts",
-        "vite.shared.ts",
         "vitest.setup.ts",
         "vitest.aliases.generated.json",
         "packages/foundation/modeling/utils/src/index.ts",
@@ -269,7 +268,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
         "packages/utils/src/index.ts",
         "packages/glob/src/GlobPattern.ts",
         "vitest.shared.ts",
-        "vite.shared.ts",
         "vitest.setup.ts",
         "vitest.aliases.generated.json",
       ];
@@ -359,7 +357,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
         const sharedTestConfig = A.contains(
           [
             "vitest.shared.ts",
-            "vite.shared.ts",
             "vitest.setup.ts",
             "vitest.aliases.generated.json",
             "packages/utils/src/index.ts",

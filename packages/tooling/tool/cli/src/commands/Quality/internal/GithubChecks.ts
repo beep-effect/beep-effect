@@ -74,7 +74,6 @@ const repoCliLane = (repoRoot: string, label: string, args: ReadonlyArray<string
 const PRE_PUSH_CI_LANE_PLAN = CiLocalStepPlan.make({
   affected: true,
   base: "origin/main",
-  onMainBranch: false,
 });
 
 const ciLaneStep = (repoRoot: string, label: string, laneId: CiLaneId): QualityTaskStep =>
@@ -218,9 +217,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * changed; the hosted Docgen lane keeps the full-repo proof. Doctest runs the
  * full fleet with no `--affected --base` narrowing, as `heavy.yml` does, and
  * unchanged packages replay from the Turbo cache, so the doctest inputs
- * exclude every nested `node_modules`. Storybook turns the affected shape into
- * its change-profile gate, so a branch without Storybook inputs pays one git
- * diff instead of the build and browser run.
+ * exclude every nested `node_modules`.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -335,46 +332,7 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       ciLaneStep(repoRoot, "quality:test-integration", "test-integration")
     )
   ),
-  githubCheckLane(
-    "quality:storybook",
-    "pre-push",
-    "repo-quality",
-    "test",
-    ciLaneStep(repoRoot, "quality:storybook", "storybook")
-  ),
 ];
-
-/**
- * Build the branch-only changeset-status preflight lane.
- *
- * **Details**
- *
- * Routes through the path-aware wrapper — `beep quality changeset-status`
- * with `--since origin/main` — so lab-only branches stay changeset-ceremony exempt
- * (lab-apps-lifecycle P2, ratified row 8). Declared for the pre-push tier; the
- * cheap tier re-homes it with {@link githubCheckLanePlan.githubCheckLaneInTier}.
- *
- * **Example** (Inspect the changeset preflight)
- *
- * ```ts
- * import { githubCheckChangesetStatusLane } from "@beep/repo-cli/test/Quality"
- *
- * console.log(githubCheckChangesetStatusLane("/repo").wave) // "preflight"
- * ```
- *
- * @param repoRoot - Repository root path used as the subprocess working directory.
- * @returns The changeset-status lane assigned to the preflight wave.
- * @category constructors
- * @since 0.0.0
- */
-export const githubCheckChangesetStatusLane = (repoRoot: string): GithubCheckLaneSpec =>
-  githubCheckLane(
-    "quality:changeset-status",
-    "pre-push",
-    "repo-quality",
-    "preflight",
-    repoCliLane(repoRoot, "quality:changeset-status", ["changeset-status", "--since", "origin/main"])
-  );
 
 /**
  * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
@@ -402,13 +360,6 @@ export const githubCheckChangesetStatusLane = (repoRoot: string): GithubCheckLan
  * @since 0.0.0
  */
 export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
-  githubCheckLane(
-    "repo-sanity:changeset-graph",
-    "pre-push",
-    "repo-sanity",
-    "preflight",
-    repoCliLane(repoRoot, "repo-sanity:changeset-graph", ["changeset-graph"])
-  ),
   tsconfigSyncLane(repoRoot, "pre-push"),
   githubCheckLane(
     "repo-sanity:fallow-boundaries-config",
@@ -480,7 +431,7 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
  * ```
  *
  * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered pre-push lane specifications for secrets, security, SAST, and Nix.
+ * @returns Ordered pre-push lane specifications for secrets, security, and SAST.
  * @category utilities
  * @since 0.0.0
  */
@@ -506,7 +457,6 @@ export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray
     "preflight",
     ciLaneStep(repoRoot, "quality:sast", "sast")
   ),
-  githubCheckLane("quality:nix", "pre-push", "environment", "preflight", ciLaneStep(repoRoot, "quality:nix", "nix")),
 ];
 
 /**
@@ -600,13 +550,9 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
  *
  * **Details**
  *
- * The declaration order is the changeset-status lanes the caller passes (empty
- * on `main`), then repo-sanity, quality, promoted Fallow and the external
+ * The declaration order is repo-sanity, quality, promoted Fallow and the external
  * diagnostic lanes. The plan and the gate-order fixtures share this one
- * spelling; execution order comes from the gate-order seed. The
- * changeset-status lanes depend on the current branch, so they are appended at
- * runtime and are absent from the static GitHub check mode list; hosted Repo
- * Sanity runs the same check, and the two must stay in parity.
+ * spelling; execution order comes from the gate-order seed.
  *
  * A locally replayed hosted lane runs the pull-request shape: affected against
  * the `origin/main` the collector already refreshed, as `check.yml` passes its
@@ -614,33 +560,25 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
  * identical but `CI=true`, blank pull-request secrets and cache flags belong to
  * the later `--ci-parity` tier.
  *
- * **Example** (Count the non-main pre-push lanes)
+ * **Example** (Count the pre-push lanes)
  *
  * ```ts
- * import { githubCheckChangesetStatusLane, githubCheckPrePushLanes } from "@beep/repo-cli/test/Quality"
+ * import { githubCheckPrePushLanes } from "@beep/repo-cli/test/Quality"
  *
- * console.log(githubCheckPrePushLanes("/repo", [githubCheckChangesetStatusLane("/repo")]).length) // 32
+ * console.log(githubCheckPrePushLanes("/repo").length)
  * ```
  *
  * @param repoRoot - Repository root path used as every subprocess working directory.
- * @param changesetStatusLanes - Changeset-status lanes for the branch; empty on `main`.
  * @returns The pre-push lane specifications in declaration order.
  * @category utilities
  * @since 0.0.0
  */
-export const githubCheckPrePushLanes: {
-  (changesetStatusLanes: ReadonlyArray<GithubCheckLaneSpec>): (repoRoot: string) => ReadonlyArray<GithubCheckLaneSpec>;
-  (repoRoot: string, changesetStatusLanes: ReadonlyArray<GithubCheckLaneSpec>): ReadonlyArray<GithubCheckLaneSpec>;
-} = dual(
-  2,
-  (repoRoot: string, changesetStatusLanes: ReadonlyArray<GithubCheckLaneSpec>): ReadonlyArray<GithubCheckLaneSpec> => [
-    ...changesetStatusLanes,
-    ...githubCheckRepoSanityLanes(repoRoot),
-    ...githubCheckQualityLanes(repoRoot),
-    ...githubCheckFallowLanes(repoRoot),
-    ...githubCheckPrePushExternalLanes(repoRoot),
-  ]
-);
+export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  ...githubCheckRepoSanityLanes(repoRoot),
+  ...githubCheckQualityLanes(repoRoot),
+  ...githubCheckFallowLanes(repoRoot),
+  ...githubCheckPrePushExternalLanes(repoRoot),
+];
 
 /**
  * Build the deterministic cheap-gate tier that precedes local full proofs.
@@ -910,7 +848,6 @@ export const githubCheckLanesForModeForTesting: {
     Match.when("secrets", () => externalLane("quality:secrets")),
     Match.when("security", () => externalLane("quality:security")),
     Match.when("sast", () => externalLane("quality:sast")),
-    Match.when("nix", () => externalLane("quality:nix")),
     Match.when("pre-push", () => [
       ...githubCheckQualityLanes(repoRoot),
       ...githubCheckFallowLanes(repoRoot),
@@ -1013,7 +950,6 @@ export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes;
  * ```
  *
  * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered pre-push lane specifications for secrets, security, SAST, and Nix.
  * @category testing
  * @since 0.0.0
  */

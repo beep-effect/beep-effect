@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { RegistrationGeometryError } from "./RegistrationGeometry.errors.ts";
-import { planForwardForTarget, planInverseForTarget, surfacesForTarget } from "./RegistrationGeometry.plan.ts";
+import { planInverseForTarget, surfacesForTarget } from "./RegistrationGeometry.plan.ts";
 import { dependentsOfAtRoot, inspectTargetAtRoot } from "./RegistrationGeometry.probes.ts";
 import type * as O from "effect/Option";
 import type { AcknowledgedOccurrences } from "./RegistrationGeometry.probes.ts";
@@ -22,7 +22,7 @@ const $I = $RepoCliId.create("commands/DeletePackage/internal/RegistrationGeomet
 
 /**
  * Operations offered by {@link RegistrationGeometryService}: surface listing,
- * forward and inverse planning, doctor inspection, plan application with a
+ * inverse planning, doctor inspection, plan application with a
  * post-apply doctor, and reverse-dependency reporting.
  *
  * @category services
@@ -32,7 +32,6 @@ export type RegistrationGeometryServiceShape = {
   readonly surfacesFor: (
     target: RegistrationTarget
   ) => Effect.Effect<ReadonlyArray<RegistrationSurface>, RegistrationGeometryError>;
-  readonly planForward: (target: RegistrationTarget) => Effect.Effect<RegistrationPlan, RegistrationGeometryError>;
   readonly planInverse: (target: RegistrationTarget) => Effect.Effect<RegistrationPlan, RegistrationGeometryError>;
   readonly inspect: (
     target: RegistrationTarget
@@ -135,9 +134,6 @@ export const makeRegistrationGeometryService = Effect.fn("RegistrationGeometry.m
   return RegistrationGeometryService.of({
     surfacesFor: Effect.fn("RegistrationGeometryService.surfacesFor")((target) =>
       Effect.succeed(surfacesForTarget(target))
-    ),
-    planForward: Effect.fn("RegistrationGeometryService.planForward")((target) =>
-      Effect.succeed(planForwardForTarget(target))
     ),
     planInverse: Effect.fn("RegistrationGeometryService.planInverse")((target) =>
       Effect.succeed(planInverseForTarget(target))

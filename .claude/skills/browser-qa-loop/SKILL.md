@@ -134,7 +134,7 @@ row for the evidence and the follow-up.
 The OBS recipe below is retained only for an existing session that already has
 a working scene:
 
-1. Start the app via its portless script (e.g. `bun run --cwd apps/storybook storybook`).
+1. Start the app via its portless script (e.g. `bun run --cwd apps/oip-web dev`).
 2. `bun run beep qa record --lane obs --app <app> --round N` (`--url
    <absolute-url>` is the alternative; the target also supplies the
    collector's allowed origin) — provisions the `beep-qa`
@@ -156,8 +156,8 @@ Canonical URLs are `http://<app>.beep.localhost:1355` via the portless-wrapped
 scripts — never raw ports. Portless names are machine-global and a duplicate
 registration **fails loudly** (no silent collision), so for a concurrent
 worktree lane run a lane-suffixed name:
-`portless storybook-<lane>.beep sh -c 'storybook dev -p "$PORT"'` →
-`http://storybook-<lane>.beep.localhost:1355`. Never `--force` over another
+`portless oip-web-<lane>.beep sh -c 'next dev -p "$PORT"'` →
+`http://oip-web-<lane>.beep.localhost:1355`. Never `--force` over another
 lane's route. `PORTLESS=0` is diagnostic-only.
 
 ## Scenario checklist (adapt per surface)

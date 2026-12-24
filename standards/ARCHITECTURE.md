@@ -173,8 +173,7 @@ not belong in the persistence declaration.
 
 Drizzle tables are projected, not hand-mapped. Slice/shared `tables` packages
 call `toPgTable(EntityModel)` from `@beep/effect-drizzle/pg` and publish only
-concrete table metadata for their product language. `@beep/drizzle` owns
-execution and transaction capability only. Table packages do not own a second
+concrete table metadata for their product language. Table packages do not own a second
 SQL DSL, live database execution, transactions, repositories, or migrations.
 
 ### 6. Topology Is Compressed Context
@@ -944,7 +943,6 @@ Examples:
 packages/foundation/modeling/schema       -> @beep/schema
 packages/foundation/modeling/identity     -> @beep/identity
 packages/foundation/ui-system/ui          -> @beep/ui
-packages/drivers/drizzle                  -> @beep/drizzle
 packages/drivers/postgres                 -> @beep/postgres
 packages/tooling/tool/cli                 -> @beep/repo-cli
 packages/tooling/library/repo-utils       -> @beep/repo-utils
@@ -955,7 +953,7 @@ packages/ecosystem/effect-drizzle         -> @beep/effect-drizzle
 
 A shared UI primitives library such as `@beep/ui` is a
 `foundation/ui-system` package. It is not a product slice and not shared-kernel
-domain language. A Drizzle wrapper such as `@beep/drizzle` is a `drivers`
+domain language. A database adapter such as `@beep/postgres` is a `drivers`
 package. It is not a slice kind and not shared-kernel language.
 
 ### Required Metadata
@@ -987,7 +985,7 @@ Code packages record it in `package.json`:
 
 ```json
 {
-  "name": "@beep/drizzle",
+  "name": "@beep/postgres",
   "beep": {
     "family": "drivers"
   }
@@ -1384,12 +1382,6 @@ packages/drivers/
     Postgres.errors.ts
     Postgres.config.ts
     PostgresClient.test-layer.ts
-  drizzle/src/
-    Drizzle.service.ts
-    Drizzle.layer.ts
-    Drizzle.errors.ts
-    Drizzle.config.ts
-    Drizzle.test-layer.ts
 ```
 
 This topology is a vocabulary, not a requirement to create empty files. A
@@ -1715,7 +1707,7 @@ Driver packages do not define product/business ports, shared-kernel language,
 or slice-local application behavior.
 
 Driver packages live under `packages/drivers/<name>` and use short public names
-such as `@beep/drizzle`. If a technical package becomes repo-owned substrate
+such as `@beep/postgres`. If a technical package becomes repo-owned substrate
 instead of an external boundary wrapper, it belongs in `foundation`, not
 `drivers`.
 
@@ -1810,14 +1802,12 @@ flowchart LR
   usecases["use-cases\nMembership.ports.ts\nMembershipRepository"]
   server["server\nMembership.repo.ts"]
   tables["tables\nMembership.table.ts"]
-  drizzle["drivers/drizzle\nDrizzle.service.ts"]
   postgres["drivers/postgres\nPostgresClient.service.ts"]
   db[("Postgres")]
 
   server -. "implements" .-> usecases
   server --> tables
-  server --> drizzle
-  drizzle --> postgres
+  server --> postgres
   postgres --> db
 ```
 
@@ -1829,13 +1819,14 @@ Driver services use Effect v4 `Context.Service` and expose technical
 capability, not product verbs:
 
 ````ts
-import { $DrizzleId } from "@beep/identity";
+import * as Identity from "@beep/identity";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as S from "effect/Schema";
 
-const $I = $DrizzleId.create("Drizzle.service");
+const { $ExampleDriverId } = Identity.make("example-driver");
+const $I = $ExampleDriverId.create("Drizzle.service");
 
 /**
  * Technical Drizzle driver failure scoped to a driver operation.
@@ -1960,7 +1951,9 @@ import * as Layer from "effect/Layer";
 import * as A from "effect/Array";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import { Drizzle } from "@beep/drizzle";
+class Drizzle extends Context.Service<Drizzle, {
+  readonly execute: (sql: string, params: ReadonlyArray<unknown>) => Effect.Effect<ReadonlyArray<unknown>, Error>;
+}>()("example/Drizzle") {}
 
 // Small local stand-ins for the illustrative slice imports.
 class MembershipAlreadyRevoked extends S.TaggedError<MembershipAlreadyRevoked, { readonly brand: unique symbol }>()("MembershipAlreadyRevoked", {}) {}
@@ -2058,7 +2051,7 @@ flowchart TD
   repo["Membership.ports.ts\nMembershipRepository"]
   impl["server/Membership.repo.ts"]
   table["tables/Membership.table.ts"]
-  driver["drivers/drizzle"]
+  driver["drivers/postgres"]
 
   command --> service
   service --> policy

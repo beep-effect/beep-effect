@@ -19,7 +19,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
@@ -29,7 +28,6 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { vi } from "vitest";
-import { currentCheckoutInventory } from "./support/CheckoutSkip.ts";
 import { fixturePackageFiles, policyCliFixtureFiles, writeFixtureFiles } from "./support/PolicyCliFixture.ts";
 import type {
   canUseTurboCacheSecretSession,
@@ -365,10 +363,10 @@ describe("thin lint workers", { concurrent: false }, () => {
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
         const files = [
-          "apps/labs/ciops/nested/seed.ts",
-          "apps/labs/ciops/view.tsx",
-          "apps/labs/ciops/entry.mts",
-          "apps/labs/ciops/entry.cts",
+          "apps/labs/example-lab/nested/seed.ts",
+          "apps/labs/example-lab/view.tsx",
+          "apps/labs/example-lab/entry.mts",
+          "apps/labs/example-lab/entry.cts",
         ];
         captured.mockImplementation(() =>
           Effect.succeed(
@@ -376,7 +374,7 @@ describe("thin lint workers", { concurrent: false }, () => {
               exitCode: 0,
               output: `2026/10/14 17:01:42.524785 Done assigning files to programs. Total programs: 0. Unmatched files: 6\n${A.join(
                 A.map(
-                  [...files, "apps/labs/ciops/readme.md", "apps/labs/ciops/data.json"],
+                  [...files, "apps/labs/example-lab/readme.md", "apps/labs/example-lab/data.json"],
                   (file) => `2026/10/14 17:01:42.524790   Unmatched file: ${root}/${file}`
                 ),
                 "\n"
@@ -385,7 +383,7 @@ describe("thin lint workers", { concurrent: false }, () => {
             })
           )
         );
-        const error = yield* run(["deprecated-apis", "--package", `${root}/apps/labs/ciops`]).pipe(Effect.flip);
+        const error = yield* run(["deprecated-apis", "--package", `${root}/apps/labs/example-lab`]).pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "LintProgramAssignmentError", files: A.sort(files, Order.String) });
         for (const file of files) expect(error).toMatchObject({ message: expect.stringContaining(file) });
       })
@@ -811,14 +809,14 @@ describe("thin lint workers", { concurrent: false }, () => {
       "keeps both lab and non-lab packages under the bounded native profile",
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
-        yield* run(["deprecated-apis", "--package", `${root}/apps/labs/ciops`]);
+        yield* run(["deprecated-apis", "--package", `${root}/apps/labs/example-lab`]);
         expect(captured.mock.calls[0]?.[0].args).toEqual([
           "--config",
           `${root}/.oxlintrc.deprecated-apis.jsonc`,
           "--disable-nested-config",
           oxlintThreadsArg,
           "--no-error-on-unmatched-pattern",
-          "apps/labs/ciops",
+          "apps/labs/example-lab",
         ]);
         captured.mockClear();
         yield* run(["deprecated-apis", "--package", `${root}/apps/labsx/member`]);
@@ -1111,28 +1109,6 @@ const checkUnassignedFixture = Effect.fnUntraced(function* (root: string, fixtur
 });
 
 describe("executed lint workers", { concurrent: false }, () => {
-  it.layer(platform, { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "executes deprecated APIs on the ciops lab package",
-      () =>
-        Effect.gen(function* () {
-          // The lab package is found by name, wherever it lives. It is not a product leaf, so a
-          // checkout without @beep/ciops fails here rather than skipping.
-          const inventory = yield* currentCheckoutInventory;
-          const ciops = yield* Effect.fromOption(HashMap.get(inventory.workspaces, "@beep/ciops"));
-          const root = yield* findRepoRoot();
-          const result = yield* StepExec.runCaptured({
-            command: "bun",
-            args: ["run", `${root}/${prefix}/src/bin.ts`, "--", "lint", "deprecated-apis", "--package", "."],
-            cwd: `${root}/${ciops}`,
-            env: R.filter(process.env, (_, key) => !Str.startsWith("VITEST")(key)),
-            extendEnv: false,
-          });
-          expect(result.exitCode, result.output).toBe(0);
-        }),
-      EXECUTED_WORKER_TIMEOUT_MILLIS
-    );
-  });
   for (const worker of ["laws", "jsdoc", "deprecated-apis"]) {
     it.layer(platform, { timeout: "30 seconds" })((it) => {
       it.effect(

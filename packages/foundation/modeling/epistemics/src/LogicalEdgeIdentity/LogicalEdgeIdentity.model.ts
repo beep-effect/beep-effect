@@ -46,15 +46,15 @@ const absentScopeMarker = "<none>";
  * ```ts
  * import { makeEdgeEndpoint } from "@beep/epistemics/EdgeEndpoint"
  * import { makeLogicalEdgeIdentity } from "@beep/epistemics/LogicalEdgeIdentity"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const endpoints = makeEdgeEndpoint({
- *   $I: $ScratchpadId.create("party/EdgeEndpoint"),
+ *   $I: $EpistemicsId.create("party/EdgeEndpoint"),
  *   ids: { candidateClaim: S.String.pipe(S.brand("ClaimId")), evidence: S.String.pipe(S.brand("EvidenceId")) }
  * })
  * const { LogicalEdgeIdentitySchema } = makeLogicalEdgeIdentity({
- *   $I: $ScratchpadId.create("party/LogicalEdgeIdentity"),
+ *   $I: $EpistemicsId.create("party/LogicalEdgeIdentity"),
  *   EdgeEndpoint: endpoints.EdgeEndpoint
  * })
  *
@@ -227,15 +227,15 @@ export type LogicalEdgeIdentityShape = typeof LogicalEdgeIdentityShapeSchema.Typ
  * ```ts
  * import { makeEdgeEndpoint } from "@beep/epistemics/EdgeEndpoint"
  * import { makeLogicalEdgeIdentity, makeLogicalEdgeKey } from "@beep/epistemics/LogicalEdgeIdentity"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const endpoints = makeEdgeEndpoint({
- *   $I: $ScratchpadId.create("party/EdgeEndpoint"),
+ *   $I: $EpistemicsId.create("party/EdgeEndpoint"),
  *   ids: { candidateClaim: S.String.pipe(S.brand("ClaimId")), evidence: S.String.pipe(S.brand("EvidenceId")) }
  * })
  * const schemas = makeLogicalEdgeIdentity({
- *   $I: $ScratchpadId.create("party/LogicalEdgeIdentity"),
+ *   $I: $EpistemicsId.create("party/LogicalEdgeIdentity"),
  *   EdgeEndpoint: endpoints.EdgeEndpoint
  * })
  * const { logicalEdgeKey } = makeLogicalEdgeKey({

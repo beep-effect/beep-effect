@@ -49,11 +49,7 @@ import type {
 
 const $I = $RepoCliId.create("commands/Laws/NoNativeRuntime");
 
-const INCLUDED_GLOBS = [
-  "apps/**/*.{ts,tsx}",
-  "packages/**/*.{ts,tsx}",
-  "scratchpad/effect-ontology/**/*.{ts,tsx}",
-] as const;
+const INCLUDED_GLOBS = ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"] as const;
 const SOURCE_FILE_GLOBS = [...INCLUDED_GLOBS, "!**/docs/**"] as const;
 const ALLOWLIST_PATH = "standards/effect-laws.allowlist.jsonc";
 const NO_NATIVE_RUNTIME_RULE_ID = "beep-laws/no-native-runtime";
@@ -113,7 +109,7 @@ const TYPEOF_RUNTIME_LITERALS = HashSet.fromIterable([
  * ```ts
  * import { RepoRelativeDirectoryPrefix } from "@beep/repo-cli/commands/Laws/NoNativeRuntime"
  * import * as S from "effect/Schema"
- * console.log(S.is(RepoRelativeDirectoryPrefix)("scratchpad/probe")) // true
+ * console.log(S.is(RepoRelativeDirectoryPrefix)("packages/probe")) // true
  * console.log(S.is(RepoRelativeDirectoryPrefix)("../outside")) // false
  * ```
  *

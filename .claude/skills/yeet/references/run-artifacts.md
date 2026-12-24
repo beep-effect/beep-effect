@@ -1,6 +1,6 @@
 # Run artifacts
 
-Read when you need the verdict, a failure packet, the proof ledger, or the changeset gate's exact rule. Part of the yeet skill.
+Read when you need the verdict, a failure packet or the proof ledger. Part of the yeet skill.
 
 
 - Every non-plan Yeet run writes `.beep/yeet/runs/<branch>/verdict.json`
@@ -21,12 +21,3 @@ Read when you need the verdict, a failure packet, the proof ledger, or the chang
   a disagreement; the report is shadow-only and never skips a lane.
   `--since <iso-timestamp>` counts only rows recorded at or after that instant
   toward the enforcement bar (ruling 80's flip condition) and prints the bound.
-- The cheap-gates tier includes `beep quality changeset-status --since
-  origin/main` (parity with hosted Repo Sanity). It enforces in-process: every
-  changed, versioned, publish-enabled (`private !== true`), non-ignored product
-  workspace must be named by a changeset **added in-branch** (the base backlog never counts, and empty
-  changesets satisfy nothing). Write real `"@pkg": patch` frontmatter for each
-  changed publish-enabled package; private workspaces and lab-only change sets
-  are ceremony-exempt. The graph guard rejects notes naming private workspaces.
-  Publication activation must deliberately establish release/versioning policy,
-  audit external contracts, and restore appropriate changeset requirements.

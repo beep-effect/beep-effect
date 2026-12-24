@@ -33,7 +33,6 @@ const owner = (packageName: string, packagePath: string) =>
 const owners = [
   owner("@beep/law-practice-server", "packages/law-practice/server"),
   owner("@beep/eyecite", "packages/drivers/eyecite"),
-  owner("@beep/semantica", "apps/labs/semantica"),
   owner("@beep/repo-cli", "packages/tooling/tool/cli"),
   owner("@beep/b", "packages/b"),
 ];
@@ -58,8 +57,6 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "^goals/citation-extraction-engine/ops/": "goals/citation-extraction-engine/ops/qualify-regex-translator.child.mjs",
   "^goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile\\.frozen\\.json\\.txt$":
     "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
-  "^goals/semantica-canary/history/c2/full-w1\\.replay\\.eval-report\\.json$":
-    "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
   "^goals/[^/]+/ops/.+\\.ts$": "goals/demo-packet/ops/check-scope.ts",
 };
 

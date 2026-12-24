@@ -510,7 +510,7 @@ comments exist). Deep review is on-demand:
   put the full proof on the publish path; `--push-only` pushes an
   already-proven commit. Both share the default's open, label and monitor tail.
 - `bun run audit:github pre-push` remains the named full local fallback for
-  secrets, security, SAST, Nix, and any lane that must be proven outside Yeet.
+  secrets, security, SAST, and any lane that must be proven outside Yeet.
 
 ## Ready
 
@@ -534,5 +534,5 @@ Load these on demand; `SKILL.md` keeps the path, the references keep the depth.
 | [`references/gh-rest.md`](references/gh-rest.md) | any GitHub call: `yeet gh` instead of `gh pr` |
 | [`references/sweep-retire.md`](references/sweep-retire.md) | `sweep --retire` refusals and holders |
 | [`references/stacks.md`](references/stacks.md) | recover an existing two-layer stack, diagnose `stack-*` holds and adopt a rewritten layer |
-| [`references/run-artifacts.md`](references/run-artifacts.md) | verdict, packets, proof ledger, changeset gate |
+| [`references/run-artifacts.md`](references/run-artifacts.md) | verdict, packets, proof ledger |
 | [`references/failure-handling.md`](references/failure-handling.md) | any failed publish, proof, or hosted job, reading a red job's log mid-run |
