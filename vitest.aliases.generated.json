@@ -929,7 +929,6 @@
   "@beep/epistemic-tables/entities/Evidence": [
     "./packages/epistemic/tables/src/entities/Evidence/index.ts"
   ],
-  "@beep/cosmos/browser": ["./packages/drivers/cosmos/src/browser.ts"],
   "@beep/ontology-use-cases/worker": [
     "./packages/ontology/use-cases/src/worker.ts"
   ],

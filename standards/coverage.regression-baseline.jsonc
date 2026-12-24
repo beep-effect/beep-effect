@@ -2122,30 +2122,6 @@
         "functions": 7
       },
       "files": {
-        "packages/drivers/anthropic/src/Anthropic.errors.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/anthropic/src/Anthropic.repair.ts": {
-          "lines": 83.87,
-          "statements": 83.87,
-          "branches": 57.14,
-          "functions": 64.28,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 3,
-            "functions": 5
-          }
-        },
         "packages/drivers/anthropic/src/Anthropic.service.ts": {
           "lines": 77.77,
           "statements": 77.77,
@@ -4733,18 +4709,6 @@
             "statements": 149,
             "branches": 70,
             "functions": 44
-          }
-        },
-        "packages/drivers/cosmos/src/browser.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/drivers/cosmos/src/index.ts": {
