@@ -30,3 +30,11 @@
    (`compute-profile=worker`), but `ci lane lint --affected` ran over nine minutes until it was
    stopped, because a change to a setup action marks most packages affected. Prevention: defer
    `lint` on the worker profile as well; the hosted Lint jobs run the same command.
+7. **A fresh worktree looked impossible to type-check, so hosted CI found the compile errors.**
+   Doing: pushing a review fix on #3877. Evidence: Heavy / Build, Heavy / Check and Test
+   Integration (int-rest) all failed on one `error TS2322` in `LintLaws.command.ts`, and three
+   unpublished lanes held 13 more errors. `tsrs -p` on the package needs every upstream `dist`.
+   A throwaway root config that extends `tsconfig.json`, names only the changed files, clears
+   `include` and `references` and sets `noEmit` reads workspace packages from source, and
+   checked each lane in 7 to 17 s on one thread. Prevention: a `yeet final-check` step that does
+   this for the changed files, cheap enough to run where local compute is reserved.
