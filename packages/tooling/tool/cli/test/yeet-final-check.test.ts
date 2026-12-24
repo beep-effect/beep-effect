@@ -1229,6 +1229,48 @@ it.layer(platformWith(["install --frozen-lockfile"]), { timeout: "30 seconds" })
   }
 );
 
+const DEPENDENCY_BUILD = "bun x turbo run build --filter=@beep/pkg^...";
+const replayNamedPackage = Effect.fnUntraced(function* (spawner: ScriptedSpawner) {
+  return yield* Effect.gen(function* () {
+    yield* seedBaseWorktree(["pkg/package.json", "pkg/test/a.test.ts"], {
+      "pkg/package.json": '{"name":"@beep/pkg","scripts":{"beep:test":"bunx --bun vitest run"}}',
+    });
+    const verdicts = yield* verifyExpectationRewrites("/repo", BASE, [rewriteIn("pkg/test/a.test.ts")]);
+    const ran = A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
+    return { verdicts, ran };
+  }).pipe(Effect.provideServiceEffect(Git, Git.make), provideSpawner(spawner));
+});
+
+it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, BunCrypto.layer), { timeout: "30 seconds" })(
+  "merge-base replay of a package with workspace dependencies",
+  (it) => {
+    it.effect("builds the owning package's dependencies between the install and the replay", () =>
+      Effect.gen(function* () {
+        const { ran, verdicts } = yield* replayNamedPackage(scriptedSpawner());
+        expect(verdicts).toMatchObject([{ classification: "follows-diff" }]);
+        expect(A.filter(ran, (line) => !Str.startsWith("git ")(line))).toEqual([
+          "bun install --frozen-lockfile",
+          DEPENDENCY_BUILD,
+          "bunx --bun vitest run test/a.test.ts",
+        ]);
+      })
+    );
+
+    it.effect("reports a failed dependency build as unverified and never runs the test", () =>
+      Effect.gen(function* () {
+        const { ran, verdicts } = yield* replayNamedPackage(scriptedSpawner([DEPENDENCY_BUILD]));
+        expect(verdicts).toMatchObject([
+          {
+            classification: "unverified",
+            detail: "building the owning package's workspace dependencies on the merge base exited 1",
+          },
+        ]);
+        expect(A.some(ran, Str.includes("vitest"))).toBe(false);
+      })
+    );
+  }
+);
+
 it.layer(platformWith(), { timeout: "30 seconds" })("final-check receipts on disk", (it) => {
   it.effect("reads a written receipt and treats an absent or malformed one as none", () =>
     Effect.gen(function* () {

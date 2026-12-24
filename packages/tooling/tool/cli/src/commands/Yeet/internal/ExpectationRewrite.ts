@@ -64,7 +64,7 @@ const CONFIG_FLAG_PATTERN = /(?:^|\s)(?:--config|-c)(?:=|\s+)(\S+)/;
 const EXCLUDE_FLAG_PATTERN = /(?:^|\s)--exclude(?:=|\s+)(\S+)/g;
 const ENV_ASSIGNMENT_PATTERN = /^([A-Za-z_]\w*)=(\S*)$/;
 const excludeGlobOptions = { dot: true } as const;
-const parsePackageJson = manifestParser(["scripts"]);
+const parsePackageJson = manifestParser(["name", "scripts"]);
 
 const isAssertionLine = (line: string): boolean => ASSERTION_PATTERN.test(line);
 
@@ -488,6 +488,16 @@ const runInherited = Effect.fn("Yeet.ExpectationRewrite.runInherited")(function*
   }).pipe(Effect.mapError(commandFailure(commandLine)));
 });
 
+const buildWorkspaceDependencies = Effect.fn("Yeet.ExpectationRewrite.buildWorkspaceDependencies")(function* (
+  baseRoot: string,
+  manifest: LenientManifest
+) {
+  if (manifest.name === undefined) {
+    return 0;
+  }
+  return yield* runInherited("bun", ["x", "turbo", "run", "build", `--filter=${manifest.name}^...`], baseRoot);
+});
+
 const packageDirFor = Effect.fn("Yeet.ExpectationRewrite.packageDirFor")(function* (root: string, testFile: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -525,6 +535,13 @@ const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(funct
     .pipe(Effect.flatMap(parsePackageJson), Effect.option);
   if (O.isNone(manifest)) {
     return verdict("unverified", "the owning package.json on the merge base could not be read or decoded");
+  }
+  const buildExit = yield* buildWorkspaceDependencies(baseRoot, manifest.value);
+  if (buildExit !== 0) {
+    return verdict(
+      "unverified",
+      `building the owning package's workspace dependencies on the merge base exited ${buildExit}`
+    );
   }
   yield* Console.log(`[yeet] final-check: replaying the merge-base version of ${baseFile} on the merge base`);
   const replayPath = path.relative(packageDir.value, path.join(baseRoot, baseFile));
@@ -714,10 +731,17 @@ export const collectExpectationRewrites = Effect.fn("Yeet.collectExpectationRewr
  *
  * Materializes a detached merge-base worktree under
  * `~/.cache/beep/final-check/`, installs it with
- * `bun install --frozen-lockfile`, runs `vitest run <file>` from each test
- * file's owning package on that package's declared test runtime (see
- * {@link vitestReplayArgs}), and removes the worktree afterwards. No worktree is created when
- * there are no rewrites.
+ * `bun install --frozen-lockfile`, builds the workspace dependencies of each
+ * test file's owning package, runs `vitest run <file>` from that package on its
+ * declared test runtime (see {@link vitestReplayArgs}), and removes the worktree
+ * afterwards. No worktree is created when there are no rewrites.
+ *
+ * **Gotchas**
+ *
+ * A fresh worktree has no built outputs, so a test that compiles or loads a
+ * dependency's `dist` fails there whatever its expectations say. A dependency
+ * build that fails is therefore reported as `unverified`, never as
+ * `masks-base-red`.
  *
  * **Example** (Build the replay effect)
  *
