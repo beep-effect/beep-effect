@@ -1,8 +1,8 @@
 {
   "config": {
     "effectSource": {
-      "version": "4.2.1",
-      "commit": "97bb35b0d030a3423dd7ddb3517adfe7a1e4592b"
+      "version": "4.2.2",
+      "commit": "41ae3ce37fa43400c9ec758dfaaaa07ee7708e82"
     }
   },
   "devDependencies": {
@@ -185,6 +185,7 @@
     "lint:schema-tag-idioms": "bun run beep laws schema-tag-idioms --check",
     "lint:tracked-shell-allowlist": "bun run beep laws tracked-shell-allowlist --check",
     "lint:no-tracked-python": "bun run beep laws no-tracked-python --check",
+    "lint:decisions": "bun run beep decisions check",
     "lint:comment-law": "bun run beep laws comments --check --base \"$BEEP_PROOF_BASE\"",
     "lint:holds": "bun run beep holds lint",
     "lint:ecosystem-polarity": "bun run beep lint ecosystem-polarity",

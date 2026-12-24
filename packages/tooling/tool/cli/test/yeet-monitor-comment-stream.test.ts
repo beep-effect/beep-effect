@@ -25,6 +25,7 @@ import {
   YeetMonitorCommentStateJson,
   YeetMonitorCommentWatermark,
   YeetReviewBodyFindingCounts,
+  yeetCommentExcerpt,
   yeetMonitorCommentStatePath,
 } from "@beep/repo-cli/test/Yeet";
 import { it } from "@beep/test-runner";
@@ -224,6 +225,11 @@ const PlatformLayer = Layer.mergeAll(BunCrypto.layer, MemoryFileSystem.layer, No
 // start, so a comment posted while no monitor was attached was never printed by
 // any run, and a single failed poll cancelled the check watcher it was raced
 // against.
+it("keeps the words around a line break of a comment apart, and the excerpt on one line", () => {
+  for (const lineBreak of ["\n", "\r\n", "\u2028", "\u2029", " \u0007 "])
+    expect(yeetCommentExcerpt(`first${lineBreak}second`, 100)).toBe("first second");
+});
+
 describe("yeet monitor comment cursor persistence", () => {
   it.layer(PlatformLayer, { timeout: "30 seconds" })((it) => {
     it.effect("has no position before a session has run", () =>

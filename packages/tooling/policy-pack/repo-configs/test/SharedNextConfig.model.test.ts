@@ -83,6 +83,7 @@ describe("Shared Next.js config preset", () => {
     expect(config.experimental?.optimizePackageImports).toContain("@mui/material");
     expect(config.experimental?.useTypeScriptCli).toBe(true);
     expect(config.agentRules).toBe(false);
+    expect(config.mcpServer).toBe(true);
     expect(config.turbopack?.root).toBe("/repo");
     expect(config.typescript?.tsconfigPath).toBe("tsconfig.next.json");
     expect(Object.getOwnPropertyNames(config.experimental ?? {})).not.toContain("pipe");

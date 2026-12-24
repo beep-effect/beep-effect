@@ -441,9 +441,9 @@ const describeHolder = Effect.fnUntraced(function* (
   group: HostRunGroup
 ): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
   const now = yield* Clock.currentTimeMillis;
-  const pid = O.getOrElse(runPidFromName(group.holder), () => initPid);
-  const holderIsVerified = A.some(group.members, (entry) => entry.name === group.holder && entry.identityVerified);
-  const about = holderIsVerified ? yield* describeProcess(pid) : Str.empty;
+  const pid = A.headNonEmpty(Str.split(group.holder, "-"));
+  const verified = A.findFirst(group.members, (entry) => entry.name === group.holder && entry.identityVerified);
+  const about = O.isSome(verified) ? yield* describeProcess(verified.value.pid) : Str.empty;
   const held = O.match(A.head(A.getSomes(A.map(group.members, (entry) => entry.since))), {
     onNone: () =>
       group.born === bornAheadOfAll ? "for an unknown time" : `registered ${wholeSeconds(now - group.born)} ago`,

@@ -6,7 +6,8 @@
 # cannot be named. Exit 2 hands the refusal back to the agent and the command
 # does not run. The guard fails closed: a command that mentions `push` and holds
 # a here-document, a substitution, `eval`, `sh -c`, a line continuation, an alias
-# or `xargs` is refused. A payload that spells neither `push` nor `git`, once quotes,
+# or `xargs` is refused, unless every program in it is proven to run nothing
+# else. A payload that spells neither `push` nor `git`, once quotes,
 # backslashes, `$`, brackets, separators, blanks and escaped line breaks are taken
 # out (`pu''sh` and `$(echo pu)sh` are `push`), and holds no escape code
 # (`$'\x67it'`), never starts Bun; a checkout
