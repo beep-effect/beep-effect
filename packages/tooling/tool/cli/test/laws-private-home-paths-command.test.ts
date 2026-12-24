@@ -120,7 +120,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
 
         for (const strict of [false, true]) {
           const result = yield* command(strict ? ["--check", "--json"] : ["--json"]);
-          expect(Exit.isFailure(result.exit)).toBe(strict);
+          assertTrue(Exit.isFailure(result.exit) === strict, failureText(result.exit));
           expect(Str.includes(CHECK_FAILED)(failureText(result.exit))).toBe(strict);
           expect(result.lines).toEqual([]);
           const summary = yield* decodeSummary(result.json);
