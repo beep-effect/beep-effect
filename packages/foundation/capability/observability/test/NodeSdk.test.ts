@@ -59,7 +59,7 @@ describe("NodeSdk", () => {
     );
   });
 
-  it("builds trace-only config for Phoenix smoke exports", () => {
+  it("builds trace-only config without metric readers or log processors", () => {
     const sdkConfig = makeNodeSdkServerTraceConfig(serverConfig);
 
     expect(sdkConfig.metricReader).toEqual([]);

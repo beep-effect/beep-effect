@@ -91,7 +91,6 @@ const config = {
     "packages/drivers/ai-provider-cli/package.json",
     "packages/drivers/sanity/package.json",
     "packages/drivers/hubspot/package.json",
-    "packages/drivers/phoenix/package.json",
     "packages/drivers/nlp-mcp/package.json",
     "packages/drivers/rdf-canonize/package.json",
     "packages/drivers/cosmos/package.json",
@@ -113,7 +112,6 @@ const config = {
     "packages/drivers/tailscale/package.json",
     "packages/drivers/pretext/package.json",
     "packages/drivers/graph-3d/package.json",
-    "packages/drivers/openclaw/package.json",
     "packages/drivers/obs/package.json",
     "packages/drivers/exiftool/package.json",
     "packages/drivers/gov-legal-mcp/package.json",
@@ -145,7 +143,6 @@ const config = {
     "packages/drivers/firecrawl/package.json",
     "packages/drivers/eyecite/package.json",
     "packages/drivers/sqlite/package.json",
-    "packages/tooling/infra/infra-hosts/package.json",
     "packages/drivers/playwright/package.json",
   ],
   customTypes: {

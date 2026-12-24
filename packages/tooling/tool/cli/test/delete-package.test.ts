@@ -430,7 +430,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         temporaryGitWorkingDirectory,
         Effect.gen(function* () {
           const records: ReadonlyArray<readonly [string, string]> = [
-            ["docs/history/commit-message-map.json", '{ "0": "feat: add `@beep/deploy`" }\n'],
             ["docs/reports/2026-01-01-cache-review.md", "Reviewed `@beep/deploy`.\n"],
             ["docs/reports/retirement/request.json", '{ "package": "@beep/deploy" }\n'],
             ["explorations/INBOX.md", "- 2026-01-01: split `@beep/deploy`.\n"],
@@ -468,7 +467,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           const manifest = '{ "dependencies": { "@beep/deploy": "workspace:*" } }\n';
           const paths = '{ "compilerOptions": { "paths": { "@beep/deploy": ["./x.ts"] } } }\n';
           const live: ReadonlyArray<readonly [string, string]> = [
-            ["docs/history/README.md", line],
             ["docs/reports.md", line],
             ["docs/reports/package.json", manifest],
             ["docs/reports/probe.ts", importLine],

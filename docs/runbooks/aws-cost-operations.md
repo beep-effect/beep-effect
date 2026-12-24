@@ -634,7 +634,6 @@ alone does not establish that production uses the new image.
 | --- | --- | --- |
 | CI production, `packages/tooling/infra/ci-runners` (the `CiRunners` Alchemy stack) | AWS runner fleet, network and reaper; cost controls live in their own stack. | Preserve reliability; account controls are protected against stack deletion. |
 | OIP staging/production, `apps/oip-web/alchemy.run.ts` (the `OipWeb` Alchemy stack; the Pulumi `opip-web` stacks were removed 2026-11-14) | Vercel hosting, Cloudflare DNS, AWS S3 assets bucket `oip-law-web-assets-<stage>`. | Current resources retained; the old `assets.oip.law` and `staging-assets.oip.law` buckets were deleted empty. |
-| OpenClaw workstation | Local generation applicator and managed workstation services. | Outside AWS workload retirement. |
 
 A temporary controller cap increase requires measured queued demand, a named
 operator, an expiry, the exact incremental cost envelope and a tested restore

@@ -7,7 +7,6 @@
     "@alchemy.run/effect-cluster": "2.0.0-beta.88",
     "@alchemy.run/github": "2.0.0-beta.88",
     "@alchemy.run/test": "2.0.0-beta.88",
-    "@arizeai/phoenix-client": "8.1.0",
     "@azure/core-http-compat": "2.5.0",
     "@azure/core-rest-pipeline": "1.25.1",
     "@azure/msal-node": "^7.2.5",
@@ -74,8 +73,6 @@
     "@octokit/core": "^7.0.8",
     "@octokit/plugin-paginate-rest": "^16.0.0",
     "@octokit/types": "^19.0.0",
-    "@opentelemetry/api": "1.10.0",
-    "@opentelemetry/core": "3.2.0",
     "@opentelemetry/exporter-logs-otlp-proto": "0.303.0",
     "@opentelemetry/exporter-metrics-otlp-proto": "0.303.0",
     "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
@@ -234,8 +231,7 @@
     "@microsoft/tsdoc": "0.17.1",
     "@microsoft/tsdoc-config": "0.18.3",
     "onnxruntime-node": "1.31.1",
-    "oxlint-tsgolint": "7.1.2000",
-    "protobufjs": "^8.8.1"
+    "oxlint-tsgolint": "7.1.2000"
   },
   "devDependencies": {
     "@alchemy.run/effect-cluster": "catalog:",
@@ -283,7 +279,6 @@
   "overrides": {
     "glob": "14.0.6",
     "minimatch": "11.0.10",
-    "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
     "detailed-xml-validator": "2.1.0",
     "domutils": "^4.1.0",
     "katex": "^0.18.2",
@@ -496,7 +491,6 @@
     "packages/drivers/ai-provider-cli",
     "packages/drivers/sanity",
     "packages/drivers/hubspot",
-    "packages/drivers/phoenix",
     "packages/drivers/nlp-mcp",
     "packages/drivers/rdf-canonize",
     "packages/drivers/cosmos",
@@ -518,7 +512,6 @@
     "packages/drivers/tailscale",
     "packages/drivers/pretext",
     "packages/drivers/graph-3d",
-    "packages/drivers/openclaw",
     "packages/drivers/obs",
     "packages/drivers/exiftool",
     "packages/drivers/gov-legal-mcp",
@@ -550,7 +543,6 @@
     "packages/drivers/firecrawl",
     "packages/drivers/eyecite",
     "packages/drivers/sqlite",
-    "packages/tooling/infra/infra-hosts",
     "packages/drivers/playwright"
   ]
 }

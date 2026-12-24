@@ -228,12 +228,10 @@ Hermetic or simulated runs are not counted.
 | `next-devtools` | stdio (`bunx`) | — | same as `shadcn` | optional, can time out; cause not established |
 | `beep-m365-outbox` | stdio (`op`) | — | failed: `op` not found, every start | expected failure: Claude cloud lanes skip `op` (`BEEP_CLOUD_SKIP_OP=1`) and carry no secrets |
 | `stately` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
-| `phoenix-docs` | http | enabled | failed: proxy refused tunnel (403), every start | expected failure under the current network allowlist (not expanded) |
 | `ui-skills` | http | enabled | not recorded; added 2026-12-21 | expected failure under the current network allowlist (not expanded) |
 | `serena` | stdio | disabled | not attempted | not connected wherever the committed settings are read |
 | `chrome-devtools` | stdio | disabled | not attempted | not connected |
 | `webstorm` | http (loopback IDE) | disabled | not attempted | not connected; workstation IDE only |
-| `phoenix` | http (tailnet) | disabled | not attempted | not connected; private tailnet host |
 
 Names outside the table:
 
@@ -247,10 +245,9 @@ Names outside the table:
 - **Retired, never re-add:** `basic-memory` and `codegraph` (removed
   2026-08-29) and the `graft` code graph (removed 2026-10-28); see
   `standards/memory-architecture/04-decision-log.md`.
-- **Historical:** D7's original 2026-10-01 list (`serena`, `webstorm`,
-  `phoenix`, `phoenix-docs`, `chrome-devtools`) predates the committed
-  rejections. Four of those are now disabled by settings; `phoenix-docs` is
-  enabled and fails at the proxy.
+- **Historical:** D7's original 2026-10-01 list predates the committed
+  rejections. `serena`, `webstorm` and `chrome-devtools` from it are now
+  disabled by settings.
 
 A failed optional server is a connection error, not a repo-hook or bootstrap
 failure: do not block a lane on it, and do not expand the allowlist or add

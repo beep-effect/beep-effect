@@ -9529,7 +9529,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/observability",
           "@beep/ontology-client",
           "@beep/professional-desktop",
-          "@beep/repo-ai-metrics",
           "@beep/repo-cli",
           "@beep/repo-utils",
           "@beep/schema",
