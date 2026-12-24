@@ -1,19 +1,26 @@
 import {
+  loadOutboxConfig,
   M365_MCP_INSTRUCTIONS,
   M365_OUTBOX_MCP_INSTRUCTIONS,
   M365McpServerConfig,
   M365Toolkit,
+  makeOutboxLiveServices,
   makeOutboxRegistrations,
   makeOutboxServerLayer,
   makeServerLayer,
   OutboxToolkit,
+  outboxHandlerSettings,
 } from "@beep/m365-mcp";
 import { JsonRpcMessage, JsonRpcMessageFromLine } from "@beep/mcp-kit/client";
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance";
+import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { it } from "@beep/test-runner";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Tool from "effect/ai/Tool";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -212,6 +219,56 @@ describe("@beep/m365-mcp outbox server", () => {
     }),
     { timeout: 10_000 }
   );
+
+  it.layer(Layer.mergeAll(MemoryFileSystem.layer, NodePath.layer, NodeCrypto.layer), {
+    timeout: "10 seconds",
+  })("from configuration", (it) => {
+    const configured = (roots: string) =>
+      loadOutboxConfig().pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env: {
+              HOME: "/home/fixture",
+              M365_OUTBOX_ATTACHMENT_ROOTS: roots,
+              M365_OUTBOX_CERT_PRIVATE_KEY: "fixture-private-key",
+              M365_OUTBOX_CERT_THUMBPRINT_SHA256: "AB12",
+              M365_OUTBOX_CLIENT_ID: "client-id",
+              M365_OUTBOX_MAILBOX: "mailbox@example.test",
+              M365_OUTBOX_MAX_ATTACHMENTS: "3",
+              M365_OUTBOX_MAX_MESSAGE_ATTACHMENT_BYTES: "2048",
+              M365_OUTBOX_TENANT_ID: "tenant-id",
+            },
+          })
+        )
+      );
+
+    it.effect(
+      "hands the handlers the configured mailbox and message limits",
+      Effect.fnUntraced(function* () {
+        const config = yield* configured("/srv/staging");
+
+        const settings = outboxHandlerSettings(config);
+
+        assert.deepStrictEqual(
+          [settings.mailbox, settings.maxAttachments, settings.maxMessageAttachmentBytes],
+          ["mailbox@example.test", 3, 2048]
+        );
+      })
+    );
+
+    it.effect(
+      "does not start the live services over a configured attachment root that does not exist",
+      Effect.fnUntraced(function* () {
+        const config = yield* configured("/srv/not-there");
+
+        const failure = yield* Layer.build(makeOutboxLiveServices(config)).pipe(Effect.flip);
+
+        assert.strictEqual(failure._tag, "OutboxAttachmentError");
+        assert.include(failure.message, "Attachment root does not exist or cannot be read");
+      })
+    );
+  });
 });
 
 conformance2026({
