@@ -226,7 +226,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "knowledge:semantic-delta": "docs/c3-probe.md",
   "knowledge:refs-check": "docs/c3-probe.md",
   "lint:schema-first": "standards/schema-first.inventory.jsonc",
-  "lint:schema-catalog": "standards/schema-catalog/@fixture/member.generated.jsonc",
   "lint:identity-registry": "tools/fixture/c3-probe.ts",
   "lint:circular": "packages/foundation/fixture/src/c3-probe.ts",
   "lint:effect-imports": "apps/fixture/c3-probe.mts",
@@ -546,7 +545,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "7d4f2cdf4681b9d3babeba2f4e77395209f85543f39b4867530f1b5df1e02337"
+            "00139b20cab3d030cc99826eaea2495bb6c7981fbf49873d7a0868420423f7cf"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
@@ -705,7 +704,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("a020f5744a0e0e5db9f5924cd0acfea35e8cd7a092c9f6b98d5103a6e5db5244");
+        expect(Hex.encode(bytes)).toBe("9b61fa2c647815fb9242db20b6c1a4773eb0d5c38d689c8e863dcb1afc920fb9");
       })
     );
   });
@@ -773,14 +772,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores generated job artifacts in qualified root input boundaries",
       Effect.fnUntraced(function* () {
         const { root, tasks, binary } = yield* fixture();
-        // `lint:schema-catalog` shares the schema-first scanner's globs (same owner
-        // resolver, same source walk), so it carries the same artifact exposure.
-        const scannerOwnedInputs = [
-          "//#lint:allowlist",
-          "//#lint:schema-first",
-          "//#lint:schema-catalog",
-          "//#lint:tsgo-rules",
-        ];
+        const scannerOwnedInputs = ["//#lint:allowlist", "//#lint:schema-first", "//#lint:tsgo-rules"];
         const ids = A.map(
           A.filter(R.toEntries(tasks), ([id, task]) => task.cache && !A.contains(scannerOwnedInputs, id)),
           ([id]) => id
@@ -879,7 +871,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
           "//#lint:jsdoc:root",
-          "//#lint:schema-catalog",
           "//#lint:schema-first",
           "//#lint:schema-tag-idioms",
           "//#lint:tsgo-rules",

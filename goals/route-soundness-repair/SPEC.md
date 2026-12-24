@@ -106,7 +106,7 @@ Higher sources outrank lower sources when they conflict.
     created under the same directory.
 - Per-package `turbo.json` test inputs for the goal-data consumers: `packages/tooling/tool/cli/turbo.json` (already
   declares two time-to-certainty research JSON files and two `.py` research inputs), `packages/drivers/eyecite/turbo.json`,
-  `apps/labs/semantica/turbo.json` and `apps/labs/ciops/turbo.json` (both declare only a build task today; add a
+  apps/labs/semantica/turbo.json and apps/labs/ciops/turbo.json (both declare only a build task today; add a
   test task), and a new turbo.json in the `packages/law-practice/server` directory, which has none. The same slice
   registers the cross-package fixture read the ROUT-09 audit found (`packages/law-practice/use-cases/test/fixtures`).
 - Root `turbo.json` (`test`, `test:property`, `doctest` `dependsOn`) standards/cache-baseline/
@@ -115,7 +115,7 @@ Higher sources outrank lower sources when they conflict.
   (COVE-08), every `beep ci change-profile` call site (PERIH-10): in check.yml the
   change-profile job step (line 53), the Test Plan classification step (line 769) and the lane-gate evals (lines 267,
   1197, 1333, 1747), plus `.github/workflows/heavy.yml`, `.github/workflows/heavy-admit.yml` and
-  `.github/workflows/storybook.yml`; the binary smoke call in `.github/workflows/beep-ci-binary.yml` is listed as
+  .github/workflows/storybook.yml; the binary smoke call in `.github/workflows/beep-ci-binary.yml` is listed as
   excluded. Re-inventory with grep when the slice starts, and the coverage Node pins (COVE-03 drift test).
 - `scripts/cloud/bootstrap.sh`: provision the pinned coverage runtime (COVE-03).
 - `AGENTS.md` (Quality Operator "Final" paragraph) and `.claude/skills/yeet/SKILL.md`: exact final-check gate names

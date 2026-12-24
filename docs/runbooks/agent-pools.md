@@ -355,10 +355,7 @@ resolve a compute profile (D5). Goal packet: `goals/compute-profile-gate-routing
 | tom-pc-1-wsl | unmeasured | unmeasured | unmeasured | run `bun run beep compute profile --json` on the host and record it here |
 | hosted runners | n/a | n/a | posture `hosted`, never a profile (D5) | — |
 
-dankserver evidence for the hosted-only routes: on 2026-11-07 the schema-catalog pre-commit hook
-held 4.18 GB RSS inside the 7 GiB slice (`RESEARCH.md` of the archived exploration,
-<https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/compute-profile-gate-routing>).
-On 2026-11-08 a T3 thread ran `yeet final-check` there; its `cheap-gates` step
+On 2026-11-08 a T3 thread ran `yeet final-check` on dankserver; its `cheap-gates` step
 (`beep laws effect-imports --check`) held 4.97 GB in the slice for more than 100 minutes and
 stalled `t3 serve`.
 
@@ -377,8 +374,6 @@ is the truth; this copy is rendered by hand from it.
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
 | `coverage` | local | hosted-only | `Heavy / Coverage Regression` |
 | `effect-vitest-files` | local | local | part of `Heavy / Lint Policy` |
-| `hook:schema-catalog` | local | hosted-only | `Repo Sanity` |
-| `hook:instrumentation-catalog` | local | hosted-only | `Repo Sanity` |
 
 `effect-vitest-files` is `bun run beep lint effect-vitest --files <path>` (repeatable): the
 effect-vitest pass of Lint Policy over the named files only, compared with their own baseline rows,
@@ -407,8 +402,8 @@ come only from `goals/compute-profile-gate-routing/research/2026-11-13-worker-ho
 | `fallow` | refused | repeat run: serial, its first sub-lane `fallow:audit:check` (204 packages) held a 2G-capped scope at its ceiling, 2.15 GB aggregate, until slice pressure passed 15 at 523 s. First run: three abreast reached 3.06 GB and gave no result in 29.5 minutes under a 3 GiB cap |
 | `check` | refused | first run: the `@beep/repo-cli` test type-check's `tsc` held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap |
 | `lint-policy` | refused | owns that test-file type check (2.59 GB, above); the full `lint effect-vitest` scan reached 2.24 GB before a pressure watchdog stopped it |
-| `cheap-gates` | refused | its whole-repo schema catalog scan held 5.2 GB of the 7 GiB slice for 25 minutes (2026-11-08 decision) |
-| `repo-sanity` | hosted only | the full lane runs the same 5.2 GB scan; the narrowed worker final-check peaked at 600–609 MB |
+| `cheap-gates` | refused | No measured worker budget |
+| `repo-sanity` | hosted only | No measured worker budget |
 | `docgen` | refused | no measured worker budget |
 
 Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget
@@ -425,39 +420,9 @@ the head receipt `.beep/yeet/final-check/<head>.json` as it was, and a later `--
 same head adds another file, so a forced run's receipt survives the refusal run after it. If the
 head has no complete passing receipt yet, run the plain `yeet final-check` on it.
 
-### Hosted catalog regeneration
-
-On `worker`, both catalog hooks are skipped and `yeet open` labels the PR `compute-profile-worker`.
-The `Catalog Regeneration` workflow (`.github/workflows/catalog-regeneration.yml`) runs on the
-`labeled`, `synchronize` and `reopened` events of a same-repository draft with that label. Its
-first job regenerates the shards over the PR diff with a read-only token and no secret; its second
-job pushes the shard diff with an installation token of the `beep-knowledge-mint` GitHub App,
-minted in the step before the push with `contents: write` only. An App push starts the follow-up
-workflows like a lane push; a `github.token` push would leave them all `action_required`, so
-without the App credential the push job fails closed and says why in its summary.
-
-It covers every push the lane makes while the PR is a draft with the label, a merge of `main`
-included: the merge push re-runs the job on the merged head and it pushes any drift. It never runs
-after `yeet ready`, because a bot push would move the verdict head and restart the review window.
-When `main` changes the same shard after the flip, `yeet open` and `yeet ready` refuse the stale
-base, the lane merges `main`, and hosted `Repo Sanity` proves the merged shards. Git merges
-generated files line by line, so a clean merge is not proof; if `Repo Sanity` reds on a catalog
-shard, move the PR back to draft (`gh pr ready <n> --undo`), remove and reapply the `compute-profile-worker` label so the `labeled` event
-regenerates, wait for hosted green and run `yeet ready` again.
-
-### dankserver host-owner steps
-
-Two host defects from the 2026-11-13 acceptance run that only the host owner fixes; the repository
-changes nothing on a host.
-
-1. Remove the interim `lefthook-local.yml` from the dankserver primary clone and its line in
-   `.git/info/exclude`. It sets `skip: true` on `schema-catalog` and `instrumentation-catalog`,
-   which the profile skip (#2959) now does on its own; its own comment says to remove it once the
-   profile skip lands. `LEFTHOOK_VERBOSE=1 git commit` in a lane of that clone should still report
-   both catalog commands skipped "by condition".
-2. Give each worker account a git identity (`git config --global user.name` and `user.email`, the
-   identity that account commits as). Without it a commit fails with `empty ident name` and needs
-   `GIT_AUTHOR_*` and `GIT_COMMITTER_*` set by hand.
+Give each worker account a git identity (`git config --global user.name` and `user.email`, the
+identity that account commits as). Without it a commit fails with `empty ident name` and needs
+`GIT_AUTHOR_*` and `GIT_COMMITTER_*` set by hand.
 
 The `gh` wrapper's `op://` reference may name its 1Password item with spaces since P3; names with
 other characters than letters, digits, `-`, `_`, `.` and spaces still need the item's ID.

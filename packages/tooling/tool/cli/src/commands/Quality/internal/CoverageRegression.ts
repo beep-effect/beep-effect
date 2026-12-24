@@ -397,7 +397,6 @@ const defaultCoverageTieredMinimum = CoverageTieredMinimum.make({
 
 const defaultCoverageExemptions: Record<string, string> = {
   "@beep/scratchpad": "User-excluded aggregate workspace with multiple experimental Vitest boundaries.",
-  "@beep/storybook": "User-excluded Storybook runner whose self-coverage would be self-fulfilling.",
   "@beep/tsgo-shim": "Plain JavaScript launcher shim with no TypeScript source surface.",
 };
 

@@ -44,15 +44,14 @@ const decodeUnknownJsonResult = S.decodeUnknownResult(S.fromJsonString(S.Unknown
 const $I = $RepoAiMetricsId.create("agent-effectiveness");
 const defaultPhoenixBaseUrl = "https://dankserver.tailc7c348.ts.net:8447";
 /**
- * Stable default pointer used to locate the latest checked-in JSDoc worker-eval evidence.
+ * Default repo-relative path of a locally written JSDoc worker-eval report.
  *
  * **Details**
  *
- * The path stays repo-relative on purpose: worker-eval evidence is checked in and
- * travels with the clone, unlike the AI-metrics data root, which is resolved per
- * machine. It also points at the packet's manifest rather than a report, so the
- * doctor follows the manifest to whichever worker-eval report is newest instead
- * of pinning one filename that goes stale on the next run.
+ * No report is checked in, so a fresh clone has nothing at this path and the
+ * doctor reports the evidence as missing. Write a report there, or pass another
+ * file with `--worker-eval-report`; a packet manifest that names its reports is
+ * accepted too.
  *
  * **Example** (Confirming the doctor's default evidence pointer)
  *
@@ -72,7 +71,7 @@ const defaultPhoenixBaseUrl = "https://dankserver.tailc7c348.ts.net:8447";
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_AGENT_EFFECTIVENESS_WORKER_EVAL_REPORT_PATH = "goals/jsdoc-worker-eval/ops/manifest.json";
+export const DEFAULT_AGENT_EFFECTIVENESS_WORKER_EVAL_REPORT_PATH = ".beep/jsdoc-worker-eval.json";
 const defaultAnnotationLimit = 50;
 
 const phoenixInventoryQuery = `
@@ -930,7 +929,7 @@ const agentEffectivenessJsdocWorkerSectionPolicyViolationCodesDefault = A.empty<
  *   failedPackets: 0,
  *   message: "JSDoc worker-eval completed without policy violations.",
  *   policyViolationCodes: [],
- *   reportPath: "goals/jsdoc-worker-eval/ops/manifest.json",
+ *   reportPath: ".beep/jsdoc-worker-eval.json",
  *   selectedPackets: 50,
  *   status: "passed",
  *   timedOutPackets: 0
@@ -1067,7 +1066,7 @@ export class AgentEffectivenessDoctorSummary extends S.Opaque<
  *     failedPackets: 0,
  *     message: "JSDoc worker-eval completed.",
  *     policyViolationCodes: [],
- *     reportPath: "goals/jsdoc-worker-eval/ops/manifest.json",
+ *     reportPath: ".beep/jsdoc-worker-eval.json",
  *     selectedPackets: 1,
  *     status: "passed",
  *     timedOutPackets: 0
@@ -1235,7 +1234,7 @@ export class AgentEffectivenessPlannedAnnotation extends S.Opaque<
  *     failedPackets: 0,
  *     message: "JSDoc worker-eval completed.",
  *     policyViolationCodes: [],
- *     reportPath: "goals/jsdoc-worker-eval/ops/manifest.json",
+ *     reportPath: ".beep/jsdoc-worker-eval.json",
  *     selectedPackets: 1,
  *     status: "passed",
  *     timedOutPackets: 0

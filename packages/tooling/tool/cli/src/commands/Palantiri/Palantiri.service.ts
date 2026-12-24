@@ -58,20 +58,13 @@ import { QualityScheduler } from "../../internal/repo-run/QualityScheduler.servi
 import { MemoryStats } from "../../internal/repo-run/QualityScheduler.ts";
 import { writePrivateFile } from "../../internal/state/PrivateFile.ts";
 import { checkoutRepositoryStateKey, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
-import {
-  AccountGroup,
-  AccountsStatusReport,
-  AccountsStatusReportJson,
-  groupAccounts,
-  rankAccounts,
-  SignedInLogin,
-} from "../Accounts/Accounts.schemas.ts";
+import { AccountGroup, AccountsStatusReport, AccountsStatusReportJson } from "../Accounts/Accounts.schemas.ts";
 import {
   AccountsUsage,
   layerAccountsUsageLive,
   loadAccountsReport,
   refreshClaudeDetails,
-  retainLastGood,
+  reportAfter,
 } from "../Accounts/AccountsUsage.service.ts";
 import { openSessionRows } from "../Session/Session.schemas.ts";
 import { layerSessionLedgerLive, SessionLedger, sessionCheckoutFacts } from "../Session/SessionLedger.service.ts";
@@ -187,6 +180,14 @@ export const readAccountHeadroomSnapshot = Effect.gen(function* () {
  * Failed rows retain their previous successful reading and original timestamp;
  * rejected logins remain definitive. Publication is private, atomic and best-effort.
  *
+ * **Details**
+ *
+ * Another process may have staged a newer report than the one this report was made
+ * after, so the poll is merged again over the stored snapshot. When that one began to
+ * read its files after this report did, it stays as it is; see `reportAfter`. A snapshot
+ * stamped later than now was stored before the clock was set back. Its times prove
+ * nothing then, so this report counts as the newer one.
+ *
  * **Example** (Build a staging effect)
  *
  * ```ts
@@ -208,28 +209,16 @@ export const stageAccountHeadroomReport = Effect.fn("Palantiri.stageAccountHeadr
     const dir = yield* palantiriStateDir;
     const file = path.join(dir, SNAPSHOT_FILE);
     const previous = yield* readAccountSnapshot(file);
-    const rows = A.flatMap(report.groups, (group) => group.rows);
+    const now = yield* DateTime.now;
     const retained = O.match(previous, {
       onNone: () => report,
-      onSome: (before) =>
-        AccountsStatusReport.make({
-          ...report,
-          groups: groupAccounts(
-            rankAccounts(
-              retainLastGood(
-                A.map(rows, (row) => row.usage),
-                A.flatMap(before.groups, (group) => A.map(group.rows, (row) => row.usage)),
-                before.generatedAt,
-                report.generatedAt
-              ),
-              report.generatedAt
-            ),
-            A.map(
-              A.filter(rows, (row) => row.signedIn),
-              (row) => SignedInLogin.make(row.usage.account)
-            )
-          ),
-        }),
+      onSome: (stored) =>
+        reportAfter(
+          report,
+          DateTime.isGreaterThan(stored.generatedAt, now)
+            ? AccountsStatusReport.make({ ...stored, readAt: report.readAt ?? report.generatedAt })
+            : stored
+        ),
     });
     yield* AccountsStatusReportJson.encode(retained).pipe(Effect.flatMap((text) => writePrivateFile(file, text)));
   },
@@ -249,12 +238,6 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const usage = yield* AccountsUsage;
-
-  const writeSnapshot = (file: string, text: string) =>
-    writePrivateFile(file, text).pipe(
-      Effect.provideService(FileSystem.FileSystem, fs),
-      Effect.provideService(Path.Path, path)
-    );
 
   const expectedProviders = Effect.all([usage.accounts, usage.snapshots], { concurrency: 2 }).pipe(
     Effect.map(([accounts, snapshots]) =>
@@ -278,14 +261,7 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
       onNone: () =>
         refresh
           ? loadAccountsReport(previous).pipe(
-              Effect.tap((live) =>
-                AccountsStatusReportJson.encode(live).pipe(
-                  Effect.flatMap((text) => writeSnapshot(file, text)),
-                  Effect.catchCause((cause) =>
-                    Effect.logWarning("[palantiri] could not write the account-headroom snapshot", cause)
-                  )
-                )
-              ),
+              Effect.tap(stageAccountHeadroomReport),
               Effect.catchTag("AccountsError", (error) =>
                 O.match(previous, {
                   onNone: () => Effect.fail(error),
@@ -311,6 +287,7 @@ const makeAccountHeadroomSource = Effect.fn("Palantiri.makeAccountHeadroomSource
     }),
     Effect.provideService(AccountsUsage, usage),
     Effect.provideService(FileSystem.FileSystem, fs),
+    Effect.provideService(Path.Path, path),
     Effect.withSpan("PalantiriSource.accountHeadroom")
   );
 

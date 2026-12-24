@@ -36,7 +36,7 @@ Standard" routing table in
 - New package: `bun run beep create-package` (never `mkdir` — see the
   Touch table in the repo agent guide). Existing home: add role files per the
   `bun run beep architecture` grammar.
-- Full registration applies at the destination: docgen surface, JSDoc and coverage ratchets, Storybook if UI,
+- Full registration applies at the destination: docgen surface, JSDoc and coverage ratchets,
   tsconfig-sync — everything the
   lab was path-exempted from.
 

@@ -213,15 +213,6 @@
       "heavyRoute": false
     },
     {
-      "lane": "storybook",
-      "contextName": "Storybook",
-      "workflow": "storybook",
-      "required": false,
-      "reportingNames": ["Storybook"],
-      "shardFamilies": ["Storybook"],
-      "heavyRoute": false
-    },
-    {
       "lane": "test-integration",
       "contextName": "Heavy / Test Integration",
       "workflow": "check",
@@ -2128,13 +2119,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Catalog Regeneration",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Catalog Regeneration",
-      "timingsComponent": null
-    },
-    {
       "name": "Certainty Nightly Report",
       "routeLane": null,
       "routeClass": "unknown",
@@ -3224,27 +3208,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Skipped Static Context",
-      "timingsComponent": null
-    },
-    {
-      "name": "Storybook",
-      "routeLane": "storybook",
-      "routeClass": "lane",
-      "timingsLane": "Storybook",
-      "timingsComponent": null
-    },
-    {
-      "name": "Storybook (probe)",
-      "routeLane": "storybook",
-      "routeClass": "lane",
-      "timingsLane": "Storybook (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Storybook / Probe",
-      "routeLane": "storybook",
-      "routeClass": "lane",
-      "timingsLane": "Storybook / Probe",
       "timingsComponent": null
     },
     {

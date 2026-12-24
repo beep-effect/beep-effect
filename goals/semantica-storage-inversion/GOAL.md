@@ -24,7 +24,7 @@ the skills `SPEC.md` names.
 
 Scope:
 
-- In: `apps/labs/semantica` (event bodies, `CompactedSnapshot`, three DDL
+- In: apps/labs/semantica (event bodies, `CompactedSnapshot`, three DDL
   changes, chain validator, erasure closure + provider-cache reverse index,
   witness extension, size accounting, tests); this packet's evidence; the
   storage-semantics verdict in the exploration's `DECISIONS.md`.

@@ -25,7 +25,7 @@ found four of them byte-identical, and identical to RFC 8785:
 - `packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketDigest.ts`
   (`canonicalJsonText`). Ten source files reference it, most of them commands that
   are not event-sourced.
-- `apps/labs/semantica/src/corpus/Canonical.ts`.
+- apps/labs/semantica/src/corpus/Canonical.ts.
 - `packages/foundation/modeling/jsonc/src/JsoncFingerprint.ts`, an RFC 8785
   emitter with SHA-256 fingerprints and typed refusals, added 2026-10-21 by
   the effected kit promotion. One consumer:

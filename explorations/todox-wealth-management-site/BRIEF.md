@@ -30,7 +30,7 @@ outcomes.
 
 ## Appetite
 
-One focused Fable discovery and shaping arc for the existing `apps/todox`
+One focused Fable discovery and shaping arc for the existing apps/todox
 workspace, followed only later by a separately approved implementation goal:
 
 - one public category site, not a named-account microsite;
@@ -125,13 +125,13 @@ final prose.
 
 ### Process boundary
 
-Fable first runs Impeccable `init` with `apps/todox` active and completes the
+Fable first runs Impeccable `init` with apps/todox active and completes the
 human product-truth confirmation. It may write the required
-`apps/todox/PRODUCT.md` and workflow-generated `apps/todox/.impeccable/**`
+apps/todox/PRODUCT.md and workflow-generated apps/todox/.impeccable/\**
 artifacts, but it defers optional source and CSP changes.
 
 Fable then runs `shape` for the Todox wealth-management marketing homepage in
-`apps/todox`, using this packet as evidence and constraints. Within `shape`, it
+apps/todox, using this packet as evidence and constraints. Within `shape`, it
 follows `new-work` only through visual-authority inspection, candidate
 direction exploration, and a human-locked concept choice. It returns before a
 direction contract, durable design or surface-brief persistence, and
@@ -140,7 +140,7 @@ implementation.
 Fable authors and curates the candidates; the human locks one and confirms the
 resulting Impeccable shape brief. The research packet does not secretly select
 one of the seven inspiration families. This handoff makes no edits to
-`apps/todox/src/**`, tests, runtime or package configuration, or other
+apps/todox/src/\**, tests, runtime or package configuration, or other
 implementation files.
 
 ## Rabbit holes
@@ -169,7 +169,7 @@ implementation files.
   handoff may create only confirmed product context and required Impeccable
   working artifacts before it stops.
 - Do not create a second app workspace for the public domain. Use the existing
-  `apps/todox` workspace later.
+  apps/todox workspace later.
 - No claim that Todox is deployed, generally available, pilot-ready, or used
   by a named wealth firm.
 - No named firms, individuals, testimonials, AUM figures, rankings, customer

@@ -29,7 +29,6 @@ const D3_ROUTES = [
   "taxonomy",
   "docs",
   "api",
-  "storybook",
   "llms.txt",
   "mcp",
   "labs",

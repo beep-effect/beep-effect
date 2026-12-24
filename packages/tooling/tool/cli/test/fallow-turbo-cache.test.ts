@@ -40,7 +40,6 @@ const PLUGIN_CONFIG_FILES = [
   "mise.toml",
   "syncpack.config.ts",
   "commitlint.config.ts",
-  "fallow-plugin-manual-development-tools.json",
   ".gitignore",
 ];
 const isFallowFeature = S.is(

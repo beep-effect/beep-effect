@@ -15,15 +15,15 @@ contract, pure engine, replay, then property and integration tests.
 
 | File | Responsibility |
 | --- | --- |
-| `apps/labs/ciops/src/projection/Schemas.ts` | Schema-first policy, request, ledger, proposal, journal-event, planner-seam, and typed-error models. |
-| `apps/labs/ciops/src/projection/AboxPolicy.ts` | Strict decoding of all ratified admission parameters and weights from the frozen S6 A-Box Turtle bytes. |
-| `apps/labs/ciops/src/projection/CiOpsProjection.ts` | `Context.Service` contract, v2 planner seam, and `TxRef`/`TxQueue` live shell around the pure projection. |
-| `apps/labs/ciops/src/projection/Engine.ts` | Deterministic canonical ordering, policy/ledger validation, capacity and review-fix-cap admission, and explicit deferred tail. |
-| `apps/labs/ciops/src/projection/Turtle.ts` | Byte-deterministic schedule A-Box serialization with ratified and provisional vocabularies kept separate. |
-| `apps/labs/ciops/src/projection/Replay.ts` | NDJSON decoding, ledger reconstruction, strict first-choice comparison, inferred phantom-grant eviction, diagnostics, and evidence rendering. |
-| `apps/labs/ciops/scripts/generate-replay-evidence.ts` | Frozen-input replay entrypoint that writes the generated evidence and fails through `requireReplayMatch` on non-empty mismatches. |
-| `apps/labs/ciops/test/projection.test.ts` | A-Box decode assertions, properties 1 through 5, exact frozen replay expectations, and the transactional wrapper/planner-seam test. |
-| `apps/labs/ciops/test/health.test.ts` | In-memory Fetch-compatible `GET /health` contract test without opening a socket. |
+| apps/labs/ciops/src/projection/Schemas.ts | Schema-first policy, request, ledger, proposal, journal-event, planner-seam, and typed-error models. |
+| apps/labs/ciops/src/projection/AboxPolicy.ts | Strict decoding of all ratified admission parameters and weights from the frozen S6 A-Box Turtle bytes. |
+| apps/labs/ciops/src/projection/CiOpsProjection.ts | `Context.Service` contract, v2 planner seam, and `TxRef`/`TxQueue` live shell around the pure projection. |
+| apps/labs/ciops/src/projection/Engine.ts | Deterministic canonical ordering, policy/ledger validation, capacity and review-fix-cap admission, and explicit deferred tail. |
+| apps/labs/ciops/src/projection/Turtle.ts | Byte-deterministic schedule A-Box serialization with ratified and provisional vocabularies kept separate. |
+| apps/labs/ciops/src/projection/Replay.ts | NDJSON decoding, ledger reconstruction, strict first-choice comparison, inferred phantom-grant eviction, diagnostics, and evidence rendering. |
+| apps/labs/ciops/scripts/generate-replay-evidence.ts | Frozen-input replay entrypoint that writes the generated evidence and fails through `requireReplayMatch` on non-empty mismatches. |
+| apps/labs/ciops/test/projection.test.ts | A-Box decode assertions, properties 1 through 5, exact frozen replay expectations, and the transactional wrapper/planner-seam test. |
+| apps/labs/ciops/test/health.test.ts | In-memory Fetch-compatible `GET /health` contract test without opening a socket. |
 | `explorations/beep-ci-operational-ontology/research/s7-replay-evidence.md` | Generated PASS evidence with the inferred dead-lease eviction census. |
 
 The package test runner uses Vitest's thread pool because fork workers could

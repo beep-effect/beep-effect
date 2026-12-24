@@ -202,7 +202,7 @@ describe("yeet packet issue lane record", () => {
         "Found 5 warnings and 0 errors.",
         "[beep-cli] lint:oxlint: ok in 300ms",
         "[beep-cli] cheap-gates: failed 2 step(s)",
-        '[beep-quality-task-lane-run] {"lanes":[{"id":"observability:catalog-check","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
+        '[beep-quality-task-lane-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
       ],
       "\n"
     );
@@ -213,23 +213,23 @@ describe("yeet packet issue lane record", () => {
     expect(
       rawIssue(cheapGatesStep, output, [
         laneRun("goals:doctor", "passed"),
-        laneRun("observability:catalog-check", "failed", O.some("bun run beep observability catalog --check")),
+        laneRun("quality:catalog-usage", "failed", O.some("bun run beep quality catalog-usage")),
         laneRun("lint:oxlint", "passed"),
         laneRun("fallow:audit", "failed"),
       ])
     ).toMatchObject({
-      subCategory: "observability:catalog-check",
-      remediation: "bun run beep observability catalog --check",
+      subCategory: "quality:catalog-usage",
+      remediation: "bun run beep quality catalog-usage",
     });
   });
 
   it.each([
     "[beep-cli] goals:doctor: exit 0",
-    '[beep-quality-task-lane-run] {"lanes":[{"id":"observability:catalog-check","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
-    '[beep-github-check-run] {"lanes":[{"id":"observability:catalog-check","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
-    "[beep-cli] observability:catalog-check: failed with exit code 1\n[beep-cli] goals:doctor: failed with exit code 2",
-    "[beep-cli]   observability:catalog-check: exit 1\n[beep-cli]   goals:doctor: exit 0",
-    "[beep-cli] observability:catalog-check: failed in 10ms\n[beep-cli] goals:doctor: failed in 20ms",
+    '[beep-quality-task-lane-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
+    '[beep-github-check-run] {"lanes":[{"id":"quality:catalog-usage","status":"failed"},{"id":"goals:doctor","status":"passed"}]}',
+    "[beep-cli] quality:catalog-usage: failed with exit code 1\n[beep-cli] goals:doctor: failed with exit code 2",
+    "[beep-cli]   quality:catalog-usage: exit 1\n[beep-cli]   goals:doctor: exit 0",
+    "[beep-cli] quality:catalog-usage: failed in 10ms\n[beep-cli] goals:doctor: failed in 20ms",
   ])("does not guess a known lane after an unknown first failure: %s", (output) => {
     const issue = rawIssue(cheapGatesStep, output, []);
     expect(issue.message).toBe("full:cheap-gates failed with exit code 1.");

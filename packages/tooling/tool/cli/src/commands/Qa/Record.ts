@@ -81,7 +81,7 @@ const OBS_PASSWORD_ENV = "OBS_WEBSOCKET_PASSWORD";
  *   cursor: true,
  *   round: 2,
  *   sessionId: "qa-round-2-1754000000000",
- *   url: "http://storybook.beep.localhost:1355/",
+ *   url: "http://oip-web.beep.localhost:1355/",
  *   videoDir: "/repo/.beep/qa/round-2/video"
  * })
  * console.log(options.round) // 2
@@ -156,7 +156,7 @@ export class HarnessEnvOptions extends S.Opaque<HarnessEnvOptions, { readonly br
  *     cursor: true,
  *     round: 2,
  *     sessionId: "qa-round-2-1754000000000",
- *     url: "http://storybook.beep.localhost:1355/",
+ *     url: "http://oip-web.beep.localhost:1355/",
  *     videoDir: "/repo/.beep/qa/round-2/video"
  *   })
  * )
@@ -459,7 +459,7 @@ const serveAndRun = Effect.fn("QaRecord.serveAndRun")(function* (
  * import * as O from "effect/Option"
  *
  * const options = QaRecordOptions.make({
- *   app: O.some("storybook"),
+ *   app: O.some("oip-web"),
  *   beacon: true,
  *   budgetMb: 20,
  *   cursor: true,

@@ -44,7 +44,6 @@ export const CI_LANE_ID_VALUES = [
   "sast",
   "secrets",
   "security",
-  "storybook",
   "test-integration",
   "test-unit",
 ] as const;

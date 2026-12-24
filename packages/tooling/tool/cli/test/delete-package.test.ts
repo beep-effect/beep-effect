@@ -672,52 +672,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
-    it.effect("probes the target's catalog shards, not the retired single-file catalogs", () =>
-      Effect.flatMap(temporaryGitDirectory, (repoRoot) =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const statusOf = Effect.fn(function* (surfaceId: string) {
-            const observations = yield* inspectTargetAtRoot(repoRoot, target);
-            return O.getOrThrow(A.findFirst(observations, (item) => item.surfaceId === surfaceId));
-          });
-          yield* fs.makeDirectory(path.join(repoRoot, "standards", "schema-catalog", "@beep"), { recursive: true });
-          yield* fs.makeDirectory(path.join(repoRoot, "standards", "instrumentation-catalog", "@beep"), {
-            recursive: true,
-          });
-          yield* fs.writeFileString(
-            path.join(repoRoot, "standards", "schema-catalog.generated.jsonc"),
-            '{ "file": "packages/drivers/courtlistener/src/Client.ts", "owner": "@beep/courtlistener" }\n'
-          );
-          yield* fs.writeFileString(
-            path.join(repoRoot, "standards", "instrumentation-catalog.generated.jsonc"),
-            '{ "owner": "@beep/courtlistener" }\n'
-          );
-          expect((yield* statusOf("schema-catalog")).status).toBe("clean");
-          expect((yield* statusOf("instrumentation-catalog")).status).toBe("clean");
-
-          yield* fs.writeFileString(
-            path.join(repoRoot, "standards", "schema-catalog", "@beep", "courtlistener.generated.jsonc"),
-            '{ "file": "packages/drivers/courtlistener/src/Client.ts", "owner": "@beep/courtlistener" }\n'
-          );
-          yield* fs.writeFileString(
-            path.join(repoRoot, "standards", "instrumentation-catalog", "@beep", "courtlistener.generated.jsonc"),
-            '{ "package": "@beep/courtlistener" }\n'
-          );
-          const schemaCatalog = yield* statusOf("schema-catalog");
-          const instrumentationCatalog = yield* statusOf("instrumentation-catalog");
-          expect(schemaCatalog.status).toBe("residue");
-          expect(schemaCatalog.evidence).toStrictEqual([
-            "standards/schema-catalog/@beep/courtlistener.generated.jsonc",
-          ]);
-          expect(instrumentationCatalog.status).toBe("residue");
-          expect(instrumentationCatalog.evidence).toStrictEqual([
-            "standards/instrumentation-catalog/@beep/courtlistener.generated.jsonc",
-          ]);
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
     it.effect("treats an absent private flag as publish-enabled during deletion", () =>
       Effect.andThen(
         temporaryGitWorkingDirectory,
@@ -1161,8 +1115,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "bun run fallow:dead-code:baseline:write",
             "bun run beep lint schema-first --write",
             "bun run beep lint package-test-typecheck --write-baseline",
-            "bun run beep lint schema-catalog --write",
-            "bun run beep observability catalog --write",
             "bun run beep lint package-scripts --write",
           ]);
         })

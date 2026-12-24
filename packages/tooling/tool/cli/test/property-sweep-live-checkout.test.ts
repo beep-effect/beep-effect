@@ -19,7 +19,6 @@ import * as Str from "effect/String";
 
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
 const CAPPED_SITES_WITH_MS_PER_RUN = [
-  ["apps/labs/ciops/test/backfill-fairness.test.ts 64", "about 40 ms a run: simulates a train of up to 80 arrivals"],
   [
     "packages/law-practice/server/test/CitationBuiltinCleaners.test.ts 20",
     "about 140 ms a run: spawns native worker processes",

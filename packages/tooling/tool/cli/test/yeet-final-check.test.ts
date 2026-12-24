@@ -607,7 +607,6 @@ describe("routeFinalCheckStepsForProfile", () => {
 
     expect(repoSanityArgs(routed)).toEqual([]);
     expect(runsCommand(routed, "ci lane repo-sanity")).toBe(false);
-    expect(runsCommand(routed, "schema-catalog")).toBe(false);
   });
 
   it("leaves every other gate and the step identity unchanged on worker", () => {
@@ -630,9 +629,6 @@ describe("routeFinalCheckStepsForProfile", () => {
     ).toEqual(withTests);
   });
 
-  // goals/compute-profile-gate-routing: forced coverage holds one task at a time, Fallow is refused
-  // (GateRoute.schemas.ts) so its argv is untouched, and the full repo-sanity lane's catalog scan
-  // (5.2 GB on dankserver) stays refused.
   it("runs forced coverage one task at a time on worker and leaves repo-sanity hosted", () => {
     const routed = routeFinalCheckStepsForProfile({ planned, profile: "worker", forceLocal: true });
     const argsOf = (gate: string) =>
@@ -739,7 +735,7 @@ describe("forced final-check on a worker", () => {
     ]);
     expect(A.every(refusals, Str.startsWith("[yeet] final-check --force-local refused "))).toBe(true);
     expect(A.every(refusals, Str.endsWith(`; ${PUSH_ROUTE}`))).toBe(true);
-    expect(lines[0]).toContain("5.2 GB");
+    expect(lines[0]).toContain("no measured worker budget");
     expect(lines[3]).toContain("2.59 GB");
     expect(lines[4]).toContain("no measured worker budget");
     expect(lines[5]).toContain("refused doctest");

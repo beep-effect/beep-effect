@@ -6,9 +6,6 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/goals/time-to-certainty/research/economics.json",
-        "$TURBO_ROOT$/goals/time-to-certainty/research/gate-order-handoff.json",
-        "$TURBO_ROOT$/goals/speed-loop/ops/runner-burst/**",
         "$TURBO_ROOT$/goals/*/ops/**/*.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/identity/src/packages.ts",
         "$TURBO_ROOT$/packages/law-practice/server/vitest.shards.json",
@@ -42,9 +39,6 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/goals/time-to-certainty/research/economics.json",
-        "$TURBO_ROOT$/goals/time-to-certainty/research/gate-order-handoff.json",
-        "$TURBO_ROOT$/goals/speed-loop/ops/runner-burst/**",
         "$TURBO_ROOT$/goals/*/ops/**/*.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/identity/src/packages.ts",
         "$TURBO_ROOT$/packages/law-practice/server/vitest.shards.json",
@@ -78,9 +72,6 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/goals/time-to-certainty/research/economics.json",
-        "$TURBO_ROOT$/goals/time-to-certainty/research/gate-order-handoff.json",
-        "$TURBO_ROOT$/goals/speed-loop/ops/runner-burst/**",
         "$TURBO_ROOT$/goals/*/ops/**/*.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/identity/src/packages.ts",
         "$TURBO_ROOT$/packages/law-practice/server/vitest.shards.json",

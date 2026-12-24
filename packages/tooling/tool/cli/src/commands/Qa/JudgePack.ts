@@ -671,7 +671,7 @@ export const renderTimeline = (options: RenderTimelineOptions): string => {
  *     round: 3,
  *     roundDir: "/repo/.beep/qa/round-3",
  *     scenarioNotes: "none",
- *     surface: "storybook"
+ *     surface: "oip-web"
  *   })
  * )
  * console.log(rendered.includes("{{ROUND}}")) // false

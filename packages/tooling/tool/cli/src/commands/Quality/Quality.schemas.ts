@@ -1420,7 +1420,7 @@ export class GateOrderSeedRow extends S.Opaque<GateOrderSeedRow, { readonly bran
  *   lanes: [],
  *   measurementAsOf: "2026-09-03T06:29:38.367Z",
  *   schemaVersion: "gate-order/v1",
- *   sourcePath: "goals/time-to-certainty/research/economics.json"
+ *   sourcePath: "packages/tooling/tool/cli/test/fixtures/economics.json"
  * })
  * console.log(seed.schemaVersion) // "gate-order/v1"
  * ```
@@ -1863,7 +1863,7 @@ export class GateOrderSeedFinding extends S.Opaque<GateOrderSeedFinding, { reado
  *
  * const source = GateOrderHandoffSource.make({
  *   reference: CacheEvidenceReference.make({
- *     path: "goals/time-to-certainty/research/economics.json",
+ *     path: "packages/tooling/tool/cli/test/fixtures/economics.json",
  *     sha256: Sha256Hex.make("37e854ef859c00e4930cb1b23cfba5989a2947c121a9f0bc88c30e2fc2785230")
  *   }),
  *   schemaVersion: "verification-economics/v1",

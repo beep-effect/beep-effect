@@ -110,8 +110,7 @@ succeeded and the shard matrix concluded `success` (skip on success,
 Any other state runs the aggregate, which fails closed. The heavy matrix is called with `admitted: false` and allocates no
 runner, and Security, SAST, the code lanes and the test shards skip the same
 way. Vercel Deploy is created on a pull request only when it changes an app
-root the plan deploys (`pull_request.paths`), and Storybook is not created for
-a pull request confined to `docs/`, `goals/`, `explorations/` and `research/`.
+root the plan deploys (`pull_request.paths`).
 `packages/tooling/tool/cli/test/ci-docs-job-admission.test.ts` simulates the
 job graph from the checked-in `if` expressions and fails if a documentation
 diff requests any other runner. `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` derives Docs
@@ -230,9 +229,8 @@ failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
 `src/internal/github/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
 The explicit pull-request workflow list is Check, Heavy Admit, Catalog
-Regeneration, Storybook, Vercel Deploy, Job Context Contract PR, Hub pipe
-security, and Skills Update Train. Push recovery is limited to Check,
-Storybook, and Hub pipe security. Manual, scheduled, production deployment,
+Regeneration, Vercel Deploy, Job Context Contract PR, Hub pipe
+security, and Skills Update Train. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
 and other events remain unsupported. The monitor reports manual attention
 for those runs. This is a documented coverage gap from its former unfiltered
 branch collector; see the packet's phase 3a workflow decision before cutover.
