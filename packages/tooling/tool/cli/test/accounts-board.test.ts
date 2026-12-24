@@ -99,6 +99,73 @@ describe("accounts table", () => {
     expect(A.some(lines, Str.includes("\u001b"))).toBe(false);
   });
 
+  it("shows outside text with line breaks and control codes exactly like the same text without them", () => {
+    const boardOf = (written: (text: string) => string) => {
+      const account = (provider: string, name: string, notes: Partial<AccountRef> = {}) =>
+        AccountRef.make({ provider, label: written(name), source: `/auth/${provider}-${name}.json`, ...notes });
+      const ok = (ref: AccountRef, plan: string, windows: ReadonlyArray<UsageWindow>, minutesAgo = 0) =>
+        AccountUsage.make({
+          account: ref,
+          outcome: AccountUsageOutcome.cases.Ok.make({
+            identity: O.some(ref.label),
+            plan: O.some(written(plan)),
+            windows,
+            credits: [
+              CreditBalance.make({
+                label: written("bonus credits"),
+                unit: "usd",
+                remaining: 40,
+                limit: O.none(),
+                expiresAt: O.some(at(600)),
+              }),
+            ],
+            limitResets: O.some(1),
+            resetDetails: { nextExpiresAt: at(600), options: [{ label: written("Weekly reset"), availableCount: 1 }] },
+            asOf: O.some(at(-minutesAgo)),
+          }),
+          ...(minutesAgo === 0 ? {} : { lastFailure: written("HTTP 503 try later") }),
+        });
+      const scoped = window("weekly-scoped", 44, 3000, written("Big model"));
+      const long = window("weekly-scoped", 30, 3000, written("A model with a long name"));
+      const usages = [
+        ok(account("claude", "ada lovelace", { origin: "t3" }), "Some plan", [week(31), scoped, long], 9),
+        ok(account("codex", "one name", { accountId: written("a b c d") }), "First plan", [week(5)]),
+        ok(account("codex", "one name", { accountId: written("e f g h") }), "First plan", [week(6)]),
+        ok(account("cursor", "grace hopper"), "Pro plan", [window("cycle", 71, 9000)]),
+        ok(account("kimi", "idle one"), "Free plan", []),
+        AccountUsage.make({
+          account: account("muse", "no login"),
+          outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: written("sign in again") }),
+        }),
+      ];
+      const refused = T3Refresh.make({ askedAt: now, failure: written("it said no") });
+      return linesOf(
+        AccountsStatusReport.make({
+          ...reportOf(usages, refused),
+          apiCredits: [{ label: written("Shared key"), status: "measured", remaining: 3 }],
+        }),
+        120
+      );
+    };
+    const clean = boardOf((text) => text);
+    for (const text of [
+      "ada lovelace",
+      "BIG MODEL",
+      "A model with a long name",
+      "one name (First plan, a b c",
+      "bonus credits",
+      "(Weekly)",
+      "HTTP 503 try later",
+      "── grace hopper ─",
+      "plan Free plan",
+      "sign in again",
+      "it said no",
+      "Shared key",
+    ])
+      expect(A.join(clean, "\n")).toContain(text);
+    expect(boardOf((text) => `${Str.replaceAll(" ", "\r\n")(text)}\u001b[2J\u0007`)).toEqual(clean);
+  });
+
   it.each([64, 80, 100, 120])("puts each figure in one column across every panel at %i columns", (width) => {
     const lines = linesOf(reportOf(everyPanel), width);
     const headers = A.filter(lines, Str.includes("ACCOUNT"));

@@ -157,6 +157,8 @@ const isAccountWide = (window: UsageWindow): boolean => window.kind === "weekly"
 
 const isScopedSession = (window: UsageWindow): boolean => window.kind === "session" && O.isSome(window.scope);
 
+const onOneLine = flow(Str.replace(/\s+/gu, " "), Fmt.stripControls);
+
 const isScoped = (window: UsageWindow): boolean =>
   window.kind === "weekly-scoped" || window.kind === "cycle-scoped" || isScopedSession(window);
 
@@ -192,13 +194,13 @@ const identityOf = (row: AccountRanking): O.Option<string> =>
 
 const planOf = (row: AccountRanking): O.Option<AccountPlan> =>
   AccountUsageOutcome.match(row.usage.outcome, {
-    Ok: ({ plan }) => O.map(plan, (value) => accountPlan(row.usage.account.provider, value)),
+    Ok: ({ plan }) => O.map(plan, (value) => accountPlan(row.usage.account.provider, onOneLine(value))),
     NeedsLogin: O.none<AccountPlan>,
     Failed: O.none<AccountPlan>,
   });
 
 const shortAccountId = ({ accountId }: AccountRef): ReadonlyArray<string> =>
-  accountId === undefined ? [] : [`${Str.slice(0, 6)(accountId)}…`];
+  accountId === undefined ? [] : [`${Str.slice(0, 6)(onOneLine(accountId))}…`];
 
 const isInPlanTable = (plan: AccountPlan): boolean => O.isSome(plan.weeklySize);
 
@@ -236,8 +238,6 @@ const productLabel = (group: AccountGroup, { provider, label }: AccountRef): str
   const logins = A.filter(group.rows, (row) => row.usage.account.provider === provider);
   return logins.length > 1 ? `${product} ${label}` : product;
 };
-
-const onOneLine = flow(Str.replace(/\s+/gu, " "), Fmt.stripControls);
 
 const labelOf = (group: AccountGroup, row: AccountRanking): string =>
   onOneLine(
@@ -287,7 +287,7 @@ const headlineWindow = (row: AccountRanking): O.Option<UsageWindow> =>
 const windowName = (window: UsageWindow): string =>
   O.match(window.scope, {
     onNone: () => window.kind,
-    onSome: (scope) => (isScopedSession(window) ? `${scope} session` : scope),
+    onSome: (scope) => onOneLine(isScopedSession(window) ? `${scope} session` : scope),
   });
 
 type NamedWindow = readonly [name: string, window: UsageWindow];
@@ -467,7 +467,7 @@ const limitResetKinds = (details: OkOutcome["resetDetails"]): string => {
   const kinds = A.map(
     A.filter(details?.options ?? [], (option) => option.availableCount > 0),
     (option) =>
-      `${option.availableCount > 1 ? `${option.availableCount} ` : ""}${Str.replace(/ reset$/i, "")(option.label)}`
+      `${option.availableCount > 1 ? `${option.availableCount} ` : ""}${Str.replace(/ reset$/i, "")(onOneLine(option.label))}`
   );
   return A.match(kinds, { onEmpty: () => "", onNonEmpty: (names) => ` (${A.join(names, ", ")})` });
 };
@@ -602,7 +602,7 @@ const splitOversizedPart = (part: string, width: number, lines: Array<string>) =
 const wrapParts = (parts: ReadonlyArray<string>, width: number) => {
   const lines: Array<string> = [];
   let line = "";
-  for (const part of parts) {
+  for (const part of A.map(parts, onOneLine)) {
     const joined = line.length === 0 ? part : line + SEPARATOR + part;
     if (Fmt.width(joined) <= width) {
       line = joined;
@@ -707,7 +707,7 @@ const rowLines = (
     ];
   }
   const [status, tone] = statusOf(row, palette);
-  const message = messageOf(row, now);
+  const message = A.map(messageOf(row, now), onOneLine);
   const beside = A.join(message, SEPARATOR);
   const fits = Fmt.width(start) + Fmt.width(status) + GAP.length + Fmt.width(beside) <= columns.inner;
   return [
@@ -730,7 +730,7 @@ const panelHint = (
         A.findFirst(group.rows, (row) => Str.includes("@")(row.usage.account.label)),
         () => A.head(group.rows)
       ),
-      (row) => palette.dim(Fmt.truncate(row.usage.account.label, room))
+      (row) => palette.dim(Fmt.truncate(onOneLine(row.usage.account.label), room))
     );
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
