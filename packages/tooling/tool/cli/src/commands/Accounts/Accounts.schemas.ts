@@ -935,6 +935,10 @@ export class AccountsStatusReport extends S.Opaque<AccountsStatusReport, { reado
   S.Struct({
     schemaVersion: S.tag("accounts-status/v3"),
     generatedAt: S.DateTimeUtcFromString,
+    readAt: S.DateTimeUtcFromString.annotateKey({
+      description:
+        "When the poll began to read files and logins. Polls can overlap, so a report that was ready later may have read its files earlier.",
+    }).pipe(S.optionalKey),
     apiCredits: S.Struct({
       label: S.String,
       status: CreditStatus,

@@ -1,5 +1,6 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
+  AccountsUsage,
   AccountUsage,
   AccountUsageOutcome,
   layerAccountsUsageLive,
@@ -14,7 +15,9 @@ import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
@@ -28,7 +31,7 @@ import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
-import type { AccountsStatusReport, AccountsUsage } from "@beep/repo-cli/test/Accounts";
+import type { AccountsStatusReport } from "@beep/repo-cli/test/Accounts";
 
 const now = DateTime.makeUnsafe("2026-01-05T00:00:00.000Z");
 
@@ -140,9 +143,13 @@ const rowsOf = (report: AccountsStatusReport) =>
 const openBoard = "the open board";
 const oneShot = "accounts status";
 
-const storedAfter = (
-  polls: ReadonlyArray<readonly [by: typeof openBoard | typeof oneShot, files: Readonly<Record<string, string>>]>
-) =>
+const storesAfter = "has its report ready, but stores it only after this poll stored its own:";
+const stillPollsDuring = "has read its files, but is still polling while this poll runs and stores its report:";
+
+type Poll = readonly [by: typeof openBoard | typeof oneShot, files: Readonly<Record<string, string>>];
+type OverlappingPolls = readonly [...Poll, overlap: typeof storesAfter | typeof stillPollsDuring, next: Poll];
+
+const storedAfter = (polls: ReadonlyArray<Poll | OverlappingPolls>) =>
   withFiles(
     {},
     Effect.gen(function* () {
@@ -150,20 +157,50 @@ const storedAfter = (
       const path = yield* Path.Path;
       const home = yield* Config.String("HOME");
       const board = yield* Ref.make(O.none<AccountsStatusReport>());
+      const start = Effect.fnUntraced(function* (by: Poll[0], files: Poll[1]) {
+        yield* TestClock.adjust("1 minute");
+        yield* Effect.forEach(
+          ["auth", "snapshots", "t3"],
+          (folder) => fs.remove(path.join(home, folder), { force: true, recursive: true }),
+          { concurrency: 1 }
+        );
+        yield* writeFiles(home, files);
+        const previous = yield* by === openBoard ? Ref.get(board) : readAccountHeadroomSnapshot;
+        const usage = yield* AccountsUsage;
+        const hasRead = yield* Deferred.make<void>();
+        const mayFinish = yield* Deferred.make<void>();
+        const signedIn = Deferred.succeed(hasRead, undefined).pipe(
+          Effect.andThen(Deferred.await(mayFinish)),
+          Effect.andThen(usage.signedIn)
+        );
+        const polling = yield* loadAccountsReport(previous).pipe(
+          Effect.provideService(AccountsUsage, AccountsUsage.of({ ...usage, signedIn })),
+          Effect.forkChild
+        );
+        yield* Deferred.await(hasRead);
+        const report = Deferred.succeed(mayFinish, undefined).pipe(Effect.andThen(Fiber.join(polling)));
+        const store = Effect.fnUntraced(function* (made: AccountsStatusReport) {
+          yield* stageAccountHeadroomReport(made);
+          if (by === openBoard) yield* Ref.set(board, O.some(made));
+        });
+        return { report, store };
+      });
+      const finish = Effect.fnUntraced(function* (by: Poll[0], files: Poll[1]) {
+        const { report, store } = yield* start(by, files);
+        yield* report.pipe(Effect.flatMap(store));
+      });
       yield* Effect.forEach(
         polls,
-        Effect.fnUntraced(function* ([by, files]) {
-          yield* TestClock.adjust("1 minute");
-          yield* Effect.forEach(
-            ["auth", "snapshots", "t3"],
-            (folder) => fs.remove(path.join(home, folder), { force: true, recursive: true }),
-            { concurrency: 1 }
-          );
-          yield* writeFiles(home, files);
-          const previous = yield* by === openBoard ? Ref.get(board) : readAccountHeadroomSnapshot;
-          const report = yield* loadAccountsReport(previous);
-          yield* stageAccountHeadroomReport(report);
-          if (by === openBoard) yield* Ref.set(board, O.some(report));
+        Effect.fnUntraced(function* ([by, files, overlap, next]) {
+          if (overlap === undefined || next === undefined) return yield* finish(by, files);
+          const { report, store } = yield* start(by, files);
+          if (overlap === stillPollsDuring) {
+            yield* finish(...next);
+            return yield* report.pipe(Effect.flatMap(store));
+          }
+          const made = yield* report;
+          yield* finish(...next);
+          yield* store(made);
         }),
         { concurrency: 1, discard: true }
       );
@@ -425,6 +462,37 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
         [openBoard, { "t3/1.json": unnamedFile }],
       ]);
       assertSome(stored, [["me@example.com", "acct-2", "1.json", [90, 10]]]);
+    })
+  );
+
+  it.effect("stores no reading under an account its file named only after the reading was taken", () =>
+    Effect.gen(function* () {
+      const unreadSecond = Str.replace(mailbox, `${mailbox},"organizationId":"acct-2"`)(unnamedFile);
+      const storedWith = (overlap: typeof storesAfter | typeof stillPollsDuring) =>
+        storedAfter([
+          [openBoard, { "t3/1.json": readBy("acct-1", "10") }],
+          [openBoard, { "t3/1.json": codexFile }, overlap, [oneShot, { "t3/1.json": unreadSecond }]],
+        ]);
+      const onlyTheNewOwner = [["me@example.com", "acct-2", "1.json", "T3 Code could not read its usage"]];
+      const afterALateStore = yield* storedWith(storesAfter);
+      assertSome(afterALateStore, onlyTheNewOwner);
+      const afterASlowPoll = yield* storedWith(stillPollsDuring);
+      assertSome(afterASlowPoll, onlyTheNewOwner);
+      const nextToAnUnreadTwin = yield* storedAfter([
+        [openBoard, { "t3/2.json": codexFile }],
+        [oneShot, { "t3/1.json": unreadSecond, "t3/2.json": unreadSecond }],
+      ]);
+      assertSome(nextToAnUnreadTwin, onlyTheNewOwner);
+    })
+  );
+
+  it.effect("stores a reading without an id for the account its file named before", () =>
+    Effect.gen(function* () {
+      const stored = yield* storedAfter([
+        [oneShot, { "t3/1.json": readBy("acct-2", "90") }],
+        [openBoard, { "t3/1.json": codexFile }],
+      ]);
+      assertSome(stored, [["me@example.com", "acct-2", "1.json", [71, 10]]]);
     })
   );
 

@@ -183,7 +183,10 @@ export const readAccountHeadroomSnapshot = Effect.gen(function* () {
  * **Details**
  *
  * Another process may have staged a newer report than the one this report was made
- * after, so the poll is merged again over the stored snapshot; see `reportAfter`.
+ * after, so the poll is merged again over the stored snapshot. When that one began to
+ * read its files after this report did, it stays as it is; see `reportAfter`. A snapshot
+ * stamped later than now was stored before the clock was set back. Its times prove
+ * nothing then, so this report counts as the newer one.
  *
  * **Example** (Build a staging effect)
  *
@@ -206,9 +209,16 @@ export const stageAccountHeadroomReport = Effect.fn("Palantiri.stageAccountHeadr
     const dir = yield* palantiriStateDir;
     const file = path.join(dir, SNAPSHOT_FILE);
     const previous = yield* readAccountSnapshot(file);
+    const now = yield* DateTime.now;
     const retained = O.match(previous, {
       onNone: () => report,
-      onSome: (stored) => reportAfter(report, stored),
+      onSome: (stored) =>
+        reportAfter(
+          report,
+          DateTime.isGreaterThan(stored.generatedAt, now)
+            ? AccountsStatusReport.make({ ...stored, readAt: report.readAt ?? report.generatedAt })
+            : stored
+        ),
     });
     yield* AccountsStatusReportJson.encode(retained).pipe(Effect.flatMap((text) => writePrivateFile(file, text)));
   },

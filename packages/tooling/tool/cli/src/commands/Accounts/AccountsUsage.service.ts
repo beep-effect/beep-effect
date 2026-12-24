@@ -2272,7 +2272,7 @@ const areOneAccount = (kept: AccountRef, attempt: AccountRef): boolean =>
   A.every([kept, attempt], (account) => idOf(account) === undefined);
 
 const isFirstNamedBy = (kept: AccountRef, attempt: AccountRef): boolean =>
-  kept.source === attempt.source && kept.accountId === undefined && attempt.accountId !== undefined;
+  kept.accountId === undefined && attempt.accountId !== undefined && A.contains(filesNaming(attempt), kept.source);
 
 const accountOfReading = (kept: AccountRef, attempt: AccountRef): AccountRef =>
   areOneAccount(kept, attempt) ? attempt : withFilesNamingIt(withLikelyAccountId([attempt])(kept), [kept, attempt]);
@@ -2422,6 +2422,8 @@ const groupsAfter = (
   return groupAccounts(rankAccounts(A.map(merged, expireClaudeDetails(now)), now), signedIn);
 };
 
+const readTimeOf = ({ generatedAt, readAt = generatedAt }: AccountsStatusReport): DateTime.Utc => readAt;
+
 /**
  * Make a report again as it would read had `previous` come before it.
  *
@@ -2430,6 +2432,10 @@ const groupsAfter = (
  * The poll itself is merged again, not the rows made from it. Those rows already hold the
  * ids and readings their own predecessor remembered, which can be older than what
  * `previous` knows. A report read back from JSON has no poll, so its rows stand for one.
+ *
+ * Polls can overlap. When this report began to read its files before `previous` did, it
+ * did not come after it, and `previous` comes back unchanged. What only the older poll
+ * read is left out, because a file may have changed its account since.
  *
  * **Example** (Make an empty report again)
  *
@@ -2443,7 +2449,7 @@ const groupsAfter = (
  *
  * @param report - The report whose poll to merge again.
  * @param previous - The report to keep ids and readings from.
- * @returns The same poll, reported over `previous`.
+ * @returns The same poll, reported over `previous`, or `previous` when that one read its files later.
  * @category utilities
  * @since 0.0.0
  */
@@ -2451,6 +2457,7 @@ export const reportAfter: {
   (previous: AccountsStatusReport): (report: AccountsStatusReport) => AccountsStatusReport;
   (report: AccountsStatusReport, previous: AccountsStatusReport): AccountsStatusReport;
 } = dual(2, (report: AccountsStatusReport, previous: AccountsStatusReport): AccountsStatusReport => {
+  if (DateTime.isLessThan(readTimeOf(report), readTimeOf(previous))) return previous;
   const poll = report.poll ?? AccountsPoll.make({ usages: usagesIn(report), signedIn: signedInTo(report) });
   return AccountsStatusReport.make({ ...report, groups: groupsAfter(O.some(previous), poll, report.generatedAt) });
 });
@@ -2488,12 +2495,14 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
   previous: O.Option<AccountsStatusReport>
 ) {
   const usage = yield* AccountsUsage;
+  const readAt = yield* DateTime.now;
   const usages = yield* pollDue(O.match(previous, { onNone: A.empty<AccountUsage>, onSome: usagesIn }));
   const poll = AccountsPoll.make({ usages, signedIn: yield* usage.signedIn });
   const now = yield* DateTime.now;
   return AccountsStatusReport.make({
     schemaVersion: "accounts-status/v3",
     generatedAt: now,
+    readAt,
     apiCredits: usage.apiCredits === undefined ? [] : yield* usage.apiCredits,
     groups: groupsAfter(previous, poll, now),
     poll,
