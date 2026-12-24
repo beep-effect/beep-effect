@@ -1,6 +1,6 @@
 # Effect module index: AI
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do no
 | `effect/ai/EmbeddingModel` | Defines the provider-neutral service for text embeddings. |  |
 | `effect/ai/IdGenerator` | Provides identifier generation for AI features. |  |
 | `effect/ai/LanguageModel` | Defines the shared service for language model providers. |  |
+| `effect/ai/McpApps` | Serves interactive views from MCP servers with the MCP Apps extension. |  |
 | `effect/ai/McpClient` | Connects to MCP servers with scoped Effect clients. |  |
 | `effect/ai/McpClientError` | Errors produced by `McpClient` operations and transports. |  |
 | `effect/ai/McpProtocol` | Defines the MCP protocol implementations that an `McpServer` can support. |  |

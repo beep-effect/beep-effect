@@ -1,15 +1,15 @@
-// Generated from the verified @effect/vitest@4.2.1 source snapshot.
+// Generated from the verified @effect/vitest@4.2.2 source snapshot.
 // Regenerate anchors, review semantic diffs, and update the pin as one change.
 // Example import paths track the installed surface: effect/Arbitrary (upstream moved it there in rc.118).
 {
   "schemaVersion": "effect-vitest-primitives/v1",
   "package": "@effect/vitest",
-  "version": "4.2.1",
-  "tag": "@effect/vitest@4.2.1",
-  "sha": "97bb35b0d030a3423dd7ddb3517adfe7a1e4592b",
+  "version": "4.2.2",
+  "tag": "@effect/vitest@4.2.2",
+  "sha": "41ae3ce37fa43400c9ec758dfaaaa07ee7708e82",
   "coverage": {
     "exportStarModule": "vitest",
-    "method": "Immutable 4.2.1 direct exports, public Vitest namespace members/options, all utils exports and every non-fenced README heading; peer Vitest export-star remains one explicit boundary. Native Arbitrary options and internal lifecycle anchors are supplementary evidence, not invented @effect/vitest exports.",
+    "method": "Immutable 4.2.2 direct exports, public Vitest namespace members/options, all utils exports and every non-fenced README heading; peer Vitest export-star remains one explicit boundary. Native Arbitrary options and internal lifecycle anchors are supplementary evidence, not invented @effect/vitest exports.",
     "sourceFiles": [
       "packages/effect/src/Arbitrary.ts",
       "packages/effect/src/Effect.ts",
@@ -1223,7 +1223,7 @@
       "gotchas": [
         "Installed Vitest 4.1.11 at the rc117 audit violated the Vitest peer range; the rc118 re-pin found Vitest 5.0.1 installed, inside it; the 4.0.0 re-pin found Vitest 5.0.2; the 4.1.0 re-pin found Vitest 5.0.5.",
         "Reference README specifies Node ^22.12.0 || ^24.0.0 || >=26.0.0 and Vite 6.4+ within majors 6-8.",
-        "Graph pins the 4.2.1 commit; the README installation command is unversioned and floats."
+        "Graph pins the 4.2.2 commit; the README installation command is unversioned and floats."
       ]
     },
     {
@@ -1940,8 +1940,8 @@
       "name": "internal.runTest.abort-finalizers",
       "kind": "function",
       "file": "packages/vitest/src/internal/internal.ts",
-      "startLine": 46,
-      "endLine": 63,
+      "startLine": 146,
+      "endLine": 171,
       "signature": "runTest",
       "description": "Vitest abort signal propagation and finalizer join through onTestFinished.",
       "whenToUse": "No detector replacement: Vitest abort signal propagation and finalizer join through onTestFinished.",
@@ -1950,7 +1950,7 @@
       "example": "import { it } from \"@effect/vitest\"\nimport * as Effect from \"effect/Effect\"\nit.effect(\"scoped\", () => Effect.void)",
       "gotchas": [
         "Internal evidence anchor only: not a public import or replacement API.",
-        "runTest supplies ctx.signal; on abort it registers an onTestFinished hook joining finalizers, including a signal already aborted when the test starts (before Vitest 5.1.1, timeout retries reused an aborted signal).",
+        "runTest supplies ctx.signal; on abort it registers an onTestFinished hook that joins finalizers and reports each of their failures, including a signal already aborted when the test starts (before Vitest 5.1.1, timeout retries reused an aborted signal).",
         "A synchronous infinite loop cannot be preempted by the timeout."
       ]
     },
@@ -1959,8 +1959,8 @@
       "name": "internal.layer.fixture-hooks",
       "kind": "function",
       "file": "packages/vitest/src/internal/internal.ts",
-      "startLine": 314,
-      "endLine": 485,
+      "startLine": 433,
+      "endLine": 604,
       "signature": "makeLayer",
       "description": "Named/anonymous layer collection, acquisition, finalization and concurrency wiring.",
       "whenToUse": "No detector replacement: Named/anonymous layer collection, acquisition, finalization and concurrency wiring.",
@@ -1969,7 +1969,7 @@
       "example": "import { it } from \"@effect/vitest\"\nimport * as Effect from \"effect/Effect\"\nit.effect(\"scoped\", () => Effect.void)",
       "gotchas": [
         "Internal evidence anchor only: not a public import or replacement API.",
-        "runTest supplies ctx.signal; on abort it registers an onTestFinished hook joining finalizers, including a signal already aborted when the test starts (before Vitest 5.1.1, timeout retries reused an aborted signal).",
+        "runTest supplies ctx.signal; on abort it registers an onTestFinished hook that joins finalizers and reports each of their failures, including a signal already aborted when the test starts (before Vitest 5.1.1, timeout retries reused an aborted signal).",
         "A synchronous infinite loop cannot be preempted by the timeout."
       ]
     },
@@ -1978,8 +1978,8 @@
       "name": "internal.hooks.scoped",
       "kind": "function",
       "file": "packages/vitest/src/internal/internal.ts",
-      "startLine": 143,
-      "endLine": 197,
+      "startLine": 251,
+      "endLine": 315,
       "signature": "runHook / beforeAll / beforeEach",
       "description": "Effect-returning hooks acquire a Scope, preserve fixture parsing, and release resources after the suite or test with timeout-safe interruption.",
       "whenToUse": "No detector replacement: Effect-returning hooks acquire a Scope, preserve fixture parsing, and release resources after the suite or test with timeout-safe interruption.",
@@ -1995,8 +1995,8 @@
       "name": "internal.prop.return-validation",
       "kind": "function",
       "file": "packages/vitest/src/internal/internal.ts",
-      "startLine": 304,
-      "endLine": 313,
+      "startLine": 423,
+      "endLine": 432,
       "signature": "makeProp",
       "description": "Synchronous properties reject all return values except boolean and undefined with TypeError before checking whether the property is false.",
       "whenToUse": "No detector replacement: Synchronous properties reject all return values except boolean and undefined with TypeError before checking whether the property is false.",
