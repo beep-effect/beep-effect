@@ -5,23 +5,18 @@
  *
  * The writer never compiles a plan of its own. It receives a plan whose
  * `planId` the caller has already matched against the reviewed id, refuses
- * any plan with conflicts, and then:
+ * any plan with conflicts, and then stages every `create` payload in
+ * `goals/.staging-<digest>/`, validates the staged tree, claims
+ * `goals/<slug>` with a non-recursive `makeDirectory` (the no-replace
+ * guard), and renames the stage onto the empty claim. Any failure removes
+ * the stage and an empty claim, so a failed write leaves no trace. A retry
+ * after a crash first sweeps every `goals/.staging-*` (E12) and reclaims an
+ * empty slug directory (E11), so no crash point blocks the next attempt.
  *
- * - **bootstrap**: stages every `create` payload in
- *   `goals/.staging-<digest>/`, validates the staged tree, claims
- *   `goals/<slug>` with a non-recursive `makeDirectory` (the no-replace
- *   guard), and renames the stage onto the empty claim. Any failure removes
- *   the stage and an empty claim, so a failed write leaves no trace. A retry
- *   after a crash first sweeps every `goals/.staging-*` (E12) and reclaims an
- *   empty slug directory (E11), so no crash point blocks the next attempt.
- * - **adopt**: asserts every `preserve` pre-image digest, then writes each
- *   `create` with exclusive-create, so a file that appeared after planning
- *   fails the write instead of being clobbered.
- *
- * Both return a `goal-materialization-receipt/v1`. The pre-image check
+ * It returns a `goal-materialization-receipt/v1`. The pre-image check
  * (`readPinnedFile`) and the staged single-file replacement built on it
- * (`replacePinnedFile`) are shared with `explore graduate`, whose exploration
- * manifest edit is the only other reviewed write.
+ * (`replacePinnedFile`) serve `explore graduate`, whose exploration manifest
+ * edit is the only other reviewed write.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -162,8 +157,7 @@ const sweepStaleStages = Effect.fn("Goals.sweepStaleStages")(function* (goalsDir
  * the stage (manifest decodes, `GOAL.md` budget, README lifecycle line),
  * claims `goals/<slug>` with a non-recursive `makeDirectory`, and renames the
  * stage onto the empty claim. If any step fails, the stage and an empty
- * claim are removed. A conflicted plan or a non-bootstrap plan is refused
- * before any write.
+ * claim are removed. A conflicted plan is refused before any write.
  * The stage proves only what it can on its own; doctor and index requirements
  * run after publish.
  *
@@ -194,9 +188,6 @@ export const publishBootstrapPlan = Effect.fn("Goals.publishBootstrapPlan")(func
   plan: MaterializationPlan,
   repoRoot = "."
 ) {
-  if (plan.mode !== "bootstrap") {
-    return yield* GoalPlanInputError.new(`Plan ${plan.planId} is an ${plan.mode} plan, not a bootstrap plan.`);
-  }
   yield* refuseConflicted(plan);
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -248,9 +239,9 @@ export const publishBootstrapPlan = Effect.fn("Goals.publishBootstrapPlan")(func
  *
  * **Details**
  *
- * The shared pre-image check: adoption's `preserve` rows and the graduation
- * manifest edit both call it, so "the file still matches the reviewed
- * digest" has one definition. The digest is SHA-256 over the raw bytes.
+ * The shared pre-image check: `replacePinnedFile` and the graduation write
+ * both call it, so "the file still matches the reviewed digest" has one
+ * definition. The digest is SHA-256 over the raw bytes.
  *
  * **Example** (Build the pinned read)
  *
@@ -407,61 +398,11 @@ export const replacePinnedFile = Effect.fn("Goals.replacePinnedFile")(function* 
 });
 
 /**
- * Applies a reviewed adoption plan to an existing packet without overwriting anything.
- *
- * **Details**
- *
- * Every `preserve` row's file must still match its `preImageDigest`; then each
- * `create` row is written with exclusive-create. `retain` and `report` rows do
- * no I/O. A conflicted or non-adopt plan is refused before any write.
- *
- * **Example** (Build the write effect)
- *
- * ```ts
- * import { applyAdoptionPlan } from "@beep/repo-cli/commands/Goals/Materialize"
- *
- * console.log(typeof applyAdoptionPlan) // "function"
- * ```
- *
- * @category commands
- * @since 0.0.0
- */
-export const applyAdoptionPlan = Effect.fn("Goals.applyAdoptionPlan")(function* (
-  plan: MaterializationPlan,
-  repoRoot = "."
-) {
-  if (plan.mode !== "adopt") {
-    return yield* GoalPlanInputError.new(`Plan ${plan.planId} is a ${plan.mode} plan, not an adoption plan.`);
-  }
-  yield* refuseConflicted(plan);
-  const path = yield* Path.Path;
-  yield* Effect.forEach(
-    plan.preservations,
-    (preservation) => readPinnedFile(preservation.path, preservation.preImageDigest, repoRoot),
-    { concurrency: 1, discard: true }
-  );
-  const creates = writtenCreates(plan);
-  yield* Effect.forEach(
-    creates,
-    (entry) => writeExclusive(path.resolve(repoRoot), path.resolve(repoRoot, entry.path), entry.payload),
-    { concurrency: 1, discard: true }
-  );
-  const written = yield* Effect.forEach(creates, receiptFile, { concurrency: 1 });
-  return MaterializationReceipt.make({
-    planId: plan.planId,
-    mode: plan.mode,
-    slug: plan.slug,
-    written,
-    validations: [],
-  });
-});
-
-/**
  * Refuses unless `--expect` names exactly the recompiled plan id.
  *
  * **Details**
  *
- * Shared by every `--write` replay (bootstrap, adopt, explore graduate). A
+ * Shared by every `--write` replay (`goals bootstrap`, `explore graduate`). A
  * missing `--expect` or one that differs from the recompiled id refuses with a
  * typed input error: the tree or the inputs moved since review.
  *
@@ -510,7 +451,7 @@ export const requireExpectedPlanId: {
  *
  * **Details**
  *
- * Shared by `goals bootstrap --write` and `goals adopt --write`. A missing
+ * The write step of `goals bootstrap --write`. A missing
  * `--expect` or one that differs from the recompiled plan's id refuses with
  * a typed input error and writes nothing: the tree or the inputs moved since
  * review, so the reviewed plan is no longer the plan being written.
@@ -531,14 +472,14 @@ export const writeReviewedPlan = Effect.fn("Goals.writeReviewedPlan")(function* 
   expect: O.Option<string>
 ) {
   yield* requireExpectedPlanId(plan.planId, expect);
-  const receipt = yield* plan.mode === "bootstrap" ? publishBootstrapPlan(plan) : applyAdoptionPlan(plan);
+  const receipt = yield* publishBootstrapPlan(plan);
   const encoded = yield* S.encodeEffect(MaterializationReceipt)(receipt).pipe(Effect.orDie);
   yield* Console.log(Str.trimEnd(canonicalJsonTextPretty(encoded)));
   return receipt;
 });
 
 /**
- * `--write`: replay a reviewed plan. Shared by `goals bootstrap` and `goals adopt`.
+ * `--write`: replay a reviewed plan. Shared by `goals bootstrap` and `explore graduate`.
  *
  * **Example** (Read the flag)
  *

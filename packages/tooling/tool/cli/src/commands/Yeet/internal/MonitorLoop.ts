@@ -1373,8 +1373,6 @@ const settleChecksOf = (snapshot: YeetStatusSnapshot): ReadonlyArray<YeetSettleC
     YeetSettleCheck.make({ name: check.name, outcome: check.outcome, required: check.required })
   );
 
-// One head's push → row → ack line, printed when the
-// loop leaves a head it never announced ready and beside the final gate line.
 const reportMonitorPushToAck = Effect.fn("YeetMonitorLoop.reportPushToAck")(function* (
   context: RepoRunContext,
   timeline: YeetHeadTimeline,

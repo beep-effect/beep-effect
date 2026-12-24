@@ -355,8 +355,6 @@ describe("B8 heavy admission contracts", () => {
       ["goals/x/scripts/run.sh", true],
       ["goals/x/ops/fixtures.json", true],
       ["goals/x/ops/manifest.json.bak", true],
-      // Goal-data consumer rows (ROUT-03): tests read, spawn or import these, so they keep verification.
-      ["goals/turborepo-cache-trust-observability/research/native-dependency-diagnostics.md", true],
       ["goals/x/ops/check.ts", false],
       ["goals/x/ops/codemod/rewrite.ts", false],
       // Every JavaScript or TypeScript module variant is code-shaped, not only the ops `.ts` row.

@@ -4,7 +4,7 @@
  * Goal-packet lifecycle tooling: a generated portfolio index
  * (`beep goals index`), the read-only capability graph (`beep goals next`,
  * `explain`, `catalog`), and the single-writer status command
- * (`beep goals set-status`) with its mechanical `--migrate` mode.
+ * (`beep goals set-status`).
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -12,7 +12,6 @@
 
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import * as Command from "effect/cli/Command";
-import { goalsAdoptCommand } from "./Adopt.ts";
 import { goalsBootstrapCommand } from "./Bootstrap.ts";
 import { goalsCompletionCommand } from "./Completion.ts";
 import { goalsDecisionsCommand } from "./Decisions.ts";
@@ -50,15 +49,11 @@ export const goalsCommand = Command.make("goals", {}, () =>
     "- bun run beep goals explain <slug> [--json]",
     "- bun run beep goals catalog [--json]",
     "- bun run beep goals set-status <slug> <status>",
-    "- bun run beep goals set-status --migrate [--write]",
     '- bun run beep goals set-risk-tier <slug> <tier> --reason "..."',
     "- bun run beep goals bootstrap --slug <slug> --title <t> --mission <m> --plan [--json]",
-    "- bun run beep goals adopt <slug> --plan [--json] [--toward <archetype>]",
   ])
 ).pipe(
-  Command.withDescription(
-    "Goal-packet lifecycle tooling (doctor, index, capability graph, transitions, bootstrap, adoption)"
-  ),
+  Command.withDescription("Goal-packet lifecycle tooling (doctor, index, capability graph, transitions, bootstrap)"),
   Command.withSubcommands([
     goalsDoctorCommand,
     goalsCompletionCommand,
@@ -71,6 +66,5 @@ export const goalsCommand = Command.make("goals", {}, () =>
     goalsSetStatusCommand,
     goalsSetRiskTierCommand,
     goalsBootstrapCommand,
-    goalsAdoptCommand,
   ])
 );

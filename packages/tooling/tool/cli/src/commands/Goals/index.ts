@@ -6,13 +6,6 @@
  */
 
 /**
- * Read-only adoption snapshot, pure adoption compiler, and adopt command.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Adopt.ts";
-/**
  * Materialization-plan schema surface.
  *
  * @category schemas
@@ -183,7 +176,7 @@ export * from "./Manifest.ts";
  */
 export * from "./ManifestProjection.ts";
 /**
- * Materialization executor: replay reviewed bootstrap and adoption plans.
+ * Materialization executor: replay a reviewed bootstrap plan.
  *
  * @category cli-commands
  * @since 0.0.0
@@ -203,13 +196,6 @@ export * from "./Migration/ManifestTranslation.ts";
  * @since 0.0.0
  */
 export * from "./Migration/Migration.schemas.ts";
-/**
- * Mechanical status-migration engine.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./Migration.ts";
 /**
  * Generated goals index command.
  *

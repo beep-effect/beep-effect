@@ -1324,9 +1324,6 @@ const removeDirectoryCandidate = Effect.fnUntraced(function* (
   return { reaped: true, warnings: nestedWarnings };
 });
 
-// `Git` comes from the requirements: the reap runs under Yeet's sweep and the quality command, whose
-// unions carry `Git`, and the runtime edge provides `Git.layer`
-// once (D-06).
 const removeGitWorktreeCandidate = Effect.fnUntraced(function* (
   candidate: DiscoveredCandidate
 ): Effect.fn.Return<

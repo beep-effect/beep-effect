@@ -379,41 +379,6 @@ export const rewriteReadmeLifecycleToken: {
 });
 
 /**
- * Extracts the H1 title from a packet README.
- *
- * **Details**
- *
- * The README is parsed as CommonMark/GFM and the first root-level depth-1 heading wins, read
- * through `MarkdownDocument.headingSource`: the heading content exactly as written, so inline HTML
- * and code-span backticks survive (a template's `# <Goal Title>` reads `<Goal Title>`), while a
- * closing `#` sequence and a setext underline do not. A `#` line inside a fenced code block, and a
- * heading nested in a blockquote or list item, is not the title.
- *
- * **Example** (Read a packet title for the index)
- *
- * ```ts
- * import { readmeTitle } from "@beep/repo-cli/commands/Goals/Inventory"
- * import * as O from "effect/Option"
- *
- * console.log(O.getOrNull(readmeTitle("# Goals Doctor\n"))) // "Goals Doctor"
- * console.log(O.isNone(readmeTitle("no heading here"))) // true
- * ```
- *
- * @param readme - Raw README text.
- * @returns The first root-level H1's source text, trimmed.
- * @category parsing
- * @since 0.0.0
- */
-export const readmeTitle = (readme: string): O.Option<string> =>
-  O.flatMap(parseReadme(readme), (document) =>
-    pipe(
-      O.fromUndefinedOr(document.firstSection({ depth: 1 })),
-      O.map((section) => Str.trim(document.headingSource(section.heading))),
-      O.filter(Str.isNonEmpty)
-    )
-  );
-
-/**
  * Extracts a one-line mission from a README `## Mission` section.
  *
  * **Details**
@@ -422,9 +387,8 @@ export const readmeTitle = (readme: string): O.Option<string> =>
  * `Mission` is read. Its first block must be a paragraph; that paragraph's source lines are
  * trimmed and joined into a single line. A missing section, a section that opens with another
  * block (a template's HTML placeholder, a list), or a joined paragraph longer than 300 characters
- * yields `None` — that bound is the "cleanly extractable" rule the manifest migration relies on to
- * avoid importing prose it cannot round-trip. A list that interrupts the paragraph without a
- * blank line is its own block, so it ends the paragraph.
+ * yields `None`, so the generated index never prints a paragraph where it wants one line. A list
+ * that interrupts the paragraph without a blank line is its own block, so it ends the paragraph.
  *
  * **Example** (Lift a mission out of a packet README)
  *

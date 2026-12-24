@@ -148,23 +148,6 @@ export const GoalPhaseStatus = LiteralKit(["pending", "in-progress", "complete",
 export type GoalPhaseStatus = typeof GoalPhaseStatus.Type;
 
 /**
- * Derived guard for {@link GoalPhaseStatus}.
- *
- * **Example** (Reject an unknown phase status)
- *
- * ```ts
- * import { isGoalPhaseStatus } from "@beep/repo-cli/commands/Goals/Goals.schemas"
- *
- * console.log(isGoalPhaseStatus("pending")) // true
- * console.log(isGoalPhaseStatus("seeded")) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isGoalPhaseStatus = S.is(GoalPhaseStatus);
-
-/**
  * **Details**
  *
  * `initiative-manifest/v2` is canonical; `initiative-manifest/v1` and `1.0.0`

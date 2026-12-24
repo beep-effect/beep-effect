@@ -1377,7 +1377,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const root = yield* coverageArtifactPlanRepository();
         yield* runGit(root, ["tag", "coverage-scope-base"]);
-        // The packet slug never exists in the real tree, so the goal-data census resolves nothing for it.
         const packet = path.join(root, "goals", "coverage-scope-fixture");
         yield* fs.makeDirectory(path.join(packet, "ops"), { recursive: true });
         yield* fs.writeFileString(path.join(packet, "ops", "manifest.json"), "{}\n");

@@ -960,7 +960,6 @@ it.layer(testLayer, { timeout: "20 seconds" })("goals doctor", (it) => {
         );
         yield* runGit(["add", "."]);
         yield* runGit(["commit", "-m", "chore: phase fixtures"]);
-        // "owned" has a blocking finding, so the doctor reports exit 1.
         let exit: Exit.Exit<unknown, unknown> = Exit.void;
         const output = yield* captureOutput(
           runGoalsCommand(["doctor"]).pipe(

@@ -2037,9 +2037,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         const value = yamlAt(jobs, [job, key]);
         return typeof value === "string" ? value : "";
       };
-      // Every heavy lane job: a literal name (GitHub keeps a skipped job's context only for a literal
-      // name), no matrix, and a job-level guard that skips its own id from `lane_skips` and, on a pull
-      // request, from `route_skips` before a Spot VM boots.
       const laneJobs = A.filter(R.keys(heavyJobs), (job) =>
         A.contains(HEAVY_LANE_IDS, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
       );
@@ -2058,7 +2055,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           job
         );
       }
-      // Lint Policy needs exactly the required lanes and still reports when one fails or skips.
       assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "docgen", "doctest"]);
       assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")));
       assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]));

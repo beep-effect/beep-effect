@@ -83,8 +83,7 @@
   ],
   "mode": "bootstrap",
   "packetPath": "goals/full-example-goal",
-  "planId": "goal-plan/v1:389e479189db7d778200007cb62576f3cee855f5fd32936a3e07ae8c16aef9e0",
-  "preservations": [],
+  "planId": "goal-plan/v1:282ce4c9ff0301960147619328d00c2039e46472dc2db076ecff4c893b304187",
   "schemaVersion": "goal-materialization-plan/v1",
   "slug": "full-example-goal",
   "validations": [

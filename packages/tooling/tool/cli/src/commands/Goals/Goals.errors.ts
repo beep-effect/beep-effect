@@ -198,16 +198,16 @@ export class GoalStatusInputError extends S.TaggedError<GoalStatusInputError, { 
 }
 
 /**
- * Failure raised when `beep goals bootstrap` or `beep goals adopt` receives
- * input outside the plan-input domain.
+ * Failure raised when `beep goals bootstrap` receives input outside the
+ * plan-input domain.
  *
  * **Details**
  *
- * Covers a missing `--plan` flag (phase 0 ships plan-only commands), a slug
- * outside the `GoalSlug` grammar, a malformed `--today` date, and a capability
- * list entry outside the capability-slug grammar. Environment facts about the packet tree (an existing slug, a
- * missing packet) are `PlanConflict` rows inside the compiled plan, never this
- * error.
+ * Covers passing neither or both of `--plan` and `--write`, a slug outside the
+ * `GoalSlug` grammar, a malformed `--today` date, a capability list entry
+ * outside the capability-slug grammar, and an `--expect` id that does not match
+ * the recompiled plan. An existing slug is a `PlanConflict` row inside the
+ * compiled plan; only writing that conflicted plan raises this error.
  *
  * **Example** (Create plan-input error)
  *
@@ -229,21 +229,21 @@ export class GoalPlanInputError extends S.TaggedError<GoalPlanInputError, { read
     message: S.String,
   },
   $I.annoteError<GoalPlanInputError>("GoalPlanInputError", {
-    description: "Invalid input for beep goals bootstrap/adopt plan compilation.",
+    description: "Invalid input for beep goals bootstrap plan compilation.",
   })
 ) {
   static readonly new = (message: string): GoalPlanInputError => GoalPlanInputError.make({ message });
 }
 
 /**
- * Failure raised when a packet snapshot read cannot be completed.
+ * Failure raised when compiling or replaying a reviewed plan cannot complete.
  *
  * **Details**
  *
- * `readPacketSnapshot` only ever reads, but a directory entry that vanishes or
- * a file that cannot be read leaves the snapshot unverifiable; adoption plans
- * over unverifiable state could misclassify authored files as absent, so the
- * read fails closed with this error instead of degrading.
+ * Covers a digest that cannot be computed, a staged packet that fails its
+ * checks, a pinned file that is unreadable or changed since the review, and a
+ * write, claim or rename the file system refuses. The command stops with this
+ * error instead of leaving a partial write.
  *
  * **Example** (Create plan-operational error)
  *
@@ -267,7 +267,7 @@ export class GoalPlanOperationalError extends S.TaggedError<
     cause: S.optionalKey(OpaqueDefect),
   },
   $I.annoteError<GoalPlanOperationalError>("GoalPlanOperationalError", {
-    description: "A packet-snapshot read failure that must fail plan compilation closed.",
+    description: "A digest, file or staging failure that stops plan compilation or replay.",
   })
 ) {
   static readonly new =

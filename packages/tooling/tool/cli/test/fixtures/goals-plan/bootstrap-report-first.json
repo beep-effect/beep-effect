@@ -83,8 +83,7 @@
   ],
   "mode": "bootstrap",
   "packetPath": "goals/report-first-goal",
-  "planId": "goal-plan/v1:daa620ffa2ba6c59889f35435e140275d4719913201be5918a606c1002379fda",
-  "preservations": [],
+  "planId": "goal-plan/v1:a05489f0a8f5415f9b5654731286642b90ee902ceaf53ee484d5154415660386",
   "schemaVersion": "goal-materialization-plan/v1",
   "slug": "report-first-goal",
   "validations": [

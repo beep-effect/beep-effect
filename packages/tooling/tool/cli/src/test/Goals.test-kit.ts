@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-export * from "@beep/repo-cli/commands/Goals/Adopt";
 export * from "@beep/repo-cli/commands/Goals/Bootstrap";
 export * from "@beep/repo-cli/commands/Goals/Bootstrap.schemas";
 export * from "@beep/repo-cli/commands/Goals/Completion";
@@ -28,7 +27,6 @@ export * from "@beep/repo-cli/commands/Goals/Graph.schemas";
 export * from "@beep/repo-cli/commands/Goals/Graph.sqlite";
 export * from "@beep/repo-cli/commands/Goals/Inventory";
 export * from "@beep/repo-cli/commands/Goals/Materialize";
-export * from "@beep/repo-cli/commands/Goals/Migration";
 export * from "@beep/repo-cli/commands/Goals/PortfolioIndex";
 export * from "@beep/repo-cli/commands/Goals/SetRiskTier";
 export * from "@beep/repo-cli/commands/Goals/SetStatus";
