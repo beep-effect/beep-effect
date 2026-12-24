@@ -997,7 +997,8 @@ describe("FLINT's out-of-scope competency questions are excluded from porting, a
     pipe(Equal.equals(HashSet.union(ported, notPorted), HashSet.fromIterable(FLINT_CHECKED_IN_QUERIES)), assertTrue);
   });
 
-  it.prop("reads any position back from its correlative and its opposite", [HohfeldPosition], ([position]) => {
+  it.prop("reads any position back from its correlative and its opposite", [HohfeldPosition], ([generated]) => {
+    const position = HohfeldPosition.make(generated);
     expect(correlativePosition(correlativePosition(position))).toEqual(position);
     expect(oppositePosition(oppositePosition(position))).toEqual(position);
   });
