@@ -759,13 +759,13 @@
       "reason": "The expected configuration acquisition failure is the subject; suite-hook acquisition would fail before the typed error could be inspected. Owner: @beep/box. Exit: retire when EV002 recognises a provision inside Effect.exit whose acquisition failure the test asserts (#1855 wave 8 register)."
     },
     {
-      "id": "EV002:packages/drivers/duckdb/test/DuckDb.service.test.ts:740:provide@20#1",
+      "id": "EV002:packages/drivers/duckdb/test/DuckDb.service.test.ts:602:provide@20#1",
       "lens": "resource",
       "ruleId": "EV002",
       "package": "@beep/duckdb",
       "file": "packages/drivers/duckdb/test/DuckDb.service.test.ts",
-      "line": 740,
-      "endLine": 740,
+      "line": 602,
+      "endLine": 602,
       "symbol": "provide",
       "occurrence": "v2:ae6f0b2790dff9603c15183b972015692c32b52adc5f1947111f059622a50d93",
       "class": "unresolved-layer-provide",
@@ -6449,13 +6449,13 @@
       "reason": "The subject's liveLayerWithJournal provides its own NodeFileSystem and NodePath layers inside src/, so the test must write real files the subject can read. #1875 wave 10 memory trial: 21 of 25 fail with source-missing. Owner: @beep/box-provisioning. Exit: retire when BoxContentMigration.liveLayerWithJournal takes its FileSystem from the caller instead of providing NodeFileSystem.layer in src/ (#1855 wave 8 register)."
     },
     {
-      "id": "EV010:packages/drivers/duckdb/test/DuckDb.service.test.ts:16:@effect/platform-node@0#1",
+      "id": "EV010:packages/drivers/duckdb/test/DuckDb.service.test.ts:15:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/duckdb",
       "file": "packages/drivers/duckdb/test/DuckDb.service.test.ts",
-      "line": 16,
-      "endLine": 16,
+      "line": 15,
+      "endLine": 15,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:2da961143fe305526d2b9544dcf389d12e43a188b48000414339b7d7e9e52c90",
       "class": "platform-resource-provenance-review",

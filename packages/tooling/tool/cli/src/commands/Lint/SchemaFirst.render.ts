@@ -15,7 +15,6 @@ import { flow, identity } from "effect/Function";
 import * as O from "effect/Option";
 import {
   renderSchemaFirstPolicyFindingLine,
-  renderSchemaFirstScannedFilesLine,
   SchemaFirstPolicyFinding,
 } from "../../internal/quality/SchemaFirstPolicyFinding.ts";
 import { missingEntryRemediation } from "./internal/SchemaFirstPolicy.ts";
@@ -244,11 +243,6 @@ const logActiveAdvisories = Effect.fn("logActiveAdvisories")(function* (
   }
 });
 
-const logScannedFiles = Effect.fn("logScannedFiles")(function* (files: ReadonlyArray<string>) {
-  const renderSchemaFirstScannedFilesLine2 = yield* renderSchemaFirstScannedFilesLine(files);
-  yield* Console.log(renderSchemaFirstScannedFilesLine2);
-});
-
 const parityRuleSummaryKey: (ruleId: string) => string = flow(Str.replaceAll("-", "_"), Str.toLowerCase);
 
 const renderParityRuleSummaryLine = (rule: SchemaFirstParityRuleSummary): string =>
@@ -351,7 +345,6 @@ export const SchemaFirstRender = {
   logLiteralKitConstAssertionViolations,
   logMissingEntries,
   logNamedFiles,
-  logScannedFiles,
   logSchemaFirstSummary,
   logStaleEntries,
   makeSchemaFirstLintSummary,

@@ -29464,18 +29464,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/observability/src/server/NodeSdk.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 88.88,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 2,
-            "functions": 0
-          }
-        },
         "packages/foundation/capability/observability/src/server/Prometheus.ts": {
           "lines": 20,
           "statements": 20,
@@ -29621,42 +29609,6 @@
           }
         },
         "packages/foundation/capability/observability/src/strict/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/capability/observability/src/web/Config.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 3,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/foundation/capability/observability/src/web/Layer.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 2
-          }
-        },
-        "packages/foundation/capability/observability/src/web/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -45514,18 +45466,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/library/repo-cli-kit/src/artifacts/GeneratedFileDrift.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 90,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
         "packages/tooling/library/repo-cli-kit/src/artifacts/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -49456,18 +49396,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/modeling/schema/src/Fixed64.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/modeling/schema/src/Float.ts": {
           "lines": 100,
           "statements": 100,
@@ -50342,18 +50270,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/modeling/schema/src/internal/ProtobufInt64Input.ts": {
-          "lines": 92.59,
-          "statements": 92.59,
-          "branches": 93.75,
-          "functions": 87.5,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 2,
-            "functions": 1
           }
         },
         "packages/foundation/modeling/schema/src/internal/ProtobufNumber.ts": {
@@ -52519,18 +52435,6 @@
             "functions": 0
           }
         },
-        "packages/drivers/sqlite/src/Sqlite.test-layer.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/drivers/sqlite/src/SqliteClient.service.ts": {
           "lines": 93.75,
           "statements": 89.47,
@@ -53132,18 +53036,6 @@
             "statements": 52,
             "branches": 12,
             "functions": 38
-          }
-        },
-        "packages/tooling/test-kit/test-utils/src/SystemTemp.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/tooling/test-kit/test-utils/src/Vitest.errors.ts": {

@@ -238,6 +238,21 @@ it.layer(HookTestLayer, { timeout: "30 seconds" })("permission notice hook", (it
     })
   );
 
+  it.effect("gives up silently at its own time limit when jq is slow", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* makeNoticeFixture();
+      const payload = yield* hookPayload("PermissionRequest");
+      const bin = yield* makeToolBin(fixture, []);
+      yield* fs.writeFileString(`${bin}/jq`, '#!/usr/bin/env bash\nsleep 20\nexec /usr/bin/jq "$@"\n', { mode: 0o755 });
+
+      const env = { BEEP_PERMISSION_NOTICE_CAP: "1s", PATH: `${bin}:/usr/bin:/bin` };
+      expect(yield* runNotice(fixture, payload, env)).toEqual(SILENT_SUCCESS);
+      expect(yield* ndjsonRows(fixture.rowDir), "a late jq would still record the event").toEqual([]);
+      expect(yield* notifierCalls(fixture)).toEqual([]);
+    })
+  );
+
   it.effect("removes only its own files older than two days when a session ends", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

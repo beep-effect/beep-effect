@@ -584,26 +584,27 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
-    it.effect("reports the scanned files, leaving out excluded paths, only when asked", () =>
+    it.effect("leaves generated and declaration files out of the findings", () =>
       Effect.andThen(
         temporaryWorkingDirectory,
         Effect.gen(function* () {
-          yield* writeSchemaFirstSourceFixture(["export const example = 1;", ""]);
+          yield* writeSchemaFirstSourceFixture(["export interface Visible { readonly id: string }", ""]);
           yield* writeSchemaFirstFileFixture("packages/example/src/generated/Hidden.ts", [
-            "export const hidden = 1;",
+            "export interface Hidden { readonly id: string }",
             "",
           ]);
-          yield* writeSchemaFirstFileFixture("packages/example/src/Types.d.ts", ["export type X = 1;", ""]);
+          yield* writeSchemaFirstFileFixture("packages/example/src/Types.d.ts", [
+            "export interface Declared { readonly id: string }",
+            "",
+          ]);
 
-          yield* runLintCommand(["schema-first"]);
-          const scannedLine = (lines: ReadonlyArray<unknown>) =>
-            A.filter(lines, (line) => P.isString(line) && Str.startsWith("[schema-first:scanned] ")(line));
-          const logLines7 = yield* TestConsole.logLines;
-          expect(scannedLine(logLines7)).toEqual([]);
+          const exit = yield* Effect.exit(runLintCommand(["schema-first"]));
 
-          yield* runLintCommand(["schema-first", "--report-scanned-files"]);
-          const logLines8 = yield* TestConsole.logLines;
-          expect(scannedLine(logLines8)).toEqual(['[schema-first:scanned] ["packages/example/src/Example.ts"]']);
+          const errorLines = yield* TestConsole.errorLines;
+          expectReportedExit(exit);
+          const errors = A.join(A.filter(errorLines, P.isString), "\n");
+          expect(errors).toContain("- packages/example/src/Example.ts :: Visible [exported-interface]");
+          expect(errors).not.toMatch(/Hidden|Declared/u);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );

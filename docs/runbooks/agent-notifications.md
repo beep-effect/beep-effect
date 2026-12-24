@@ -8,6 +8,10 @@ the rows to see whether the wait is still open. Cursor has no permission-request
 event, so it has no such notice. A cloud session (`BEEP_AGENT_HOST=cloud`) records
 the rows but starts no worker, because there is no desktop to notify.
 
+Codex runs a project hook only after you trust it in that checkout. When a hook in
+`.codex/hooks.json` changes, open `/hooks` in Codex in each checkout and trust it
+again. Until then Codex does not run the hook and sends no notice.
+
 Desktop notifications identify the agent, owning clone, and linked worktree.
 For example:
 

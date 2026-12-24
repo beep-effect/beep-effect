@@ -386,7 +386,6 @@ const appendEquivalenceEntries = (
 type SemanticScanState = {
   readonly entries: Array<SchemaFirstInventoryEntry>;
   readonly literalKitConstAssertionViolations: Array<LiteralKitConstAssertionViolation>;
-  readonly scannedFiles: Array<string>;
   readonly parityEntries: Array<SchemaFirstInventoryEntry>;
   readonly plainDataCandidates: Array<PlainDataSchemaClassCandidate>;
   readonly referencedClassNames: MutableHashSet.MutableHashSet<string>;
@@ -499,7 +498,6 @@ const scanSemanticSourceFile = Effect.fnUntraced(function* (
   );
   if (excluded) return;
   appendLiteralKitConstAssertionViolations(state.literalKitConstAssertionViolations, sourceFile, filePath);
-  A.appendInPlace(state.scannedFiles, filePath);
   const parityEntries = yield* SchemaFirstDetectors.parityEntriesFromSourceFile(sourceFile, filePath, owner);
   A.appendAllInPlace(state.parityEntries, parityEntries);
   appendInterfaceEntries(state.entries, sourceFile, filePath, owner);
@@ -563,7 +561,6 @@ const scanSchemaFirstInventory = Effect.fn(function* (selection: SchemaFirstSour
   const state: SemanticScanState = {
     entries: A.fromIterable(coverage.entries),
     literalKitConstAssertionViolations: A.empty<LiteralKitConstAssertionViolation>(),
-    scannedFiles: A.empty<string>(),
     parityEntries: A.empty<SchemaFirstInventoryEntry>(),
     plainDataCandidates: A.empty<PlainDataSchemaClassCandidate>(),
     referencedClassNames: coverage.referencedClassNames,
@@ -591,7 +588,6 @@ const scanSchemaFirstInventory = Effect.fn(function* (selection: SchemaFirstSour
       state.literalKitConstAssertionViolations,
       literalKitConstAssertionViolationOrder
     ),
-    scannedFiles: A.sort(state.scannedFiles, Order.String),
   };
 });
 
@@ -962,7 +958,6 @@ export const runSchemaFirstLint = Effect.fn("runSchemaFirstLint")(function* (opt
   const {
     document: liveDocument,
     parityEntries,
-    scannedFiles,
     literalKitConstAssertionViolations,
   } = yield* scanSchemaFirstInventory(selection);
   const parity = diffSchemaFirstParity(
@@ -999,9 +994,6 @@ export const runSchemaFirstLint = Effect.fn("runSchemaFirstLint")(function* (opt
   }
 
   yield* SchemaFirstRender.logSchemaFirstSummary(summary);
-  if (options.reportScannedFiles) {
-    yield* SchemaFirstRender.logScannedFiles(scannedFiles);
-  }
   yield* SchemaFirstRender.logMissingEntries(findings.missingEntries);
   yield* SchemaFirstRender.logStaleEntries(findings.staleEntries);
   yield* SchemaFirstRender.logEnforcedCandidates(findings.enforcedCandidates);

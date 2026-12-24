@@ -145,9 +145,6 @@
       "@beep/observability/server": [
         "./packages/foundation/capability/observability/src/server/index.ts"
       ],
-      "@beep/observability/web": [
-        "./packages/foundation/capability/observability/src/web/index.ts"
-      ],
       "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
       "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
       "@beep/shared-tables": ["./packages/shared/tables/src/index.ts"],
@@ -316,9 +313,7 @@
       "@beep/repo-utils/JSDoc/models/tag-values": [
         "./packages/tooling/library/repo-utils/src/JSDoc/models/tag-values/index.ts"
       ],
-      "@beep/openai-compat": [
-        "./packages/drivers/openai-compat/src/index.ts"
-      ],
+      "@beep/openai-compat": ["./packages/drivers/openai-compat/src/index.ts"],
       "@beep/repo-configs/next": [
         "./packages/tooling/policy-pack/repo-configs/src/next/index.ts"
       ],
@@ -494,9 +489,7 @@
       "@beep/hubspot": ["./packages/drivers/hubspot/src/index.ts"],
       "@beep/hubspot/*": ["./packages/drivers/hubspot/src/*"],
       "@beep/sanity": ["./packages/drivers/sanity/src/index.ts"],
-      "@beep/sanity/*": [
-        "./packages/drivers/sanity/src/*"
-      ],
+      "@beep/sanity/*": ["./packages/drivers/sanity/src/*"],
       "@beep/repo-cli/commands/Architecture": [
         "./packages/tooling/tool/cli/src/commands/Architecture/index.ts"
       ],
@@ -1145,9 +1138,6 @@
       ],
       "@beep/schema/Double": [
         "./packages/foundation/modeling/schema/src/Double.ts"
-      ],
-      "@beep/schema/Fixed64": [
-        "./packages/foundation/modeling/schema/src/Fixed64.ts"
       ],
       "@beep/schema/Float": [
         "./packages/foundation/modeling/schema/src/Float.ts"
@@ -2285,15 +2275,11 @@
       "@beep/repo-cli-kit": [
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
       ],
-      "@beep/repo-cli-kit/*": [
-        "./packages/tooling/library/repo-cli-kit/src/*"
-      ],
+      "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
       "@beep/alchemy-postgres": [
         "./packages/drivers/alchemy-postgres/src/index.ts"
       ],
-      "@beep/alchemy-postgres/*": [
-        "./packages/drivers/alchemy-postgres/src/*"
-      ],
+      "@beep/alchemy-postgres/*": ["./packages/drivers/alchemy-postgres/src/*"],
       "@beep/firecrawl": ["./packages/drivers/firecrawl/src/index.ts"],
       "@beep/firecrawl/*": ["./packages/drivers/firecrawl/src/*"],
       "@beep/alchemy-postgres/internal/*": [

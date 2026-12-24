@@ -88,9 +88,6 @@
   "@beep/observability/server": [
     "./packages/foundation/capability/observability/src/server/index.ts"
   ],
-  "@beep/observability/web": [
-    "./packages/foundation/capability/observability/src/web/index.ts"
-  ],
   "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
   "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
   "@beep/shared-tables": ["./packages/shared/tables/src/index.ts"],
@@ -1024,9 +1021,6 @@
   ],
   "@beep/schema/Double": [
     "./packages/foundation/modeling/schema/src/Double.ts"
-  ],
-  "@beep/schema/Fixed64": [
-    "./packages/foundation/modeling/schema/src/Fixed64.ts"
   ],
   "@beep/schema/Float": ["./packages/foundation/modeling/schema/src/Float.ts"],
   "@beep/workspace-server/aggregates/Workspace": [
