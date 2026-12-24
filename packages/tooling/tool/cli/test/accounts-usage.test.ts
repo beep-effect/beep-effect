@@ -14,6 +14,7 @@ import {
   AccountsUsage,
   AccountUsage,
   AccountUsageOutcome,
+  accountPlan,
   accountQuotaHandler,
   accountQuotaListener,
   accountSection,
@@ -535,12 +536,62 @@ describe("account ranking", () => {
     expect(rankAccounts(now)([])).toEqual([]);
   });
 
+  const labelsRanked = (usages: ReadonlyArray<AccountUsage>) =>
+    A.map(rankAccounts(usages, now), (row) => row.usage.account.label);
+  const onPlan = (label: string, plan: string, windows: ReadonlyArray<UsageWindow>, provider = "codex") => {
+    const usage = ok(label, windows, provider);
+    return AccountUsage.make({
+      ...usage,
+      outcome:
+        usage.outcome._tag === "Ok"
+          ? AccountUsageOutcome.cases.Ok.make({ ...usage.outcome, plan: O.some(plan) })
+          : usage.outcome,
+    });
+  };
+
   it("spends a week that is running down before an untouched one", () => {
-    const rows = rankAccounts(
-      [ok("untouched", [weekly(0, inHours(168))]), ok("running", [weekly(9, inHours(160))])],
-      now
-    );
-    expect(A.map(rows, (row) => row.usage.account.label)).toEqual(["running", "untouched"]);
+    const untouched = (provider: string, resetsAt: O.Option<DateTime.Utc>) =>
+      ok("untouched", [weekly(0, resetsAt)], provider);
+    expect(labelsRanked([untouched("codex", inHours(20)), ok("running", [weekly(9, inHours(160))], "codex")])).toEqual([
+      "running",
+      "untouched",
+    ]);
+    expect(labelsRanked([untouched("claude", O.none()), ok("running", [weekly(9, inHours(160))])])).toEqual([
+      "running",
+      "untouched",
+    ]);
+  });
+
+  it("counts an unused Claude week as running down, because it resets at a fixed time", () => {
+    expect(labelsRanked([ok("used", [weekly(9, inHours(160))]), ok("unused", [weekly(0, inHours(20))])])).toEqual([
+      "unused",
+      "used",
+    ]);
+  });
+
+  it("weighs the weekly percent left by the size of the plan", () => {
+    const small = onPlan("small", "plus", [weekly(9, inHours(163))]);
+    const large = onPlan("large", "promax", [weekly(80, inHours(65))]);
+    expect(labelsRanked([small, large])).toEqual(["large", "small"]);
+    expect(labelsRanked([onPlan("small", "free", [weekly(9, inHours(163))]), small])).toEqual(["small", "small"]);
+    const rows = rankAccounts([small, large], now);
+    expect(A.map(rows, (row) => O.getOrNull(row.burnRate))).toEqual([20 / 65, 91 / 163]);
+  });
+
+  it("counts a plan of unknown size as the largest one its provider has here", () => {
+    const large = onPlan("large", "ChatGPT Pro 500 Subscription", [weekly(50, inHours(100))]);
+    const unnamed = ok("unnamed", [weekly(40, inHours(100))], "codex");
+    const small = onPlan("small", "plus", [weekly(0.5, inHours(10))]);
+    expect(labelsRanked([small, large, unnamed])).toEqual(["unnamed", "large", "small"]);
+    expect(labelsRanked([small, unnamed])).toEqual(["small", "unnamed"]);
+  });
+
+  it("caps an account on its own session window only, not on a model-scoped one", () => {
+    const scoped = UsageWindow.make({ ...session(100), scope: O.some("Claude and GPT") });
+    const row = rankAccount(ok("g", [weekly(1, inHours(9)), scoped, session(4)], "antigravity"), now);
+    expect(row.availability).toBe("ready");
+    const board = plainBoard(reportOf([row.usage]));
+    expect(board).toContain("session 96% left · Claude and GPT session 0% left");
   });
 
   it("ranks a reading as unknown, never as used up or ready, once a window has reset since it was taken", () => {
@@ -555,15 +606,15 @@ describe("account ranking", () => {
     expect([fresh.estimated, fresh.availability, O.getOrNull(fresh.reading)?._tag]).toEqual([false, "ready", "Read"]);
   });
 
-  it("ranks a full reading as used up only while it is within the five-minute limit", () => {
+  it("ranks a full reading as used up only while it is within the seven-minute limit", () => {
     const full = (asOf: O.Option<DateTime.Utc>) =>
       rankAccount(ok("full", [weekly(100, inHours(9))], "codex", asOf), now);
-    const limit = O.some(DateTime.subtract(now, { minutes: 5 }));
-    const past = O.some(DateTime.subtract(now, { minutes: 5, milliseconds: 1 }));
+    const limit = O.some(DateTime.subtract(now, { minutes: 7 }));
+    const past = O.some(DateTime.subtract(now, { minutes: 7, milliseconds: 1 }));
     expect(full(limit).availability).toBe("weekly-exhausted");
     expect(full(past).availability).toBe("unknown");
     expect(O.getOrNull(full(past).reading)).toMatchObject({ _tag: "Stale", reason: "too-old" });
-    expect(O.getOrNull(full(past).dataAgeHours)).toBeCloseTo(5 / 60);
+    expect(O.getOrNull(full(past).dataAgeHours)).toBeCloseTo(7 / 60);
     const polled = AccountUsage.make({ ...ok("polled", [weekly(100, inHours(9))]), polledAt: past });
     expect(rankAccount(polled, now).availability).toBe("unknown");
   });
@@ -611,8 +662,8 @@ describe("account ranking", () => {
         A.flatMap(rerankAccountsReport(DateTime.add(now, { minutes }))(report).groups, (group) => group.rows),
         (row) => [row.availability, row.signedIn]
       );
-    expect(rowsAt(4)).toEqual([["weekly-exhausted", true]]);
-    expect(rowsAt(6)).toEqual([["unknown", true]]);
+    expect(rowsAt(6)).toEqual([["weekly-exhausted", true]]);
+    expect(rowsAt(8)).toEqual([["unknown", true]]);
   });
 });
 
@@ -711,14 +762,15 @@ describe("details of accounts whose quota is unknown", () => {
     expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
   });
 
-  it("gives last-read figures in the past tense, with no countdown", () => {
+  it("gives last-read figures in the past tense, counting down only to the week's own reset", () => {
     const full = UsageWindow.make({ kind: "session", scope: O.none(), usedPercent: 100, resetsAt: inHours(-0.01) });
     const board = plainBoard(reportOf([ok("stale", [full, weekly(30, inHours(5))], "codex", inHours(-0.02))]));
-    expect(board).toContain("week was 70% left · session was 0% left");
+    expect(board).toContain("a limit reset since then · week was 70% left, resets in 5h 0m");
+    expect(board).toContain("session was 0% left");
     expect(board).not.toContain("session back in");
   });
 
-  it("drops a borrowed session window from a redraw once it is over five minutes old", () => {
+  it("drops a borrowed session window from a redraw once it is over seven minutes old", () => {
     const borrowed = UsageWindow.make({ ...session(100), borrowedAt: DateTime.subtract(now, { minutes: 4 }) });
     const usage = AccountUsage.make({ ...ok("me", [weekly(10, inHours(9)), borrowed]), polledAt: O.some(now) });
     const at = (minutes: number) =>
@@ -730,8 +782,8 @@ describe("details of accounts whose quota is unknown", () => {
         (row) => row.availability
       );
     expect(at(0)).toEqual(["session-capped"]);
-    expect(at(2)).toEqual(["ready"]);
-    expect(at(6)).toEqual(["unknown"]);
+    expect(at(4)).toEqual(["ready"]);
+    expect(at(8)).toEqual(["unknown"]);
   });
 });
 
@@ -854,11 +906,59 @@ describe("limit-reset counts", () => {
     assertSome(limitResetsOf(old.usage), 2);
   });
 
+  const holding = (options: ReadonlyArray<readonly [string, number]>, nextExpiresAt?: DateTime.Utc) => {
+    const usage = counted(0, now, [weekly(5, inHours(5))]);
+    return AccountUsage.make({
+      ...usage,
+      outcome: AccountUsageOutcome.cases.Ok.make({
+        identity: O.none(),
+        plan: O.none(),
+        windows: [weekly(5, inHours(5))],
+        credits: [],
+        limitResets: O.some(A.reduce(options, 0, (total, [, count]) => total + count)),
+        resetDetails: {
+          options: A.map(options, ([label, availableCount]) => ({ label, availableCount })),
+          ...(nextExpiresAt === undefined ? {} : { nextExpiresAt }),
+        },
+        asOf: O.some(now),
+      }),
+    });
+  };
+
   it("omits a count of zero and pluralises the rest", () => {
-    const boardOf = (count: number) => plainBoard(reportOf([counted(count, now, [weekly(5, inHours(5))])]));
+    const boardOf = (count: number) => plainBoard(reportOf([holding([["Weekly reset", count]])]));
     expect(boardOf(0)).not.toContain("limit reset");
-    expect(boardOf(1)).toContain("1 limit reset unused");
-    expect(boardOf(2)).toContain("2 limit resets unused");
+    expect(boardOf(1)).toContain("1 limit reset unused (Weekly)");
+    expect(boardOf(2)).toContain("2 limit resets unused (2 Weekly)");
+  });
+
+  it("names the kinds and the first expiry in one part", () => {
+    const boardOf = (hours: number, ...options: ReadonlyArray<readonly [string, number]>) =>
+      plainBoard(reportOf([holding(options, DateTime.add(now, { hours }))]));
+    expect(boardOf(25, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly), expires in 1d 1h");
+    expect(boardOf(25, ["Fable reset", 1], ["Full reset", 1], ["Weekly reset", 0])).toContain(
+      "2 limit resets unused (Fable, Full), first expires in 1d 1h"
+    );
+    expect(boardOf(200, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly), expires Jan 13");
+    expect(boardOf(-1, ["Weekly reset", 1])).toContain("1 limit reset unused (Weekly), expired");
+  });
+});
+
+describe("subscription plan names", () => {
+  it("gives every spelling of a known plan one name and size", () => {
+    for (const plan of ["promax", "Pro 500", "ChatGPT Pro 500 Subscription"]) {
+      expect(accountPlan("codex", plan).name).toBe("Pro 500");
+      assertSome(accountPlan("codex", plan).weeklySize, 50);
+    }
+    expect(accountPlan("claude", "Claude Ultra Subscription").name).toBe("Ultra");
+    assertSome(accountPlan("Claude Max Subscription")("claude").weeklySize, 5);
+  });
+
+  it("keeps the text of a plan it does not know, with no size", () => {
+    expect(accountPlan("claude", "Claude Team Subscription").name).toBe("Team");
+    assertNone(accountPlan("claude", "Claude Team Subscription").weeklySize);
+    expect(accountPlan("cursor", "Ultra").name).toBe("Ultra");
+    assertNone(accountPlan("cursor", "Ultra").weeklySize);
   });
 });
 
@@ -904,7 +1004,8 @@ describe("accounts board rendering", () => {
     expect(board).toContain("Claude");
     expect(board).toContain("switch to me@example.com");
     expect(board).toMatch(/▶ me@example\.com +ready +█+░+ +14% left +5d 16h/);
-    expect(board).toContain("session 58% left · week (all models) 14% left · Fable 2% left");
+    expect(board).toContain("session 58% left · Fable 2% left");
+    expect(Str.split("14% left")(board)).toHaveLength(2);
     expect(board).toContain("other@example.com ●");
     expect(board).toContain("session back in 2h 0m");
     expect(board).toContain("Codex");
@@ -969,8 +1070,7 @@ describe("accounts board rendering", () => {
     expect(board).toContain("SuperGrok Heavy");
     expect(board).toContain("· Grok Build");
     expect(board).toContain("Grok Bot");
-    expect(board).toMatch(/· Grok Bot +unknown +│/);
-    expect(board).toContain("as of 3d 0h ago · a limit reset since then · week was 56% left");
+    expect(board).toMatch(/· Grok Bot +unknown +as of 3d 0h ago · a limit reset since then · week was 56% left +│/);
     expect(board).toContain("Muse");
     expect(board).toContain("no usage reported (idle)");
   });
@@ -1018,7 +1118,7 @@ describe("accounts board rendering", () => {
       120
     );
     expect(board).toContain(
-      "$247 of $250 cloud session credits (expire Nov 5) · 62287 credits · 2 limit resets unused · plan pro"
+      "$247 of $250 cloud session credits (expire Nov 5) · 62287 credits · 2 limit resets unused · plan Pro 200"
     );
     const single = plainBoard(
       reportOf([
@@ -1045,12 +1145,60 @@ describe("accounts board rendering", () => {
       UsageWindow.make({ kind: "weekly-scoped", usedPercent: 15, scope: O.none(), resetsAt: O.none() }),
     ];
     const board = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-1))]), 64);
-    expect(board).toContain("as of 1h 0m ago · too old to rank · week was 70% left");
-    expect(board).toContain("session was 0% left · weekly-scoped was 85% left");
+    expect(board).toContain("as of 1h 0m ago · too old to rank");
+    expect(board).toContain("week was 70% left, resets in 5h 0m · session was 0% left");
+    expect(board).toContain("weekly-scoped was 85% left");
     const recent = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-0.05))]), 64);
-    expect(recent).toContain("session full · week (all models) 70% left");
+    expect(recent).toContain("session full · weekly-scoped 85% left");
     expect(recent).toContain("as of 3m ago");
     expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
+  });
+
+  it("shows only the date of a reading over a week old, beside its status", () => {
+    const old = ok("me@example.com", [weekly(44, inHours(-900)), session(9)], "grok-bot", inHours(-1000));
+    const board = plainBoard(reportOf([old]));
+    expect(board).toMatch(/· Grok Bot +unknown +no reading since Nov 24 +│/);
+    expect(board).not.toContain("% left");
+  });
+
+  it("puts the reason for a missing reading beside the status when it fits, and below when it does not", () => {
+    const board = (width: number) => plainBoard(reportOf([unreadable("me@example.com", "unsupported")]), width);
+    expect(board(80)).toMatch(/me@example\.com +unreadable +usage unreadable +│/);
+    const long = AccountUsage.make({
+      account: account("me@example.com"),
+      outcome: AccountUsageOutcome.cases.Failed.make({ detail: Str.repeat("reason ", 9) }),
+    });
+    expect(plainBoard(reportOf([long]), 80)).toMatch(/unreadable +│\n│ +reason/);
+  });
+
+  it("leaves out an empty balance that has no limit, unless it is all the account reports", () => {
+    const empty = CreditBalance.make({
+      label: "prepaid",
+      unit: "usd",
+      remaining: 0,
+      limit: O.none(),
+      expiresAt: O.none(),
+    });
+    const holding = (windows: ReadonlyArray<UsageWindow>, credit: CreditBalance) =>
+      plainBoard(
+        reportOf([
+          AccountUsage.make({
+            account: account("me@example.com"),
+            outcome: AccountUsageOutcome.cases.Ok.make({
+              identity: O.none(),
+              plan: O.none(),
+              windows,
+              credits: [credit],
+              limitResets: O.none(),
+              asOf: O.none(),
+            }),
+          }),
+        ])
+      );
+    const week = [weekly(5, inHours(5))];
+    expect(holding(week, empty)).not.toContain("prepaid");
+    expect(holding([], empty)).toContain("$0 prepaid");
+    expect(holding(week, CreditBalance.make({ ...empty, limit: O.some(50) }))).toContain("$0 of $50 prepaid");
   });
 
   it("displays a standalone prepaid balance without inventing a plan amount", () => {
@@ -1062,7 +1210,7 @@ describe("accounts board rendering", () => {
     expect(plainBoard(report, 64)).toContain("Prepaid · $15.50 left");
   });
 
-  it("drops an overlong optional panel detail whole instead of displaying a misleading fragment", () => {
+  it("wraps every detail of every provider inside the panel, an overlong one included", () => {
     const row = ok(
       "demo",
       [
@@ -1079,7 +1227,8 @@ describe("accounts board rendering", () => {
     );
     const board = plainBoard(reportOf([row]), 64);
     expect(board).toContain("session 70% left");
-    expect(board).not.toContain("optional-");
+    expect(board).toContain("optional-");
+    expect(board).toMatch(/x 85% left +│/);
     expect(A.every(linesOf(board), (line) => Fmt.width(line) <= 64)).toBe(true);
   });
 
@@ -1165,7 +1314,7 @@ describe("accounts board rendering", () => {
   });
 
   it("prints a hint when no account is registered, and colors on request", () => {
-    expect(plainBoard(reportOf([]))).toContain("no accounts");
+    expect(plainBoard(reportOf([]))).toMatch(/no accounts: .* add a snapshot file$/);
     const colored = renderAccountsBoard(
       reportOf([ok("me@example.com", [session(95), weekly(90, inHours(5))])]),
       AccountsBoardLayout.make({ width: 40, color: true, status: "" })
@@ -1484,14 +1633,14 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
           });
           const board = plainBoard(report, 64);
           for (const text of [
+            "65% left",
             "session 80% left",
-            "week (all models) 65% left",
             "Fable 90% left",
             "plan Pro",
-            "$0 Prepaid",
-            "1 Fable",
+            "1 limit reset unused (Fable)",
           ])
             expect(board).toContain(text);
+          expect(board).not.toContain("$0 Prepaid");
         }
       })
     );
@@ -1499,17 +1648,17 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
     it.effect("expires reset supplements on live merge, cached reuse and staged v3 reads", () =>
       Effect.gen(function* () {
         yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
-        const report = yield* readClaudeSources("2026-01-04T23:56:00Z", "2026-01-08T00:00:00Z", "2026-01-05T00:00:00Z");
+        const report = yield* readClaudeSources("2026-01-04T23:54:00Z", "2026-01-08T00:00:00Z", "2026-01-05T00:00:00Z");
         const row = A.getUnsafe(A.getUnsafe(report.groups, 0).rows, 0).usage;
         const recent = O.getOrThrow(recentReading([row], row.account, now));
         const before = yield* S.encodeEffect(AccountUsageOutcome)(recent.outcome);
         expect(before).toMatchObject({
           plan: "Pro",
-          borrowedAt: { plan: "2026-01-04T23:56:00.000Z" },
+          borrowedAt: { plan: "2026-01-04T23:54:00.000Z" },
           windows: [
             { kind: "session", usedPercent: 20, resetsAt: "2026-01-05T00:00:00.000Z" },
             { usedPercent: 35 },
-            { scope: "Fable", usedPercent: 10, borrowedAt: "2026-01-04T23:56:00.000Z" },
+            { scope: "Fable", usedPercent: 10, borrowedAt: "2026-01-04T23:54:00.000Z" },
           ],
         });
         const text = yield* AccountsStatusReportJson.encode(report);
@@ -1554,7 +1703,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude field freshness",
     it.effect("drops stale or different-cycle T3 fields even when the statusline is only a minute old", () =>
       Effect.gen(function* () {
         yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
-        const expired = yield* readClaudeSources("2026-01-04T23:55:00Z", "2026-01-08T00:00:00Z");
+        const expired = yield* readClaudeSources("2026-01-04T23:53:00Z", "2026-01-08T00:00:00Z");
         const otherCycle = yield* readClaudeSources("2026-01-04T23:58:00Z", "2026-01-07T00:00:00Z");
         for (const report of [expired, otherCycle]) {
           const outcome = yield* claudeFixtureOutcome(report);
@@ -1660,7 +1809,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("account snapshot and cre
           );
         const board = plainBoard(reportOf(usages));
         expect(board).toMatch(/token +unreadable/);
-        expect(board).toContain("this sign-in, such as a setup token, reports no usage");
+        expect(board).toContain("no usage data, as for any setup token");
         expect(usages).toContainEqual(
           expect.objectContaining({ account: expect.objectContaining({ label: "anonymous" }) })
         );
@@ -1943,12 +2092,10 @@ failover: {enabled: true, waitForReset: true, pools: []}
           Effect.gen(function* () {
             const report = yield* loadAccountsReport(O.none());
             const board = plainBoard(report, 100);
-            expect(board).toContain("week (all models) 60% left");
             for (const part of [
+              "60% left",
               "Fable 80% left",
-              "1 Weekly",
-              "1 Fable",
-              "next expires Jan 8",
+              "2 limit resets unused (Weekly, Fable), first expires in 3d 0h",
               "$50 prepaid",
               "API credits",
               "$135.14 of $200.00",
@@ -2001,8 +2148,9 @@ failover: {enabled: true, waitForReset: true, pools: []}
       const board = plainBoard(reportOf(usages));
       expect(board).toMatch(/· Cursor +unknown +│/);
       expect(board).toContain(
-        "as of 3h 0m ago · too old to rank · cycle was 86% left · Auto was 89% left · plan Ultra"
+        "as of 3h 0m ago · too old to rank · cycle was 86% left, resets in 10h 0m · Auto was 89% left"
       );
+      expect(board).toMatch(/│ +plan Ultra +│/);
     })
   );
 
@@ -3353,7 +3501,7 @@ it.layer(inheritedPlatform, { timeout: "30 seconds" })("Claude rate limits and A
       expect(O.getOrNull(ranked.reading)).toMatchObject({ _tag: "Unreadable", reason: "unsupported" });
       const board = plainBoard(reportOf(signedIn), 64);
       expect(board).toMatch(/g@example\.com +unreadable/);
-      expect(board).toContain("signed in; Google serves quota only to its own clients");
+      expect(board).toContain("signed in; T3 Code has not read its quota");
       const googleCalls = yield* Ref.get(calls);
       expect(googleCalls).toBe(0);
       expect(accountSection("antigravity")).toBe("antigravity");

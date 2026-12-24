@@ -232,10 +232,10 @@ describe("reduceAccountHeadroom", () => {
     })
   );
 
-  it.effect("is Unknown{stale} when the report it served is older than five minutes", () =>
+  it.effect("is Unknown{stale} when the report it served is older than seven minutes", () =>
     Effect.gen(function* () {
       const sampleInput6 = yield* sampleInput;
-      const parcel = reduceAccountHeadroom(sampleInput6, DateTime.add(NOON_TIME, { minutes: 6 }), 20);
+      const parcel = reduceAccountHeadroom(sampleInput6, DateTime.add(NOON_TIME, { minutes: 8 }), 20);
       expect(reasonOf(parcel.freshness)).toBe("stale");
     })
   );

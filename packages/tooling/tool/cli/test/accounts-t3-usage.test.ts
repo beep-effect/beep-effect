@@ -1,0 +1,254 @@
+import {
+  AccountUsage,
+  AccountUsageOutcome,
+  layerAccountsUsageLive,
+  loadAccountsReport,
+  pollAccounts,
+} from "@beep/repo-cli/test/Accounts";
+import { NodeServices } from "@effect/platform-node";
+import { expect, it } from "@effect/vitest";
+import * as A from "effect/Array";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Digest from "effect/crypto/Digest";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Layer from "effect/Layer";
+import * as O from "effect/Option";
+import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as S from "effect/Schema";
+import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
+import type { AccountsUsage } from "@beep/repo-cli/test/Accounts";
+
+const now = DateTime.makeUnsafe("2026-01-05T00:00:00.000Z");
+
+const t3File = (driver: string, account: string, windows: string, extra = "") => `{
+  "schemaVersion":"t3-usage-snapshot/v1","driver":"${driver}","instanceId":"${driver}_demo","displayName":"Demo",
+  "writtenAt":"2026-01-05T00:00:00Z","account":{${account}},
+  "usage":{"checkedAt":"2026-01-04T23:59:00Z","windows":[${windows}]${extra}},"prepaidCredits":[]
+}`;
+const unsupported = `,"unavailable":{"reason":"unsupported","message":"Demo"}`;
+const mailbox = `"email":"me@example.com"`;
+
+const cursorFile = t3File(
+  "cursor",
+  `${mailbox},"plan":"Grok Build account"`,
+  `{"id":"apiPercentUsed","kind":"monthly","label":"Other Models","usedPercent":0,"resetsAt":"2026-01-20T00:00:00Z"},
+   {"id":"autoPercentUsed","kind":"monthly","label":"Cursor Models","usedPercent":4,"resetsAt":"2026-01-20T00:00:00Z"},
+   {"id":"totalPercentUsed","kind":"monthly","label":"Overall","usedPercent":3,"resetsAt":"2026-01-20T00:00:00Z"}`
+);
+const cursorSnapshot = (capturedAt: string) =>
+  `{"schemaVersion":"accounts-snapshot/v1","provider":"cursor","label":"me@example.com","capturedAt":"${capturedAt}","plan":"Ultra","windows":[{"kind":"cycle","scope":null,"usedPercent":50,"resetsAt":null}]}`;
+const antigravityFile = t3File(
+  "antigravity",
+  `${mailbox},"plan":"Google account"`,
+  `{"id":"gemini-5h","kind":"session","label":"Session","usedPercent":4,"resetsAt":"2026-01-05T03:00:00Z"},
+   {"id":"gemini-weekly","kind":"weekly","label":"Weekly","usedPercent":1,"resetsAt":"2026-01-11T00:00:00Z"},
+   {"id":"3p-5h","kind":"session","label":"Claude and GPT session","usedPercent":100},
+   {"id":"3p-weekly","kind":"weekly","label":"Claude and GPT weekly","usedPercent":30},
+   {"id":"future","kind":"weekly","label":"Something new","usedPercent":90}`
+);
+const codexFile = t3File(
+  "codex",
+  `${mailbox},"plan":"ChatGPT Pro 500 Subscription"`,
+  `{"id":"primary","kind":"weekly","label":"Weekly","usedPercent":71,"resetsAt":"2026-01-07T00:00:00Z"},
+   {"id":"secondary","kind":"session","label":"Session","usedPercent":10,"resetsAt":"2026-01-05T02:00:00Z"}`,
+  `,"resetCredits":{"availableCount":0}`
+);
+const connectionFile = t3File("codex", `${mailbox},"plan":"ChatGPT"`, "", unsupported);
+
+const codexLogin = `{"type":"codex","email":"me@example.com","access_token":"codex-token","account_id":"acct-1"}`;
+const codexBody = `{"plan_type":"promax","rate_limit":{"primary_window":{"used_percent":20,"limit_window_seconds":604800,"reset_after_seconds":10,"reset_at":1767916800},"secondary_window":null}}`;
+
+const withFiles = Effect.fnUntraced(function* <Value, E>(
+  files: Readonly<Record<string, string>>,
+  program: Effect.Effect<Value, E, AccountsUsage>,
+  status = 200
+) {
+  yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const home = yield* fs.makeTempDirectoryScoped({ prefix: "accounts-t3-usage-" });
+  yield* Effect.forEach(
+    R.toEntries(files),
+    ([name, content]) =>
+      fs
+        .makeDirectory(path.dirname(path.join(home, name)), { recursive: true })
+        .pipe(Effect.andThen(fs.writeFileString(path.join(home, name), content, { mode: 0o600 }))),
+    { concurrency: 1, discard: true }
+  );
+  const client = HttpClient.make((request) =>
+    Effect.succeed(HttpClientResponse.fromWeb(request, new Response(codexBody, { status })))
+  );
+  return yield* Layer.build(layerAccountsUsageLive).pipe(
+    Effect.flatMap((context) => Effect.provideContext(program, context)),
+    Effect.provideService(HttpClient.HttpClient, client),
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromEnv({
+        env: {
+          HOME: home,
+          BEEP_ACCOUNTS_AUTH_DIR: path.join(home, "auth"),
+          BEEP_ACCOUNTS_SNAPSHOT_DIR: path.join(home, "snapshots"),
+          BEEP_T3_USAGE_DIR: path.join(home, "t3"),
+        },
+      })
+    )
+  );
+});
+
+const readRows = (files: Readonly<Record<string, string>>) =>
+  withFiles(files, pollAccounts).pipe(Effect.flatMap(S.encodeEffect(S.Array(AccountUsage))));
+
+const platform = Layer.mergeAll(
+  NodeServices.layer,
+  Layer.mock(Digest.Digest)({ digest: (_algorithm, data) => Effect.succeed(data) }),
+  TestClock.layer()
+);
+
+it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
+  it.effect("reads Codex, Cursor and Antigravity as well as Claude, and skips drivers it has no panel for", () =>
+    Effect.gen(function* () {
+      const rows = yield* readRows({
+        "t3/antigravity.json": antigravityFile,
+        "t3/codex.json": codexFile,
+        "t3/cursor.json": cursorFile,
+        "t3/opencode.json": t3File("opencode", mailbox, "", unsupported),
+      });
+      expect(rows).toMatchObject([
+        {
+          account: { provider: "antigravity", label: "me@example.com", origin: "t3" },
+          outcome: {
+            _tag: "Ok",
+            plan: null,
+            asOf: "2026-01-04T23:59:00.000Z",
+            windows: [
+              { kind: "session", scope: null, usedPercent: 4 },
+              { kind: "weekly", scope: null, usedPercent: 1 },
+              { kind: "session", scope: "Claude and GPT", usedPercent: 100, resetsAt: null },
+              { kind: "weekly-scoped", scope: "Claude and GPT", usedPercent: 30 },
+            ],
+          },
+        },
+        {
+          account: { provider: "codex", label: "me@example.com" },
+          outcome: {
+            _tag: "Ok",
+            plan: "ChatGPT Pro 500 Subscription",
+            limitResets: 0,
+            windows: [
+              { kind: "weekly", scope: null, usedPercent: 71 },
+              { kind: "session", scope: null, usedPercent: 10 },
+            ],
+          },
+        },
+        {
+          account: { provider: "cursor", label: "me@example.com" },
+          outcome: {
+            _tag: "Ok",
+            plan: null,
+            windows: [
+              { kind: "cycle-scoped", scope: "API", usedPercent: 0 },
+              { kind: "cycle-scoped", scope: "Auto", usedPercent: 4 },
+              { kind: "cycle", scope: null, usedPercent: 3 },
+            ],
+          },
+        },
+      ]);
+      expect(rows).toHaveLength(3);
+    })
+  );
+
+  it.effect("gives a Claude instance on the local proxy no row, since its accounts have their own", () =>
+    Effect.gen(function* () {
+      const rows = yield* readRows({
+        "t3/proxied.json": t3File("claudeAgent", `"plan":"Custom API endpoint"`, "", unsupported),
+        "t3/token.json": t3File("claudeAgent", "", "", unsupported),
+      });
+      expect(rows).toMatchObject([
+        { account: { label: "claudeAgent_demo" }, outcome: { _tag: "Failed", reason: "unsupported" } },
+      ]);
+    })
+  );
+
+  it.effect("says the unused resets are unknown when T3 Code could not check them, until a twin gives the count", () =>
+    Effect.gen(function* () {
+      const week = `{"id":"seven_day","kind":"weekly","label":"Weekly","usedPercent":46,"resetsAt":"2026-01-08T00:00:00Z"}`;
+      const unchecked = t3File(
+        "claudeAgent",
+        mailbox,
+        week,
+        `,"creditStatus":{"unavailable":{"message":"Claude rate limited reset credit checks."}}`
+      );
+      const counted = Str.replace(
+        "23:59:00Z",
+        "23:58:00Z"
+      )(t3File("claudeAgent", mailbox, week, `,"resetCredits":{"availableCount":1}`));
+      const alone = yield* readRows({ "t3/a.json": unchecked });
+      expect(alone).toMatchObject([
+        { outcome: { limitResets: null, limitResetsUnknownSince: "2026-01-04T23:59:00.000Z" } },
+      ]);
+      const twins = yield* readRows({ "t3/a.json": unchecked, "t3/b.json": counted });
+      expect(twins).toMatchObject([{ outcome: { asOf: "2026-01-04T23:59:00.000Z", limitResets: 1 } }]);
+      expect(twins[0]?.outcome).not.toHaveProperty("limitResetsUnknownSince");
+    })
+  );
+
+  it.effect("prefers the newest Cursor reading and keeps the plan only the collector names", () =>
+    Effect.gen(function* () {
+      const read = (capturedAt: string) =>
+        readRows({ "t3/cursor.json": cursorFile, "snapshots/cursor.json": cursorSnapshot(capturedAt) });
+      const older = yield* read("2026-01-04T20:00:00Z");
+      expect(older).toHaveLength(1);
+      expect(older).toMatchObject([
+        {
+          account: { origin: "t3" },
+          outcome: { plan: "Ultra", borrowedAt: { plan: "2026-01-04T20:00:00.000Z" }, windows: { length: 3 } },
+        },
+      ]);
+      const newer = yield* read("2026-01-04T23:59:30Z");
+      expect(newer).toMatchObject([{ outcome: { plan: "Ultra", windows: [{ usedPercent: 50 }] } }]);
+      expect(A.map(newer, (usage) => usage.outcome)[0]).not.toHaveProperty("borrowedAt");
+    })
+  );
+
+  it.effect("shows an unreadable ChatGPT connection only when nothing else reads its account", () =>
+    Effect.gen(function* () {
+      const detailOf = (usage: AccountUsage) =>
+        AccountUsageOutcome.match(usage.outcome, {
+          Ok: ({ windows }) => A.map(windows, (window) => window.usedPercent),
+          NeedsLogin: ({ detail }) => detail,
+          Failed: ({ detail }) => detail,
+        });
+      const alone = yield* withFiles({ "t3/connection.json": connectionFile }, pollAccounts);
+      expect(A.map(alone, detailOf)).toEqual(["no usage data for a ChatGPT connection"]);
+      const files = {
+        "auth/codex.json": codexLogin,
+        "t3/connection.json": connectionFile,
+        "t3/codex.json": codexFile,
+      };
+      const live = yield* withFiles(files, pollAccounts);
+      expect(A.map(live, detailOf)).toEqual([[20]]);
+      const offline = yield* withFiles(files, pollAccounts, 500);
+      expect(A.map(offline, detailOf)).toEqual([[71, 10]]);
+    })
+  );
+
+  it.effect("treats a file with no window it knows as a failed read, so the last good reading stays", () =>
+    Effect.gen(function* () {
+      const blank = t3File("cursor", mailbox, `{"id":"future","kind":"monthly","label":"New","usedPercent":1}`);
+      const unread = yield* readRows({ "t3/cursor.json": blank });
+      expect(unread).toMatchObject([
+        { outcome: { _tag: "Failed", reason: "read-failed", detail: "T3 Code read no usage windows" } },
+      ]);
+      const first = yield* withFiles({ "t3/cursor.json": cursorFile }, loadAccountsReport(O.none()));
+      const second = yield* withFiles({ "t3/cursor.json": blank }, loadAccountsReport(O.some(first)));
+      const rows = A.flatMap(second.groups, (group) => group.rows);
+      expect(A.map(rows, (row) => [row.usage.outcome._tag, row.availability])).toEqual([["Ok", "ready"]]);
+    })
+  );
+});

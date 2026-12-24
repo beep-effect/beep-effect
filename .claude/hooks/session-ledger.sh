@@ -16,7 +16,7 @@ mode="${1:-claude}"
 # The hot parcels file `beep session open` stages (owner-only) under the
 # Palantiri state directory: account headroom, lane reds and host pressure,
 # one line each with its freshness, as of the time it was written. A line that
-# was fresh then is printed as stale once its reading is over five minutes old
+# was fresh then is printed as stale once its reading is over seven minutes old
 # (`AccountHeadroomSpec.freshnessBound`).
 print_hot_parcels() {
   hot="${BEEP_PALANTIRI_STATE_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/beep/palantiri}/hot.json"
@@ -28,7 +28,7 @@ print_hot_parcels() {
         | (try (.asOf | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) catch null) as $read
         | (if $read == null then null else (now - $read) end) as $age
         | "- \(.parcel): " + (
-            if (.text | test("\\(fresh as of [^()]*\\)$") | not) or ($age != null and $age <= 300) then .text
+            if (.text | test("\\(fresh as of [^()]*\\)$") | not) or ($age != null and $age <= 420) then .text
             else (.text | sub("\\(fresh as of [^()]*\\)$"; "")) + (
               if $age == null then "(stale: reading time unknown)"
               else "(stale since \(.asOf), read \($age / 60 | floor)m ago)" end)

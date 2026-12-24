@@ -17,6 +17,7 @@ import { dual } from "effect/Function";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
+import { accountPlan } from "./AccountsPlan.logic.ts";
 
 const CreditStatus = LiteralKit([
   "measured",
@@ -379,8 +380,8 @@ export type UsageReading = typeof UsageReading.Type;
  * numbers come from a snapshot file and absent for a live poll. `NeedsLogin` means the stored login is missing or
  * no longer refreshes, so the operator must sign that account in again.
  * `Failed` is any other read, network, or decode failure; its `reason` is absent
- * when that is `read-failed`. `limitResetsUnknownSince` marks a grant count that was
- * withheld because it was read then, before the current window started.
+ * when that is `read-failed`. `limitResetsUnknownSince` marks a grant count that is missing:
+ * it was read then, before the current window started, or T3 Code could not check it then.
  *
  * **Example** (Match an outcome)
  *
@@ -607,10 +608,8 @@ export type AccountAvailability = typeof AccountAvailability.Type;
  * an account whose poll just failed. `estimated` is set when the reading is
  * stale; the row's `usage` keeps the figures as they were read. `signedIn` marks the account the provider's own CLI is signed in to.
  * `burnRate` is the percent that must be spent per hour to finish the
- * week at 100%: `weeklyRemainingPercent / hoursUntilReset`. Among ready
- * accounts, one whose week is already running down ranks before an untouched
- * one, whose quota cannot expire while it waits; then the highest rate ranks
- * first, as the quota most at risk of being wasted.
+ * week at 100%: `weeklyRemainingPercent / hoursUntilReset`. {@link rankAccounts}
+ * weights it by the size of the plan to put the quota most at risk first.
  *
  * **Example** (Read a ranking)
  *
@@ -778,6 +777,9 @@ const hoursUntil = (now: DateTime.Utc, at: DateTime.Utc): number =>
 const firstOfKind = (windows: ReadonlyArray<UsageWindow>, kind: UsageWindowKind): O.Option<UsageWindow> =>
   A.findFirst(windows, (window) => window.kind === kind);
 
+const accountWideSession = (windows: ReadonlyArray<UsageWindow>): O.Option<UsageWindow> =>
+  A.findFirst(windows, (window) => window.kind === "session" && O.isNone(window.scope));
+
 const isFull = (window: UsageWindow): boolean => window.usedPercent >= 100;
 
 const unranked = (usage: AccountUsage, availability: AccountAvailability, reading: UsageReading): AccountRanking =>
@@ -880,7 +882,7 @@ const rankWindows = (now: DateTime.Utc, usage: AccountUsage, { windows, asOf }: 
   const hours = O.map(weekly, (window) =>
     O.match(window.resetsAt, { onNone: () => UNSTARTED_WEEK_HOURS, onSome: (at) => hoursUntil(now, at) })
   );
-  const sessionFull = O.exists(firstOfKind(windows, "session"), isFull);
+  const sessionFull = O.exists(accountWideSession(windows), isFull);
   const availability: AccountAvailability = O.exists(weekly, isFull)
     ? "weekly-exhausted"
     : sessionFull
@@ -902,7 +904,7 @@ const rankWindows = (now: DateTime.Utc, usage: AccountUsage, { windows, asOf }: 
  *
  * Urgency comes from the weekly window, or from the billing-cycle window for a provider that
  * meters by cycle. A weekly window with no reset time has not started: the provider starts a
- * seven-day clock on first use, so it counts 168 hours left. A reading over five minutes old, or
+ * seven-day clock on first use, so it counts 168 hours left. A reading over seven minutes old, or
  * one with a window that reset after it was taken, ranks `unknown` whatever its figures say: the
  * row keeps them as read, with their age and no urgency. Its limit-reset count is withheld once a
  * window has reset, because a grant may have been spent on that reset.
@@ -948,14 +950,45 @@ const availabilityRank: Record<AccountAvailability, number> = {
   unavailable: 4,
 };
 
-const isUntouched = (row: AccountRanking): boolean => O.exists(row.weeklyRemainingPercent, (left) => left >= 100);
+const okOf = (row: AccountRanking): O.Option<OkOutcome> =>
+  row.usage.outcome._tag === "Ok" ? O.some(row.usage.outcome) : O.none();
 
-const mostUrgentFirst = Order.combineAll<AccountRanking>([
-  Order.mapInput(Order.Number, (row) => availabilityRank[row.availability]),
-  Order.mapInput(Order.Number, (row) => (isUntouched(row) ? 1 : 0)),
-  Order.mapInput(Order.Number, (row) => -O.getOrElse(row.burnRate, () => -1)),
-  Order.mapInput(Order.String, (row) => `${row.usage.account.provider}/${row.usage.account.label}`),
-]);
+const hasFixedWeek = (row: AccountRanking): boolean =>
+  row.usage.account.provider === AccountProvider.Enum.claude &&
+  O.exists(okOf(row), ({ windows }) => O.isSome(O.flatMap(firstOfKind(windows, "weekly"), (week) => week.resetsAt)));
+
+const isUntouched = (row: AccountRanking): boolean =>
+  !hasFixedWeek(row) && O.exists(row.weeklyRemainingPercent, (left) => left >= 100);
+
+const planSizeOf = (row: AccountRanking): O.Option<number> =>
+  O.flatMap(
+    O.flatMap(okOf(row), ({ plan }) => plan),
+    (plan) => accountPlan(row.usage.account.provider, plan).weeklySize
+  );
+
+const weeklySizeOf = (rows: ReadonlyArray<AccountRanking>) => (row: AccountRanking) =>
+  O.getOrElse(planSizeOf(row), () =>
+    A.reduce(
+      A.filter(rows, (other) => other.usage.account.provider === row.usage.account.provider),
+      1,
+      (largest, other) =>
+        Math.max(
+          largest,
+          O.getOrElse(planSizeOf(other), () => 1)
+        )
+    )
+  );
+
+// decision: accounts-rank-by-plan-size
+const mostUrgentFirst = (rows: ReadonlyArray<AccountRanking>) => {
+  const sizeOf = weeklySizeOf(rows);
+  return Order.combineAll<AccountRanking>([
+    Order.mapInput(Order.Number, (row) => availabilityRank[row.availability]),
+    Order.mapInput(Order.Number, (row) => (isUntouched(row) ? 1 : 0)),
+    Order.mapInput(Order.Number, (row) => -O.getOrElse(row.burnRate, () => -1) * sizeOf(row)),
+    Order.mapInput(Order.String, (row) => `${row.usage.account.provider}/${row.usage.account.label}`),
+  ]);
+};
 
 /**
  * Rank polled accounts: the one whose weekly quota most needs spending first.
@@ -964,9 +997,11 @@ const mostUrgentFirst = Order.combineAll<AccountRanking>([
  *
  * Rows sort by availability (ready, unknown, session-capped, weekly-exhausted, unavailable). Within each,
  * a window already running down ranks before an untouched one (100% left), whose clock has not
- * started or restarts on first use, so none of its quota can expire while it waits. Then the
- * highest burn rate comes first: the quota most at risk of expiring unused. Provider and label
- * break ties, so the order is stable between polls.
+ * started or restarts on first use, so none of its quota can expire while it waits. A Claude week
+ * with a known reset time always runs down, because Anthropic resets it at a fixed time. Then the
+ * highest burn rate, weighted by the size of the plan, comes first: the quota most at risk of
+ * expiring unused. A plan of unknown size counts as the largest one its provider has here.
+ * Provider and label break ties, so the order is stable between polls.
  *
  * **Example** (Rank nothing)
  *
@@ -986,11 +1021,10 @@ const mostUrgentFirst = Order.combineAll<AccountRanking>([
 export const rankAccounts: {
   (now: DateTime.Utc): (usages: ReadonlyArray<AccountUsage>) => ReadonlyArray<AccountRanking>;
   (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountRanking>;
-} = dual(
-  2,
-  (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountRanking> =>
-    A.sort(A.map(usages, rankAccount(now)), mostUrgentFirst)
-);
+} = dual(2, (usages: ReadonlyArray<AccountUsage>, now: DateTime.Utc): ReadonlyArray<AccountRanking> => {
+  const rows = A.map(usages, rankAccount(now));
+  return A.sort(rows, mostUrgentFirst(rows));
+});
 
 const sectionOrder: ReadonlyArray<AccountSection> = [
   "claude",

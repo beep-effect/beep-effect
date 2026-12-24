@@ -19,6 +19,7 @@
 
 import * as NodeOS from "node:os";
 import { $RepoCliId } from "@beep/identity/packages";
+import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { LiteralKit } from "@beep/schema";
@@ -171,8 +172,11 @@ export interface AccountsUsageShape {
  */
 export class AccountsUsage extends Context.Service<AccountsUsage, AccountsUsageShape>()($I`AccountsUsage`) {}
 
+// decision: accounts-t3-drivers
+const T3Driver = LiteralKit(["claudeAgent", "codex", "cursor", "antigravity"]);
 const T3Window = S.Struct({
   id: S.String,
+  kind: S.optionalKey(S.String),
   label: S.String,
   usedPercent: S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })),
   resetsAt: S.optionalKey(S.DateTimeUtcFromString),
@@ -194,7 +198,7 @@ const T3Json = JsonStringCodec(
     schemaVersion: S.tag("t3-usage-snapshot/v1"),
     writtenAt: S.DateTimeUtcFromString,
     instanceId: S.NonEmptyString,
-    driver: S.tag("claudeAgent"),
+    driver: T3Driver,
     displayName: S.NonEmptyString,
     account: S.Struct({ email: S.optionalKey(S.NonEmptyString), plan: S.optionalKey(S.String) }),
     usage: S.Struct({
@@ -207,43 +211,70 @@ const T3Json = JsonStringCodec(
           options: T3ResetOption.pipe(S.Array, S.optionalKey),
         })
       ),
+      creditStatus: S.optionalKey(S.Unknown),
       unavailable: S.optionalKey(S.Unknown),
       needsUsageAccess: S.optionalKey(S.Boolean),
     }),
     prepaidCredits: S.Array(T3Credit),
   })
 );
-const windowKinds = HashMap.fromIterable<string, UsageWindow["kind"]>([
-  ["seven_day", "weekly"],
-  ["five_hour", "session"],
-  ["monthly_spend", "cycle"],
+type T3WindowSlot = readonly [kind: UsageWindow["kind"], scope: O.Option<string>];
+const plainSlot = (kind: UsageWindow["kind"]): T3WindowSlot => [kind, O.none()];
+const t3WindowSlots = HashMap.fromIterable<string, T3WindowSlot>([
+  ["seven_day", plainSlot("weekly")],
+  ["five_hour", plainSlot("session")],
+  ["monthly_spend", plainSlot("cycle")],
+  ["totalPercentUsed", plainSlot("cycle")],
+  ["autoPercentUsed", ["cycle-scoped", O.some("Auto")]],
+  ["apiPercentUsed", ["cycle-scoped", O.some("API")]],
+  ["gemini-weekly", plainSlot("weekly")],
+  ["gemini-5h", plainSlot("session")],
+  ["3p-weekly", ["weekly-scoped", O.some("Claude and GPT")]],
+  ["3p-5h", ["session", O.some("Claude and GPT")]],
 ]);
-const t3Window = (w: typeof T3Window.Type) => {
-  const scoped = Str.startsWith("seven_day_")(w.id);
-  const kind = scoped ? "weekly-scoped" : O.getOrUndefined(HashMap.get(windowKinds, w.id));
-  return kind === undefined
-    ? []
-    : [
-        UsageWindow.make({
-          kind,
-          scope: scoped ? O.some(w.label) : O.none(),
-          usedPercent: w.usedPercent,
-          resetsAt: O.fromNullishOr(w.resetsAt),
-        }),
-      ];
-};
+const codexSlots = HashMap.fromIterable<string, T3WindowSlot>([
+  ["session", plainSlot("session")],
+  ["weekly", plainSlot("weekly")],
+  ["monthly", plainSlot("cycle")],
+]);
+const isCodexSlotId = S.is(S.Literals(["primary", "secondary"]));
+const t3WindowSlot = (w: typeof T3Window.Type): O.Option<T3WindowSlot> =>
+  Str.startsWith("seven_day_")(w.id)
+    ? O.some(["weekly-scoped", O.some(w.label)])
+    : isCodexSlotId(w.id)
+      ? O.flatMap(O.fromNullishOr(w.kind), (kind) => HashMap.get(codexSlots, kind))
+      : HashMap.get(t3WindowSlots, w.id);
+const t3Window = (w: typeof T3Window.Type): O.Option<UsageWindow> =>
+  O.map(t3WindowSlot(w), ([kind, scope]) =>
+    UsageWindow.make({ kind, scope, usedPercent: w.usedPercent, resetsAt: O.fromNullishOr(w.resetsAt) })
+  );
+const t3Provider = T3Driver.match({
+  claudeAgent: () => AccountProvider.Enum.claude,
+  codex: () => AccountProvider.Enum.codex,
+  cursor: () => "cursor",
+  antigravity: () => AccountProvider.Enum.antigravity,
+});
+const t3Unsupported = T3Driver.match({
+  claudeAgent: () => "no usage data, as for any setup token",
+  codex: () => "no usage data for a ChatGPT connection",
+  cursor: () => "no usage data for this sign-in",
+  antigravity: () => "no usage data for this sign-in",
+});
+const T3_LOCAL_PROXY_PLAN = "Custom API endpoint";
+const t3Plan = (plan: string | undefined): O.Option<string> =>
+  O.filter(O.fromNullishOr(plan), P.not(Str.endsWith(" account")));
 const t3Label = (email: string | undefined, instanceId: string, manifest: AccountPoolManifest | undefined) => {
   const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
 };
+const isMissingResetCount = S.is(S.Struct({ creditStatus: S.Struct({ unavailable: S.Struct({}) }) }));
 const isUnsupported = S.is(S.Struct({ reason: S.tag("unsupported") }));
-const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown; needsUsageAccess?: boolean }) => {
+const t3Unreadable = (
+  driver: typeof T3Driver.Type,
+  { unavailable, needsUsageAccess }: { unavailable?: unknown; needsUsageAccess?: boolean }
+) => {
   const Failed = AccountUsageOutcome.cases.Failed;
-  if (isUnsupported(unavailable))
-    return Failed.makeOption({
-      reason: "unsupported",
-      detail: "this sign-in, such as a setup token, reports no usage",
-    });
+  if (isUnsupported(unavailable)) return Failed.makeOption({ reason: "unsupported", detail: t3Unsupported(driver) });
   if (needsUsageAccess === true)
     return Failed.makeOption({
       reason: "needs-usage-access",
@@ -253,26 +284,36 @@ const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown
     ? O.none()
     : Failed.makeOption({ reason: "read-failed", detail: "T3 Code could not read its usage" });
 };
+const t3NoWindows = AccountUsageOutcome.cases.Failed.makeOption({
+  reason: "read-failed",
+  detail: "T3 Code read no usage windows",
+});
 const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | undefined) =>
   O.flatMap(T3Json.decodeOption(body), (snapshot) => {
-    const { usage, account } = snapshot;
+    const { usage, account, driver } = snapshot;
+    if (account.plan === T3_LOCAL_PROXY_PLAN) return O.none();
     const label = t3Label(account.email, snapshot.instanceId, manifest);
-    const ref = { provider: "claude", label, source, origin: AccountOrigin.Enum.t3 };
-    const unreadable = t3Unreadable(usage);
+    const ref = { provider: t3Provider(driver), label, source, origin: AccountOrigin.Enum.t3 };
+    const windows = A.getSomes(A.map(usage.windows, t3Window));
+    const unreadable = O.orElse(t3Unreadable(driver, usage), () =>
+      driver !== "claudeAgent" && A.isReadonlyArrayEmpty(windows) ? t3NoWindows : O.none()
+    );
     if (O.isSome(unreadable))
       return O.map(AccountRef.makeOption(ref), (row) => AccountUsage.make({ account: row, outcome: unreadable.value }));
-    const windows = A.flatMap(usage.windows, t3Window);
     return AccountUsage.makeOption({
       account: AccountRef.make(ref),
       outcome: AccountUsageOutcome.cases.Ok.make({
         identity: O.some(label),
-        plan: O.fromNullishOr(account.plan),
+        plan: t3Plan(account.plan),
         windows,
         credits: A.map(snapshot.prepaidCredits, (c) =>
           CreditBalance.make({ ...c, limit: O.fromNullishOr(c.limit), expiresAt: O.fromNullishOr(c.expiresAt) })
         ),
         limitResets: O.fromNullishOr(usage.resetCredits?.availableCount),
         ...(usage.resetCredits === undefined ? {} : { resetDetails: usage.resetCredits }),
+        ...(usage.resetCredits === undefined && isMissingResetCount(usage)
+          ? { limitResetsUnknownSince: usage.checkedAt }
+          : {}),
         asOf: O.some(usage.checkedAt),
       }),
     });
@@ -1080,8 +1121,9 @@ const observationTime = (row: AccountUsage) =>
 const weeklyReset = (row: ReadableUsage) =>
   A.findFirst(row.outcome.windows, (window) => window.kind === "weekly").pipe(O.flatMap((window) => window.resetsAt));
 
-const withinClaudeFloor = (now: DateTime.Utc) => (at: DateTime.Utc) =>
-  Duration.isLessThan(DateTime.distance(at, now), CLAUDE_POLL_FLOOR);
+// decision: accounts-freshness-covers-a-refresh-cycle
+const isFreshAt = (now: DateTime.Utc) => (at: DateTime.Utc) =>
+  Duration.isLessThan(DateTime.distance(at, now), AccountHeadroomSpec.freshnessBound);
 
 const optionalResetDetails = (details: ReadableUsage["outcome"]["resetDetails"], omit: boolean) =>
   details === undefined || omit ? {} : { resetDetails: details };
@@ -1091,7 +1133,7 @@ const expireClaudeDetails =
   (row: AccountUsage): AccountUsage => {
     if (row.account.provider !== "claude" || !isOk(row)) return row;
     const { borrowedAt = {}, resetDetails, ...ok } = row.outcome;
-    const fresh = withinClaudeFloor(now);
+    const fresh = isFreshAt(now);
     const stamps: Readonly<Record<string, DateTime.Utc>> = borrowedAt;
     const expired = (at: DateTime.Utc | undefined) => at !== undefined && !fresh(at);
     const windows = A.filter(ok.windows, (window) => !expired(window.borrowedAt));
@@ -1233,17 +1275,17 @@ const supplementReading = (reading: ReadableUsage["outcome"], outcome: ReadableU
   const extra = A.map(outcome.windows, (window) =>
     UsageWindow.make({ ...window, borrowedAt: window.borrowedAt ?? at })
   );
+  const limitResets = O.orElse(reading.limitResets, () => outcome.limitResets);
+  const { limitResetsUnknownSince = outcome.limitResetsUnknownSince, ...known } = reading;
   return AccountUsageOutcome.cases.Ok.make({
-    ...reading,
+    ...known,
     ...(R.isEmptyReadonlyRecord<string, DateTime.Utc>(borrowedAt) ? {} : { borrowedAt }),
     plan: O.orElse(reading.plan, () => outcome.plan),
     windows: A.dedupeWith(A.appendAll(reading.windows, extra), sameWindow),
     credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
-    limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
+    limitResets,
     ...optionalResetDetails(outcome.resetDetails, reading.resetDetails !== undefined),
-    ...(O.isSome(reading.limitResets) || outcome.limitResetsUnknownSince === undefined
-      ? {}
-      : { limitResetsUnknownSince: outcome.limitResetsUnknownSince }),
+    ...(O.isSome(limitResets) || limitResetsUnknownSince === undefined ? {} : { limitResetsUnknownSince }),
   });
 };
 
@@ -1254,12 +1296,28 @@ const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<Re
     if (
       other === primary ||
       O.isNone(at) ||
-      !withinClaudeFloor(now)(at.value) ||
+      !isFreshAt(now)(at.value) ||
       (O.isSome(reset) && !O.contains(weeklyReset(primary), reset.value))
     )
       return reading;
     return supplementReading(reading, withoutSupersededResets(primary.outcome, other.outcome, at.value), at.value);
   });
+
+const borrowPlan = (primary: ReadableUsage, candidates: ReadonlyArray<ReadableUsage>): ReadableUsage["outcome"] =>
+  O.match(
+    O.isSome(primary.outcome.plan)
+      ? O.none<ReadableUsage>()
+      : A.findFirst(candidates, (row) => O.isSome(row.outcome.plan)),
+    {
+      onNone: () => primary.outcome,
+      onSome: (twin) =>
+        AccountUsageOutcome.cases.Ok.make({
+          ...primary.outcome,
+          plan: twin.outcome.plan,
+          ...O.match(observationTime(twin), { onNone: () => ({}), onSome: (at) => ({ borrowedAt: { plan: at } }) }),
+        }),
+    }
+  );
 
 const unreadableRank = (row: AccountUsage): number =>
   row.outcome._tag === "NeedsLogin" ? 2 : row.account.origin === "t3" ? 1 : 0;
@@ -1270,11 +1328,12 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
     : O.none();
 
 /**
- * Keep one readable login per account. Claude uses the newest observation and
- * fills missing details from recent readings in the same weekly cycle.
+ * Keep one readable login per account: the newest observation. Claude fills
+ * missing details from recent readings in the same weekly cycle.
  *
  * **Details**
  *
+ * Other providers borrow only a missing plan, from their newest twin that names one.
  * A limit-reset count read before the newest reading's current window started
  * is not borrowed: a grant may have been spent on that reset, so the count is
  * unknown. An account T3 Code runs but nobody can read keeps one row, and a
@@ -1305,16 +1364,20 @@ export const dedupeAccountUsages: {
     return A.flatMap(usages, (usage, index) => {
       const twins = A.filter(usages, (other) => sameAccount(usage, other));
       const readable = A.filter(twins, isOk);
-      const claude = usage.account.provider === "claude";
-      const ordered = claude ? A.sort(readable, newestFirst) : readable;
+      const ordered = A.sort(readable, newestFirst);
       const preferred = ordered[0] ?? O.getOrElse(preferredUnreadable(twins), () => usage);
       if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index)))
         return [];
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
       const at = now ?? O.getOrUndefined(observationTime(usage));
-      const outcome =
-        claude && isOk(usage) && at !== undefined ? mergeClaudeDetails(usage, ordered, at) : usage.outcome;
+      const outcome = !isOk(usage)
+        ? usage.outcome
+        : usage.account.provider !== "claude"
+          ? borrowPlan(usage, ordered)
+          : at === undefined
+            ? usage.outcome
+            : mergeClaudeDetails(usage, ordered, at);
       return [AccountUsage.make({ ...usage, outcome, polledAt })];
     });
   }
@@ -1451,7 +1514,7 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
             ? antigravitySignedOut
             : AccountUsageOutcome.cases.Failed.make({
                 reason: "unsupported",
-                detail: "signed in; Google serves quota only to its own clients",
+                detail: "signed in; T3 Code has not read its quota",
               }),
       })
     ),

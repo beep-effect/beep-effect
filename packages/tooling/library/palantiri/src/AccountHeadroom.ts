@@ -29,7 +29,13 @@ import type { ParcelBudget } from "./Parcel.models.ts";
 import type { ParcelEnvelope } from "./ParcelEnvelope.models.ts";
 
 /**
- * Spec of the account-headroom parcel: keyed by account, fresh for 5 minutes.
+ * Spec of the account-headroom parcel: keyed by account, fresh for 7 minutes.
+ *
+ * **Details**
+ *
+ * T3 Code rewrites a usage file, and the accounts board asks Claude again, a few seconds after
+ * five minutes. The bound leaves room for that and for one more refresh of the reader, so a
+ * healthy account does not go stale at the end of each cycle.
  *
  * **Example** (Read the freshness bound)
  *
@@ -37,7 +43,7 @@ import type { ParcelEnvelope } from "./ParcelEnvelope.models.ts";
  * import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom"
  * import * as Duration from "effect/Duration"
  *
- * console.log(Duration.toMinutes(AccountHeadroomSpec.freshnessBound)) // 5
+ * console.log(Duration.toMinutes(AccountHeadroomSpec.freshnessBound)) // 7
  * ```
  *
  * @category constants
@@ -46,7 +52,7 @@ import type { ParcelEnvelope } from "./ParcelEnvelope.models.ts";
 export const AccountHeadroomSpec = ParcelSpec.make({
   id: "account-headroom",
   key: "account",
-  freshnessBound: Duration.minutes(5),
+  freshnessBound: Duration.minutes(7),
   sources: ["accounts-poll", "accounts-retained"],
 });
 

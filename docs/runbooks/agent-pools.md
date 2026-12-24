@@ -60,7 +60,7 @@ the field that holds it. Keep only the reference in the shell.
 
 ```sh
 BEEP_ACCOUNTS_T3_KEY='op://Agent/Account quotas/token' \
-  op run -- bun run beep accounts serve --t3 --port 18518 --max-age 300
+  op run -- bun run beep accounts serve --t3 --port 18518 --max-age 420
 ```
 
 In T3, find **Usage providers** and choose **Add HTTP source**.
@@ -70,7 +70,7 @@ and enter the same `op://Agent/Account quotas/token` reference. If the provider
 is missing, enable secret references and configure 1Password in that environment
 first. A reference entered as a literal token will fail authentication.
 
-The defaults are loopback port 18518 and a 300-second age limit. T3 displays
+The defaults are loopback port 18518 and a 420-second age limit. T3 displays
 provider ordinals such as `claude #1` with an absolute UTC timestamp. These
 rows are display-only. Ordinals can change when logins change and do not identify
 a T3 provider instance. The version 1 response includes snapshot `generatedAt`
@@ -90,14 +90,19 @@ Code account the local proxy holds a login for: one panel per provider, each ran
 panels the account to use next carries `▶`, and the panel title says whether to stay on the account
 the CLI is signed in to (`●`, read from the Claude and Codex CLIs' own config files) or switch.
 Ranking: ready accounts first, then those of unknown quota, then the used-up ones; a week already running down before an untouched one, whose quota
-cannot expire while it waits; then weekly percent left per hour until reset. Every percentage means
-quota left. A detail line shows the session window, model-scoped windows, credit balances (Claude
-cloud session credits with their expiry, metered under Cloud below; ChatGPT credits), unused ChatGPT limit resets, and the plan.
-A poll that fails keeps the account's last good reading, marked with its age. A reading over five
+cannot expire while it waits (an unused Claude week counts as running down, because it resets at a
+fixed time); then weekly percent left per hour until reset, times the size of the plan, so 30% of a
+Pro 500 week outranks 91% of a Plus week. The sizes are in `AccountsPlan.logic.ts`; update them when a
+provider changes a plan. Every percentage means
+quota left. The detail lines show the session window, model-scoped windows, credit balances (Claude
+cloud session credits with their expiry, metered under Cloud below; ChatGPT credits), unused limit
+resets with their kinds and first expiry, and the plan. An empty balance without a limit is left out.
+A poll that fails keeps the account's last good reading, marked with its age. A reading over seven
 minutes old, or from before one of its windows reset, ranks as `unknown`, and its unused limit
-resets are unknown once a window has reset since they were counted. A plan T3 Code runs on a
-sign-in that reports no usage, such as a Claude setup token, shows as `unreadable`, as does the
-Antigravity login; both can still take work. `bun run beep accounts
+resets are unknown once a window has reset since they were counted, or when T3 Code could not check
+them. A reading over a week old shows only its date. A plan T3 Code runs on a
+sign-in that reports no usage, such as a Claude setup token or a ChatGPT connection, shows as
+`unreadable`, as does an Antigravity login T3 Code has not read; all can still take work. `bun run beep accounts
 status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per
 provider). Muse reports no windows while its five-hour window is idle. Kimi Code shows its
 five-hour window as the session, the monthly total as the cycle, the monthly coding limit as a
@@ -109,7 +114,7 @@ fifteen-minute access token ahead of expiry, and nothing reads the Kimi CLI's ow
 whose refresh token rotates on every refresh. Cursor is not polled (D17):
 the SuperGrok Heavy panel shows `accounts-snapshot/v1` files that a local collector leaves in
 `$HOME/.local/state/beep/accounts/` (`BEEP_ACCOUNTS_SNAPSHOT_DIR` overrides), each with its age; a
-snapshot over five minutes old shows as `unknown` with its last figures. It only reads the proxy's
+snapshot over seven minutes old shows as `unknown` with its last figures. It only reads the proxy's
 stored logins under `$HOME/.cli-proxy-api`; an account appears once it is signed in to the proxy,
 and one whose login the provider rejects shows as
 `needs login`. The usage endpoints are undocumented and can change without notice, so inside a
@@ -118,11 +123,12 @@ account's rate limit") marks the Opus pool below floor for the session: finish w
 running and report exhausted routes to the orchestrator.
 `claude` shows the live windows with `/usage`.
 
-Claude usage also comes from T3's `t3-usage-snapshot/v1` files in
-`usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). Set each
-`claudePlans[].email` to match the statusline label when T3 omits the email.
+Claude, Codex, Cursor and Antigravity usage also comes from T3's `t3-usage-snapshot/v1` files in
+`usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`), which T3 rewrites
+about every five minutes while it runs. Set each
+`claudePlans[].email` to match the statusline label when T3 omits the email. A Claude instance on a
+custom API endpoint gets no row, because the proxy's accounts have their own.
 The freshest reading wins. Fable has its own weekly limit alongside the all-models limit.
-The board shows reset kinds, the next grant expiry and prepaid balances.
 `instances` maps existing instance IDs to optional `displayName` and `usageAccess`
 (`allowed` or `denied`). Enrolling Claude and Codex enables usage by default.
 ACP drivers only accept the name. Check missing instances with `pool plan` and drift with `pool status`.
