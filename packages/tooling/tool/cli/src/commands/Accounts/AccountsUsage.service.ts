@@ -2375,6 +2375,16 @@ const isT3Due = (snapshots: ReadonlyArray<AccountUsage>, asked: O.Option<T3Refre
   );
 };
 
+const isLeftOldAt = (at: DateTime.Utc): P.Predicate<AccountUsage> => P.or(flow(t3DueSince(at), O.isSome), isT3Unread);
+
+const filesLeftOld = (snapshots: ReadonlyArray<AccountUsage>, at: DateTime.Utc): ReadonlyArray<string> =>
+  A.map(A.filter(snapshots, isLeftOldAt(at)), ({ account }) => account.source);
+
+const keepLeftOld =
+  (snapshots: ReadonlyArray<AccountUsage>, now: DateTime.Utc) =>
+  ({ leftOld = [], ...asked }: T3Refresh): T3Refresh =>
+    T3Refresh.make({ ...asked, leftOld: A.intersection(leftOld, filesLeftOld(snapshots, now)) });
+
 const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
   before: ReadonlyArray<AccountUsage>,
   refresh: Effect.Effect<void, AccountsError>
@@ -2385,20 +2395,16 @@ const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
     Effect.as(O.none<string>()),
     Effect.catchTag("AccountsError", ({ message }) => Effect.succeedSome(message))
   );
-  const isLeftOld = P.or(flow(t3DueSince(askedAt), O.isSome), isT3Unread);
   const snapshots = O.isSome(refusal)
     ? before
     : yield* usage.snapshots.pipe(
         Effect.repeat({
           schedule: Schedule.spaced("100 millis"),
           times: 10,
-          until: A.every(P.not(isLeftOld)),
+          until: A.every(P.not(isLeftOldAt(askedAt))),
         })
       );
-  const leftOld = O.liftPredicate(
-    A.map(A.filter(snapshots, isLeftOld), ({ account }) => account.source),
-    A.isReadonlyArrayNonEmpty
-  );
+  const leftOld = O.liftPredicate(filesLeftOld(snapshots, askedAt), A.isReadonlyArrayNonEmpty);
   const failure = O.orElse(refusal, () => O.as(leftOld, "it answered without a newer reading"));
   return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure, leftOld }) }) };
 });
@@ -2457,7 +2463,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (
   const [t3] = yield* Effect.all(
     [
       O.match(refresh, {
-        onNone: () => Effect.succeed({ snapshots: before, t3Refresh: asked }),
+        onNone: () => Effect.succeed({ snapshots: before, t3Refresh: O.map(asked, keepLeftOld(before, now)) }),
         onSome: (ask) =>
           askT3(before, ask).pipe(
             Effect.tap(({ snapshots }) => Ref.set(files, { snapshots, areFinal: true })),

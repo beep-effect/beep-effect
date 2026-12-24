@@ -235,10 +235,16 @@ describe("asking T3 Code to read its accounts again", () => {
       const before = yield* removed.load(O.none());
       assertSome(saidBy(before), both);
       yield* Ref.set(removed.written, [codex]);
-      yield* TestClock.adjust("5 minutes");
+      yield* removed.expectAsks(1);
       const after = yield* removed.load(O.some(before));
+      yield* removed.expectAsks(0);
       expect(rowsOf(after)).toHaveLength(2);
       assertSome(saidBy(after), onlyCodex);
+      yield* TestClock.adjust("5 minutes");
+      const askedAgain = yield* removed.load(O.some(after));
+      yield* removed.expectAsks(1);
+      expect(rowsOf(askedAgain)).toHaveLength(2);
+      assertSome(saidBy(askedAgain), onlyCodex);
 
       const twins = [login("claude"), { ...login("claude"), source: "/auth/claude-twin.json" }];
       const proxyOnly = yield* makeHost({ files: [codex], logins: twins, answer: isDown, refresh });
