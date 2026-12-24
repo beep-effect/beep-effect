@@ -1868,7 +1868,7 @@ jobs:
             pattern="$(jq -r '.lanes.desktop_ipc // empty' packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json)"
             if [[ -z "$changed_files" ]]; then
               should_run=false
-            elif [[ -n "$pattern" ]] && ! printf "%s\n" "$changed_files" | grep -Eq "$pattern"; then
+            elif [[ -n "$pattern" ]] && ! grep -Eq "$pattern" <<< "$changed_files"; then
               should_run=false
             fi
           fi
