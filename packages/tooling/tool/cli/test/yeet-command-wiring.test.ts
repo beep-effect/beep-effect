@@ -457,12 +457,16 @@ describe("yeet merge-loop command wiring", () => {
         );
         yield* Effect.forEach(
           [
-            { flags: [], planned: "monitor:until-ready:submit" },
-            { flags: ["--monitor"], planned: "monitor:pr-checks:watch" },
-            { flags: ["--no-monitor"], planned: "" },
+            { command: ["open"], flags: [], planned: "monitor:until-ready:submit" },
+            { command: ["open"], flags: ["--monitor"], planned: "monitor:pr-checks:watch" },
+            { command: ["open"], flags: ["--no-monitor"], planned: "" },
+            { command: ["publish"], flags: [], planned: "monitor:until-ready:submit" },
+            { command: ["publish"], flags: ["--monitor"], planned: "monitor:pr-checks:watch" },
+            { command: ["publish"], flags: ["--no-monitor"], planned: "" },
+            { command: [], flags: ["--no-monitor"], planned: "" },
           ],
-          Effect.fnUntraced(function* ({ flags, planned }) {
-            const lines = yield* linesOf(["open", "--plan", ...flags]);
+          Effect.fnUntraced(function* ({ command, flags, planned }) {
+            const lines = yield* linesOf([...command, "--plan", ...flags]);
             const text = A.join(A.map(lines, String), "\n");
             expect(text).toContain("publish:pr-create");
             expect(
@@ -483,9 +487,13 @@ describe("yeet merge-loop command wiring", () => {
             ["--plan", "--message", "feat: worker publish"],
             ["--plan", "--body-file", `${root}/worker-body.md`],
             ["--plan", "--force-local"],
+            ["--plan", "--no-monitor"],
           ],
           Effect.fnUntraced(function* (args) {
             const lines = yield* linesOf(args);
+            expect(Str.includes("monitor:until-ready:submit")(A.join(A.map(lines, String), "\n"))).toBe(
+              !A.contains(args, "--no-monitor")
+            );
             expect(A.some(lines, isPlanLine)).toBe(true);
             expect(A.some(lines, (line) => S.is(S.String)(line) && Str.startsWith(WORKER_REDIRECT_PREFIX)(line))).toBe(
               !A.contains(args, "--force-local")
@@ -2062,6 +2070,25 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("published commit identity
         expect(runs).toBe(1);
         const remoteHead = yield* current.fs.readFileString(current.path.join(current.remote, "refs/heads/main"));
         expect(Str.trim(remoteHead)).toBe(current.committedHead);
+      })
+  );
+
+  it.effect.each(["remote.origin.pushurl", "remote.origin.url"] as const)(
+    "yeet open on a worker runs the pre-push hook when a second %s is behind",
+    (key) =>
+      Effect.gen(function* () {
+        const current = yield* fixture();
+        yield* current.installPrePushHook;
+        yield* runFixtureGit(current.root, ["push", "--no-verify", "origin", "HEAD:refs/heads/main"]);
+        const second = `${current.remote}-second`;
+        yield* runFixtureGit(current.root, ["init", "-q", "--bare", second]);
+        yield* runFixtureGit(current.root, ["config", "--replace-all", key, current.remote]);
+        yield* runFixtureGit(current.root, ["config", "--add", key, second]);
+        yield* current.executeHosted([current.push], true);
+        const runs = yield* current.hookRunCount;
+        expect(runs).toBeGreaterThan(0);
+        const secondHead = yield* current.fs.readFileString(current.path.join(second, "refs/heads/main"));
+        expect(Str.trim(secondHead)).toBe(current.committedHead);
       })
   );
 

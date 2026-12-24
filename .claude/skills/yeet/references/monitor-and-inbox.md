@@ -13,8 +13,8 @@ it. Wait on its recorded job/session; consume its branch-scoped
 This removes duplicate API calls and repeated status text from agent context.
 
 A delegated agent whose orchestrator watches the PR opens it with
-`bun run beep yeet open --no-monitor`, so there is no job to cancel. The flag is
-on `open` only. It neither looks for nor stops a monitor that is already
+`bun run beep yeet open --no-monitor`, so there is no job to cancel. `publish`
+takes the same flag. It neither looks for nor stops a monitor that is already
 running. The provenance footer's "Readiness monitor" line reads `not started`
 after `--no-monitor`, `requested` after any other publish, and `started` once a
 monitor has recorded itself. Start one later with

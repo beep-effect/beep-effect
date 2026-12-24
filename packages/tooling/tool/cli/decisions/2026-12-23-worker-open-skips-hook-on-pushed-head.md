@@ -10,4 +10,4 @@ enforcedBy:
 
 Git runs the pre-push hook even when the push has nothing to send, so an agent that pushed its head and then ran `yeet open` paid for the hook twice. On the `worker` compute profile, `open` (and `publish`, which takes the open posture there) now asks the push remote for the branch first. When it already holds the exact head, the push runs with `--no-verify`.
 
-The push still runs instead of being skipped: it sets the upstream, and Git remains the judge of whether the branch can move. The remote is read live, never from the tracking ref. An absent branch, another head or a failed read keeps the hook. Other profiles are unchanged.
+The push still runs instead of being skipped: it sets the upstream, and Git remains the judge of whether the branch can move. The remote is read live, never from the tracking ref. An absent branch, another head, a failed read or more than one push URL keeps the hook. Other profiles are unchanged.

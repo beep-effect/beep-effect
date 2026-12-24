@@ -1414,6 +1414,12 @@ const remoteBranchOf = (context: RepoRunContext, step: RepoPlanStep): string =>
     O.match({ onNone: () => `refs/heads/${context.branch}`, onSome: Str.slice(Str.length("HEAD:")) })
   );
 
+const pushDestinations = Effect.fn("Yeet.pushDestinations")(function* (repoRoot: string) {
+  const git = yield* Git;
+  const pushUrls = yield* git.configGetAll(repoRoot, "remote.origin.pushurl");
+  return A.isReadonlyArrayNonEmpty(pushUrls) ? pushUrls : yield* git.configGetAll(repoRoot, "remote.origin.url");
+});
+
 // decision: worker-open-skips-hook-on-pushed-head
 const skippingProvedHook = Effect.fn("Yeet.skippingProvedHook")(function* (
   context: RepoRunContext,
@@ -1424,7 +1430,9 @@ const skippingProvedHook = Effect.fn("Yeet.skippingProvedHook")(function* (
   if (O.isNone(push)) return steps;
   const git = yield* Git;
   const branch = remoteBranchOf(context, push.value);
-  const alreadyPushed = yield* git.remoteUrl(context.repoRoot, { push: true }).pipe(
+  const alreadyPushed = yield* pushDestinations(context.repoRoot).pipe(
+    Effect.filterOrFail((urls) => A.length(urls) === 1),
+    Effect.andThen(git.remoteUrl(context.repoRoot, { push: true })),
     Effect.flatMap(Effect.fromOption),
     Effect.flatMap((url) => git.lsRemote(context.repoRoot, url, { patterns: [branch] })),
     Effect.map(A.some((entry) => entry.ref === branch && entry.sha === head)),

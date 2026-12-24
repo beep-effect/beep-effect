@@ -8,7 +8,8 @@
 # a here-document, a substitution, `eval`, `sh -c`, a line continuation, an alias
 # or `xargs` is refused. A payload that spells neither `push` nor `git`, once quotes,
 # backslashes, `$`, brackets, separators, blanks and escaped line breaks are taken
-# out (`pu''sh` and `$(echo pu)sh` are `push`), never starts Bun; a checkout
+# out (`pu''sh` and `$(echo pu)sh` are `push`), and holds no escape code
+# (`$'\x67it'`), never starts Bun; a checkout
 # without the program, or without Bun, lets every command run.
 # Rules and what they do not catch: packages/tooling/tool/cli/src/commands/Git/PushGuard.ts
 set -u
@@ -16,7 +17,12 @@ payload="$(cat 2>/dev/null || true)"
 squeezed="$(printf '%s' "$payload" | sed 's/\\[nt]//g' | tr -d "'\"\\\\\$(){}\`;&| \t")"
 case "$squeezed" in
   *push* | *git*) ;;
-  *) exit 0 ;;
+  *)
+    case "$payload" in
+      *\\[0-7xuU]*) ;;
+      *) exit 0 ;;
+    esac
+    ;;
 esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
 root="$(cd "$here/../.." && pwd)" || exit 0

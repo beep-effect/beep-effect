@@ -21,13 +21,14 @@
  * continuation, `eval`, a shell run on a string (`sh -c`), an alias, `xargs`,
  * or ANSI-C or locale quoting (`$'…'`); such a construct is refused even
  * without `push` when the command spells text with escape codes (`\x70`).
- * Three texts that push nothing are let past that rule. A `.push(` method call
- * is no mention of `push` in a command that never mentions `git`. A single
- * `\1` to `\7` that nothing can join to a further octal digit is a
- * backreference, not an escape code, when the only constructs are command
- * substitutions and no program or git subcommand is an expansion. The body of
- * one here-document with a quoted delimiter is data when it never mentions
- * `git`, ends the command, and feeds a lone `cat`, `tee` or `git commit`.
+ * Two texts that push nothing are let past that rule, both of which the shell
+ * hands over unexpanded. A `.push(` method call is no mention of `push` in a
+ * script for `node` or `bun` that never mentions `git` and is either the
+ * single-quoted text after `-e` or `-p`, ending the command, or a
+ * here-document. The body of one here-document with a quoted delimiter is data
+ * when it never mentions `git`, ends the command, and feeds a lone `cat`,
+ * `tee` or `git commit`. A backreference such as `\1` reads as an escape
+ * code, because a substitution can run the word it builds.
  * A command that mentions `push` or `git` is then read: a simple command whose
  * program is an expansion (`$GIT push`), or whose words hold `push` behind a
  * program other than `git` that also names `git` (`nice git push`,
@@ -279,25 +280,25 @@ const matches =
 
 const withoutMethodCalls = Str.replace(/\.push\(/g, ".(");
 
-const namesPush = (command: string): boolean =>
-  mentionsPush(mentionsGit(command) ? command : withoutMethodCalls(command));
+const onlyCallsPush = (text: string): boolean => !mentionsGit(text) && !mentionsPush(withoutMethodCalls(text));
+
+const inlineScript = /^[ \t]*(?:node|bun)(?:[ \t]+--?[\w=-]+)*[ \t]+(?:-e|-p|--eval|--print)[ \t]+'[^']*'\s*$/;
 
 // decision: push-guard-inert-text
-const escapeCode = /\\(?:[xuU][0-9A-Fa-f]|0|[1-7](?:[0-7$`{},%)]|\\[^1-7A-Za-z/.]|['"]+(?!\s|$)))/;
+const isInlineScript = (command: string): boolean => matches(inlineScript)(command) && onlyCallsPush(command);
 
-const backreference = /\\[1-7]/;
+const escapeCode = /\\(?:[xuU][0-9A-Fa-f]|[0-7])/;
 
 interface Construct {
   readonly name: string;
   readonly pattern: RegExp;
-  readonly substitutes?: boolean;
 }
 
 // decision: push-guard-fails-closed
 const unreadable: ReadonlyArray<Construct> = [
   { name: "a here-document or here-string (`<<`)", pattern: /<</ },
-  { name: "a command substitution (`$(…)`)", pattern: /\$\(/, substitutes: true },
-  { name: "a backtick substitution", pattern: /`/, substitutes: true },
+  { name: "a command substitution (`$(…)`)", pattern: /\$\(/ },
+  { name: "a backtick substitution", pattern: /`/ },
   { name: "a process substitution (`<(…)` or `>(…)`)", pattern: /[<>]\(/ },
   { name: "a backslash line continuation", pattern: /\\\r?\n/ },
   { name: "`eval`", pattern: /(?:^|[^\w./-])eval\b/ },
@@ -310,10 +311,11 @@ const unreadable: ReadonlyArray<Construct> = [
   { name: "ANSI-C or locale quoting (`$'…'` or `$\"…\"`)", pattern: /\$['"]/ },
 ];
 
-const constructsIn = (command: string): ReadonlyArray<Construct> =>
-  A.filter(unreadable, ({ pattern }) => matches(pattern)(command));
-
-const unreadableIn = (command: string): O.Option<string> => O.map(A.head(constructsIn(command)), ({ name }) => name);
+const unreadableIn = (command: string): O.Option<string> =>
+  O.map(
+    A.findFirst(unreadable, ({ pattern }) => matches(pattern)(command)),
+    ({ name }) => name
+  );
 
 const redirection = /^(?:\d+|&)?(?:<<<|<<-|<<|>>|>&|<&|>\||<>|>|<)/;
 
@@ -493,62 +495,42 @@ const readingOf = (command: string, cwd: O.Option<string>, home: O.Option<string
     }
   );
 
-const expands = matches(/[$`]/);
-
-const runsExpansion = (command: string): boolean =>
-  A.some(simpleCommands(command), (words) => {
-    const run = program(withoutRedirections(words)).words;
-    return O.exists(
-      A.head(run),
-      (first) =>
-        expands(first) ||
-        (isGit(first) &&
-          O.exists(readGit(A.drop(run, 1), O.none(), O.none(), false), ({ subcommand }) => expands(subcommand)))
-    );
-  });
-
-const onlySubstitutes = (command: string): boolean =>
-  A.every(constructsIn(command), ({ substitutes }) => substitutes === true);
-
-const spellsText = (command: string): boolean =>
-  matches(escapeCode)(command) ||
-  (matches(backreference)(command) && (!onlySubstitutes(command) || runsExpansion(command)));
-
 const quotedHereDocument = /^([^\n]*[^<\n])<<[ \t]*(['"])([A-Za-z_]\w*)\2(?=[\s>])([^\n]*)\n([\s\S]*)$/;
 
 const readsBodyAsData = (words: Words): boolean =>
   O.exists(A.head(words), (first) => first === "cat" || first === "tee" || (first === "git" && words[1] === "commit"));
+
+const scriptReaders = ["node", "node -", "bun -", "bun run -"];
+
+const readsBodyAsScript = (words: Words): boolean => A.contains(scriptReaders, A.join(words, " "));
+
+const isInertBody = (reader: Words, body: string): boolean =>
+  (readsBodyAsData(reader) && !mentionsGit(body)) || (readsBodyAsScript(reader) && onlyCallsPush(body));
 
 const endsUnquoted = (text: string): boolean => {
   const { comment, escaped, quote } = A.reduce(A.fromIterable(text), started, step);
   return !comment && !escaped && O.isNone(quote);
 };
 
-const isDataHead = (head: string): boolean => {
+const loneReader = (head: string): O.Option<Words> => {
   const commands = simpleCommands(head);
-  return (
-    O.isNone(unreadableIn(head)) &&
-    !matches(/\$[{[]/)(head) &&
-    endsUnquoted(head) &&
-    A.length(commands) === 1 &&
-    A.every(commands, (words) => readsBodyAsData(withoutRedirections(words)))
-  );
+  const readable = O.isNone(unreadableIn(head)) && !matches(/\$[{[]/)(head) && endsUnquoted(head);
+  return readable && A.length(commands) === 1 ? O.map(A.head(commands), withoutRedirections) : O.none();
 };
 
-const isDataBody = (text: string, delimiter: string): boolean => {
+const bodyEndingCommand = (text: string, delimiter: string): O.Option<string> => {
   const lines = Str.split("\n")(text);
-  return O.exists(
-    A.findFirstIndex(lines, (line) => line === delimiter),
-    (end) =>
-      A.every(A.drop(lines, end + 1), (line) => Str.isEmpty(Str.trim(line))) &&
-      !mentionsGit(A.join(A.take(lines, end), "\n"))
+  return A.findFirstIndex(lines, (line) => line === delimiter).pipe(
+    O.filter((end) => A.every(A.drop(lines, end + 1), (line) => Str.isEmpty(Str.trim(line)))),
+    O.map((end) => A.join(A.take(lines, end), "\n"))
   );
 };
 
-const aroundDataBody = (command: string): O.Option<string> =>
+const aroundInertBody = (command: string): O.Option<string> =>
   O.flatMap(Str.match(quotedHereDocument)(command), ([, before = "", , delimiter = "", after = "", rest = ""]) => {
     const head = `${before} ${after}`;
-    return endsUnquoted(before) && isDataHead(head) && isDataBody(rest, delimiter) ? O.some(head) : O.none();
+    const inert = O.zipWith(loneReader(head), bodyEndingCommand(rest, delimiter), isInertBody);
+    return endsUnquoted(before) && O.contains(inert, true) ? O.some(head) : O.none();
   });
 
 const abbreviates =
@@ -726,8 +708,8 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
  * **Details**
  *
  * A command that mentions `push` and holds a construct the guard cannot read
- * is refused before it is parsed, unless the mention is a `.push(` method call
- * or sits in a here-document body that is only data. Each push of a readable command is read in
+ * is refused before it is parsed, unless the mention sits in a quoted script or
+ * here-document body that pushes nothing. Each push of a readable command is read in
  * its folder; the `Git` driver is asked for the checked-out branch only when
  * a push names no destination. A payload that does not decode, or a Bash
  * call with no push, gives none.
@@ -755,15 +737,16 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
   const input = decodeInput(stdin);
   if (O.isNone(input)) return O.none<string>();
   const { command } = input.value.tool_input;
-  const aroundData = aroundDataBody(command);
+  const aroundBody = aroundInertBody(command);
+  const isInert = O.isSome(aroundBody) || isInlineScript(command);
   const construct = O.filter(
     unreadableIn(command),
-    () => (O.isNone(aroundData) && namesPush(command)) || spellsText(command)
+    () => (!isInert && mentionsPush(command)) || matches(escapeCode)(command)
   );
   if (O.isSome(construct)) return O.some(unreadableRefusal(construct.value));
   if (!mentionsPush(command) && !mentionsGit(command)) return O.none<string>();
   const reading = readingOf(
-    O.getOrElse(aroundData, () => command),
+    O.getOrElse(aroundBody, () => command),
     input.value.cwd,
     home
   );

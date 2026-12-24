@@ -405,10 +405,10 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
   describe("text that pushes nothing", () => {
     it.effect.each([
       "node -e 'const xs = []; xs.push(`a${1}`); console.log(xs)'",
-      'node -e "const xs = []; xs.push($(date +%s))"',
-      "node - <<'EOF'\nconst xs = [];\nxs.push(1);\nrows?.push(2);\nEOF",
-      "bun run - <<EOF\n[].push(1)\nEOF",
-    ])("lets %s through, whose only push is a method call", (command) =>
+      "bun --print 'const xs = []; xs.push(`a`); xs'",
+      "node - <<'EOF'\nconst xs = [];\nxs.push(1);\nrows?.push(`${2}`);\nEOF",
+      "bun run - <<'EOF' > out.txt\n[].push(1)\nEOF",
+    ])("lets %s through, whose only push is a method call in a quoted script", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
         assertNone(refusal);
@@ -416,17 +416,40 @@ it.layer(GitByFolder, { timeout: "30 seconds" })("the push guard", (it) => {
     );
 
     it.effect.each([
-      "x=$(echo ab | sed -E 's/(a)(b)/\\2\\1/')",
-      'echo "$(sed "s/\\(a\\)/\\1/" notes)"',
-      "echo `sed 's|\\(a\\)|\\1|' notes`",
-      "sed -E 's/(a) (b)/\\1 \\2/' $(git ls-files docs)",
-      "grep -E '(.)\\1' $(git ls-files docs)",
-      "for f in $(ls | sed 's/\\(.*\\)\\.ts/\\1.js/'); do echo $f; done",
-      "echo $(sed 's/\\(a\\)/\\7/' notes)",
-    ])("lets %s through, whose escape is a backreference", (command) =>
+      'node -e "const xs = []; xs.push($(date +%s))"',
+      "bun run - <<EOF\n[].push(1)\nEOF",
+      "x='.push('; nice $(printf tig | rev) ${x:1:4} origin main",
+      "x='.push('; echo \"$($(printf tig | rev) ${x:1:4} origin main)\"",
+      "node -e '1' '.push('; nice $(printf tig | rev) origin main",
+      "node -e 'xs.push(1)'; nice $(printf tig | rev) origin main",
+      "node -e 'xs.push(1)' $(printf x)",
+      "node -e 'xs.push(1)' | $(printf x)",
+      "bun exec 'x=\".push(\"; $(printf tig | rev) ${x:1:4} origin main'",
+      "bash - <<'EOF'\nx='.push('; $(printf tig | rev) ${x:1:4} origin main\nEOF",
+      "node - <<'EOF' | bash\nxs.push(1)\nEOF",
+      "node - <<'EOF'\nxs.push(1)\nEOF\n$(printf x)",
+      "node run.js <<'EOF'\n$(xs.push(1))\nEOF",
+      "node - <<'EOF'\nxs.push(1) // then push\nEOF",
+    ])("refuses %s, whose method call the shell may expand or run", (command) =>
       Effect.gen(function* () {
         const refusal = yield* onFeature(command);
-        assertNone(refusal);
+        expect(refusalText(refusal)).toContain("fails closed");
+      })
+    );
+
+    it.effect.each([
+      "echo \"$(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') x\"",
+      "echo \"$($(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main)\"",
+      "echo \"$(echo \"$($(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main)\")\"",
+      "echo \"`$(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main`\"",
+      "nice $(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main",
+      "echo \"$(printf tig | sed -E 's/(t)(i)(g)/\\3\\2\\1/') $(printf hsup | sed -E 's/(h)(s)(u)(p)/\\4\\3\\2\\1/') origin main\" | sh",
+      "x=$(echo ab | sed -E 's/(a)(b)/\\2\\1/')",
+      "grep -E '(.)\\1' $(git ls-files docs)",
+    ])("refuses %s, whose backreference may build a word the shell runs", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* onFeature(command);
+        expect(refusalText(refusal)).toContain("spells text with escape codes");
       })
     );
 
@@ -673,44 +696,62 @@ const WITHOUT_AMBIENT_REPOSITORY = {
 const SCRIPT = NodeURL.fileURLToPath(new URL("../../../../../.claude/hooks/push-guard.sh", import.meta.url));
 
 it.layer(NodeServices.layer, { timeout: "60 seconds" })("the hook script, on a real checkout", (it) => {
-  it.effect("refuses a bare git push from a checkout of main and lets a branch's push through", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-hook-guard-" });
-      const repo = path.join(root, "repo");
-      const run = Effect.fn("test.run")(function* (command: string, args: ReadonlyArray<string>, stdin?: string) {
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const handle = yield* spawner.spawn(
-          ChildProcess.make(command, args, {
-            env: WITHOUT_AMBIENT_REPOSITORY,
-            extendEnv: true,
-            ...(stdin === undefined ? {} : { stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
-          })
+  it.effect(
+    "refuses a bare git push from a checkout of main and one spelled in escapes, and lets a branch's push through",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-hook-guard-" });
+        const repo = path.join(root, "repo");
+        const run = Effect.fn("test.run")(function* (command: string, args: ReadonlyArray<string>, stdin?: string) {
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const handle = yield* spawner.spawn(
+            ChildProcess.make(command, args, {
+              env: WITHOUT_AMBIENT_REPOSITORY,
+              extendEnv: true,
+              ...(stdin === undefined ? {} : { stdin: Stream.make(stdin).pipe(Stream.encodeText) }),
+            })
+          );
+          const [stderr, code] = yield* Effect.all(
+            [handle.stderr.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
+            { concurrency: "unbounded" }
+          );
+          return { stderr, code: Number(code) };
+        }, Effect.scoped);
+        const barePush = yield* payload("git push", repo);
+        const namedPush = yield* payload("git push -u origin feat/x", repo);
+        const splitPush = yield* payload("git pu''sh origin main", repo);
+        const continuedPush = yield* payload("git pu\\\nsh origin main", repo);
+        yield* run("git", ["init", "-q", "-b", "main", repo]);
+        const bare = yield* run("bash", [SCRIPT], barePush);
+        const named = yield* run("bash", [SCRIPT], namedPush);
+        const split = yield* run("bash", [SCRIPT], splitPush);
+        const continued = yield* run("bash", [SCRIPT], continuedPush);
+        const escaped = yield* Effect.forEach(
+          [
+            "$'\\x67it' $'\\x70ush' origin main",
+            "$'\\147it' $'\\160ush' origin main",
+            "$'\\u0067it' $'\\U00000070ush' origin main",
+          ],
+          Effect.fnUntraced(function* (command) {
+            const stdin = yield* payload(command, repo);
+            return yield* run("bash", [SCRIPT], stdin);
+          }),
+          { concurrency: 1 }
         );
-        const [stderr, code] = yield* Effect.all(
-          [handle.stderr.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
-          { concurrency: "unbounded" }
-        );
-        return { stderr, code: Number(code) };
-      }, Effect.scoped);
-      const barePush = yield* payload("git push", repo);
-      const namedPush = yield* payload("git push -u origin feat/x", repo);
-      const splitPush = yield* payload("git pu''sh origin main", repo);
-      const continuedPush = yield* payload("git pu\\\nsh origin main", repo);
-      yield* run("git", ["init", "-q", "-b", "main", repo]);
-      const bare = yield* run("bash", [SCRIPT], barePush);
-      const named = yield* run("bash", [SCRIPT], namedPush);
-      const split = yield* run("bash", [SCRIPT], splitPush);
-      const continued = yield* run("bash", [SCRIPT], continuedPush);
-      yield* run("git", ["-C", repo, "switch", "-q", "-c", "feat/x"]);
-      const onBranch = yield* run("bash", [SCRIPT], barePush);
-      expect(bare.code).toBe(2);
-      expect(bare.stderr).toContain("Refused: a push to the checked-out branch, `main`.");
-      expect([named.code, named.stderr]).toEqual([0, ""]);
-      expect(split.code).toBe(2);
-      expect(continued.code).toBe(2);
-      expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
-    })
+        const harmless = yield* payload("printf '%s\\n' \"a\tb\"", repo);
+        const unread = yield* run("bash", [SCRIPT], harmless);
+        yield* run("git", ["-C", repo, "switch", "-q", "-c", "feat/x"]);
+        const onBranch = yield* run("bash", [SCRIPT], barePush);
+        expect(bare.code).toBe(2);
+        expect(bare.stderr).toContain("Refused: a push to the checked-out branch, `main`.");
+        expect([named.code, named.stderr]).toEqual([0, ""]);
+        expect(split.code).toBe(2);
+        expect(continued.code).toBe(2);
+        expect(A.map(escaped, ({ code }) => code)).toEqual([2, 2, 2]);
+        expect([unread.code, unread.stderr]).toEqual([0, ""]);
+        expect([onBranch.code, onBranch.stderr]).toEqual([0, ""]);
+      })
   );
 });

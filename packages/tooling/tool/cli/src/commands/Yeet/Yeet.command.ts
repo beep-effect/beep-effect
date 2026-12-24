@@ -195,15 +195,8 @@ const proveFirstFlag = Flag.Boolean("prove-first").pipe(
 );
 
 const monitorFlag = Flag.Boolean("monitor").pipe(
-  Flag.withDefault(false),
   Flag.withDescription(
-    "Watch hosted PR checks attached after publish instead of submitting the detached --until-ready monitor"
-  )
-);
-
-const openMonitorFlag = Flag.Boolean("monitor").pipe(
-  Flag.withDescription(
-    "Watch hosted PR checks attached after the open instead of submitting the detached --until-ready monitor; --no-monitor starts neither, for an agent whose orchestrator watches the PR"
+    "Watch hosted PR checks attached after the push instead of submitting the detached --until-ready monitor; --no-monitor starts neither, for an agent whose orchestrator watches the PR"
   ),
   Flag.optional
 );
@@ -531,7 +524,7 @@ const openFlags = {
   draft: draftFlag,
   head: headFlag,
   json: jsonFlag,
-  monitor: openMonitorFlag,
+  monitor: monitorFlag,
   packetDir: packetDirFlag,
   plan: planFlag,
   stackOn: stackOnFlag,
@@ -850,15 +843,27 @@ const writeSynthesizedWorkerBody = Effect.fnUntraced(function* (message: string)
 const workerPublishBodyFile = (bodyFile: string, message: string) =>
   Str.isNonEmpty(Str.trim(bodyFile)) ? Effect.succeed(bodyFile) : writeSynthesizedWorkerBody(message);
 
+type MonitorChoice = Omit<SharedOptionsInput, "monitor" | "noMonitor"> & { readonly monitor: O.Option<boolean> };
+
+const monitorOptions = (monitor: O.Option<boolean>) => ({
+  monitor: O.contains(monitor, true),
+  noMonitor: O.contains(monitor, false),
+});
+
 // `yeet publish` on a worker compute profile takes the `yeet open` posture
 // (goal compute-profile-gate-routing P1): the cheap gates it would run are
 // hosted-only there, so it pushes the committed HEAD and lets hosted CI prove
 // them. `--force-local` and the commit-reusing flags keep the local publish.
 const runYeetPublish = Effect.fnUntraced(function* ({
   draft,
+  monitor,
   ...flags
-}: SharedOptionsInput & { readonly message: string; readonly draft: boolean }) {
-  const options = { ...flags, openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: false }) };
+}: MonitorChoice & { readonly message: string; readonly draft: boolean }) {
+  const options = {
+    ...flags,
+    ...monitorOptions(monitor),
+    openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: false }),
+  };
   const shared = SharedOptions.make(options);
   const profile = yield* readYeetComputeProfile("yeet publish");
   const posture = yeetPublishPostureFor(
@@ -902,18 +907,13 @@ const runYeetOpen = Effect.fnUntraced(function* ({
   monitor,
   title,
   ...options
-}: Omit<SharedOptionsInput, "monitor"> & {
-  readonly title: string;
-  readonly draft: boolean;
-  readonly monitor: O.Option<boolean>;
-}) {
+}: MonitorChoice & { readonly title: string; readonly draft: boolean }) {
   const profile = yield* readYeetComputeProfile("yeet open");
   return yield* runYeetMode("publish", {
     ...options,
     hostedProof: true,
     message: title,
-    monitor: O.contains(monitor, true),
-    noMonitor: O.contains(monitor, false),
+    ...monitorOptions(monitor),
     openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: profile === "worker" }),
     pr: true,
     trustPushedHead: profile === "worker",
@@ -1243,7 +1243,7 @@ const yeetPublishCommand = Command.make("publish", publishFlags, ({ stateRoot, .
   provideYeetStateRoot(runYeetPublish(options), stateRoot)
 ).pipe(
   Command.withDescription(
-    "Commit reviewed staged changes, run cheap-gates, push, open the PR ready for review (needs the head's passing final-check receipt; --draft opens a cheap-tier draft instead), and submit the detached readiness monitor"
+    "Commit reviewed staged changes, run cheap-gates, push, open the PR ready for review (needs the head's passing final-check receipt; --draft opens a cheap-tier draft instead), and submit the detached readiness monitor; --no-monitor starts no monitor"
   )
 );
 
