@@ -271,9 +271,7 @@ Riding in the slot, not holding it:
    [`schema-utils-selective-codec-statics`](../goals/schema-utils-selective-codec-statics/README.md)
    closed on 2026-10-05 (completed-retained): #927 shipped it on 2026-08-31
    and #1371 retired the registry on 2026-10-01.
-3. [`coding-agent-effectiveness-evidence-loop`](../goals/coding-agent-effectiveness-evidence-loop/README.md)
-   (2/9) and
-   [`nightly-research-routine`](../goals/nightly-research-routine/README.md)
+3. [`nightly-research-routine`](../goals/nightly-research-routine/README.md)
    (1/5; the routine itself runs — packets 09-22, 09-23, 09-25, 09-27, 09-30,
    10-02 and 10-03 — P1 to P4 are the fillers) — while the slot holder waits on
    review.
