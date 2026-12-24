@@ -40,6 +40,7 @@ const gitPlatform = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLaye
 const runLintCommand = Command.runWith(lintCommand, { version: "0.0.0" });
 const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
 const fixtureFile = "packages/example/src/Example.ts";
+const ecmaScriptLibraryOnly = { lib: ["lib.es2025.d.ts"] };
 
 const testLayer = Layer.provideMerge(
   Git.layer,
@@ -59,14 +60,17 @@ const parityEntriesIn = (project: Project, sourceLines: ReadonlyArray<string>) =
   });
 
 const parityEntries = (sourceLines: ReadonlyArray<string>) =>
-  parityEntriesIn(new Project({ useInMemoryFileSystem: true }), sourceLines);
+  parityEntriesIn(new Project({ useInMemoryFileSystem: true, compilerOptions: ecmaScriptLibraryOnly }), sourceLines);
 
 // A project where `@beep/schema` resolves to declarations at the real SchemaUtils source paths, so
 // detection runs through the checker rather than the unresolved-import fallback.
 const schemaUtilsProject = () => {
   const project = new Project({
     useInMemoryFileSystem: true,
-    compilerOptions: { paths: { "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"] } },
+    compilerOptions: {
+      ...ecmaScriptLibraryOnly,
+      paths: { "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"] },
+    },
   });
   const schemaSource = "packages/foundation/modeling/schema/src";
   project.createSourceFile(`${schemaSource}/index.ts`, 'export * as SchemaUtils from "./SchemaUtils/index.ts";');
@@ -252,7 +256,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
 
     it.effect("follows a barrel re-export to the @beep/schema declaration", () =>
       Effect.gen(function* () {
-        const project = new Project({ useInMemoryFileSystem: true });
+        const project = new Project({ useInMemoryFileSystem: true, compilerOptions: ecmaScriptLibraryOnly });
         project.createSourceFile(
           "packages/foundation/modeling/schema/src/SchemaUtils/withEncodeDefault.ts",
           "export const withEncodeDefault = <A>(schema: A): A => schema;"
@@ -271,7 +275,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
     );
     it.effect("retains barrel symbol resolution after completed source descendants are released", () =>
       Effect.gen(function* () {
-        const project = new Project({ useInMemoryFileSystem: true });
+        const project = new Project({ useInMemoryFileSystem: true, compilerOptions: ecmaScriptLibraryOnly });
         project.createSourceFile(
           "packages/foundation/modeling/schema/src/SchemaUtils/withEncodeDefault.ts",
           "export const withEncodeDefault = <A>(schema: A): A => schema;"
@@ -1027,7 +1031,10 @@ const writeFixture = Effect.fn("writeParityFixture")(function* (sourceLines: Rea
     "package.json",
     `${encodeJson({ name: "@beep/test-root", private: true, type: "module", workspaces: ["packages/*"] })}\n`
   );
-  yield* fs.writeFileString("tsconfig.json", `${encodeJson({ compilerOptions: { strictNullChecks: true } })}\n`);
+  yield* fs.writeFileString(
+    "tsconfig.json",
+    `${encodeJson({ compilerOptions: { lib: ["ES2025"], strictNullChecks: true } })}\n`
+  );
   yield* fs.makeDirectory(path.dirname(fixtureFile), { recursive: true });
   yield* fs.writeFileString(fixtureFile, A.join(sourceLines, "\n"));
 });

@@ -10,8 +10,9 @@
  * which part failed in four shapes, read here in order: Turbo's `Failed:`
  * list over task-prefixed lines or a block under the task's own name, the `[beep-cli] <step> output:` block of a
  * step its group's summary lists with a failing exit, the repo CLI's
- * `[beep-cli] <step>: failed in` line closing a streamed step, and a
- * `[tag] <heading>:` line over `  - ` findings.
+ * `[beep-cli] <step>: failed in` line closing a streamed step (or one whose
+ * group held its output back and printed it under `[beep-cli] <step> output:`),
+ * and a `[tag] <heading>:` line over `  - ` findings.
  *
  * A test may print any of those shapes and still pass, so a Vitest run is
  * folded into one line first: only its failed tests, suites and unhandled
@@ -237,9 +238,14 @@ const namesInnerFailure = (groupedSteps: ReadonlyArray<string>) => {
     STEP_FAILED_PATTERN.test(line) || TURBO_FAILED_PATTERN.test(line) || isGroupedExit(line);
 };
 
+const opensOutputOf =
+  (step: string) =>
+  (line: string): boolean =>
+    line === `[beep-cli] ${step} output:`;
+
 const groupedStepOutput = (before: ReadonlyArray<string>, step: string): ReadonlyArray<string> => {
   const block = pipe(
-    A.findLastIndex(before, (line) => line === `[beep-cli] ${step} output:`),
+    A.findLastIndex(before, opensOutputOf(step)),
     O.map((start) => A.drop(before, start + 1)),
     O.getOrElse(A.empty<string>)
   );
@@ -247,7 +253,7 @@ const groupedStepOutput = (before: ReadonlyArray<string>, step: string): Readonl
     A.findLastIndex(block, (line) => GROUP_FAILED_PATTERN.test(line)),
     { onNone: () => block, onSome: (summary) => A.take(block, summary) }
   );
-  const inner = namesFrom(STEP_DONE_PATTERN)(printed);
+  const inner = A.appendAll(namesFrom(STEP_DONE_PATTERN)(printed), namesFrom(STEP_FINISHED_PATTERN)(printed));
   return A.takeWhile(printed, (line) =>
     O.match(captured(STEP_OUTPUT_PATTERN)(line), {
       onNone: () => true,
@@ -284,12 +290,20 @@ const stepsLaunchedAbreast = (lines: ReadonlyArray<string>, launch: number): Rea
     O.getOrElse(A.empty<string>)
   );
 
-const printedByStep = (lines: ReadonlyArray<string>, launch: number): ReadonlyArray<string> => {
+const printedSinceLaunch = (lines: ReadonlyArray<string>, launch: number): ReadonlyArray<string> => {
   const abreast = stepsLaunchedAbreast(lines, launch);
   const printed = A.drop(lines, launch + 1);
   return O.match(A.findLastIndex(printed, namesOneOf(STEP_FINISHED_PATTERN, abreast)), {
     onNone: () => A.dropWhile(printed, namesOneOf(STEP_LAUNCHED_PATTERN, abreast)),
     onSome: (finished) => A.drop(printed, finished + 1),
+  });
+};
+
+const printedByStep = (lines: ReadonlyArray<string>, launch: number, step: string): ReadonlyArray<string> => {
+  const printed = A.drop(lines, launch + 1);
+  return O.match(A.findFirstIndex(printed, opensOutputOf(step)), {
+    onNone: () => printedSinceLaunch(lines, launch),
+    onSome: (heldBack) => A.drop(printed, heldBack + 1),
   });
 };
 
@@ -314,7 +328,7 @@ const stepCauses = (lines: ReadonlyArray<string>, groupedSteps: ReadonlyArray<st
         O.flatMap((step) => {
           const before = A.take(lines, index);
           return O.flatMap(launchOf(before, step), (launch) => {
-            const printed = printedByStep(before, launch);
+            const printed = printedByStep(before, launch, step);
             return A.some(printed, namesInnerFailure(groupedSteps)) ? O.none() : causeOrSilence(step, printed);
           });
         })
@@ -332,7 +346,7 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
     A.map(lines, (line, index) =>
       pipe(
         captured(FINDINGS_HEADING_PATTERN)(line),
-        O.filter(() => !ADVISORY_HEADING_PATTERN.test(line)),
+        O.filter(() => !ADVISORY_HEADING_PATTERN.test(line) && !STEP_OUTPUT_PATTERN.test(line)),
         O.flatMap((source) => {
           const findings = listedAfter(lines, index);
           return A.isReadonlyArrayNonEmpty(findings) ? causeOf(source, [line, ...findings]) : O.none();

@@ -302,6 +302,43 @@ describe("ciFailureCauses", () => {
       deepStrictEqual(causesOf([...launches, ...doctor, ...green]), [doctorCause]);
     });
 
+    it("reads a held-back step from its own output line when neighbours start and finish while it runs", () => {
+      deepStrictEqual(
+        causesOf([
+          "[beep-cli] ci:repo-sanity: running 5 streaming step(s)",
+          "[beep-cli] ci:repo-sanity: bun run beep quality github-checks repo-sanity --collect-all",
+          "[beep-cli] ci:repo-sanity:repo-scans: bun run vitest run",
+          "[beep-cli] lint:model-first: bun run beep lint model-first",
+          "[beep-cli] lint:model-first output:",
+          "  - 12 boundaries hold",
+          "[beep-cli] lint:model-first: ok in 900ms",
+          "[beep-cli] lint:comment-law: bun run beep laws comments --check",
+          "[beep-cli] ci:repo-sanity output:",
+          "[beep-cli] repo-sanity:versions: bun run version-sync",
+          "bun is 1.3 here and 1.4 there",
+          "[beep-cli] repo-sanity:versions: failed in 12ms",
+          "[beep-cli] repo-sanity:syncpack: bunx syncpack lint",
+          "[beep-cli] repo-sanity:syncpack: ok in 13ms",
+          "[beep-cli] ci:repo-sanity: failed in 68000ms",
+          "[beep-cli] lint:coverage-owners: bun run beep lint coverage-owners",
+          "[beep-cli] ci:repo-sanity:repo-scans output:",
+          "test/census.test.ts is green",
+          "[beep-cli] ci:repo-sanity:repo-scans: ok in 69000ms",
+          "[beep-cli] lint:comment-law output:",
+          "src/a.ts holds a new comment",
+          "[beep-cli] lint:comment-law: failed in 22000ms",
+          "[beep-cli] lint:coverage-owners output:",
+          "",
+          "[beep-cli] lint:coverage-owners: failed in 6000ms",
+        ]),
+        [
+          { source: "repo-sanity:versions", lines: ["bun is 1.3 here and 1.4 there"] },
+          { source: "lint:comment-law", lines: ["src/a.ts holds a new comment"] },
+          silent("lint:coverage-owners"),
+        ]
+      );
+    });
+
     it("still leaves a step out when a step it started itself failed", () => {
       deepStrictEqual(
         causesOf([

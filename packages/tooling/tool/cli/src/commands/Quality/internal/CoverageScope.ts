@@ -9,7 +9,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
+import { dual, memoize, pipe } from "effect/Function";
 import * as Glob from "effect/Glob";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as MutableHashSet from "effect/MutableHashSet";
@@ -19,7 +19,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { CiGoalDocument, ciGoalDataConsumers } from "../../Ci/CiOperational.schemas.ts";
-import { routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
+import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
 import type { LenientManifest } from "@beep/package-json/LenientManifest";
@@ -729,15 +729,13 @@ export const planCoverageFullShards: {
   );
 });
 
-const byPackagePathLengthDescending = Order.mapInput(
-  Order.Number,
-  (owner: CoverageScopeOwner) => -Str.length(owner.packagePath)
-);
-
-const ownerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<CoverageScopeOwner> =>
-  A.findFirst(
-    pipe(owners, A.sort(byPackagePathLengthDescending)),
-    (owner) => filePath === owner.packagePath || Str.startsWith(`${owner.packagePath}/`)(filePath)
+const pathThenParentDirectories = (filePath: string): ReadonlyArray<string> =>
+  A.unfold(
+    O.some(filePath),
+    O.map((path: string) => {
+      const parent = O.map(Str.lastIndexOf(path, "/"), (cut) => Str.slice(0, cut)(path));
+      return [path, parent] as const;
+    })
   );
 
 const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<string> =>
@@ -751,66 +749,12 @@ const repositoryFixtureOwnerNamesForFile = (filePath: string): ReadonlyArray<str
     A.dedupe
   );
 
-const repositoryFixtureCoverageOwnersForFile = (
-  owners: ReadonlyArray<CoverageScopeOwner>,
-  filePath: string
-): ReadonlyArray<CoverageScopeOwner> => {
-  const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath);
-  return A.filter(owners, (owner) => isMeasurableOwner(owner) && A.contains(fixtureOwners, owner.packageName));
-};
-
 const packageJsonPath = (owner: CoverageScopeOwner): string => `${owner.packagePath}/package.json`;
-
-const fullReasonForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> => {
-  if (routePlanRegistry.isGlobalCoverageInput(filePath)) {
-    return O.some(`${filePath}: global coverage input changed`);
-  }
-
-  if (A.some(owners, (owner) => filePath === packageJsonPath(owner))) {
-    return O.some(`${filePath}: package identity or coverage task may have changed`);
-  }
-
-  const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath);
-  if (A.isReadonlyArrayNonEmpty(fixtureOwners)) {
-    return A.every(fixtureOwners, (name) =>
-      A.some(owners, (owner) => owner.packageName === name && isMeasurableOwner(owner))
-    )
-      ? O.none()
-      : O.some(`${filePath}: configured repository fixture coverage owner is unavailable`);
-  }
-
-  if (routePlanRegistry.isCoverageNoopInput(filePath)) {
-    return O.none();
-  }
-
-  return pipe(
-    ownerForFile(owners, filePath),
-    O.match({
-      onNone: () => O.some(`${filePath}: no current workspace owner`),
-      onSome: O.none,
-    })
-  );
-};
 
 const isMeasurableOwner = (owner: CoverageScopeOwner): boolean => owner.hasCoverage;
 
-const selectedOwnersForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): ReadonlyArray<string> =>
-  pipe(
-    A.appendAll(repositoryFixtureCoverageOwnersForFile(owners, filePath), O.toArray(ownerForFile(owners, filePath))),
-    A.filter(isMeasurableOwner),
-    A.map((owner) => owner.packageName),
-    A.dedupe
-  );
-
 const isOwnerTestPath = (owner: CoverageScopeOwner, filePath: string): boolean =>
   Str.startsWith(`${owner.packagePath}/test/`)(filePath);
-
-const dependentSeedOwnerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> =>
-  pipe(
-    ownerForFile(owners, filePath),
-    O.filter((owner) => !isOwnerTestPath(owner, filePath)),
-    O.map((owner) => owner.packageName)
-  );
 
 const dependentsByPackageName = (
   owners: ReadonlyArray<CoverageScopeOwner>
@@ -828,12 +772,78 @@ const dependentsByPackageName = (
   return dependents;
 };
 
+const coverageOwnerIndex = memoize((owners: ReadonlyArray<CoverageScopeOwner>) => {
+  const firstOwnerByPath = MutableHashMap.fromIterable(
+    A.map(A.reverse(owners), (owner) => [owner.packagePath, owner] as const)
+  );
+  const manifestPaths = MutableHashSet.fromIterable(A.map(owners, packageJsonPath));
+  const measurableInOwnerOrder = A.map(A.filter(owners, isMeasurableOwner), (owner) => owner.packageName);
+  const measurable = MutableHashSet.fromIterable(measurableInOwnerOrder);
+
+  const fullReason = (
+    filePath: string,
+    fixtureOwners: ReadonlyArray<string>,
+    owner: O.Option<CoverageScopeOwner>
+  ): O.Option<string> => {
+    if (routePlanRegistry.isGlobalCoverageInput(filePath)) {
+      return O.some(`${filePath}: global coverage input changed`);
+    }
+
+    if (MutableHashSet.has(manifestPaths, filePath)) {
+      return O.some(`${filePath}: package identity or coverage task may have changed`);
+    }
+
+    if (A.isReadonlyArrayNonEmpty(fixtureOwners)) {
+      return A.every(fixtureOwners, (name) => MutableHashSet.has(measurable, name))
+        ? O.none()
+        : O.some(`${filePath}: configured repository fixture coverage owner is unavailable`);
+    }
+
+    return routePlanRegistry.isCoverageNoopInput(filePath) || O.isSome(owner)
+      ? O.none()
+      : O.some(`${filePath}: no current workspace owner`);
+  };
+
+  const factsForFile = oncePerKey((filePath) => {
+    const fixtureOwners = repositoryFixtureOwnerNamesForFile(filePath);
+    const owner = A.findFirst(pathThenParentDirectories(filePath), (directory) =>
+      MutableHashMap.get(firstOwnerByPath, directory)
+    );
+    const fixtureSelection = A.isReadonlyArrayEmpty(fixtureOwners)
+      ? A.empty<string>()
+      : A.filter(measurableInOwnerOrder, (name) => A.contains(fixtureOwners, name));
+
+    return {
+      dependentSeed: O.map(
+        O.filter(owner, (found) => !isOwnerTestPath(found, filePath)),
+        (found) => found.packageName
+      ),
+      fullReason: fullReason(filePath, fixtureOwners, owner),
+      selectedOwners: A.dedupe([
+        ...fixtureSelection,
+        ...O.toArray(O.map(O.filter(owner, isMeasurableOwner), (found) => found.packageName)),
+      ]),
+    };
+  });
+
+  return { dependents: dependentsByPackageName(owners), factsForFile, measurable };
+});
+
+const fullReasonForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> =>
+  coverageOwnerIndex(owners).factsForFile(filePath).fullReason;
+
+const selectedOwnersForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): ReadonlyArray<string> =>
+  coverageOwnerIndex(owners).factsForFile(filePath).selectedOwners;
+
+const dependentSeedOwnerForFile = (owners: ReadonlyArray<CoverageScopeOwner>, filePath: string): O.Option<string> =>
+  coverageOwnerIndex(owners).factsForFile(filePath).dependentSeed;
+
 const dependentOriginByPackageName = (
   owners: ReadonlyArray<CoverageScopeOwner>,
   seedPackageNames: ReadonlyArray<string>,
   measurableOnly = true
 ): ReadonlyArray<readonly [string, string]> => {
-  const dependents = dependentsByPackageName(owners);
+  const { dependents, measurable } = coverageOwnerIndex(owners);
   const visited = MutableHashSet.fromIterable(seedPackageNames);
   const origins = MutableHashMap.empty<string, string>();
   const pending = A.copy(A.map(seedPackageNames, (packageName) => [packageName, packageName] as const));
@@ -849,13 +859,6 @@ const dependentOriginByPackageName = (
     }
   }
 
-  const measurable = MutableHashSet.fromIterable(
-    pipe(
-      owners,
-      A.filter(isMeasurableOwner),
-      A.map((owner) => owner.packageName)
-    )
-  );
   return pipe(
     A.fromIterable(origins),
     A.map(([packageName, seed]) => [packageName, seed] as const),

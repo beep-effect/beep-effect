@@ -9,7 +9,6 @@ import {
   ciLaneStepsForTesting,
   ciLocalStepsForTesting,
 } from "@beep/repo-cli/commands/Ci";
-import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "@beep/repo-cli/commands/Laws/EffectImports";
 import {
   LintPolicySweeps,
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
@@ -17,7 +16,6 @@ import {
   QualityAdmissionLoad,
   QualityConcurrencyPlan,
   QualityProfileDetectionInput,
-  ReportOnlyInertLaneId,
 } from "@beep/repo-cli/commands/Quality";
 import {
   collectAuditDiffInputForTesting,
@@ -42,7 +40,6 @@ import {
   runQualityTaskGithubCheckLaneWaves,
   runQualityTaskStreamingLaneGroup,
 } from "@beep/repo-cli/commands/Quality/Tasks";
-import { detectEffectVitestFindings } from "@beep/repo-cli/test/Lint";
 import { runCapturedStreams } from "@beep/repo-cli/test/Process";
 import {
   baselineEntriesLostByReplacement,
@@ -71,7 +68,6 @@ import {
   compareCoverageRegressionSnapshotsWithProposedForTesting,
   compareJSDocTotalsForTesting,
   compareRootCoverageForTesting,
-  completeCounterlessCoverageFilesForTesting,
   coverageBaselineChangeSetFromChangedFiles,
   coverageBaselineRowDelta,
   coverageBaselineRowDeltaFromBase,
@@ -117,7 +113,6 @@ import {
   githubCheckWaveSegments,
   LaneProofSession,
   lintFixChangedStepForTesting,
-  listSourceFiles,
   localQualityConcurrencyPlan,
   missingTestTsgoTaskMessageForTesting,
   PREBUILT_DOCS_OXLINT_CONFIG,
@@ -127,7 +122,6 @@ import {
   planCoverageAffectedScope,
   planCoverageAffectedScopeWithBaseline,
   planCoverageBaselineWrite,
-  planCoverageFileIdentityAdditions,
   planCoverageFullShards,
   planCoverageSelfJudgeScope,
   planWorkspaceCoverageAffectedScope,
@@ -242,16 +236,22 @@ import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as PlatformError from "effect/PlatformError";
 import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
 import * as R from "effect/Record";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
-import { Project } from "ts-morph";
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts";
+import {
+  coverageFileBaseline,
+  coveragePackageBaseline,
+  coveragePercentages,
+  coverageRegressionBaseline,
+  coverageUncovered,
+  vitestCoverageMetrics,
+} from "./support/CoverageBaselines.ts";
+import { initializeLaneProofRepository, laneProofTestLane, runGit } from "./support/LaneProofRepository.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { CiLaneId } from "@beep/repo-cli/commands/Ci";
 import type { PolicySweepProgram } from "@beep/repo-cli/commands/Quality";
@@ -302,66 +302,10 @@ const qualityLaneArgs = (lanes: ReadonlyArray<GithubCheckLaneSpec>, laneId: stri
     O.map((lane) => lane.step.args),
     O.getOrThrowWith(() => new Error(`missing quality lane ${laneId}`))
   );
-const runGit = Effect.fn("QualityTasksTest.runGit")(function* (repoRoot: string, args: ReadonlyArray<string>) {
-  const handle = yield* ChildProcess.make("git", ["-c", "commit.gpgSign=false", ...args], {
-    cwd: repoRoot,
-    stdin: "ignore",
-    stdout: "ignore",
-    stderr: "ignore",
-  });
-  const exitCode1 = yield* handle.exitCode;
-  assert.strictEqual(exitCode1, 0);
-});
-const coveragePercentages = (value: number) => ({
-  lines: Percentage.make(value),
-  statements: Percentage.make(value),
-  branches: Percentage.make(value),
-  functions: Percentage.make(value),
-});
-const coveragePackageBaseline = (path: string, metric = 50): CoveragePackageBaseline =>
-  CoveragePackageBaseline.make({
-    path,
-    ...coveragePercentages(metric),
-    uncovered: coverageUncovered(0),
-    files: {},
-  });
 // The carried-unmeasured notice is one line among the disposition and raise
 // lines, so absence is asserted by filtering rather than by a whole-report match.
 const carriedUnmeasuredNotices = (report: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.filter(report, (line) => Str.includes("were not measured by this scoped run")(line));
-const coverageUncovered = (count: number): CoverageUncoveredCounts => {
-  const decoded = S.Natural.make(count);
-  return CoverageUncoveredCounts.make({
-    lines: decoded,
-    statements: decoded,
-    branches: decoded,
-    functions: decoded,
-  });
-};
-const coverageFileBaseline = (metric: number, uncovered: number): CoverageFileBaseline =>
-  CoverageFileBaseline.make({
-    ...coveragePercentages(metric),
-    uncovered: coverageUncovered(uncovered),
-  });
-const vitestCoverageMetrics = (total: number, covered: number, pct: number | "Unknown") => ({
-  lines: { total, covered, skipped: 0, pct },
-  statements: { total, covered, skipped: 0, pct },
-  branches: { total, covered, skipped: 0, pct },
-  functions: { total, covered, skipped: 0, pct },
-});
-const coverageRegressionBaseline = CoverageRegressionBaseline.make({
-  schema_version: 2,
-  generated_at: "2026-07-06T00:00:00.000Z",
-  git_sha: "test-sha",
-  command: "bun run coverage:baseline:write",
-  epsilon: 0.001,
-  minimum: coveragePercentages(0),
-  exemptions: {},
-  follow_ups: {},
-  packages: {
-    "@beep/existing": coveragePackageBaseline("packages/existing"),
-  },
-});
 
 const temporaryRepository = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -633,22 +577,6 @@ const githubCheckTestEstimate = (
     precisionBasis: "Test fixture precision.",
   });
 
-const initializeLaneProofRepository = Effect.fn("QualityTasksTest.initializeLaneProofRepository")(function* (
-  repoRoot: string
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.writeFileString(path.join(repoRoot, ".gitignore"), "/.beep/\n");
-  yield* fs.writeFileString(path.join(repoRoot, "README.md"), "# baseline\n");
-  yield* runGit(repoRoot, ["init"]);
-  yield* runGit(repoRoot, ["config", "user.email", "lane-proof@example.test"]);
-  yield* runGit(repoRoot, ["config", "user.name", "Lane Proof Test"]);
-  yield* runGit(repoRoot, ["config", "commit.gpgsign", "false"]);
-  yield* runGit(repoRoot, ["add", "."]);
-  yield* runGit(repoRoot, ["commit", "-m", "baseline"]);
-  yield* runGit(repoRoot, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-});
-
 // Prepends a `git` shim to PATH: the shim runs `prelude` (which may exit to
 // fail the call) and then the real git, so a test can count or break the
 // lane-proof virtual-tree calls without touching the lanes themselves.
@@ -669,30 +597,6 @@ const withGitShim = Effect.fnUntraced(function* <Out, E, R>(
   yield* fs.chmod(path.join(shimDirectory, "git"), 0o755);
   return yield* withEnvVarEffect("PATH", `${shimDirectory}:${Bun.env.PATH ?? ""}`, use);
 });
-
-const laneProofTestLane = (
-  repoRoot: string,
-  id: string,
-  wave: GithubCheckLaneWave,
-  source: string,
-  useLocalEnv = false,
-  env?: Readonly<Record<string, string>>
-): GithubCheckLaneSpec =>
-  GithubCheckLaneSpec.make({
-    id,
-    tier: "pre-push",
-    stage: "repo-quality",
-    wave,
-    blockedBy: [],
-    step: QualityTaskStep.make({
-      label: id,
-      command: "bash",
-      args: ["-c", source],
-      cwd: repoRoot,
-      ...(P.isUndefined(env) ? {} : { env }),
-      useLocalEnv,
-    }),
-  });
 
 const spawnedLines = (spawner: ScriptedSpawner): ReadonlyArray<string> =>
   A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
@@ -951,346 +855,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     })
   );
 
-  describe("counterless coverage geometry and additive file identities", () => {
-    it.effect("restores only existing parsed external re-exports without changing package counters", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-counterless-" });
-        const sourceRoot = path.join(root, "packages/existing/src");
-        yield* fs.makeDirectory(sourceRoot, { recursive: true });
-        const cases: ReadonlyArray<readonly [string, string, boolean]> = [
-          ["Star.ts", "export * from './Body.ts';", true],
-          ["Named.ts", "export { value as renamed } from './Body.ts';", true],
-          ["Namespace.ts", "export * as Body from './Body.ts';", true],
-          ["Types.ts", "export type { Value } from './Body.ts';", true],
-          ["Runtime.ts", "export const value = 1;", false],
-          ["SideEffect.ts", "import './Body.ts'; export * from './Body.ts';", false],
-          ["Local.ts", "export { value };", false],
-          ["Invalid.ts", "export { from './Body.ts';", false],
-          ["Empty.ts", "// no exports", false],
-        ];
-        const files = R.empty<string, CoverageFileBaseline>();
-        for (const [name, text] of cases) {
-          yield* fs.writeFileString(path.join(sourceRoot, name), text);
-          R.assignProperty(files, `packages/existing/src/${name}`, coverageFileBaseline(100, 0));
-        }
-        R.assignProperty(files, "packages/existing/src/Deleted.ts", coverageFileBaseline(100, 0));
-        yield* fs.writeFileString(path.join(root, "Outside.ts"), "export * from './Other.ts';");
-        yield* fs.symlink(path.join(root, "Outside.ts"), path.join(sourceRoot, "Escaped.ts"));
-        R.assignProperty(files, "packages/existing/src/Escaped.ts", coverageFileBaseline(100, 0));
-        yield* fs.writeFileString(path.join(sourceRoot, "NotBaselined.ts"), "export * from './Body.ts';");
-        yield* fs.writeFileString(path.join(sourceRoot, "Reported.ts"), "export * from './Body.ts';");
-        R.assignProperty(files, "packages/existing/src/Reported.ts", coverageFileBaseline(100, 0));
-        const base = CoverageRegressionBaseline.make({
-          ...coverageRegressionBaseline,
-          packages: {
-            "@beep/existing": CoveragePackageBaseline.make({
-              path: "packages/existing",
-              ...coveragePercentages(50),
-              uncovered: coverageUncovered(2),
-              files,
-            }),
-          },
-        });
-        const baselineRow = yield* Effect.fromOption(R.get(base.packages, "@beep/existing"));
-        const measured = CoveragePackageBaseline.make({
-          ...baselineRow,
-          files: { "packages/existing/src/Reported.ts": coverageFileBaseline(50, 1) },
-        });
-        const entries = yield* completeCounterlessCoverageFilesForTesting(root, base, [
-          CoverageSnapshotEntry.make({ packageName: "@beep/existing", baseline: measured }),
-        ]);
-        const completed = A.getUnsafe(entries, 0).baseline;
-        for (const [name, , counterless] of cases)
-          expect(R.has(completed.files, `packages/existing/src/${name}`)).toBe(counterless);
-        expect(R.has(completed.files, "packages/existing/src/Deleted.ts")).toBe(false);
-        expect(R.has(completed.files, "packages/existing/src/Escaped.ts")).toBe(false);
-        expect(R.has(completed.files, "packages/existing/src/NotBaselined.ts")).toBe(false);
-        expect(completed.files["packages/existing/src/Reported.ts"]).toEqual(
-          measured.files["packages/existing/src/Reported.ts"]
-        );
-        expect(completed.uncovered).toEqual(measured.uncovered);
-        expect({ ...completed, files: measured.files }).toEqual(measured);
-        const failures = compareCoverageRegressionSnapshotsForTesting(base, entries, true).failures;
-        expect(failures).toHaveLength(32);
-        expect(
-          A.some(failures, (failure) => O.exists(failure.filePath, (file) => Str.endsWith("Deleted.ts")(file)))
-        ).toBe(true);
-      })
-    );
-    it.effect("canonicalizes checkout aliases and refuses file or package escapes and unresolved roots", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-counterless-alias-" });
-        const root = path.join(temporary, "checkout");
-        const alias = path.join(temporary, "checkout-alias");
-        const sourceRoot = path.join(root, "packages/existing/src");
-        const externalPackage = path.join(temporary, "external-package");
-        yield* fs.makeDirectory(sourceRoot, { recursive: true });
-        yield* fs.makeDirectory(path.join(externalPackage, "src"), { recursive: true });
-        yield* fs.writeFileString(path.join(sourceRoot, "index.ts"), "export * from './Body.ts';");
-        yield* fs.writeFileString(path.join(root, "Outside.ts"), "export * from './Other.ts';");
-        yield* fs.writeFileString(path.join(externalPackage, "src/index.ts"), "export * from './Body.ts';");
-        yield* fs.symlink(root, alias);
-        yield* fs.symlink(path.join(root, "Outside.ts"), path.join(sourceRoot, "Escaped.ts"));
-        yield* fs.symlink(externalPackage, path.join(root, "packages/escaped"));
-        const packages = {
-          "@beep/existing": CoveragePackageBaseline.make({
-            path: "packages/existing",
-            ...coveragePercentages(100),
-            uncovered: coverageUncovered(0),
-            files: {
-              "packages/existing/src/index.ts": coverageFileBaseline(100, 0),
-              "packages/existing/src/Escaped.ts": coverageFileBaseline(100, 0),
-            },
-          }),
-          "@beep/escaped": CoveragePackageBaseline.make({
-            path: "packages/escaped",
-            ...coveragePercentages(100),
-            uncovered: coverageUncovered(0),
-            files: { "packages/escaped/src/index.ts": coverageFileBaseline(100, 0) },
-          }),
-        };
-        const baseline = CoverageRegressionBaseline.make({ ...coverageRegressionBaseline, packages });
-        const measured = A.map(R.toEntries(packages), ([packageName, row]) =>
-          CoverageSnapshotEntry.make({
-            packageName,
-            baseline: CoveragePackageBaseline.make({ ...row, files: {} }),
-          })
-        );
-        for (const checkout of [root, alias]) {
-          const completed = yield* completeCounterlessCoverageFilesForTesting(checkout, baseline, measured);
-          const existing = A.getUnsafe(completed, 0).baseline;
-          const escaped = A.getUnsafe(completed, 1).baseline;
-          expect(R.keys(existing.files)).toEqual(["packages/existing/src/index.ts"]);
-          expect(escaped.files).toEqual({});
-          expect({ ...existing, files: {} }).toEqual(A.getUnsafe(measured, 0).baseline);
-          expect(escaped).toEqual(A.getUnsafe(measured, 1).baseline);
-        }
-        const unavailable = path.join(temporary, "unavailable-checkout");
-        yield* fs.symlink(path.join(temporary, "missing-target"), unavailable);
-        const unresolved = yield* completeCounterlessCoverageFilesForTesting(unavailable, baseline, measured);
-        expect(unresolved).toEqual(measured);
-      })
-    );
-    it.effect("completes root-package re-exports through physical and aliased checkout roots", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-counterless-root-" });
-        const root = path.join(temporary, "checkout");
-        const alias = path.join(temporary, "checkout-alias");
-        const sourceRoot = path.join(root, "src");
-        yield* fs.makeDirectory(sourceRoot, { recursive: true });
-        yield* fs.writeFileString(path.join(sourceRoot, "index.ts"), "export * from './Body.ts';");
-        yield* fs.writeFileString(path.join(sourceRoot, "Runtime.ts"), "export const value = 1;");
-        const outside = path.join(temporary, "Outside.ts");
-        yield* fs.writeFileString(outside, "export * from './Other.ts';");
-        yield* fs.symlink(outside, path.join(sourceRoot, "Escaped.ts"));
-        yield* fs.symlink(root, alias);
-        const row = CoveragePackageBaseline.make({
-          path: ".",
-          ...coveragePercentages(50),
-          uncovered: coverageUncovered(2),
-          files: {
-            "src/index.ts": coverageFileBaseline(100, 0),
-            "src/Runtime.ts": coverageFileBaseline(100, 0),
-            "src/Escaped.ts": coverageFileBaseline(100, 0),
-          },
-        });
-        const baseline = CoverageRegressionBaseline.make({
-          ...coverageRegressionBaseline,
-          packages: { "@beep/root": row },
-        });
-        const measured = CoverageSnapshotEntry.make({
-          packageName: "@beep/root",
-          baseline: CoveragePackageBaseline.make({ ...row, files: {} }),
-        });
-        for (const checkout of [root, alias]) {
-          const completed = yield* completeCounterlessCoverageFilesForTesting(checkout, baseline, [measured]);
-          const actual = A.getUnsafe(completed, 0).baseline;
-          expect(actual.files).toEqual({ "src/index.ts": coverageFileBaseline(100, 0) });
-          expect({ ...actual, files: {} }).toEqual(measured.baseline);
-        }
-      })
-    );
-    it.effect("adds only new measured identities while preserving every committed floor and unrelated owner", () =>
-      Effect.gen(function* () {
-        const existing = "packages/existing/src/Existing.ts";
-        const added = "packages/existing/src/Added.ts";
-        const previous = CoveragePackageBaseline.make({
-          path: "packages/existing",
-          ...coveragePercentages(90),
-          uncovered: coverageUncovered(2),
-          files: { [existing]: coverageFileBaseline(100, 0) },
-        });
-        const unchanged = coveragePackageBaseline("packages/unchanged", 95);
-        const actual = CoveragePackageBaseline.make({
-          path: "packages/existing",
-          ...coveragePercentages(10),
-          uncovered: coverageUncovered(200),
-          files: { [existing]: coverageFileBaseline(0, 20), [added]: coverageFileBaseline(75, 1) },
-        });
-        const entry = CoverageSnapshotEntry.make({ packageName: "@beep/existing", baseline: actual });
-        const plan = yield* planCoverageFileIdentityAdditions(
-          { "@beep/existing": previous, "@beep/unchanged": unchanged },
-          [entry],
-          ["@beep/existing"]
-        );
-        expect(plan.packages["@beep/existing"]).toEqual({
-          ...previous,
-          files: { ...previous.files, [added]: actual.files[added] },
-        });
-        expect(plan.packages["@beep/unchanged"]).toEqual(unchanged);
-        for (const invalid of [
-          planCoverageFileIdentityAdditions({ "@beep/existing": previous }, [entry], []),
-          planCoverageFileIdentityAdditions({}, [entry], ["@beep/existing"]),
-          planCoverageFileIdentityAdditions({ "@beep/existing": previous }, [entry], ["@beep/other"]),
-          planCoverageFileIdentityAdditions({ "@beep/existing": previous }, [], ["@beep/existing"]),
-          planCoverageFileIdentityAdditions(
-            { "@beep/existing": previous },
-            [
-              CoverageSnapshotEntry.make({
-                ...entry,
-                baseline: CoveragePackageBaseline.make({
-                  ...actual,
-                  files: { "packages/foreign/src/Code.ts": coverageFileBaseline(100, 0) },
-                }),
-              }),
-            ],
-            ["@beep/existing"]
-          ),
-        ]) {
-          const failed = yield* invalid.pipe(Effect.flip);
-          expect(failed._tag).toBe("QualityTaskConfigurationError");
-        }
-      })
-    );
-    it.effect("writes additive identities while retaining every existing package and file floor", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-additive-writer-" });
-        yield* fs.makeDirectory(path.join(root, "packages/existing/coverage"), { recursive: true });
-        yield* fs.makeDirectory(path.join(root, "standards"), { recursive: true });
-        const rootManifest = yield* encodeJson({ name: "@beep/root", private: true, workspaces: ["packages/*"] });
-        yield* fs.writeFileString(path.join(root, "package.json"), rootManifest);
-        const packageManifest = yield* encodeJson({
-          name: "@beep/existing",
-          scripts: { coverage: "vitest run --coverage" },
-        });
-        yield* fs.writeFileString(path.join(root, "packages/existing/package.json"), packageManifest);
-        const previous = CoverageRegressionBaseline.make({
-          ...coverageRegressionBaseline,
-          packages: {
-            "@beep/existing": CoveragePackageBaseline.make({
-              path: "packages/existing",
-              ...coveragePercentages(95),
-              uncovered: coverageUncovered(2),
-              files: { "packages/existing/src/Existing.ts": coverageFileBaseline(100, 0) },
-            }),
-          },
-        });
-        const baselinePath = path.join(root, "standards/coverage.regression-baseline.jsonc");
-        const original = yield* encodeCoverageRegressionBaseline(previous).pipe(Effect.flatMap(encodeJson));
-        yield* fs.writeFileString(baselinePath, original);
-        const measuredSummary = yield* encodeJson({
-          total: vitestCoverageMetrics(10, 1, 10),
-          "src/Existing.ts": vitestCoverageMetrics(10, 0, 0),
-          "src/Added.ts": vitestCoverageMetrics(4, 3, 75),
-        });
-        yield* fs.writeFileString(path.join(root, "packages/existing/coverage/coverage-summary.json"), measuredSummary);
-        const legacy = yield* encodeJson({
-          schema_version: 1,
-          generated_at: "2026-07-06T00:00:00.000Z",
-          git_sha: "legacy-fixture",
-          command: "bun run coverage:baseline:write",
-          epsilon: 0.001,
-          packages: { "@beep/existing": { path: "packages/existing" } },
-        });
-        yield* fs.writeFileString(baselinePath, legacy);
-        const unsupported = yield* writeCoverageRegressionBaseline(root, true, ["@beep/existing"], {
-          addMissingFilesOnly: true,
-        }).pipe(Effect.flip);
-        expect(unsupported._tag).toBe("QualityTaskConfigurationError");
-        expect(unsupported.message).toContain("schema-v2 baseline write");
-        const retainedLegacy = yield* fs.readFileString(baselinePath);
-        expect(retainedLegacy).toBe(legacy);
-        yield* fs.remove(baselinePath);
-        const absent = yield* writeCoverageRegressionBaseline(root, true, ["@beep/existing"], {
-          addMissingFilesOnly: true,
-        }).pipe(Effect.flip);
-        expect(absent._tag).toBe("QualityTaskConfigurationError");
-        expect(absent.message).toContain("schema-v2 baseline write");
-        const created = yield* fs.exists(baselinePath);
-        expect(created).toBe(false);
-        yield* fs.writeFileString(baselinePath, original);
-        for (const rejected of [
-          writeCoverageRegressionBaseline(root, false, ["@beep/existing"], { addMissingFilesOnly: true }),
-          writeCoverageRegressionBaseline(root, true, ["@beep/existing"], {
-            addMissingFilesOnly: true,
-            replaceAll: true,
-          }),
-          writeCoverageRegressionBaseline(root, true, [], { addMissingFilesOnly: true }),
-        ]) {
-          const failed = yield* rejected.pipe(Effect.flip);
-          expect(failed._tag).toBe("QualityTaskConfigurationError");
-          const retained = yield* fs.readFileString(baselinePath);
-          expect(retained).toBe(original);
-        }
-        yield* runGit(root, ["init"]);
-        yield* runGit(root, ["config", "user.name", "Coverage Identity Fixture"]);
-        yield* runGit(root, ["config", "user.email", "coverage@example.invalid"]);
-        yield* runGit(root, ["add", "package.json"]);
-        yield* runGit(root, ["commit", "-m", "test: seed additive coverage fixture"]);
-        const git = yield* Git;
-        const measuredHead = yield* git.revParse(root, "HEAD");
-        const writeTimestamp = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-        yield* writeCoverageRegressionBaseline(root, true, ["@beep/existing"], { addMissingFilesOnly: true });
-        const written = yield* fs
-          .readFileString(baselinePath)
-          .pipe(Effect.flatMap(decodeCoverageRegressionBaselineJsoncForTesting));
-        const originalRow = yield* Effect.fromOption(R.get(previous.packages, "@beep/existing"));
-        expect(written).toEqual({
-          ...previous,
-          generated_at: writeTimestamp,
-          git_sha: measuredHead,
-          command: "bun run coverage -- --filter=@beep/existing --write-baseline --add-missing-files-only",
-          packages: {
-            "@beep/existing": {
-              ...originalRow,
-              files: { ...originalRow.files, "packages/existing/src/Added.ts": coverageFileBaseline(75, 1) },
-            },
-          },
-        });
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-    it.effect("requires exact scoped selectors for additive file writes and strips the control flag", () =>
-      Effect.gen(function* () {
-        const repoRoot = yield* findRepoRoot();
-        for (const args of [
-          ["--add-missing-files-only"],
-          ["--write-baseline", "--add-missing-files-only"],
-          ["--write-baseline", "--add-missing-files-only", "--replace-all", "--filter=@beep/repo-cli"],
-          ["--write-baseline", "--add-missing-files-only", "--affected"],
-          ["--write-baseline", "--add-missing-files-only", "--filter=...@beep/repo-cli"],
-        ]) {
-          const failure = yield* validateCoverageTaskArgsForTesting(repoRoot, args).pipe(Effect.flip);
-          expect(failure._tag).toBe("QualityTaskConfigurationError");
-        }
-        const options = yield* validateCoverageTaskArgsForTesting(repoRoot, [
-          "--write-baseline",
-          "--add-missing-files-only",
-          "--filter=@beep/repo-cli",
-        ]);
-        expect(options.addMissingFilesOnly).toBe(true);
-        expect(options.expectedPackageNames).toEqual(["@beep/repo-cli"]);
-        expect(options.args).not.toContain("--add-missing-files-only");
-      })
-    );
-  });
   describe("CI coverage artifact planning", () => {
     it("keeps ordinary tests enabled while supplying deterministic coverage inputs", () => {
       const env = coverageProducerEnvironment();
@@ -3090,550 +2654,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     );
 
-    describe("report-only cheap gate selection", () => {
-      const initializeReportOnlyRepository = Effect.fn("initializeReportOnlyRepository")(function* (root: string) {
-        yield* initializeLaneProofRepository(root);
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        yield* fs.makeDirectory(path.join(root, "packages/example"), { recursive: true });
-        yield* fs.writeFileString(
-          path.join(root, "package.json"),
-          '{"name":"report-fixture","workspaces":["packages/*"]}'
-        );
-        yield* fs.writeFileString(
-          path.join(root, "packages/example/package.json"),
-          '{"name":"@beep/example","version":"0.0.0"}'
-        );
-        yield* runGit(root, ["add", "."]);
-        yield* runGit(root, ["commit", "-m", "report workspace base"]);
-        yield* runGit(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-      });
-
-      const reportLane = (
-        root: string,
-        id: string,
-        source = "mkdir -p .beep; echo invoked >> .beep/invoked; exit 91"
-      ) => GithubCheckLaneSpec.make({ ...laneProofTestLane(root, id, "preflight", source), tier: "cheap-gates" });
-
-      for (const [name, changedPath, accepted] of [
-        ["ordinary report", "docs/reports/probe.md", true],
-        ["Unicode and newline report", "docs/reports/日本語\nreport.md", true],
-        ["unselected docs source", "docs/run.py", true],
-        // JavaScript and TypeScript are code-shaped wherever they sit (SAST scans them), so a docs
-        // root does not make them report-only.
-        ["docs JavaScript source", "docs/run.ts", false],
-        ["selected goal source", "goals/demo/run.ts", false],
-        ["selected research source", "research/demo/run.js", false],
-        ["package source", "packages/probe.ts", false],
-        ["root config", "turbo.json", false],
-        ["standard", "standards/policy.md", true],
-        ["standards inventory", "standards/inventory.json", false],
-        ["goal DOT", "goals/demo/diagram.dot", true],
-        ["goal SVG", "goals/demo/diagram.svg", true],
-        ["goal helper", "goals/demo/scripts/render.py", true],
-        ["goal data", "goals/demo/ops/data.json", true],
-        ["root goal governance", "goals/manifest.jsonc", false],
-        ["root compiler", "tsconfig.json", false],
-        ["exploration", "explorations/demo/data.json", true],
-        ["research", "research/demo/chart.svg", true],
-        ["root Markdown", "README.md", true],
-        ["policy docs", "docs/runbooks/policy.md", true],
-        ["hidden report tooling", "docs/reports/.tool/probe.md", true],
-        ["hidden tooling after newline directory", "docs/reports/new\nline/.tool/probe.md", true],
-        ["terminal newline after Markdown suffix", "docs/reports/probe.md\n", true],
-        ["agent instructions", "docs/reports/AGENTS.md", true],
-        ["MDX", "docs/reports/probe.mdx", true],
-      ] as const) {
-        it.effect(`classifies ${name} without inventing proof evidence`, () =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const root = yield* fs.makeTempDirectoryScoped({ prefix: "report-only-gates-" });
-            yield* initializeReportOnlyRepository(root);
-            yield* fs.makeDirectory(path.dirname(path.join(root, changedPath)), { recursive: true });
-            yield* fs.writeFileString(path.join(root, changedPath), "report\n");
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "-m", "report fixture"]);
-            const lanes = [
-              reportLane(root, "lint:effect-imports"),
-              reportLane(root, "goals:index-check", "exit 23"),
-              reportLane(root, "lint:effect-imports-markdown", "exit 24"),
-              reportLane(root, "lint:effect-vitest", "exit 25"),
-              reportLane(root, "lint:schema-first", "exit 26"),
-            ];
-            const run = collectGithubCheckLaneWavesForTesting(
-              "reports",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes })],
-              "collect-all",
-              undefined
-            );
-            const result = yield* withEnvVarEffect(
-              "BEEP_YEET_PROOF_BASE",
-              undefined,
-              withEnvVarEffect(
-                "BEEP_YEET_LANE_PROOF_MODE",
-                "off",
-                withEnvVarEffect("BEEP_QUALITY_REPORT_ONLY_SKIP", undefined, run)
-              )
-            );
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual([
-              accepted ? "skipped" : "failed",
-              "failed",
-              "failed",
-              "failed",
-              "failed",
-            ]);
-            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "lint:effect-imports");
-            expect(result.report.skippedAfterRed).toBe(0);
-            const invoked = yield* fs.exists(path.join(root, ".beep/invoked"));
-            expect(invoked).toBe(!accepted);
-            if (accepted) {
-              const skipped = O.getOrThrow(A.head(result.laneReport.lanes));
-              assertSome(skipped.reason, "clean docs-only diff; source-only lane inputs unchanged");
-              assertNone(skipped.startedAt);
-              assertNone(skipped.endedAt);
-              assertNone(skipped.durationMs);
-              assertNone(skipped.exitCode);
-              assertNone(skipped.inputDigest);
-              expect(skipped.inputPackages).toEqual([]);
-              expect(skipped.inputsCacheable).toBe(false);
-            }
-          }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-        );
-      }
-
-      for (const control of [
-        "empty",
-        "dirty source",
-        "staged source",
-        "untracked source",
-        "dirty report",
-        "deletion",
-        "source rename",
-        "symlink",
-        "executable",
-        "missing base",
-        "disabled",
-        "pinned base mismatch",
-        "assume-unchanged hidden source",
-        "skip-worktree hidden source",
-      ] as const) {
-        it.effect(`runs full lanes for ${control}`, () =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const root = yield* fs.makeTempDirectoryScoped({ prefix: "report-only-control-" });
-            yield* initializeReportOnlyRepository(root);
-            yield* fs.makeDirectory(path.join(root, "docs/reports"), { recursive: true });
-            yield* fs.writeFileString(path.join(root, "source.ts"), "baseline\n");
-            yield* fs.writeFileString(path.join(root, "docs/reports/existing.md"), "baseline\n");
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "-m", "control base"]);
-            yield* runGit(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-            if (control !== "empty") {
-              yield* fs.writeFileString(path.join(root, "docs/reports/probe.md"), "report\n");
-              yield* Match.value(control).pipe(
-                Match.when("deletion", () => fs.remove(path.join(root, "docs/reports/existing.md"))),
-                Match.when("source rename", () => runGit(root, ["mv", "source.ts", "docs/reports/renamed.md"])),
-                Match.when("symlink", () =>
-                  fs
-                    .remove(path.join(root, "docs/reports/probe.md"))
-                    .pipe(Effect.andThen(fs.symlink("../../source.ts", path.join(root, "docs/reports/probe.md"))))
-                ),
-                Match.when("executable", () => fs.chmod(path.join(root, "docs/reports/probe.md"), 0o755)),
-                Match.orElse(() => Effect.void)
-              );
-              yield* runGit(root, ["add", "."]);
-              yield* runGit(root, ["commit", "-m", "control report"]);
-            }
-            const dirtySource = fs.writeFileString(path.join(root, "source.ts"), "changed\n");
-            yield* Match.value(control).pipe(
-              Match.when("dirty source", () => dirtySource),
-              Match.when("assume-unchanged hidden source", () =>
-                runGit(root, ["update-index", "--assume-unchanged", "source.ts"]).pipe(Effect.andThen(dirtySource))
-              ),
-              Match.when("skip-worktree hidden source", () =>
-                runGit(root, ["update-index", "--skip-worktree", "source.ts"]).pipe(Effect.andThen(dirtySource))
-              ),
-              Match.when("staged source", () => dirtySource.pipe(Effect.andThen(runGit(root, ["add", "source.ts"])))),
-              Match.when("untracked source", () => fs.writeFileString(path.join(root, "unknown.ts"), "changed\n")),
-              Match.when("dirty report", () => fs.writeFileString(path.join(root, "docs/reports/probe.md"), "dirty\n")),
-              Match.when("missing base", () => runGit(root, ["update-ref", "-d", "refs/remotes/origin/main"])),
-              Match.orElse(() => Effect.void)
-            );
-            const indexBefore = yield* fs.readFile(path.join(root, ".git/index"));
-            const lanes = [
-              reportLane(root, "lint:effect-imports"),
-              reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-            ];
-            const run = collectGithubCheckLaneWavesForTesting(
-              "reports",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes })],
-              "fail-fast",
-              undefined
-            );
-            const result = yield* withEnvVarEffect(
-              "BEEP_QUALITY_REPORT_ONLY_SKIP",
-              control === "disabled" ? "0" : "1",
-              withEnvVarEffect(
-                "BEEP_YEET_PROOF_BASE",
-                control === "pinned base mismatch" ? "0000000000000000000000000000000000000000" : undefined,
-                withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "off", run)
-              )
-            );
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(["failed", "not-run-early-stop"]);
-            assertSome(result.report.firstRed, "lint:effect-imports");
-            expect(result.report.skippedAfterRed).toBe(1);
-            const indexAfter = yield* fs.readFile(path.join(root, ".git/index"));
-            expect(indexAfter).toEqual(indexBefore);
-          }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-        );
-      }
-      const prepareScannerLinkFixture = Effect.fn("prepareScannerLinkFixture")(function* (
-        root: string,
-        control: string
-      ) {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        if (control === "tracked source link") {
-          yield* fs.makeDirectory(path.join(root, "packages/example/src"), { recursive: true });
-          yield* fs.symlink("../../../.beep/targets/target.test.ts", path.join(root, "packages/example/src/linked.ts"));
-          yield* runGit(root, ["add", "-f", "packages/example/src"]);
-        }
-        if (control === "tracked directory link" || control === "benign directory link") {
-          if (control === "benign directory link") {
-            yield* fs.remove(path.join(root, ".beep/targets/target.test.ts"));
-            yield* fs.writeFileString(path.join(root, ".beep/targets/data.yaml"), "fixture: true\n");
-          }
-          const link =
-            control === "benign directory link" ? "packages/example/fixtures/linked" : "packages/example/src";
-          const absoluteLink = path.join(root, link);
-          yield* fs.makeDirectory(path.dirname(absoluteLink), { recursive: true });
-          yield* fs.symlink(path.relative(path.dirname(absoluteLink), path.join(root, ".beep/targets")), absoluteLink);
-          yield* runGit(root, ["add", "-f", link]);
-        }
-      });
-
-      const writeScannerInputFixture = Effect.fn("writeScannerInputFixture")(function* (
-        root: string,
-        control: string,
-        badSource: string
-      ) {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const write = (file: string, text: string) => fs.writeFileString(path.join(root, file), text);
-        const sourceIn = (directory: string, file: string) =>
-          fs
-            .makeDirectory(path.join(root, directory), { recursive: true })
-            .pipe(Effect.andThen(write(`${directory}/${file}`, badSource)));
-        return yield* Match.value(control).pipe(
-          Match.when("ignored test", () => write("packages/example/test/ignored.test.ts", badSource)),
-          Match.when("ignored build test", () => sourceIn("packages/example/build/test", "probe.ts")),
-          Match.when("ignored hidden source", () => sourceIn("packages/example/src/.internal", "probe.ts")),
-          Match.when("ignored root tsdoc", () => write("tsdoc.json", "{}")),
-          Match.when("ignored workspace config", () => write("packages/example/tsconfig.json", "{}")),
-          Match.when("ignored pnpm config", () => write("pnpm-workspace.yaml", "packages: []\n")),
-          Match.when("ignored config", () => write("packages/example/docgen.json", "{}")),
-          Match.when("ordinary generated artifacts", () =>
-            Effect.gen(function* () {
-              yield* write(".oxlintrc.docs.prebuilt.json", "{}");
-              yield* fs.makeDirectory(path.join(root, "packages/example/.next"), { recursive: true });
-              yield* write("packages/example/.next/package.json", "{}");
-            })
-          ),
-          Match.when("ignored directory link", () =>
-            fs
-              .makeDirectory(path.join(root, "packages/example/src"), { recursive: true })
-              .pipe(Effect.andThen(fs.symlink("../../../.beep/targets", path.join(root, "packages/example/src/test"))))
-          ),
-          Match.orElse(() => Effect.void)
-        );
-      });
-
-      for (const control of [
-        "ignored test",
-        "ignored build test",
-        "ignored config",
-        "ignored root tsdoc",
-        "ignored workspace config",
-        "ignored pnpm config",
-        "ordinary generated artifacts",
-        "ignored hidden source",
-        "tracked source link",
-        "tracked directory link",
-        "ignored directory link",
-        "benign directory link",
-      ] as const) {
-        it.effect(`checks filesystem scanner inputs for ${control}`, () =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const root = yield* fs.makeTempDirectoryScoped({ prefix: "report-scanner-inputs-" });
-            yield* initializeReportOnlyRepository(root);
-            yield* fs.makeDirectory(path.join(root, "packages/example/test"), { recursive: true });
-            yield* fs.makeDirectory(path.join(root, ".beep/targets"), { recursive: true });
-            const badSource =
-              'import * as Effect from "effect/Effect"; import { it } from "vitest"; it("probe", () => Effect.runSync(Effect.void));';
-            const project = new Project({ skipAddingFilesFromTsConfig: true });
-            const source = project.createSourceFile("packages/example/test/probe.test.ts", badSource);
-            const findings = yield* detectEffectVitestFindings(
-              source,
-              "packages/example/test/probe.test.ts",
-              "@beep/example"
-            );
-            expect(A.some(findings, (finding) => finding.ruleId === "EV001")).toBe(true);
-            yield* fs.writeFileString(
-              path.join(root, ".git/info/exclude"),
-              ".beep/\n.oxlintrc.docs.prebuilt.json\ntsdoc.json\npnpm-workspace.yaml\npackages/example/tsconfig.json\npackages/example/.next/\npackages/example/src/\npackages/example/build/\npackages/example/test/ignored.test.ts\npackages/example/docgen.json\n"
-            );
-            yield* fs.writeFileString(path.join(root, ".beep/targets/target.test.ts"), badSource);
-            yield* prepareScannerLinkFixture(root, control);
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "--allow-empty", "-m", "scanner base"]);
-            yield* runGit(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-            yield* fs.makeDirectory(path.join(root, "docs/reports"), { recursive: true });
-            yield* fs.writeFileString(path.join(root, "docs/reports/probe.md"), "report\n");
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "-m", "scanner report"]);
-            yield* writeScannerInputFixture(root, control, badSource);
-            const run = collectGithubCheckLaneWavesForTesting(
-              "scanner-inputs",
-              [
-                GithubCheckLaneWaveSpec.make({
-                  wave: "preflight",
-                  lanes: [
-                    reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-                    reportLane(root, "lint:effect-imports"),
-                  ],
-                }),
-              ],
-              "collect-all",
-              undefined
-            );
-            const result = yield* withEnvVarEffect(
-              "BEEP_YEET_PROOF_BASE",
-              undefined,
-              withEnvVarEffect(
-                "BEEP_YEET_LANE_PROOF_MODE",
-                "off",
-                withEnvVarEffect("BEEP_QUALITY_REPORT_ONLY_SKIP", "1", run)
-              )
-            );
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(
-              A.replicate(
-                control === "benign directory link" ||
-                  control === "ignored build test" ||
-                  control === "ordinary generated artifacts"
-                  ? "skipped"
-                  : "failed",
-                2
-              )
-            );
-          }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-        );
-      }
-
-      for (const [name, srcDir, kind] of [
-        ["literal metachar root", "src[one]", "tracked"],
-        ["changed docs source", "../../docs/custom", "changed"],
-        ["changed goal source", "../../goals/demo/custom", "changed"],
-        ["ignored metachar source", "src[one]", "ignored"],
-        ["linked metachar root", "src[one]", "linked"],
-        ["explicit node_modules root", "node_modules/custom", "ignored"],
-        ["known missing custom root", "missing[one]", "missing"],
-        ["entry stat refusal", "src", "denied"],
-      ] as const) {
-        it.effect(`preserves actual JSDoc discovery for ${name}`, () =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const root = yield* fs.makeTempDirectoryScoped({ prefix: "report-custom-source-" });
-            yield* initializeReportOnlyRepository(root);
-            const source = path.join(root, "packages/example", srcDir);
-            const file = path.join(source, "ordinary.ts");
-            const config = yield* encodeJson({ srcDir });
-            yield* fs.writeFileString(path.join(root, "packages/example/docgen.json"), config);
-            yield* fs.writeFileString(path.join(root, ".git/info/exclude"), ".beep/\nordinary.ts\n");
-            if (kind === "tracked" || kind === "denied" || kind === "changed") {
-              yield* fs.makeDirectory(source, { recursive: true });
-              yield* fs.writeFileString(file, "export const value = 1;\n");
-              yield* runGit(root, ["add", "-f", path.relative(root, file)]);
-            }
-            if (kind === "linked") {
-              yield* fs.makeDirectory(path.join(root, ".beep/custom"), { recursive: true });
-              yield* fs.writeFileString(path.join(root, ".beep/custom/ordinary.ts"), "export const value = 1;\n");
-              yield* fs.symlink("../../.beep/custom", source);
-              yield* runGit(root, ["add", "-f", path.relative(root, source)]);
-            }
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "-m", "custom source base"]);
-            yield* runGit(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-            yield* fs.makeDirectory(path.join(root, "docs/reports"), { recursive: true });
-            yield* fs.writeFileString(path.join(root, "docs/reports/probe.md"), "report\n");
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "-m", "custom source report"]);
-            yield* Match.value(kind).pipe(
-              Match.when("changed", () =>
-                fs
-                  .writeFileString(file, "export const value = 2;\n")
-                  .pipe(
-                    Effect.andThen(runGit(root, ["add", "."])),
-                    Effect.andThen(runGit(root, ["commit", "-m", "changed custom scanner input"]))
-                  )
-              ),
-              Match.orElse(() => Effect.void)
-            );
-            if (kind === "ignored") {
-              yield* fs.makeDirectory(source, { recursive: true });
-              yield* fs.writeFileString(file, "export const value = 1;\n");
-            }
-            const run = Effect.gen(function* () {
-              if (kind === "denied") {
-                const error = yield* listSourceFiles(source, path).pipe(Effect.flip);
-                expect(error.message).toContain("Failed to stat");
-              } else {
-                const actual = yield* listSourceFiles(source, path);
-                expect(A.length(actual)).toBe(kind === "missing" ? 0 : 1);
-              }
-              return yield* collectGithubCheckLaneWavesForTesting(
-                "custom-source",
-                [
-                  GithubCheckLaneWaveSpec.make({
-                    wave: "preflight",
-                    lanes: [
-                      reportLane(root, "quality:jsdoc-ratchet:regenerated"),
-                      reportLane(root, "lint:effect-imports"),
-                    ],
-                  }),
-                ],
-                "collect-all",
-                undefined
-              );
-            });
-            const checked =
-              kind === "denied"
-                ? run.pipe(
-                    Effect.provideService(FileSystem.FileSystem, {
-                      ...fs,
-                      stat: (target) =>
-                        target === file
-                          ? Effect.fail(
-                              PlatformError.systemError({
-                                _tag: "PermissionDenied",
-                                module: "FileSystem",
-                                method: "stat",
-                                pathOrDescriptor: file,
-                              })
-                            )
-                          : fs.stat(target),
-                    })
-                  )
-                : run;
-            const result = yield* withEnvVarEffect(
-              "BEEP_YEET_PROOF_BASE",
-              undefined,
-              withEnvVarEffect(
-                "BEEP_YEET_LANE_PROOF_MODE",
-                "off",
-                withEnvVarEffect("BEEP_QUALITY_REPORT_ONLY_SKIP", "1", checked)
-              )
-            );
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(
-              A.replicate(kind === "tracked" || kind === "missing" ? "skipped" : "failed", 2)
-            );
-          }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-        );
-      }
-
-      it.effect("preserves default import discovery with an explicit current root", () =>
-        Effect.gen(function* () {
-          const options = EffectImportRulesOptions.make({
-            includePaths: ["src/commands/Quality/Tasks.ts"],
-            excludePaths: [],
-          });
-          const explicit = yield* discoverEffectImportSourceFiles(options, process.cwd());
-          const implicit = yield* discoverEffectImportSourceFiles(options);
-          expect(explicit).toEqual(implicit);
-        })
-      );
-
-      for (const control of [
-        "all selected",
-        "restored generator",
-        "retained generator",
-        "between selected",
-        "mixed checkouts",
-        "opt-out",
-        "automatic default",
-        "unknown opt-in",
-        "missing base",
-      ] as const) {
-        it.effect(`revalidates report-only selection for ${control}`, () =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const root = yield* fs.makeTempDirectoryScoped({ prefix: "report-only-revalidation-" });
-            yield* initializeReportOnlyRepository(root);
-            yield* fs.writeFileString(path.join(root, "source.ts"), "export const baseline = true;\n");
-            yield* runGit(root, ["add", "source.ts"]);
-            yield* runGit(root, ["commit", "-m", "tracked source base"]);
-            yield* runGit(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-            yield* fs.makeDirectory(path.join(root, "docs/reports"), { recursive: true });
-            yield* fs.writeFileString(path.join(root, "docs/reports/probe.md"), "report\n");
-            yield* runGit(root, ["add", "."]);
-            yield* runGit(root, ["commit", "-m", "clean report"]);
-            if (control === "restored generator") {
-              yield* fs.writeFileString(path.join(root, "source.ts"), "initially dirty\n");
-            }
-            const other = yield* fs.makeTempDirectoryScoped({ prefix: "report-only-other-" });
-            const command = Match.value(control).pipe(
-              Match.when("restored generator", () => "git restore --worktree -- source.ts"),
-              Match.whenOr("retained generator", "between selected", () => "echo changed > source.ts"),
-              Match.when("missing base", () => "git update-ref -d refs/remotes/origin/main"),
-              Match.orElse(() => "exit 0")
-            );
-            const generator = reportLane(control === "mixed checkouts" ? other : root, "retained:generator", command);
-            const selected = A.map(ReportOnlyInertLaneId.literals, (id) => reportLane(root, id));
-            const ordered = Match.value(control).pipe(
-              Match.when("mixed checkouts", () => [...selected, generator]),
-              Match.when("between selected", () => [O.getOrThrow(A.head(selected)), generator, ...A.drop(selected, 1)]),
-              Match.orElse(() => [generator, ...selected])
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "reports",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: ordered })],
-              "collect-all"
-            );
-            const result = yield* withEnvVarEffect(
-              "BEEP_YEET_PROOF_BASE",
-              undefined,
-              withEnvVarEffect(
-                "BEEP_YEET_LANE_PROOF_MODE",
-                "off",
-                withEnvVarEffect(
-                  "BEEP_QUALITY_REPORT_ONLY_SKIP",
-                  Match.value(control).pipe(
-                    Match.when("opt-out", () => "0"),
-                    Match.when("automatic default", () => undefined),
-                    Match.when("unknown opt-in", () => "true"),
-                    Match.orElse(() => "1")
-                  ),
-                  run
-                )
-              )
-            );
-            const opted = A.filter(result.laneReport.lanes, (lane) => S.is(ReportOnlyInertLaneId)(lane.id));
-            const statuses = Match.value(control).pipe(
-              Match.whenOr("all selected", "restored generator", "automatic default", () => ["skipped", "skipped"]),
-              Match.when("between selected", () => ["skipped", "failed"]),
-              Match.orElse(() => ["failed", "failed"])
-            );
-            expect(A.map(opted, (lane) => lane.status)).toEqual(statuses);
-          }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-        );
-      }
-    });
-
     it.effect("stops after a precise red and marks the unlaunched tail", () =>
       collectGithubCheckLaneWavesForTesting(
         "pre-push",
@@ -3961,7 +2981,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const markerPath = path.join(tempRoot, ".beep", "lane-marker.txt");
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(tempRoot, "proof:test", "preflight", "echo run >> .beep/lane-marker.txt");
+            const lane = laneProofTestLane(tempRoot)("proof:test", "preflight", "echo run >> .beep/lane-marker.txt");
             const waves = [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })];
             const run = collectGithubCheckLaneWavesForTesting("proof", waves, "fail-fast");
             const runWithLaneProof = withEnvVarEffect(
@@ -4001,7 +3021,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-defaults-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(tempRoot, "proof:defaults", "preflight", "process.exit(0)", true);
+            const lane = laneProofTestLane(tempRoot)("proof:defaults", "preflight", "process.exit(0)", true);
             const disabled = yield* withEnvVarEffect(
               "BEEP_YEET_LANE_PROOF_MODE",
               undefined,
@@ -4036,7 +3056,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             );
             yield* persistLaneProofs(emptySession, [
               [lane, 1],
-              [laneProofTestLane(path.join(tempRoot, "other"), "proof:other", "preflight", "process.exit(0)"), 1],
+              [laneProofTestLane(path.join(tempRoot, "other"))("proof:other", "preflight", "process.exit(0)"), 1],
             ]);
           },
           Effect.provideServiceEffect(Console.Console, TestConsole.make)
@@ -4054,7 +3074,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-tree-failure-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(tempRoot, "proof:tree-failure", "preflight", "process.exit(0)");
+            const lane = laneProofTestLane(tempRoot)("proof:tree-failure", "preflight", "process.exit(0)");
             const session = yield* withGitShim(
               tempRoot,
               'if [ "$1" = write-tree ]; then echo "simulated write-tree failure" >&2; exit 1; fi',
@@ -4080,7 +3100,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const emptyPath = path.join(tempRoot, ".beep", "empty-path");
             yield* fs.makeDirectory(emptyPath, { recursive: true });
 
-            const lane = laneProofTestLane(tempRoot, "proof:no-git", "preflight", "process.exit(0)");
+            const lane = laneProofTestLane(tempRoot)("proof:no-git", "preflight", "process.exit(0)");
             const session = yield* withEnvVarEffect("PATH", emptyPath, prepareLaneProofSession([lane], "active"));
             session.pipe(assertNone);
           },
@@ -4104,7 +3124,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
             const lanes = (wave: GithubCheckLaneWave) =>
               A.map(["a", "b", "c"], (suffix) =>
-                laneProofTestLane(tempRoot, `proof:${wave}:${suffix}`, wave, `echo ${suffix} >> .beep/${wave}.txt`)
+                laneProofTestLane(tempRoot)(`proof:${wave}:${suffix}`, wave, `echo ${suffix} >> .beep/${wave}.txt`)
               );
             const run = collectGithubCheckLaneWavesForTesting(
               "proof-single-hash",
@@ -4156,8 +3176,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 GithubCheckLaneWaveSpec.make({
                   wave: "preflight",
                   lanes: [
-                    laneProofTestLane(tempRoot, "quality:security", "preflight", "true"),
-                    laneProofTestLane(tempRoot, "repo-sanity:bun-audit", "preflight", "true"),
+                    laneProofTestLane(tempRoot)("quality:security", "preflight", "true"),
+                    laneProofTestLane(tempRoot)("repo-sanity:bun-audit", "preflight", "true"),
                   ],
                 }),
               ],
@@ -4197,9 +3217,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 GithubCheckLaneWaveSpec.make({
                   wave: "preflight",
                   lanes: [
-                    laneProofTestLane(tempRoot, "proof:quiet", "preflight", "echo quiet >> .beep/quiet.txt"),
-                    laneProofTestLane(
-                      tempRoot,
+                    laneProofTestLane(tempRoot)("proof:quiet", "preflight", "echo quiet >> .beep/quiet.txt"),
+                    laneProofTestLane(tempRoot)(
                       "proof:mutator",
                       "preflight",
                       'echo run >> .beep/mutator.txt; echo "# moved $(cat .beep/mutator.txt | wc -l)" > README.md'
@@ -4239,8 +3258,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* initializeLaneProofRepository(tempRoot);
 
             const atRuns = (runs: string) => {
-              const lane = laneProofTestLane(
-                tempRoot,
+              const lane = laneProofTestLane(tempRoot)(
                 "quality:test-unit",
                 "heavy",
                 "echo run >> .beep/property-marker.txt",
@@ -4330,8 +3348,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const markerPath = path.join(tempRoot, ".beep", "ambient-marker.txt");
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:ambient-env",
               "preflight",
               "echo run >> .beep/ambient-marker.txt"
@@ -4470,8 +3487,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const markerPath = path.join(tempRoot, ".beep", "missing-base-marker.txt");
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:missing-base",
               "preflight",
               "mkdir -p .beep; echo run >> .beep/missing-base-marker.txt"
@@ -4512,12 +3528,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               GithubCheckLaneWaveSpec.make({
                 wave: "preflight",
                 lanes: [
-                  laneProofTestLane(tempRoot, "proof:preflight", "preflight", "echo preflight >> .beep/lanes.txt"),
+                  laneProofTestLane(tempRoot)("proof:preflight", "preflight", "echo preflight >> .beep/lanes.txt"),
                 ],
               }),
               GithubCheckLaneWaveSpec.make({
                 wave: "heavy",
-                lanes: [laneProofTestLane(tempRoot, "proof:heavy", "heavy", "echo heavy >> .beep/lanes.txt")],
+                lanes: [laneProofTestLane(tempRoot)("proof:heavy", "heavy", "echo heavy >> .beep/lanes.txt")],
               }),
             ];
             const run = collectGithubCheckLaneWavesForTesting("proof-waves", waves, "fail-fast");
@@ -4545,14 +3561,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-history-rewrite-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const secretsLane = laneProofTestLane(
-              tempRoot,
+            const secretsLane = laneProofTestLane(tempRoot)(
               "quality:secrets",
               "preflight",
               "echo secrets >> .beep/secrets-history.txt"
             );
-            const commitlintLane = laneProofTestLane(
-              tempRoot,
+            const commitlintLane = laneProofTestLane(tempRoot)(
               "quality:commitlint",
               "preflight",
               "echo commitlint >> .beep/commitlint-history.txt"
@@ -4605,8 +3619,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-cross-wave-mutation-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const heavyLane = laneProofTestLane(
-              tempRoot,
+            const heavyLane = laneProofTestLane(tempRoot)(
               "proof:heavy-after-mutation",
               "heavy",
               "echo heavy >> .beep/heavy-after-mutation.txt"
@@ -4619,8 +3632,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const seeded = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", seedHeavy);
             expect(A.map(seeded.report.lanes, (result) => result.status)).toEqual(["passed"]);
 
-            const mutateLane = laneProofTestLane(
-              tempRoot,
+            const mutateLane = laneProofTestLane(tempRoot)(
               "proof:mutate-before-heavy",
               "preflight",
               "printf '# changed before heavy\\n' > README.md"
@@ -4655,8 +3667,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-security-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "quality:security",
               "preflight",
               "mkdir -p .beep && echo security >> .beep/security.txt"
@@ -4690,8 +3701,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-mutation-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:mutation",
               "preflight",
               "echo run >> .beep/mutation.txt; printf '# mutated\\n' > README.md"
@@ -4730,8 +3740,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* initializeLaneProofRepository(primaryRoot);
             yield* runGit(primaryRoot, ["worktree", "add", "-b", "lane-proof-linked", worktreeRoot, "HEAD"]);
 
-            const lane = laneProofTestLane(
-              worktreeRoot,
+            const lane = laneProofTestLane(worktreeRoot)(
               "proof:worktree",
               "preflight",
               "echo run >> .beep/worktree.txt"
@@ -4765,8 +3774,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-failure-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:failure",
               "preflight",
               "if [[ -f .beep/pass-now ]]; then echo run >> .beep/failure.txt; else touch .beep/pass-now; exit 7; fi"
@@ -12328,8 +11336,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })("lane-proof reuse across Yeet
     GithubCheckLaneWaveSpec.make({
       wave: "preflight",
       lanes: [
-        laneProofTestLane(
-          repoRoot,
+        laneProofTestLane(repoRoot)(
           "fallow:health",
           "preflight",
           "mkdir -p .beep && echo run >> .beep/health-runs.txt"

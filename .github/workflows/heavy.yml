@@ -239,7 +239,7 @@ jobs:
 
       - name: Append Turbo summary
         if: env.BEEP_CI_LANE_USES_TURBO == 'true' && always()
-        run: bun run beep ci append-turbo-summary
+        run: bun run beep ci append-turbo-summary --all
 
       # The gate-report projection (grouped log, annotations, step summary) and the
       # task-outcomes/v2 record that indexes the job's gate records (goals/ci-gate-reports,
