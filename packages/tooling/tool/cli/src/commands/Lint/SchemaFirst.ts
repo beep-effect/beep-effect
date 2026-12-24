@@ -423,7 +423,12 @@ export const schemaFirstParityEntriesFromSourceFile: {
 );
 
 /**
- * Repo-wide schema-first lint command.
+ * Schema-first lint command for the whole repository or the files it is given.
+ *
+ * **Details**
+ *
+ * `--files <path>` (repeatable) checks only those files against their own
+ * inventory rows; without it the command scans the whole repository.
  *
  * **Example** (Run schema-first command)
  *
@@ -457,8 +462,18 @@ export const lintSchemaFirstCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Print the files the scan ran its detectors over as one [schema-first:scanned] JSON line")
     ),
+    files: Flag.String("files").pipe(
+      Flag.atLeast(0),
+      Flag.withDescription(
+        "Check only these files (repeatable, repository-relative) against their inventory rows, with no full scan"
+      )
+    ),
   },
-  Effect.fn(function* ({ write, admitParityBacklog, reportScannedFiles }) {
-    yield* runSchemaFirstLint(SchemaFirstLintOptions.make({ write, admitParityBacklog, reportScannedFiles }));
+  Effect.fn(function* ({ write, admitParityBacklog, reportScannedFiles, files }) {
+    yield* runSchemaFirstLint(SchemaFirstLintOptions.make({ write, admitParityBacklog, reportScannedFiles, files }));
   })
-).pipe(Command.withDescription("Verify the repo-wide schema-first inventory baseline"));
+).pipe(
+  Command.withDescription(
+    "Verify the schema-first inventory baseline for the whole repository, or only the files named by --files"
+  )
+);

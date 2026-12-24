@@ -109,7 +109,7 @@ const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepar
   yield* fs.makeDirectory(path.join(root, "scripts/cloud"), { recursive: true });
   yield* fs.makeDirectory(bin);
   yield* fs.makeDirectory(home);
-  for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256"]) {
+  for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256", "mise.toml"]) {
     yield* fs.copyFile(path.join(repoRoot, file), path.join(root, file));
   }
   const coveragePin = path.join(root, "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts");

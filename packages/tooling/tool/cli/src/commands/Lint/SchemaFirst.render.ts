@@ -156,6 +156,18 @@ const logSchemaFirstSummary = Effect.fn("logSchemaFirstSummary")(function* (summ
   }
 });
 
+const logNamedFiles = Effect.fn("logNamedFiles")(function* (input: {
+  readonly named: ReadonlyArray<string>;
+  readonly outside: ReadonlyArray<string>;
+}) {
+  if (A.isReadonlyArrayNonEmpty(input.outside)) {
+    yield* Console.log(
+      `[schema-first] skipped ${input.outside.length} file(s) outside the scan scope: ${A.join(input.outside, ", ")}`
+    );
+  }
+  yield* Console.log(`[schema-first] files=${input.named.length} (scoped; the full run covers the repository)`);
+});
+
 const logMissingEntries = Effect.fn("logMissingEntries")(function* (entries: ReadonlyArray<SchemaFirstInventoryEntry>) {
   if (entries.length > 0) {
     yield* Console.error("[schema-first] untracked live findings:");
@@ -338,6 +350,7 @@ export const SchemaFirstRender = {
   logEnforcedCandidates,
   logLiteralKitConstAssertionViolations,
   logMissingEntries,
+  logNamedFiles,
   logScannedFiles,
   logSchemaFirstSummary,
   logStaleEntries,

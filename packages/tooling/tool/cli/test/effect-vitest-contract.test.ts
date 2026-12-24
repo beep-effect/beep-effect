@@ -572,9 +572,9 @@ it("reports introduced findings grouped by file in path order behind the stable 
   ];
   deepStrictEqual(formatEffectVitestIntroducedReport(introduced), [
     "[effect-vitest] 4 new finding(s)",
-    "[effect-vitest]   apps/labs/demo/test/App.test.ts: 1 new finding(s)",
-    "[effect-vitest]   packages/example/test/a.test.ts: 2 new finding(s)",
-    "[effect-vitest]   packages/zeta/test/z.test.ts: 1 new finding(s)",
+    "[effect-vitest]   apps/labs/demo/test/App.test.ts: 1 new finding(s) at line 5 EV001",
+    "[effect-vitest]   packages/example/test/a.test.ts: 2 new finding(s) at line 4 EV001, line 9 EV001",
+    "[effect-vitest]   packages/zeta/test/z.test.ts: 1 new finding(s) at line 3 EV001",
     "[effect-vitest] total: 4 new finding(s) in 3 file(s); refresh with `bun run beep lint effect-vitest --write` after reviewing them",
   ]);
   deepStrictEqual(formatEffectVitestIntroducedReport([]), []);
@@ -587,7 +587,16 @@ it("keeps control-bearing filenames inside one prefixed report line", () => {
   });
   deepStrictEqual(
     formatEffectVitestIntroducedReport([row])[1],
-    "[effect-vitest]   packages/example/test/evil[control]::error::forged[control][control][2J[control][control][control].test.ts: 1 new finding(s)"
+    "[effect-vitest]   packages/example/test/evil[control]::error::forged[control][control][2J[control][control][control].test.ts: 1 new finding(s) at line 4 EV001"
+  );
+});
+
+it("caps the lines one file's report line lists and counts the rest", () => {
+  const rows = A.map(A.range(1, 13), (line) => finding(line, "Effect.runSync(program)"));
+  assertTrue(
+    Str.endsWith(
+      ": 13 new finding(s) at line 1 EV001, line 2 EV001, line 3 EV001, line 4 EV001, line 5 EV001, line 6 EV001, line 7 EV001, line 8 EV001, line 9 EV001, line 10 EV001, and 3 more"
+    )(formatEffectVitestIntroducedReport(rows)[1] ?? "")
   );
 });
 
