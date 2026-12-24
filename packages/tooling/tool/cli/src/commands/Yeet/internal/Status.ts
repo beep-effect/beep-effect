@@ -48,6 +48,7 @@ import { findOpenPullRequestViaRest } from "./PullRequest.ts";
 import {
   deriveYeetReviewThreadState,
   ghActorFromReviewThread,
+  isAuthorOnlyReviewThread,
   summarizeYeetReviewThreadStates,
   YeetReviewThreadNewestComment,
   YeetReviewThreadStateCounts,
@@ -275,6 +276,7 @@ class GhStatusReviewThread extends S.Opaque<GhStatusReviewThread, { readonly bra
     // The thread's newest comment; a resolved thread whose last word is not the
     // PR author's is a follow-up the author has not read or answered.
     latest: S.optionalKey(GhStatusThreadCommentConnection),
+    authorOnly: S.Boolean,
   }).pipe(
     $I.annoteSchema("GhStatusReviewThread", {
       description:
@@ -775,9 +777,10 @@ const statusThreadComment = (comment: ReviewThreadComment): GhStatusThreadCommen
 
 // The kit thread in the shape the triage reads: the opening comment (the
 // objection) and the newest comment (who spoke last).
-const statusThread = (thread: ReviewThreadNode): GhStatusReviewThread =>
+const statusThread = (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): GhStatusReviewThread =>
   GhStatusReviewThread.make({
     id: thread.id,
+    authorOnly: isAuthorOnlyReviewThread(thread, pullRequestAuthor),
     isResolved: thread.isResolved,
     isOutdated: thread.isOutdated,
     path: thread.path,
@@ -791,7 +794,7 @@ const statusThread = (thread: ReviewThreadNode): GhStatusReviewThread =>
 
 const statusThreadPages = (read: ReviewThreads): GhStatusReviewThreadPages => ({
   pullRequestAuthor: read.pullRequestAuthor,
-  threads: A.map(read.threads, statusThread),
+  threads: A.map(read.threads, (thread) => statusThread(thread, read.pullRequestAuthor)),
 });
 
 // Every page of the pull request's threads through the kit (which refuses a
@@ -942,6 +945,7 @@ const reviewThreadTriage = (
       opening,
       O.flatMap((comment) => O.fromNullishOr(comment.databaseId))
     ),
+    ...(thread.authorOnly ? { authorOnly: true } : {}),
   });
 };
 
