@@ -2,6 +2,9 @@ import * as NodeURL from "node:url";
 import {
   CI_LANE_DESCRIPTORS,
   CiOperationalPatterns,
+  ciBinaryCommand,
+  ciBootstrapCommands,
+  ciCommand,
   ciOperationalPatterns,
   HEAVY_DOCGEN_RELEVANT_SOURCE,
   HEAVY_LANE_IDS,
@@ -19,6 +22,9 @@ import { assert, expect } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Config from "effect/Config";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Command from "effect/cli/Command";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constant, pipe } from "effect/Function";
@@ -29,9 +35,12 @@ import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as R from "effect/Record";
+import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
+import * as TestConsole from "effect/testing/TestConsole";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
 
@@ -315,27 +324,64 @@ const gitIn =
 const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts";
 const FETCH_BEEP_CI_ACTION = "./.github/actions/fetch-beep-ci";
 
-const changeProfile = (
-  cliEntry: string,
+const runCi = Command.runWith(ciBinaryCommand, { version: "0.0.0" });
+const consoleText = Effect.map(
+  Effect.all([TestConsole.logLines, TestConsole.errorLines], { concurrency: 1 }),
+  ([logged, errors]) => ({ stdout: A.map(logged, String), stderr: A.map(errors, String) })
+);
+
+const runCiInProcess = Effect.fnUntraced(function* (
+  args: ReadonlyArray<string>,
+  environment: Readonly<Record<string, string>>
+) {
+  const before = yield* consoleText;
+  const exitCode = yield* runCi(["ci", ...args]).pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)),
+    Effect.match({ onFailure: Runtime.getErrorExitCode, onSuccess: () => 0 })
+  );
+  const after = yield* consoleText;
+  return {
+    exitCode,
+    stdout: A.join(A.drop(after.stdout, A.length(before.stdout)), "\n"),
+    stderr: A.join(A.drop(after.stderr, A.length(before.stderr)), "\n"),
+  };
+});
+
+const spawningIn =
+  (cwd: string) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(Effect.service(ChildProcessSpawner.ChildProcessSpawner), (spawner) =>
+      Effect.provideService(
+        effect,
+        ChildProcessSpawner.ChildProcessSpawner,
+        // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: runs the real git in the fixture repository, which a scripted completion cannot do
+        ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setCwd(command, cwd)))
+      )
+    );
+
+const profileIn = Effect.fnUntraced(function* (
   cwd: string,
-  eventName: string,
-  outputPath = ""
-): Readonly<Record<string, string>> => {
-  const result = Bun.spawnSync(["bun", cliEntry, "ci", "change-profile", "origin/main", "HEAD"], {
-    cwd,
-    env: {
-      ...process.env,
-      GITHUB_EVENT_NAME: eventName,
-      GITHUB_OUTPUT: outputPath,
-      BEEP_CI_PR_BASE_SHA: "",
-      BEEP_CI_PR_HEAD_SHA: "",
-    },
-    stderr: "pipe",
-    stdout: "pipe",
-  });
-  assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-  return parseProfileOutput(result.stdout.toString());
-};
+  refs: ReadonlyArray<string>,
+  environment: Readonly<Record<string, string>>
+) {
+  const result = yield* runCiInProcess(["change-profile", ...refs], environment).pipe(spawningIn(cwd));
+  assert.strictEqual(result.exitCode, 0, result.stderr);
+  return parseProfileOutput(result.stdout);
+});
+
+const syntheticProc = Effect.fnUntraced(function* (tempRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const proc = path.join(tempRoot, "proc");
+  yield* fs.makeDirectory(proc);
+  yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
+  yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
+  yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
+  return proc;
+});
+
+const changeProfile = (cwd: string, eventName: string, outputPath = "") =>
+  profileIn(cwd, ["origin/main", "HEAD"], { GITHUB_EVENT_NAME: eventName, GITHUB_OUTPUT: outputPath });
 
 // The workflow and action sources the credential-policy cases judge together,
 // read and parsed once per case so each one sees the same documents.
@@ -771,29 +817,26 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     "discards resource evidence when sample or summary files become unwritable",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       for (const filename of ["check.tsv", "check.md"]) {
         const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const result = Bun.spawnSync(
+        const proc = yield* syntheticProc(tempRoot);
+        const result = yield* runCiInProcess(
           [
-            "bun",
-            path.join(repoRoot, CI_ENTRY),
-            "ci",
             "runner-resources",
             "check",
             "--",
             "bash",
             "-c",
-            'target="$RUNNER_TEMP/beep-runner-resources/$1"; rm "$target"; mkdir "$target"; exit 7',
+            'target="$1/beep-runner-resources/$2"; rm "$target"; mkdir "$target"; exit 7',
             "fixture",
+            tempRoot,
             filename,
           ],
-          { env: { ...process.env, RUNNER_TEMP: tempRoot }, stderr: "pipe", stdout: "pipe" }
+          { RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }
         );
         assert.strictEqual(result.exitCode, 7);
-        assert.include(result.stderr.toString(), "resource measurement unavailable");
-        assert.notInclude(result.stdout.toString(), "### Runner resources:");
+        assert.include(result.stderr, "resource measurement unavailable");
+        assert.notInclude(result.stdout, "### Runner resources:");
       }
     })
   );
@@ -820,37 +863,21 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     "samples a synthetic proc tree and preserves signal termination codes",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const proc = path.join(tempRoot, "proc");
-      yield* fs.makeDirectory(proc);
-      yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
-      yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
-      yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
+      const proc = yield* syntheticProc(tempRoot);
       for (const [signal, code] of [
         ["TERM", 143],
         ["INT", 130],
         ["KILL", 137],
       ] as const) {
-        const result = Bun.spawnSync(
-          [
-            "bun",
-            path.join(repoRoot, CI_ENTRY),
-            "ci",
-            "runner-resources",
-            "fixture",
-            "--",
-            "bash",
-            "-c",
-            `kill -${signal} $$`,
-          ],
-          { env: { ...process.env, RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }, stdout: "pipe", stderr: "pipe" }
+        const result = yield* runCiInProcess(
+          ["runner-resources", "fixture", "--", "bash", "-c", `kill -${signal} $$`],
+          { RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }
         );
         assert.strictEqual(result.exitCode, code);
-        assert.include(result.stdout.toString(), `| Lane exit status | ${code} |`);
-        assert.include(result.stdout.toString(), "| Host memory GiB | 2.00 |");
-        assert.include(result.stdout.toString(), "| Sampled used-memory peak GiB | 1.00 |");
+        assert.include(result.stdout, `| Lane exit status | ${code} |`);
+        assert.include(result.stdout, "| Host memory GiB | 2.00 |");
+        assert.include(result.stdout, "| Sampled used-memory peak GiB | 1.00 |");
       }
     })
   );
@@ -859,8 +886,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     "renders the exact runner-resources table with and without the CPU row",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       const table = (stdout: string): string =>
         pipe(
           Str.split(stdout, "\n"),
@@ -886,30 +911,14 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         ],
       ] as const) {
         const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const proc = path.join(tempRoot, "proc");
-        yield* fs.makeDirectory(proc);
-        yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
-        yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
-        yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
-        const result = Bun.spawnSync(
-          [
-            "bun",
-            path.join(repoRoot, CI_ENTRY),
-            "ci",
-            "runner-resources",
-            lane,
-            "--",
-            "bash",
-            "-c",
-            script,
-            "fixture",
-            proc,
-          ],
-          { env: { ...process.env, RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }, stdout: "pipe", stderr: "pipe" }
-        );
+        const proc = yield* syntheticProc(tempRoot);
+        const result = yield* runCiInProcess(["runner-resources", lane, "--", "bash", "-c", script, "fixture", proc], {
+          RUNNER_TEMP: tempRoot,
+          BEEP_CI_PROC_ROOT: proc,
+        });
         assert.strictEqual(result.exitCode, 3);
         assert.strictEqual(
-          table(result.stdout.toString()),
+          table(result.stdout),
           A.join(
             [...head, "| Lane exit status | 3 |", ...memory, ...cpuRows, `| Swap-in / swap-out pages | ${swap} |`],
             "\n"
@@ -940,32 +949,54 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  it.effect(
-    "refuses recovered final-sample evidence after a periodic sampling failure",
-    Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const result = Bun.spawnSync(
-        [
-          "bun",
-          path.join(repoRoot, CI_ENTRY),
-          "ci",
-          "runner-resources",
-          "fixture",
-          "--",
-          "bash",
-          "-c",
-          'target="$RUNNER_TEMP/beep-runner-resources/fixture.tsv"; mv "$target" "$target.saved"; mkdir "$target"; sleep 6; rmdir "$target"; mv "$target.saved" "$target"; exit 9',
-        ],
-        { env: { ...process.env, RUNNER_TEMP: tempRoot }, stdout: "pipe", stderr: "pipe" }
-      );
-      assert.strictEqual(result.exitCode, 9);
-      assert.include(result.stderr.toString(), "resource measurement unavailable");
-      assert.notInclude(result.stdout.toString(), "### Runner resources:");
-    })
-  );
+  it.layer(TestClock.layer())((it) => {
+    it.effect(
+      "refuses recovered final-sample evidence after a periodic sampling failure",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const tempRoot = yield* fs.makeTempDirectoryScoped();
+        const proc = yield* syntheticProc(tempRoot);
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const samples = path.join(tempRoot, "beep-runner-resources", "fixture.tsv");
+        const sampleFailed = yield* Deferred.make<void>();
+        const observedFileSystem = FileSystem.FileSystem.of({
+          ...fs,
+          writeFileString: Effect.fnUntraced(function* (target, data, options) {
+            yield* fs
+              .writeFileString(target, data, options)
+              .pipe(
+                Effect.tapError(() => (target === samples ? Deferred.succeed(sampleFailed, undefined) : Effect.void))
+              );
+          }),
+        });
+        const failOnePeriodicSample = Effect.gen(function* () {
+          yield* fs.rename(samples, `${samples}.saved`);
+          yield* fs.makeDirectory(samples);
+          yield* TestClock.adjust("5 seconds");
+          yield* Deferred.await(sampleFailed);
+          yield* fs.remove(samples, { recursive: true });
+          yield* fs.rename(`${samples}.saved`, samples);
+        });
+        const result = yield* runCiInProcess(["runner-resources", "fixture", "--", "bash", "-c", "exit 9"], {
+          RUNNER_TEMP: tempRoot,
+          BEEP_CI_PROC_ROOT: proc,
+        }).pipe(
+          Effect.provideService(FileSystem.FileSystem, observedFileSystem),
+          Effect.provideService(
+            ChildProcessSpawner.ChildProcessSpawner,
+            // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: holds the real lane open until a periodic sample has failed, which a scripted completion cannot do
+            ChildProcessSpawner.make((command) =>
+              failOnePeriodicSample.pipe(Effect.orDie, Effect.andThen(spawner.spawn(command)))
+            )
+          )
+        );
+        assert.strictEqual(result.exitCode, 9);
+        assert.include(result.stderr, "resource measurement unavailable");
+        assert.notInclude(result.stdout, "### Runner resources:");
+      })
+    );
+  });
 
   it.effect(
     "classifies pinned PR changes independently of newer main code in the merge checkout",
@@ -974,29 +1005,18 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
       const git = gitIn(tempRoot);
       const commit = (message: string) => {
         git(["add", "."]);
         git(["commit", "-m", message]);
         return git(["rev-parse", "HEAD"]);
       };
-      const profile = (base: string, head: string, eventName = "pull_request") => {
-        const result = Bun.spawnSync(["bun", cliEntry, "ci", "change-profile"], {
-          cwd: tempRoot,
-          env: {
-            ...process.env,
-            GITHUB_EVENT_NAME: eventName,
-            GITHUB_OUTPUT: "",
-            BEEP_CI_PR_BASE_SHA: base,
-            BEEP_CI_PR_HEAD_SHA: head,
-          },
-          stderr: "pipe",
-          stdout: "pipe",
+      const profile = (base: string, head: string, eventName = "pull_request") =>
+        profileIn(tempRoot, [], {
+          GITHUB_EVENT_NAME: eventName,
+          BEEP_CI_PR_BASE_SHA: base,
+          BEEP_CI_PR_HEAD_SHA: head,
         });
-        assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-        return parseProfileOutput(result.stdout.toString());
-      };
       const fullProfile = {
         goals_only: "false",
         docs_only: "false",
@@ -1026,10 +1046,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       git(["merge", "--no-ff", "fixture-docs", "-m", "synthetic merge"]);
       const mergeHead = git(["rev-parse", "HEAD"]);
       assert.include(git(["diff", "--name-only", `${base}...HEAD`]), "packages/example/main.ts");
-      assert.strictEqual(profile(base, docsHead).docs_only, "true");
-      assert.strictEqual(profile(base, docsHead).desktop_rust_relevant, "false");
+      const docsProfile = yield* profile(base, docsHead);
+      assert.strictEqual(docsProfile.docs_only, "true");
+      assert.strictEqual(docsProfile.desktop_rust_relevant, "false");
       assert.strictEqual(git(["rev-parse", "HEAD"]), mergeHead);
-      assert.deepStrictEqual(profile(base, docsHead, "push"), fullProfile);
+      const pushProfile = yield* profile(base, docsHead, "push");
+      assert.deepStrictEqual(pushProfile, fullProfile);
       const unknownRefs: ReadonlyArray<readonly [string, string]> = [
         ["", docsHead],
         [base, ""],
@@ -1037,23 +1059,27 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         [base, "missing-head"],
       ];
       for (const [unknownBase, unknownHead] of unknownRefs) {
-        assert.deepStrictEqual(profile(unknownBase, unknownHead), fullProfile);
+        const unknownProfile = yield* profile(unknownBase, unknownHead);
+        assert.deepStrictEqual(unknownProfile, fullProfile);
       }
       // Deletions and code renamed into docs keep verification active.
       git(["checkout", "-b", "fixture-code", base]);
       yield* fs.writeFileString(path.join(tempRoot, "packages/example/pr.ts"), "export {};\n");
       const codeHead = commit("PR changes code");
       git(["checkout", "--detach", mergeHead]);
-      assert.strictEqual(profile(base, codeHead).docs_only, "false");
+      const codeProfile = yield* profile(base, codeHead);
+      assert.strictEqual(codeProfile.docs_only, "false");
       git(["checkout", "-b", "fixture-deletion", base]);
       git(["rm", "packages/example/index.ts"]);
       const deletionHead = commit("PR deletes code");
-      assert.strictEqual(profile(base, deletionHead).docs_only, "false");
+      const deletionProfile = yield* profile(base, deletionHead);
+      assert.strictEqual(deletionProfile.docs_only, "false");
       git(["checkout", "-b", "fixture-rename", base]);
       yield* fs.makeDirectory(path.join(tempRoot, "docs"), { recursive: true });
       git(["mv", "packages/example/index.ts", "docs/moved.md"]);
       const renameHead = commit("PR moves code into docs");
-      assert.strictEqual(profile(base, renameHead).docs_only, "false");
+      const renameProfile = yield* profile(base, renameHead);
+      assert.strictEqual(renameProfile.docs_only, "false");
       const typedRename = Bun.spawnSync(
         [
           "bun",
@@ -1078,7 +1104,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         }
       );
       assert.strictEqual(typedRename.exitCode, 0, typedRename.stderr.toString());
-      assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), profile(base, renameHead));
+      assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), renameProfile);
 
       // Reusable Heavy retains the calling event's GitHub context.
       for (const name of ["check", "heavy", "storybook"]) {
@@ -1098,6 +1124,14 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
+  it("registers the bootstrap commands of the CI binary in the full CLI", () => {
+    const registered = A.flatMap(ciCommand.subcommands, (group) => group.commands);
+    assert.deepStrictEqual(
+      A.filter(ciBootstrapCommands, (command) => !A.some(registered, (candidate) => candidate === command)),
+      []
+    );
+  });
+
   it.effect.each([
     { scenario: "packet prose" },
     { scenario: "nested fixture paths" },
@@ -1107,40 +1141,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
 
       const git = gitIn(tempRoot);
-      const profile = (eventName: string, outputPath = ""): Readonly<Record<string, string>> => {
-        const bootstrap = changeProfile(cliEntry, tempRoot, eventName, outputPath);
-        const typed = Bun.spawnSync(
-          [
-            "bun",
-            path.join(repoRoot, "packages/tooling/tool/cli/src/bin.ts"),
-            "--",
-            "ci",
-            "change-profile",
-            "origin/main",
-            "HEAD",
-          ],
-          {
-            cwd: tempRoot,
-            env: {
-              ...process.env,
-              GITHUB_EVENT_NAME: eventName,
-              GITHUB_OUTPUT: "",
-              BEEP_CI_PR_BASE_SHA: "",
-              BEEP_CI_PR_HEAD_SHA: "",
-            },
-            stdout: "pipe",
-            stderr: "pipe",
-          }
-        );
-        assert.strictEqual(typed.exitCode, 0, typed.stderr.toString());
-        assert.deepEqual(parseProfileOutput(typed.stdout.toString()), bootstrap);
-        return bootstrap;
-      };
+      const profile = (eventName: string, outputPath = "") => changeProfile(tempRoot, eventName, outputPath);
 
       git(["init"]);
       git(["config", "user.email", "ci-profile@example.test"]);
@@ -1170,7 +1174,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       return yield* Match.value(scenario).pipe(
         Match.when("packet prose", () =>
           Effect.gen(function* () {
-            const baselineProfile = profile("pull_request");
+            const baselineProfile = yield* profile("pull_request");
             assert.strictEqual(baselineProfile.goals_only, "false");
             assert.strictEqual(baselineProfile.docs_only, "false");
             assert.strictEqual(baselineProfile.desktop_rust_relevant, "false");
@@ -1178,8 +1182,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             git(["add", "."]);
             git(["commit", "-m", "goals-only"]);
             const outputPath = path.join(tempRoot, "profile-output.txt");
-            assert.strictEqual(profile("pull_request", outputPath).goals_only, "true");
-            assert.strictEqual(profile("pull_request").docs_only, "true");
+            const profile1 = yield* profile("pull_request", outputPath);
+            assert.strictEqual(profile1.goals_only, "true");
+            const profile2 = yield* profile("pull_request");
+            assert.strictEqual(profile2.docs_only, "true");
             const readFileString7 = yield* fs.readFileString(outputPath);
             assert.strictEqual(parseProfileOutput(readFileString7).goals_only, "true");
             yield* fs.remove(outputPath);
@@ -1187,14 +1193,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n");
             git(["add", "."]);
             git(["commit", "-m", "goal metadata"]);
-            assert.strictEqual(profile("pull_request").goals_only, "true");
+            const profile3 = yield* profile("pull_request");
+            assert.strictEqual(profile3.goals_only, "true");
             for (const directory of ["history", "history/reflections", "research"]) {
               yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true });
               yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "");
             }
             git(["add", "."]);
             git(["commit", "-m", "generated packet scaffolding"]);
-            const scaffoldingProfile = profile("pull_request");
+            const scaffoldingProfile = yield* profile("pull_request");
             assert.strictEqual(scaffoldingProfile.goals_only, "true");
             assert.strictEqual(scaffoldingProfile.docs_only, "true");
           })
@@ -1213,7 +1220,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               );
               git(["add", "."]);
               git(["commit", "-m", `nested ${directory} markdown fixture`]);
-              const fixtureProfile = profile("pull_request");
+              const fixtureProfile = yield* profile("pull_request");
               assert.strictEqual(fixtureProfile.goals_only, "false");
               // Heavy admission's path rule counts markdown outside the code roots
               // as documentation, wherever it sits.
@@ -1236,15 +1243,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             }
             git(["add", "."]);
             git(["commit", "-m", "documentation only"]);
-            const docsProfile = profile("pull_request");
+            const docsProfile = yield* profile("pull_request");
             assert.strictEqual(docsProfile.goals_only, "false");
             assert.strictEqual(docsProfile.docs_only, "true");
-            assert.strictEqual(profile("push").docs_only, "false");
+            const profile4 = yield* profile("push");
+            assert.strictEqual(profile4.docs_only, "false");
             yield* fs.makeDirectory(path.join(tempRoot, "packages", "demo"), { recursive: true });
             yield* fs.writeFileString(path.join(tempRoot, "packages", "demo", "README.md"), "# package readme\n");
             git(["add", "."]);
             git(["commit", "-m", "package readme"]);
-            assert.strictEqual(profile("pull_request").docs_only, "false");
+            const profile5 = yield* profile("pull_request");
+            assert.strictEqual(profile5.docs_only, "false");
           })
         ),
         Match.when("goal helpers and mixed", () =>
@@ -1258,22 +1267,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             );
             git(["add", "."]);
             git(["commit", "-m", "goal markdown fixture"]);
-            assert.strictEqual(profile("pull_request").goals_only, "false");
+            const profile6 = yield* profile("pull_request");
+            assert.strictEqual(profile6.goals_only, "false");
             yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "scripts"));
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "scripts", "verify.sh"), "exit 0\n");
             git(["add", "."]);
             git(["commit", "-m", "goal executable"]);
-            const executableProfile = profile("pull_request");
+            const executableProfile = yield* profile("pull_request");
             assert.strictEqual(executableProfile.goals_only, "false");
             assert.strictEqual(executableProfile.docs_only, "true");
             yield* fs.makeDirectory(path.join(tempRoot, "src"));
             yield* fs.writeFileString(path.join(tempRoot, "src", "index.ts"), "export {}\n");
             git(["add", "."]);
             git(["commit", "-m", "mixed"]);
-            const mixedProfile = profile("pull_request");
+            const mixedProfile = yield* profile("pull_request");
             assert.strictEqual(mixedProfile.goals_only, "false");
             assert.strictEqual(mixedProfile.docs_only, "false");
-            assert.strictEqual(profile("push").goals_only, "false");
+            const profile7 = yield* profile("push");
+            assert.strictEqual(profile7.goals_only, "false");
           })
         ),
         Match.exhaustive
@@ -1295,7 +1306,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
       const workflow = parseWorkflowYaml(workflowText);
       const git = gitIn(tempRoot);
-      const profile = (eventName: string) => changeProfile(cliEntry, tempRoot, eventName);
+      const profile = (eventName: string) => changeProfile(tempRoot, eventName);
       const writeAndCommit = Effect.fnUntraced(function* (relativePath: string, content: string, message: string) {
         yield* fs.makeDirectory(path.dirname(path.join(tempRoot, relativePath)), { recursive: true });
         yield* fs.writeFileString(path.join(tempRoot, relativePath), content);
@@ -1321,20 +1332,25 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
       yield* writeAndCommit("docs/notes.md", "# docs only\n", "docs only");
       const docsHead = git(["rev-parse", "HEAD"]);
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "false");
-      assert.strictEqual(profile("push").desktop_rust_relevant, "true");
+      const profile1 = yield* profile("pull_request");
+      assert.strictEqual(profile1.desktop_rust_relevant, "false");
+      const profile2 = yield* profile("push");
+      assert.strictEqual(profile2.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit("apps/professional-desktop/src-tauri/src/lib.rs", "pub fn main() {}\n", "crate change");
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "true");
+      const profile3 = yield* profile("pull_request");
+      assert.strictEqual(profile3.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit(".github/workflows/check.yml", "name: Check\n", "workflow change");
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "true");
+      const profile4 = yield* profile("pull_request");
+      assert.strictEqual(profile4.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit("apps/professional-desktop/src/index.ts", "export {}\n", "desktop frontend change");
-      assert.strictEqual(profile("pull_request").desktop_rust_relevant, "false");
+      const profile5 = yield* profile("pull_request");
+      assert.strictEqual(profile5.desktop_rust_relevant, "false");
 
       const workflowJobs8 = yield* workflowJobs(workflow);
       const steps = jobSteps(workflowJobs8, "professional-desktop-ipc-stdio");
@@ -1876,11 +1892,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const cliEntry = path.join(repoRoot, CI_ENTRY);
       const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/storybook.yml"));
       const workflow = parseWorkflowYaml(workflowText);
       const git = gitIn(tempRoot);
-      const profile = (eventName: string) => changeProfile(cliEntry, tempRoot, eventName);
 
       git(["init"]);
       git(["config", "user.email", "ci-profile@example.test"]);
@@ -1896,7 +1910,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       git(["commit", "-m", "schema change"]);
 
       for (const eventName of ["pull_request", "push"]) {
-        const emitted = profile(eventName);
+        const emitted = yield* changeProfile(tempRoot, eventName);
         assert.notProperty(emitted, "storybook_relevant", eventName);
         assert.strictEqual(emitted.goals_only, "false", eventName);
       }
@@ -2175,7 +2189,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const secretEnvironment = (values: Readonly<Record<string, string>>) =>
         R.mapKeys(values, (name) => `BEEP_CI_SECRET_${name}`);
       let scenario = 0;
-      const jobEnvText = Effect.fnUntraced(function* (input: {
+      type JobEnvInput = {
         readonly eventName: string;
         readonly headRepository: string;
         readonly turboRemoteCache: boolean;
@@ -2183,33 +2197,51 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         readonly turboApi?: string;
         readonly ref?: string;
         readonly secrets?: Readonly<Record<string, string>>;
-      }) {
+      };
+      const jobEnvironment = (input: JobEnvInput, outputPath: string): Readonly<Record<string, string>> => ({
+        ...secretEnvironment(input.secrets ?? secrets),
+        GITHUB_EVENT_NAME: input.eventName,
+        GITHUB_REF: input.ref ?? "",
+        GITHUB_REPOSITORY: "beep-effect/beep-effect",
+        GITHUB_ENV: outputPath,
+        BEEP_CI_HEAD_REPOSITORY: input.headRepository,
+        BEEP_CI_TURBO_REMOTE_CACHE: input.turboRemoteCache ? "true" : "false",
+        BEEP_CI_APP_SECRETS: input.appSecrets ? "true" : "false",
+        BEEP_CI_TURBO_API: input.turboApi ?? "https://cache.example.test",
+        BEEP_CI_TURBO_TEAM: "team_beep",
+      });
+      const assertNoSecretIn = (logged: string) => {
+        assert.notInclude(logged, "write-token");
+        assert.notInclude(logged, "read-token");
+        assert.notInclude(logged, "postgres://");
+      };
+      const emptyOutput = Effect.fnUntraced(function* () {
         scenario += 1;
         const outputPath = path.join(tempRoot, `job-env-${scenario}.txt`);
         yield* fs.writeFileString(outputPath, "");
+        return outputPath;
+      });
+      const jobEnvText = Effect.fnUntraced(function* (input: JobEnvInput) {
+        const outputPath = yield* emptyOutput();
+        const { exitCode, stdout, stderr } = yield* runCiInProcess(["job-env"], jobEnvironment(input, outputPath));
+        assert.strictEqual(exitCode, 0, stderr);
+        assertNoSecretIn(stdout);
+        assertNoSecretIn(stderr);
+        return yield* fs.readFileString(outputPath);
+      });
+      const spawnedJobEnvText = Effect.fnUntraced(function* (input: JobEnvInput) {
+        const outputPath = yield* emptyOutput();
         const result = Bun.spawnSync(["bun", "run", "beep", "ci", "job-env"], {
           cwd: repoRoot,
           env: {
             ...R.map(process.env, (value, name) => (Str.startsWith("BEEP_CI_SECRET_")(name) ? "" : value)),
-            ...secretEnvironment(input.secrets ?? secrets),
-            GITHUB_EVENT_NAME: input.eventName,
-            GITHUB_REF: input.ref ?? "",
-            GITHUB_REPOSITORY: "beep-effect/beep-effect",
-            GITHUB_ENV: outputPath,
-            BEEP_CI_HEAD_REPOSITORY: input.headRepository,
-            BEEP_CI_TURBO_REMOTE_CACHE: input.turboRemoteCache ? "true" : "false",
-            BEEP_CI_APP_SECRETS: input.appSecrets ? "true" : "false",
-            BEEP_CI_TURBO_API: input.turboApi ?? "https://cache.example.test",
-            BEEP_CI_TURBO_TEAM: "team_beep",
+            ...jobEnvironment(input, outputPath),
           },
           stderr: "pipe",
           stdout: "pipe",
         });
         assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-        const stdout = result.stdout.toString();
-        assert.notInclude(stdout, "write-token");
-        assert.notInclude(stdout, "read-token");
-        assert.notInclude(stdout, "postgres://");
+        assertNoSecretIn(result.stdout.toString());
         return yield* fs.readFileString(outputPath);
       });
       const jobEnv = (input: Parameters<typeof jobEnvText>[0]) => jobEnvText(input).pipe(Effect.map(parseGithubEnv));
@@ -2238,7 +2270,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         TURBO_READ_TOKEN: "read-token",
         DATABASE_URL: "postgres://push-only",
       };
-      const pinnedPush = yield* jobEnvText({
+      const pinnedPush = yield* spawnedJobEnvText({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
