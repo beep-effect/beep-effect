@@ -5,7 +5,7 @@ integration shards are gone, so the 27 sharded law-practice groups are one `law-
 Only the Semantica report reader and general goal operations still select CI work through the
 goal data registry.
 
-Corpus admission SHA-256: `ba4d45babb1d9aae86b36123511ecc6c75a1fefb4d3204dd4b8b6109286153ad`
+Corpus admission SHA-256: `a9e3272909407ce08ae6a946d03d4b947bed68a4ee08135469f5383eeb4ab500`
 
 ## Turbo inputs
 

@@ -3397,7 +3397,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/tika",
           "@beep/uspto",
           "@beep/utils"
         ],
@@ -3426,7 +3425,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/tika",
           "@beep/uspto",
           "@beep/utils"
         ]

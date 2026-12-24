@@ -29,7 +29,6 @@ const isGoalDocument = S.is(CiGoalDocument);
 const owner = (packageName: string, packagePath: string) =>
   CoverageScopeOwner.make({ packageName, packagePath, hasCoverage: true });
 
-// The registry consumers at their real package paths, plus one ordinary package.
 const owners = [
   owner("@beep/semantica", "apps/labs/semantica"),
   owner("@beep/repo-cli", "packages/tooling/tool/cli"),

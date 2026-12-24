@@ -75,7 +75,6 @@
     "@beep/schema": "workspace:^",
     "@beep/shared-use-cases": "workspace:^",
     "@beep/text": "workspace:^",
-    "@beep/tika": "workspace:^",
     "@beep/uspto": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/platform-bun": "catalog:",

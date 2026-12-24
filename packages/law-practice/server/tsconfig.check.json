@@ -21,9 +21,6 @@
       "path": "../../drivers/postgres/tsconfig.json"
     },
     {
-      "path": "../../drivers/tika/tsconfig.json"
-    },
-    {
       "path": "../../drivers/uspto/tsconfig.json"
     },
     {
