@@ -236,19 +236,35 @@ export const verifyGSparql =
  * @category validation
  * @since 0.0.0
  */
-export const measureGSparql = (
-  expectation: GProjectionExpectation,
-  results: ReadonlyArray<SparqlResultWitness>
-): Effect.Effect<GProjectionExpectation, ProjectionFailed> =>
-  Effect.forEach(expectation.sparql, (expected) =>
-    A.findFirst(results, (result) => Str.Equivalence(result.id, expected.id) && result.count > 0).pipe(
-      O.match({
-        onNone: () =>
-          Effect.fail(failed("expectation-mismatch", "A measured G-projection SPARQL witness was absent or empty.")),
-        onSome: (result) => Effect.succeed({ ...expected, expectedCount: PosInt.make(result.count) }),
-      })
-    )
-  ).pipe(Effect.map((sparql) => ({ ...expectation, sparql })));
+export const measureGSparql: {
+  (
+    results: ReadonlyArray<SparqlResultWitness>
+  ): (expectation: GProjectionExpectation) => Effect.Effect<GProjectionExpectation, ProjectionFailed>;
+  (
+    expectation: GProjectionExpectation,
+    results: ReadonlyArray<SparqlResultWitness>
+  ): Effect.Effect<GProjectionExpectation, ProjectionFailed>;
+} = dual(
+  2,
+  (
+    expectation: GProjectionExpectation,
+    results: ReadonlyArray<SparqlResultWitness>
+  ): Effect.Effect<GProjectionExpectation, ProjectionFailed> =>
+    Effect.forEach(
+      expectation.sparql,
+      (expected) =>
+        A.findFirst(results, (result) => Str.Equivalence(result.id, expected.id) && result.count > 0).pipe(
+          O.match({
+            onNone: () =>
+              Effect.fail(
+                failed("expectation-mismatch", "A measured G-projection SPARQL witness was absent or empty.")
+              ),
+            onSome: (result) => Effect.succeed({ ...expected, expectedCount: PosInt.make(result.count) }),
+          })
+        ),
+      { concurrency: 1 }
+    ).pipe(Effect.map((sparql) => ({ ...expectation, sparql })))
+);
 
 const quadDelta = (before: Dataset, after: Dataset): QuadDelta => {
   const lines = (left: Dataset, right: Dataset) =>
