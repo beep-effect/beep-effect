@@ -8,9 +8,11 @@
  * The unbuilt-reference probe runs first. When referenced projects have no
  * declaration index, the gate records one TS6305 item per missing index
  * (the console folds them to one cause line with the build command) and
- * exits 1 without starting a compiler. A compiler other than the pinned Effect
+ * exits 1 without starting a compile. A compiler other than the pinned Effect
  * build is refused the same way: the gate records a failed run whose log is the
- * refusal. Otherwise it runs the package's
+ * refusal. A fresh `--ignore-scripts` worktree has both faults: the refusal
+ * then names both repairs in order, and the record keeps the TS6305 items
+ * beside it. Otherwise it runs the package's
  * `beep:check`, keeps its whole output for the raw log, turns the compiler
  * output into gate events, writes the record, prints the console for the
  * audience and exits with the compiler's code.
@@ -18,6 +20,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import { GateEvent } from "@beep/gate-report/GateEvent";
+import { Item, ItemDetail } from "@beep/gate-report/Item";
+import { ItemKey } from "@beep/gate-report/ItemKey";
 import { PACKAGE_CHECK_GATE_SCRIPT } from "@beep/repo-cli-kit/package-scripts/CheckGate";
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
 import { inputFingerprint, locatePackage } from "@beep/repo-gate-record/PackageLocation";
@@ -35,7 +40,12 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
-import { makeDeclarationIndexCache, missingReferenceOutputs, unbuiltReferenceLine } from "../Quality/CheckProbe.ts";
+import {
+  makeDeclarationIndexCache,
+  missingReferenceOutputs,
+  packageBuildClosureCommand,
+  unbuiltReferenceLine,
+} from "../Quality/CheckProbe.ts";
 import { requirePinnedCompiler } from "../Toolchain/Toolchain.identity.ts";
 import {
   captureRun,
@@ -48,7 +58,6 @@ import {
   recordEventRun,
 } from "./GateRuntime.ts";
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import type { GateEvent } from "@beep/gate-report/GateEvent";
 import type { PackageLocation } from "@beep/repo-gate-record/PackageLocation";
 import type { MissingReferenceOutput } from "../Quality/CheckProbe.ts";
 
@@ -83,8 +92,40 @@ const compilerOutcome = (exitCode: number, log: Uint8Array): ToolOutcome => ({
   events: (run) => compilerEvents(CompilerRun.make({ run, exitCode, output: new TextDecoder().decode(log) })),
 });
 
-const runCompiler = Effect.fnUntraced(function* (dir: string, repoRoot: string) {
-  yield* requirePinnedCompiler(repoRoot);
+const compilerRefusalItem = (subject: string, message: string): Item =>
+  Item.make({
+    key: ItemKey.cases.FaultKey.make({ unit: subject, kind: "unhandled", name: "wrong compiler" }),
+    unit: subject,
+    path: [],
+    name: "wrong compiler",
+    outcome: "failed",
+    detail: ItemDetail.makeOption({ message }),
+  });
+
+const refusalOutcome = (
+  location: PackageLocation,
+  missing: ReadonlyArray<MissingReferenceOutput>,
+  message: string
+): ToolOutcome => {
+  const log = encoder.encode(`${message}\n`);
+  return A.match(missing, {
+    onEmpty: () => compilerOutcome(1, log),
+    onNonEmpty: (entries): ToolOutcome => ({
+      exitCode: 1,
+      log,
+      events: (run) =>
+        A.flatMap(
+          probeOutcome(location, entries).events(run),
+          (event): ReadonlyArray<GateEvent> =>
+            GateEvent.guards.RunFinished(event)
+              ? [GateEvent.cases.ItemFinished.make({ item: compilerRefusalItem(location.subject, message) }), event]
+              : [event]
+        ),
+    }),
+  });
+};
+
+const runCompiler = Effect.fnUntraced(function* (dir: string) {
   const captured = yield* captureRun({ command: "bun", args: ["run", PACKAGE_CHECK_GATE_SCRIPT], cwd: dir });
   return compilerOutcome(captured.exitCode, captured.output);
 });
@@ -92,15 +133,20 @@ const runCompiler = Effect.fnUntraced(function* (dir: string, repoRoot: string) 
 const runTool = Effect.fnUntraced(function* (dir: string, location: PackageLocation) {
   const cache = yield* makeDeclarationIndexCache;
   const missing = yield* missingReferenceOutputs(dir, { name: location.subject, dir }, cache);
-  return yield* A.match(missing, {
-    onEmpty: () =>
-      runCompiler(dir, location.repoRoot).pipe(
-        Effect.catchTag("CompilerIdentityMismatch", ({ message }) =>
-          Effect.succeed(compilerOutcome(1, encoder.encode(`${message}\n`)))
-        )
-      ),
-    onNonEmpty: (entries) => Effect.succeed(probeOutcome(location, entries)),
-  });
+  const afterRepair = A.isReadonlyArrayNonEmpty(missing)
+    ? O.some(packageBuildClosureCommand(location.subject))
+    : O.none<string>();
+  return yield* requirePinnedCompiler(location.repoRoot, afterRepair).pipe(
+    Effect.andThen(
+      A.match(missing, {
+        onEmpty: () => runCompiler(dir),
+        onNonEmpty: (entries) => Effect.succeed(probeOutcome(location, entries)),
+      })
+    ),
+    Effect.catchTag("CompilerIdentityMismatch", ({ message }) =>
+      Effect.succeed(refusalOutcome(location, missing, message))
+    )
+  );
 });
 
 /**
