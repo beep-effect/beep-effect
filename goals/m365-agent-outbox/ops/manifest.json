@@ -89,5 +89,5 @@
     "The same blocker repeats after reasonable investigation."
   ],
   "dependsOn": ["goals/m365-driver", "goals/m365-mcp"],
-  "statusNote": "Paused 2026-11-13 by operator ruling (finish board): Progress is blocked on the tenant mail proof, so it should be paused rather than shown as active. Resume with `bun run beep goals set-status m365-agent-outbox active` when it is picked up."
+  "statusNote": "Resumed 2026-12-24 on the operator's approval: the tenant mail proof that paused it on 2026-11-13 is recorded, and the goal is one of the five law goals kept by the great deletion. See decisions/2026-12-24-resumed-tenant-mail-proof-done.md."
 }

@@ -32,6 +32,9 @@ On the app-only lane:
   application permission beside it: the two add up, and the unscoped one wins.
 - A create (`POST`) is replayed only after an explicit 429. After a transport
   failure or a 503 its outcome is unknown, so it fails as `"ambiguous write"`.
+  A draft, response draft, event or contact create whose response cannot be
+  read fails the same way, and so does `updateDraftMessage`: Graph accepted
+  the write.
   Give `createEvent` an `idempotencyKey` and look it up with
   `findEventsByIdempotencyKey` before creating again.
 - `updateEvent` and `updateMessageCategories` replace the whole category list.
@@ -93,8 +96,9 @@ draft back is the existing `getMessage`, which returns `bccRecipients` too.
   not stay.
 
 The write verbs are not exposed through the read-only `beep-m365` MCP server.
-The mail verbs and the event create and update verbs are exposed by the
-`beep-m365-outbox` server in `@beep/m365-mcp`.
+The `beep-m365-outbox` server in `@beep/m365-mcp` exposes the draft create,
+attachment, delete and send verbs and the event create and update verbs.
+`createResponseDraft` and `updateDraftMessage` are driver-only for now.
 
 ## Token Cache Persistence
 

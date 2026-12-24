@@ -1843,9 +1843,16 @@ export type M365DraftResponseKind = typeof M365DraftResponseKind.Type;
  *
  * Graph fills the subject, the quoted original and, for a reply, the
  * recipients. A forward names its recipients here; a reply names none. The
- * create is not replayed after an ambiguous failure: on an
- * `"ambiguous write"` error, list the Drafts folder before creating again.
- * Nothing is sent.
+ * create is not replayed after an ambiguous failure, and a response that
+ * cannot be read counts as one. Nothing is sent.
+ *
+ * **Gotchas**
+ *
+ * Graph takes no caller-chosen identity for the new draft, so after an
+ * `"ambiguous write"` error nothing ties a draft in the Drafts folder to
+ * this call: another client may have answered the same message. Stop and
+ * report the failure; do not adopt a listed draft or create again without a
+ * person confirming which draft is which.
  *
  * **Example** (Draft a reply to all)
  *
@@ -2626,6 +2633,19 @@ const executeJsonWrite = Effect.fnUntraced(function* <Schema extends S.Top>(
   return yield* decodeJsonResponse(response, schema, call.resource, call.url);
 });
 
+const executeUnrepeatableJsonWrite = <Schema extends S.Top>(
+  runtime: M365Runtime,
+  call: M365WriteCall,
+  schema: Schema
+): Effect.Effect<Schema["Type"], M365Error, Schema["DecodingServices"]> =>
+  executeJsonWrite(runtime, call, schema, false).pipe(
+    Effect.mapError((error) =>
+      error.reason === "response decoding"
+        ? M365Error.fromReason("ambiguous write", { resource: call.resource })
+        : error
+    )
+  );
+
 const executeJson = Effect.fnUntraced(function* <Schema extends S.Top>(
   runtime: M365Runtime,
   url: string,
@@ -3130,14 +3150,10 @@ const createContactResource = Effect.fnUntraced(function* <Sch extends S.Top>(
     ...runtime,
     config: M365ServiceConfig.make({ ...runtime.config, maxRetries: S.Natural.make(0) }),
   });
-  return yield* executeJsonWrite(
+  return yield* executeUnrepeatableJsonWrite(
     noReplay,
     M365WriteCall.make({ body: O.some(body), headers: NO_HEADERS, method: "POST", resource: "contacts", url }),
     schema
-  ).pipe(
-    Effect.mapError((error) =>
-      error.reason === "response decoding" ? M365Error.fromReason("ambiguous write", { resource: "contacts" }) : error
-    )
   );
 });
 
@@ -3247,7 +3263,7 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         A.length(request.draft.ccRecipients) +
         A.length(request.draft.bccRecipients),
     });
-    return yield* executeJsonWrite(
+    return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
         body: O.some(draftMessageBody(M365MailDraft.make(request.draft))),
@@ -3264,7 +3280,7 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
     const url = yield* mailboxUrl(runtime.config, request.userId, "events", "events");
     const event = yield* encodeEventDraft(M365EventDraft.make(request.event));
     yield* Effect.annotateCurrentSpan({ m365_has_idempotency_key: O.isSome(request.idempotencyKey) });
-    return yield* executeJsonWrite(
+    return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
         body: O.some({ ...event, ...idempotencyKeyFields(request.idempotencyKey) }),
@@ -3292,7 +3308,7 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
       m365_recipient_count: A.length(request.toRecipients),
       m365_response_kind: request.kind,
     });
-    return yield* executeJsonWrite(
+    return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
         body: O.some(responseDraftBody(request)),
@@ -3515,7 +3531,7 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
     const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages");
     const patch = M365MailDraftPatch.make(request.patch);
     yield* Effect.annotateCurrentSpan({ m365_recipient_count: patchRecipientCount(patch) });
-    return yield* executeJsonWrite(
+    return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
         body: O.some(draftPatchBody(patch)),
@@ -3524,8 +3540,7 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         resource: "messages",
         url,
       }),
-      GraphMessage,
-      false
+      GraphMessage
     );
   }),
   updateEvent: Effect.fn("M365.updateEvent")(function* (rawRequest) {

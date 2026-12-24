@@ -760,6 +760,25 @@ describe("@beep/m365 mail outbound verbs", () => {
 
   it.layer(appOnlyLayer(2), { timeout: "5 seconds" })((it) => {
     it.effect(
+      "reports a stored write whose response cannot be read as ambiguous, without replaying it",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* MailTestHttp;
+        const m365 = yield* M365;
+        yield* testHttp.respondWith(() => Effect.succeed(jsonResponse({ id: 7 }, 201)));
+
+        const created = yield* reasonOf(m365.createResponseDraft(replyRequest));
+        const updated = yield* reasonOf(m365.updateDraftMessage(updateRequest));
+
+        assertSome(created, "ambiguous write");
+        assertSome(updated, "ambiguous write");
+        const unreadCaptures = yield* testHttp.captures;
+        expect(unreadCaptures).toHaveLength(2);
+      })
+    );
+  });
+
+  it.layer(appOnlyLayer(2), { timeout: "5 seconds" })((it) => {
+    it.effect(
       "never replays a response draft after a transport failure",
       Effect.fnUntraced(function* () {
         const testHttp = yield* MailTestHttp;
