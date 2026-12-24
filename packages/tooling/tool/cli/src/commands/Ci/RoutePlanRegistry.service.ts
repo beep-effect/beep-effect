@@ -64,12 +64,14 @@ export class RoutePlanRegistry extends Context.Service<RoutePlanRegistry, RouteP
  *
  * **Example** (Read one path twice)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read one path twice"
  * import { oncePerKey } from "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service"
  * import * as Str from "effect/String"
  *
  * const isMarkdown = oncePerKey(Str.endsWith(".md"))
- * console.log(isMarkdown("README.md"), isMarkdown("README.md")) // true true
+ *
+ * isMarkdown("README.md") // => true
+ * isMarkdown("README.md") // => true
  * ```
  *
  * @param read - Pure function of its key.
