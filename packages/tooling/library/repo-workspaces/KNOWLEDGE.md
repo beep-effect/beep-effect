@@ -17,7 +17,9 @@ subpath (`WorkspaceLayering`, `LayerPolicy`, `SourceBoundary`, `PackedInstall`) 
 deleted with the lab (last held under `scratchpad/test/workspaces/integration/` at `bb2134fcb952e07580c4cebf2586c901f090ef5b`). Where the text names a record's shape or a
 layer's requirements, read README.md → Provenance: the plain records and option bags are
 branded `S.Opaque` structs taken as their `Encoded` forms, and the config-dependency layers
-read through `FileSystem` and `Path`. The upstream `pnpm` commands below do not apply;
+read through `FileSystem` and `Path`. The publishability and versioning-strategy modules
+had no user here and were removed on 2026-12-24, with the
+passages that describe them. The upstream `pnpm` commands below do not apply;
 run `bun run test`, `bun run test:integration` and `bun run check` in this directory, or
 `bun run beep quality package-verify @beep/repo-workspaces` from the repo root.
 
@@ -41,7 +43,7 @@ Durable knowledge about this package lives in the OKF bundle, not here. Start at
 - Peer checking (`PeerCheck`, the three surfaced limits, the four `unverified` reasons, the three suppression axes, the committed oracle) → `okf/interfaces/workspaces-peer-check.md`, `okf/limitations/workspaces-peer-check-yarn-and-suppression-axes.md` — Load when: touching `PeerCheck`, the `unverified` reasons, the suppression axes or the peer fixtures. Every clause there is a defect someone already paid for; read it **before** touching any of it.
 - Duplicate checking (`DuplicateCheck`, the two-version rule, the shared `internal/roots.ts` join) → `okf/interfaces/workspaces-duplicate-check.md` — Load when: touching `DuplicateCheck` or `internal/roots.ts`.
 - Snapshots and change detection (`WorkspaceSnapshots.at(ref)`/`worktree()`, hook replay at a ref, `WorkspaceStateSnapshot`, seeded catalogs, importer versions, `ChangeDetector`) → `okf/interfaces/workspaces-snapshots.md`, `okf/limitations/workspaces-snapshot-hook-catalog-bump-between-refs.md` — Load when: touching at-ref reads, `WorkspaceStateSnapshot` or `ChangeDetector`.
-- Release surface (`PublishabilityDetector`, `VersioningStrategy`, `ReleaseTag`, `TrackingTag`, `classifyTag`) → `okf/interfaces/workspaces-release.md`, `okf/gotchas/publishability-detector-diagnoses-late.md`, `okf/gotchas/releasetag-strict-semver-default.md` — Load when: working on publishability, versioning strategy or tag derivation.
+- Release surface (`ReleaseTag`, `TrackingTag`, `classifyTag`) → `okf/interfaces/workspaces-release.md`, `okf/gotchas/releasetag-strict-semver-default.md` — Load when: working on tag derivation.
 - Why the sync facade and the `./node-sync` entry exist → `okf/decisions/workspaces-sync-facade-escape-hatch.md`, `okf/decisions/second-published-entrypoint.md` — Load when: adding or reshaping any `*Sync` function or a second entry point.
 - The `./testing` subpath (`SourceBoundary` and its lexer's misses, `WorkspaceLayering` and `LayerPolicy`, `PackedInstall` and its per-manager traps) → `okf/interfaces/workspaces-repo-shape-checks.md`, `okf/decisions/packed-install-pack-source.md`, `okf/decisions/kit-layering-checks-runtime-edges.md`, `okf/decisions/carrier-only-declares-bins.md` — Load when: touching any module under `./testing`, `lib/configs/layers.json`, or a boundary, layering or packed-install test; the last when touching `BinConflict`, `allowSharedBins` or `runCarrierBin`.
 - The `LocalExec` direction and the contract-inversion rule → `okf/decisions/contract-inversion-default.md` — Load when: tempted to import this package from `commands`, `npm`, `lockfiles` or `package-json`.
@@ -539,7 +541,6 @@ suppressed.
 - [The pack-source decision](../decisions/packed-install-pack-source.md)
 - [The runtime-edge layering decision](../decisions/kit-layering-checks-runtime-edges.md)
 - [Gotcha: ReleaseTag's strict-SemVer default](../gotchas/releasetag-strict-semver-default.md)
-- [Gotcha: the publishability detector diagnoses late](../gotchas/publishability-detector-diagnoses-late.md)
 - [Limitation: PeerCheck cannot answer yarn](../limitations/workspaces-peer-check-yarn-and-suppression-axes.md)
 - [Limitation: under the no-op hooks layer, a hook-injected catalog bump between refs is invisible to a snapshot diff](../limitations/workspaces-snapshot-hook-catalog-bump-between-refs.md)
 
@@ -1307,7 +1308,7 @@ generated:
 `PeerCheck` computes a workspace's unsatisfied peer dependencies from a
 parsed `@effected/lockfiles` `Lockfile`. It is a pure value class — no
 service, no layer, nothing in `R`, no error channel — alongside
-`DependencyGraph`, `VersioningStrategy`, and `ReleaseTag`.[^peer-check-ts]
+`DependencyGraph` and `ReleaseTag`.[^peer-check-ts]
 
 It reads the resolved graph rather than shelling out to each package
 manager's own peer command, because that approach does not survive contact
@@ -2112,18 +2113,14 @@ committed signal that a hook-injected catalog's policy might have moved.
 ---
 type: Interface
 title: "@effected/workspaces release surface"
-description: PublishabilityDetector, VersioningStrategy, and ReleaseTag — the release-shaped questions the workspace model already holds the facts for.
+description: ReleaseTag — what the git tag of a release is called.
 status: stable
 kind: api
-resource: ../../packages/workspaces/src/Publishability.ts
+resource: ../../packages/workspaces/src/ReleaseTag.ts
 tags:
   - architecture
   - release
 sources:
-  - id: publishability-ts
-    resource: ../../packages/workspaces/src/Publishability.ts
-  - id: versioning-strategy-ts
-    resource: ../../packages/workspaces/src/VersioningStrategy.ts
   - id: release-tag-ts
     resource: ../../packages/workspaces/src/ReleaseTag.ts
 generated:
@@ -2136,86 +2133,6 @@ verified:
 ---
 
 # @effected/workspaces release surface
-
-Three modules answer the release-shaped questions the workspace model
-already holds the facts for: does this package publish, and to where;
-how does this workspace version; and what is the git tag called.
-`Publishability.ts`, `VersioningStrategy.ts`, and `ReleaseTag.ts` reach into
-the rest of `@effected/workspaces` only through
-[discovery](workspaces-discovery.md) and the located-member model. They
-ship inside this package rather than as their own package because they are
-meaningless without a discovered workspace, and the swappable half is one
-small service.
-
-## PublishabilityDetector
-
-A `Context.Service` deciding whether a package publishes and to where. Its
-shape is an exported interface, for symmetry with the discovery service's,
-so a consumer overriding it can name the type it is implementing without
-reaching into the class.[^publishability-ts]
-
-No composite provides or requires a detector. `Workspaces.layer()` and its
-variants neither supply one nor widen their own requirements, because
-nothing inside a composite consumes a detector — the requirement surfaces
-only where a program actually asks a publishability question
-(`VersioningStrategy.detect`'s `R`), and is enforced wherever `R` must be
-closed. With no default to shadow, a caller's own detector merged over the
-composite in either order behaves the same way, which matters because the
-earlier shape — a composite that baked in npm semantics as a default — made
-an override silently order-dependent in the dangerous direction: merging a
-custom detector before the composite resolved, with no type error and no
-warning, back to "publishes to the public registry with public access",
-the worst available failure mode for a service that decides where a
-package publishes.
-
-`Layer.provide(detector)` feeds the detector into the composite's
-requirements, and since the composite requires nothing, the provide
-satisfies nothing and the detector is discarded, taking the service back
-out of the resulting layer's output; the correct form is
-`Layer.mergeAll(Workspaces.layer(), detectorLayer)`. This is a live defect
-class, not a style preference.
-
-The shipped policies — npm semantics and a publishes-nothing policy — are
-reachable as values, with layers built over them; there is no bare `layer`
-static, since a static called `layer` would read as "the" layer once no
-composite provides one. The npm policy implements npm's semantics
-specifically: private with no publish-config access publishes nowhere, an
-explicit publish-config access overrides private, and anything else
-publishes to the public registry.
-
-`detect`'s error channel is deliberately `never`, because every caller —
-most of all the release planner iterating a whole workspace — treats "does
-this publish?" as a total question. An overriding layer whose lookup can
-fail has exactly two honest moves: fold the recoverable failure into a safe
-answer, usually the empty target list, or die into the defect channel; it
-may not widen the channel the contract declares. `detect` returns a target
-list rather than a richer classification, because every consumer surveyed
-asks exactly one question of it — whether the list is non-empty.
-
-## VersioningStrategy
-
-Neither this nor `ReleaseTag` is a service: a service shape carries only
-effectful members, and both halves here are total pure functions, so
-wrapping classification and formatting in `Effect` with `never` error
-channels purely to fit a service shape would be exactly the anti-pattern
-that rule prevents.[^versioning-strategy-ts]
-
-`classify` is total, answering single, fixed-group, or independent. Names
-are de-duplicated before counting, or a duplicated name misclassifies a
-one-package repo as independent and cuts per-package tags for it. Lockstep
-requires one single group to cover the publishable set — two groups
-covering it between them mean the packages move separately, so a naive
-"are there any fixed groups?" test is wrong. A group naming non-publishable
-or nonexistent packages still counts, because groups describe the whole
-repository rather than the publishable slice. Fixed groups are a plain
-argument, never read from a file, because they are a release tool's concept
-and a workspace-model package that read that tool's config file would be
-adopting one tool's schema and one tool's release policy.
-
-`detect` is the one effectful member, over discovery and publishability:
-enumerate, keep what publishes somewhere, classify. Asking publishability
-through the service is the point — a consumer honouring a release tool's
-ignore list swaps the layer rather than filtering afterward.
 
 ## ReleaseTag
 
@@ -2275,93 +2192,9 @@ needs real semver comparison, which no caller asks for today, because
 choosing what a tracking tag should point at is the consumer's decision,
 made where the tag is moved.
 
-## Folding them together
-
-`VersioningStrategy`'s tag derivation folds classification and formatting
-into one call, collapsing a consumer's hand-rolled strategy-determination
-code to two lines. Under the lockstep strategies it returns exactly one tag
-carrying the first release's version; a lockstep batch shares a version by
-construction, so the choice is visible only on a batch that should not
-exist, which is why a fixed-versioning flag is deliberately not provided —
-it stays the caller's one-line check.
-
-[^publishability-ts]: `packages/workspaces/src/Publishability.ts` —
-    `PublishabilityDetector`, `PublishTarget`.
-[^versioning-strategy-ts]: `packages/workspaces/src/VersioningStrategy.ts` —
-    `VersioningStrategy`, `VersioningStrategyType`, `ClassifyOptions`,
-    `VersioningDetectOptions`, `PackageRelease`.
 [^release-tag-ts]: `packages/workspaces/src/ReleaseTag.ts` — `ReleaseTag`,
     `TagStyle`, `TagFormatOptions`, `TrackingTag`, `TrackingTagOptions`,
     `classifyTag`, `TagClassification`.
-
-
----
-<!-- okf/gotchas/publishability-detector-diagnoses-late.md -->
----
-type: Gotcha
-title: A missing PublishabilityDetector fails far from where it was wired
-description: Workspaces composites neither provide nor require a PublishabilityDetector, so a missing one surfaces as an unclosed R at whatever downstream operation asks the publishability question, not at the layer-composition call site — and Layer.provide silently discards a detector instead of wiring it.
-status: stable
-resource: ../../packages/workspaces/src/Publishability.ts
-stale_after: "2027-03-13T00:00:00Z"
-tags:
-  - dx
-  - release
-generated:
-  by: "okfit/claude-code"
-  at: 2026-09-13T05:33:04Z
-  body_sha256: 6db5be5d6f184a2b4b63d717d63c34abe54b0bd3d76b046b36a4888bf4d8e170
----
-
-# A missing PublishabilityDetector fails far from where it was wired
-
-## What a reader sees
-
-A consumer composes `Workspaces.layer()` with a custom
-`PublishabilityDetector`, using `Layer.provide(detector)` to attach it,
-and the composition itself typechecks and builds without complaint. Later,
-a call to `VersioningStrategy.detect` (or another operation that asks a
-publishability question) fails to close its `R` channel, or a merge order
-change silently reverts a custom detector to kit defaults with no error at
-all.
-
-## What they would wrongly conclude
-
-That the layer composition succeeded because it compiled, and that the
-detector is correctly wired into the workspace pipeline as a result — or,
-in the merge-order case, that the custom detector is in effect simply
-because it appears in the composition.
-
-## What is actually true
-
-No composite in `@effected/workspaces` provides or requires a
-`PublishabilityDetector` — the requirement surfaces only where a program
-actually asks a publishability question, in the `R` of operations like
-`VersioningStrategy.detect`, which may be far from wherever the layers
-were composed. `Layer.provide(detector)` feeds the detector **into** the
-composite's requirements; since the composite does not require one, the
-provide satisfies nothing and the detector is discarded entirely, taking
-the service back out of the resulting layer's output — the program then
-fails to close `R` at the distant downstream call, for a reason the
-wiring line gives no hint of. Separately, because there is no ambient
-default detector for a custom one to shadow, `Layer.mergeAll` is the only
-form that composes correctly; an earlier form once resolved to kit
-defaults regardless of argument order, and a published changelog shipped
-the wrong composition form which a consumer then copied.
-
-## The check
-
-Wire a custom `PublishabilityDetector` with `Layer.mergeAll(detector,
-Workspaces.layer())`, never `Layer.provide`.[^publishability] When an
-unclosed `R` names a publishability-detector requirement, look for the
-composition form first rather than assuming the detector was never built
-correctly — the failure's location (a downstream release operation) is
-expected to be distant from the actual composition mistake.
-
-[^publishability]: `packages/workspaces/src/Publishability.ts:27-50` —
-    documents that no composite provides or requires a detector, that
-    `Layer.provide` discards it, and that `Layer.mergeAll` is the correct
-    form, citing a published changelog that shipped the wrong one.
 
 
 ---

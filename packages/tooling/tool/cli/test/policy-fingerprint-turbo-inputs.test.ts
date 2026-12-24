@@ -490,7 +490,6 @@ describe("Documentation task inputs", { concurrent: false }, () => {
           "packages/unrelated/src/index.ts",
           "scripts/check.ts",
           "tools/check.ts",
-          "scratchpad/check.ts",
           "apps/labs/probe/check.ts",
           "packages/probe/.context/check.ts",
           "infra/standalone/check.ts",
@@ -532,7 +531,6 @@ describe("Documentation task inputs", { concurrent: false }, () => {
           [
             "scripts/check.ts",
             "tools/check.ts",
-            "scratchpad/check.ts",
             "apps/labs/probe/check.ts",
             "packages/probe/.context/check.ts",
             "infra/standalone/check.ts",

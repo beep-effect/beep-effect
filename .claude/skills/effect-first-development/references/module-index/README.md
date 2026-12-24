@@ -28,7 +28,7 @@ A summary is the first sentence of the module's leading documentation comment in
 | observability | [observability.md](observability.md) | 28 |
 | CLI | [cli.md](cli.md) | 16 |
 | UI (components, views, routing, kit) | [ui.md](ui.md) | 117 |
-| AI | [ai.md](ai.md) | 32 |
+| AI | [ai.md](ai.md) | 31 |
 | distributed (cluster, workflow, workers) | [distributed.md](distributed.md) | 59 |
 | modeling (Schema, Brand, Match, Option, Result) | [modeling.md](modeling.md) | 41 |
 | wiring & runtime (Layer, Context, Scope) | [wiring.md](wiring.md) | 18 |

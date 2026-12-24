@@ -195,10 +195,6 @@ describe("the host slot of a final-check run", () => {
         (entry) => entry.step.label
       );
     expect(light("workstation")).toEqual(["final-check:lint:changed-files"]);
-    expect(light("worker")).toEqual([
-      "final-check:lint:changed-files",
-      "final-check:lint:effect-vitest-files",
-      "final-check:repo-sanity",
-    ]);
+    expect(light("worker")).toEqual(["final-check:lint:changed-files", "final-check:lint:effect-vitest-files"]);
   });
 });

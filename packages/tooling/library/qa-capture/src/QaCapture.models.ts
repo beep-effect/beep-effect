@@ -410,7 +410,7 @@ export class Viewport extends S.Opaque<Viewport, { readonly brand: unique symbol
  *   scenario: O.some("sash-drag"),
  *   startedAtEpochMs: 1753838000000,
  *   toolVersions: {},
- *   url: "http://storybook.beep.localhost:1355/iframe.html?id=dock-dockviewreact--basic",
+ *   url: "http://oip-web.beep.localhost:1355/",
  *   viewport: Viewport.make({ height: 800, width: 1280 })
  * })
  * console.log(session.id)
@@ -720,7 +720,7 @@ export class CaptureArtifact extends S.Opaque<CaptureArtifact, { readonly brand:
  *     scenario: O.none(),
  *     startedAtEpochMs: 1753838000000,
  *     toolVersions: {},
- *     url: "http://storybook.beep.localhost:1355",
+ *     url: "http://oip-web.beep.localhost:1355",
  *     viewport: Viewport.make({ height: 800, width: 1280 })
  *   }),
  *   videoPath: O.some("video/capture.webm")

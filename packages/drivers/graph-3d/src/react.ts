@@ -1,6 +1,6 @@
 /**
  * React entrypoint for the graph-3d driver. Hosts the mount and fps hooks so
- * React harnesses (Storybook, spikes) share one lifecycle contract; the core
+ * React harnesses share one lifecycle contract; the core
  * driver surfaces stay framework-free.
  *
  * @packageDocumentation

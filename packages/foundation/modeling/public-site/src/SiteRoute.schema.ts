@@ -22,7 +22,7 @@ const $I = $PublicSiteId.create("SiteRoute");
  * import { SiteRoute } from "@beep/public-site/SiteRoute.schema"
  *
  * SiteRoute.is.ns("ns") // => true
- * SiteRoute.literals.length // => 13
+ * SiteRoute.literals.length // => 12
  * ```
  *
  * @category schemas
@@ -33,7 +33,6 @@ export const SiteRoute = LiteralKit([
   "taxonomy",
   "docs",
   "api",
-  "storybook",
   "llms.txt",
   "mcp",
   "labs",
@@ -106,7 +105,6 @@ export const PathRoute = SiteRoute.pick([
   "taxonomy",
   "docs",
   "api",
-  "storybook",
   "mcp",
   "goals",
   "explorations",

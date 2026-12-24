@@ -5,8 +5,8 @@
  * `affectedUsingTaskInputs` graph, which re-runs a task whenever one of its
  * declared inputs or a sealed rule implementation changed. This module names
  * the change classes that widen the run to the full sweep before Turbo is
- * asked anything, and reads Turbo's affected plan for the two package tasks
- * the battery runs as one root process.
+ * asked anything, and reads Turbo's affected plan for the package tasks
+ * the battery runs as one root process each.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -406,7 +406,7 @@ export const resolveLintPolicyScope = Effect.fn("LintPolicyScope.resolve")(funct
 });
 
 /**
- * Package directories Turbo's changed-scope plan selects for the two package tasks the battery
+ * Package directories Turbo's changed-scope plan selects for the package tasks the battery
  * runs as one root process each.
  *
  * **Example** (Inspect selected documentation targets)
@@ -414,17 +414,17 @@ export const resolveLintPolicyScope = Effect.fn("LintPolicyScope.resolve")(funct
  * ```ts
  * import { LintPolicyAffectedTargets } from "@beep/repo-cli/test/Quality"
  *
- * console.log(LintPolicyAffectedTargets.make({ jsdoc: ["packages/demo"], deprecatedApis: [] }).jsdoc)
+ * console.log(LintPolicyAffectedTargets.make({ jsdoc: ["packages/demo"], deprecatedApis: [], laws: [] }).jsdoc)
  * ```
  *
  * @category models
  * @since 0.0.0
  */
 export class LintPolicyAffectedTargets extends S.Opaque<LintPolicyAffectedTargets, { readonly brand: unique symbol }>()(
-  S.Struct({ jsdoc: S.Array(S.String), deprecatedApis: S.Array(S.String) }).pipe(
+  S.Struct({ jsdoc: S.Array(S.String), deprecatedApis: S.Array(S.String), laws: S.Array(S.String) }).pipe(
     $I.annoteSchema("LintPolicyAffectedTargets", {
       description:
-        "Package directories Turbo's changed-scope plan selects for the documentation and deprecated-API lints.",
+        "Package directories Turbo's changed-scope plan selects for the documentation, deprecated-API and law lints.",
     })
   )
 ) {}
@@ -435,7 +435,7 @@ export class LintPolicyAffectedTargets extends S.Opaque<LintPolicyAffectedTarget
  * @category configuration
  * @since 0.0.0
  */
-export const LINT_POLICY_TARGET_TASKS = ["lint:jsdoc", "lint:deprecated-apis"] as const;
+export const LINT_POLICY_TARGET_TASKS = ["lint:jsdoc", "lint:deprecated-apis", "lint:laws"] as const;
 
 class LintPolicyDryRunTask extends S.Opaque<LintPolicyDryRunTask, { readonly brand: unique symbol }>()(
   S.Struct({ task: S.String, directory: S.String, command: S.String }).pipe(
@@ -492,5 +492,6 @@ export const lintPolicyAffectedTargetsFromDryRun = Effect.fn("LintPolicyScope.ta
   return LintPolicyAffectedTargets.make({
     jsdoc: directoriesFor(dryRun, "lint:jsdoc"),
     deprecatedApis: directoriesFor(dryRun, "lint:deprecated-apis"),
+    laws: directoriesFor(dryRun, "lint:laws"),
   });
 });

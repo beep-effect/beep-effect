@@ -8,12 +8,6 @@
       "autoPort": true
     },
     {
-      "name": "storybook",
-      "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "--cwd", "apps/storybook", "storybook"],
-      "autoPort": true
-    },
-    {
       "name": "professional-desktop",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "apps/professional-desktop", "dev"],
@@ -23,12 +17,6 @@
       "name": "beep-effect-web",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "apps/beep-effect-web", "dev"],
-      "autoPort": true
-    },
-    {
-      "name": "todox",
-      "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "--cwd", "apps/todox", "dev"],
       "autoPort": true
     }
   ]

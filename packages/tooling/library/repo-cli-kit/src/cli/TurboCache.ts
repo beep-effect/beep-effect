@@ -568,8 +568,7 @@ const CACHE_DIR_ARG_PREFIX = "--cache-dir=";
  *
  * Turbo task hashes are repo-relative, so sibling clones and agent worktrees at
  * the same commit produce the same hashes. Pointing them all at one directory
- * turns a lane proven in one checkout into a hit in every other. The same
- * default lives in the repository `.envrc` for bare `turbo` invocations.
+ * turns a lane proven in one checkout into a hit in every other.
  *
  * **Example** (Read the shared suffix)
  *

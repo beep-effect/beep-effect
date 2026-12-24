@@ -27,7 +27,7 @@ Scope:
 
 - In: the exploration's `research/atlas/verdicts.json` and its
   `atlas-verdicts/v1` schema; a render/diff script in
-  `apps/labs/semantica/scripts/`; `Verdict` and `Beep counterpart` on the
+  apps/labs/semantica/scripts/; `Verdict` and `Beep counterpart` on the
   enumerated atlas rows; this packet's receipts; dated row-specific
   `DECISIONS.md` entries proposed for `already-have` rows.
 - Out: every `SPEC.md` non-goal — new Notion rows/properties/schema, family

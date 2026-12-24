@@ -61,7 +61,6 @@ const labsLaneOptions = CiLaneRunOptions.make({
   mode: "affected",
   to: "HEAD",
   last: false,
-  changesetStatus: false,
   validateEnvelopes: false,
 });
 

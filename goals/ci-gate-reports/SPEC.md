@@ -45,7 +45,7 @@ Higher sources outrank lower sources when they conflict.
 Repo CLI paths are under `packages/tooling/tool/cli/src/commands/`.
 
 - Workflows: `.github/workflows/check.yml`, `.github/workflows/heavy.yml`,
-  `.github/workflows/shard-overflow.yml`, `.github/workflows/storybook.yml`,
+  `.github/workflows/shard-overflow.yml`, .github/workflows/storybook.yml,
   `.github/workflows/property-laws-nightly.yml`, `.github/workflows/fleet-lane-probe.yml`, and
   `.github/actions/setup-monorepo-ci/action.yml`.
 - CI commands: `Ci/Ci.command.ts` (`append-turbo-summary`), `Ci/CiTaskOutcomes.ts`

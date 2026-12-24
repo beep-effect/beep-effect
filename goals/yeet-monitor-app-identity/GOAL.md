@@ -66,8 +66,7 @@ behavior, dependencies, lockfiles, generated files, or destructive state
 yourself when the goal needs them: record each as a decision file (`bun run beep goals decisions add`) with
 its reason and how to reverse it, then continue. Land the reversal path for an
 irreversible change (a tested down-migration, a backup of deleted state) before
-the change merges, and ship a breaking public API or schema change with a major
-changeset. Escalate only what AGENTS.md "Autonomy" lists.
+the change merges. Escalate only what AGENTS.md "Autonomy" lists.
 
 The final PR carries the reflection and writes `closeout` naming itself. Done
 only when this passes and `goals completion refresh --slug yeet-monitor-app-identity` prints
