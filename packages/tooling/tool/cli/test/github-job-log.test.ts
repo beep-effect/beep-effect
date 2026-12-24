@@ -32,10 +32,10 @@ const streamedLog = (chunks: number, breaksOff = false) => {
       },
       { highWaterMark: 0 }
     );
-  const fetch: typeof globalThis.fetch = Object.assign(
+  const fetch = Object.assign(
     () => Promise.resolve(new Response(body(), { status: 200, headers: { "content-type": "text/plain" } })),
     { preconnect: () => undefined }
-  );
+  ) satisfies typeof globalThis.fetch;
   const layer = Layer.mergeAll(
     GitHubClient.layerFromToken({ token: Redacted.make("fixture"), fetch, retry: RetryPolicy.none }),
     Repo.layerFromSlug("example/repo")
