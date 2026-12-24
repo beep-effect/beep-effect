@@ -59,8 +59,7 @@ pools", graduation Ruling 4). Completed-stage history is in the Trail below.
 6. [`research/kpi-measurement-rules.md`](./research/kpi-measurement-rules.md) - the KPI ETL law (v1 + v1.1 amendment).
 7. [`ontology/docs/`](./ontology/docs/) - binding stage contracts (S4–S7), CQs, scope, ORSD.
 8. [`research/auditor-run4-intake.md`](./research/auditor-run4-intake.md) - run-4 pre-pin docket.
-9. [../../apps/labs/ciops/](../../apps/labs/ciops/) - `@beep/ciops`, the S7 projection lab.
-10. [`CAPTURE.md`](./CAPTURE.md) - raw dump (stage 0); [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger.
+9. [`CAPTURE.md`](./CAPTURE.md) - raw dump (stage 0); [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger.
 
 ## The Pipeline (grilled v2)
 

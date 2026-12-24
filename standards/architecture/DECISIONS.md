@@ -2230,6 +2230,9 @@ migration, and removing the guards.
 
 - **Status:** Active
 
+Amended 2026-12-24: the Storybook app is deleted, so its route left the reserved
+table and `SiteRoute`. The table below lists the routes that remain.
+
 Decision:
 
 `beep-effect.com` is the single public origin for everything the repo projects
@@ -2244,7 +2247,7 @@ proxy, anything authenticated. `www` will redirect to the apex (infra, a
 later deployment goal).
 
 The reserved v1 route table is `/ns`, `/taxonomy`, `/docs`, `/api`,
-`/storybook`, `/llms.txt`, `/mcp`, `/labs/<name>`, `/goals`, `/explorations`,
+`/llms.txt`, `/mcp`, `/labs/<name>`, `/goals`, `/explorations`,
 `/research`, `/.well-known/*` and `/sitemap.xml`. Routes are reserved now and
 deployed later, one follow-on goal per surface. `/api` serves the Scalar docs
 for every HttpApi contract. `/labs/<name>` hosts `apps/labs/<name>`, where

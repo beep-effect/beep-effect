@@ -1,8 +1,8 @@
 # CI classifier admission
 
-The pinned corpus covers 8,321 heads. Moving packet inputs into their owning packages changes
-14 of the 65 disagreement groups. Only the two citation readers and general goal
-operations still select CI work through the goal data registry.
+The pinned corpus covers 8,321 heads and has 64 disagreement groups. Packet inputs live in
+their owning packages. Only the two citation readers and general goal operations still
+select CI work through the goal data registry.
 
 Corpus admission SHA-256: `0f9310fc10043061dad1a9c17c0b905ce6163e122961ae79fb318efb3ba52eb2`
 

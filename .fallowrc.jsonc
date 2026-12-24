@@ -2,7 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   // Library packages intentionally expose top-level src modules through package exports.
   // App workspaces are rooted at their framework entrypoints (Next App Router special
-  // files, Vite/Tauri main.tsx, proof-app index.ts, Storybook config) so app code is
+  // files, Vite/Tauri main.tsx, proof-app index.ts) so app code is
   // reachable instead of invisible (goals/fallow-zero-dead-code).
   "entry": [
     "packages/**/src/*.ts",

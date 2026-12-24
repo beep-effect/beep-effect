@@ -21,8 +21,8 @@ Lab apps obey the full code law:
 - secret scanning, SAST, and dependency security
 - portless dev-server naming
 
-Labs are exempt from publishing docgen surfaces, the JSDoc ratchet,
-and Storybook registration. They participate in root `lint`, `check`, `test`,
+Labs are exempt from publishing docgen surfaces and the JSDoc ratchet.
+They participate in root `lint`, `check`, `test`,
 and `coverage`, including coverage disposition, minimums, and per-file ratchets.
 Generated lab manifests require a coverage script. This posture was amended by
 the operator on 2026-10-20 (lab-apps-lifecycle D15).
@@ -40,7 +40,7 @@ claims in a working app that can be discarded after the experiment.
 The repository carries one workspace glob and one set of path-scoped gate
 rules for the labs root. Creating or deleting a lab MUST NOT add or remove a
 manually authored lab-specific row in root workspace, docgen,
-Storybook, or CI configuration. Coverage rows are measured artifacts generated
+or CI configuration. Coverage rows are measured artifacts generated
 by the coverage writer; creation enrolls the lab and deletion prunes its rows.
 
 Registration is declared as geometry shared by create-package,

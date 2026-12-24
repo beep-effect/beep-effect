@@ -97,7 +97,7 @@ fits a 4-core worker. By default every gate runs and every red is collected;
 | `cheap-gates` | Repo Sanity, JSDoc Ratchet | `beep quality github-checks cheap-gates` | #2207, #2221 span | hosted-only |
 | `lint-policy` | Heavy / Lint Policy | `beep lint policy --base`, root docs `oxlint .`, `beep lint deprecated-apis --full` | #2186, #2189, #2201 | hosted-only |
 | `lint` | Lint (package Biome, GritQL), lefthook | `beep ci lane lint --affected`, plus the pre-commit `biome check` over the diff's files | #2187 | local |
-| `repo-sanity` | Repo Sanity | `beep ci lane repo-sanity` | #2207 | hosted on worker |
+| `repo-sanity` | Repo Sanity | `beep ci lane repo-sanity` | #2207 | hosted-only |
 | `check` | Heavy / Check | `beep ci lane check --affected`; a declaration-only package's `check` includes its own `build` (Turbo edge) and leads `beep:check` with the build program, while bundler and no-emit packages keep `check` on `^build` only. After a green Turbo run the lane gates the check-census baseline (`beep quality check-census --gate-only --defer-stale-stamp`) on the rows whose packages that run checked: strict rows fail above 32 instantiations, band rows above 10% cumulative since the baseline (the failure names the baseline and is not the PR's growth alone) | #2208 | hosted-only |
 | `docgen` | Heavy / Docgen | `beep ci lane docgen --mode auto` | #2208 | hosted-only |
 | `doctest` | Heavy / Doctest | `TURBO_SCM_BASE=<merge-base> turbo run doctest --affected --concurrency=4`; hosted runs the whole fleet, where an unaffected package is a cache hit | — | hosted-only |

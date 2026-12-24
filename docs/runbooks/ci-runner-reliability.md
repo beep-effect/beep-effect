@@ -228,9 +228,9 @@ failure fingerprints: `ts2589-no-location`, `ci-timeout`, `setup-5xx`,
 `runner-loss`, and `install-failure`. The shared implementation is
 `src/internal/github/FlakeClass.ts` beside `JobShape.ts` in repo-cli.
 
-The explicit pull-request workflow list is Check, Heavy Admit, Catalog
-Regeneration, Vercel Deploy, Job Context Contract PR, Hub pipe
-security, and Skills Update Train. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
+The explicit pull-request workflow list is Check, Heavy Admit, Vercel
+Deploy, Job Context Contract PR, Hub pipe security, and Skills Update
+Train. Push recovery is limited to Check and Hub pipe security. Manual, scheduled, production deployment,
 and other events remain unsupported. The monitor reports manual attention
 for those runs. This is a documented coverage gap from its former unfiltered
 branch collector; see the packet's phase 3a workflow decision before cutover.

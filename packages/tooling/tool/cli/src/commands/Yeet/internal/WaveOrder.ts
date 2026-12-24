@@ -371,8 +371,8 @@ const proxyRowCost = (laneId: string, sourceKey: string): GateOrderCostSource =>
  *
  * **Details**
  *
- * One entry per seed row: 15 lanes read their own hosted A1 row
- * (`a1-lane-row`), 15 read a group aggregate or wrapper row shared with
+ * One entry per seed row: 14 lanes read their own hosted A1 row
+ * (`a1-lane-row`), 13 read a group aggregate or wrapper row shared with
  * siblings (`a1-proxy-row`). The gate-order fixture checks that each
  * seed duration pointer resolves to the row named here.
  *

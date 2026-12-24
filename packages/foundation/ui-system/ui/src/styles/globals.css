@@ -110,8 +110,6 @@
   --min-width-combobox-popup: calc(var(--anchor-width) + var(--spacing) * 7);
   --max-height-combobox-list: min(calc(var(--spacing) * 63), calc(var(--available-height) - var(--spacing) * 9));
   --max-height-drawer: 80vh;
-  /* Full-bleed story canvases (graph-3d stories): 80vh, named apart from the drawer cap. */
-  --height-story-canvas: 80vh;
   --max-width-full-gutter: calc(100% - 2rem);
   --max-width-measure: 45ch;
   --spacing-addon-button: 0.3rem;

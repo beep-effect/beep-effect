@@ -156,14 +156,14 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
 
 #### Apps check the declaration program
 
-A package whose `beep:build` is not declaration-only (today the 19 bundler and
-no-emit apps and labs) leads its generated `beep:check` with
-`DECLARATION_CHECK_COMMAND` in place of `tsrs -p tsconfig.check.json`; flags on
+A package whose `beep:build` is not declaration-only (the bundler and no-emit
+apps) leads its generated `beep:check` with `DECLARATION_CHECK_COMMAND` in place
+of `tsrs -p tsconfig.check.json`; flags on
 that first segment and every later segment are kept:
 
 ```text
-before: tsrs -p tsconfig.check.json && tsrs -p tsconfig.stories.json --noEmit
-after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo && tsrs -p tsconfig.stories.json --noEmit
+before: tsrs -p tsconfig.check.json
+after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo
 ```
 
 - It checks `tsconfig.json`, the program the editor opens, with declaration
@@ -733,7 +733,7 @@ tooling source roots. It ignores type-only cycles and requires a positive checke
 file count. Madge and its classic compiler parser stack are removed.
 
 Next's build-time type checks use `experimental.useTypeScriptCli: true` in
-oip-web and todox. This avoids loading the absent classic `lib/typescript.js`;
+oip-web. This avoids loading the absent classic `lib/typescript.js`;
 Next's native-preview auto-detection does not recognize our native alias.
 
 ## Editors

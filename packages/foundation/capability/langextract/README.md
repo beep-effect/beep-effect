@@ -36,7 +36,7 @@ CorefCandidate annotations. Readings and residuals account for every parsed cand
 Wire callers use `decodeExtractionHandoff`; `encodeExtractionHandoff` writes canonical
 document tables and readings. In-process callers receive `LangExtractResult.handoff`.
 
-The named consumers are office-action review, semantica and the Lejeune provider smoke.
+The named consumer is office-action review in the law-practice packages.
 `test/Handoff.test.ts` covers capture identity, activity pins, verified receipts, typed
 candidates, candidate preservation and the checked codec. The law-practice flow test
 runs the real extraction service into review over a synthetic fixture.
