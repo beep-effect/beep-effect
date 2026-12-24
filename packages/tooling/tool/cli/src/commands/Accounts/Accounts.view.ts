@@ -20,7 +20,7 @@ import { dual, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { AccountAvailability, AccountUsageOutcome } from "./Accounts.schemas.ts";
+import { AccountAvailability, AccountUsageOutcome, StaleReason, UsageReading } from "./Accounts.schemas.ts";
 import type {
   AccountGroup,
   AccountRanking,
@@ -89,7 +89,6 @@ const RESET_WIDTH = 7;
 const MAX_LABEL_WIDTH = 30;
 const MIN_BAR_WIDTH = 4;
 const LONG_LEGEND_WIDTH = 80;
-const STALE_HOURS = 6;
 const MILLIS_PER_HOUR = 3_600_000;
 
 const sectionTitle: Readonly<Record<AccountSection, string>> = {
@@ -168,6 +167,7 @@ const hoursUntilAvailable = (row: AccountRanking, now: DateTime.Utc): O.Option<n
       O.flatMap(sessionWindow(row), (window) => O.map(window.resetsAt, (at) => hoursUntil(now, at))),
     "weekly-exhausted": () => row.hoursUntilWeeklyReset,
     ready: O.none<number>,
+    unknown: O.none<number>,
     unavailable: O.none<number>,
   });
 
@@ -192,18 +192,14 @@ const isLoginOnly = (row: AccountRanking): boolean => row.usage.account.provider
 const statusOf = (row: AccountRanking, palette: Palette): Status =>
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: (): Status => ["needs login", palette.bad],
-    Failed: (): Status => ["unreadable", palette.bad],
+    Failed: (): Status => ["unreadable", palette.warn],
     Ok: (): Status =>
       AccountAvailability.match(row.availability, {
         "weekly-exhausted": (): Status => ["week used up", palette.bad],
         "session-capped": (): Status => ["session full", palette.warn],
-        ready: (): Status =>
-          isLoginOnly(row)
-            ? ["signed in", palette.good]
-            : row.estimated
-              ? ["ready (est.)", palette.dim]
-              : ["ready", palette.good],
-        unavailable: (): Status => ["unreadable", palette.bad],
+        ready: (): Status => (isLoginOnly(row) ? ["signed in", palette.good] : ["ready", palette.good]),
+        unknown: (): Status => ["unknown", palette.warn],
+        unavailable: (): Status => ["no credits", palette.bad],
       }),
   });
 
@@ -213,7 +209,7 @@ const barOf = (row: AccountRanking, width: number, palette: Palette): string => 
     onNone: () => pipe(" ", Str.repeat(width)),
     onSome: (left) => {
       const filled = Math.min(Math.round((left / 100) * width), width);
-      const tone = row.estimated ? palette.dim : left >= 50 ? palette.good : left >= 20 ? palette.warn : palette.bad;
+      const tone = left >= 50 ? palette.good : left >= 20 ? palette.warn : palette.bad;
       return `${tone(pipe(full, Str.repeat(filled)))}${palette.faint(pipe(empty, Str.repeat(width - filled)))}`;
     },
   });
@@ -282,28 +278,55 @@ const otherWindowDetails = (row: AccountRanking): ReadonlyArray<string> => {
   );
 };
 
+const staleDetail = (row: AccountRanking): O.Option<string> =>
+  O.flatMap(
+    row.reading,
+    UsageReading.match({
+      Read: O.none<string>,
+      Unreadable: O.none<string>,
+      Stale: ({ reason }) =>
+        O.some(
+          StaleReason.match(reason, {
+            "too-old": () => "too old to rank",
+            "window-reset": () => "a limit reset since then",
+          })
+        ),
+    })
+  );
+
 const ageDetail = (row: AccountRanking, palette: Palette): ReadonlyArray<string> =>
   O.match(row.dataAgeHours, {
     onNone: A.empty<string>,
-    onSome: (hours) => [
-      (hours >= STALE_HOURS ? palette.warn : palette.dim)(`as of ${renderHours(hours)} ago`),
-      ...(row.estimated
-        ? [
-            palette.dim(
-              row.usage.account.provider === "claude"
-                ? "estimated · stale or reset since reading"
-                : "a limit reset since then"
-            ),
-          ]
-        : A.empty<string>()),
-    ],
+    onSome: (hours) => {
+      const stale = staleDetail(row);
+      return [
+        (O.isSome(stale) ? palette.warn : palette.dim)(`as of ${renderHours(hours)} ago`),
+        ...A.map(O.toArray(stale), (text) => palette.dim(text)),
+      ];
+    },
+  });
+
+const lastReadHeadline = (row: AccountRanking): ReadonlyArray<string> =>
+  row.availability === "unknown"
+    ? A.map(
+        O.toArray(A.findFirst(windowsOf(row), isAccountWide)),
+        (window) => `${window.kind === "cycle" ? "cycle" : "week"} was ${percent(leftOf(window))} left`
+      )
+    : A.empty<string>();
+
+const limitResetDetail = (count: O.Option<number>, unknownSince: DateTime.Utc | undefined): ReadonlyArray<string> =>
+  O.match(count, {
+    onNone: () => (unknownSince === undefined ? A.empty<string>() : ["unused limit resets unknown"]),
+    onSome: (value) => (value > 0 ? [`${value} limit reset${value === 1 ? "" : "s"} unused`] : A.empty<string>()),
   });
 
 const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): ReadonlyArray<string> =>
   AccountUsageOutcome.match(row.usage.outcome, {
     NeedsLogin: ({ detail }) => [palette.dim(detail)],
     Failed: ({ detail }) => [palette.dim(detail)],
-    Ok: ({ plan, windows, credits, limitResets, resetDetails }) => [
+    Ok: ({ plan, windows, credits, limitResets, limitResetsUnknownSince, resetDetails }) => [
+      ...(row.availability === "unknown" ? ageDetail(row, palette) : A.empty<string>()),
+      ...A.map(lastReadHeadline(row), (text) => palette.dim(text)),
       ...O.toArray(sessionDetail(row, now, palette)),
       ...A.map(
         [
@@ -317,18 +340,17 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
           ...A.map(
             A.filter(
               windows,
-              (w) => row.usage.account.provider === "claude" && w.kind === "weekly" && A.some(windows, isScoped)
+              (w) =>
+                row.availability !== "unknown" &&
+                row.usage.account.provider === "claude" &&
+                w.kind === "weekly" &&
+                A.some(windows, isScoped)
             ),
             (w) => `week (all models) ${percent(leftOf(w))} left`
           ),
           ...otherWindowDetails(row),
           ...A.map(credits, creditOf),
-          ...O.toArray(
-            O.map(
-              O.filter(limitResets, (count) => count > 0),
-              (count) => `${count} limit reset${count === 1 ? "" : "s"} unused`
-            )
-          ),
+          ...limitResetDetail(limitResets, limitResetsUnknownSince),
           ...A.map(
             A.filter(resetDetails?.options ?? [], (o) => o.availableCount > 0),
             (o) => `${o.availableCount} ${Str.replace(/ reset$/i, "")(o.label)}`
@@ -340,7 +362,7 @@ const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): Re
         ],
         (text) => palette.dim(text)
       ),
-      ...ageDetail(row, palette),
+      ...(row.availability === "unknown" ? A.empty<string>() : ageDetail(row, palette)),
     ],
   });
 
@@ -479,12 +501,16 @@ const panelHint = (group: AccountGroup, now: DateTime.Utc, firstReady: O.Option<
         O.none<number>(),
         (best, hours) => O.some(O.match(best, { onNone: () => hours, onSome: (value) => Math.min(value, hours) }))
       );
+      const unknown = A.length(A.filter(group.rows, (row) => row.availability === "unknown"));
       return O.some(
-        palette.bad(
-          O.match(soonest, {
-            onNone: () => "none ready",
-            onSome: (hours) => `none ready · first back in ${renderHours(hours)}`,
-          })
+        (unknown > 0 ? palette.warn : palette.bad)(
+          A.join(
+            [
+              unknown > 0 ? `none confirmed ready · ${unknown} unknown` : "none ready",
+              ...O.toArray(O.map(soonest, (hours) => `first back in ${renderHours(hours)}`)),
+            ],
+            SEPARATOR
+          )
         )
       );
     }
@@ -525,8 +551,9 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
  * Muse, JetBrains AI and Kimi Code have one login each. A Kimi Code row shows the email the
  * poll read from the profile when it has one, since the proxy stores that login without an
  * identity. An account with no limit data gets a blank bar track, and the reset column stays
- * blank while the account-wide window has no known reset time (an unstarted week, or one that
- * reset since an older reading).
+ * blank while the account-wide window has no known reset time (an unstarted week). A stale
+ * account shows `unknown` with its age first and its last figures in the past tense, never a bar;
+ * one whose usage could not be read shows `unreadable` and the reason.
  *
  * **Example** (Render an empty report)
  *

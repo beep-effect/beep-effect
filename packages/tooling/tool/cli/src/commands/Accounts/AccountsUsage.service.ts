@@ -52,6 +52,7 @@ import * as Str from "effect/String";
 import { resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
 import { AccountsError } from "./Accounts.errors.ts";
 import {
+  AccountOrigin,
   AccountProvider,
   AccountRef,
   AccountSnapshotJson,
@@ -64,6 +65,7 @@ import {
   rankAccounts,
   SignedInLogin,
   UsageWindow,
+  UsageWindowKind,
 } from "./Accounts.schemas.ts";
 import {
   AntigravityLoginFileJson,
@@ -234,14 +236,34 @@ const t3Label = (email: string | undefined, instanceId: string, manifest: Accoun
   const plan = A.findFirst(manifest?.claudePlans ?? [], (entry) => entry.instanceId === instanceId);
   return email ?? O.getOrUndefined(plan)?.email ?? instanceId;
 };
+const isUnsupported = S.is(S.Struct({ reason: S.Literal("unsupported") }));
+const t3Unreadable = ({ unavailable, needsUsageAccess }: { unavailable?: unknown; needsUsageAccess?: boolean }) => {
+  const Failed = AccountUsageOutcome.cases.Failed;
+  if (isUnsupported(unavailable))
+    return Failed.makeOption({
+      reason: "unsupported",
+      detail: "usage unreadable: this sign-in (such as a setup token) reports no limits",
+    });
+  if (needsUsageAccess === true)
+    return Failed.makeOption({
+      reason: "needs-usage-access",
+      detail: "usage unreadable: this sign-in lacks usage access",
+    });
+  return unavailable === undefined
+    ? O.none()
+    : Failed.makeOption({ reason: "read-failed", detail: "T3 Code could not read its usage" });
+};
 const t3Usage = (source: string, body: string, manifest: AccountPoolManifest | undefined) =>
   O.flatMap(T3Json.decodeOption(body), (snapshot) => {
     const { usage, account } = snapshot;
-    if (usage.unavailable !== undefined || usage.needsUsageAccess === true) return O.none<AccountUsage>();
     const label = t3Label(account.email, snapshot.instanceId, manifest);
+    const ref = { provider: "claude", label, source, origin: AccountOrigin.Enum.t3 };
+    const unreadable = t3Unreadable(usage);
+    if (O.isSome(unreadable))
+      return O.map(AccountRef.makeOption(ref), (row) => AccountUsage.make({ account: row, outcome: unreadable.value }));
     const windows = A.flatMap(usage.windows, t3Window);
     return AccountUsage.makeOption({
-      account: AccountRef.make({ provider: "claude", label, source }),
+      account: AccountRef.make(ref),
       outcome: AccountUsageOutcome.cases.Ok.make({
         identity: O.some(label),
         plan: O.fromNullishOr(account.plan),
@@ -1124,6 +1146,37 @@ export const refreshClaudeDetails =
 const sameWindow = (left: UsageWindow, right: UsageWindow) =>
   left.kind === right.kind && O.getOrUndefined(left.scope) === O.getOrUndefined(right.scope);
 
+const windowLength = (kind: UsageWindow["kind"]): O.Option<Duration.Duration> =>
+  UsageWindowKind.match(kind, {
+    session: () => O.some(Duration.hours(5)),
+    weekly: () => O.some(Duration.weeks(1)),
+    "weekly-scoped": () => O.some(Duration.weeks(1)),
+    cycle: O.none<Duration.Duration>,
+    "cycle-scoped": O.none<Duration.Duration>,
+  });
+
+const startedAfter =
+  (at: DateTime.Utc) =>
+  (window: UsageWindow): boolean =>
+    O.exists(O.all([window.resetsAt, windowLength(window.kind)]), ([resetsAt, length]) =>
+      DateTime.isGreaterThan(DateTime.subtractDuration(resetsAt, length), at)
+    );
+
+const withoutSupersededResets = (
+  primary: ReadableUsage["outcome"],
+  outcome: ReadableUsage["outcome"],
+  at: DateTime.Utc
+): ReadableUsage["outcome"] => {
+  const countedAt = outcome.borrowedAt?.limitResets ?? at;
+  if (O.isNone(outcome.limitResets) || !A.some(primary.windows, startedAfter(countedAt))) return outcome;
+  const { resetDetails: _superseded, ...kept } = outcome;
+  return AccountUsageOutcome.cases.Ok.make({
+    ...kept,
+    limitResets: O.none(),
+    limitResetsUnknownSince: countedAt,
+  });
+};
+
 const supplementReading = (reading: ReadableUsage["outcome"], outcome: ReadableUsage["outcome"], at: DateTime.Utc) => {
   const borrow = (field: keyof NonNullable<typeof outcome.borrowedAt>, missing: boolean) =>
     missing ? { [field]: outcome.borrowedAt?.[field] ?? at } : {};
@@ -1145,6 +1198,9 @@ const supplementReading = (reading: ReadableUsage["outcome"], outcome: ReadableU
     credits: A.isReadonlyArrayEmpty(reading.credits) ? outcome.credits : reading.credits,
     limitResets: O.orElse(reading.limitResets, () => outcome.limitResets),
     ...optionalResetDetails(outcome.resetDetails, reading.resetDetails !== undefined),
+    ...(O.isSome(reading.limitResets) || outcome.limitResetsUnknownSince === undefined
+      ? {}
+      : { limitResetsUnknownSince: outcome.limitResetsUnknownSince }),
   });
 };
 
@@ -1159,12 +1215,27 @@ const mergeClaudeDetails = (primary: ReadableUsage, candidates: ReadonlyArray<Re
       (O.isSome(reset) && !O.contains(weeklyReset(primary), reset.value))
     )
       return reading;
-    return supplementReading(reading, other.outcome, at.value);
+    return supplementReading(reading, withoutSupersededResets(primary.outcome, other.outcome, at.value), at.value);
   });
+
+const unreadableRank = (row: AccountUsage): number =>
+  row.outcome._tag === "NeedsLogin" ? 2 : row.account.origin === "t3" ? 1 : 0;
+
+const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<AccountUsage> =>
+  A.some(twins, (row) => row.account.origin === "t3")
+    ? A.head(A.sort(twins, Order.mapInput(Order.Number, unreadableRank)))
+    : O.none();
 
 /**
  * Keep one readable login per account. Claude uses the newest observation and
  * fills missing details from recent readings in the same weekly cycle.
+ *
+ * **Details**
+ *
+ * A limit-reset count read before the newest reading's current window started
+ * is not borrowed: a grant may have been spent on that reset, so the count is
+ * unknown. An account T3 Code runs but nobody can read keeps one row, and a
+ * rejected proxy login does not stand for it: T3 Code can still use its own.
  *
  * **Example** (Drop nothing from an empty poll)
  *
@@ -1193,7 +1264,7 @@ export const dedupeAccountUsages: {
       const readable = A.filter(twins, isOk);
       const claude = usage.account.provider === "claude";
       const ordered = claude ? A.sort(readable, newestFirst) : readable;
-      const preferred = ordered[0] ?? usage;
+      const preferred = ordered[0] ?? O.getOrElse(preferredUnreadable(twins), () => usage);
       if (preferred !== usage || !A.findFirstIndex(usages, (other) => other === usage).pipe(O.contains(index)))
         return [];
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
@@ -1937,6 +2008,28 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
  */
 export const pollAccounts = pollDue([]);
 
+const T3_RETENTION = Duration.weeks(1);
+
+const isTransientFailure = (usage: AccountUsage): boolean =>
+  usage.outcome._tag === "Failed" && (usage.outcome.reason ?? "read-failed") === "read-failed";
+
+const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: DateTime.Utc): AccountUsage =>
+  AccountUsage.make({
+    account: attempt.account,
+    polledAt: attempt.polledAt,
+    outcome: AccountUsageOutcome.cases.Ok.make({
+      ...kept.outcome,
+      asOf: O.orElse(observationTime(kept), () => O.some(previousAt)),
+    }),
+  });
+
+const isMissingFromT3 =
+  (next: ReadonlyArray<AccountUsage>, previousAt: DateTime.Utc) =>
+  (row: ReadableUsage): boolean =>
+    row.account.origin === "t3" &&
+    !A.some(next, (other) => sameAccount(row, other) || row.account.source === other.account.source) &&
+    O.exists(observationTime(row), (at) => Duration.isLessThan(DateTime.distance(at, previousAt), T3_RETENTION));
+
 /**
  * Keep the last good reading of an account whose newest poll failed.
  *
@@ -1951,6 +2044,10 @@ export const pollAccounts = pollDue([]);
  * rotation, a rejected refresh grant and an inactive licence are `NeedsLogin`
  * and show at once; Junie timeouts keep the last reading like any provider.
  * A 429/5xx refresh or unknown `active` is `Failed` and keeps the last reading.
+ * A sign-in that reports no usage (`unsupported`, `needs-usage-access`) is a
+ * definite answer too. An account only T3 Code knows keeps its last good reading
+ * for up to seven days after its usage file stops yielding a row; by then every
+ * window in that reading is over.
  *
  * **Example** (Nothing to keep)
  *
@@ -1964,7 +2061,7 @@ export const pollAccounts = pollDue([]);
  * @param next - The newest poll.
  * @param previous - The rows shown before it.
  * @param previousAt - When the previous rows were polled.
- * @returns The newest poll, with failed rows replaced by their last good reading.
+ * @returns The newest poll, with failed or missing rows replaced by their last good reading.
  * @category utilities
  * @since 0.0.0
  */
@@ -1985,29 +2082,18 @@ export const retainLastGood: {
     previous: ReadonlyArray<AccountUsage>,
     previousAt: DateTime.Utc
   ): ReadonlyArray<AccountUsage> =>
-    A.map(next, (usage) =>
-      usage.outcome._tag !== "Failed"
-        ? usage
-        : O.match(
-            A.findFirst(previous, (other) => sameAccount(usage, other) && isOk(other)),
-            {
-              onNone: () => usage,
-              onSome: (kept) =>
-                AccountUsageOutcome.match(kept.outcome, {
-                  Ok: (ok) =>
-                    AccountUsage.make({
-                      account: usage.account,
-                      polledAt: usage.polledAt,
-                      outcome: AccountUsageOutcome.cases.Ok.make({
-                        ...ok,
-                        asOf: O.orElse(observationTime(kept), () => O.some(previousAt)),
-                      }),
-                    }),
-                  NeedsLogin: () => usage,
-                  Failed: () => usage,
-                }),
-            }
-          )
+    A.appendAll(
+      A.map(next, (usage) =>
+        isTransientFailure(usage)
+          ? O.match(
+              A.findFirst(A.filter(previous, isOk), (other) => sameAccount(usage, other)),
+              { onNone: () => usage, onSome: (kept) => asLastGood(kept, usage, previousAt) }
+            )
+          : usage
+      ),
+      A.map(A.filter(A.filter(previous, isOk), isMissingFromT3(next, previousAt)), (kept) =>
+        asLastGood(kept, kept, previousAt)
+      )
     )
 );
 

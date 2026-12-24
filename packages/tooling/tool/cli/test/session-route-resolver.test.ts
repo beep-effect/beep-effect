@@ -55,6 +55,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 
 const repository = CheckoutRepository.make({ host: "github.com", owner: "beep-effect", name: "beep-effect" });
@@ -571,6 +572,49 @@ describe("session presence", () => {
         expect(rows[0]?.routes[0]).toStrictEqual(
           T3ThreadRoute.make({ environmentId: LOCAL_ENV, threadId: "mcp:launch:abc", provider: "claude-code" })
         );
+      })
+    );
+  });
+});
+
+describe("SessionStart hot parcels", () => {
+  it.layer(Layer.fresh(testLayer), { timeout: "30 seconds" })((it) => {
+    it.effect("prints a fresh line as stale once its reading is over five minutes old", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "hot-parcels-hook-" });
+        const now = yield* TestClock.withLive(DateTime.now);
+        const recent = DateTime.formatIso(DateTime.subtract(now, { minutes: 1 }));
+        const old = DateTime.formatIso(DateTime.subtract(now, { minutes: 90, seconds: 5 }));
+        const line = (parcel: string, text: string, asOf: string | null) => ({ parcel, text, asOf });
+        const hot = yield* encodeJson({
+          schemaVersion: "palantiri-hot/v2",
+          writtenAt: recent,
+          lines: [
+            line("recent", `1 of 1 fresh (fresh as of ${recent})`, recent),
+            line("old", `2 of 2 fresh (fresh as of ${old})`, old),
+            line("undated", `3 of 3 fresh (fresh as of ${old})`, null),
+            line("unknown", "no ledger (unknown (no-source): none)", old),
+          ],
+        });
+        yield* fs.writeFileString(path.join(root, "hot.json"), hot);
+        const output = yield* ChildProcess.make("bash", [hookPath], {
+          cwd: root,
+          env: { PATH: "/usr/bin:/bin", HOME: root, BEEP_PALANTIRI_STATE_ROOT: root, CLAUDE_PROJECT_DIR: root },
+          extendEnv: false,
+          stdin: "ignore",
+          stderr: "ignore",
+        }).pipe(
+          Effect.flatMap((handle) => handle.stdout.pipe(Stream.decodeText(), Stream.mkString)),
+          Effect.scoped
+        );
+        expect(A.filter(Str.split(output, "\n"), Str.startsWith("- "))).toEqual([
+          `- recent: 1 of 1 fresh (fresh as of ${recent})`,
+          `- old: 2 of 2 fresh (stale since ${old}, read 90m ago)`,
+          "- undated: 3 of 3 fresh (stale: reading time unknown)",
+          "- unknown: no ledger (unknown (no-source): none)",
+        ]);
       })
     );
   });
