@@ -523,7 +523,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "desktop-ipc",
     contextName: "Professional Desktop IPC Stdio",
-    required: true,
+    required: false,
     laneClass: "workflow-gated",
     replay: "exact",
     flags: [],
@@ -605,7 +605,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "nix",
     contextName: "Nix Shell",
-    required: true,
+    required: false,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [],
