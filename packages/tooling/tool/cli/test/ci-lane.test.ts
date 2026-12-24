@@ -1527,6 +1527,15 @@ describe("ciLaneStepsForTesting", () => {
     }
   });
 
+  it("sends each security scan lane to the github-checks runner of the same name", () => {
+    for (const laneId of ["sast", "secrets", "security"] as const) {
+      const steps = ciLaneStepsForTesting(REPO_ROOT, laneId, baseOptions);
+      expect(A.map(steps, (step) => [step.label, step.cwd, step.command, ...step.args])).toEqual([
+        [`ci:${laneId}`, REPO_ROOT, "bun", "run", "beep", "quality", "github-checks", laneId],
+      ]);
+    }
+  });
+
   it("uses the local PR-shape check concurrency outside GitHub Actions", () => {
     const step = withEnvVar("GITHUB_ACTIONS", undefined, () =>
       withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
