@@ -25,16 +25,6 @@ import {
   PracticeKgProjectionsLive,
   PracticeKgToolkitLayer,
 } from "@beep/law-practice-server";
-import {
-  CitationOperationAdmission,
-  makeCitationOperationAdmission,
-} from "@beep/law-practice-server/internal/Citation/Admission";
-import {
-  CitationFrozenEditions,
-  makeCitationFrozenEditions,
-} from "@beep/law-practice-server/internal/Citation/FrozenEditions";
-import { captureCitationMentionReceiptData } from "@beep/law-practice-server/internal/Citation/Mention";
-import { makeCitationSourceResolution } from "@beep/law-practice-server/internal/Citation/SourceResolution";
 import { LawPracticeServerLive } from "@beep/law-practice-server/layer";
 import {
   AuthorizedSourceTextResolver,
@@ -50,7 +40,7 @@ import { LawClaimProposals, ProposedClaimEntry } from "@beep/law-practice-use-ca
 import { NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice";
 import { LawPrincipal } from "@beep/law-practice-use-cases/MatterWall";
 import { ProvenanceResult, ProvenanceTraversal } from "@beep/law-practice-use-cases/ProvenanceTraversal";
-import { CitationEngineLimits, PracticeKgToolResult } from "@beep/law-practice-use-cases/server";
+import { PracticeKgToolResult } from "@beep/law-practice-use-cases/server";
 import * as Pglite from "@beep/pglite";
 import { ActivityId } from "@beep/schema/ContentHash";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
@@ -90,12 +80,8 @@ import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as SqlClient from "effect/sql/SqlClient";
-import { CitationCallbackObservation, prepareCallbackObservation } from "./CitationCallbackSession.fixtures.ts";
-import { ownCitationTestConfiguration } from "./CitationConfigurationOwnership.fixtures.ts";
-import { loadCitationFrozenEditionFixtures } from "./CitationFrozenEditions.fixtures.ts";
-import { makeCitationTestScaffoldBinding } from "./CitationInvocation.fixtures.ts";
 import { OFFICE_ACTION_FIXTURE } from "./fixture.ts";
-import { provideMatterAuthority, serviceOf } from "./MatterWall.fixtures.ts";
+import { serviceOf } from "./MatterWall.fixtures.ts";
 import type { ContentHash } from "@beep/schema/ContentHash";
 
 const matterA = LawPractice.MatterId.make(1);
@@ -512,12 +498,6 @@ const bundlesLayer = Layer.effect(
   })
 ).pipe(Layer.provide(fileServices));
 
-const committedCitationFixtures = Effect.fn("TwoMatterTest.committedCitationFixtures")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  yield* fs.realPath(import.meta.dirname);
-  return yield* loadCitationFrozenEditionFixtures();
-});
-
 const stubClientInfo = { name: "two-matter-test", version: "0.0.0" };
 
 const stubMcpClient = McpServerClient.of({
@@ -645,67 +625,6 @@ describe("MatterWall two matters with identical bytes", () => {
       expect(A.map(both, (resolved) => resolved.identity.scopeRef)).toEqual([scopeA, scopeB]);
     })
   );
-
-  it.layer(fileServices, { timeout: "2 minutes" })("citation anchors", (it) => {
-    it.effect("MatterWall 2 anchor resolution never yields a proof under pA for bytes bound to B", () =>
-      Effect.gen(function* () {
-        const fixtures = yield* committedCitationFixtures();
-        const frozen = yield* makeCitationFrozenEditions(fixtures.bundle);
-        const input = yield* prepareCallbackObservation(
-          CitationCallbackObservation.make({
-            name: "two-matter-anchor",
-            kinds: ["case", "id"],
-            pages: {},
-            bindings: {},
-            events: [],
-            outcome: { status: "value", groups: [] },
-          })
-        );
-        const sourceResolver = SourceTextResolver.of({
-          resolve: Effect.fn("TwoMatterTest.anchorSource")(function* () {
-            return ResolvedSourceText.make({
-              identity: input.verifiedSource.source,
-              text: input.verifiedSource.sourceText,
-            });
-          }),
-        });
-        const boundToB = MatterScope.make({
-          matter: matterB,
-          scopeRefs: HashSet.make(input.verifiedSource.source.scopeRef),
-          familyKeys: HashSet.empty(),
-          mailFolders: HashSet.empty(),
-        });
-        const request = {
-          source: input.verifiedSource.source,
-          sourceText: input.verifiedSource.sourceText,
-          mentions: A.map(input.mentions, captureCitationMentionReceiptData),
-        };
-        const resolveAs = Effect.fn("TwoMatterTest.resolveAs")(function* (principal: LawPrincipalId) {
-          const admission = yield* makeCitationOperationAdmission(input.limits);
-          const stage = yield* ownCitationTestConfiguration(CitationEngineLimits, input.limits).pipe(
-            Effect.flatMap((owned) => makeCitationSourceResolution(owned, input.engineArtifact)),
-            Effect.zipWith(makeCitationTestScaffoldBinding(input.limits, "resolve"), (built, bind) => ({
-              ...built,
-              resolve: bind(built.resolve),
-            })),
-            Effect.provideService(CitationOperationAdmission, admission),
-            Effect.provideService(CitationFrozenEditions, frozen),
-            Effect.provideService(SourceTextResolver, sourceResolver),
-            Effect.provideService(LawPrincipal, { principal }),
-            provideMatterAuthority(wallConfig([boundToB]))
-          );
-          return yield* Effect.result(stage.resolve(request));
-        });
-        const underA = yield* resolveAs(principalA);
-        const underAB = yield* resolveAs(principalAB);
-        expect(underA).toMatchObject({
-          _tag: "Failure",
-          failure: { _tag: "CitationPrerequisiteError", operation: "resolve", dependency: "source-evidence" },
-        });
-        expect(underAB._tag).toBe("Success");
-      })
-    );
-  });
 
   it.effect("MatterWall 5 cache lookup keeps each request's own scope for identical bytes under pAB", () =>
     Effect.gen(function* () {

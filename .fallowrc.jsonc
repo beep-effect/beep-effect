@@ -187,7 +187,7 @@
     "packages/foundation/modeling/html/src/Html.model.ts",
     "packages/foundation/modeling/html/src/Html.meta.ts",
     "packages/foundation/modeling/html/data/**",
-    // @beep/data: generator-emitted registry modules (sync-data-to-ts) are intentionally
+    // @beep/data: generator-emitted registry modules are intentionally
     // repetitive tuple/table output, not hand-authored source subject to
     // dead-code/duplication/complexity review.
     "packages/foundation/primitive/data/src/generated/**",

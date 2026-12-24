@@ -414,12 +414,6 @@
         ]
       },
       {
-        "name": "@beep/eyecite",
-        "patterns": [
-          "packages/drivers/eyecite/src/**"
-        ]
-      },
-      {
         "name": "@beep/fc-runs",
         "patterns": [
           "packages/tooling/test-kit/fc-runs/src/**"
@@ -2848,19 +2842,6 @@
         ]
       },
       {
-        "from": "@beep/eyecite",
-        "allow": [
-          "@beep/eyecite",
-          "@beep/identity",
-          "@beep/schema"
-        ],
-        "allowTypeOnly": [
-          "@beep/eyecite",
-          "@beep/identity",
-          "@beep/schema"
-        ]
-      },
-      {
         "from": "@beep/fc-runs",
         "allow": [
           "@beep/fc-runs"
@@ -3414,7 +3395,6 @@
           "@beep/epistemic-domain",
           "@beep/epistemic-tables",
           "@beep/epistemics",
-          "@beep/eyecite",
           "@beep/file-processing",
           "@beep/identity",
           "@beep/jsonc",
@@ -3451,7 +3431,6 @@
           "@beep/epistemic-domain",
           "@beep/epistemic-tables",
           "@beep/epistemics",
-          "@beep/eyecite",
           "@beep/file-processing",
           "@beep/identity",
           "@beep/jsonc",

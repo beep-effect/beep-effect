@@ -39,31 +39,6 @@ export * from "./ApplicationNumber/index.ts";
  */
 export * from "./CalendarDate/index.ts";
 /**
- * Citation value-object exports (the tagged-union `Citation`, its full/short-form
- * unions, canonical semantic forms and provisional extension members).
- *
- * **Example** (Import the citation tagged union)
- *
- * ```ts
- * import { Citation } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./Citation/index.ts";
-/**
- * **Example** (Import the citation-signal value objects)
- *
- * ```ts
- * import { CitationSignal } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./CitationSignal/index.ts";
-/**
  * @category value-objects
  * @since 0.0.0
  */
@@ -101,17 +76,6 @@ export * from "./ConstitutionOutcome/index.ts";
 export * from "./DocketDeadline/index.ts";
 /** Atomic office-action evidence exports. @category services @since 0.0.0 */
 export * from "./DocStructure/index.ts";
-/**
- * **Example** (Import the history-signal value objects)
- *
- * ```ts
- * import { HistorySignal } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./HistorySignal/index.ts";
 /**
  * Hohfeldian legal position and derivation exports.
  *
@@ -400,17 +364,6 @@ export * from "./SourceNormRef/index.ts";
  * @since 0.0.0
  */
 export * from "./SourceRef/index.ts";
-/**
- * **Example** (Import the structured-date value objects)
- *
- * ```ts
- * import { StructuredDate } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export * from "./StructuredDate/index.ts";
 /**
  * **Example** (Import the verdict-row value objects)
  *

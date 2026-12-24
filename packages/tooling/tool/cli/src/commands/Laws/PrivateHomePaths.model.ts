@@ -333,7 +333,6 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
   )
 ) {}
 
-const CITATION_EVIDENCE = "goals/citation-extraction-engine/history/evidence";
 const CLAIM_CHECK_RESEARCH = "goals/claim-check-performance/research";
 const OPENCLAW_SPIKE_4_CONFIGS = "goals/openclaw-workstation-agent/history/p0/spike-4-upgrade-rollback/configs";
 const OPENCLAW_CONFIG_PREFIX_REASON =
@@ -367,31 +366,6 @@ const RUNTIME_FREEZE_REASON =
  */
 export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = A.map(
   [
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-adapter/effect-boundary-audit.md.txt`,
-      4,
-      "captured source retained byte-for-byte; sha256 pinned by six-form-adapter/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-adapter/typed-prototype.ts.txt`,
-      1,
-      "executed capture source; sha256 pinned by six-form-adapter/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-selection/capture.ts.txt`,
-      1,
-      "archived capture source; sha256 pinned by six-form-selection/artifact-hashes.json",
-    ],
-    [
-      `${CITATION_EVIDENCE}/2026-11-08-six-form-smoke/screen.ts.txt`,
-      1,
-      "copied capture source; sha256 pinned by 2026-11-08-re-grounding-artifacts.json",
-    ],
-    [
-      "goals/citation-extraction-engine/history/research/2026-11-08-re-grounding/grok-first-pass.txt",
-      3,
-      "raw model transcript; sha256 pinned by 2026-11-08-re-grounding-artifacts.json",
-    ],
     [
       `${CLAIM_CHECK_RESEARCH}/composition-candidate-measurement-001.json`,
       3,

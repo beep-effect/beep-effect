@@ -58,7 +58,6 @@
     "./values/ApplicationNumber": "./src/values/ApplicationNumber/index.ts",
     "./values/CitingApplicationIdentity": "./src/values/CitingApplicationIdentity/index.ts",
     "./values/ClaimElement": "./src/values/ClaimElement/index.ts",
-    "./values/CourtReporterVocabulary": "./src/values/CourtReporterVocabulary/index.ts",
     "./values/DocketDeadline": "./src/values/DocketDeadline/index.ts",
     "./values/KindCode": "./src/values/KindCode/index.ts",
     "./values/MailTagging": "./src/values/MailTagging/index.ts",

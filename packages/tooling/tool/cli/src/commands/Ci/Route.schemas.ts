@@ -721,7 +721,7 @@ export class RouteCorpusReceipt extends S.Opaque<RouteCorpusReceipt, { readonly 
  * **Details**
  *
  * `lane`: the job belongs to one lane, through the lane's context name, a
- * partition of it (`Test Integration (lps-int-1)`), or an earlier or
+ * partition of it (`Test Integration (int-rest)`), or an earlier or
  * conditional name of its context. `support`: a known job outside every lane
  * (change profile, admission, the test plan, the size label, the producer
  * pilot). `unknown`: no rule matches; the job is reported by name, never

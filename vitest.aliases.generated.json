@@ -473,9 +473,6 @@
   "@beep/repo-cli/commands/Root": [
     "./packages/tooling/tool/cli/src/commands/Root.ts"
   ],
-  "@beep/repo-cli/commands/SyncDataToTs": [
-    "./packages/tooling/tool/cli/src/commands/SyncDataToTs/index.ts"
-  ],
   "@beep/repo-cli/commands/TopoSort": [
     "./packages/tooling/tool/cli/src/commands/TopoSort/index.ts"
   ],
@@ -499,9 +496,6 @@
   ],
   "@beep/repo-cli/test/Quality": [
     "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
-  ],
-  "@beep/repo-cli/test/SyncDataToTs": [
-    "./packages/tooling/tool/cli/src/test/SyncDataToTs.test-kit.ts"
   ],
   "@beep/repo-cli/test/VersionSync": [
     "./packages/tooling/tool/cli/src/test/VersionSync.test-kit.ts"
@@ -1535,9 +1529,6 @@
   "@beep/law-practice-use-cases/PatentClaimCandidate": [
     "./packages/law-practice/use-cases/src/PatentClaimCandidate/index.ts"
   ],
-  "@beep/law-practice-domain/values/CourtReporterVocabulary": [
-    "./packages/law-practice/domain/src/values/CourtReporterVocabulary/index.ts"
-  ],
   "@beep/repo-cli/commands/Cache": [
     "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
   ],
@@ -2262,13 +2253,6 @@
   "@beep/repo-cli/commands/Compute": [
     "./packages/tooling/tool/cli/src/commands/Compute/index.ts"
   ],
-  "@beep/eyecite": ["./packages/drivers/eyecite/src/index.ts"],
-  "@beep/eyecite/protocol": [
-    "./packages/drivers/eyecite/src/Eyecite.protocol.ts"
-  ],
-  "@beep/eyecite/recognize": [
-    "./packages/drivers/eyecite/src/Eyecite.recognize.ts"
-  ],
   "@beep/agent-memory-store": [
     "./packages/tooling/library/agent-memory-store/src/index.ts"
   ],
@@ -2450,9 +2434,9 @@
   "@beep/repo-cli/commands/IdiomIndex": [
     "./packages/tooling/tool/cli/src/commands/IdiomIndex/index.ts"
   ],
+  "@beep/test-throw": ["./packages/tooling/test-kit/test-throw/src/index.ts"],
+  "@beep/test-throw/*": ["./packages/tooling/test-kit/test-throw/src/*"],
   "@beep/repo-cli/commands/IdiomHints": [
     "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
-  ],
-  "@beep/test-throw": ["./packages/tooling/test-kit/test-throw/src/index.ts"],
-  "@beep/test-throw/*": ["./packages/tooling/test-kit/test-throw/src/*"]
+  ]
 }

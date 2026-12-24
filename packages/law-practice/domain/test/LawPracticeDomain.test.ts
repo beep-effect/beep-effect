@@ -1,7 +1,6 @@
 import {
   ApplicationNumber,
   CandorDisposition,
-  Citation,
   CitingApplicationIdentity,
   Claim,
   ClaimNumber,
@@ -9,7 +8,6 @@ import {
   DistinctionDetail,
   extractPatentFigures,
   extractPatentNumber,
-  FullCitation,
   getKindCodeExplanation,
   getPatentDisplay,
   getStatusFromKindCode,
@@ -34,7 +32,6 @@ import {
   parsePatentSections,
   Rejection,
   RejectionGround,
-  ShortFormCitation,
   WipoSt13OfficeCode,
 } from "@beep/law-practice-domain";
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
@@ -528,36 +525,5 @@ describe("@beep/law-practice-domain", () => {
       const encodedPatentAsset = yield* encodePatentAsset(decodedUnknownPatentAsset);
       expect(encodedPatentAsset).toStrictEqual(patentAssetInput);
     })
-  );
-
-  it.effect.prop(
-    "round-trips the citation unions via schema-derived arbitraries",
-    {
-      Citation: Arbitrary.schema(Citation),
-      FullCitation: Arbitrary.schema(FullCitation),
-      ShortFormCitation: Arbitrary.schema(ShortFormCitation),
-    },
-    (values) =>
-      Effect.gen(function* () {
-        yield* assertSchemaEncodedRoundTrip(Citation, values.Citation, "Citation");
-        const encoded: R.ReadonlyRecord<string, unknown> = yield* S.encodeEffect(Citation)(values.Citation);
-        for (const field of [
-          "id",
-          "text",
-          "span",
-          "matchedText",
-          "processTimeMs",
-          "patternsChecked",
-          "warnings",
-          "confidence",
-          "footnote",
-          "group",
-        ]) {
-          expect(R.has(encoded, field)).toBe(false);
-        }
-        yield* assertSchemaEncodedRoundTrip(FullCitation, values.FullCitation, "FullCitation");
-        yield* assertSchemaEncodedRoundTrip(ShortFormCitation, values.ShortFormCitation, "ShortFormCitation");
-      }),
-    { arbitrary: fcRuns(5) }
   );
 });

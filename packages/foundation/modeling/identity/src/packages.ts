@@ -252,7 +252,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "execution-authority-tables",
   "execution-authority-server",
   "execution-authority-config",
-  "eyecite",
   "agent-memory-store",
   "sqlite",
   "infra-turbo-cache",
@@ -3856,23 +3855,6 @@ export const $ExecutionAuthorityServerId: Identity.IdentityComposer<"@beep/execu
  */
 export const $ExecutionAuthorityConfigId: Identity.IdentityComposer<"@beep/execution-authority-config"> =
   /*#__PURE__*/ $I.create("execution-authority-config");
-
-/**
- * Identity composer for `@beep/eyecite`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $EyeciteId } from "@beep/identity/packages"
- *
- * const id = $EyeciteId.make("Eyecite")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $EyeciteId: Identity.IdentityComposer<"@beep/eyecite"> = /*#__PURE__*/ $I.create("eyecite");
 
 /**
  * Identity composer for `@beep/agent-memory-store`.

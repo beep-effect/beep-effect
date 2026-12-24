@@ -72,7 +72,6 @@
     "@beep/execution-authority-tables",
     "@beep/execution-authority-use-cases",
     "@beep/exiftool",
-    "@beep/eyecite",
     "@beep/fc-runs",
     "@beep/ffmpeg",
     "@beep/file-processing",

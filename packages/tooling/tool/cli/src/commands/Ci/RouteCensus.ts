@@ -221,7 +221,7 @@ const AGGREGATE_STEP_PREFIX = "Require every ";
  *
  * O.getOrNull(jobNameToLane("Heavy / Check")) // => "check"
  * O.getOrNull(jobNameToLane("Lint (lint-a)")) // => "lint"
- * O.getOrNull(jobNameToLane("Test Integration (lps-int-1)")) // => "test-integration"
+ * O.getOrNull(jobNameToLane("Test Integration (int-rest)")) // => "test-integration"
  * O.getOrNull(jobNameToLane("Test Unit (repo-cli-1) / Overflow")) // => "test-unit"
  * O.isNone(jobNameToLane("PR Size Label")) // => true
  * ```

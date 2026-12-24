@@ -4,7 +4,6 @@ import {
   CI_LANE_DESCRIPTORS,
   CI_LANE_ID_VALUES,
   CI_LANE_PARTITIONS,
-  CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS,
   CiLaneId,
   CiLanePartition,
   CiLanePartitionShard,
@@ -45,7 +44,6 @@ import {
   turboCachePlanArgs,
   workspaceManifests,
 } from "@beep/repo-cli/test/SharedInternals";
-import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -79,7 +77,6 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
-import { CurrentCheckout, CurrentCheckoutLive, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts";
 import { commandArgs } from "./support/commandArgs.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { SpawnRecord } from "@beep/commands/ScriptedSpawner";
@@ -208,12 +205,6 @@ const branchProtectionContextSnapshotUrl = new URL(
 );
 const checkWorkflowUrl = new URL("../../../../../.github/workflows/check.yml", import.meta.url);
 const heavyWorkflowUrl = new URL("../../../../../.github/workflows/heavy.yml", import.meta.url);
-// The integration shards belong to @beep/law-practice-server; its plan is read from wherever the
-// workspace lives, and the test skips in a checkout that does not hold the package.
-const INTEGRATION_SHARD_PACKAGE = "@beep/law-practice-server";
-const decodeIntegrationShardPlan = S.decodeUnknownEffect(
-  S.Struct({ shardSeconds: S.Array(S.Finite), shards: S.String.pipe(S.Array, S.Array) })
-);
 const LiveRepoLayer = Layer.provideMerge(
   Git.layer,
   Layer.mergeAll(
@@ -485,40 +476,14 @@ describe("CI lane partitions", () => {
       { id: "repo-cli-7", packages: 1, weightSeconds: 392 },
       { id: "repo-cli-8", packages: 1, weightSeconds: 392 },
       { id: "repo-cli-9", packages: 1, weightSeconds: 392 },
-      { id: "law-practice-1", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-2", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-3", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-4", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-5", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-6", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-7", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-8", packages: 1, weightSeconds: 364 },
+      { id: "law-practice", packages: 1, weightSeconds: 118 },
       { id: "unit-a", packages: 25, weightSeconds: 594 },
       { id: "unit-b", packages: 27, weightSeconds: 593 },
       { id: "unit-c", packages: 27, weightSeconds: 594 },
       { id: "unit-d", packages: 27, weightSeconds: 594 },
       { id: "unit-e", packages: 27, weightSeconds: 593 },
       { id: "unit-f", packages: 28, weightSeconds: 593 },
-      { id: "unit-g", packages: 27, weightSeconds: 594 },
-      { id: "lps-int-1", packages: 1, weightSeconds: 422 },
-      { id: "lps-int-2", packages: 1, weightSeconds: 400 },
-      { id: "lps-int-3", packages: 1, weightSeconds: 391 },
-      { id: "lps-int-4", packages: 1, weightSeconds: 366 },
-      { id: "lps-int-5", packages: 1, weightSeconds: 359 },
-      { id: "lps-int-6", packages: 1, weightSeconds: 356 },
-      { id: "lps-int-7", packages: 1, weightSeconds: 355 },
-      { id: "lps-int-8", packages: 1, weightSeconds: 347 },
-      { id: "lps-int-9", packages: 1, weightSeconds: 328 },
-      { id: "lps-int-10", packages: 1, weightSeconds: 324 },
-      { id: "lps-int-11", packages: 1, weightSeconds: 312 },
-      { id: "lps-int-12", packages: 1, weightSeconds: 308 },
-      { id: "lps-int-13", packages: 1, weightSeconds: 310 },
-      { id: "lps-int-14", packages: 1, weightSeconds: 342 },
-      { id: "lps-int-15", packages: 1, weightSeconds: 356 },
-      { id: "lps-int-16", packages: 1, weightSeconds: 353 },
-      { id: "lps-int-17", packages: 1, weightSeconds: 367 },
-      { id: "lps-int-18", packages: 1, weightSeconds: 391 },
-      { id: "lps-int-19", packages: 1, weightSeconds: 421 },
+      { id: "unit-g", packages: 26, weightSeconds: 594 },
       { id: "int-rest", packages: 0, weightSeconds: 60 },
     ]);
   });
@@ -537,7 +502,7 @@ describe("CI lane partitions", () => {
     expect(ciLaneStartOrder(["a", "b"], [], identity)).toEqual(["a", "b"]);
   });
 
-  it("pins the repo-cli and law-practice-server Vitest shard splits and keeps every other bin unsharded", () => {
+  it("pins the repo-cli Vitest shard splits and keeps every other bin unsharded", () => {
     expect(A.map(CI_LANE_PARTITIONS, (partition) => ({ id: partition.id, shard: partition.shard }))).toEqual([
       { id: "lint-a", shard: undefined },
       { id: "lint-b", shard: undefined },
@@ -550,14 +515,7 @@ describe("CI lane partitions", () => {
       { id: "repo-cli-7", shard: CiLanePartitionShard.make({ index: 7, total: 9 }) },
       { id: "repo-cli-8", shard: CiLanePartitionShard.make({ index: 8, total: 9 }) },
       { id: "repo-cli-9", shard: CiLanePartitionShard.make({ index: 9, total: 9 }) },
-      { id: "law-practice-1", shard: CiLanePartitionShard.make({ index: 1, total: 8 }) },
-      { id: "law-practice-2", shard: CiLanePartitionShard.make({ index: 2, total: 8 }) },
-      { id: "law-practice-3", shard: CiLanePartitionShard.make({ index: 3, total: 8 }) },
-      { id: "law-practice-4", shard: CiLanePartitionShard.make({ index: 4, total: 8 }) },
-      { id: "law-practice-5", shard: CiLanePartitionShard.make({ index: 5, total: 8 }) },
-      { id: "law-practice-6", shard: CiLanePartitionShard.make({ index: 6, total: 8 }) },
-      { id: "law-practice-7", shard: CiLanePartitionShard.make({ index: 7, total: 8 }) },
-      { id: "law-practice-8", shard: CiLanePartitionShard.make({ index: 8, total: 8 }) },
+      { id: "law-practice", shard: undefined },
       { id: "unit-a", shard: undefined },
       { id: "unit-b", shard: undefined },
       { id: "unit-c", shard: undefined },
@@ -565,89 +523,17 @@ describe("CI lane partitions", () => {
       { id: "unit-e", shard: undefined },
       { id: "unit-f", shard: undefined },
       { id: "unit-g", shard: undefined },
-      { id: "lps-int-1", shard: CiLanePartitionShard.make({ index: 1, total: 19 }) },
-      { id: "lps-int-2", shard: CiLanePartitionShard.make({ index: 2, total: 19 }) },
-      { id: "lps-int-3", shard: CiLanePartitionShard.make({ index: 3, total: 19 }) },
-      { id: "lps-int-4", shard: CiLanePartitionShard.make({ index: 4, total: 19 }) },
-      { id: "lps-int-5", shard: CiLanePartitionShard.make({ index: 5, total: 19 }) },
-      { id: "lps-int-6", shard: CiLanePartitionShard.make({ index: 6, total: 19 }) },
-      { id: "lps-int-7", shard: CiLanePartitionShard.make({ index: 7, total: 19 }) },
-      { id: "lps-int-8", shard: CiLanePartitionShard.make({ index: 8, total: 19 }) },
-      { id: "lps-int-9", shard: CiLanePartitionShard.make({ index: 9, total: 19 }) },
-      { id: "lps-int-10", shard: CiLanePartitionShard.make({ index: 10, total: 19 }) },
-      { id: "lps-int-11", shard: CiLanePartitionShard.make({ index: 11, total: 19 }) },
-      { id: "lps-int-12", shard: CiLanePartitionShard.make({ index: 12, total: 19 }) },
-      { id: "lps-int-13", shard: CiLanePartitionShard.make({ index: 13, total: 19 }) },
-      { id: "lps-int-14", shard: CiLanePartitionShard.make({ index: 14, total: 19 }) },
-      { id: "lps-int-15", shard: CiLanePartitionShard.make({ index: 15, total: 19 }) },
-      { id: "lps-int-16", shard: CiLanePartitionShard.make({ index: 16, total: 19 }) },
-      { id: "lps-int-17", shard: CiLanePartitionShard.make({ index: 17, total: 19 }) },
-      { id: "lps-int-18", shard: CiLanePartitionShard.make({ index: 18, total: 19 }) },
-      { id: "lps-int-19", shard: CiLanePartitionShard.make({ index: 19, total: 19 }) },
       { id: "int-rest", shard: undefined },
     ]);
     for (const id of ["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6"] as const) {
       expect(partitionPackages(id)).toEqual(["@beep/repo-cli"]);
     }
-    for (const id of ["law-practice-1", "law-practice-6", "law-practice-8"] as const) {
-      expect(partitionPackages(id)).toEqual(["@beep/law-practice-server"]);
-    }
-    for (const partition of A.filter(CI_LANE_PARTITIONS, (candidate) => candidate.lane === "test-integration")) {
-      expect(partition.packages).toEqual(partition.shard === undefined ? [] : ["@beep/law-practice-server"]);
-    }
+    expect(partitionPackages("law-practice")).toEqual(["@beep/law-practice-server"]);
+    expect(partitionPackages("int-rest")).toEqual([]);
   });
 
-  it.layer(Layer.merge(CurrentCheckoutLive, NodeServices.layer), { timeout: "10 seconds" })((it) =>
-    it.effect("sizes the law-practice-server integration shards from the committed LPT plan", (ctx) =>
-      Effect.gen(function* () {
-        const inventory = yield* CurrentCheckout;
-        skipWhenCheckoutPruned(ctx, inventory, [workspaceSubject(INTEGRATION_SHARD_PACKAGE)]);
-        const path = yield* Path.Path;
-        const repoRoot = yield* findRepoRoot();
-        const directory = yield* Effect.fromOption(HashMap.get(inventory.workspaces, INTEGRATION_SHARD_PACKAGE));
-        const planPath = path.join(repoRoot, directory, "vitest.integration.shards.json");
-        const plan = yield* Effect.tryPromise({
-          try: () => Bun.file(planPath).json(),
-          catch: (cause) => CiLaneTestOperationError.make({ cause }),
-        }).pipe(Effect.flatMap(decodeIntegrationShardPlan));
-        const shards = A.filter(
-          CI_LANE_PARTITIONS,
-          (partition) => partition.lane === "test-integration" && partition.shard !== undefined
-        );
-        expect(A.length(shards)).toBe(A.length(plan.shards));
-        expect(A.map(shards, (partition) => partition.shard?.total)).toEqual(
-          A.makeBy(A.length(shards), () => A.length(plan.shards))
-        );
-        expect(A.map(shards, (partition) => partition.shard?.index)).toEqual(A.range(1, A.length(shards)));
-        expect(A.map(shards, (partition) => partition.weightSeconds)).toEqual(A.map(plan.shardSeconds, Math.round));
-        // Worst measured file seconds per shard stay within the sharded file budget, so the slowest
-        // observed hosted runner still finishes the partition under the ten-minute job target.
-        for (const seconds of plan.shardSeconds) {
-          expect(seconds).toBeLessThanOrEqual(CI_SHARDED_PARTITION_FILE_BUDGET_SECONDS);
-        }
-      })
-    )
-  );
-
-  it("plans an integration shard through Turbo and the catch-all through the root integration lane", () => {
+  it("plans the catch-all through the root integration lane", () => {
     const options = CiLaneRunOptions.make({ ...baseOptions, affected: true, summarize: true });
-    const sharded = ciLanePartitionStepForTesting(
-      CiLanePartitionStepRequest.make({
-        repoRoot: REPO_ROOT,
-        laneId: "test-integration",
-        partition: "lps-int-3",
-        packages: ["@beep/law-practice-server"],
-        options,
-        shard: CiLanePartitionShard.make({ index: 3, total: 19 }),
-      })
-    );
-    expect(sharded.command).toBe("bunx");
-    expect([...sharded.args]).toContain("@beep/law-practice-server#test:integration:parallel");
-    expect([...sharded.args]).toContain("--filter=@beep/law-practice-server");
-    expect([...sharded.args]).toContain("--shard=3/19");
-    expect([...sharded.args]).toContain("--maxWorkers=1");
-    expect([...sharded.args]).not.toContain("--force");
-
     const rest = ciLanePartitionStepForTesting(
       CiLanePartitionStepRequest.make({
         repoRoot: REPO_ROOT,
@@ -658,15 +544,7 @@ describe("CI lane partitions", () => {
       })
     );
     expect(rest.command).toBe("bun");
-    expect([...rest.args]).toEqual([
-      "run",
-      "test",
-      "--",
-      "--integration",
-      "--filter=!@beep/law-practice-server",
-      "--affected",
-      "--summarize",
-    ]);
+    expect([...rest.args]).toEqual(["run", "test", "--", "--integration", "--affected", "--summarize"]);
     expect(rest.env).toEqual({ TURBO_SCM_BASE: options.base });
   });
 
@@ -811,6 +689,7 @@ describe("CI lane partitions", () => {
     );
 
     expect(A.sort(partitions, Order.String)).toEqual([
+      "law-practice",
       "unit-a",
       "unit-b",
       "unit-c",
@@ -1475,10 +1354,10 @@ describe("partitioned CI lane execution", () => {
     expect(pipe("test-unit", plannedCiLanePartitions(unitPackages, [unitPackage]))).toEqual(["unit-a"]);
 
     // The integration catch-all runs Turbo's own affected scope, so it is planned even for an empty selection.
-    expect(plannedCiLanePartitions("test-integration", ["@beep/law-practice-server"], [])).toEqual(["int-rest"]);
-    expect(
-      plannedCiLanePartitions("test-integration", ["@beep/law-practice-server"], ["@beep/law-practice-server"])
-    ).toEqual(idsOf("test-integration", false));
+    expect(plannedCiLanePartitions("test-integration", ["@beep/documents-server"], [])).toEqual(["int-rest"]);
+    expect(plannedCiLanePartitions("test-integration", ["@beep/documents-server"], ["@beep/documents-server"])).toEqual(
+      idsOf("test-integration", false)
+    );
 
     // A package the table does not name is planned into its default bin, the bin its partition proves.
     const unlisted = "@beep/unlisted-plan-fixture";
@@ -1496,7 +1375,7 @@ describe("partitioned CI lane execution", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const { commands, planned } = yield* withPartitionShim(
-          { dryRunOutput: turboDryRunOutput("test:integration:parallel", ["@beep/law-practice-server"]) },
+          { dryRunOutput: turboDryRunOutput("test:integration:parallel", ["@beep/documents-server"]) },
           ({ commandLogPath }) =>
             Effect.gen(function* () {
               const planned = yield* planCiLanePartitions(

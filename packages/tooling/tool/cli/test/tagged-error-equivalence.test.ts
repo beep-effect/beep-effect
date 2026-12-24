@@ -58,7 +58,6 @@ import { ResearchCommandError } from "@beep/repo-cli/commands/Research/Research.
 import { RunnersCommandError } from "@beep/repo-cli/commands/Runners/Runners.errors";
 import { AwsResourcePending } from "@beep/repo-cli/commands/Runners/Runners.service";
 import { SkillsCommandError, SkillsDriftError } from "@beep/repo-cli/commands/Skills/Skills.errors";
-import { SyncDataToTsDriftError, SyncDataToTsError } from "@beep/repo-cli/commands/SyncDataToTs/SyncDataToTs.errors";
 import {
   TsconfigSyncCycleError,
   TsconfigSyncDriftError,
@@ -938,38 +937,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(SkillsDriftError, first, second, different);
-  });
-  it("compares SyncDataToTsError by declared fields", () => {
-    const first = SyncDataToTsError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = SyncDataToTsError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = SyncDataToTsError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(SyncDataToTsError, first, second, different);
-  });
-  it("compares SyncDataToTsDriftError by declared fields", () => {
-    const first = SyncDataToTsDriftError.make({
-      message: "same",
-      driftCount: 1,
-    });
-    const second = SyncDataToTsDriftError.make({
-      message: "same",
-      driftCount: 1,
-    });
-    const different = SyncDataToTsDriftError.make({
-      message: "different",
-      driftCount: 1,
-    });
-
-    expectDeclaredEquivalence(SyncDataToTsDriftError, first, second, different);
   });
   it("compares TsconfigSyncDriftError by declared fields", () => {
     const first = TsconfigSyncDriftError.make({

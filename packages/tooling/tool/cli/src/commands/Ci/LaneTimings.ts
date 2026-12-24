@@ -2059,13 +2059,23 @@ const CI_TEST_PLAN_JOB_NAME = CiSupportJobName.Enum["Test Plan"];
 
 const CI_TEST_INTEGRATION_SHARDED_SINCE = DateTime.makeUnsafe("2026-11-09T17:15:26Z");
 
+const applicableLayouts = (jobs: ReadonlyArray<CiWorkflowAttemptOneJob>, spec: CiEffectiveLaneSpec) => {
+  const current = A.lastNonEmpty(spec.shardLayouts);
+  const previous = A.initNonEmpty(spec.shardLayouts);
+  const retired = A.difference(specShardNames(spec), current);
+  return A.isReadonlyArrayNonEmpty(previous) &&
+    A.some(jobs, (job) => A.some(retired, (name) => isCiShardJobNamed(job.name, name)))
+    ? previous
+    : spec.shardLayouts;
+};
+
 // The layout whose every shard has an attempt-one job in this run; the newest layout wins a tie (a layout
 // that is a superset of an older one always wins when complete).
 const completeShardLayout = (
   jobs: ReadonlyArray<CiWorkflowAttemptOneJob>,
   spec: CiEffectiveLaneSpec
 ): O.Option<ReadonlyArray<string>> =>
-  A.findFirst(A.reverse(spec.shardLayouts), (layout) =>
+  A.findFirst(A.reverse(applicableLayouts(jobs, spec)), (layout) =>
     A.every(layout, (shardName) => O.isSome(attemptOneShardJob(jobs, shardName)))
   );
 
@@ -2081,7 +2091,7 @@ const plannedShardLayout = (
     O.filter((marker) => O.isSome(attemptOneJobNamed(jobs, marker))),
     O.map(
       (): ReadonlyArray<string> =>
-        A.filter(A.lastNonEmpty(spec.shardLayouts), (shardName) =>
+        A.filter(A.lastNonEmpty(applicableLayouts(jobs, spec)), (shardName) =>
           A.some(jobs, (job) => isCiShardJobNamed(job.name, shardName))
         )
     ),
@@ -2201,6 +2211,25 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
         "unit-f",
         "unit-g",
       ],
+      [
+        "repo-cli-1",
+        "repo-cli-2",
+        "repo-cli-3",
+        "repo-cli-4",
+        "repo-cli-5",
+        "repo-cli-6",
+        "repo-cli-7",
+        "repo-cli-8",
+        "repo-cli-9",
+        "law-practice",
+        "unit-a",
+        "unit-b",
+        "unit-c",
+        "unit-d",
+        "unit-e",
+        "unit-f",
+        "unit-g",
+      ],
     ],
     { plannedBy: CI_TEST_PLAN_JOB_NAME }
   ),
@@ -2248,6 +2277,7 @@ const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
         "lps-int-19",
         "int-rest",
       ],
+      ["int-rest"],
     ],
     { plannedBy: CI_TEST_PLAN_JOB_NAME, shardedSince: CI_TEST_INTEGRATION_SHARDED_SINCE }
   ),

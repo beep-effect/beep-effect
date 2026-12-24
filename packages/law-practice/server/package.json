@@ -14,7 +14,7 @@
   "scripts": {
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
-    "coverage": "bunx --bun vitest run --coverage --exclude=test/integration/** --exclude=test/PartyContactSource.boundary.test.ts",
+    "coverage": "bunx --bun vitest run --coverage --exclude=test/PartyContactSource.boundary.test.ts",
     "docgen": "bun run beep:docgen",
     "doctest": "bun run beep:doctest",
     "lint": "bun run beep:lint",
@@ -24,16 +24,13 @@
     "lint:laws": "beep-cli lint laws --package .",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
-    "test:integration": "bun run beep:test:integration",
-    "test:integration:parallel": "bun run beep:test:integration",
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/** --exclude=test/PartyContactSource.boundary.test.ts && BEEP_GATE_CONTINUES=1 bunx vitest run test/PartyContactSource.boundary.test.ts",
-    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
+    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/PartyContactSource.boundary.test.ts && BEEP_GATE_CONTINUES=1 bunx vitest run test/PartyContactSource.boundary.test.ts",
     "beep:check:tests": "tsrs -p test/tsconfig.json --noEmit"
   },
   "exports": {
@@ -60,10 +57,6 @@
     "./PartyContactSource": "./src/PartyContactSource/index.ts"
   },
   "files": [
-    "assets/citation-html/**",
-    "assets/citation-xml/**",
-    "assets/citation-diff/**",
-    "assets/citation/**",
     "src/**/*.ts",
     "dist/**/*.js",
     "dist/**/*.js.map",
@@ -78,7 +71,6 @@
     "@beep/epistemic-domain": "workspace:^",
     "@beep/epistemic-tables": "workspace:^",
     "@beep/epistemics": "workspace:^",
-    "@beep/eyecite": "workspace:^",
     "@beep/file-processing": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/jsonc": "workspace:^",
@@ -102,7 +94,6 @@
     "@beep/wink": "workspace:^",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@noble/hashes": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },

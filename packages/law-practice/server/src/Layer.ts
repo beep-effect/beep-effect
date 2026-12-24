@@ -94,29 +94,3 @@ export const LawPracticeServerLive: Layer.Layer<
   Layer.provide(FileProcessingLayer),
   Layer.provide(GuardedLangExtractLayer)
 );
-
-/** Explicit citation engine configuration and captured live operation Layer.
- * **Example** (Inspect the citation Layer factory)
- * ```ts
- * import { CitationEngineLive } from "@beep/law-practice-server/layer"
- * console.log(typeof CitationEngineLive) // "function"
- * ```
- * @category layers
- * @since 0.0.0
- */
-export {
-  CitationEngineConfiguration,
-  CitationEngineDefaultConfiguration,
-  CitationEngineDefaultLive,
-  CitationEngineLive,
-} from "./CitationEngine/CitationEngine.layer.ts";
-/** Six-form plain-text extraction with verified original source and local links.
- * **Example** (Inspect the bounded extraction Layer)
- * ```ts
- * import { CitationExtractorLive } from "@beep/law-practice-server/layer"
- * console.log(typeof CitationExtractorLive) // "function"
- * ```
- * @category layers
- * @since 0.0.0
- */
-export { CitationExtractorConfiguration, CitationExtractorLive } from "./CitationExtractor/CitationExtractor.layer.ts";

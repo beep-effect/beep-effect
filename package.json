@@ -171,7 +171,6 @@
     "esbuild": "^0.28.2",
     "eyereasoner": "21.1.36",
     "fallow": "3.34.1",
-    "eyecite-ts": "0.34.2",
     "fast-check": "^4.11.1",
     "fast-xml-builder": "1.3.2",
     "fast-xml-parser": "^5.12.1",
@@ -591,7 +590,6 @@
     "packages/party/server",
     "packages/drivers/alchemy-postgres",
     "packages/drivers/firecrawl",
-    "packages/drivers/eyecite",
     "packages/drivers/sqlite",
     "packages/tooling/infra/infra-hosts",
     "packages/drivers/playwright"

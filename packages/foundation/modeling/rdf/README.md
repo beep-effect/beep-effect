@@ -29,15 +29,8 @@ bun run --filter=@beep/rdf lint
 
 ## Pinned vocabulary provenance
 
-The term lists of the pinned external namespaces (`as`, `cito`, `deo`,
-`doco`, `fabio`, `gufo`, `nif`, `oa`, `prov`, `skos` and `xsd`) are acquired
-by `bun run beep sync-data-to-ts --target pinned-vocabularies`. Each pin names
-an immutable upstream commit or a dated W3C artifact with its SHA-256 digest
-and the metadata markers the artifact must carry; the target refuses byte
-drift, a missing marker and a curated term the artifact does not declare.
-It writes the identity registry shards
-(`packages/foundation/modeling/identity/registry/namespaces/<prefix>.json`)
-and the pin sidecar `src/Vocab/generated/namespace-pins.data.json`, which
+The registry shards in `packages/foundation/modeling/identity/registry/namespaces/`
+list the terms for each namespace. `src/Vocab/generated/NamespacePins.data.ts`
 records each pin's source, license, attribution and term digest. Licenses
 and attribution are in the root THIRD_PARTY_NOTICES.md, in the SPAR and the
 pinned RDF vocabulary sections. The Md section adapter preserves syntax

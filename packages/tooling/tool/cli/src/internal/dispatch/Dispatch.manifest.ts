@@ -302,10 +302,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "skills", description: "Manage repo-local Claude and Codex skill mirrors" },
     []
   )(() => import("../../commands/Skills/index.ts").then((module) => module.skillsCommand)),
-  groupRoute(
-    { name: "sync-data-to-ts", description: "Sync official upstream datasets into checked-in TypeScript modules" },
-    []
-  )(() => import("../../commands/SyncDataToTs/index.ts").then((module) => module.syncDataToTsCommand)),
   // Root `prepare` runs this during install: the platform base alone keeps it light.
   groupRoute(
     { name: "toolchain", description: "Patched TypeScript toolchain maintenance" },

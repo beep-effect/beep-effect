@@ -2,17 +2,14 @@
 
 The Check workflow collects coverage during its existing unit and Labs test
 executions. Its coverage comparison job validates those reports, merges the
-repo-cli and law-practice-server test shards and runs the existing regression
+repo-cli test shards and runs the existing regression
 comparator. It does not
 execute tests or regenerate the baseline.
 
 ## Producers
 
-The twenty-four Test Unit partitions keep stable identities: `unit-a` to
-`unit-g`, `repo-cli-1` to `repo-cli-9` and `law-practice-1` to
-`law-practice-8` (thirty before 2026-11-10, thirteen before 2026-11-09, ten
-before 2026-11-08, six and four before 2026-11-02; the lane-timings census
-knows every layout). A sharded partition runs two Vitest workers. The
+The seventeen Test Unit partitions are `unit-a` through `unit-g`, `law-practice`
+and `repo-cli-1` through `repo-cli-9`. A sharded partition runs two Vitest workers. The
 sharded partitions follow the committed `vitest.shards.json` plan of their
 package, packed by `bun run beep ci partitions rebalance --write --run <id>`
 from green runs (repeat `--run` to pack each file at its worst measurement

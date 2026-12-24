@@ -9535,7 +9535,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(CoverageScopeMode.is.affected(resolveCoverageScopeMode([], false))).toBe(true);
     });
 
-    it.effect("gives law-practice-server and repo-cli their own shards across the live workspace", (ctx) =>
+    it.effect("gives repo-cli its own shard across the live workspace", (ctx) =>
       Effect.gen(function* () {
         // The plan is read from the live workspace; a checkout without the law-practice server skips.
         const inventory = yield* currentCheckoutInventory;
@@ -9564,9 +9564,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             A.sort(Order.String)
           )
         ).toEqual(A.sort(packageNames, Order.String));
-        // The two long poles are alone; law-practice-server keeps the one-worker
-        // mixed topology (a second worker would break writer/judge parity).
-        assertSome(shardOf("@beep/law-practice-server"), ["@beep/law-practice-server"]);
         assertSome(shardOf("@beep/repo-cli"), ["@beep/repo-cli"]);
         expect(coverageVitestTopologyArgs(["@beep/law-practice-server"])).toEqual([
           "--",
@@ -9574,14 +9571,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(8);
+        expect(A.length(mixed)).toBe(9);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );
       })
     );
 
-    it("isolates the two live long poles in the calibrated ten-shard plan", () => {
+    it("isolates repo-cli in the calibrated ten-shard plan", () => {
       const shards = planCoverageFullShards(
         [
           "@beep/db-admin",
@@ -9607,9 +9604,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         10
       );
 
-      expect(shards[0]?.packageNames).toEqual(["@beep/law-practice-server"]);
-      expect(shards[1]?.packageNames).toEqual(["@beep/repo-cli"]);
-      expect(A.every(A.drop(shards, 2), (shard) => shard.weightSeconds < 300)).toBe(true);
+      expect(shards[0]?.packageNames).toEqual(["@beep/repo-cli"]);
+      expect(A.every(A.drop(shards, 1), (shard) => shard.weightSeconds < 300)).toBe(true);
     });
 
     it("preserves caller Turbo flags while overriding full-coverage shard controls", () =>

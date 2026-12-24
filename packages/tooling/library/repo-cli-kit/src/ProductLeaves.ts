@@ -59,7 +59,6 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
       ["@beep/architecture-lab-tables", "packages/architecture-lab/tables"],
       ["@beep/architecture-lab-ui", "packages/architecture-lab/ui"],
       ["@beep/architecture-lab-use-cases", "packages/architecture-lab/use-cases"],
-      ["@beep/eyecite", "packages/drivers/eyecite"],
       ["@beep/govinfo", "packages/drivers/govinfo"],
       ["@beep/ecfr", "packages/drivers/ecfr"],
       ["@beep/gov-legal-mcp", "packages/drivers/gov-legal-mcp"],
@@ -87,8 +86,7 @@ export const productLeaves: PrunableLeaves = PrunableLeaves.make({
     ] as const,
     workspace
   ),
-  packets: A.map(
-    ["goals/citation-extraction-engine", "goals/claim-check-performance", "explorations/legal-ontology-landscape"],
-    (root) => PacketRoot.make(root)
+  packets: A.map(["goals/claim-check-performance", "explorations/legal-ontology-landscape"], (root) =>
+    PacketRoot.make(root)
   ),
 });

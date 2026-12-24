@@ -171,29 +171,6 @@ extend-exclude = [
   # lengths, so truncated identifiers are machine output, not authored prose.
   "packages/tooling/tool/cli/test/fixtures/effect-schema-rc118/inventory/*.jsonl",
   "**/internal/data/**",
-  "packages/law-practice/domain/src/internal/generated/free-law-project/**",
-  # Exact pinned oracle text includes legal abbreviations and upstream typos.
-  # Its schema, hashes, coordinates and source accounting have a separate gate.
-  # Complete immutable runtime projection: exporter --check and runtime seals/codecs
-  # validate every source row. Legal abbreviations and regex words are not prose.
-  "packages/law-practice/server/assets/citation/parser-catalog.data",
-  "packages/law-practice/server/assets/citation/helper-configurations.data",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/operation-cases.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/cleaner-pipeline.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/html-bytes.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/cleaner-identities.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/unicode-dictionary.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/python-hashes.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/cleaner-unicode.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/assertion-cases.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/source-inventory.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/canonical-cases.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/regex-inventory.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/typescript-extensions.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/vocabulary-mapping.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/frozen-editions.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/canonical-tokenizer.json",
-  "packages/law-practice/use-cases/test/fixtures/eyecite/regex-adversarial-corpus.json",
   "**/src-tauri/gen/**",
   "**/src-tauri/target/**",
   # Vendored, version-pinned WHATWG/webref spec data for @beep/html (see data/SOURCES.md).
@@ -228,41 +205,3 @@ extend-glob = ["VENDORED.md"]
 [type.vendored-attribution.extend-words]
 Groth = "Groth"
 Wich = "Wich"
-
-# Preserve libxml2's exact diagnostic enum in source-audit evidence only.
-[type.citation-html-audit]
-extend-glob = ["html-cleaner-audit.json", "html-kernel-cases.json"]
-
-[type.citation-html-audit.extend-words]
-STRUCURE = "STRUCURE"
-
-# Immutable upstream musl notice: retain author names and original spelling.
-[type.citation-musl-notice]
-extend-glob = ["wasi-libc-libc-top-half-musl-COPYRIGHT"]
-
-[type.citation-musl-notice.extend-words]
-Wich = "Wich"
-TRE = "TRE"
-contibutors = "contibutors"
-
-# Native source words are hex data, not prose. Keep the rest of the fixture checked.
-[type.citation-metadata-strings]
-extend-glob = ["metadata-strings.json", "python-repr-cases.json", "token-equality.json"]
-extend-ignore-re = ['"(?:bytes|hex)":\s*"[0-9a-f]*"']
-
-# Authenticated upstream court IDs and every truncated prefix are source data.
-# Keep headers/provenance checked; do not correct or globally allow their words.
-[type.citation-court-data]
-extend-glob = ["court-table.json", "court-lookup.json", "post-case-metadata.json"]
-extend-ignore-re = ['"(?:payload|keys|cases|courtTable)": "(?:\\.|[^"\\])*"']
-
-# Reviewed reporter identities are hexadecimal data; retain checks on provenance.
-# The semantic-editions verifier authenticates complete ordered source equality.
-[type.citation-semantic-editions]
-extend-glob = ["semantic-editions.json"]
-extend-ignore-re = ['"reporterId": "reporter:[0-9a-f]{24}"']
-
-# Native dump words are Base64 data; keep source profiles and field names checked.
-[type.citation-builtin-dump]
-extend-glob = ["builtin-dump-cases.json"]
-extend-ignore-re = ['"bytes":\s*"[A-Za-z0-9+/=]*"']

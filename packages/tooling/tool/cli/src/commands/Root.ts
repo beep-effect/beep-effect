@@ -53,7 +53,6 @@ import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
 import { sessionCommand } from "./Session/index.ts";
 import { skillsCommand } from "./Skills/index.ts";
-import { syncDataToTsCommand } from "./SyncDataToTs/index.ts";
 import { toolchainCommand } from "./Toolchain/index.ts";
 import { topoSortCommand } from "./TopoSort/index.ts";
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts";
@@ -138,7 +137,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     schemaIdiomsCommand,
     effectIdiomsCommand,
     skillsCommand,
-    syncDataToTsCommand,
     toolchainCommand,
     tsconfigSyncCommand,
     versionSyncCommand,

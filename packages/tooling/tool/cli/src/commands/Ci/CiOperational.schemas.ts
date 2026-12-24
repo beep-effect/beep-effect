@@ -243,31 +243,6 @@ export class CiGoalDataConsumer extends S.Opaque<CiGoalDataConsumer, { readonly 
  */
 export const ciGoalDataConsumers: A.NonEmptyReadonlyArray<CiGoalDataConsumer> = [
   CiGoalDataConsumer.make({
-    pattern: "^goals/citation-extraction-engine/ops/",
-    reference: "goals/citation-extraction-engine/ops/",
-    consumers: ["@beep/law-practice-server"],
-    modes: ["spawn", "import"],
-    evidence: [
-      "packages/law-practice/server/test/CitationHtmlBytes.test.ts",
-      "packages/law-practice/server/test/CitationRegexCharacters.test.ts",
-      "packages/law-practice/server/test/CitationRegexTranslator.fixtures.ts",
-      "packages/law-practice/server/test/CitationTokenEquality.fixtures.ts",
-    ],
-  }),
-  CiGoalDataConsumer.make({
-    pattern:
-      "^goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile\\.frozen\\.json\\.txt$",
-    reference:
-      "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
-    consumers: ["@beep/eyecite", "@beep/law-practice-server"],
-    modes: ["read"],
-    evidence: [
-      "packages/drivers/eyecite/test/index.test.ts",
-      "packages/law-practice/server/test/CitationRecognizerWorker.test.ts",
-      "packages/law-practice/server/test/CitationSixFormProjection.test.ts",
-    ],
-  }),
-  CiGoalDataConsumer.make({
     pattern: "^goals/semantica-canary/history/c2/full-w1\\.replay\\.eval-report\\.json$",
     reference: "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
     consumers: ["@beep/semantica"],

@@ -69,10 +69,7 @@ export type PartitionedCiLane = typeof PartitionedCiLane.Type;
 /**
  * **Details**
  *
- * `repo-cli-1` to `repo-cli-9` and `law-practice-1` to `law-practice-8` are
- * Vitest `--shard` slices of the `@beep/repo-cli#test` and
- * `@beep/law-practice-server#test` tasks, `lps-int-1` to `lps-int-19` the
- * nineteen slices of `@beep/law-practice-server#test:integration:parallel`;
+ * `repo-cli-1` to `repo-cli-9` run Vitest shards of `@beep/repo-cli#test`.
  * `int-rest` is the integration catch-all bin and every other partition is a
  * package bin.
  *
@@ -99,14 +96,7 @@ export const CiLanePartitionId = LiteralKit([
   "repo-cli-7",
   "repo-cli-8",
   "repo-cli-9",
-  "law-practice-1",
-  "law-practice-2",
-  "law-practice-3",
-  "law-practice-4",
-  "law-practice-5",
-  "law-practice-6",
-  "law-practice-7",
-  "law-practice-8",
+  "law-practice",
   "unit-a",
   "unit-b",
   "unit-c",
@@ -114,25 +104,6 @@ export const CiLanePartitionId = LiteralKit([
   "unit-e",
   "unit-f",
   "unit-g",
-  "lps-int-1",
-  "lps-int-2",
-  "lps-int-3",
-  "lps-int-4",
-  "lps-int-5",
-  "lps-int-6",
-  "lps-int-7",
-  "lps-int-8",
-  "lps-int-9",
-  "lps-int-10",
-  "lps-int-11",
-  "lps-int-12",
-  "lps-int-13",
-  "lps-int-14",
-  "lps-int-15",
-  "lps-int-16",
-  "lps-int-17",
-  "lps-int-18",
-  "lps-int-19",
   "int-rest",
 ]).pipe(
   $I.annoteSchema("CiLanePartitionId", {
@@ -241,7 +212,7 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
  * ```ts
  * import { ciPushLegId } from "@beep/repo-cli/commands/Ci"
  *
- * console.log(ciPushLegId(["lps-int-2", "lps-int-17"])) // "lps-int-2+lps-int-17"
+ * console.log(ciPushLegId(["repo-cli-2", "repo-cli-7"])) // "repo-cli-2+repo-cli-7"
  * ```
  *
  * @param partitions - The leg's partitions in run order.
@@ -279,10 +250,8 @@ export const ciPushLegPartitionIds = (id: string): ReadonlyArray<string> => Str.
  * `goals/ci-lane-economics/research/tail-attribution.md`: candidates ordered
  * by descending p95 weight with task id as the stable tie-break, each assigned
  * to the currently lightest bin. Test Unit isolates `@beep/repo-cli` (nine
- * Vitest `--shard` slices, `packages/tooling/tool/cli/vitest.shards.json`) and
- * `@beep/law-practice-server` (eight slices,
- * `packages/law-practice/server/vitest.shards.json`), each run on two Vitest
- * workers (decision of 2026-11-10); a sharded weight is the
+ * Vitest `--shard` slices, `packages/tooling/tool/cli/vitest.shards.json`),
+ * run on two Vitest workers (decision of 2026-11-10); a sharded weight is the
  * shard's planned file time, and the seven unit bins are the LPT repack of every
  * other package's worst Vitest wall over six green runs, five on PR #3007 and
  * main run 42677073526 (`goals/ci-lane-economics` decisions of 2026-11-02,
@@ -306,9 +275,7 @@ export const ciPushLegPartitionIds = (id: string): ReadonlyArray<string> => Str.
  * @category constants
  * @since 0.0.0
  */
-// decision: law-practice-server-unit-shards
 // decision: unit-bins-lpt
-// decision: law-practice-server-integration-shards
 export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
   CiLanePartition.make({
     id: "lint-a",
@@ -529,60 +496,10 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     shard: CiLanePartitionShard.make({ index: 9, total: 9 }),
   }),
   CiLanePartition.make({
-    id: "law-practice-1",
+    id: "law-practice",
     lane: "test-unit",
-    weightSeconds: 364,
+    weightSeconds: 118,
     packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 1, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-2",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 2, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-3",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 3, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-4",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 4, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-5",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 5, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-6",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 6, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-7",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 7, total: 8 }),
-  }),
-  CiLanePartition.make({
-    id: "law-practice-8",
-    lane: "test-unit",
-    weightSeconds: 364,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 8, total: 8 }),
   }),
   CiLanePartition.make({
     id: "unit-a",
@@ -807,7 +724,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/epistemic-domain",
       "@beep/epistemic-use-cases",
       "@beep/execution-authority-config",
-      "@beep/eyecite",
       "@beep/github-commands",
       "@beep/lint-rules",
       "@beep/ontology",
@@ -827,139 +743,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/workspace-use-cases",
       "@beep/yaml",
     ],
-  }),
-  CiLanePartition.make({
-    id: "lps-int-1",
-    lane: "test-integration",
-    weightSeconds: 422,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 1, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-2",
-    lane: "test-integration",
-    weightSeconds: 400,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 2, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-3",
-    lane: "test-integration",
-    weightSeconds: 391,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 3, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-4",
-    lane: "test-integration",
-    weightSeconds: 366,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 4, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-5",
-    lane: "test-integration",
-    weightSeconds: 359,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 5, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-6",
-    lane: "test-integration",
-    weightSeconds: 356,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 6, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-7",
-    lane: "test-integration",
-    weightSeconds: 355,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 7, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-8",
-    lane: "test-integration",
-    weightSeconds: 347,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 8, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-9",
-    lane: "test-integration",
-    weightSeconds: 328,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 9, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-10",
-    lane: "test-integration",
-    weightSeconds: 324,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 10, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-11",
-    lane: "test-integration",
-    weightSeconds: 312,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 11, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-12",
-    lane: "test-integration",
-    weightSeconds: 308,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 12, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-13",
-    lane: "test-integration",
-    weightSeconds: 310,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 13, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-14",
-    lane: "test-integration",
-    weightSeconds: 342,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 14, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-15",
-    lane: "test-integration",
-    weightSeconds: 356,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 15, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-16",
-    lane: "test-integration",
-    weightSeconds: 353,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 16, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-17",
-    lane: "test-integration",
-    weightSeconds: 367,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 17, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-18",
-    lane: "test-integration",
-    weightSeconds: 391,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 18, total: 19 }),
-  }),
-  CiLanePartition.make({
-    id: "lps-int-19",
-    lane: "test-integration",
-    weightSeconds: 421,
-    packages: ["@beep/law-practice-server"],
-    shard: CiLanePartitionShard.make({ index: 19, total: 19 }),
   }),
   CiLanePartition.make({
     id: "int-rest",
