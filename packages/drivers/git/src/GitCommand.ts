@@ -783,8 +783,6 @@ const revListCount: {
 
 const localOnlyCommitCount = (): GitInvocation => git(["rev-list", "--count", "--all", "--not", "--remotes", "--"]);
 
-const hashObject = (content: string): GitInvocation => git(["hash-object", "--no-filters", "--stdin"], content);
-
 const mergeTree: {
   (base: string, head: string): GitInvocation;
   (head: string): (base: string) => GitInvocation;
@@ -3026,32 +3024,6 @@ export class GitCommand {
    * @since 0.0.0
    */
   static readonly localOnlyCommitCount = localOnlyCommitCount;
-
-  /**
-   * Builds an invocation to compute the blob id of some content without
-   * storing it.
-   *
-   * **Details**
-   *
-   * `git hash-object --no-filters --stdin` — the content is fed on stdin as
-   * one UTF-8 chunk and hashed as a blob in the repository's object format.
-   * `--no-filters` keeps clean filters and line-ending conversion out of the
-   * answer, and the absent `-w` keeps the object store untouched.
-   *
-   * **Example** (Inspect hash-object argv)
-   *
-   * ```ts
-   * import { GitCommand } from "@beep/git/GitCommand";
-   *
-   * const invocation = GitCommand.hashObject("hello\n");
-   *
-   * console.log(invocation.redactedArgs.join(" ")) // hash-object --no-filters --stdin
-   * ```
-   *
-   * @category constructors
-   * @since 0.0.0
-   */
-  static readonly hashObject = hashObject;
 
   /**
    * Builds an invocation to merge two commits in the object store only.

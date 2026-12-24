@@ -209,7 +209,6 @@ describe("Git.makeTest", () => {
         localOnlyCommitCount: () => double.localOnlyCommitCount(cwd),
         updateRef: () => double.updateRef(cwd, "refs/archive/x", { create: "HEAD" }),
         upstream: () => double.upstream(cwd, "main"),
-        hashObject: () => double.hashObject(cwd, "body\n"),
       };
       for (const method of R.keys(double)) {
         const fn = double[method];

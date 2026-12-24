@@ -43,7 +43,6 @@ import {
   parseMergeTree,
   parseNameStatus,
   parseNulSeparated,
-  parseObjectId,
   parseRevListCount,
   parseStashList,
   parseStatus,
@@ -1804,20 +1803,6 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     })
   );
 
-  const hashObject: GitShape["hashObject"] = dual(
-    2,
-    Effect.fn("Git.hashObject")(function* (cwd: string, content: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, bytes: content.length });
-      const invocation = GitCommand.hashObject(content);
-      const classified = yield* runFor(invocation, cwd, "generic");
-      return yield* Match.valueTags(classified, {
-        success: (classified) => failClosed(invocation, cwd, "hash-object")(parseObjectId(classified.output)),
-        unknownRef: () => Effect.die('Git.hashObject: unexpected classification "unknownRef"'),
-        ...repositoryFailureArms(cwd),
-      });
-    })
-  );
-
   const updateRef: GitShape["updateRef"] = dual(
     3,
     Effect.fn("Git.updateRef")(function* (cwd: string, ref: string, change: UpdateRefChange) {
@@ -2244,7 +2229,6 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     revListCount,
     localOnlyCommitCount,
     revParse,
-    hashObject,
     rm,
     show,
     sparseCheckoutSet,
@@ -2966,20 +2950,6 @@ export interface GitShape {
     (options?: {
       readonly path?: string;
     }): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError>;
-  };
-  /**
-   * `git hash-object --no-filters --stdin` — the blob id `content` would
-   * have in this repository's object format, computed without writing the
-   * object.
-   *
-   * **Details**
-   *
-   * One spawn per call: callers hashing many bodies bound their own
-   * concurrency. The answer is decoded fail-closed as one full object id.
-   */
-  readonly hashObject: {
-    (cwd: string, content: string): Effect.Effect<string, GitCommandError | NotARepositoryError>;
-    (content: string): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError>;
   };
   /**
    * `git merge-base --is-ancestor <ancestor> <descendant>` — whether
@@ -4567,7 +4537,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
     revList: dual(stringAt(1), stubOf(overrides, "revList")),
     revListCount: dual(stringAt(1), stubOf(overrides, "revListCount")),
     localOnlyCommitCount: stubOf(overrides, "localOnlyCommitCount"),
-    hashObject: dual(2, stubOf(overrides, "hashObject")),
     upstream: dual(2, stubOf(overrides, "upstream")),
     updateRef: dual(3, stubOf(overrides, "updateRef")),
     commit: dual(stringAt(1), stubOf(overrides, "commit")),

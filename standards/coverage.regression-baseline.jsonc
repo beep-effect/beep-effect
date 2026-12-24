@@ -29200,18 +29200,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/capability/observability/src/Logging.ts": {
-          "lines": 51.56,
-          "statements": 52.3,
-          "branches": 60.86,
-          "functions": 34.37,
-          "uncovered": {
-            "lines": 31,
-            "statements": 31,
-            "branches": 9,
-            "functions": 21
-          }
-        },
         "packages/foundation/capability/observability/src/Metric.ts": {
           "lines": 85.71,
           "statements": 86.07,
@@ -29474,18 +29462,6 @@
             "statements": 8,
             "branches": 4,
             "functions": 3
-          }
-        },
-        "packages/foundation/capability/observability/src/server/TraceContext.ts": {
-          "lines": 26.31,
-          "statements": 25,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 14,
-            "statements": 15,
-            "branches": 15,
-            "functions": 9
           }
         },
         "packages/foundation/capability/observability/src/server/index.ts": {

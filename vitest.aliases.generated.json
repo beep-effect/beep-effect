@@ -1604,9 +1604,6 @@
   "@beep/observability/HttpError": [
     "./packages/foundation/capability/observability/src/HttpError.ts"
   ],
-  "@beep/observability/Logging": [
-    "./packages/foundation/capability/observability/src/Logging.ts"
-  ],
   "@beep/observability/Metric": [
     "./packages/foundation/capability/observability/src/Metric.ts"
   ],

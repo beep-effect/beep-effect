@@ -517,15 +517,6 @@ it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds
       );
     });
 
-    it.effect("hashObject answers the id git stored for the same content", () =>
-      Effect.gen(function* () {
-        const git = yield* Git;
-        const hashed = yield* git.hashObject(fixture.dir, "two\n");
-        const stored = yield* git.revParse(fixture.dir, `${fixture.commit2}:a.txt`);
-        assert.strictEqual(hashed, stored);
-      })
-    );
-
     describe("an empty directory is not a repository", () => {
       it.effect("revParse fails with NotARepositoryError", () =>
         Effect.gen(function* () {

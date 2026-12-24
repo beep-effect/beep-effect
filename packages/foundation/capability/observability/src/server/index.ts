@@ -34,8 +34,3 @@ export * from "./Layer.ts";
  * @since 0.0.0
  */
 export * from "./Prometheus.ts";
-/**
- * @category observability
- * @since 0.0.0
- */
-export * from "./TraceContext.ts";

@@ -4388,13 +4388,13 @@
       "reason": "The inner scope is the cancellation subject: the test interrupts its child fiber and checks that the real subprocess was killed and drained before the outer scope ends. Owner: @beep/effect-drizzle. Exit: retire when EV004 recognises assertions that run after a shorter scope closes (#1855 wave 8 register)."
     },
     {
-      "id": "EV004:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:53:scoped@4#1",
+      "id": "EV004:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:54:scoped@4#1",
       "lens": "resource",
       "ruleId": "EV004",
       "package": "@beep/observability",
       "file": "packages/foundation/capability/observability/test/LocalLgtmServer.test.ts",
-      "line": 53,
-      "endLine": 53,
+      "line": 54,
+      "endLine": 54,
       "symbol": "scoped",
       "occurrence": "v2:da0102b86636b4b0c2bfb9b1666d6c702dc3ee3f06282f6f3139dd77c0014c8e",
       "class": "helper-scope-lifetime-review",
@@ -5592,13 +5592,13 @@
       "reason": "The subject is the native Chromium DOM/WebGL renderer: requestAnimationFrame, real canvas hit testing, GPU disposal and remount; TestClock cannot drive those browser callbacks. Owner: @beep/graph-3d. Exit: retire when EV009 recognises it.live tests in browser-mode suites whose subject is a native renderer (#1855 wave 8 register)."
     },
     {
-      "id": "EV009:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:60:it.live@2#1",
+      "id": "EV009:packages/foundation/capability/observability/test/LocalLgtmServer.test.ts:61:it.live@2#1",
       "lens": "resource",
       "ruleId": "EV009",
       "package": "@beep/observability",
       "file": "packages/foundation/capability/observability/test/LocalLgtmServer.test.ts",
-      "line": 60,
-      "endLine": 73,
+      "line": 61,
+      "endLine": 74,
       "symbol": "it.live",
       "occurrence": "v2:ff1dce2d5b485e0170f5d7443a03d414822c6c5b2de98dff404f5c597cc8e791",
       "class": "unjustified-live-test",

@@ -131,7 +131,7 @@ A namespace that is empty, or contains a path separator, or is exactly `.` or `.
 - `AppDirs` / `ResolvedAppDirs`: the five app-namespaced directories plus the config and data search paths, with `ensureConfig`, `ensureData`, `ensureCache`, `ensureState`, `ensureRuntime` and `ensure` for on-demand creation. `AppDirsOptions` and `AppDirOverrides` are branded schemas; `AppDirs.layer` takes their encoded form.
 - `NativeDirs`: the macOS and Windows conventions, resolved purely from a platform, a namespace and an environment.
 - `currentPlatform`: `HostProcessPlatform` mapped onto `XdgPlatform`.
-- `@beep/xdg/Absolute`: `isAbsolutePosix`, `isAbsoluteWin32`, `absolutePathPattern` and the `AbsolutePosixPath` / `AbsolutePath` schemas, the one meaning of an absolute root shared with callers that keep a Windows rung beside `XdgBase` (repo-cli person-match cache and `BeepCacheRoot`).
+- `@beep/xdg/Absolute`: `isAbsolutePosix`, `isAbsoluteWin32` and the `AbsolutePosixPath` / `AbsolutePath` schemas, the one meaning of an absolute root shared with callers that keep a Windows rung beside `XdgBase` (repo-cli person-match cache and `BeepCacheRoot`).
 - `@beep/xdg/XdgConfig` (subpath only): `resolver`, `nativeResolver` and `savePath` for `@beep/config-file`'s `ConfigResolver` and `defaultPath` slots.
 - `XdgEnvError` / `AppDirsError` / `AppDirsNamespaceError` / `AppDirsOverrideError`: tagged errors carrying their cause structurally.
 

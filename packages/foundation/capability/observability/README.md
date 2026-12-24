@@ -11,7 +11,7 @@ bun add @beep/observability
 ## Usage
 
 ```ts
-import { LoggingConfig, ObservabilityCoreConfig } from "@beep/observability"
+import { classifyCause, ObservabilityCoreConfig } from "@beep/observability"
 import { layerLocalLgtmServer } from "@beep/observability/server"
 import { layerJson } from "@beep/observability/experimental/server"
 ```

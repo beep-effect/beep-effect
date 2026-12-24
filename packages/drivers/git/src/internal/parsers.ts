@@ -9,7 +9,7 @@
  *
  * The entry parsers (`parseNameStatus`, `parseStatus`, `parseWorktreeList`,
  * `parseLsTree`, `parseLsFiles`, the `parseLog` family, `parseRevListCount`,
- * `parseMergeTree`, `parseUpstream`, `parseObjectId`) FAIL CLOSED: they answer a
+ * `parseMergeTree`, `parseUpstream`) FAIL CLOSED: they answer a
  * `Result` whose failure names the offending record, and the service maps
  * that to a `GitCommandError` instead of inventing a plausible-looking entry.
  * The plain path-list parsers (`parseNulSeparated`, `parseConfigGetAll`) have
@@ -506,30 +506,6 @@ export const parseRevListCount = (output: string): Result.Result<number, string>
   );
 
 const isObjectId = S.is(S.String.check(S.isPattern(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)));
-
-/**
- * Parses a single full object id answer such as `GitCommand.hashObject`'s,
- * its trailing newline removed. Anything but one 40- or 64-digit lowercase
- * hex id fails closed.
- *
- * **Example** (Read a blob id)
- *
- * ```ts import.meta.vitest name="Read a blob id"
- * import { parseObjectId } from "@beep/git/internal/parsers";
- * import * as Result from "effect/Result";
- *
- * [Result.getOrThrow(parseObjectId(`${"c".repeat(40)}\n`)).length, Result.isFailure(parseObjectId("nope"))] // => [40, true]
- * ```
- *
- * @category parsing
- * @since 0.0.0
- */
-export const parseObjectId = (output: string): Result.Result<string, string> => {
-  const trimmed = Str.trim(output);
-  return isObjectId(trimmed)
-    ? Result.succeed(trimmed)
-    : Result.fail(`expected one object id, received ${quoteRecord(output)}`);
-};
 
 const stripMessageNewline = Str.replace(/\n$/, "");
 

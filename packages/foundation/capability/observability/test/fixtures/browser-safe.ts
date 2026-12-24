@@ -1,12 +1,4 @@
-import {
-  LoggingConfig,
-  PrettyLoggerConfig,
-  RenderLogBannerOptions,
-  renderLogBanner,
-  statusClass,
-  summarizeCause,
-  summarizeExit,
-} from "@beep/observability";
+import { statusClass, summarizeCause, summarizeExit } from "@beep/observability";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import type { ObservabilityCoreConfig } from "@beep/observability";
@@ -18,21 +10,7 @@ const coreConfig = {
   minLogLevel: "Info",
 } satisfies ObservabilityCoreConfig;
 
-const loggingConfig = LoggingConfig.make({
-  format: "pretty",
-  minLogLevel: "Info",
-});
-
 void coreConfig;
-void loggingConfig;
-void PrettyLoggerConfig.make({ theme: "ocean", bannerMode: "all" });
-void renderLogBanner(
-  "Browser Safe",
-  RenderLogBannerOptions.make({
-    kind: "startup",
-    pretty: PrettyLoggerConfig.make({ theme: "ocean", bannerMode: "all" }),
-  })
-);
 void statusClass(200);
 void summarizeCause(Cause.fail(new Error("fixture")));
 void summarizeExit(Exit.succeed("ok"));
