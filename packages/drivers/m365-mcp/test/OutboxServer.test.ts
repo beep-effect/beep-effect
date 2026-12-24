@@ -36,9 +36,11 @@ const OUTBOX_TOOL_NAMES = [
   "m365_outbox_check_drafts",
   "m365_outbox_create_draft",
   "m365_outbox_create_event",
+  "m365_outbox_create_reply_draft",
   "m365_outbox_delete_draft",
   "m365_outbox_get_draft",
   "m365_outbox_send_draft",
+  "m365_outbox_update_draft",
   "m365_outbox_update_event",
 ];
 

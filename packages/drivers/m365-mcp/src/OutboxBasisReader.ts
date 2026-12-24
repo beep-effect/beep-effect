@@ -17,7 +17,7 @@
  * in. The pin always stores the server's read.
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $M365McpId } from "@beep/identity/packages";
@@ -78,7 +78,7 @@ const PINNED_MESSAGE_SELECT = "id,internetMessageId,conversationId,changeKey";
  * ```
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type OutboxBasisReaderShape = {
   readonly observe: (ref: OutboxBasisPinRef) => Effect.Effect<OutboxBasisPin, OutboxBasisError>;
@@ -261,7 +261,7 @@ const makeReader = Effect.fnUntraced(function* (mailbox: GraphPathSegment) {
  * ```
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxBasisReader extends Context.Service<OutboxBasisReader, OutboxBasisReaderShape>()(
   $I`OutboxBasisReader`
@@ -286,7 +286,7 @@ export class OutboxBasisReader extends Context.Service<OutboxBasisReader, Outbox
    * ```
    *
    * @category layers
-   * @since 0.1.0
+   * @since 0.0.0
    */
   static readonly layer = (mailbox: GraphPathSegment): Layer.Layer<OutboxBasisReader, never, M365> =>
     Layer.effect(OutboxBasisReader, makeReader(mailbox));

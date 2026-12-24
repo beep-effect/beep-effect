@@ -2,7 +2,7 @@
  * Microsoft 365 MCP stdio executable.
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 import { M365 } from "@beep/m365";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";

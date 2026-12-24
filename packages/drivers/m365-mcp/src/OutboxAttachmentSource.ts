@@ -10,7 +10,7 @@
  * file is read, and all files are read before any Graph call.
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { lookup as lookupMimeType } from "@beep/data/MimeTypes";
@@ -49,7 +49,7 @@ const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive in
  * ```
  *
  * @category errors
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxAttachmentErrorReason = LiteralKit([
   "not-absolute",
@@ -77,7 +77,7 @@ export const OutboxAttachmentErrorReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type OutboxAttachmentErrorReason = typeof OutboxAttachmentErrorReason.Type;
 
@@ -101,7 +101,7 @@ export type OutboxAttachmentErrorReason = typeof OutboxAttachmentErrorReason.Typ
  * ```
  *
  * @category errors
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxAttachmentError extends S.TaggedError<OutboxAttachmentError, { readonly brand: unique symbol }>(
   $I`OutboxAttachmentError`
@@ -138,7 +138,7 @@ export class OutboxAttachmentError extends S.TaggedError<OutboxAttachmentError, 
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxAttachmentDigest extends S.Opaque<OutboxAttachmentDigest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -169,7 +169,7 @@ export class OutboxAttachmentDigest extends S.Opaque<OutboxAttachmentDigest, { r
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxAttachment extends S.Class<OutboxAttachment, { readonly brand: unique symbol }>(
   $I`OutboxAttachment`
@@ -188,7 +188,7 @@ export class OutboxAttachment extends S.Class<OutboxAttachment, { readonly brand
   /**
    * The name, size and digest of this attachment, without its bytes.
    *
-   * @since 0.1.0
+   * @since 0.0.0
    */
   get digest(): OutboxAttachmentDigest {
     return OutboxAttachmentDigest.make({ name: this.name, sha256: this.sha256, size: this.size });
@@ -209,7 +209,7 @@ export class OutboxAttachment extends S.Class<OutboxAttachment, { readonly brand
  * ```
  *
  * @category constants
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OUTBOX_DEFAULT_MAX_ATTACHMENT_BYTES: number = 25 * 1024 * 1024;
 
@@ -226,7 +226,7 @@ export const OUTBOX_DEFAULT_MAX_ATTACHMENT_BYTES: number = 25 * 1024 * 1024;
  * ```
  *
  * @category constants
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OUTBOX_DEFAULT_MAX_ATTACHMENTS: number = 20;
 
@@ -244,7 +244,7 @@ export const OUTBOX_DEFAULT_MAX_ATTACHMENTS: number = 20;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxAttachmentPolicy extends S.Opaque<OutboxAttachmentPolicy, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -293,7 +293,7 @@ export class OutboxAttachmentPolicy extends S.Opaque<OutboxAttachmentPolicy, { r
  * ```
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type OutboxAttachmentSourceShape = {
   readonly resolve: (
@@ -443,7 +443,7 @@ const makeSource = Effect.fnUntraced(function* (policy: OutboxAttachmentPolicy) 
  * ```
  *
  * @category services
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxAttachmentSource extends Context.Service<OutboxAttachmentSource, OutboxAttachmentSourceShape>()(
   $I`OutboxAttachmentSource`
@@ -468,7 +468,7 @@ export class OutboxAttachmentSource extends Context.Service<OutboxAttachmentSour
    * ```
    *
    * @category layers
-   * @since 0.1.0
+   * @since 0.0.0
    */
   static readonly layer = (
     policy: OutboxAttachmentPolicy

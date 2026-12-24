@@ -9,6 +9,7 @@ import {
   OutboxDraftCreatedRecord,
   OutboxDraftDeletedRecord,
   OutboxDraftIdentifiedRecord,
+  OutboxDraftUpdatedRecord,
   OutboxEventCreatedRecord,
   OutboxSendIntentRecord,
   OutboxSendOutcomeRecord,
@@ -107,8 +108,25 @@ describe("@beep/m365-mcp outbox audit log", () => {
     if (S.is(OutboxDraftCreatedRecord)(record)) {
       assert.deepStrictEqual(record.basis, []);
       assertNone(record.internetMessageId);
+      assertNone(record.responseTo);
       assert.strictEqual(record.draftId, DRAFT_ID);
     }
+  });
+
+  it("decodes a draft-updated line that names only the fields that changed", () => {
+    const subjectOnly =
+      '{"_tag":"draft-updated","at":"2030-01-15T12:00:00.000Z","auditId":"audit-1","bodyChanged":false,"draftId":"draft-1","subject":"Fixture subject, corrected","version":1}';
+    const record = Result.getOrThrow(decodeLine(subjectOnly));
+
+    assert.isTrue(S.is(OutboxDraftUpdatedRecord)(record));
+    if (S.is(OutboxDraftUpdatedRecord)(record)) {
+      assertSome(record.subject, "Fixture subject, corrected");
+      assertNone(record.to);
+      assertNone(record.cc);
+      assertNone(record.bcc);
+      assert.isFalse(record.bodyChanged);
+    }
+    assert.deepStrictEqual(openOutboxDrafts([draftCreated(january, []), record]).length, 1);
   });
 
   it("keeps a draft open until it is deleted, sent or closed, with its latest mark state", () => {
