@@ -2,7 +2,7 @@
   "sourceRun": 42677073526,
   "sourceCommit": "0ae245d5da8ac396d15a4a5171461125b8fdd98b",
   "estimatedMilliseconds": [
-    365795, 365714, 365677, 365931, 365753, 365780, 365820, 365219, 365834
+    365795, 365714, 365677, 365931, 365753, 365780, 365820, 365219, 365455
   ],
   "shards": [
     [
@@ -436,7 +436,6 @@
       "test/schema-first-schema-class.test.ts",
       "test/schema-parity-codemod.test.ts",
       "test/skills-publication-recovery.test.ts",
-      "test/sync-data-to-ts.test.ts",
       "test/version-sync-yaml-updater.test.ts",
       "test/vitest-bun-glob-shim.test.ts",
       "test/worktree-command.test.ts",
@@ -774,7 +773,6 @@
     "test/skills-relock.test.ts": 368,
     "test/skills-review.test.ts": 778,
     "test/step-git-exec.test.ts": 768,
-    "test/sync-data-to-ts.test.ts": 379,
     "test/tagged-error-equivalence.test.ts": 27,
     "test/terse-effect.test.ts": 4598,
     "test/test-tsgo-owning-package.test.ts": 12,

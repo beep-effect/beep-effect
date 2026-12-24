@@ -20,7 +20,6 @@
     "relatedExploration": "explorations/lynx-lkg-ontology-grounding"
   },
   "dependencies": [
-    "goals/patent-document-schema",
     "goals/document-ast-pattern-classification",
     "goals/spar-document-annotation-wire"
   ],

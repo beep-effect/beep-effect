@@ -241,7 +241,7 @@ describe("one hosted home path law owner", () => {
   const docsOnlyBody = ciLaneStepsForTesting(
     REPO_ROOT,
     "repo-sanity",
-    CiLaneRunOptions.make({ ...pullRequestOptions, docsOnly: true })
+    CiLaneRunOptions.make({ ...repoSanityOptions, docsOnly: true })
   );
 
   it("runs the law in Repo Sanity alone while the ruleset requires that lane", () => {
@@ -255,11 +255,7 @@ describe("one hosted home path law owner", () => {
   });
 
   it("scans the whole tracked tree in the full body and in the documentation body", () => {
-    const bodies = [
-      ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pullRequestOptions),
-      ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pushOptions),
-      docsOnlyBody,
-    ];
+    const bodies = [ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions), docsOnlyBody];
     A.forEach(bodies, (body) => {
       expect(A.map(A.filter(body, runsHomePaths), (step) => [...step.args])).toEqual([
         ["run", "beep", "laws", HOME_PATHS_LAW, "--check"],
@@ -309,6 +305,41 @@ const replayWithEarlierReds = Effect.fn("RepoSanityOwnersTest.replayWithEarlierR
   expect(A.map(failure.failures, (step) => step.label)).toEqual(A.map(A.take(body, targetIndex), (step) => step.label));
 });
 
+const neighbourScript = (label: string, { awaited, allowed }: { readonly awaited: number; readonly allowed: number }) =>
+  A.join(
+    [
+      "const count = (names) => [...new Bun.Glob(names).scanSync('.')].length;",
+      `const mark = (moment) => Bun.write(moment + '-${label}'.replace(':', '-'), 'yes');`,
+      `console.log('${label} opens');`,
+      "await mark('started');",
+      `if (count('started-*') - count('ended-*') > ${allowed}) process.exit(5);`,
+      `for (let tries = 0; count('started-*') < ${awaited}; tries += 1) {`,
+      "  if (tries > 2000) process.exit(4);",
+      "  await Bun.sleep(10);",
+      "}",
+      `console.log('${label} closes');`,
+      "await mark('ended');",
+    ],
+    "\n"
+  );
+
+const stepsWatchingTheirNeighbours = Effect.fn("RepoSanityOwnersTest.stepsWatchingTheirNeighbours")(function* (
+  name: string,
+  neighbours: { readonly awaited: number; readonly allowed: number }
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: `repo-sanity-${name}-` });
+  const steps = A.makeBy(6, (index) =>
+    QualityTaskStep.make({
+      label: `${name}:${index}`,
+      command: "bun",
+      args: ["-e", neighbourScript(`${name}:${index}`, neighbours)],
+      cwd: dir,
+    })
+  );
+  return { dir, steps };
+});
+
 layer(testLayer, { timeout: "60 seconds" })("Repo Sanity step masking (PERIH-02)", (it) => {
   it.effect("runs the shadcn step after every earlier Repo Sanity step fails", () =>
     replayWithEarlierReds(SHADCN_STEP)
@@ -316,6 +347,33 @@ layer(testLayer, { timeout: "60 seconds" })("Repo Sanity step masking (PERIH-02)
 
   it.effect("runs the check-census stamp step after every earlier Repo Sanity step fails", () =>
     replayWithEarlierReds(STAMP_STEP)
+  );
+
+  it.effect("runs three steps at a time and prints each step's output as one block", () =>
+    Effect.gen(function* () {
+      const { dir, steps } = yield* stepsWatchingTheirNeighbours("abreast", { awaited: 3, allowed: 3 });
+      yield* runCiLaneSteps("repo-sanity", steps);
+      const lines = yield* TestConsole.logLines;
+      const printed = A.join(A.filter(lines, isText), "\n");
+      A.forEach(steps, ({ label }) => {
+        expect(printed).toContain(`[beep-cli] ${label} output:\n${label} opens\n${label} closes`);
+      });
+      const fs = yield* FileSystem.FileSystem;
+      const left = yield* fs.readDirectory(dir);
+      expect(A.filter(left, Str.startsWith("ended-"))).toHaveLength(steps.length);
+    })
+  );
+
+  it.effect("runs one step at a time in plan order when serial", () =>
+    Effect.gen(function* () {
+      const { steps } = yield* stepsWatchingTheirNeighbours("serial", { awaited: 1, allowed: 1 });
+      yield* runCiLaneSteps("repo-sanity", steps, true);
+      const lines = yield* TestConsole.logLines;
+      const finished = A.filter(A.filter(lines, isText), (line) => /^\[beep-cli\] serial:\d: ok in /u.test(line));
+      expect(A.map(finished, Str.replace(/^\[beep-cli\] (\S+): .*$/u, "$1"))).toEqual(
+        A.map(steps, (step) => step.label)
+      );
+    })
   );
 
   // The contrast: the same runner stops a fail-fast lane at its first red, so

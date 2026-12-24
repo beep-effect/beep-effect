@@ -19,7 +19,6 @@
     "graduated": "2026-08-13"
   },
   "dependencies": [
-    "goals/citation-verified-span-substrate",
     "goals/langextract-capability",
     "goals/epistemic-claim-lifecycle-gate"
   ],

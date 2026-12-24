@@ -11,7 +11,6 @@
     "src/commands/Image/Image.progress.ts",
     "src/commands/Image/Image.render.ts",
     "src/commands/Quality/Tasks.ts",
-    "src/commands/SyncDataToTs/targets/**/*.ts",
     "src/test/**/*.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts"

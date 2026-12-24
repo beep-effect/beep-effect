@@ -129,8 +129,7 @@ export interface QuestionQueueShape {
  * **Details**
  *
  * The queue owns option validation, revision numbering and the digest rule;
- * {@link AnswerLog} only stores rows. Turning decided answers into calendar
- * writes is the separate `QuestionWrites` service.
+ * {@link AnswerLog} only stores rows.
  *
  * **Example** (Reference the queue service)
  *

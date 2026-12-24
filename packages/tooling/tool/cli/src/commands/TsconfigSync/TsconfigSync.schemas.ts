@@ -218,7 +218,6 @@ const repoCliSourceOnlyTestKitAliases = [
   ["@beep/repo-cli/test/Knowledge", "src/test/Knowledge.test-kit.ts"],
   ["@beep/repo-cli/test/Laws", "src/test/Laws.test-kit.ts"],
   ["@beep/repo-cli/test/Quality", "src/test/Quality.test-kit.ts"],
-  ["@beep/repo-cli/test/SyncDataToTs", "src/test/SyncDataToTs.test-kit.ts"],
   ["@beep/repo-cli/test/VersionSync", "src/test/VersionSync.test-kit.ts"],
   ["@beep/repo-cli/test/Yeet", "src/test/Yeet.test-kit.ts"],
 ] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;

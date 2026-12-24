@@ -20,7 +20,7 @@ spans into evidence-backed candidates for real consumers. Office-action
 structure is first; defined terms, amendments, parties, and contract structure
 enter only when the approved appetite names them. It consumes:
 
-- [`goals/citation-verified-span-substrate`](../../goals/citation-verified-span-substrate/README.md)
+- goals/citation-verified-span-substrate
   for raw anchors, normalization maps, half-open UTF-16 offsets, ambiguity,
   drift, and straddle;
 - the queued Effect-native citation engine from

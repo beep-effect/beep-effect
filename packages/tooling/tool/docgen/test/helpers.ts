@@ -11,7 +11,7 @@ export const defaultDocgenConfig: Configuration.ConfigurationShape = Configurati
   enforceDescriptions: false,
   enforceExamples: false,
   enforceVersion: true,
-  tscExecutable: "tsc",
+  tscExecutable: "tsrs",
   include: [],
   exclude: [],
   parseCompilerOptions: {},

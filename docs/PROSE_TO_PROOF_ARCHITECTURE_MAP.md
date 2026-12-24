@@ -20,8 +20,8 @@
  documents ─► read+ground ──► candidates ──────────►  SHACL gate · consistency ──► proven graph ──► ask & check
    files       @beep/md         @beep/epistemic-domain    @beep/semantic-web        @beep/rdf +          GraphRAG +
    (canon)     @beep/pandoc-ast  CandidateClaim/Evidence   prov.ts · shacl-engine    FalkorDB (proj.)     conflict checks
-               @beep/langextract                          (the approval gate)        + reasoner
-               @beep/nlp-mcp                                                          (specced)
+               @beep/text                                 (the approval gate)        + reasoner
+               @beep/annotation                                                       (specced)
                     │                                                                     ▲
                     └───────────────── editor as portal (@beep/lexical-schema · artifact-ref) ──────────────┘
                                               governed by the ontology TBox (§4) · everything local
@@ -37,8 +37,7 @@ entailment** (vectors + an LLM, revisable guesses); **right of it, everything do
 |---|---|---|---|
 | **Canonical documents** | The file is the truth; format is per-document | `@beep/md` is the canonical AST; `@beep/pandoc-ast` keeps a lossless interchange wire beside its strict semantic profile; `@beep/html` owns conformant and policy-approved projections | **Have** (core slice; Pandoc tables remain an explicit mapping gap) |
 | **Editor as portal** | Hover Figure 1 → CAD; term → definition; party → matter | `@beep/lexical-schema` keeps a lossless compatibility wire beside the strict runtime grammar; `@beep/editor` consumes only the strict state and renders incompatible wire read-only | **Have** (primitive) |
-| **Read & ground to the exact line** | "Show me the source," highlighted | `@beep/langextract` `GroundedExtraction.span` (`…/capability/langextract/src/Extraction`) | **Have** (capability) |
-| **NLP precision (offsets, entities)** | The machinery behind span highlighting | `@beep/nlp-mcp` (42 tools, `AiToken.span`, a UTF-16 `Position`) over `@beep/nlp-processing` + `@beep/wink` (`packages/drivers/nlp-mcp`) | **Have** (driver) |
+| **Read & ground to the exact line** | "Show me the source," highlighted | `@beep/text` `VerifiedTextAnchor` and the `@beep/annotation` extraction kinds; the extractor is to be built | **Partial** (modeling) |
 | **Typed claims + evidence + provenance** | Every fact knows what justifies it and who approved it | `@beep/epistemic-domain` — `CandidateClaim`, `Evidence`, `Activity`, `UsageRecord` (`packages/epistemic/domain/src/entities`) | **Have** (domain) |
 | **The approval gate (shape + consistency)** | A guess can't become a fact on its own | `@beep/semantic-web` — `prov.ts` (PROV-O), `adapters/shacl-engine.ts` (bounded SHACL) | **Have** (capability) |
 | **RDF substrate** | The triples the graph is made of | `@beep/rdf` — `Rdf.ts` (Quad/Dataset), `Vocab/Owl.ts` (`packages/foundation/modeling/rdf`) | **Have** (modeling) |
@@ -118,9 +117,9 @@ extraction, and emits candidate claims into the authority spine.
 
 | Status | Items |
 |---|---|
-| **Have today** | `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` (+`artifact-ref`), `@beep/langextract` (spans), `@beep/nlp-mcp`/`@beep/wink`, `@beep/epistemic-domain` (claims/evidence/provenance/usage) + `@beep/epistemic-tables`, `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, `@beep/agents-*` chat kernel, `@beep/workspace-*`, the Tauri+React+Bun desktop chat app with local PGlite |
+| **Have today** | `@beep/md`, `@beep/pandoc-ast`, `@beep/lexical-schema` (+`artifact-ref`), `@beep/text` + `@beep/annotation` (verified anchors, extraction kinds), `@beep/epistemic-domain` (claims/evidence/provenance/usage) + `@beep/epistemic-tables`, `@beep/semantic-web` (PROV-O + bounded SHACL), `@beep/rdf`, `@beep/agents-*` chat kernel, `@beep/workspace-*`, the Tauri+React+Bun desktop chat app with local PGlite |
 | **Specced** | `ip-law-knowledge-graph` (7-ontology TBox, typed entities, FalkorDB projection, seed pipeline), the document-portal product slice, the runtime data loop (`runtime-data-loop.md`), approval policy, `trustgraph-port` extraction kernel, GraphRAG ask-and-check |
-| **Build (net-new)** | OWL 2 EL/RL reasoner integration, the AI librarian/ingestion lane over the corpus, the sync engine (FS ↔ backends, Box Events → ingest), embeddings from a configured provider, matter walls as authorization at every access path, bitemporal instance store |
+| **Build (net-new)** | the span-grounded extractor, OWL 2 EL/RL reasoner integration, the AI librarian/ingestion lane over the corpus, the sync engine (FS ↔ backends, Box Events → ingest), embeddings from a configured provider, matter walls as authorization at every access path, bitemporal instance store |
 
 ## 8. Non-negotiable boundaries (inherited)
 

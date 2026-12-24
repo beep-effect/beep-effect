@@ -1,5 +1,10 @@
 {
-  "bun": ["@beep/agent-memory-store", "@beep/repo-gate-run", "@beep/sqlite"],
+  "bun": [
+    "@beep/agent-memory-store",
+    "@beep/law-practice-server",
+    "@beep/repo-gate-run",
+    "@beep/sqlite"
+  ],
   "bun and node": [
     "@beep/acp",
     "@beep/agents-client",
@@ -63,7 +68,6 @@
     "@beep/execution-authority-tables",
     "@beep/execution-authority-use-cases",
     "@beep/exiftool",
-    "@beep/eyecite",
     "@beep/fc-runs",
     "@beep/ffmpeg",
     "@beep/file-processing",
@@ -89,9 +93,7 @@
     "@beep/infra-turbo-cache",
     "@beep/jsonc",
     "@beep/jsonl",
-    "@beep/langextract",
     "@beep/law-practice-domain",
-    "@beep/law-practice-server",
     "@beep/law-practice-tables",
     "@beep/law-practice-use-cases",
     "@beep/lexical-schema",
@@ -106,8 +108,6 @@
     "@beep/mcpb-kit",
     "@beep/md",
     "@beep/n3",
-    "@beep/nlp-mcp",
-    "@beep/nlp-processing",
     "@beep/npm-spec",
     "@beep/obs",
     "@beep/observability",
@@ -189,7 +189,6 @@
     "@beep/utils",
     "@beep/walker",
     "@beep/windows-secrets",
-    "@beep/wink",
     "@beep/workspace-domain",
     "@beep/workspace-server",
     "@beep/workspace-tables",

@@ -77,6 +77,7 @@ export {
   workflowYamlValueForTesting,
 } from "../commands/Quality/FallowQuality.command.ts";
 export * from "../commands/Quality/internal/CheckCensusOutput.ts";
+export * from "../commands/Quality/internal/CheckoutMove.ts";
 export * from "../commands/Quality/internal/CoverageArtifacts.schemas.ts";
 export * from "../commands/Quality/internal/CoverageArtifacts.ts";
 export * as CoverageArtifacts from "../commands/Quality/internal/CoverageArtifacts.ts";

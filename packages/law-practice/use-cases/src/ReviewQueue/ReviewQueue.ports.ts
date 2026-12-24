@@ -236,8 +236,7 @@ export interface ReviewQueueShape {
  * **Details**
  *
  * The queue owns revision numbering, the lock check and the open-item rule;
- * {@link VerdictLog} only stores rows. Projection onto claim dispositions is
- * the separate, pure `VerdictProjector`.
+ * {@link VerdictLog} only stores rows.
  *
  * **Example** (Reference the queue service)
  *

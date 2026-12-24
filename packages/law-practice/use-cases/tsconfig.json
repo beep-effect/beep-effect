@@ -9,49 +9,19 @@
   },
   "references": [
     {
-      "path": "../../drivers/n3/tsconfig.json"
-    },
-    {
-      "path": "../../epistemic/domain/tsconfig.json"
-    },
-    {
       "path": "../../foundation/capability/file-processing/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/capability/langextract/tsconfig.json"
     },
     {
       "path": "../../foundation/capability/mcp-kit/tsconfig.json"
     },
     {
-      "path": "../../foundation/capability/nlp-processing/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/annotation/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/epistemics/tsconfig.json"
-    },
-    {
       "path": "../../foundation/modeling/identity/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/jsonc/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/ontology/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/rdf/tsconfig.json"
     },
     {
       "path": "../../foundation/modeling/schema/tsconfig.json"
     },
     {
       "path": "../../foundation/modeling/text/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/utils/tsconfig.json"
     },
     {
       "path": "../domain/tsconfig.json"

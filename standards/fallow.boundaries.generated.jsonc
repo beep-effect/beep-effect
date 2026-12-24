@@ -390,12 +390,6 @@
         ]
       },
       {
-        "name": "@beep/eyecite",
-        "patterns": [
-          "packages/drivers/eyecite/src/**"
-        ]
-      },
-      {
         "name": "@beep/fc-runs",
         "patterns": [
           "packages/tooling/test-kit/fc-runs/src/**"
@@ -552,12 +546,6 @@
         ]
       },
       {
-        "name": "@beep/langextract",
-        "patterns": [
-          "packages/foundation/capability/langextract/src/**"
-        ]
-      },
-      {
         "name": "@beep/law-practice-domain",
         "patterns": [
           "packages/law-practice/domain/src/**"
@@ -657,18 +645,6 @@
         "name": "@beep/n3",
         "patterns": [
           "packages/drivers/n3/src/**"
-        ]
-      },
-      {
-        "name": "@beep/nlp-mcp",
-        "patterns": [
-          "packages/drivers/nlp-mcp/src/**"
-        ]
-      },
-      {
-        "name": "@beep/nlp-processing",
-        "patterns": [
-          "packages/foundation/capability/nlp-processing/src/**"
         ]
       },
       {
@@ -1179,12 +1155,6 @@
         "name": "@beep/windows-secrets",
         "patterns": [
           "packages/drivers/windows-secrets/src/**"
-        ]
-      },
-      {
-        "name": "@beep/wink",
-        "patterns": [
-          "packages/drivers/wink/src/**"
         ]
       },
       {
@@ -2688,19 +2658,6 @@
         ]
       },
       {
-        "from": "@beep/eyecite",
-        "allow": [
-          "@beep/eyecite",
-          "@beep/identity",
-          "@beep/schema"
-        ],
-        "allowTypeOnly": [
-          "@beep/eyecite",
-          "@beep/identity",
-          "@beep/schema"
-        ]
-      },
-      {
         "from": "@beep/fc-runs",
         "allow": [
           "@beep/fc-runs"
@@ -3177,59 +3134,24 @@
         ]
       },
       {
-        "from": "@beep/langextract",
-        "allow": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/law-practice-domain",
         "allow": [
-          "@beep/epistemics",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/law-practice-domain",
-          "@beep/md",
-          "@beep/ontology",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ],
         "allowTypeOnly": [
-          "@beep/epistemics",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/law-practice-domain",
-          "@beep/md",
-          "@beep/ontology",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ]
       },
       {
@@ -3238,15 +3160,9 @@
           "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/epistemics",
-          "@beep/eyecite",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/jsonl",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-tables",
@@ -3254,36 +3170,25 @@
           "@beep/libpff",
           "@beep/m365",
           "@beep/mcp-kit",
-          "@beep/md",
           "@beep/memfs",
-          "@beep/party-use-cases",
           "@beep/pglite",
           "@beep/postgres",
-          "@beep/repo-utils",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/shared-use-cases",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/tika",
           "@beep/uspto",
-          "@beep/utils",
-          "@beep/wink"
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
-          "@beep/epistemic-domain",
-          "@beep/epistemic-tables",
-          "@beep/epistemics",
-          "@beep/eyecite",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/jsonl",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-tables",
@@ -3291,22 +3196,17 @@
           "@beep/libpff",
           "@beep/m365",
           "@beep/mcp-kit",
-          "@beep/md",
           "@beep/memfs",
-          "@beep/party-use-cases",
           "@beep/pglite",
           "@beep/postgres",
-          "@beep/repo-utils",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/shared-use-cases",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/tika",
           "@beep/uspto",
-          "@beep/utils",
-          "@beep/wink"
+          "@beep/utils"
         ]
       },
       {
@@ -3331,48 +3231,28 @@
       {
         "from": "@beep/law-practice-use-cases",
         "allow": [
-          "@beep/annotation",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
           "@beep/mcp-kit",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/rdf",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ],
         "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
           "@beep/file-processing",
           "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
           "@beep/mcp-kit",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/rdf",
           "@beep/schema",
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
+          "@beep/text"
         ]
       },
       {
@@ -3653,60 +3533,6 @@
           "@beep/rdf",
           "@beep/schema",
           "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/nlp-mcp",
-        "allow": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/mcp-kit",
-          "@beep/nlp-mcp",
-          "@beep/nlp-processing",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/jsonl",
-          "@beep/mcp-kit",
-          "@beep/nlp-mcp",
-          "@beep/nlp-processing",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/wink"
-        ]
-      },
-      {
-        "from": "@beep/nlp-processing",
-        "allow": [
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
           "@beep/utils"
         ]
       },
@@ -4424,7 +4250,6 @@
       {
         "from": "@beep/practice-kg-mcp",
         "allow": [
-          "@beep/anthropic",
           "@beep/duckdb",
           "@beep/identity",
           "@beep/law-practice-server",
@@ -4440,7 +4265,6 @@
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/anthropic",
           "@beep/duckdb",
           "@beep/identity",
           "@beep/law-practice-server",
@@ -5785,31 +5609,6 @@
           "@beep/identity",
           "@beep/schema",
           "@beep/windows-secrets"
-        ]
-      },
-      {
-        "from": "@beep/wink",
-        "allow": [
-          "@beep/identity",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/nlp-processing",
-          "@beep/observability",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
         ]
       },
       {

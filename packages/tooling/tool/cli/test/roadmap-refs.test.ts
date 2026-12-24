@@ -147,9 +147,7 @@ describe("roadmap-refs lint command", { concurrent: false }, () => {
     );
   });
 
-  // Product-leaf packets, read from the declaration so no test source names a real packet path.
-  const productPacket = O.getOrThrow(A.get(productLeaves.packets, 0));
-  const keptProductPacket = O.getOrThrow(A.get(productLeaves.packets, 1));
+  const productPacket = O.getOrThrow(A.head(productLeaves.packets));
 
   // goals/prunable-product-leaves, seam 1b: a dead link into a packet the checkout pruned or owns is
   // skipped and counted; every other dead link still blocks.
@@ -193,20 +191,14 @@ describe("roadmap-refs lint command", { concurrent: false }, () => {
                 "- [Declared packet](../goals/demo-gone/README.md)",
                 "- [Typo](../goals/typo/README.md)",
                 "- [Kept packet](../goals/demo-kept/README.md)",
-                `- [Kept product packet](../${keptProductPacket}/README.md)`,
                 "",
               ],
               "\n"
             )
           );
-          yield* declare(root, {
-            version: 1,
-            prune: [{ path: "goals/demo-*", why: "the demo packets are not shipped" }],
-            keep: [
-              { path: "goals/demo-kept", why: "a kept tool reads it" },
-              { path: keptProductPacket, why: "this checkout keeps the packet" },
-            ],
-          });
+          const prune = [{ path: "goals/demo-*", why: "the demo packets are not shipped" }];
+          const keptDemo = { path: "goals/demo-kept", why: "a kept tool reads it" };
+          yield* declare(root, { version: 1, prune, keep: [keptDemo] });
 
           const outcome = yield* runRoadmap(root);
 
@@ -218,11 +210,20 @@ describe("roadmap-refs lint command", { concurrent: false }, () => {
           expect(outcome.logs).toContain(
             "[roadmap] skipped ../goals/demo-gone/README.md: its packet is pruned from this checkout"
           );
-          expect(outcome.blocking).toHaveLength(3);
+          expect(outcome.blocking).toHaveLength(2);
           expect(blocks(outcome.blocking, "../goals/typo/README.md")).toBe(true);
           expect(blocks(outcome.blocking, "../goals/demo-kept/README.md")).toBe(true);
-          // A missing product-leaf packet under a keep entry fails.
-          expect(blocks(outcome.blocking, `../${keptProductPacket}/README.md`)).toBe(true);
+
+          yield* declare(root, {
+            version: 1,
+            prune,
+            keep: [keptDemo, { path: productPacket, why: "this checkout keeps the packet" }],
+          });
+          const kept = yield* runRoadmap(root);
+          expect(kept.passed).toBe(false);
+          expect(kept.logs).toContain("[roadmap] skipped_pruned=1");
+          expect(kept.blocking).toHaveLength(3);
+          expect(blocks(kept.blocking, `../${productPacket}/README.md`)).toBe(true);
         }),
       20_000
     );

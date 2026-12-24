@@ -539,9 +539,9 @@ It is the input of [re-anchoring](#re-anchoring).
 Authorization that keeps one matter's material out of another's. One authority
 port in the law-practice slice answers whether a principal may act in a scope,
 and every access path calls it: source retrieval, anchor resolution, graph
-query, search and vector filtering, cache lookup, draft assembly and provenance
-traversal. Identical bytes in two matters never grant cross-matter access, and
-comparing two caller-supplied scope values is a consistency check, not a wall.
+query, search and vector filtering, cache lookup and draft assembly. Identical
+bytes in two matters never grant cross-matter access, and comparing two
+caller-supplied scope values is a consistency check, not a wall.
 
 ## Mention
 

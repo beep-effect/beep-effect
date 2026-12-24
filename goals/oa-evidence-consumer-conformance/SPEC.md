@@ -25,7 +25,7 @@ Fresh source inspection at worktree HEAD `2208622aa8d0a5765769e3950c44ec9e81be9c
 
 | Existing capability | Concrete reuse | Boundary |
 | --- | --- | --- |
-| `goals/citation-verified-span-substrate`, completed-retained; `VerifiedSpan.behavior.ts` | Exact raw-slice location, source/matter scope, supported normalization and reconstruction; persisted attempts and re-anchor history | No fuzzy correspondence; no proposition-support decision |
+| goals/citation-verified-span-substrate, completed-retained; `VerifiedSpan.behavior.ts` | Exact raw-slice location, source/matter scope, supported normalization and reconstruction; persisted attempts and re-anchor history | No fuzzy correspondence; no proposition-support decision |
 | `goals/patent-citation-candor-gate` and successor closeout, completed-retained; `CandorPolicy.service.ts` | Re-resolve source and anchor; current observation/digest, unambiguous lineage, active User-authored Rule56 disposition | No computed legal judgment; current contract/fixture proof does not establish production protection |
 | Existing OfficeActionReview and injected file-processing/LangExtract/IrToLaw/gate/transition | Consumer integration and reproducible extraction fixture seam | Existing structural projection is not evidence of semantic support or filing eligibility |
 | Existing `ClaimEvidenceReview` service/behavior | Portable retained human evidence review and current/stale basis classification; inspect and reuse before adding any new support receipt shape | A current review still needs an explicitly scoped proposition and exact evidence basis |

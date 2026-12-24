@@ -27,10 +27,6 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import lawPracticeIntegrationPlan from "../../../../law-practice/server/vitest.integration.shards.json" with {
-  type: "json",
-};
-import lawPracticeUnitPlan from "../../../../law-practice/server/vitest.shards.json" with { type: "json" };
 import repoCliUnitPlan from "../vitest.shards.json" with { type: "json" };
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 
@@ -51,8 +47,6 @@ const isLegList = S.is(S.Array(S.Array(S.String)));
 
 const shardFiles: Readonly<Record<string, ReadonlyArray<ReadonlyArray<string>>>> = {
   "@beep/repo-cli unit": repoCliUnitPlan.shards,
-  "@beep/law-practice-server unit": lawPracticeUnitPlan.shards,
-  "@beep/law-practice-server integration": lawPracticeIntegrationPlan.shards,
 };
 
 const testIdsOf = (partition: CiLanePartition): ReadonlyArray<string> => {
@@ -105,7 +99,9 @@ describe("ciPushLegs", () => {
   it("keeps the canonical test-id census of each lane equal to the full profile", () => {
     for (const lane of ["test-unit", "test-integration"] as const) {
       const census = fullCensus(lane);
-      assertTrue(A.length(census) > A.length(A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === lane)));
+      if (lane === "test-integration") deepStrictEqual(census, ["int-rest::*"]);
+      else
+        assertTrue(A.length(census) > A.length(A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === lane)));
       deepStrictEqual(pushCensus(CI_PUSH_LEGS, lane), census);
       strictEqual(A.length(A.dedupe(census)), A.length(census));
     }
@@ -133,8 +129,8 @@ describe("ciPushLegs", () => {
         A.length(A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === lane)),
       ]),
       [
-        [16, 24],
-        [11, 20],
+        [13, 17],
+        [1, 1],
       ]
     );
     for (const leg of CI_PUSH_LEGS) {
@@ -183,8 +179,8 @@ describe("ciPushLegs", () => {
   });
 
   it("round-trips leg ids", () => {
-    strictEqual(ciPushLegId(["lps-int-2", "lps-int-13"]), "lps-int-2+lps-int-13");
-    deepStrictEqual(ciPushLegPartitionIds("lps-int-2+lps-int-13"), ["lps-int-2", "lps-int-13"]);
+    strictEqual(ciPushLegId(["repo-cli-2", "repo-cli-7"]), "repo-cli-2+repo-cli-7");
+    deepStrictEqual(ciPushLegPartitionIds("repo-cli-2+repo-cli-7"), ["repo-cli-2", "repo-cli-7"]);
     deepStrictEqual(ciPushLegPartitionIds("unit-a"), ["unit-a"]);
   });
 });

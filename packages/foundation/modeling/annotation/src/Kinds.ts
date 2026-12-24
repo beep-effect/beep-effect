@@ -413,8 +413,7 @@ export const OaKinds = {
 const ExtractionDocumentParts = makeAnnotationDocument(ExtractionKinds);
 
 /**
- * The annotation document over the extraction kinds, the one the langextract
- * handoff emits.
+ * The annotation document over the extraction kinds.
  *
  * **Details**
  *

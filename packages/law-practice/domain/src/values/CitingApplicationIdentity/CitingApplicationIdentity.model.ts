@@ -200,9 +200,7 @@ export class WipoCitingApplication extends S.Opaque<WipoCitingApplication, { rea
  * exact office-owned identity instead of inventing cross-representation
  * equality.
  *
- * This union is the only accepted citing-application identity. An
- * `OfficeAction.applicationNumber` free-text field and a `PatentAsset` fixture
- * key are both explicitly not identities for this purpose.
+ * This union is the only accepted citing-application identity.
  *
  * **Example** (Decode either representation)
  *

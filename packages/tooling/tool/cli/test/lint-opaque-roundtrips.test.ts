@@ -9,185 +9,76 @@ import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { memoize } from "effect/Function";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
+import * as R from "effect/Record";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Project } from "ts-morph";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const fixtureProject = (body: string) => {
-  const project = new Project({ tsConfigFilePath: "test/tsconfig.json", skipAddingFilesFromTsConfig: true });
-  const source = project.createSourceFile(
-    "test/__opaque_roundtrip_fixture.test.ts",
-    `
-    import * as S from "effect/Schema";
-    import * as Result from "effect/Result";
-    import * as Arbitrary from "effect/Arbitrary";
-    import * as FastCheck from "effect/testing/FastCheck";
-    class Value extends S.Opaque<Value, { readonly brand: unique symbol }>()(S.Struct({ value: S.String })) {}
-    const Plain = S.Struct({ value: S.String });
-    const expect = (actual: unknown) => ({ toStrictEqual: (expected: unknown) => undefined });
-    ${body}
-  `
-  );
-  return { program: project.getProgram().compilerObject, source: source.compilerNode };
-};
-
-const detect = (body: string) => {
-  const { program, source } = fixtureProject(body);
-  return detectOpaqueRoundtrips(program)([source]);
-};
-
-// Compiler programs are isolated in memory; no fixture is written into the repository.
-describe("opaque-roundtrips", () => {
-  it.effect(
-    "reports raw generated Opaque samples compared with decoded values",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+const detectorFixtures = {
+  rawSample: `
       FastCheck.assert(FastCheck.property(Arbitrary.schema(Value), (sample) => {
         const decoded = Result.getOrThrow(S.decodeUnknownResult(Value)(sample));
         expect(decoded).toStrictEqual(sample);
       }));
-    `)
-      );
-      expect(findings).toHaveLength(1);
-      expect(findings[0]?.opaque).toEqual(["Value"]);
-      expect(findings[0]?.text).toBe("expect(decoded).toStrictEqual(sample)");
-    })
-  );
-
-  it.effect(
-    "reports a hoisted Arbitrary passed by name",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  hoistedArbitrary: `
       const arb = Arbitrary.schema(Value);
       FastCheck.assert(FastCheck.property(arb, (sample) => {
         const decoded = Result.getOrThrow(S.decodeUnknownResult(Value)(sample));
         expect(decoded).toStrictEqual(sample);
       }));
-    `)
-      );
-      expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"]]);
-    })
-  );
-
-  it.effect(
-    "reports samples from a hoisted array of arbitraries",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  hoistedArbitraryArray: `
       const arbitraries = [Arbitrary.schema(Value)] as const;
       const prop = (arbs: typeof arbitraries, run: (values: readonly [Value]) => void) => run;
       prop(arbitraries, ([sample]) => {
         const decoded = Result.getOrThrow(S.decodeUnknownResult(Value)(sample));
         expect(decoded).toStrictEqual(sample);
       });
-    `)
-      );
-      expect(findings).toHaveLength(1);
-    })
-  );
-
-  it.effect(
-    "reports a sample rebound through a const alias",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  constAlias: `
       FastCheck.assert(FastCheck.property(Arbitrary.schema(Value), (sample) => {
         const decoded = Result.getOrThrow(S.decodeUnknownResult(Value)(sample));
         const alias = sample;
         expect(decoded).toStrictEqual(alias);
       }));
-    `)
-      );
-      expect(findings).toHaveLength(1);
-    })
-  );
-
-  it.effect(
-    "reports a sample rebound through a destructuring alias",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  destructuringAlias: `
       FastCheck.assert(FastCheck.property(Arbitrary.schema(S.Tuple([Value])), (pair) => {
         const [first] = pair;
         expect(Result.getOrThrow(S.decodeUnknownResult(Value)(first))).toStrictEqual(first);
       }));
-    `)
-      );
-      expect(findings).toHaveLength(1);
-    })
-  );
-
-  it.effect(
-    "keeps the call boundary for aliases built through a call",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  aliasThroughCall: `
       const identity = <A>(value: A): A => value;
       FastCheck.assert(FastCheck.property(Arbitrary.schema(Value), (sample) => {
         const decoded = Result.getOrThrow(S.decodeUnknownResult(Value)(sample));
         const fresh = identity(sample);
         expect(decoded).toStrictEqual(fresh);
       }));
-    `)
-      );
-      expect(findings).toHaveLength(0);
-    })
-  );
-
-  it.effect(
-    "accepts samples normalised with make",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  normalisedWithMake: `
       FastCheck.assert(FastCheck.property(Arbitrary.schema(Value), (sample) => {
         expect(Result.getOrThrow(S.decodeUnknownResult(Value)(sample))).toStrictEqual(Value.make(sample));
       }));
-    `)
-      );
-      expect(findings).toHaveLength(0);
-    })
-  );
-
-  it.effect(
-    "accepts comparisons against a literal empty array",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  literalEmptyArray: `
       FastCheck.assert(FastCheck.property(Arbitrary.schema(Value), (sample) => {
         const decoded = Value.make(sample);
         expect([decoded]).toStrictEqual([]);
       }));
-    `)
-      );
-      expect(findings).toHaveLength(0);
-    })
-  );
-
-  it.effect(
-    "accepts non-Opaque struct roundtrips",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  nonOpaqueStruct: `
       FastCheck.assert(FastCheck.property(Arbitrary.schema(Plain), (sample) => {
         expect(Result.getOrThrow(S.decodeUnknownResult(Plain)(sample))).toStrictEqual(sample);
       }));
-    `)
-      );
-      expect(findings).toHaveLength(0);
-    })
-  );
-
-  it.effect(
-    "walks unions, intersections, arrays, tuples, and nested properties on either assertion side",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  compoundTypes: `
       class Other extends S.Opaque<Other, { readonly brand: unique symbol }>()(S.Struct({ other: S.String })) {}
       const property = (...args: ReadonlyArray<unknown>) => undefined;
       property(Arbitrary.schema(Value), (sample: Value | Other) => {
@@ -205,24 +96,8 @@ describe("opaque-roundtrips", () => {
       property(Arbitrary.schema(Value), (sample: { outer: { inner: Value } }) => {
         expect(sample).toStrictEqual({});
       });
-    `)
-      );
-      expect(findings).toHaveLength(5);
-      expect(A.map(findings, (finding) => finding.opaque)).toEqual([
-        ["Other", "Value"],
-        ["Value"],
-        ["Value"],
-        ["Other", "Value"],
-        ["Value"],
-      ]);
-    })
-  );
-
-  it.effect(
-    "collects destructured parameters and functions one call argument deep",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  destructuredParameters: `
       const property = (...args: ReadonlyArray<unknown>) => undefined;
       const wrap = (callback: unknown) => callback;
       property(Arbitrary.schema(Value), ({ value: sample }: { value: Value }) => {
@@ -236,18 +111,8 @@ describe("opaque-roundtrips", () => {
       });
       // A non-function argument and a nested non-function leave the scope unchanged.
       property(Arbitrary.schema(Value), wrap("literal"));
-    `)
-      );
-      expect(findings).toHaveLength(3);
-      expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"], ["Value"], ["Value"]]);
-    })
-  );
-
-  it.effect(
-    "skips brand properties, cycles, and types beyond depth eight",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  brandCycleAndDepth: `
       const property = (...args: ReadonlyArray<unknown>) => undefined;
       type Recursive = { next?: Recursive; value: Value };
       type Branded = { brand: Value; text: string };
@@ -263,23 +128,8 @@ describe("opaque-roundtrips", () => {
       property(Arbitrary.schema(Value), (sample: { a: { b: { c: { d: { e: { f: { g: { h: { i: Value } } } } } } } } }) => {
         expect(sample).toStrictEqual({});
       });
-    `)
-      );
-      // The brand-only and over-depth values contain raw samples but no traversable Opaque type.
-      expect(findings).toHaveLength(2);
-      expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"], ["Value"]]);
-    })
-  );
-
-  // LINT-04 P12/P11 parity gate (goals/heavy-pool-diet): the assertion-ancestor pre-pass must not
-  // drop an assertion whose Arbitrary only an inferred type names, whose Opaque class is reached
-  // through a const and a type alias, and which sits two callbacks below the property call. The
-  // pre-#3019 scanner reports the same single row for this fixture.
-  it.effect(
-    "reports an aliased assertion whose Arbitrary and Opaque class are reached only through inference",
-    Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
+    `,
+  inferredArbitrary: `
       const arbitraryFor = (schema: typeof Value) => Arbitrary.schema(schema);
       const Alias = Value;
       type AliasType = Value;
@@ -295,8 +145,190 @@ describe("opaque-roundtrips", () => {
       FastCheck.assert(FastCheck.property(arbitraryFor(Alias), (sample: AliasType) => {
         expect(Alias.make(sample)).toStrictEqual(Alias.make(sample));
       }));
-    `)
-      );
+    `,
+  unassertedCall: `
+      const property = (...args: ReadonlyArray<unknown>) => undefined;
+      property(Arbitrary.schema(Value), (sample: Value) => {
+        const unused = sample;
+      });
+      property(Arbitrary.schema(Value), (sample: Value) => {
+        expect(Value.make(sample)).toStrictEqual(sample);
+      });
+    `,
+  assertionScope: `
+      const sample = Value.make({ value: "outside" });
+      expect(Value.make(sample)).toStrictEqual(sample);
+      const property = (...args: ReadonlyArray<unknown>) => undefined;
+      property(Arbitrary.schema(Value), (sample: Value) => {
+        expect(sample).toStrictEqual(sample);
+        expect(Value.make(sample)).toStrictEqual(Value.make(sample));
+        expect(sample.value).toStrictEqual("literal");
+        expect(sample).toStrictEqual();
+        expect().toStrictEqual(sample);
+        expect(sample).toEqual(Value.make(sample));
+        other(sample).toStrictEqual(Value.make(sample));
+        object.expect(sample).toStrictEqual(Value.make(sample));
+        object.toStrictEqual(sample);
+        expect(sample)["toStrictEqual"](Value.make(sample));
+        expect({ sample, again: sample }).toStrictEqual(Value.make(sample));
+        expect(sample).toStrictEqual(identity(sample));
+      });
+      property(Value, (sample: Value) => {
+        expect(Value.make(sample)).toStrictEqual(sample);
+      });
+    `,
+};
+
+type DetectorFixture = keyof typeof detectorFixtures;
+
+const compileFixtures = memoize((fixtures: typeof detectorFixtures) => {
+  const project = new Project({ tsConfigFilePath: "test/tsconfig.json", skipAddingFilesFromTsConfig: true });
+  const sources = R.map(fixtures, (body, name) =>
+    project.createSourceFile(
+      `test/__opaque_roundtrip_fixture_${name}.test.ts`,
+      `
+    import * as S from "effect/Schema";
+    import * as Result from "effect/Result";
+    import * as Arbitrary from "effect/Arbitrary";
+    import * as FastCheck from "effect/testing/FastCheck";
+    class Value extends S.Opaque<Value, { readonly brand: unique symbol }>()(S.Struct({ value: S.String })) {}
+    const Plain = S.Struct({ value: S.String });
+    const expect = (actual: unknown) => ({ toStrictEqual: (expected: unknown) => undefined });
+    ${body}
+  `
+    )
+  );
+  return { program: project.getProgram().compilerObject, sources };
+});
+
+const compiledFixture = (name: DetectorFixture) => {
+  const { program, sources } = compileFixtures(detectorFixtures);
+  return { program, source: sources[name].compilerNode };
+};
+
+const detect = (name: DetectorFixture) => {
+  const { program, source } = compiledFixture(name);
+  return detectOpaqueRoundtrips(program)([source]);
+};
+
+// Compiler programs are isolated in memory; no fixture is written into the repository.
+describe("opaque-roundtrips", () => {
+  it.effect(
+    "reports raw generated Opaque samples compared with decoded values",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("rawSample"));
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.opaque).toEqual(["Value"]);
+      expect(findings[0]?.text).toBe("expect(decoded).toStrictEqual(sample)");
+    })
+  );
+
+  it.effect(
+    "reports a hoisted Arbitrary passed by name",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("hoistedArbitrary"));
+      expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"]]);
+    })
+  );
+
+  it.effect(
+    "reports samples from a hoisted array of arbitraries",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("hoistedArbitraryArray"));
+      expect(findings).toHaveLength(1);
+    })
+  );
+
+  it.effect(
+    "reports a sample rebound through a const alias",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("constAlias"));
+      expect(findings).toHaveLength(1);
+    })
+  );
+
+  it.effect(
+    "reports a sample rebound through a destructuring alias",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("destructuringAlias"));
+      expect(findings).toHaveLength(1);
+    })
+  );
+
+  it.effect(
+    "keeps the call boundary for aliases built through a call",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("aliasThroughCall"));
+      expect(findings).toHaveLength(0);
+    })
+  );
+
+  it.effect(
+    "accepts samples normalised with make",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("normalisedWithMake"));
+      expect(findings).toHaveLength(0);
+    })
+  );
+
+  it.effect(
+    "accepts comparisons against a literal empty array",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("literalEmptyArray"));
+      expect(findings).toHaveLength(0);
+    })
+  );
+
+  it.effect(
+    "accepts non-Opaque struct roundtrips",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("nonOpaqueStruct"));
+      expect(findings).toHaveLength(0);
+    })
+  );
+
+  it.effect(
+    "walks unions, intersections, arrays, tuples, and nested properties on either assertion side",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("compoundTypes"));
+      expect(findings).toHaveLength(5);
+      expect(A.map(findings, (finding) => finding.opaque)).toEqual([
+        ["Other", "Value"],
+        ["Value"],
+        ["Value"],
+        ["Other", "Value"],
+        ["Value"],
+      ]);
+    })
+  );
+
+  it.effect(
+    "collects destructured parameters and functions one call argument deep",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("destructuredParameters"));
+      expect(findings).toHaveLength(3);
+      expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"], ["Value"], ["Value"]]);
+    })
+  );
+
+  it.effect(
+    "skips brand properties, cycles, and types beyond depth eight",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("brandCycleAndDepth"));
+      // The brand-only and over-depth values contain raw samples but no traversable Opaque type.
+      expect(findings).toHaveLength(2);
+      expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"], ["Value"]]);
+    })
+  );
+
+  // LINT-04 P12/P11 parity gate (goals/heavy-pool-diet): the assertion-ancestor pre-pass must not
+  // drop an assertion whose Arbitrary only an inferred type names, whose Opaque class is reached
+  // through a const and a type alias, and which sits two callbacks below the property call. The
+  // pre-#3019 scanner reports the same single row for this fixture.
+  it.effect(
+    "reports an aliased assertion whose Arbitrary and Opaque class are reached only through inference",
+    Effect.fnUntraced(function* () {
+      const findings = yield* Effect.sync(() => detect("inferredArbitrary"));
       expect(A.map(findings, (finding) => [finding.opaque, finding.text])).toEqual([
         [["Value"], "expect(value).toStrictEqual(sample)"],
       ]);
@@ -306,15 +338,7 @@ describe("opaque-roundtrips", () => {
   it.effect(
     "type-queries only the calls that enclose a strict-equality assertion",
     Effect.fnUntraced(function* () {
-      const { program, source } = fixtureProject(`
-      const property = (...args: ReadonlyArray<unknown>) => undefined;
-      property(Arbitrary.schema(Value), (sample: Value) => {
-        const unused = sample;
-      });
-      property(Arbitrary.schema(Value), (sample: Value) => {
-        expect(Value.make(sample)).toStrictEqual(sample);
-      });
-    `);
+      const { program, source } = compiledFixture("unassertedCall");
       const checker = program.getTypeChecker();
       const queried = A.empty<string>();
       const counting = Object.assign(Object.create(checker), {
@@ -336,30 +360,7 @@ describe("opaque-roundtrips", () => {
   it.effect(
     "preserves strict assertion matching, sample scope, and call boundaries",
     Effect.fnUntraced(function* () {
-      const findings = yield* Effect.sync(() =>
-        detect(`
-      const sample = Value.make({ value: "outside" });
-      expect(Value.make(sample)).toStrictEqual(sample);
-      const property = (...args: ReadonlyArray<unknown>) => undefined;
-      property(Arbitrary.schema(Value), (sample: Value) => {
-        expect(sample).toStrictEqual(sample);
-        expect(Value.make(sample)).toStrictEqual(Value.make(sample));
-        expect(sample.value).toStrictEqual("literal");
-        expect(sample).toStrictEqual();
-        expect().toStrictEqual(sample);
-        expect(sample).toEqual(Value.make(sample));
-        other(sample).toStrictEqual(Value.make(sample));
-        object.expect(sample).toStrictEqual(Value.make(sample));
-        object.toStrictEqual(sample);
-        expect(sample)["toStrictEqual"](Value.make(sample));
-        expect({ sample, again: sample }).toStrictEqual(Value.make(sample));
-        expect(sample).toStrictEqual(identity(sample));
-      });
-      property(Value, (sample: Value) => {
-        expect(Value.make(sample)).toStrictEqual(sample);
-      });
-    `)
-      );
+      const findings = yield* Effect.sync(() => detect("assertionScope"));
       expect(findings).toHaveLength(2);
       expect(A.map(findings, (finding) => finding.opaque)).toEqual([["Value"], ["Value"]]);
     })

@@ -2,11 +2,7 @@
 
 Thin MCP host wiring `@beep/uspto` through `@beep/mcp-kit`: credential-keyed
 composition, the `api_key_required` envelope, and progressive field-tier
-projection against USPTO's `documentBag`-shaped file-wrapper responses. One of
-the two real `@beep/mcp-kit` consumers discharging the kit's
-`foundation/capability` ≥2-consumer gate (alongside the
-`mcp-host-retrofit`-landed `packages/drivers/nlp-mcp` and
-`packages/drivers/m365-mcp`).
+projection against USPTO's `documentBag`-shaped file-wrapper responses.
 
 Exposes two stdio MCP tools:
 
