@@ -2172,7 +2172,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
           workflows: [
             yamlAt(check.value, ["name"]),
             yamlAt(heavyAdmit.value, ["name"]),
-            "Catalog Regeneration",
             "Vercel Deploy",
             "Job Context Contract PR",
             "Hub pipe security",

@@ -22,7 +22,7 @@ export const git = Effect.fn("HeadMoveTest.git")(function* (
   expect(result.exitCode, result.output).toBe(0);
   return Str.trim(result.output);
 });
-const PROBE = "explorations/stacked-pr-adoption/research/";
+const PROBE = "explorations/stack-fixture/research/";
 export const FILE_A = `${PROBE}stack-probe-a.md`;
 export const FILE_B = `${PROBE}stack-probe-b.md`;
 const fixture = Effect.fn("HeadMoveTest.fixture")(function* (name: string) {

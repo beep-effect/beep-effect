@@ -263,3 +263,7 @@ extend-ignore-re = ['"reporterId": "reporter:[0-9a-f]{24}"']
 [type.citation-builtin-dump]
 extend-glob = ["builtin-dump-cases.json"]
 extend-ignore-re = ['"bytes":\s*"[A-Za-z0-9+/=]*"']
+
+[type.gate-economics]
+extend-glob = ["economics.json"]
+extend-ignore-re = ['"sha256_12": "[0-9a-f]{12}"']

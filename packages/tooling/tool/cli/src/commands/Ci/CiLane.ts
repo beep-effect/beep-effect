@@ -1912,7 +1912,6 @@ export const ciLaneStepsForTesting: {
         }
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
-          bunRunStep(repoRoot, "lint:schema-catalog", ["beep", "lint", "schema-catalog"]),
           modelFirst,
           bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
           // The single-checker census baseline records the compiler it was measured with, and a

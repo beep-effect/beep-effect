@@ -41,7 +41,7 @@ import type {
 } from "../../Quality/Quality.schemas.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/WaveOrder");
-const ECONOMICS_SOURCE_PATH = "goals/time-to-certainty/research/economics.json";
+const ECONOMICS_SOURCE_PATH = "packages/tooling/tool/cli/test/fixtures/economics.json";
 const NO_EXACT_FIRST_RED_POINTER = "/firstFailure/actionableLaneMix";
 const PRECISE_BASIS = "No environment-only or indirect A4 attribution is assigned to this terminal red.";
 const HOSTED_DURATION_BASIS = "A1 hosted required-context P50 for this lane family.";
@@ -218,7 +218,7 @@ const cheapWrapperRow = (
  * ```ts
  * import { DEFAULT_GATE_ORDER_SEED } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(DEFAULT_GATE_ORDER_SEED.sourcePath) // "goals/time-to-certainty/research/economics.json"
+ * console.log(DEFAULT_GATE_ORDER_SEED.sourcePath) // "packages/tooling/tool/cli/test/fixtures/economics.json"
  * ```
  *
  * @category configuration
@@ -377,7 +377,7 @@ export const DEFAULT_GATE_ORDER_SEED = GateOrderSeed.make({
  * ```ts
  * import { GATE_ORDER_SOURCE } from "@beep/repo-cli/test/Yeet"
  *
- * console.log(GATE_ORDER_SOURCE.path) // "goals/time-to-certainty/research/economics.json"
+ * console.log(GATE_ORDER_SOURCE.path) // "packages/tooling/tool/cli/test/fixtures/economics.json"
  * ```
  *
  * @category configuration
@@ -858,7 +858,7 @@ const redFindings = (
  *
  * const seed = GateOrderSeed.make({
  *   schemaVersion: "gate-order/v1",
- *   sourcePath: "goals/time-to-certainty/research/economics.json",
+ *   sourcePath: "packages/tooling/tool/cli/test/fixtures/economics.json",
  *   measurementAsOf: "2026-09-03T06:29:38.367Z",
  *   firstFailurePopulation: 832,
  *   lanes: []

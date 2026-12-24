@@ -122,13 +122,6 @@ const exclusions: ReadonlyArray<CensusExclusion> = [
     kind: "synthetic-fixture",
     reason: "asserts the harvester skips template rows of a temp tree it builds",
   }),
-  CensusExclusion.make({
-    reference: "explorations/stacked-pr-adoption/research/",
-    source: "packages/tooling/tool/cli/test/support/YeetHeadMove.ts",
-    owner: "@beep/repo-cli",
-    kind: "synthetic-fixture",
-    reason: "the head-move harness inits its own temp repository and writes stack-probe files under this prefix",
-  }),
 ];
 
 // One census finding: a consumed tracked path and the source file whose reference reaches it.
@@ -285,9 +278,6 @@ const mutations: ReadonlyArray<readonly [string, string]> = [
     "goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/profile.frozen.json.txt",
   ],
   ["citation ops spawned child", "goals/citation-extraction-engine/ops/qualify-regex-translator.child.mjs"],
-  ["gate-order research JSON", "goals/time-to-certainty/research/gate-order-handoff.json"],
-  ["runner-burst ops script", "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh"],
-  ["ontology exploration manifest", "explorations/legal-ontology-landscape/assets/manifest.jsonl"],
 ];
 
 // Before ROUT-03 the code route was the product roots alone; every goal-packet path was docs-only.
@@ -716,7 +706,7 @@ describe("the checkout-subject rule for census rows", () => {
     );
   });
 
-  for (const reference of ["goals/demo/research/fixture.json", "explorations/stacked-pr-adoption/research/"]) {
+  for (const reference of ["goals/demo/research/fixture.json", "explorations/demo/research/"]) {
     const subject = A.join(A.take(Str.split(reference, "/"), 2), "/");
     for (const scenario of [
       { name: "absent declared", present: false, prune: true, owned: false, keep: false, skips: true },

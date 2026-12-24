@@ -902,7 +902,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
             "quality:jsdoc-ratchet:regenerated",
           ]),
         }),
-        expect.objectContaining({ id: "heavy", laneIds: ["lint:schema-catalog"] }),
       ]);
     });
 

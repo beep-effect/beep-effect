@@ -317,7 +317,6 @@ export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> =
 export const MonitorRerunWorkflow = LiteralKit([
   "Check",
   "Heavy Admit",
-  "Catalog Regeneration",
   "Vercel Deploy",
   "Job Context Contract PR",
   "Hub pipe security",

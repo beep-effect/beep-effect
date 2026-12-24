@@ -86,8 +86,8 @@ export const POLICY_ROOT_FILE_ROUTES: ReadonlyArray<PolicyRootFileRoute> = [
   PolicyRootFileRoute.make({ files: ["biome.jsonc"], names: ["biome.json"], tools: ["biome", "@biomejs/biome"] }),
   PolicyRootFileRoute.make({ files: ["_typos.toml"], names: ["_typos.toml"], tools: ["typos"] }),
   PolicyRootFileRoute.make({
-    files: [".fallowrc.jsonc", "fallow-plugin-manual-development-tools.json"],
-    names: [".fallowrc", "fallow-plugin-"],
+    files: [".fallowrc.jsonc"],
+    names: [".fallowrc"],
     tools: ["fallow"],
   }),
   PolicyRootFileRoute.make({ files: ["standards/lint-policy.sweeps.jsonc"], names: ["lint-policy.sweeps"], tools: [] }),

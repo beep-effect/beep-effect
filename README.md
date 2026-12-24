@@ -209,8 +209,7 @@ returns. The async version *hopes*. I am done hoping.
 
 APIs get validated against the live Effect source, not against whatever an
 agent remembers from training. See
-[`standards/effect-first-development.md`](standards/effect-first-development.md),
-[`standards/schema-first-development-prompt.md`](standards/schema-first-development-prompt.md)
+[`standards/effect-first-development.md`](standards/effect-first-development.md)
 and the [reference workspace runbook](docs/runbooks/reference-workspace.md).
 
 ---

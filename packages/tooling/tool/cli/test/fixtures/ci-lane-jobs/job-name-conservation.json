@@ -2128,13 +2128,6 @@
       "timingsComponent": null
     },
     {
-      "name": "Catalog Regeneration",
-      "routeLane": null,
-      "routeClass": "unknown",
-      "timingsLane": "Catalog Regeneration",
-      "timingsComponent": null
-    },
-    {
       "name": "Certainty Nightly Report",
       "routeLane": null,
       "routeClass": "unknown",

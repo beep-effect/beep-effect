@@ -15,21 +15,15 @@ import {
 } from "@beep/repo-cli-kit/CheckoutSubject";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import { assertExitFailure, assertExitSuccess } from "@effect/vitest/utils";
+import { assertExitFailure } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import {
-  skipWhenCheckoutDirectoryPruned,
-  skipWhenCheckoutPathsPruned,
-  skipWhenCheckoutPruned,
-  skipWhenPruned,
-} from "./support/CheckoutSkip.ts";
+import { skipWhenCheckoutPathsPruned, skipWhenCheckoutPruned, skipWhenPruned } from "./support/CheckoutSkip.ts";
 import { NodeTestLayer, writeProjectFile } from "./support/CommandTest.ts";
 
 const inventory = CheckoutInventory.make({
@@ -108,40 +102,6 @@ const prepareReaderWorkspace = Effect.fnUntraced(function* (
   }
 });
 
-const encodeBurstDeclaration = (packet: string, scenario: { readonly mode: string; readonly keep: string }) => {
-  const entry = { path: packet, why: "Directory guard regression" };
-  return encodeReaderJson({
-    version: 1,
-    prune: scenario.mode === "prune" ? [entry] : [],
-    owned: scenario.mode === "owned" ? [entry] : [],
-    keep: scenario.keep === "" ? [] : [{ path: scenario.keep, why: "Keep the upstream directory assertion" }],
-  });
-};
-
-const writeBurstContents = Effect.fnUntraced(function* (
-  write: typeof writeProjectFile,
-  directory: string,
-  scenario: {
-    readonly replacementFile: boolean;
-    readonly present: boolean;
-    readonly missingReadme: boolean;
-    readonly extra: string;
-  }
-) {
-  if (scenario.replacementFile) {
-    yield* write(directory, "Checkout-owned file replacement");
-    return;
-  }
-  if (!scenario.present) return;
-  if (!scenario.missingReadme)
-    yield* write(
-      `${directory}/README.md`,
-      "The manual launch path was retired; there is no break-glass launch exception"
-    );
-  yield* write(`${directory}/teardown-burst-runners.sh`, "teardown");
-  if (scenario.extra !== "") yield* write(`${directory}/${scenario.extra}`, "retained launcher");
-});
-
 const readerFixtures: ReadonlyArray<readonly [string, string, string, O.Option<string>]> = [
   ["skills-relock", "renovate.json", "renovate.json", O.none()],
   [
@@ -149,19 +109,6 @@ const readerFixtures: ReadonlyArray<readonly [string, string, string, O.Option<s
     "packages/tooling/infra/turbo-cache/r2-pilot/policy-build-tools.txt",
     "packages/tooling/infra/turbo-cache",
     O.some("@beep/infra-turbo-cache"),
-  ],
-  ["ci-runner-security burst", "goals/speed-loop/ops/runner-burst/README.md", "goals/speed-loop", O.none()],
-  [
-    "goals-bootstrap-plan",
-    "goals/knowledge-surface-automation/ops/manifest.json",
-    "goals/knowledge-surface-automation",
-    O.none(),
-  ],
-  [
-    "goals-graph",
-    "goals/knowledge-surface-automation/ops/manifest.json",
-    "goals/knowledge-surface-automation",
-    O.none(),
   ],
 ];
 const readerCases = [
@@ -240,14 +187,14 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })(
       })
     );
 
-    it.effect("a kept burst file keeps the multi-file reader strict in either input order", () =>
+    it.effect("a kept file keeps the multi-file reader strict in either input order", () =>
       Effect.gen(function* () {
-        const readme = "goals/speed-loop/ops/runner-burst/README.md";
-        const script = "goals/speed-loop/ops/runner-burst/teardown-burst-runners.sh";
+        const readme = "goals/sample/ops/README.md";
+        const script = "goals/sample/ops/check.sh";
         const declaration = yield* S.decodeEffect(CheckoutPruneDeclaration)({
           version: 1,
-          owned: [{ path: "goals/speed-loop", why: "Replaced upstream packet" }],
-          keep: [{ path: readme, why: "Keep the retirement assertion" }],
+          owned: [{ path: "goals/sample", why: "Replaced upstream packet" }],
+          keep: [{ path: readme, why: "Keep the README" }],
         });
         const checkout = CheckoutInventory.make({ ...inventory, declaration });
         const ctx = recordingContext();
@@ -258,209 +205,3 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })(
     );
   }
 );
-
-it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("directory fixture declaration guard", (it) => {
-  const packet = "goals/speed-loop";
-  const directory = `${packet}/ops/runner-burst`;
-  const readme = `${directory}/README.md`;
-  const script = `${directory}/teardown-burst-runners.sh`;
-  for (const scenario of [
-    {
-      name: "absent declared",
-      mode: "prune",
-      present: false,
-      replacementFile: false,
-      keep: "",
-      extra: "",
-      missingReadme: false,
-      skips: true,
-      fails: false,
-    },
-    {
-      name: "absent undeclared",
-      mode: "none",
-      present: false,
-      replacementFile: false,
-      keep: "",
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "live owned replacement",
-      mode: "owned",
-      present: true,
-      replacementFile: false,
-      keep: "",
-      extra: "launch-burst-runners.sh",
-      missingReadme: false,
-      skips: true,
-      fails: false,
-    },
-    {
-      name: "live ordinary upstream",
-      mode: "none",
-      present: true,
-      replacementFile: false,
-      keep: "",
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: false,
-    },
-    {
-      name: "owned kept expected README",
-      mode: "owned",
-      present: true,
-      replacementFile: false,
-      keep: readme,
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: false,
-    },
-    {
-      name: "owned kept third launcher",
-      mode: "owned",
-      present: true,
-      replacementFile: false,
-      keep: `${directory}/launch-burst-runners.sh`,
-      extra: "launch-burst-runners.sh",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "owned kept nested launcher",
-      mode: "owned",
-      present: true,
-      replacementFile: false,
-      keep: `${directory}/extra/launch.sh`,
-      extra: "extra/launch.sh",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "owned missing literal kept README",
-      mode: "owned",
-      present: true,
-      replacementFile: false,
-      keep: readme,
-      extra: "",
-      missingReadme: true,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "owned glob-kept third launcher",
-      mode: "owned",
-      present: true,
-      replacementFile: false,
-      keep: `${directory}/*launch*.sh`,
-      extra: "launch-burst-runners.sh",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-
-    {
-      name: "owned file replacement",
-      mode: "owned",
-      present: true,
-      replacementFile: true,
-      keep: "",
-      extra: "",
-      missingReadme: false,
-      skips: true,
-      fails: false,
-    },
-    {
-      name: "undeclared file replacement",
-      mode: "none",
-      present: true,
-      replacementFile: true,
-      keep: "",
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "owned file with kept required README",
-      mode: "owned",
-      present: true,
-      replacementFile: true,
-      keep: readme,
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "owned file with kept third launcher",
-      mode: "owned",
-      present: true,
-      replacementFile: true,
-      keep: `${directory}/launch-burst-runners.sh`,
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-    {
-      name: "missing owned directory",
-      mode: "owned",
-      present: false,
-      replacementFile: false,
-      keep: "",
-      extra: "",
-      missingReadme: false,
-      skips: true,
-      fails: false,
-    },
-    {
-      name: "missing owned directory with kept README",
-      mode: "owned",
-      present: false,
-      replacementFile: false,
-      keep: readme,
-      extra: "",
-      missingReadme: false,
-      skips: false,
-      fails: true,
-    },
-  ]) {
-    it.effect(`burst directory guard: ${scenario.name}`, () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped();
-        const write = yield* makeFixtureWriter(root);
-        const declaration = yield* encodeBurstDeclaration(packet, scenario);
-        yield* write("standards/checkout-prune.jsonc", declaration);
-        yield* writeBurstContents(write, directory, scenario);
-        const inventory = yield* loadCheckoutInventory(root, PrunableLeaves.make({ workspaces: [], packets: [] }));
-        const ctx = recordingContext();
-        let assertions = 0;
-        const checked = yield* Effect.exit(
-          Effect.gen(function* () {
-            yield* skipWhenCheckoutDirectoryPruned(ctx, inventory, root, directory, [readme, script]);
-            if (A.isReadonlyArrayNonEmpty(ctx.notes)) return;
-            assertions += 1;
-            const entries = yield* fs.readDirectory(path.join(root, directory));
-            expect(A.sort(entries, Order.String)).toEqual(["README.md", "teardown-burst-runners.sh"]);
-            const content = yield* fs.readFileString(path.join(root, readme));
-            expect(content).toContain("The manual launch path was retired");
-          }).pipe(Effect.catchCause(() => Effect.fail("directory-reader-failed")))
-        );
-        expect(A.length(ctx.notes)).toBe(scenario.skips ? 1 : 0);
-        expect(assertions).toBe(scenario.skips ? 0 : 1);
-        if (scenario.skips) expect(A.getUnsafe(ctx.notes, 0)).toContain(`packet ${packet}`);
-        if (scenario.fails) assertExitFailure(checked, Cause.fail("directory-reader-failed"));
-        else assertExitSuccess(checked, undefined);
-      })
-    );
-  }
-});

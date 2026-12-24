@@ -1912,7 +1912,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
     });
 
-    it("plans parallel cheap preflight followed by an isolated schema catalog wave", () => {
+    it("plans parallel cheap preflight", () => {
       const lanes = githubCheckCheapGateLanes("/repo");
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
@@ -1920,7 +1920,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "version-sync:check-runtime",
         "goals:index-check",
         "explore:atlas-check",
-        "observability:catalog-check",
         "quality:catalog-usage",
         "repo-sanity:tsconfig-sync",
         "lint:effect-imports",
@@ -1938,7 +1937,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:effect-vitest",
         "lint:allowlist",
         "goals:doctor",
-        "lint:schema-catalog",
         "lint:oxlint",
         "lint:comment-law",
         "quality:jsdoc-ratchet:regenerated",
@@ -1952,13 +1950,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "version-sync",
         "--check-runtime",
       ]);
-      expect(A.every(lanes, (lane) => lane.wave === (lane.id === "lint:schema-catalog" ? "heavy" : "preflight"))).toBe(
-        true
-      );
-      expect(A.map(githubCheckLanePlan.githubCheckLaneWaves(lanes), (wave) => wave.wave)).toEqual([
-        "preflight",
-        "heavy",
-      ]);
+      expect(A.every(lanes, (lane) => lane.wave === "preflight")).toBe(true);
+      expect(A.map(githubCheckLanePlan.githubCheckLaneWaves(lanes), (wave) => wave.wave)).toEqual(["preflight"]);
       expect(qualityLaneArgs(lanes, "repo-sanity:tsconfig-sync")).toEqual(
         expectedTurboArgs("config-sync:check", ["--summarize"])
       );
@@ -1997,9 +1990,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expectedTurboArgs("lint:effect-vitest", ["--summarize"])
       );
       expect(qualityLaneArgs(lanes, "quality:catalog-usage")).toEqual(["run", "beep", "quality", "catalog-usage"]);
-      expect(qualityLaneArgs(lanes, "lint:schema-catalog")).toEqual(
-        expectedTurboArgs("lint:schema-catalog", ["--summarize"])
-      );
       expect(qualityLaneArgs(lanes, "lint:oxlint")).toEqual(["run", "lint:oxlint"]);
       expect(qualityLaneArgs(lanes, "lint:comment-law")).toEqual(
         expectedTurboArgs("lint:comment-law", ["--summarize"])
@@ -7498,20 +7488,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       it("routes generated governance metadata to tooling consumers and fails closed on unknown inputs", () => {
         const owners = [owner("repo-cli"), owner("repo-cli-kit"), owner("unrelated")];
         const inventory = "standards/effect-vitest.inventory.jsonc";
-        const catalog = "standards/schema-catalog/@beep/schema.generated.jsonc";
         expect(planCoverageAffectedScope(owners, [inventory])).toEqual({
           _tag: "selected",
           packageNames: ["@beep/repo-cli"],
           dependentPackageNames: [],
         });
-        expect(planCoverageAffectedScope(owners, [catalog])).toEqual({
-          _tag: "selected",
-          packageNames: ["@beep/repo-cli", "@beep/repo-cli-kit"],
-          dependentPackageNames: [],
-        });
         expect(planCoverageAffectedScope(owners, [inventory, "standards/unknown.jsonc"])._tag).toBe("full");
         expect(planCoverageAffectedScope([], [inventory])._tag).toBe("full");
-        expect(planCoverageAffectedScope([owner("repo-cli")], [catalog])._tag).toBe("full");
         expect(
           planCoverageAffectedScope(owners, [
             "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageScope.ts",
@@ -9385,10 +9368,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
 
       expect(
-        planCoverageAffectedScope(owners, [
-          "standards/fallow.feature-matrix.jsonc",
-          "goals/speed-loop/ops/runner-burst/main.tf",
-        ])
+        planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc", "goals/demo/ops/verify.ts"])
       ).toEqual({ _tag: "selected", packageNames: ["@beep/repo-cli"], dependentPackageNames: [] });
     });
 
@@ -11502,7 +11482,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
-      assertNone(parseQualityTaskInvocation(["lint", "instrumentation-catalog"]));
+      assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
       const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/toml"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",

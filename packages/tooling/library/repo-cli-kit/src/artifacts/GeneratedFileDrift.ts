@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * Commands that own a committed generated file (`Lint/SchemaCatalog`,
+ * Commands that own a committed generated file (`Lint/SchemaFirst`,
  * `Fallow` boundaries) share one skeleton: reject the mutually-exclusive
  * `--write`/`--check` combination, then either render-and-write the file or
  * compare the committed copy against freshly rendered content and fail stale
@@ -64,9 +64,9 @@ export const assertExclusiveModeFlags = <E, R>(input: {
  * import { writeGeneratedFile } from "@beep/repo-cli-kit/artifacts/GeneratedFileDrift"
  *
  * const program = writeGeneratedFile({
- *   path: "/repo/standards/schema-catalog/@beep/schema.generated.jsonc",
+ *   path: "/repo/standards/schema-first.inventory.jsonc",
  *   content: "// generated\n{}\n",
- *   onWrote: Console.log("[schema-catalog] wrote standards/schema-catalog/@beep/schema.generated.jsonc"),
+ *   onWrote: Console.log("[schema-first] wrote standards/schema-first.inventory.jsonc"),
  *   onError: (cause) => new Error(String(cause))
  * })
  * console.log(Effect.isEffect(program))
@@ -102,13 +102,13 @@ export const writeGeneratedFile = Effect.fn("GeneratedFileDrift.writeGeneratedFi
  * import * as Effect from "effect/Effect";
  * import { checkGeneratedFile } from "@beep/repo-cli-kit/artifacts/GeneratedFileDrift"
  *
- * const regenerate = "bun run beep lint schema-catalog --write"
+ * const regenerate = "bun run beep lint schema-first --write"
  * const program = checkGeneratedFile({
- *   path: "/repo/standards/schema-catalog/@beep/schema.generated.jsonc",
+ *   path: "/repo/standards/schema-first.inventory.jsonc",
  *   content: "// generated\n{}\n",
  *   onMissing: Effect.fail(new Error(`missing; run ${regenerate}`)),
  *   onStale: Effect.fail(new Error(`stale; run ${regenerate}`)),
- *   onCurrent: Console.log("[schema-catalog] up to date"),
+ *   onCurrent: Console.log("[schema-first] up to date"),
  *   onError: (cause) => new Error(String(cause))
  * })
  * console.log(Effect.isEffect(program))

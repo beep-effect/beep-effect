@@ -44,7 +44,6 @@ const PLUGIN_CONFIG_FILES = [
   ".changeset/config.json",
   "syncpack.config.ts",
   "commitlint.config.ts",
-  "fallow-plugin-manual-development-tools.json",
   ".gitignore",
 ];
 const isFallowFeature = S.is(

@@ -83,11 +83,6 @@
     "apps/labs/*/src/middleware.ts",
     "apps/labs/*/src/proxy.ts",
     "apps/labs/*/src/instrumentation.ts",
-    // Instrument declaration files are tool-loaded roots: `beep observability catalog`
-    // discovers every `src/**/*.instruments.ts` by path and imports it dynamically,
-    // so their declaration exports have no static importer.
-    "packages/**/src/**/*.instruments.ts",
-    "apps/**/src/**/*.instruments.ts",
     // Ecosystem-member tool-loaded roots: tstyche discovers the typetests file,
     // drizzle-kit receives the sqlite schema module via --schema, the perf
     // consumer compiles out of band, and the bundle consumer is a Bun.build
@@ -101,8 +96,6 @@
     // through the `@beep/repo-cli/ChangesetChangelog` package export.)
     "syncpack.config.ts",
     "packages/tooling/tool/cli/test/global-cleanup.ts",
-    // Standalone article builder, invoked by path rather than imported.
-    "explorations/beep-ci-operational-ontology/assets/agentic-yoyo/build.mjs",
     // Fallow 3.6.0 resolves an explicit `.ts` suffix exactly and does not yet
     // apply TypeScript's `.ts` -> `.tsx` source fallback. Keep the affected TSX
     // modules reachable without making every TSX file an entry point; the
@@ -131,8 +124,8 @@
     // Self-contained HTML teaching courses; lesson pages load assets via <script src>.
     ".claude/teaching/**",
     "goals/**",
+    "explorations/**",
     "scratchpad/**",
-    "!goals/schema-opaque-default/ops/codemod/**",
     "**/test/fixtures/**",
     "**/examples/**",
     "**/postcss.config.*",
@@ -142,34 +135,6 @@
     "packages/canvas/client/**",
     "packages/canvas/ui/**",
     "**/test/fixtures/mock-monorepo/**",
-    // Identity-as-IRI exploration prototype assets are packet evidence, not
-    // package/app entrypoints in the production dead-code graph.
-    "explorations/identity-as-iri/assets/ontology-prototype/**",
-    // The documented article-page builder is run ad hoc from its exploration
-    // README and emits a standalone HTML artifact; it is not workspace source.
-    "explorations/beep-ci-operational-ontology/assets/agentic-yoyo/build.mjs",
-    // LeJeune Bolt exploration ops script is packet tooling (machine-local corpus
-    // miner run ad hoc via `bun run`), not a package/app entrypoint.
-    "explorations/lejeune-bolt-agentic-demo/ops/**",
-    // effect-schema-parity exploration research scripts are packet evidence
-    // regenerators (rg censuses, TS-compiler-API retirement audits, and the
-    // upstream-inventory prototype that reads the machine-local .repos/effect
-    // checkout), run ad hoc via `bun run` or `node` — packet tooling, not
-    // package/app entrypoints. The inventory tool graduates into repo-cli under
-    // goals/effect-schema-parity P1, where the production rules apply to it.
-    "explorations/effect-schema-parity/research/**",
-    // cross-provider-agent-communication bridge probe scripts are packet evidence run
-    // ad hoc via `bun run` against a remote Codex app-server (research note
-    // 2026-10-21-codex-remote-control-bridge.md); not package/app entrypoints.
-    "explorations/cross-provider-agent-communication/research/spike/codex-remote-bridge/**",
-    // beep-ci-operational-ontology §4b: the ontology-foundational-auditor
-    // SourceObservation adapter (TS compiler API extractor) and its golden
-    // fixture input are digest-locked run evidence (script_sha256_12 in the
-    // archived run manifest + .sha256 sidecar), invoked ad hoc through the
-    // python wrapper via `bun run` — packet tooling, not a package/app
-    // entrypoint, and its bytes cannot change without breaking the recorded
-    // run provenance (so no in-file suppressions).
-    "explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/adapters/**",
     // @beep/html: the generated AST and vendored spec data are intentionally
     // repetitive. Keep its authored generator visible so dependency analysis
     // follows the imports used by generate and generate:check.
@@ -367,15 +332,11 @@
     "maxCyclomatic": 20,
     "maxCrap": 30,
     "maxUnitSize": 60,
-    // The archived schema-opaque goal codemod enters discovery only so dead-code
-    // analysis sees its ts-morph consumer; complexity scope stays as on main,
-    // where it was never health-scored.
     "ignore": [
       ".claude/skills/extract-taste/**",
       ".claude/skills/shadcn/**",
       // Preserve the existing generated-source renderer scoring scope.
-      "packages/foundation/modeling/html/scripts/generate.ts",
-      "goals/schema-opaque-default/ops/codemod/**"
+      "packages/foundation/modeling/html/scripts/generate.ts"
     ],
     "thresholdOverrides": [
       // Fallow reports CRAP at or above the cutoff. The .01 cutoffs below
