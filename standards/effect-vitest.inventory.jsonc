@@ -10184,13 +10184,13 @@
       "reason": "The CI binary commands run in-process over the real platform: ci patterns reads the committed pattern projection, ci prune-apt removes files from a scoped temporary directory, and compile-binary hashes a real executable file; only child processes are scripted. Owner: @beep/repo-cli. Exit: retire when the CI operational service takes its filesystem from a layer the test can replace without losing the committed-projection read."
     },
     {
-      "id": "EV010:packages/tooling/tool/cli/test/ci-command.test.ts:7:@effect/platform-node@0#1",
+      "id": "EV010:packages/tooling/tool/cli/test/ci-command.test.ts:15:@effect/platform-node@0#1",
       "lens": "resource",
       "ruleId": "EV010",
       "package": "@beep/repo-cli",
       "file": "packages/tooling/tool/cli/test/ci-command.test.ts",
-      "line": 7,
-      "endLine": 7,
+      "line": 15,
+      "endLine": 15,
       "symbol": "@effect/platform-node",
       "occurrence": "v2:c122ba715aab10408dee94ef6f4286a69aceb8cd2a04f5d1a8aa6d00e3207487",
       "class": "platform-resource-provenance-review",

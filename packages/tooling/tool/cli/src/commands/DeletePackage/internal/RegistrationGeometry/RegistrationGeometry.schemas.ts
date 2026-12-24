@@ -595,7 +595,7 @@ export class RegistrationTarget extends S.Opaque<RegistrationTarget, { readonly 
  * @category schemas
  * @since 0.0.0
  */
-export const RegistrationOperationKind = LiteralKit(["write", "remove", "rebuild", "preserve", "require-consent"]).pipe(
+export const RegistrationOperationKind = LiteralKit(["remove", "rebuild", "preserve", "require-consent"]).pipe(
   $I.annoteSchema("RegistrationOperationKind", {
     description: "Closed operation kinds emitted by a registration plan.",
   })
@@ -608,13 +608,13 @@ export type RegistrationOperationKind = typeof RegistrationOperationKind.Type;
 
 /**
  * One plan step tied to a surface id, with a human-readable detail describing
- * exactly what the step writes, removes, rebuilds, or preserves.
+ * exactly what the step removes, rebuilds, or preserves.
  *
- * **Example** (Read forward plan operations)
+ * **Example** (Read inverse plan operations)
  *
  * ```ts
  * import * as A from "effect/Array"
- * import { planForwardForTarget, RegistrationTarget } from "@beep/repo-cli/test/DeletePackage"
+ * import { planInverseForTarget, RegistrationTarget } from "@beep/repo-cli/test/DeletePackage"
  * import { PosixPath } from "@beep/schema/PosixPath"
  *
  * const target = RegistrationTarget.make({
@@ -622,7 +622,7 @@ export type RegistrationOperationKind = typeof RegistrationOperationKind.Type;
  *   packagePath: PosixPath.make("packages/demo"),
  *   private: true
  * })
- * const { operations } = planForwardForTarget(target)
+ * const { operations } = planInverseForTarget(target)
  *
  * console.log(A.map(operations, (step) => `${step.surfaceId}: ${step.operation}`))
  * ```
@@ -637,7 +637,7 @@ export class RegistrationOperation extends S.Opaque<RegistrationOperation, { rea
     detail: S.NonEmptyString,
   }).pipe(
     $I.annoteSchema("RegistrationOperation", {
-      description: "One deterministic forward or inverse operation derived from a surface.",
+      description: "One deterministic inverse operation derived from a surface.",
     })
   )
 ) {}

@@ -216,58 +216,6 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
   ];
 };
 
-const forwardOperation = RegistrationSurface.match({
-  "owned-tree": (surface) =>
-    RegistrationOperation.make({ surfaceId: surface.id, operation: "write", detail: `materialize ${surface.root}` }),
-  "workspace-literal": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "write",
-      detail: `ensure exact workspace member ${surface.workspacePath} only when uncovered`,
-    }),
-  "identity-segment": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "write",
-      detail: O.match(surface.generatedGroup, {
-        onNone: () => `register ${surface.slug} and ${surface.accessor}`,
-        onSome: (group) => `sync ${surface.slug} and ${surface.accessor} into the generated ${group} group`,
-      }),
-    }),
-  "derived-rebuild": (surface) =>
-    RegistrationOperation.make({ surfaceId: surface.id, operation: "rebuild", detail: `run ${surface.writer}` }),
-  "generated-inventory": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "rebuild",
-      detail: `run ${surface.writer} for ${surface.membershipKey}`,
-    }),
-  "authored-reference": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "write",
-      detail: `apply only modeled insertions for ${A.join(surface.needles, ", ")}`,
-    }),
-  "runtime-artifact": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "preserve",
-      detail: `runtime owns ${A.length(surface.globs)} artifact glob(s)`,
-    }),
-  "data-resource": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "require-consent",
-      detail: `provision ${surface.resourceName} only from decoded ownership metadata`,
-    }),
-  "historical-record": (surface) =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation: "preserve",
-      detail: `preserve ${A.length(surface.files)} historical glob(s)`,
-    }),
-});
-
 const inverseOperation = RegistrationSurface.match({
   "owned-tree": (surface) =>
     RegistrationOperation.make({
@@ -327,39 +275,6 @@ const inverseOperation = RegistrationSurface.match({
       detail: `classify and preserve historical evidence in ${A.length(surface.files)} glob(s)`,
     }),
 });
-
-/**
- * Builds the create-direction plan for a target: one operation per surface
- * that registers the package where its geometry says it belongs.
- *
- * **Example** (Plan package registration)
- *
- * ```ts
- * import * as A from "effect/Array"
- * import { planForwardForTarget, RegistrationTarget } from "@beep/repo-cli/test/DeletePackage"
- * import { PosixPath } from "@beep/schema/PosixPath"
- *
- * const target = RegistrationTarget.make({
- *   packageName: "@beep/demo",
- *   packagePath: PosixPath.make("packages/demo"),
- *   private: true
- * })
- * const plan = planForwardForTarget(target)
- *
- * console.log(A.map(plan.operations, (step) => step.operation))
- * ```
- *
- * @param target - Package whose surfaces are instantiated.
- * @returns A plan with one forward operation per declared surface, in surface order.
- * @category constructors
- * @since 0.0.0
- */
-export const planForwardForTarget = (target: RegistrationTarget): RegistrationPlan =>
-  RegistrationPlan.make({
-    version: "registration-plan/v1",
-    target,
-    operations: A.map(surfacesForTarget(target), forwardOperation),
-  });
 
 /**
  * Builds the delete-direction plan for a target: removals, rebuilds,
