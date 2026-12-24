@@ -1,5 +1,6 @@
 import { ciBinaryClosureOf } from "@beep/repo-cli/commands/Ci/CiBinaryClosure";
 import { PolicyFingerprintError, PolicyWorkspace } from "@beep/repo-cli/commands/Lint";
+import { moduleSyntax } from "@beep/repo-cli/test/Lint";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
@@ -111,6 +112,28 @@ describe("ci binary closure over a synthetic tree", () => {
         );
         const closure = yield* closureOf(tree);
         expect(A.map(closure.files, (file) => file.path)).toContain(`${CLI}/src/unreached.ts`);
+      })
+    );
+
+    it.effect(
+      "walks the edges a supplied module parser returns, parsing each reached module once from the tree",
+      Effect.fnUntraced(function* () {
+        const parsed: Array<readonly [string, string]> = [];
+        const closure = yield* ciBinaryClosureOf({
+          parseModule: (file, text) => {
+            parsed.push([file, text]);
+            return moduleSyntax(file, file === ENTRY ? 'import "./unreached.ts";\n' : text);
+          },
+          tree: memoryTree(baseFiles),
+          workspaces: [cliWorkspace],
+        });
+        const paths = A.map(closure.files, (file) => file.path);
+        expect(paths).toContain(`${CLI}/src/unreached.ts`);
+        expect(paths).not.toContain(`${CLI}/src/dep.ts`);
+        expect(parsed).toEqual([
+          [ENTRY, 'import { dep } from "./dep.ts";\nconsole.log(dep);\n'],
+          [`${CLI}/src/unreached.ts`, "export const unreached = 2;\n"],
+        ]);
       })
     );
 

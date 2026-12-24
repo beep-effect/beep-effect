@@ -467,6 +467,7 @@ interface WalkState {
 const followAll: EdgeFilter = () => Effect.succeed(true);
 
 interface PolicyGraphOptions {
+  readonly parseModule?: (file: string, text: string) => ModuleSyntax;
   readonly tree: PolicySourceTree;
   readonly workspaces: ReadonlyArray<PolicyWorkspace>;
 }
@@ -477,7 +478,9 @@ interface PolicyGraphOptions {
  * **Details**
  *
  * The reader caches parsed modules, so one reader serves every key of a
- * fingerprint computation.
+ * fingerprint computation. A caller that builds several graphs over nearly the
+ * same tree passes `parseModule` to share one parse of each unchanged module; it
+ * must return what `moduleSyntax`, the default, returns for the same arguments.
  *
  * `shellClosure` is everything the bin loads before it dispatches. It never
  * enters the commands directory: a dispatch edge into it is a declaration in a
@@ -501,14 +504,15 @@ interface PolicyGraphOptions {
  * console.log(typeof graph.commandClosure) // "function"
  * ```
  *
- * @param options - The source tree and the workspaces specifiers may enter.
+ * @param options - The source tree, the workspaces specifiers may enter, and an
+ *   optional module parser.
  * @returns The graph reader: workspace lookup, command-path walk, and the shell,
  *   command and whole-module closures.
  * @internal
  * @category constructors
  * @since 0.0.0
  */
-export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
+export const makePolicyGraph = ({ parseModule = moduleSyntax, tree, workspaces }: PolicyGraphOptions) => {
   const byName = HashMap.fromIterable(A.map(workspaces, (workspace) => [workspace.name, workspace] as const));
   const byDepth = A.sort(
     workspaces,
@@ -520,7 +524,7 @@ export const makePolicyGraph = ({ tree, workspaces }: PolicyGraphOptions) => {
     A.findFirst(byDepth, (workspace) => Str.startsWith(`${workspace.directory}/`)(file));
 
   const parse = (file: string, text: O.Option<string>) =>
-    O.map(text, (content) => (TYPESCRIPT_SOURCE.test(file) ? moduleSyntax(file, content) : EMPTY_SYNTAX));
+    O.map(text, (content) => (TYPESCRIPT_SOURCE.test(file) ? parseModule(file, content) : EMPTY_SYNTAX));
 
   const syntaxOf = (file: string): Effect.Effect<O.Option<ModuleSyntax>, PolicyFingerprintError> =>
     O.match(MutableHashMap.get(syntaxCache, file), {
