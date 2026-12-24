@@ -415,7 +415,7 @@ const countedTail = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<
 };
 
 const ERROR_LINE_PATTERN =
-  /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*[Ee]rror: |^\s*(?:\S+:\s+)?(?:[✗×]|FAIL\b)|: failed in |: exit [1-9]\d*$/u;
+  /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*(?:Error|error): |^\s*(?:\S+:\s+)?(?:[✗×]|FAIL\b)|: failed in |: exit [1-9]\d*$/u;
 
 const errorsAndTail = (lines: ReadonlyArray<string>, room: number): O.Option<ReadonlyArray<string>> => {
   const captions = linesChars([errorsOmissionLine(lines.length), lastLinesLine(lines.length)]);

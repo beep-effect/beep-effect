@@ -19,7 +19,6 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -46,20 +45,6 @@ const testLayer = Layer.mergeAll(
   FsUtilsLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   TSMorphServiceLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)))
 );
-
-it.layer(testLayer)("unknown lint subcommand", (it) => {
-  it.effect("fails, names the word and lists the subcommands", () =>
-    Effect.gen(function* () {
-      const exit = yield* Effect.exit(runLintCommand(["instrumentation-catalog"]));
-      expect(Exit.isFailure(exit)).toBe(true);
-      const logged = yield* TestConsole.logLines;
-      const errors = yield* TestConsole.errorLines;
-      const text = A.join(A.map([...logged, ...errors], String), "\n");
-      expect(text).toContain('Unknown subcommand "instrumentation-catalog"');
-      expect(text).toContain("schema-catalog");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-});
 
 const writePackage = Effect.fn(function* (packageDir: string, packageName: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -454,6 +439,19 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
         const exists5 = yield* fs.exists("native-invocations.txt");
         expect(exists5).toBe(false);
       })
+    );
+  });
+
+  describe("unknown lint subcommand", () => {
+    it.effect("fails, names the word and lists the subcommands", () =>
+      Effect.gen(function* () {
+        yield* Effect.flip(runLintCommand(["instrumentation-catalog"]));
+        const logged = yield* TestConsole.logLines;
+        const errors = yield* TestConsole.errorLines;
+        const text = A.join(A.map([...logged, ...errors], String), "\n");
+        expect(text).toContain('Unknown subcommand "instrumentation-catalog"');
+        expect(text).toContain("schema-catalog");
+      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
   });
 

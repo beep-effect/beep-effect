@@ -13,8 +13,6 @@
  * @since 0.0.0
  */
 
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo } from "@beep/github/Repo";
 import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
@@ -24,6 +22,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CiLanePartitionId, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
 import {
@@ -33,6 +32,8 @@ import {
   ParsedHostedTestUnitLog,
 } from "./CiPartitions.schemas.ts";
 import { ghApiJson } from "./LaneTimings.ts";
+import type { GitHubClient } from "@beep/github/GitHubClient";
+import type { Repo } from "@beep/github/Repo";
 
 const $I = $RepoCliId.create("commands/Ci/CiPartitions.service");
 
@@ -236,33 +237,29 @@ const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(fun
   return shards;
 });
 
-const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function* (
-  owner: string,
-  repo: string,
-  shard: TestUnitShardJob
-) {
-  const client = yield* GitHubClient;
-  const log = yield* client
-    .requestDecoded("GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs", { owner, repo, job_id: shard.id }, S.String)
-    .pipe(CiCommandError.mapError(`Cannot read the log of job ${shard.id} (${shard.partitionId}).`));
-  if (log.length > JOB_LOG_MAX_CHARS) {
-    return yield* CiCommandError.make({
-      message: `The log of job ${shard.id} (${shard.partitionId}) exceeds ${JOB_LOG_MAX_CHARS} characters.`,
-    });
-  }
+const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function* (shard: TestUnitShardJob) {
+  const log = yield* readGithubJobLog(shard.id, JOB_LOG_MAX_CHARS).pipe(
+    Effect.mapError((cause) =>
+      CiCommandError.new(
+        cause,
+        S.is(GithubJobLogError)(cause) && cause.reason === "too-large"
+          ? `The log of job ${shard.id} (${shard.partitionId}) exceeds ${JOB_LOG_MAX_CHARS} characters.`
+          : `Cannot read the log of job ${shard.id} (${shard.partitionId}).`
+      )
+    )
+  );
   return parseHostedTestUnitLog(shard.partitionId, log);
 });
 
 const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(function* () {
   const context = yield* Effect.context<GitHubClient | Repo>();
-  const { owner, repo } = yield* Repo;
   const collect = Effect.fn("CiPartitionTimingSource.collect")(function* (runId: number) {
     const head = yield* ghApiJson(`repos/{owner}/{repo}/actions/runs/${runId}`).pipe(
       Effect.flatMap(decodeRunHead),
       CiCommandError.mapError(`Cannot decode run ${runId}.`)
     );
     const shards = yield* greenTestUnitShards(runId);
-    const parsed = yield* Effect.forEach(shards, (shard) => readShardLog(owner, repo, shard), { concurrency: 4 });
+    const parsed = yield* Effect.forEach(shards, readShardLog, { concurrency: 4 });
     return CiPartitionRunTimings.make({
       runId,
       headSha: head.head_sha,

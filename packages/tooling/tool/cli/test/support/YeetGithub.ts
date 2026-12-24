@@ -79,10 +79,12 @@ const respond = (url: string, answer: GithubAnswer): Response => {
   const response =
     status === 204
       ? new Response(null, { status })
-      : new Response(Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(answer.body ?? null), identity), {
-          status,
-          headers: { "content-type": "application/json", ...answer.headers },
-        });
+      : P.isString(answer.body) && Str.endsWith("/logs")(new URL(url).pathname)
+        ? new Response(answer.body, { status, headers: { "content-type": "text/plain", ...answer.headers } })
+        : new Response(Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(answer.body ?? null), identity), {
+            status,
+            headers: { "content-type": "application/json", ...answer.headers },
+          });
   // octokit reads `response.url` back on paginated reads; a hand-built Response has none.
   Object.defineProperty(response, "url", { value: url });
   return response;

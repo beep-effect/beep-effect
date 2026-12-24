@@ -316,7 +316,7 @@ describe("yeet monitor job-shape fingerprints", () => {
     ]);
 
     expect(renderYeetMonitorJobDecision(plan.decisions[0]!)).toBe(
-      "[yeet] Check: ts2589-no-location flake fingerprint matched; owned by Rerun Runner Loss; recovery is not verified; monitor is read-only"
+      "[yeet] Check: ts2589-no-location flake fingerprint matched; owned by Rerun Runner Loss only if that workflow accepts the job; recovery is not verified; monitor is read-only"
     );
   });
 
