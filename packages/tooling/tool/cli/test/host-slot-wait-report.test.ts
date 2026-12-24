@@ -26,7 +26,8 @@ const recorded = QualityHostRunRecord.make({
   light: false,
   namespace: O.some("pid:[1]"),
   start: O.some("222"),
-  since: O.some(0),
+  since: O.some(1000),
+  slot: QualityHostRunSlot.makeOption({ holder: `${holderPid}-holder`, born: 0 }),
 });
 
 const seedHolder = Effect.fnUntraced(function* (name: string, text: string) {
@@ -41,6 +42,7 @@ const seedHolder = Effect.fnUntraced(function* (name: string, text: string) {
 });
 
 const waitingLines = Effect.fnUntraced(function* (waitsFor?: string) {
+  yield* TestClock.adjust("1 second");
   const waiting = yield* joinQualityHostRuns(testHome, budget, waitsFor).pipe(Effect.forkChild);
   yield* TestClock.adjust("6 minutes");
   yield* Fiber.interrupt(waiting);
@@ -48,16 +50,108 @@ const waitingLines = Effect.fnUntraced(function* (waitsFor?: string) {
   return A.map(lines, String);
 });
 
+const lineFor = Effect.fnUntraced(function* (record: QualityHostRunRecord, commandLine: string) {
+  const text = yield* encodeRecord(record);
+  const fs = yield* seedHolder(`${holderPid}-holder`, text);
+  yield* fs.writeFileString(`/proc/${holderPid}/cmdline`, commandLine);
+  yield* fs.symlink("/worktrees/demo-lane", `/proc/${holderPid}/cwd`);
+  const lines = yield* waitingLines();
+  return A.join(lines, "\n");
+});
+
 describe("the line a run prints while it waits for a host slot", () => {
+  it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("never describes the process when the record cannot prove it still owns the PID", () =>
+      Effect.gen(function* () {
+        const line = yield* lineFor(
+          QualityHostRunRecord.make({ ...recorded, start: O.none() }),
+          "curl\0-H\0Authorization: Bearer fake\0https://api.example/x\0"
+        );
+        expect(line).toContain(`held by PID ${holderPid} for 0s.`);
+        expect(line).not.toContain("curl");
+        expect(line).not.toContain("fake");
+        expect(line).not.toContain("demo-lane");
+      })
+    );
+  });
+
+  it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("prints only the program and its plain subcommand words", () =>
+      Effect.gen(function* () {
+        const line = yield* lineFor(
+          recorded,
+          A.join(
+            [
+              "/opt/tools/bun",
+              "run",
+              "/home/ada/bin.ts",
+              "--",
+              "yeet",
+              "final-check",
+              "--skip",
+              "secretreason",
+              "--token=fakevalue",
+              "-H",
+              "Authorization: Bearer fake",
+              "KEY=fakeassignment",
+              "ghp_FakeToken123",
+              "https://user:pass@host.example/x",
+              "",
+            ],
+            "\0"
+          )
+        );
+        expect(line).toContain(`held by PID ${holderPid} (bun run yeet final-check, in demo-lane) for 0s.`);
+      })
+    );
+  });
+
+  it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("drops the arguments of a process that rewrote its own title into one word", () =>
+      Effect.gen(function* () {
+        const line = yield* lineFor(recorded, "worker: --password /x/fake\0");
+        expect(line).toContain(`held by PID ${holderPid} (worker:, in demo-lane)`);
+      })
+    );
+  });
+
+  it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("cuts a long command after eighty characters", () =>
+      Effect.gen(function* () {
+        const line = yield* lineFor(
+          recorded,
+          A.join(
+            A.prepend(
+              A.makeBy(30, () => "word"),
+              "bun"
+            ),
+            "\0"
+          )
+        );
+        const whole = A.join(
+          A.prepend(
+            A.makeBy(30, () => "word"),
+            "bun"
+          ),
+          " "
+        );
+        expect(line).toContain(`(${Str.slice(0, 80)(whole)}, in demo-lane)`);
+      })
+    );
+  });
+
   it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
     it.effect("names what waits, which command holds the slot, where it runs and for how long", () =>
       Effect.gen(function* () {
         const text = yield* encodeRecord(recorded);
         const fs = yield* seedHolder(`${holderPid}-holder`, text);
-        yield* fs.writeFileString(`/proc/${holderPid}/cmdline`, "bun\0/repo/src/bin.ts\0yeet\0final-check\0");
+        yield* fs.writeFileString(
+          `/proc/${holderPid}/cmdline`,
+          "/usr/bin/bun\0run\0/repo/src/bin.ts\0--\0yeet\0final-check\0"
+        );
         yield* fs.symlink("/worktrees/demo-lane", `/proc/${holderPid}/cwd`);
         const lines = yield* waitingLines("final-check lint");
-        const holder = `PID ${holderPid} (bun bin.ts yeet final-check, in demo-lane)`;
+        const holder = `PID ${holderPid} (bun run yeet final-check, in demo-lane)`;
         expect(lines[0]).toBe(
           `[quality] final-check lint is waiting for host slot (1 ahead, limit 1, waited 0s); held by ${holder} for 0s.`
         );
@@ -90,7 +184,7 @@ describe("the line a run prints while it waits for a host slot", () => {
         const text = yield* encodeRecord(queued);
         yield* seedHolder(`${holderPid}-holder`, text);
         const lines = yield* waitingLines();
-        expect(lines[0]).toContain(`held by PID ${holderPid} registered 59s ago.`);
+        expect(lines[0]).toContain(`held by PID ${holderPid} registered 1m ago.`);
       })
     );
   });

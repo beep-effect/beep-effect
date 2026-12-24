@@ -94,6 +94,7 @@ type HostRunEntry = {
   readonly light: boolean;
   readonly slot: QualityHostRunSlot;
   readonly since: O.Option<number>;
+  readonly identityVerified: boolean;
 };
 
 type HostRunGroup = {
@@ -148,6 +149,7 @@ const unreadableHostRun = (
     light: false,
     slot: QualityHostRunSlot.make({ holder: name, born: bornAheadOfAll }),
     since: O.none(),
+    identityVerified: false,
   });
 };
 
@@ -184,6 +186,9 @@ const readHostRun = Effect.fnUntraced(function* (
       O.getOrElse(() => QualityHostRunSlot.make({ holder: name, born }))
     ),
     since: O.flatMap(record, (recorded) => recorded.since),
+    identityVerified:
+      ProcessIdentityStatus.is.alive(status) &&
+      O.exists(record, (recorded) => O.exists(recorded.start, Str.isNonEmpty)),
   });
 });
 
@@ -402,6 +407,20 @@ const reportHostRunStart = Effect.fnUntraced(function* (reportedWait: boolean, w
 const wholeSeconds = (millis: number): string =>
   millis < 1000 ? "0s" : Duration.format(Duration.seconds(Math.floor(millis / 1000)));
 
+const isPlainWord = S.is(S.String.check(S.isPattern(/^[a-z][a-z:-]*$/)));
+
+const takesNextWord = (word: string): boolean => Str.startsWith("-")(word) && word !== "--";
+
+const publicCommandWords = (commandLine: string, basename: (word: string) => string): string => {
+  const words = Str.split(commandLine, "\0");
+  const program = O.map(A.head(Str.split(commandLine, /[\0\s]/)), basename);
+  const subcommands = A.filter(
+    A.drop(words, 1),
+    (word, index) => isPlainWord(word) && !O.exists(A.get(words, index), takesNextWord)
+  );
+  return Str.slice(0, holderCommandLength)(A.join(A.appendAll(O.toArray(program), subcommands), " "));
+};
+
 const describeProcess = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
@@ -413,10 +432,8 @@ const describeProcess = Effect.fnUntraced(function* (
   ).pipe(Effect.timeout(registryDeadline), Effect.option);
   return O.match(read, {
     onNone: () => Str.empty,
-    onSome: ({ commandLine, folder }) => {
-      const words = A.map(A.filter(Str.split(commandLine, "\0"), Str.isNonEmpty), (word) => path.basename(word));
-      return ` (${Str.slice(0, holderCommandLength)(A.join(words, " "))}, in ${path.basename(folder)})`;
-    },
+    onSome: ({ commandLine, folder }) =>
+      ` (${publicCommandWords(commandLine, path.basename)}, in ${path.basename(folder)})`,
   });
 });
 
@@ -425,8 +442,8 @@ const describeHolder = Effect.fnUntraced(function* (
 ): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
   const now = yield* Clock.currentTimeMillis;
   const pid = O.getOrElse(runPidFromName(group.holder), () => initPid);
-  const holderIsAlive = A.some(group.members, (entry) => entry.name === group.holder && isAlive(entry));
-  const about = holderIsAlive ? yield* describeProcess(pid) : Str.empty;
+  const holderIsVerified = A.some(group.members, (entry) => entry.name === group.holder && entry.identityVerified);
+  const about = holderIsVerified ? yield* describeProcess(pid) : Str.empty;
   const held = O.match(A.head(A.getSomes(A.map(group.members, (entry) => entry.since))), {
     onNone: () =>
       group.born === bornAheadOfAll ? "for an unknown time" : `registered ${wholeSeconds(now - group.born)} ago`,

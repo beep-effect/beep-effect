@@ -15,7 +15,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
-import { NodeCommandTestLayer, temporaryWorkingDirectory } from "./support/CommandTest.ts";
+import { NodeCommandTestLayer } from "./support/CommandTest.ts";
 import { git } from "./support/YeetHeadMove.ts";
 import type { FinalCheckGate } from "@beep/repo-cli/test/Yeet";
 
@@ -37,7 +37,9 @@ const stepOf = (root: string, gate: FinalCheckGate, takesHostSlot = true, width 
 
 const scratch = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const root = yield* temporaryWorkingDirectory;
+  const madeRoot = yield* fs.makeTempDirectoryScoped({ prefix: "final-check-slot-" });
+  const root = yield* fs.realPath(madeRoot);
+  const callerSlot = Bun.env[slotEnv];
   yield* fs.makeDirectory(`${root}/.beep`);
   yield* fs.writeFileString(`${root}/.gitignore`, ".beep/\n");
   yield* git(root, ["init", "-q", "-b", "main"]);
@@ -63,7 +65,8 @@ const scratch = Effect.gen(function* () {
       () =>
         Effect.andThen(
           Effect.sync(() => {
-            delete Bun.env[slotEnv];
+            if (callerSlot === undefined) delete Bun.env[slotEnv];
+            else Bun.env[slotEnv] = callerSlot;
           }),
           append("release").pipe(Effect.orDie)
         )

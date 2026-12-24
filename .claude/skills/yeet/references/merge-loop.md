@@ -124,8 +124,9 @@ checks and optional lanes (`Heavy / *`) never hold it. Otherwise it refuses
 with the first blocker named (`pr-open`, `no-required-red`,
 `threads-resolved`, `final-check`); skipped final-check gates are printed so
 the PR body can name them. A thread only the PR's author has commented on, such
-as a merge hold, prints a warning and does not stop the flip; the merge gate
-still blocks on it. There is no `--force`. Flip only when no further push is
+as a merge hold, prints a warning and does not stop the flip. Agent reviewers
+often post under the author's login, so that thread can be a real finding: read
+each one the warning prints, because only the merge gate still blocks on it. There is no `--force`. Flip only when no further push is
 planned: a push after the flip restarts the review window, unless it is a proven clean
 merge of the base (see the merge gate below). Squash-message advice: [`gh-rest.md`](gh-rest.md).
 

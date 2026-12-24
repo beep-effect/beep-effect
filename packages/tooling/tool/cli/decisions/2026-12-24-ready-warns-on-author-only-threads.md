@@ -16,6 +16,6 @@ Marking a pull request ready does not merge it. The flip now prints a warning, a
 
 The rule reads who commented, never what they wrote. One comment by anyone else, a bot comment, a deleted account, a truncated comment list or an unknown pull request author keeps the refusal. A pull request opened by a bot therefore still refuses.
 
-The known limit is a shared login. A review posted under the author's own login looks like a hold, so the flip warns where it used to refuse. The warning prints each thread, and the merge gate still blocks on it.
+The cost is a shared login. Agent reviewers in this repository often post under the pull request author's login, and their findings then look like holds. The flip will often only warn about a real finding, and the merge gate is the only step that stops it. The warning prints each thread so the owner can answer findings before the flip.
 
 Rejected: a marker word or label for holds, because comment text is not a control signal and a label added after `ready-for-heavy` starts a Heavy Admit run that skips its jobs.

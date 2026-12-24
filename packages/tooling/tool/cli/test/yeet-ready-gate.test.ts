@@ -1814,6 +1814,107 @@ it.layer(readyPlatform, { timeout: "10 seconds" })("ready gate runtime boundarie
     encodeJsonText([restPullRequest({ number: 42, head: { ref: "feature/ready-gate", sha: "abc1234def" } })])
   );
 
+  const threadComment = (login: string) => ({
+    id: `PRRC_${login}`,
+    databaseId: 7,
+    author: { __typename: "User", login },
+    body: "Merge hold: review running",
+    path: "src/a.ts",
+    line: 3,
+    originalLine: 3,
+    createdAt: "2026-12-24T11:28:54Z",
+    url: "https://github.com/beep/beep/pull/42#discussion_r7",
+  });
+  const liveThreadScript = (logins: A.NonEmptyReadonlyArray<string>): SpawnScript => {
+    const comments = A.map(logins, threadComment);
+    const threads = Result.getOrThrow(
+      encodeJsonText({
+        data: {
+          node: {
+            author: { login: "octocat" },
+            reviewThreads: {
+              nodes: [
+                {
+                  id: "PRRT_hold",
+                  isResolved: false,
+                  isOutdated: false,
+                  isCollapsed: false,
+                  path: "src/a.ts",
+                  line: 3,
+                  startLine: null,
+                  diffSide: "RIGHT",
+                  resolvedBy: null,
+                  comments: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: comments },
+                  latest: { nodes: [A.lastNonEmpty(comments)] },
+                },
+              ],
+              pageInfo: { endCursor: null, hasNextPage: false },
+            },
+          },
+        },
+      })
+    );
+    const pullRequest = Result.getOrThrow(
+      encodeJsonText({
+        headRefOid: headSha,
+        id: "PR_ready",
+        isDraft: true,
+        labels: [],
+        mergeable: "MERGEABLE",
+        mergeStateStatus: "DRAFT",
+        number: 42,
+        reviewDecision: null,
+        state: "OPEN",
+        url: "https://github.com/beep/beep/pull/42",
+      })
+    );
+    const deferred = fallbackScript(restFound);
+    return (command, args) => {
+      const route = A.join(A.take(args, 2), " ");
+      if (command === "gh" && route === "pr view") return reply(pullRequest);
+      if (command === "gh" && route === "api graphql") return reply(threads);
+      return deferred(command, args);
+    };
+  };
+  const readyAgainst = Effect.fnUntraced(function* (logins: A.NonEmptyReadonlyArray<string>) {
+    const flips = yield* Ref.make<ReadonlyArray<number>>([]);
+    const exit = yield* runYeetReadyGate(context, {
+      rewriteCarry: () => Effect.succeedNone,
+      finalCheck: passingFinalCheck,
+      squashCommitlint: passingSquashCommitlint,
+      recordInherited: () => Effect.void,
+      requestReview: stubReviewerRequest,
+      admitHeavy: () => Effect.void,
+      findMonitor: () => Effect.succeedNone,
+      markReady: (prNumber) => Ref.update(flips, (all) => A.append(all, prNumber)),
+    }).pipe(
+      provideLegacyGh,
+      Effect.provideServiceEffect(Git, Git.make),
+      provideSpawner(ScriptedSpawner.make(liveThreadScript(logins))),
+      Effect.result
+    );
+    const flipped = yield* Ref.get(flips);
+    const warned = yield* TestConsole.warnLines;
+    return { exit, flipped, warned: A.join(A.map(warned, String), "\n") };
+  });
+
+  it.effect("flips when the live read finds a thread only the author has commented on", () =>
+    Effect.gen(function* () {
+      const { flipped, warned } = yield* readyAgainst(["octocat"]);
+      expect(flipped).toEqual([42]);
+      expect(warned).toContain("1 open review thread(s) have comments only from the pull request's author");
+    })
+  );
+
+  it.effect("refuses when the live read finds a reviewer's reply on that thread", () =>
+    Effect.gen(function* () {
+      const { exit, flipped } = yield* readyAgainst(["octocat", "reviewer"]);
+      expect(flipped).toEqual([]);
+      assertTrue(Result.isFailure(exit));
+      expect(exit.failure).toMatchObject({ _tag: "YeetReadyGateRefused", blocker: "threads-resolved" });
+    })
+  );
+
   it.effect("recovers the ready read through REST while GraphQL is rate limited", () =>
     Effect.gen(function* () {
       const snapshot = yield* collectYeetStatus(context, true).pipe(

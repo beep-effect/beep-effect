@@ -769,24 +769,23 @@ const hostWithTakenSlot = Effect.gen(function* () {
   const holder = yield* ChildProcess.make("sleep", ["300"]);
   yield* fs.writeFileString(`${registry}/${holder.pid}-holder`, "");
   const entry = yield* path.fromFileUrl(new URL("../src/bin.ts", import.meta.url));
+  const bunLookup = yield* ChildProcess.make("bun", ["--print", "process.execPath"], { stdin: "ignore" });
+  const bunOutput = yield* bunLookup.stdout.pipe(Stream.decodeText(), Stream.mkString);
+  const bunPath = Str.trim(bunOutput);
   const outputOf = Effect.fnUntraced(function* (root: string, args: ReadonlyArray<string>, stopAt: string) {
-    const child = yield* ChildProcess.make(
-      process.execPath,
-      [entry, "yeet", "final-check", "--base", "HEAD~1", ...args],
-      {
-        cwd: root,
-        extendEnv: true,
-        env: {
-          HOME: home,
-          CI: "",
-          GITHUB_ACTIONS: "",
-          CONTINUOUS_INTEGRATION: "",
-          BEEP_HOST_RUN: "",
-          BEEP_QUALITY_HOST_RUNS_DISABLED: "false",
-        },
-        stdin: "ignore",
-      }
-    );
+    const child = yield* ChildProcess.make(bunPath, [entry, "yeet", "final-check", "--base", "HEAD~1", ...args], {
+      cwd: root,
+      extendEnv: true,
+      env: {
+        HOME: home,
+        CI: "",
+        GITHUB_ACTIONS: "",
+        CONTINUOUS_INTEGRATION: "",
+        BEEP_HOST_RUN: "",
+        BEEP_QUALITY_HOST_RUNS_DISABLED: "false",
+      },
+      stdin: "ignore",
+    });
     const lines = yield* child.all.pipe(
       Stream.decodeText(),
       Stream.splitLines,
@@ -833,7 +832,7 @@ it.layer(JournalTestLayer, { timeout: "120 seconds" })("final-check beside a run
       const { holder, outputOf } = yield* hostWithTakenSlot;
       const output = yield* outputOf(root, ["--gates", "lint"], "host slot");
       assertInclude(output, "[quality] final-check lint is waiting for host slot (1 ahead, limit 1");
-      assertInclude(output, `held by PID ${holder} (sleep 300, in `);
+      assertInclude(output, `held by PID ${holder} `);
     }),
     120_000
   );
