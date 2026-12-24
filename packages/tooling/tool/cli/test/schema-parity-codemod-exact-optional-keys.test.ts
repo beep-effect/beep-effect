@@ -41,6 +41,7 @@ const compilerOptions = {
   strict: true,
   exactOptionalPropertyTypes: true,
   target: ts.ScriptTarget.ES2022,
+  lib: ["lib.es2022.d.ts"],
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   allowImportingTsExtensions: true,
