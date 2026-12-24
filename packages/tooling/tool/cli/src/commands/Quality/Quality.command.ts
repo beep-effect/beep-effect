@@ -1543,6 +1543,23 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
   ]);
 });
 
+/**
+ * Pins the local security scan to the release used by the hosted OSV action.
+ *
+ * **Example** (Inspect the scanner release)
+ *
+ * ```ts
+ * import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command"
+ *
+ * console.log(osvScannerVersion)
+ * ```
+ *
+ * @internal
+ * @category constants
+ * @since 0.0.0
+ */
+export const osvScannerVersion = "v2.8.0";
+
 const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(function* (
   repoRoot: string
 ): Effect.fn.Return<
@@ -1558,7 +1575,7 @@ const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(funct
     `${repoRoot}:/github/workspace`,
     "-w",
     "/github/workspace",
-    "ghcr.io/google/osv-scanner-action:v2.3.3",
+    `ghcr.io/google/osv-scanner-action:${osvScannerVersion}`,
     "--lockfile=bun.lock",
     "--config=osv-scanner.toml",
   ]);
