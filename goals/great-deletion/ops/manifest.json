@@ -34,7 +34,7 @@
     "goals/great-deletion/GOAL.md",
     "goals/great-deletion/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
@@ -46,7 +46,7 @@
   ],
   "phases": [
     { "id": "P1", "name": "Prepare", "status": "in-progress" },
-    { "id": "P2", "name": "Bulk files", "status": "pending" },
+    { "id": "P2", "name": "Bulk files", "status": "in-progress" },
     { "id": "P3", "name": "Easy code", "status": "pending" },
     { "id": "P4", "name": "Database packages", "status": "pending" },
     { "id": "P5", "name": "Legal engines", "status": "pending" },

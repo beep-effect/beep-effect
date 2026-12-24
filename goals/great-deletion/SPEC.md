@@ -119,6 +119,24 @@ folder.
 <!-- beep:decisions:begin -->
 _Generated from [`decisions/`](./decisions/) by `bun run beep goals decisions write --slug great-deletion`; add a `kind: decision` file there, never edit this block._
 
+### Biome goes, oxlint and oxfmt replace it, 2026-12-24
+
+Question: which tools that inventory-import does without can go here too? The answer covered Biome, Nix and Changesets.
+
+Answer for Biome: it goes. oxlint and oxfmt do its work, as they do in inventory-import.
+
+The whole-repository reformat happens once, in P9, when few files are left. The fifteen GritQL rules go with Biome unless oxlint already has the same rule.
+
+Reverse: Restore the Biome configuration and rules from the recovery tag and reformat once more
+
+### Changesets go, 2026-12-24
+
+Question: which tools that inventory-import does without can go here too?
+
+Answer for Changesets: they go, with their scripts, workflow steps and CLI code. No package here is published. Every real one is private, so the version bumps and changelogs have no reader.
+
+Reverse: Restore the changeset folder, scripts and workflow steps from the recovery tag
+
 ### The citation engine and extractor are deleted, 2026-12-24
 
 Question: does the citation engine go?
@@ -227,6 +245,16 @@ says otherwise.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit; redeploy Phoenix over the kept volume
 
+### Nix goes, mise pins the tools, 2026-12-24
+
+Question: which tools that inventory-import does without can go here too?
+
+Answer for Nix: the flake, its lock, the direnv file, the dev shell and the required Nix Shell check all go. mise already pins every tool the scripts use.
+
+The check leaves the ruleset before its job leaves the workflow. Otherwise every pull request waits for a check that never reports.
+
+Reverse: Restore the flake, its lock and the workflow job from the recovery tag, then put the required check back
+
 ### The repository is one practice's back office, 2026-12-24
 
 Question: what is the repository for after the cleanup?
@@ -295,6 +323,16 @@ This reverses two rulings of 2026-11-29: that owned formats keep one in-house
 parser, and that unused engine surface is out of scope for removal.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### The root essays and the mirror folder move to the private repository, 2026-12-24
+
+Question: where do the four essays in the repository root and the mirror folder under docs go?
+
+Answer: into the private repository, then they are deleted here. The public history still shows the old versions, and he knows that.
+
+The private repository merges this one, so its prune list has to mark the copies as its own before the deletion arrives there.
+
+Reverse: Copy the files back from the private repository
 
 ### The standards folder goes, in three steps, 2026-12-24
 
