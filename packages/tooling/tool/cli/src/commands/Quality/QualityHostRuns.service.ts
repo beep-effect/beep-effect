@@ -12,16 +12,30 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import { flow } from "effect/Function";
+import { flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Random from "effect/Random";
+import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { invokerAncestryPids } from "../../internal/repo-run/ProcessAttachment.ts";
+import {
+  isProcessPidAlive,
+  ProcessIdentityStatus,
+  processIdentityStatus,
+  processStartTimeForPid,
+} from "../../internal/repo-run/ProcessIdentity.ts";
+import {
+  QualityHostRunAdmission,
+  QualityHostRunRecord,
+  QualityHostRunRecordJson,
+  QualityHostRunSlot,
+} from "./Quality.schemas.ts";
 import type * as PlatformError from "effect/PlatformError";
 import type * as Scope from "effect/Scope";
 import type { QualityHostBudgetFile } from "./Quality.schemas.ts";
@@ -45,6 +59,8 @@ export const QUALITY_HOST_RUN_ENV = "BEEP_HOST_RUN";
 const holderEnv = QUALITY_HOST_RUN_ENV;
 const maxMissedScans = 12;
 const bornAheadOfAll = 0;
+const initPid = 1;
+const unknownPeersDivisor = 2;
 const heartbeat = Duration.toMillis(Duration.minutes(5));
 const limit = Duration.toMillis(Duration.hours(1));
 const registryDeadline = Duration.seconds(2);
@@ -54,79 +70,204 @@ const decodeRunPid = S.decodeUnknownOption(
 );
 const runPidFromName = flow(Str.match(/^([0-9]+)(?:-|$)/u), O.flatMap(A.get(1)), O.flatMap(decodeRunPid));
 
-const decodeProbeFailure = S.decodeUnknownOption(S.Struct({ code: S.String }));
-const processIsGone = flow(
-  decodeProbeFailure,
-  O.exists((failure) => failure.code === "ESRCH")
-);
+const encodeRecord = S.encodeEffect(QualityHostRunRecordJson);
+const decodeRecord = S.decodeUnknownOption(QualityHostRunRecordJson);
+const unrecordedRun = QualityHostRunRecord.make({ light: false });
+const recordFromText = (text: string) => (Str.isEmpty(text) ? O.some(unrecordedRun) : decodeRecord(text));
 
-const probeRunGone = (pid: number): Effect.Effect<boolean> =>
-  Effect.match(Effect.try({ try: () => process.kill(pid, 0), catch: processIsGone }), {
-    onFailure: (gone) => gone,
-    onSuccess: () => false,
-  });
+type HostRunRegistration = {
+  readonly folder: string;
+  readonly name: string;
+  readonly file: string;
+  readonly record: QualityHostRunRecord;
+  readonly written: Ref.Ref<O.Option<QualityHostRunRecord>>;
+};
 
-type HostRunEntry = { readonly file: string; readonly pid: number; readonly born: number };
+type HostRunEntry = {
+  readonly pid: number;
+  readonly status: ProcessIdentityStatus;
+  readonly light: boolean;
+  readonly slot: QualityHostRunSlot;
+};
+
+type HostRunGroup = {
+  readonly holder: string;
+  readonly born: number;
+  readonly light: boolean;
+  readonly members: ReadonlyArray<HostRunEntry>;
+};
+
+type HostRunCensus = { readonly groups: ReadonlyArray<HostRunGroup>; readonly parent: O.Option<HostRunGroup> };
+
+const isAlive = (entry: HostRunEntry): boolean => ProcessIdentityStatus.is.alive(entry.status);
+
+const statusOfRecordedRun = (
+  pid: number,
+  record: O.Option<QualityHostRunRecord>,
+  namespace: O.Option<string>
+): Effect.Effect<ProcessIdentityStatus, never, FileSystem.FileSystem> =>
+  pipe(
+    record,
+    O.filter((run) => !O.exists(run.namespace, (recorded) => !O.contains(namespace, recorded))),
+    O.match({
+      onNone: () => Effect.succeed(ProcessIdentityStatus.Enum.unknown),
+      onSome: (run) => processIdentityStatus({ pid, procStart: O.getOrElse(run.start, () => "") }),
+    })
+  );
 
 const unreadableHostRun = Effect.fnUntraced(function* (
-  file: string,
+  name: string,
   pid: number,
   own: string,
   error: PlatformError.PlatformError
 ): Effect.fn.Return<O.Option<HostRunEntry>, PlatformError.PlatformError> {
   if (error.reason._tag === "NotFound") return O.none();
-  if (file === own) return yield* error;
-  return (yield* probeRunGone(pid)) ? O.none() : O.some({ file, pid, born: bornAheadOfAll });
+  if (name === own) return yield* error;
+  if (!(yield* isProcessPidAlive(pid))) return O.none();
+  return O.some({
+    pid,
+    status: ProcessIdentityStatus.Enum.unknown,
+    light: false,
+    slot: QualityHostRunSlot.make({ holder: name, born: bornAheadOfAll }),
+  });
 });
 
 const readHostRun = Effect.fnUntraced(function* (
-  file: string,
-  pid: number,
-  own: string
-): Effect.fn.Return<O.Option<HostRunEntry>, PlatformError.PlatformError, FileSystem.FileSystem> {
+  run: HostRunRegistration,
+  name: string,
+  pid: number
+): Effect.fn.Return<O.Option<HostRunEntry>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(run.folder, name);
   const read = yield* Effect.result(fs.stat(file));
-  if (Result.isFailure(read)) return yield* unreadableHostRun(file, pid, own, read.failure);
+  if (Result.isFailure(read)) return yield* unreadableHostRun(name, pid, run.name, read.failure);
   const info = read.success;
   if (info.type !== "File" || O.isNone(info.mtime)) return O.none();
   const mtime = info.mtime.value.getTime();
+  const text = yield* Effect.option(fs.readFileString(file));
+  const record = O.flatMap(text, recordFromText);
+  const status = yield* statusOfRecordedRun(pid, record, run.record.namespace);
   const now = yield* Clock.currentTimeMillis;
-  if (now - mtime >= runLifetimeMillis || (yield* probeRunGone(pid))) {
+  const ended = now - mtime >= runLifetimeMillis || ProcessIdentityStatus.is.dead(status);
+  if (ended && name !== run.name) {
     yield* Effect.ignore(fs.remove(file, { force: true }));
     return O.none();
   }
   const born = O.match(info.birthtime, { onNone: () => mtime, onSome: (date) => date.getTime() });
-  return O.some({ file, pid, born });
+  return O.some({
+    pid,
+    status,
+    light: O.exists(record, (recorded) => recorded.light),
+    slot: pipe(
+      record,
+      O.flatMap((recorded) => recorded.slot),
+      O.getOrElse(() => QualityHostRunSlot.make({ holder: name, born }))
+    ),
+  });
 });
 
+const groupHostRuns = (entries: ReadonlyArray<HostRunEntry>): ReadonlyArray<HostRunGroup> =>
+  pipe(
+    A.groupBy(entries, (entry) => entry.slot.holder),
+    R.toEntries,
+    A.map(([holder, members]) => ({
+      holder,
+      members,
+      light: A.every(members, (entry) => entry.light),
+      born: Math.min(...A.map(members, (entry) => entry.slot.born)),
+    })),
+    A.sortBy(
+      Order.mapInput(Order.Number, (group: HostRunGroup) => group.born),
+      Order.mapInput(Order.String, (group: HostRunGroup) => group.holder)
+    )
+  );
+
 const scanHostRuns = Effect.fnUntraced(function* (
-  folder: string,
-  own: string
-): Effect.fn.Return<ReadonlyArray<HostRunEntry>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  run: HostRunRegistration
+): Effect.fn.Return<ReadonlyArray<HostRunGroup>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* fs.readDirectory(folder);
+  yield* fs.makeDirectory(run.folder, { recursive: true });
+  const names = yield* fs.readDirectory(run.folder);
   const entries = yield* Effect.forEach(
     names,
     (name) =>
       O.match(runPidFromName(name), {
         onNone: () => Effect.succeedNone,
-        onSome: (pid) => readHostRun(path.join(folder, name), pid, own),
+        onSome: (pid) => readHostRun(run, name, pid),
       }),
     { concurrency: 1 }
   );
-  return A.sortBy<ReadonlyArray<HostRunEntry>>(
-    Order.mapInput(Order.Number, (entry: HostRunEntry) => entry.born),
-    Order.mapInput(Order.String, (entry: HostRunEntry) => entry.file)
-  )(A.getSomes(entries));
+  return groupHostRuns(A.getSomes(entries));
 });
 
-const exposeHolder = (file: string, previous: string | undefined) =>
+const writeHostRun = Effect.fnUntraced(function* (
+  run: HostRunRegistration,
+  record: QualityHostRunRecord
+): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const staged = path.join(path.dirname(run.folder), `host-run-${run.name}.tmp`);
+  yield* Ref.set(run.written, O.some(record));
+  return yield* encodeRecord(record).pipe(
+    Effect.flatMap((text) => fs.writeFileString(staged, text)),
+    Effect.andThen(fs.rename(staged, run.file)),
+    Effect.onError(() => Effect.ignore(fs.remove(staged, { force: true }))),
+    Effect.timeout(registryDeadline),
+    Effect.isSuccess
+  );
+});
+
+const findParentRun = Effect.fnUntraced(function* (
+  run: HostRunRegistration,
+  groups: ReadonlyArray<HostRunGroup>
+): Effect.fn.Return<O.Option<HostRunGroup>, never, FileSystem.FileSystem | Path.Path> {
+  const path = yield* Path.Path;
+  const ancestors = yield* invokerAncestryPids();
+  const eligible = A.filter(groups, (group) => run.record.light || !group.light);
+  const isNamed = (group: HostRunGroup) => path.join(run.folder, group.holder) === Bun.env[holderEnv];
+  const isAncestor = (entry: HostRunEntry) =>
+    entry.pid !== process.pid && entry.pid !== initPid && HashSet.has(ancestors, entry.pid);
+  return pipe(
+    A.findFirst(eligible, (group) => isNamed(group) && A.some(group.members, isAlive)),
+    O.orElse(() =>
+      A.findFirst(eligible, (group) => A.some(group.members, (entry) => isAlive(entry) && isAncestor(entry)))
+    )
+  );
+});
+
+const holdsOwnRun =
+  (run: HostRunRegistration) =>
+  (group: HostRunGroup): boolean =>
+    group.holder === run.name;
+
+const takeHostRunCensus = Effect.fnUntraced(function* (
+  run: HostRunRegistration
+): Effect.fn.Return<O.Option<HostRunCensus>, never, FileSystem.FileSystem | Path.Path> {
+  const scan = scanHostRuns(run).pipe(Effect.timeout(registryDeadline), Effect.option);
+  const listed = yield* scan;
+  if (O.isNone(listed)) return O.none();
+  const census: HostRunCensus = { groups: listed.value, parent: O.none() };
+  if (A.some(listed.value, holdsOwnRun(run))) return O.some(census);
+  const parent = yield* findParentRun(run, listed.value).pipe(
+    Effect.timeoutOption(registryDeadline),
+    Effect.map(O.flatten)
+  );
+  if (O.isSome(parent)) return O.some({ ...census, parent });
+  const written = yield* writeHostRun(run, run.record);
+  if (!written) return O.some(census);
+  const joined = yield* scan;
+  return O.map(joined, (groups) => ({ ...census, groups }));
+});
+
+const exposeHolder = (file: string) =>
   Effect.acquireRelease(
     Effect.sync(() => {
+      const previous = Bun.env[holderEnv];
       Bun.env[holderEnv] = file;
+      return previous;
     }),
-    () =>
+    (previous) =>
       Effect.sync(() => {
         if (Bun.env[holderEnv] !== file) return;
         if (previous === undefined) delete Bun.env[holderEnv];
@@ -134,31 +275,75 @@ const exposeHolder = (file: string, previous: string | undefined) =>
       })
   );
 
-const settledDivisor = (input: {
-  readonly live: O.Option<ReadonlyArray<HostRunEntry>>;
+const holdRegistration = Effect.fnUntraced(function* (
+  run: HostRunRegistration
+): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
+  const fs = yield* FileSystem.FileSystem;
+  yield* Effect.addFinalizer(() =>
+    fs
+      .remove(run.file, { force: true })
+      .pipe(Effect.ignore, Effect.interruptible, Effect.timeoutOption(registryDeadline))
+  );
+  yield* Effect.gen(function* () {
+    yield* Effect.sleep(Duration.millis(heartbeat));
+    const stamp = yield* DateTime.nowAsDate;
+    const written = yield* Ref.get(run.written);
+    yield* Effect.forEach(
+      O.toArray(written),
+      (record) =>
+        fs.utimes(run.file, stamp, stamp).pipe(
+          Effect.timeout(registryDeadline),
+          Effect.catch(() => writeHostRun(run, record))
+        ),
+      { concurrency: 1, discard: true }
+    );
+  }).pipe(Effect.forever, Effect.forkScoped);
+});
+
+const queuePosition = (
+  groups: ReadonlyArray<HostRunGroup>,
+  isPlace: (group: HostRunGroup) => boolean
+): O.Option<number> =>
+  A.findFirstIndex(
+    A.filter(groups, (group) => !group.light),
+    isPlace
+  );
+
+const joinParentRun = Effect.fnUntraced(function* (
+  run: HostRunRegistration,
+  groups: ReadonlyArray<HostRunGroup>,
+  parent: HostRunGroup,
+  slots: number
+): Effect.fn.Return<QualityHostRunAdmission, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
+  const path = yield* Path.Path;
+  const { holder, born, light, members } = parent;
+  const slot = QualityHostRunSlot.makeOption({ holder, born });
+  if (!A.some(members, (entry) => entry.pid === process.pid && isAlive(entry)))
+    yield* writeHostRun(run, QualityHostRunRecord.make({ ...run.record, light, slot }));
+  yield* exposeHolder(path.join(run.folder, holder));
+  const position = queuePosition(groups, (group) => group.holder === holder);
+  const admitted = O.exists(position, (ahead) => ahead < slots);
+  return QualityHostRunAdmission.make({ divisor: admitted ? 1 : groups.length, admitted });
+});
+
+const settledAdmission = (input: {
   readonly ahead: O.Option<number>;
   readonly slots: number;
   readonly peers: number;
-  readonly missedScans: number;
-  readonly timedOut: boolean;
-}): O.Option<number> => {
-  const stopsWaiting = input.slots === 0 || input.timedOut;
-  if (O.isNone(input.live)) return stopsWaiting || input.missedScans >= maxMissedScans ? O.some(input.peers) : O.none();
-  return O.match(input.ahead, {
-    onNone: () => O.some(input.peers + 1),
-    onSome: (ahead) => {
-      if (ahead < input.slots) return O.some(1);
-      return stopsWaiting ? O.some(input.peers) : O.none();
-    },
-  });
+  readonly stopsWaiting: boolean;
+}): O.Option<QualityHostRunAdmission> => {
+  if (input.slots === 0) return QualityHostRunAdmission.makeOption({ divisor: input.peers, admitted: false });
+  if (O.exists(input.ahead, (ahead) => ahead < input.slots))
+    return QualityHostRunAdmission.makeOption({ divisor: 1, admitted: true });
+  return input.stopsWaiting
+    ? QualityHostRunAdmission.makeOption({ divisor: Math.max(unknownPeersDivisor, input.peers), admitted: false })
+    : O.none();
 };
 
-const reportHostRunStart = Effect.fnUntraced(function* (waited: number, divisor: number) {
-  yield* Console.warn(
-    `[quality] starting after ${Math.floor(waited / 1000)}s${divisor > 1 ? " (no host slot, sharing widths)" : ""}.`
+const reportHostRunStart = (waited: number, admitted: boolean) =>
+  Console.warn(
+    `[quality] starting after ${Math.floor(waited / 1000)}s${admitted ? "" : " (no host slot, sharing widths)"}.`
   );
-  return divisor;
-});
 
 const reportHostRunWait = Effect.fnUntraced(function* (ahead: O.Option<number>, slots: number, elapsed: number) {
   if (O.isNone(ahead)) return 0;
@@ -168,43 +353,71 @@ const reportHostRunWait = Effect.fnUntraced(function* (ahead: O.Option<number>, 
   return heartbeat;
 });
 
+const keepPlaceWhileRunning = (run: HostRunRegistration, groups: ReadonlyArray<HostRunGroup>) =>
+  Effect.forEach(
+    A.filter(groups, holdsOwnRun(run)),
+    ({ holder, born }) =>
+      Ref.set(
+        run.written,
+        QualityHostRunRecord.makeOption({ ...run.record, slot: QualityHostRunSlot.makeOption({ holder, born }) })
+      ),
+    { concurrency: 1, discard: true }
+  );
+
 const waitForHostSlot = Effect.fnUntraced(function* (
-  folder: string,
-  own: string,
-  slots: number,
-  initialPeers: number
-): Effect.fn.Return<number, never, FileSystem.FileSystem | Path.Path> {
+  run: HostRunRegistration,
+  slots: number
+): Effect.fn.Return<QualityHostRunAdmission, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
   const start = yield* Clock.currentTimeMillis;
+  const isOwn = holdsOwnRun(run);
   let nextReport = 0;
   let missedScans = 0;
-  let peers = initialPeers;
+  let peers = 1;
   while (true) {
-    const live = yield* scanHostRuns(folder, own).pipe(Effect.timeout(registryDeadline), Effect.option);
+    const census = yield* takeHostRunCensus(run);
+    const groups = O.match(census, { onNone: A.empty<HostRunGroup>, onSome: (read) => read.groups });
+    const parent = O.flatMap(census, (read) => read.parent);
+    if (O.isSome(parent)) return yield* joinParentRun(run, groups, parent.value, slots);
     const elapsed = (yield* Clock.currentTimeMillis) - start;
-    const ahead = O.flatMap(
-      live,
-      A.findFirstIndex((entry) => entry.file === own)
-    );
-    missedScans = O.match(live, { onNone: () => missedScans + 1, onSome: () => 0 });
-    peers = O.match(live, { onNone: () => peers, onSome: (entries) => entries.length });
-    const settled = settledDivisor({ live, ahead, slots, peers, missedScans, timedOut: elapsed >= limit });
-    if (O.isSome(settled)) return nextReport > 0 ? yield* reportHostRunStart(elapsed, settled.value) : settled.value;
+    const ahead = queuePosition(groups, isOwn);
+    missedScans = O.isSome(ahead) ? 0 : missedScans + 1;
+    peers = O.match(census, {
+      onNone: () => peers,
+      onSome: () => A.filter(groups, (group) => !isOwn(group)).length + 1,
+    });
+    const stopsWaiting = elapsed >= limit || missedScans >= maxMissedScans;
+    const settled = settledAdmission({ ahead, slots, peers, stopsWaiting });
+    if (O.isSome(settled)) {
+      if (elapsed >= 1000 && slots > 0) yield* reportHostRunStart(elapsed, settled.value.admitted);
+      yield* keepPlaceWhileRunning(run, groups);
+      yield* exposeHolder(run.file);
+      return settled.value;
+    }
     if (elapsed >= nextReport) nextReport += yield* reportHostRunWait(ahead, slots, elapsed);
     yield* Effect.sleep(Duration.millis(Math.min(5000, limit - elapsed)));
   }
 });
 
 /**
- * Register a local run for the lifetime of the caller's scope and take a census of its peers.
+ * Register a local run for the lifetime of the caller's scope and wait for its host slot.
  *
  * **Details**
  *
- * Live holders pass their registration to children. A budgeted run waits for
- * its turn before other admission and uses full widths unless the hour expires.
- * A live peer whose file cannot be read may hold a slot, so it counts ahead of
- * every other. A run that cannot read its own file retries the whole read.
+ * A budget that names both CPU counts gives the host its slots, and the oldest
+ * runs hold them. A run without such a budget is light: it starts at once,
+ * holds no slot and is only counted as a peer. A light parent gives its heavy
+ * children no slot, so they queue for their own.
  *
- * **Example** (Count peers while running a check)
+ * A nested run registers under its parent's slot, which stays taken until the
+ * parent and every nested run have exited. A run whose file disappears writes
+ * it again, and goes on waiting if it was waiting.
+ *
+ * A registered PID is probed only in the namespace that recorded it. A run
+ * from another namespace, or one whose file cannot be read, counts as live. A
+ * registry that cannot be used for twelve reads in a row, or an hour of
+ * waiting, starts the run without a slot on shared widths.
+ *
+ * **Example** (Take a slot while running a check)
  *
  * ```ts
  * import { joinQualityHostRuns } from "@beep/repo-cli/test/Quality"
@@ -215,57 +428,36 @@ const waitForHostSlot = Effect.fnUntraced(function* (
  *
  * @param homeDirectory - Home directory shared by local quality and check commands.
  * @param budget - Optional fleet widths for heavy local work.
- * @returns The width divisor, one for an admitted run.
+ * @returns Whether the run holds a slot, and the divisor of its widths.
  * @category services
  * @since 0.0.0
  */
 export const joinQualityHostRuns = Effect.fn("QualityHostRuns.join")(function* (
   homeDirectory: string,
   budget?: QualityHostBudgetFile["budget"]
-): Effect.fn.Return<number, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
+): Effect.fn.Return<QualityHostRunAdmission, never, FileSystem.FileSystem | Path.Path | Scope.Scope> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = path.join(homeDirectory, ".cache", "beep", "host-runs");
   const nonce = yield* Random.nextIntBetween(0, 2_147_483_647);
-  const own = path.join(folder, `${process.pid}-${nonce.toString(36)}`);
+  const name = `${process.pid}-${nonce.toString(36)}`;
   const slots =
     budget?.agent_pool_cpus === undefined ? 0 : Math.max(1, Math.floor(budget.agent_pool_cpus / budget.run_cpus));
-  const initial = yield* fs
-    .makeDirectory(folder, { recursive: true })
-    .pipe(Effect.andThen(scanHostRuns(folder, own)), Effect.timeout(registryDeadline), Effect.option);
-  if (O.isNone(initial)) return 1;
-  const ancestors = yield* invokerAncestryPids().pipe(
+  const namespace = yield* fs
+    .readLink("/proc/self/ns/pid")
+    .pipe(Effect.timeout(registryDeadline), Effect.option, Effect.map(O.filter(Str.isNonEmpty)));
+  const start = yield* processStartTimeForPid(process.pid).pipe(
     Effect.timeoutOption(registryDeadline),
-    Effect.map(O.getOrElse(HashSet.empty<number>))
+    Effect.map(O.flatten)
   );
-  const previous = Bun.env[holderEnv];
-  const inherited = A.findFirstWithIndex(initial.value, (entry) => entry.file === previous).pipe(
-    O.orElse(() =>
-      A.findFirstWithIndex(initial.value, (entry) => entry.pid !== process.pid && HashSet.has(ancestors, entry.pid))
-    )
-  );
-  if (O.isSome(inherited)) {
-    yield* exposeHolder(inherited.value[0].file, previous);
-    return inherited.value[1] < slots ? 1 : initial.value.length;
-  }
-  const created = yield* Effect.acquireRelease(
-    fs
-      .writeFileString(own, "", { flag: "wx" })
-      .pipe(Effect.interruptible, Effect.timeout(registryDeadline), Effect.option),
-    (result) =>
-      O.isSome(result)
-        ? fs
-            .remove(own, { force: true })
-            .pipe(Effect.ignore, Effect.interruptible, Effect.timeoutOption(registryDeadline))
-        : Effect.void
-  );
-  if (O.isNone(created)) return 1;
-  yield* Effect.gen(function* () {
-    yield* Effect.sleep(Duration.millis(heartbeat));
-    const stamp = yield* DateTime.nowAsDate;
-    yield* fs.utimes(own, stamp, stamp).pipe(Effect.timeout(registryDeadline), Effect.ignore);
-  }).pipe(Effect.forever, Effect.forkScoped);
-  const divisor = yield* waitForHostSlot(folder, own, slots, initial.value.length + 1);
-  yield* exposeHolder(own, previous);
-  return divisor;
+  const written = yield* Ref.make(O.none<QualityHostRunRecord>());
+  const run: HostRunRegistration = {
+    folder,
+    name,
+    file: path.join(folder, name),
+    record: QualityHostRunRecord.make({ light: slots === 0, namespace, start }),
+    written,
+  };
+  yield* holdRegistration(run);
+  return yield* waitForHostSlot(run, slots);
 });

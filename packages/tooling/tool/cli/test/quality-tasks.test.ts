@@ -12304,6 +12304,37 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       })
     );
 
+    it.effect("skips admission scaling only for a run that holds a host slot", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-plan-slot-" });
+        const registry = path.join(home, ".cache", "beep", "host-runs");
+        const budgetFile = path.join(home, ".config", "beep", "host-budget.json");
+        yield* fs.makeDirectory(path.dirname(budgetFile), { recursive: true });
+        yield* fs.writeFileString(
+          budgetFile,
+          '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":6,"run_cpus":6,"turbo_concurrency":2,"vitest_max_workers":3}}'
+        );
+        const admissionUnder = (holder: string | undefined) =>
+          withEnvVarsEffect(
+            { BEEP_HOST_RUN: holder, BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
+            resolveLiveQualityConcurrencyPlan(home).pipe(
+              Effect.provideService(MemoryStats, idleStats),
+              provideRuntimeRootForTesting(
+                RuntimeRootChoice.make({ kind: "test-override", root: path.join(home, "runtime") })
+              ),
+              Effect.map((plan) => O.isSome(plan.admission))
+            )
+          ).pipe(withoutCiEffect);
+        const holding = yield* admissionUnder(undefined);
+        const behind = path.join(registry, `${process.pid}-queued`);
+        yield* fs.writeFileString(behind, "");
+        const nested = yield* admissionUnder(behind);
+        expect({ holding, nested }).toEqual({ holding: false, nested: true });
+      })
+    );
+
     it.effect("falls back to the unscaled plan when the admission snapshot cannot be read", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;

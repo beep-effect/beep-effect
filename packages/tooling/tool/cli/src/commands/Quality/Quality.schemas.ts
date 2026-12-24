@@ -579,6 +579,126 @@ export class QualityHostBudget extends S.Opaque<QualityHostBudget, { readonly br
 ) {}
 
 /**
+ * **Details**
+ *
+ * `holder` is the file name of the run that owns the slot and `born` is that
+ * file's birth time, so the slot keeps its place in the queue after the
+ * holder's own file is gone.
+ *
+ * **Example** (Name the slot a nested run belongs to)
+ *
+ * ```ts
+ * import { QualityHostRunSlot } from "@beep/repo-cli/commands/Quality"
+ *
+ * const slot = QualityHostRunSlot.make({ holder: "4242-k3x9", born: 1_766_300_000_000 })
+ * console.log(slot.holder) // "4242-k3x9"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class QualityHostRunSlot extends S.Opaque<QualityHostRunSlot, { readonly brand: unique symbol }>()(
+  S.Struct({
+    holder: S.String.check(S.isPattern(/^[0-9]+(?:-[^/]*)?$/u)),
+    born: S.Finite,
+  }).pipe(
+    $I.annoteSchema("QualityHostRunSlot", {
+      description: "The host slot a registered run belongs to: its holder's file name and birth time.",
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * The contents of one file under `~/.cache/beep/host-runs/`, shared with
+ * inventory-import. A `light` run never waits, so it holds no slot. `namespace`
+ * and `start` say which process the file name's PID means: a PID read from
+ * another namespace, or reused since, is a different process. `slot` is present
+ * on a nested run, and on a holder that had to write its file again. An empty
+ * file is a run that recorded nothing and is known by its PID alone.
+ *
+ * **Example** (Describe a run that never waits)
+ *
+ * ```ts
+ * import { QualityHostRunRecord } from "@beep/repo-cli/commands/Quality"
+ *
+ * const record = QualityHostRunRecord.make({ light: true })
+ * console.log(record.schema) // "beep-host-run/v1"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class QualityHostRunRecord extends S.Opaque<QualityHostRunRecord, { readonly brand: unique symbol }>()(
+  S.Struct({
+    schema: S.tag("beep-host-run/v1"),
+    light: S.Boolean,
+    namespace: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
+    start: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
+    slot: QualityHostRunSlot.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
+  }).pipe(
+    $I.annoteSchema("QualityHostRunRecord", {
+      description: "What a local quality or check run records about itself in the host run registry.",
+    })
+  )
+) {}
+
+/**
+ * **Example** (Read a registration back)
+ *
+ * ```ts
+ * import { QualityHostRunRecordJson } from "@beep/repo-cli/commands/Quality"
+ * import * as O from "effect/Option"
+ * import * as S from "effect/Schema"
+ *
+ * const read = S.decodeUnknownOption(QualityHostRunRecordJson)('{"schema":"beep-host-run/v1","light":true}')
+ * console.log(O.isSome(read)) // true
+ * ```
+ *
+ * @category codecs
+ * @since 0.0.0
+ */
+export const QualityHostRunRecordJson = S.fromJsonString(QualityHostRunRecord).pipe(
+  $I.annoteSchema("QualityHostRunRecordJson", { description: "JSON text of one host run registration." })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type QualityHostRunRecordJson = typeof QualityHostRunRecordJson.Type;
+
+/**
+ * **Details**
+ *
+ * Only an admitted run holds a host slot. A run that is not admitted divides
+ * its widths by `divisor` and still takes admission scaling.
+ *
+ * **Example** (Describe a run that holds a slot)
+ *
+ * ```ts
+ * import { QualityHostRunAdmission } from "@beep/repo-cli/commands/Quality"
+ *
+ * const admission = QualityHostRunAdmission.make({ divisor: 1, admitted: true })
+ * console.log(admission.admitted) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class QualityHostRunAdmission extends S.Opaque<QualityHostRunAdmission, { readonly brand: unique symbol }>()(
+  S.Struct({
+    divisor: QualityPositiveWidth,
+    admitted: S.Boolean,
+  }).pipe(
+    $I.annoteSchema("QualityHostRunAdmission", {
+      description: "How a local run starts: whether it holds a host slot, and the divisor of its widths.",
+    })
+  )
+) {}
+
+/**
  * **Example** (Construct a quality profile detection)
  *
  * ```ts

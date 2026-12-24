@@ -31,13 +31,14 @@ import {
   QualityConcurrencyPlan,
   QualityHardwareProfile,
   QualityHostBudget,
+  QualityHostRunAdmission,
   QualityLocalConcurrencyOverride,
   QualityPositiveWidth,
   QualityProfileConfig,
   QualityProfileDetection,
   QualityProfileDetectionInput,
 } from "./Quality.schemas.ts";
-import { joinQualityHostRuns, QUALITY_HOST_RUN_ENV } from "./QualityHostRuns.service.ts";
+import { joinQualityHostRuns } from "./QualityHostRuns.service.ts";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -720,6 +721,8 @@ export const qualityAdmissionLoadOf: {
  */
 export const QUALITY_HOST_RUNS_DISABLED_ENV = "BEEP_QUALITY_HOST_RUNS_DISABLED";
 
+const unregisteredHostRun = QualityHostRunAdmission.make({ divisor: 1, admitted: false });
+
 /**
  * Resolve the admission-aware plan from the live host.
  *
@@ -765,13 +768,11 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
   const register =
     !QualityHardwareProfile.is.ci(detected.profile) && Bun.env[QUALITY_HOST_RUNS_DISABLED_ENV] !== "true";
   const budget = heavy !== false ? O.getOrUndefined(hostBudgetFile)?.budget : undefined;
-  const hostRuns = register ? yield* joinQualityHostRuns(homeDirectory, budget) : 1;
-  const hasSlot =
-    register && budget?.agent_pool_cpus !== undefined && hostRuns === 1 && Bun.env[QUALITY_HOST_RUN_ENV] !== undefined;
-  const detection = QualityProfileDetection.make({ ...detected, hostRuns });
+  const hostRun = register ? yield* joinQualityHostRuns(homeDirectory, budget) : unregisteredHostRun;
+  const detection = QualityProfileDetection.make({ ...detected, hostRuns: hostRun.divisor });
   const stats = yield* Effect.serviceOption(MemoryStats);
   const scheduler = yield* Effect.serviceOption(QualityScheduler);
-  const skipScaling = hasSlot || QualityHardwareProfile.is.ci(detection.profile);
+  const skipScaling = hostRun.admitted || QualityHardwareProfile.is.ci(detection.profile);
   const admission = skipScaling
     ? O.none<QualityAdmissionLoad>()
     : yield* O.match(O.all([stats, scheduler]), {

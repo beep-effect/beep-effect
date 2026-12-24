@@ -228,9 +228,14 @@ CPUs and memory; CI keeps its own constants.
 
 Local heavy checks and pushes share `~/.cache/beep/host-runs/` with inventory-import.
 When the budget supplies both CPU counts, the oldest runs start first, up to
-`max(1, floor(agent_pool_cpus / run_cpus))` at a time. Children inherit
-`BEEP_HOST_RUN`. After an hour or without both counts, runs share the Turbo
-and Vitest widths with their live peers. CI skips the registry. Set
+`max(1, floor(agent_pool_cpus / run_cpus))` at a time. Focused tests and
+`final-check --dry-run` never wait and hold no slot. Children inherit
+`BEEP_HOST_RUN`, and a slot stays taken until the run and every nested run have
+exited. After an hour, after twelve failed registry reads in a row, or without
+both counts, runs share the Turbo and Vitest widths with their live peers. Each
+file is named `<pid>-<random>` and holds a `beep-host-run/v1` record
+(`QualityHostRunRecord`); an empty file still counts as a waiting run. CI skips
+the registry. Set
 `BEEP_QUALITY_HOST_RUNS_DISABLED=true` to keep a run out of the registry.
 
 ## Harness MCP registration and renewal
