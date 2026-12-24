@@ -2,6 +2,7 @@ import { Git } from "@beep/git/Git";
 import { pushGuardOutput } from "@beep/repo-cli/commands/Git";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
+import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
@@ -208,8 +209,8 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     ];
 
     it.effect.each([
-      ...redirections.map((redirection) => node(`${redirection} `, "")),
-      ...redirections.map((redirection) => node("", ` ${redirection}`)),
+      ...A.map(redirections, (redirection) => node(`${redirection} `, "")),
+      ...A.map(redirections, (redirection) => node("", ` ${redirection}`)),
       node("", " < a.md < b.md"),
       "python3 - <<'EOF' < push.py\nx = 1\nEOF",
       "python3 - <<'EOF' <> push.md\nx = 1\nEOF",
