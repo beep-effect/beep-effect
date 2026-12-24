@@ -206,6 +206,29 @@ describe("yeet monitor flake fingerprints", () => {
     assertSome(detectYeetMonitorFlakeClass(run([], "Error: Test timed out in 30000ms.")), "ci-timeout");
   });
 
+  it("refuses a fixture a Turbo test task printed, and keeps a timeout of its run", () => {
+    const inTask = (printed: string, failure: string) =>
+      ghLog("Check", "Run bun run test", [
+        ...A.map(
+          [
+            " RUN  v5.1.0 /repo",
+            "stderr | test/quality-tasks.test.ts > prints a fixture",
+            printed,
+            " ✓ test/quality-tasks.test.ts (421 tests) 58009ms",
+            "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+            " FAIL  test/index.test.ts > matches",
+            failure,
+            "   Duration  249.03s",
+          ],
+          (line) => `@beep/box:test: ${line}`
+        ),
+        " Failed:    @beep/box#test",
+      ]);
+    assertNone(detectYeetMonitorFlakeClass(inTask("error TS2589: excessively deep", "EffectIdiomsError: stale")));
+    assertNone(detectYeetMonitorFlakeClass(inTask("Test timed out in 5ms", "EffectIdiomsError: stale")));
+    assertSome(detectYeetMonitorFlakeClass(inTask("ok", "Error: Test timed out in 30000ms.")), "ci-timeout");
+  });
+
   it("refuses the retired torn-read TS2306 signature", () => {
     // Retired with the single-project emit law: no build can tear a sibling's
     // dist anymore, so a TS2306 is a genuine defect and must not buy a rerun.

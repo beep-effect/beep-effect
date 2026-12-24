@@ -560,6 +560,31 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })));
     });
 
+    it.effect("prints no error of a passing Turbo test task beside a task that failed silently", () => {
+      const passing = [
+        " RUN  v5.1.0 /repo",
+        "stderr | test/quality-tasks.test.ts > prints a fixture",
+        "error TS2589: a fixture",
+        " ✓ test/quality-tasks.test.ts (421 tests) 58009ms",
+        "   Duration  249.03s",
+      ];
+      const outside = "Error: connect ECONNREFUSED 127.0.0.1:5432";
+      const transport = erroredLaneRoutes(() => ({
+        text: laneEndpointLog([
+          ...A.flatMap(passing, (line) => [`@beep/repo-cli:test: ${line}`, "@beep/ui:check: "]),
+          outside,
+          " Failed:    @beep/ui#check",
+        ]),
+      }));
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-turbo-test-output-");
+        const text = A.join(lines, "\n");
+        assertInclude(text, "cause @beep/ui#check:\n  printed nothing that names its failure");
+        assertInclude(text, `... first error lines outside those causes:\n${outside}\n`);
+        assertTrue(!Str.includes("fixture")(text));
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout: "\n", exit: 0 } })), provideBuilt(transport.layer));
+    });
+
     it.effect("prints the errored report when the log cannot be read", () => {
       const transport = erroredLaneRoutes(() => ({ json: { message: "Not Found" }, status: 404 }));
       return Effect.gen(function* () {

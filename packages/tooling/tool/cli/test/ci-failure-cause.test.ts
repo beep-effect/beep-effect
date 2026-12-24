@@ -65,6 +65,31 @@ describe("ciFailureCauses", () => {
     );
   });
 
+  it("reads a task Turbo printed as a block under its name, without the lines after its exit", () => {
+    const drift = [
+      "tsconfig-sync: drift detected (1 file change(s))",
+      "  - standards/root-package.projection.generated.json [root-package-projection] projection",
+      'tsconfig-sync: Run "beep tsconfig-sync" to apply 1 change(s).',
+    ];
+    const block = [
+      "[beep-cli] repo-sanity:tsconfig-sync: bunx turbo run config-sync:check --summarize",
+      "@beep/ui:check",
+      "ui is green",
+      "",
+      "\u001B[;31m//:config-sync:check\u001B[;0m",
+      "cache miss, executing bea698aa4cbb0f1d",
+      "$ bun run beep tsconfig-sync --check",
+      ...drift,
+      'error: script "config-sync:check" exited with code 1',
+    ];
+    const footer = ["", "  Tasks:    0 successful, 1 total", " Failed:    //#config-sync:check"];
+    const exit = "command (/repo/) /bin/bun run config-sync:check exited (1)";
+    const closed = "[beep-cli] repo-sanity:tsconfig-sync: failed in 20450.57194ms";
+    const cause = { source: "//#config-sync:check", lines: drift };
+    deepStrictEqual(causesOf([...block, exit, "after the exit", ...footer, closed]), [cause]);
+    deepStrictEqual(causesOf([...block, ...footer, closed]), [cause]);
+  });
+
   it("names a failing repo CLI step by what it printed after it started", () => {
     deepStrictEqual(
       causesOf([
@@ -428,6 +453,34 @@ describe("Vitest runs", () => {
     deepStrictEqual(causesOf([...inTask, " Failed:    @beep/repo-cli#test"]), [
       { source: "@beep/repo-cli#test", lines: testCause.lines },
     ]);
+  });
+
+  it("names a failed run of a Turbo task whose Failed line the log lacks", () => {
+    const other = "@beep/ui:build: ok";
+    const inTask = A.flatMap([...start, ...fixtureOutput, ...failedFile, ...section], (line) => [
+      `@beep/repo-cli:test: ${line}`,
+      other,
+    ]);
+    deepStrictEqual(causesOf(inTask), [{ source: "@beep/repo-cli:test", lines: testCause.lines }]);
+    deepStrictEqual(
+      outsideTestRuns(A.join(inTask, "\n")),
+      A.join(
+        [
+          "@beep/repo-cli:test:",
+          other,
+          "@beep/repo-cli:test: ... 22 lines of a finished test run not shown",
+          ...A.replicate(other, 22),
+        ],
+        "\n"
+      )
+    );
+  });
+
+  it("keeps the failures of a run that another run of the same step follows", () => {
+    const file = " ✓ test/b.test.ts (1 test) 1ms";
+    const second = [...start, file, ...green];
+    deepStrictEqual(causesOf([...launch, ...start, ...failedFile, ...section, ...second, ...red]), [testCause]);
+    deepStrictEqual(causesOf([...launch, ...second, ...start, ...failedFile, ...section, ...red]), [testCause]);
   });
 
   it("names a failed run no step or task ran, with a setup error and without what tests printed", () => {

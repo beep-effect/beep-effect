@@ -8,7 +8,7 @@
  * findings with the output of every green one, so neither the first error
  * lines nor the last lines of the region name the cause. The log itself says
  * which part failed in four shapes, read here in order: Turbo's `Failed:`
- * list over task-prefixed lines, the `[beep-cli] <step> output:` block of a
+ * list over task-prefixed lines or a block under the task's own name, the `[beep-cli] <step> output:` block of a
  * step its group's summary lists with a failing exit, the repo CLI's
  * `[beep-cli] <step>: failed in` line closing a streamed step, and a
  * `[tag] <heading>:` line over `  - ` findings.
@@ -62,6 +62,7 @@ export class CiFailureCause extends S.Opaque<CiFailureCause, { readonly brand: u
 ) {}
 
 const TURBO_FAILED_PATTERN = /^\s*Failed:\s+(\S*#\S.*)$/u;
+const TURBO_BLOCK_END_PATTERN = /^(?:##\[error\])?command \(.*\) .* exited \(\d+\)$|^\s*Tasks:\s+\d/u;
 const TURBO_TASK_PATTERN = /^(.+)#([^#]+)$/u;
 const STEP_FAILED_PATTERN = /^\[beep-cli\] (\S+): failed in [\d.]+ms$/u;
 const STEP_FINISHED_PATTERN = /^\[beep-cli\] (\S+): (?:ok|failed) in [\d.]+ms$/u;
@@ -119,14 +120,20 @@ const foldTestRuns = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
     A.isReadonlyArrayNonEmpty(failures) ? [`${FOLDED_RUN_MARK}${A.join(failures, "\n")}`] : A.empty<string>()
   );
 
+const foldedRun = (line: string) =>
+  O.map(Str.indexOf(FOLDED_RUN_MARK)(line), (mark) => ({
+    task: Str.slice(0, mark)(line),
+    failures: Str.split(Str.slice(mark + FOLDED_RUN_MARK.length)(line), "\n"),
+  }));
+
 const unfolded = (line: string): ReadonlyArray<string> =>
-  Str.startsWith(FOLDED_RUN_MARK)(line) ? Str.split(Str.slice(FOLDED_RUN_MARK.length)(line), "\n") : [line];
+  O.match(foldedRun(line), { onNone: () => [line], onSome: ({ failures }) => failures });
 
 const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   pipe(
-    A.filter(lines, Str.startsWith(FOLDED_RUN_MARK)),
-    A.filter((run) => A.some(unfolded(run), (line) => RUN_FAILURES_PATTERN.test(line))),
-    A.map((run) => causeOf("vitest", [run])),
+    A.getSomes(A.map(lines, foldedRun)),
+    A.filter(({ failures }) => A.some(failures, (line) => RUN_FAILURES_PATTERN.test(line))),
+    A.map(({ task, failures }) => causeOf(Str.isEmpty(task) ? "vitest" : Str.replace(/: $/u, "")(task), failures)),
     A.getSomes
   );
 
@@ -195,14 +202,24 @@ const turboFailedTasks: (lines: ReadonlyArray<string>) => ReadonlyArray<string> 
   A.dedupe
 );
 
-const turboPrefix = (task: string): string => `${Str.replace(TURBO_TASK_PATTERN, "$1:$2")(task)}: `;
+const turboLabel: (task: string) => string = Str.replace(TURBO_TASK_PATTERN, "$1:$2");
+
+const turboBlock = (lines: ReadonlyArray<string>, label: string): ReadonlyArray<string> =>
+  O.match(
+    A.findLastIndex(lines, (line) => line === label),
+    {
+      onNone: A.empty<string>,
+      onSome: (header) => A.takeWhile(A.drop(lines, header + 1), (line) => !TURBO_BLOCK_END_PATTERN.test(line)),
+    }
+  );
 
 const turboCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   A.getSomes(
     A.map(turboFailedTasks(lines), (task) => {
-      const prefix = turboPrefix(task);
-      const printed = A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length));
-      return causeOrSilence(task, foldTestRuns(printed));
+      const label = turboLabel(task);
+      const prefix = `${label}: `;
+      const streamed = A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length));
+      return causeOrSilence(task, [...streamed, ...turboBlock(lines, label)]);
     })
   );
 
