@@ -228,11 +228,6 @@
     // @beep/lexical-schema: unit tests exercise these Lexical dependencies.
     "lexical",
     "@lexical/list",
-    // @beep/observability: OTel deps staged 2026-06-12 for in-flight tracing
-    // work; remove from this list when the wiring lands.
-    "@opentelemetry/resources",
-    "@opentelemetry/sdk-trace-node",
-    "@opentelemetry/sdk-trace-web",
     // @beep/html: used only by the codegen script (scripts/**, ignored above for
     // analysis), so fallow can't see the import and reads it as unused.
     "@effect/platform-node"

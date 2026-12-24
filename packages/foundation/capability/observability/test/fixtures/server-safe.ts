@@ -10,7 +10,6 @@ import {
   httpApiSuccessStatus,
   injectTraceContextHeaders,
   layerLocalLgtmServer,
-  layerNodeSdkServer,
   makeHttpApiMetrics,
   observeHttpApiHandler,
   ServerObservabilityConfig,
@@ -52,7 +51,6 @@ const httpDescriptor = HttpApiTelemetryDescriptor.make({
 
 void loggingConfig;
 void layerLocalLgtmServer(serverConfig);
-void layerNodeSdkServer(serverConfig);
 void renderLogBanner(
   "Server Safe",
   RenderLogBannerOptions.make({

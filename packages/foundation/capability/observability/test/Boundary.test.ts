@@ -74,7 +74,6 @@ describe("Boundary", () => {
           "./experimental/server": "./src/experimental/server/index.ts",
           "./server": "./src/server/index.ts",
           "./strict": "./src/strict/index.ts",
-          "./web": "./src/web/index.ts",
         });
         expect(packageJson.exports).not.toHaveProperty("./*");
         expect(tsconfigSource).not.toMatch(/"types"\s*:\s*\[[^\]]*"node"/m);
@@ -83,19 +82,13 @@ describe("Boundary", () => {
   );
 
   it.effect(
-    "keeps the root and web entrypoints free from server-only imports",
+    "keeps the root entrypoint free from server-only imports",
     () =>
       Effect.gen(function* () {
         const indexSource = yield* readText("src/index.ts");
-        const webLayerSource = yield* readText("src/web/Layer.ts");
 
         expect(indexSource).not.toContain("./server");
-        expect(indexSource).not.toContain("./web");
         expect(indexSource).not.toContain("./experimental");
-        expect(webLayerSource).not.toContain("effect/devtools");
-        expect(webLayerSource).not.toContain("effect/observability");
-        expect(webLayerSource).not.toContain("@effect/platform-");
-        expect(webLayerSource).not.toContain("node:");
       }),
     { timeout: 60_000 }
   );
@@ -124,7 +117,6 @@ describe("Boundary", () => {
         for (const source of strictSources) {
           expect(source).not.toContain("../server");
           expect(source).not.toContain("../experimental");
-          expect(source).not.toContain("../web");
           expect(source).not.toContain("@effect/opentelemetry");
           expect(source).not.toContain("@opentelemetry/");
           expect(source).not.toContain("@effect/platform-");

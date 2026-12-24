@@ -2315,14 +2315,6 @@
         "@beep/package-json": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
-        "@effect/opentelemetry": "catalog:",
-        "@opentelemetry/exporter-logs-otlp-proto": "catalog:",
-        "@opentelemetry/exporter-metrics-otlp-proto": "catalog:",
-        "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
-        "@opentelemetry/resources": "catalog:",
-        "@opentelemetry/sdk-logs": "catalog:",
-        "@opentelemetry/sdk-metrics": "catalog:",
-        "@opentelemetry/sdk-trace": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -4463,7 +4455,6 @@
     "@effect/atom-react": "4.2.2",
     "@effect/doctest": "4.2.2",
     "@effect/openapi-generator": "4.2.2",
-    "@effect/opentelemetry": "4.2.2",
     "@effect/platform-browser": "4.2.2",
     "@effect/platform-bun": "4.2.2",
     "@effect/platform-node": "4.2.2",
@@ -4504,13 +4495,6 @@
     "@octokit/core": "^7.0.8",
     "@octokit/plugin-paginate-rest": "^16.0.0",
     "@octokit/types": "^19.0.0",
-    "@opentelemetry/exporter-logs-otlp-proto": "0.303.0",
-    "@opentelemetry/exporter-metrics-otlp-proto": "0.303.0",
-    "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
-    "@opentelemetry/resources": "3.2.0",
-    "@opentelemetry/sdk-logs": "3.2.0",
-    "@opentelemetry/sdk-metrics": "3.2.0",
-    "@opentelemetry/sdk-trace": "3.2.0",
     "@oxlint/plugins": "1.96.0",
     "@phosphor-icons/react": "^2.1.10",
     "@pigment-css/react": "^0.0.31",
@@ -5822,8 +5806,6 @@
 
     "@effect/openapi-generator": ["@effect/openapi-generator@4.2.2", "", { "dependencies": { "swagger2openapi": "^7.0.8" }, "peerDependencies": { "@effect/platform-node": "^4.2.2", "effect": "^4.2.2" }, "bin": { "openapigen": "./dist/bin.js" } }, "sha512-bM39HpSXqwJ6vwpGUWlu9gTSTXLupVeQvPKzpELx01Ccek/aFz/1/r1RsocwsJAkABA/BOabMh8AGe41hWp/Pw=="],
 
-    "@effect/opentelemetry": ["@effect/opentelemetry@4.2.2", "", { "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <2.0.0", "@opentelemetry/resources": ">=3.0.0 <4.0.0", "@opentelemetry/sdk-logs": ">=3.0.0 <4.0.0", "@opentelemetry/sdk-metrics": ">=3.0.0 <4.0.0", "@opentelemetry/sdk-trace": ">=3.0.0 <4.0.0", "@opentelemetry/semantic-conventions": ">=1.33.0 <2.0.0", "effect": "^4.2.2" }, "optionalPeers": ["@opentelemetry/api", "@opentelemetry/resources", "@opentelemetry/sdk-logs", "@opentelemetry/sdk-metrics", "@opentelemetry/sdk-trace"] }, "sha512-sF18kfGI5xW5gsLW4Q/344crI9+hlHVdfLQGrlMgLIPCtZW17Rc/iMHem1ubwJZeHsXDkJJsVLipZeVqwmU1ag=="],
-
     "@effect/platform-browser": ["@effect/platform-browser@4.2.2", "", { "peerDependencies": { "effect": "^4.2.2" } }, "sha512-VUphrjxRR9C2ESbuaslo7bn1GGRaLgym3taVwerTxN++OHKsxBvXZRBcBNIaHHJyXVFIvG9qhqPaoEsio+rARA=="],
 
     "@effect/platform-bun": ["@effect/platform-bun@4.2.2", "", { "dependencies": { "@effect/platform-node-shared": "4.2.2" }, "peerDependencies": { "effect": "^4.2.2" } }, "sha512-J04zPWXD/M5PnWtPervc2QJx+tNgp8Du/atRtqZoudlAi+wsmhK9NKFXfl6gUn+dZnX0bC7m3paOweBJ6Esx6g=="],
@@ -6273,32 +6255,6 @@
     "@oozcitak/url": ["@oozcitak/url@3.0.0", "", { "dependencies": { "@oozcitak/infra": "^2.0.2", "@oozcitak/util": "^10.0.0" } }, "sha512-ZKfET8Ak1wsLAiLWNfFkZc/BraDccuTJKR6svTYc7sVjbR+Iu0vtXdiDMY4o6jaFl5TW2TlS7jbLl4VovtAJWQ=="],
 
     "@oozcitak/util": ["@oozcitak/util@10.0.0", "", {}, "sha512-hAX0pT/73190NLqBPPWSdBVGtbY6VOhWYK3qqHqtXQ1gK7kS2yz4+ivsN07hpJ6I3aeMtKP6J6npsEKOAzuTLA=="],
-
-    "@opentelemetry/api": ["@opentelemetry/api@1.10.0", "", {}, "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ=="],
-
-    "@opentelemetry/core": ["@opentelemetry/core@3.2.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-Hh6syhhRVNkgHAnFbW8Hcw/To9OfPkPhJpM6YHLloVZA9qNpnhTozadMFZf0yk6rEea05vymb4zWHnZfYEi+Qg=="],
-
-    "@opentelemetry/exporter-logs-otlp-proto": ["@opentelemetry/exporter-logs-otlp-proto@0.303.0", "", { "dependencies": { "@opentelemetry/otlp-exporter-base": "0.303.0", "@opentelemetry/otlp-transformer": "0.303.0", "@opentelemetry/sdk-logs": "3.2.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-sZZUtBKyhHXxfZ2iHdMDAjxZBJUn0x+7pj7iLe32AgA2WOUQJlzzlwUA6itEjWJ3KKpA61mooj4Rv+GSbW5xKw=="],
-
-    "@opentelemetry/exporter-metrics-otlp-http": ["@opentelemetry/exporter-metrics-otlp-http@0.303.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/otlp-exporter-base": "0.303.0", "@opentelemetry/otlp-transformer": "0.303.0", "@opentelemetry/sdk-metrics": "3.2.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-D5SN7LC04rSjB3DbeBuvnTMwZSItTFB0d2DsQhXtr068i5Ux47oImw67KjMqiEizajsAb+pr2V+7kMhrOFlGlQ=="],
-
-    "@opentelemetry/exporter-metrics-otlp-proto": ["@opentelemetry/exporter-metrics-otlp-proto@0.303.0", "", { "dependencies": { "@opentelemetry/exporter-metrics-otlp-http": "0.303.0", "@opentelemetry/otlp-exporter-base": "0.303.0", "@opentelemetry/otlp-transformer": "0.303.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-CrEHUeHBkDFADey+sQKr7jl2MAstW7iYpL1HOfjrQxODeGfmW2Q/DhXKDc29vFygSv/d/vCiZYF5n+XtZkdygA=="],
-
-    "@opentelemetry/exporter-trace-otlp-proto": ["@opentelemetry/exporter-trace-otlp-proto@0.303.0", "", { "dependencies": { "@opentelemetry/otlp-exporter-base": "0.303.0", "@opentelemetry/otlp-transformer": "0.303.0", "@opentelemetry/sdk-trace": "3.2.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-Vk53A9OMZSViPiFkODw7kiLL8qx/dzEi8zGDmwKQz6NgMaR4nNaviweq8yuHbB2LK4PvAPStulgJBS4D6LSpGg=="],
-
-    "@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.303.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/otlp-transformer": "0.303.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-K/gTSRau7NC3H7FTg0aY1mRNTMdwwhZtvoUCkDS2jv7EltRkDIrQHEfx3LRwZIOgvUQxXZEHGvbkWJKp7oLaoQ=="],
-
-    "@opentelemetry/otlp-transformer": ["@opentelemetry/otlp-transformer@0.303.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/resources": "3.2.0", "@opentelemetry/sdk-logs": "3.2.0", "@opentelemetry/sdk-metrics": "3.2.0", "@opentelemetry/sdk-trace": "3.2.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-K+U69Hqx0dzgWo7Y1UhE3Y2W3JFAhO2kw++0eHcMMQNBBtooVf5RrvbwWfIrQV5iPitEQEBkp87eTMFz8bBwlA=="],
-
-    "@opentelemetry/resources": ["@opentelemetry/resources@3.2.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-eMWIdtAd3Yu41Tk+a4dUJT8lq9jkfNZcvDPyml2cuwKDUUNUdlHeuGwX/TnEH7dxpfagHgideFrLK2D0ly+rEg=="],
-
-    "@opentelemetry/sdk-logs": ["@opentelemetry/sdk-logs@3.2.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/resources": "3.2.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-bo2Z99Bpefm8m5h78kitE0LwM1wSvasZYBwteeVgLOyjIbmvrraKxOmDzd8eLa9lgEwH3n374MK/gBFeKUowdQ=="],
-
-    "@opentelemetry/sdk-metrics": ["@opentelemetry/sdk-metrics@3.2.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/resources": "3.2.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-dHwuqtMX6F+4FyaZ0PFuaD6NLWQICMb5bCxc4lq5y3Ho++NkK0+Do1NjPMh/ZzsBSJf5x9Y1rOmU2JiM2Gj3dQ=="],
-
-    "@opentelemetry/sdk-trace": ["@opentelemetry/sdk-trace@3.2.0", "", { "dependencies": { "@opentelemetry/core": "3.2.0", "@opentelemetry/resources": "3.2.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-l8haEKX6004e121EPakzaiifhpvhU0skl4/HMh+8BNfN1AWuswSZXMgFLXdjEvAbDnqrwMAKbDD1oRPlEp86NA=="],
-
-    "@opentelemetry/semantic-conventions": ["@opentelemetry/semantic-conventions@1.43.0", "", {}, "sha512-eSYWTm620tTk45EKSedaUL8MFYI8hW164hIXsgIHyxu3VobUB3fFCu5t0hQby6OoWRPsG1KkKUG2M5UadiLiVg=="],
 
     "@oxc-parser/binding-android-arm-eabi": ["@oxc-parser/binding-android-arm-eabi@0.164.0", "", { "os": "android", "cpu": "arm" }, "sha512-HNSNG7aBy7NDzHKxMHY+Ir+rHfA+4Bst7d8CyUTNCjfCnXIZshFpPgEIv5F7CT7SW5BSx2bFQhSuL9szcFTofw=="],
 

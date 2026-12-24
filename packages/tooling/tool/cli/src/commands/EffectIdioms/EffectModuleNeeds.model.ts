@@ -38,7 +38,6 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "@effect/atom-react": ["mutable-state"],
   "@effect/doctest": ["testing"],
   "@effect/openapi-generator": ["network"],
-  "@effect/opentelemetry": ["observability"],
   "@effect/platform-browser": ["wiring", "network", "storage", "distributed", "crypto"],
   "@effect/platform-bun": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
   "@effect/platform-node": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
@@ -661,7 +660,6 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
 export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "@effect/ai-anthropic": "@beep/anthropic",
   "@effect/openapi-generator": "@beep/codegen-kit",
-  "@effect/opentelemetry": "@beep/observability",
   "@effect/sql-pg": "@beep/postgres",
   "@effect/sql-pglite": "@beep/pglite",
   "@effect/sql-sqlite-bun": "@beep/sqlite",

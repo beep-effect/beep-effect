@@ -7,7 +7,6 @@ import {
   summarizeCause,
   summarizeExit,
 } from "@beep/observability";
-import { layerWebSdk, WebObservabilityConfig } from "@beep/observability/web";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import type { ObservabilityCoreConfig } from "@beep/observability";
@@ -24,17 +23,8 @@ const loggingConfig = LoggingConfig.make({
   minLogLevel: "Info",
 });
 
-const webConfig = WebObservabilityConfig.make({
-  serviceName: "beep-web",
-  serviceVersion: "0.0.0",
-  environment: "test",
-  minLogLevel: "Info",
-  resourceAttributes: {},
-});
-
 void coreConfig;
 void loggingConfig;
-void layerWebSdk(webConfig);
 void PrettyLoggerConfig.make({ theme: "ocean", bannerMode: "all" });
 void renderLogBanner(
   "Browser Safe",
