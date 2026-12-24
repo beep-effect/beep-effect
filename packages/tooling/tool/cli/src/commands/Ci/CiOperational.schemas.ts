@@ -268,6 +268,13 @@ export const ciGoalDataConsumers: A.NonEmptyReadonlyArray<CiGoalDataConsumer> = 
     ],
   }),
   CiGoalDataConsumer.make({
+    pattern: "^goals/semantica-canary/history/c2/full-w1\\.replay\\.eval-report\\.json$",
+    reference: "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
+    consumers: ["@beep/semantica"],
+    modes: ["read"],
+    evidence: ["apps/labs/semantica/test/CanaryC2Report.test.ts"],
+  }),
+  CiGoalDataConsumer.make({
     pattern: "^goals/[^/]+/ops/.+\\.ts$",
     reference: "goals/*/ops/**/*.ts",
     consumers: ["@beep/repo-cli"],

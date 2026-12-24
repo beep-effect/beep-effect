@@ -366,6 +366,7 @@ describe("B8 heavy admission contracts", () => {
         false,
       ],
       ["goals/citation-extraction-engine/history/evidence/2026-11-08-six-form-selection/README.md", true],
+      ["goals/semantica-canary/history/c2/full-w1.replay.eval-report.json", false],
       ["goals/turborepo-cache-trust-observability/research/native-dependency-diagnostics.md", true],
       ["goals/x/ops/check.ts", false],
       ["goals/x/ops/codemod/rewrite.ts", false],
