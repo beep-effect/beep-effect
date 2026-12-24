@@ -19,6 +19,7 @@ import {
   AccountRanking,
   AccountRef,
   AccountsError,
+  AccountsPoll,
   AccountsStatusReport,
   AccountsStatusReportJson,
   AccountsUsage,
@@ -485,10 +486,13 @@ describe("beep palantiri parcel account-headroom", () => {
 
 describe("accounts report to parcel input", () => {
   it.effect.prop(
-    "every accounts-status/v3 report decodes as the parcel input with the same rows",
-    [Arbitrary.schema(AccountsStatusReport)],
-    Effect.fnUntraced(function* ([report]) {
+    "every accounts-status/v3 report decodes as the parcel input with the same rows, and leaves its raw poll out",
+    [Arbitrary.schema(AccountsStatusReport), Arbitrary.schema(AccountsPoll)],
+    Effect.fnUntraced(function* ([generated, poll]) {
+      const report = AccountsStatusReport.make({ ...generated, poll });
       const text = yield* AccountsStatusReportJson.encode(report);
+      const stored = yield* AccountsStatusReportJson.decode(text);
+      expect(stored).not.toHaveProperty("poll");
       const input = yield* S.decodeEffect(AccountsReportInputJson)(text);
       expect(A.flatMap(input.groups, (group) => group.rows).length).toBe(
         A.flatMap(report.groups, (group) => group.rows).length

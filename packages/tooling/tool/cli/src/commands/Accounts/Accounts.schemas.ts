@@ -18,6 +18,8 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
+import * as Struct from "effect/Struct";
 import { accountPlan } from "./AccountsPlan.logic.ts";
 
 const CreditStatus = LiteralKit([
@@ -275,8 +277,8 @@ export const isSameAccountAmong =
  *
  * T3 Code leaves the id out of a usage file when it cannot read the usage. Without this, two
  * failed reads would make two accounts that share an email look like one. The file may have
- * been merged into another file's row then; see {@link filesNaming}. An account that already
- * has a likely id stays as it is.
+ * been merged into another file's row then; see {@link filesNaming}. The id a file named
+ * counts for more than a likely one.
  *
  * **Example** (Remember the id of a file)
  *
@@ -296,14 +298,14 @@ export const isSameAccountAmong =
 export const withLastAccountId =
   (previous: ReadonlyArray<AccountRef>) =>
   (account: AccountRef): AccountRef => {
-    if (account.accountId !== undefined || account.likelyAccountId !== undefined) return account;
+    if (account.accountId !== undefined) return account;
     const named = A.filter(
       previous,
       (last) => isSameLogin(last, account) && A.contains(filesNaming(last), account.source)
     );
     return O.match(onlyId(knownAccountIds(named, account)), {
       onNone: () => account,
-      onSome: (accountId) => AccountRef.make({ ...account, accountId }),
+      onSome: (accountId) => AccountRef.make({ ...Struct.omit(account, ["likelyAccountId"]), accountId }),
     });
   };
 
@@ -888,7 +890,35 @@ export class AccountGroup extends S.Opaque<AccountGroup, { readonly brand: uniqu
 ) {}
 
 /**
+ * What one poll read, before any row is merged or given an older reading.
+ *
+ * **Example** (A poll that read nothing)
+ *
+ * ```ts
+ * import { AccountsPoll } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(AccountsPoll.make({ usages: [], signedIn: [] }).usages) // []
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AccountsPoll extends S.Opaque<AccountsPoll, { readonly brand: unique symbol }>()(
+  S.Struct({ usages: S.Array(AccountUsage), signedIn: S.Array(SignedInLogin) }).pipe(
+    $I.annoteSchema("AccountsPoll", {
+      description: "Every login and usage file one poll read, and the accounts the CLIs were signed in to.",
+    })
+  )
+) {}
+
+/**
  * The `accounts status --json` document.
+ *
+ * **Details**
+ *
+ * `poll` never reaches the document. It lets the poll be merged a second time, over the
+ * stored snapshot, which other processes may have updated since this report's own
+ * predecessor; see {@link AccountsPoll}.
  *
  * **Example** (Encode a report)
  *
@@ -915,6 +945,10 @@ export class AccountsStatusReport extends S.Opaque<AccountsStatusReport, { reado
       asOf: S.optionalKey(S.DateTimeUtcFromString),
     }).pipe(S.Array, S.optionalKey),
     groups: S.Array(AccountGroup),
+    poll: AccountsPoll.pipe(
+      S.optionalKey,
+      S.encodeTo(S.optionalKey(S.Json), { decode: SchemaGetter.omit(), encode: SchemaGetter.omit() })
+    ),
   }).pipe(
     $I.annoteSchema("AccountsStatusReport", {
       description: "Every registered account, one panel per provider, each ranked most urgent first.",
