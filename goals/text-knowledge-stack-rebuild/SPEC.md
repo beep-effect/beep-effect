@@ -3663,6 +3663,14 @@ For #3554 the operator selected cache-only replay with no spending or external t
 
 Reverse: Revisit after restoring matching provider data or receiving explicit authorization for hosted processing.
 
+### Version 5 Practice KG bundle rebuilt and serving the DankStation readers, 2026-12-24
+
+For #3555. The operator approved on 2026-12-24: one principal staffed on every matter, deploy to DankStation now, and tom-pc-1 only after reviewing the principal id and matter counts. The corpus inputs were restored selectively (25.4 GiB) from the backup snapshot of 2026-11-03 and `apps/practice-kg-mcp/src/build.ts` built bundle 2026-12-24-01 with run 2026-10-tom-pc and the docket register. Its manifest reads schema duckdb 5 and pglite 5 with 13,940 documents, 15,003 nodes, 6,599 edges and 118,771 emails, the same counts as the version 4 bundle of 2026-10-07. The archived contacts export does not decode as contact rows and no mail index was archived, so the bundle carries neither. docket-intake and practice-mail-tagging now read the bundle and run. A grants configuration was generated out of repo from the bundle's matters table and decodes as MatterAuthorityConfig: principal 1 holds 159 of 187 matters across 31 clients. The other 28 matters have a client-only family key, which PracticeKgFamilyKey cannot spell, so they stay denied with their 163 documents; mail folder bindings are empty, so walled mail stays denied. Still open: the walled hosts on tom-pc-1 have neither the bundle nor the grants, and the two-matter guarantees have not been observed on a configured host.
+
+Lane goals/text-knowledge-operational-closeout
+
+Reverse: Point both DankStation services back at their .bak-20261224 environment files and disable them; the rebuilt bundle and grants file are disposable.
+
 ### Pin the gold projection digest from one fresh hosted extraction, 2026-12-24
 
 Supersedes the cache-only choice in 2026-12-21-semantica-gold-cache-only for #3554. The provider cache the replay needed was not on the workstation and not in any backup snapshot searched by name, so the operator approved on 2026-12-24 one hosted run for paper 057e356e94f8. C0 ran live (7 extraction responses), C1 ran live once to cache 307 chunk embeddings, then `canary c1 --measure --offline` wrote the v2 fixture. The dataset digest sha256:9ce2328f…3949 equals the RDFC-1.0 oracle digest and the sha256 of the 3,386-line canonical.nq, and a normal offline C1 replay reports pinStatus pinned. A fresh extraction does not reproduce the August claim set, so measure mode re-measures the SPARQL counts with the digest: all-evidence-claims moved from 577 to 830 and relation-claims stayed 22. The kNN witness held unchanged. The measured commit is 668faafbaf0. The provider cache now lives out of repo under the workstation state directory; the pin can only be re-measured offline while that cache exists.
