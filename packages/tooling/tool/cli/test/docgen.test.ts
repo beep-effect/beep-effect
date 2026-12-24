@@ -95,8 +95,13 @@ const DOCTEST_FIXTURE_DIR = NodeURL.fileURLToPath(new URL("./fixtures/doctest/",
 const DOCTEST_FIXTURE_PACKAGE = "packages/doctest-fixture";
 const decodeDoctestReport = S.decodeUnknownEffect(S.fromJsonString(DoctestReport));
 
-const expectedTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
-  turboCachePlanArgs(resolveTurboCachePlan(readTurboCacheEnvironment(Bun.env), { args, ci: isCiSync() }));
+const expectedTurboCacheArgs = (args: ReadonlyArray<string>, ci = isCiSync()): ReadonlyArray<string> =>
+  turboCachePlanArgs(resolveTurboCachePlan(readTurboCacheEnvironment(Bun.env), { args, ci }));
+
+const expectedFullTurboArgs = (parallel: number, ci = isCiSync()): ReadonlyArray<string> => {
+  const args = [`--concurrency=${parallel}`, ...(ci ? ["--summarize"] : [])];
+  return [...expectedTurboCacheArgs(args, ci), ...args];
+};
 
 const recordingSpawner = () => ScriptedSpawner.make(() => ({}));
 
@@ -1025,14 +1030,7 @@ export const ProofFixture = 1;
         expect(output).toContain("- mode: full");
         expect(output).toContain("- package concurrency: 6");
         expect(output).toContain(
-          A.join(
-            [
-              "- full turbo command: node_modules/.bin/turbo run docgen",
-              ...expectedTurboCacheArgs(["--concurrency=6"]),
-              "--concurrency=6",
-            ],
-            " "
-          )
+          A.join(["- full turbo command: node_modules/.bin/turbo run docgen", ...expectedFullTurboArgs(6, false)], " ")
         );
         expect(output).toContain("- full aggregate command: bun run docs:aggregate");
         expect(output).toContain("- full JSDoc metadata check: every package with a canonical docgen.json outDir");
@@ -1119,28 +1117,22 @@ export const ProofFixture = 1;
 
       expect(plan.mode).toBe("full");
       expect(spawnedLines(spawner)).toEqual([
-        A.join(
-          [
-            `${repoRoot}/node_modules/.bin/turbo run docgen`,
-            ...expectedTurboCacheArgs(["--concurrency=6"]),
-            "--concurrency=6",
-          ],
-          " "
-        ),
+        A.join([`${repoRoot}/node_modules/.bin/turbo run docgen`, ...expectedFullTurboArgs(6)], " "),
         "bun run docs:aggregate",
       ]);
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
   });
 
-  it.effect("starts repo-cli docgen in its own Turbo run beside every other package", () => {
+  const repoCliStartsInItsOwnRun = (ci: boolean) => {
     const spawner = recordingSpawner();
-    return Effect.gen(function* () {
+    const summaryArgs = ci ? ["--summarize"] : [];
+    const proof = Effect.gen(function* () {
       yield* temporaryRepository;
       yield* seedCheckWorkspace;
       yield* seedCheckPackage("schema", "@beep/schema", documentedCheckSource);
       yield* seedCheckPackage("repo-cli", "@beep/repo-cli", documentedCheckSource);
       const turboDocgen = `${process.cwd()}/node_modules/.bin/turbo run docgen`;
-      const cacheArgs = expectedTurboCacheArgs(["--concurrency=6"]);
+      const cacheArgs = expectedTurboCacheArgs(["--concurrency=6", ...summaryArgs], ci);
       const plan = yield* runDocgenLocal({
         allowFull: false,
         base: "origin/main",
@@ -1156,10 +1148,16 @@ export const ProofFixture = 1;
       const lines = spawnedLines(spawner);
       expect(lines).toHaveLength(3);
       expect(lines).toContain(
-        A.join([turboDocgen, ...cacheArgs, "--filter=@beep/repo-cli", "--concurrency=1", "--ui=stream"], " ")
+        A.join(
+          [turboDocgen, ...cacheArgs, ...summaryArgs, "--filter=@beep/repo-cli", "--concurrency=1", "--ui=stream"],
+          " "
+        )
       );
       expect(lines).toContain(
-        A.join([turboDocgen, ...cacheArgs, "--concurrency=6", "--filter=!@beep/repo-cli", "--ui=stream"], " ")
+        A.join(
+          [turboDocgen, ...cacheArgs, "--concurrency=6", ...summaryArgs, "--filter=!@beep/repo-cli", "--ui=stream"],
+          " "
+        )
       );
       expect(lines[2]).toBe("bun run docs:aggregate");
       const logLines = yield* TestConsole.logLines;
@@ -1167,7 +1165,14 @@ export const ProofFixture = 1;
         "- full turbo order: @beep/repo-cli starts first in its own Turbo run, beside every other package"
       );
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make));
-  });
+    return withConfigEnv(ci ? { CI: "true" } : {}, proof);
+  };
+
+  it.effect("starts repo-cli docgen in its own Turbo run beside every other package", () =>
+    repoCliStartsInItsOwnRun(false)
+  );
+
+  it.effect("asks both full docgen runs for a Turbo summary under CI", () => repoCliStartsInItsOwnRun(true));
 
   it.effect("keeps one Turbo run when the concurrency is one", () => {
     const spawner = recordingSpawner();
@@ -1189,14 +1194,7 @@ export const ProofFixture = 1;
       }).pipe(provideSpawner(spawner));
 
       expect(spawnedLines(spawner)).toEqual([
-        A.join(
-          [
-            `${repoRoot}/node_modules/.bin/turbo run docgen`,
-            ...expectedTurboCacheArgs(["--concurrency=1"]),
-            "--concurrency=1",
-          ],
-          " "
-        ),
+        A.join([`${repoRoot}/node_modules/.bin/turbo run docgen`, ...expectedFullTurboArgs(1)], " "),
         "bun run docs:aggregate",
       ]);
       const logLines = yield* TestConsole.logLines;

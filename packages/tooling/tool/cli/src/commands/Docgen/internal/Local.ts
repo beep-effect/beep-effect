@@ -8,7 +8,6 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import {
   isCi,
-  isCiSync,
   readTurboCacheEnvironment,
   resolveTurboCacheStep,
   turboEnvExtendsAmbient,
@@ -464,9 +463,9 @@ const turboArgsForSelectedPackages = (
   return ["turbo", "run", "docgen", ...localTurboCacheArgs(args, ci), ...args];
 };
 
-const fullTurboArgs = (parallel: number): ReadonlyArray<string> => {
-  const args = [`--concurrency=${localParallel(parallel)}`];
-  return ["run", "docgen", ...localTurboCacheArgs(args, isCiSync()), ...args];
+const fullTurboArgs = (parallel: number, ci: boolean): ReadonlyArray<string> => {
+  const args = [`--concurrency=${localParallel(parallel)}`, ...(ci ? ["--summarize"] : [])];
+  return ["run", "docgen", ...localTurboCacheArgs(args, ci), ...args];
 };
 
 type DocgenTurboRun = {
@@ -917,7 +916,9 @@ const renderPlan = Effect.fn("DocgenLocal.renderPlan")(function* (plan: DocgenLo
   }
   yield* Console.log(`- full proof: ${plan.fallbackCommand}`);
   if (plan.mode === "full") {
-    yield* Console.log(`- full turbo command: node_modules/.bin/turbo ${A.join(fullTurboArgs(plan.parallel), " ")}`);
+    const ci = yield* isCi;
+    const turboArgs = fullTurboArgs(plan.parallel, ci);
+    yield* Console.log(`- full turbo command: node_modules/.bin/turbo ${A.join(turboArgs, " ")}`);
     if (plan.parallel > 1) {
       yield* Console.log(
         `- full turbo order: ${DOCGEN_LARGEST_PACKAGE} starts first in its own Turbo run, beside every other package`
@@ -1104,8 +1105,10 @@ const runFullDocgen = Effect.fn("DocgenLocal.runFullDocgen")(function* (repoRoot
   const packages = yield* discoverFullMetadataCheckPackages(parallel);
   yield* Console.log(`docgen:local: checking JSDoc metadata for ${A.length(packages)} package(s)`);
   yield* checkPackageDocumentation(packages, parallel);
+  const ci = yield* isCi;
+  const args = fullTurboArgs(parallel, ci);
   yield* runTurboDocgen(
-    turboRunsForPackages({ label: "full turbo docgen", args: fullTurboArgs(parallel) }, packages, parallel),
+    turboRunsForPackages({ label: "full turbo docgen", args }, packages, parallel),
     repoRoot,
     fullDocgenStepBudget
   );
