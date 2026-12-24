@@ -122,26 +122,6 @@ const program = Effect.gen(function* () {
 
 The existence check pages the issue's comments to the end and matches the marker in `upsert`'s exact spelling, so a comment either member writes stays findable by the other. It is a look-before-write: two runs racing on the same issue can both see no marker and both post, so treat the marker as the record rather than the check as a lock.
 
-Whether a run should comment at all usually turns on which issues a pull request closes, and that is a grammar rather than an API call. That grammar lives in `@beep/github-references`, a pure package with no octokit behind it. Upstream re-exported its two dialects from this package for compatibility; the promotion dropped that re-export, so import them from `@beep/github-references`:
-
-```ts
-import { harvestIssueReferences, parseBareLineReference } from "@beep/github-references/IssueReferences";
-
-console.log(harvestIssueReferences("Fixes #12 and closes #13."));
-// [ { issueNumber: 12, keyword: "fixes", start: 0, end: 9 },
-//   { issueNumber: 13, keyword: "closes", start: 14, end: 24 } ]
-
-console.log(parseBareLineReference("Closes: #12"));
-// Option.some({ issueNumber: 12, keyword: "closes" })
-
-console.log(parseBareLineReference("closes #12 for real"));
-// Option.none() — the bare-line dialect takes the whole line or nothing
-```
-
-`harvestIssueReferences` reads the **inline-in-prose** dialect: one of the nine closing keywords (`CLOSING_KEYWORDS`) followed by whitespace and `#<number>`, anywhere in the text, no colon — the spelling GitHub itself scans a pull request body for. Duplicates come back as written, because whether `fixes #1, fixes #1` means one intent or two is the caller's question. `parseBareLineReference` reads the **bare-line** dialect, where the whole trimmed line is the reference and the colon is optional — the shape a generated references block writes, one per line. Cross-repo (`owner/repo#12`) and full-URL references are out of scope.
-
-`@beep/github-references` also carries a third dialect, the closing list (`Closes #247, #248 and #251`).
-
 ## Repository configuration
 
 Six services cover the half of a repository that is policy rather than content: `RepositorySecret`, `RepositoryVariable`, `Ruleset`, `DeploymentEnvironment`, `RepositorySecurity` and `CodeScanning`. They are shaped for a program applying the same configuration across a fleet, so every list read paginates to the end and a truncated page never becomes a wrong decision.
@@ -384,7 +364,7 @@ point into the upstream checkout. The port reviews and the lab's canon exception
 
 Promotion changes, beyond the lab port recorded below:
 
-- The compatibility re-export of six `@beep/github-references` names (`CLOSING_KEYWORDS`, `ClosingKeyword`, `IssueReference`, `harvestIssueReferences`, `BareLineReference`, `parseBareLineReference`) is dropped, along with its test; import them from `@beep/github-references`. The test-only `readHeaderString` alias is dropped too; its property test imports `headerString` from `@beep/github/internal/headers`.
+- The compatibility re-export of the six issue-reference names is dropped, along with its test. The test-only `readHeaderString` alias is dropped too; its property test imports `headerString` from `@beep/github/internal/headers`.
 - The sealed-box nonce is `blake2b(input, { dkLen: 24 })` from `@noble/hashes` (already in the workspace catalog) instead of `blakejs`, which removes the dependency and its Bun/Node CommonJS interop workaround. The blakejs interop tests are replaced by BLAKE2b-192 known-answer tests. `tweetnacl` stays.
 - `CodeScanningSetup`'s `state`, `query_suite`, `threat_model`, `runner_type` and `runner_label` are exact optional keys (`S.optionalKey`, EF-40): omit a key instead of passing `undefined` (`CodeScanning.test.ts` pins the rejection; `goals/exact-optional-keys`).
 

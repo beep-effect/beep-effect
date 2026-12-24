@@ -11,9 +11,7 @@
   `src/schema.ts` (drizzle-kit scans one export level deep). Entity models own
   their effect-drizzle column metadata; tables packages project them with
   `toPgTable`, and db-admin only aggregates those concrete table exports. Treat drizzle
-  catalog bumps as toolchain changes: rerun `migrations:check` and the desktop
-  `codegen:check` immediately. After landing a migration, re-sync the desktop
-  bundle: `bun run --cwd apps/professional-desktop codegen`.
+  catalog bumps as toolchain changes: rerun `migrations:check` immediately.
 - plpgsql in migration SQL is legal but splitter-constrained: the
   `LegacyStatementBoundary` splitter is not dollar-quote-aware, so a function
   body must never contain `;` + newline followed by one of its 12 boundary
@@ -36,11 +34,10 @@ Sweep all of these before landing:
 - PGlite in-process test lanes: wire the extension bundle through the
   `@beep/test-utils` `SqlTest` `inProcess.extensions` seam — plain PGlite ships
   no contrib extensions.
-- Bundled/compiled PGlite consumers (e.g. the professional-desktop sidecar):
-  embed the extension tarball with a `with { type: "file" }` import and
-  materialize it to a real temp file before handing it to PGlite — extension
-  loaders use `node:fs`, which cannot open `$bunfs` paths
-  (`apps/professional-desktop/src/runtime/Pglite.ts` is the pattern).
+- Compiled PGlite consumers: embed the extension tarball with a
+  `with { type: "file" }` import and materialize it to a real temp file before
+  handing it to PGlite — extension loaders use `node:fs`, which cannot open
+  `$bunfs` paths.
 - Vitest configs that import such suites: add the asset glob (e.g.
   `**/*.tar.gz`) to `assetsInclude` or Vite fails parsing the import.
 - External-server lanes (real Postgres): the extension must exist server-side
