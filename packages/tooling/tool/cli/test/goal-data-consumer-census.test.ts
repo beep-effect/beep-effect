@@ -272,7 +272,7 @@ const owningPackageDirectory = (source: string, tracked: HashSet.HashSet<string>
 const decodePackageName = S.decodeUnknownEffect(S.fromJsonString(S.Struct({ name: S.NonEmptyString })));
 
 const mutations: ReadonlyArray<readonly [string, string]> = [
-  ["semantica C2 evaluation report", "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json"],
+  ["goals ops TypeScript source", "goals/boolean-creep/ops/validate-designs.ts"],
 ];
 
 // Before ROUT-03 the code route was the product roots alone; every goal-packet path was docs-only.
