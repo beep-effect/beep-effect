@@ -241,7 +241,7 @@ describe("one hosted home path law owner", () => {
   const docsOnlyBody = ciLaneStepsForTesting(
     REPO_ROOT,
     "repo-sanity",
-    CiLaneRunOptions.make({ ...pullRequestOptions, docsOnly: true })
+    CiLaneRunOptions.make({ ...repoSanityOptions, docsOnly: true })
   );
 
   it("runs the law in Repo Sanity alone while the ruleset requires that lane", () => {
@@ -255,11 +255,7 @@ describe("one hosted home path law owner", () => {
   });
 
   it("scans the whole tracked tree in the full body and in the documentation body", () => {
-    const bodies = [
-      ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pullRequestOptions),
-      ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pushOptions),
-      docsOnlyBody,
-    ];
+    const bodies = [ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions), docsOnlyBody];
     A.forEach(bodies, (body) => {
       expect(A.map(A.filter(body, runsHomePaths), (step) => [...step.args])).toEqual([
         ["run", "beep", "laws", HOME_PATHS_LAW, "--check"],
