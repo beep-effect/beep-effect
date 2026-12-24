@@ -523,7 +523,7 @@ generic shared-server database bucket:
 - `packages/drivers/postgres` publishes `@beep/postgres` with
   `PostgresClient.makeLayer`, `PostgresError`, SQLSTATE diagnostics, SQL
   formatting, Drizzle Effect Postgres composition, and migrations;
-- `packages/drivers/drizzle` publishes `@beep/drizzle` with
+- packages/drivers/drizzle publishes `@beep/drizzle` with
   `Drizzle.makeLayer` and `DrizzleError`.
 - The old placeholder `@beep/pglite` driver package is deleted. PGLite remains
   only as a test-harness implementation in `@beep/test-utils`, not as a
