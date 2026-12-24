@@ -72,8 +72,9 @@ const runSchemaFirst = Effect.fn("SchemaFirstFilesTest.run")(
 it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it) => {
   it.effect("reports findings in the named file and none from the rest of the repository", () =>
     Effect.gen(function* () {
+      const aliases = "type HiddenAlias = { readonly id: string };\nexport type TextAlias = string;";
       yield* enterRepository([
-        [named, dataInterface("NamedPayload")],
+        [named, `${dataInterface("NamedPayload")}\n${aliases}`],
         [other, dataInterface("OtherPayload")],
       ]);
 
@@ -83,6 +84,7 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
       expect(scoped.log).toContain(`[schema-first:scanned] ["${named}"]`);
       expect(scoped.error).toContain(`- ${named} :: NamedPayload [exported-interface]`);
       expect(scoped.error).not.toContain("OtherPayload");
+      expect(scoped.error).not.toMatch(/HiddenAlias|TextAlias/u);
 
       const full = yield* runSchemaFirst([]);
       expectReportedExit(full.exit);
@@ -97,6 +99,7 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
       yield* enterRepository([
         [named, plainDataClass("Payload")],
         [consumer, "export const isPayload = (value: unknown) => value instanceof Payload;"],
+        [other, "export const unrelated = 1;"],
       ]);
       const referenced = yield* runSchemaFirst(["--files", named]);
       const referencedFull = yield* runSchemaFirst([]);
@@ -108,6 +111,18 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
       const unreferencedFull = yield* runSchemaFirst([]);
       expect(unreferenced.error).toContain(finding);
       expect(unreferencedFull.error).toContain(finding);
+    })
+  );
+
+  it.effect("counts a reference elsewhere that spells the class with a unicode escape", () =>
+    Effect.gen(function* () {
+      yield* enterRepository([
+        [named, plainDataClass("Payload")],
+        [consumer, "export const matches = (value: unknown) => value instanceof \\u0050ayload;"],
+      ]);
+      const scoped = yield* runSchemaFirst(["--files", named]);
+      const full = yield* runSchemaFirst([]);
+      for (const run of [scoped, full]) expect(run.error).not.toContain("[plain-data-schema-class]");
     })
   );
 
@@ -193,6 +208,13 @@ it.layer(testLayer, { timeout: "60 seconds" })("lint schema-first --files", (it)
       expect(deleted.log).toContain("[schema-first] stale_entries=1");
       expect(deleted.log).toContain("[schema-first] parity ratchet ok: current=0 baseline=1 introduced=0 resolved=1");
       expect(deleted.error).toContain(`- ${other} :: normalizeName.trim`);
+
+      yield* fs.makeDirectory(other);
+      const replaced = yield* Effect.flip(runLintCommand(["schema-first", "--files", other]));
+      expect(replaced).toMatchObject({
+        _tag: "SchemaFirstFilesPathError",
+        message: expect.stringContaining(`${other} is a directory`),
+      });
     })
   );
 

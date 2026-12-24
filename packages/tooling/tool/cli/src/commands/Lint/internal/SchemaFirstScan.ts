@@ -414,7 +414,8 @@ const collectReferencesOutsideScope = Effect.fn("SchemaFirstScan.collectReferenc
       const text = yield* fs
         .readFileString(filePath)
         .pipe(SchemaFirstInventoryReadError.mapError(`Unable to read ${filePath}.`));
-      if (!A.some(undecided, (symbol) => Str.includes(symbol)(text))) return;
+      const mayHoldEscapedIdentifier = Str.includes("\\u")(text);
+      if (!mayHoldEscapedIdentifier && !A.some(undecided, (symbol) => Str.includes(symbol)(text))) return;
       const sourceFile = project.createSourceFile(filePath, text, { overwrite: true });
       A.forEach(SchemaFirstSchemaClass.scanSourceFile(sourceFile.compilerNode).referencedNames, (name) =>
         MutableHashSet.add(state.referencedClassNames, name)
@@ -872,16 +873,21 @@ const refuseWritingNamedFiles = (options: SchemaFirstLintOptions) =>
       )
     : Effect.void;
 
-const unusablePathReason = Effect.fn("SchemaFirstScan.unusablePathReason")(function* (file: string) {
+const unusablePathReason = Effect.fn("SchemaFirstScan.unusablePathReason")(function* (file: string, inScope: boolean) {
   const fs = yield* FileSystem.FileSystem;
   return yield* fs.stat(file).pipe(
     Effect.map(({ type }) => (type === "Directory" ? O.some(`${file} is a directory`) : O.none<string>())),
-    Effect.orElseSucceed(() => O.some(`${file} does not exist or cannot be read`))
+    Effect.orElseSucceed(() => (inScope ? O.none<string>() : O.some(`${file} does not exist or cannot be read`)))
   );
 });
 
-const refuseUnusablePaths = Effect.fn("SchemaFirstScan.refuseUnusablePaths")(function* (files: ReadonlyArray<string>) {
-  const reasons = yield* Effect.forEach(files, unusablePathReason, { concurrency: 16 });
+const refuseUnusablePaths = Effect.fn("SchemaFirstScan.refuseUnusablePaths")(function* (
+  requested: ReadonlyArray<string>,
+  inScope: HashSet.HashSet<string>
+) {
+  const reasons = yield* Effect.forEach(requested, (file) => unusablePathReason(file, HashSet.has(inScope, file)), {
+    concurrency: 16,
+  });
   const problems = A.getSomes(reasons);
   if (A.isReadonlyArrayEmpty(problems)) return;
   return yield* SchemaFirstFilesPathError.make({
@@ -903,7 +909,7 @@ const selectNamedFiles = Effect.fn("SchemaFirstScan.selectNamedFiles")(function*
   const requested = A.dedupe(A.map(options.files, relativePathOf));
   const named = A.filter(requested, (file) => HashSet.has(inScope, file));
   const outside = A.filter(requested, (file) => !HashSet.has(inScope, file));
-  yield* refuseUnusablePaths(outside);
+  yield* refuseUnusablePaths(requested, inScope);
   yield* SchemaFirstRender.logNamedFiles({ named, outside });
   const files = HashSet.fromIterable(named);
   const isNamed = (filePath: string): boolean => HashSet.has(files, relativePathOf(filePath));

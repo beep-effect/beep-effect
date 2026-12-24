@@ -227,7 +227,7 @@ export class SchemaFirstFilesPathError extends S.TaggedError<
   },
   $I.annoteError<SchemaFirstFilesPathError>("SchemaFirstFilesPathError", {
     description:
-      "Raised when a path given to a schema-first run is a directory, or does not exist and has no inventory rows.",
+      "Raised when a path given to a schema-first run is a directory, or is missing and has no inventory rows.",
   })
 ) {}
 
