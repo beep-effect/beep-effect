@@ -18,7 +18,7 @@ import * as S from "effect/Schema";
 import { decodeAdmissionPolicyParams } from "./AboxPolicy.ts";
 import { decodeAdmissionJournal, renderReplayEvidence, replayAdmissionJournal, requireReplayMatch } from "./Replay.ts";
 import { PolicyDecodeError } from "./Schemas.ts";
-import type { ReplayReport, ReplayWindowError } from "./Replay.ts";
+import type { ReplayReport } from "./Replay.ts";
 import type { ReplayMismatchError } from "./Schemas.ts";
 
 const $I = $CiopsId.create("projection/Evidence");
@@ -213,11 +213,9 @@ const utf8 = new TextEncoder();
 
 const sha256Bytes = Effect.fn("Evidence.sha256Bytes")(function* (
   bytes: Uint8Array
-): Effect.fn.Return<string, PolicyDecodeError, Digest.Digest> {
+): Effect.fn.Return<string, never, Digest.Digest> {
   const crypto = yield* Digest.Digest;
-  const digest = yield* crypto
-    .digest(Digest.sha256, bytes)
-    .pipe(Effect.mapError(() => PolicyDecodeError.make({ message: "Failed to digest a replay artifact." })));
+  const digest = yield* crypto.digest(Digest.sha256, bytes);
   return Hex.encode(digest);
 });
 
@@ -281,11 +279,7 @@ export class EvidenceRun extends S.Opaque<EvidenceRun, { readonly brand: unique 
 export const generateReplayEvidence = Effect.fn("Evidence.generateReplayEvidence")(function* (
   mode: EvidenceMode,
   paths: EvidencePaths
-): Effect.fn.Return<
-  EvidenceRun,
-  PolicyDecodeError | ReplayMismatchError | ReplayWindowError,
-  FileSystem.FileSystem | Digest.Digest
-> {
+): Effect.fn.Return<EvidenceRun, PolicyDecodeError | ReplayMismatchError, FileSystem.FileSystem | Digest.Digest> {
   const artifacts = yield* Effect.all(
     { abox: readArtifact(paths.abox), journal: readArtifact(paths.journal) },
     { concurrency: 2 }
