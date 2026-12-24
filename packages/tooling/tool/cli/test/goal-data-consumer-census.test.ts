@@ -45,7 +45,7 @@ import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import { skipWhenPruned } from "./support/CheckoutSkip.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
-import { testInputGlobs, testTasksOf, undeclaredTestTasks } from "./support/TurboTestInputs.ts";
+import { undeclaredTestTasks } from "./support/TurboTestInputs.ts";
 import type { CheckoutSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 
 // ROUT-03 (goals/route-soundness-repair): the packet-data consumer census. It regenerates, from
@@ -81,7 +81,6 @@ const READ_SHAPES: ReadonlyArray<RegExp> = [
   /(?<!!)\$TURBO_ROOT\$\/((?:goals|explorations)\/[^"'`\s),]*)/gu,
 ];
 const NEGATED_TURBO_INPUT = /!\$TURBO_ROOT\$\/((?:goals|explorations)\/[^"'`\s),]*)/gu;
-const ROUT_09_FIXTURE = "packages/law-practice/use-cases/test/fixtures/office-action-structure/oa-001.txt";
 // A bare string literal in test code, as `path.join(repoRoot, "goals/...")` passes it. Test code
 // also names packet paths as data (synthetic temp trees, classifier rows), so this shape only
 // counts a literal that resolves to tracked files, and never one that names a single packet
@@ -615,26 +614,6 @@ it.layer(Layer.provideMerge(CensusFactsLive, Layer.provideMerge(Git.layer, NodeS
         [manifest, "goals/demo/ops/run.ts"]
       );
       expect(A.fromIterable(excluded)).toEqual([manifest]);
-    })
-  );
-
-  it.effect("declares the ROUT-09 use-cases fixture as a law-practice-server test input", (ctx) =>
-    Effect.gen(function* () {
-      const { root, inventory, tracked } = yield* CensusFacts;
-      skipWhenPruned(
-        ctx,
-        prunedCheckoutSubjects(inventory, [
-          workspaceSubject("@beep/law-practice-server"),
-          workspaceSubject("@beep/law-practice-use-cases"),
-        ])
-      );
-      expect(HashSet.has(tracked, ROUT_09_FIXTURE), ROUT_09_FIXTURE).toBe(true);
-      const tasks = yield* testTasksOf(root, "packages/law-practice/server");
-      expect(tasks).toEqual(["test"]);
-      for (const task of tasks) {
-        const globs = yield* testInputGlobs(root, "packages/law-practice/server", task);
-        expect(globs.matches(ROUT_09_FIXTURE), task).toBe(true);
-      }
     })
   );
 

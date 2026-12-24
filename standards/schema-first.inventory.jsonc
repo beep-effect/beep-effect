@@ -1140,26 +1140,6 @@
       "reason": "Pure parser over in-memory content plus schema-backed PatentSectionKind values; it returns the schema-backed PatentSections model and the transient option bag is never decoded or persisted."
     },
     {
-      "file": "packages/law-practice/domain/test/ClaimElement.preamble-ownership.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 211,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Source-led fixed ownership conformance and corrupt-plan regressions require exact token/core/head/frame/citation/route/partition anchors. Random independently generated schema values do not provide the joint qualified-source and grammatical-owner certificates these assertions exercise. This scoped exception covers only this file/rule occurrence; source proof, actual budget controls and output assertions remain required."
-    },
-    {
-      "file": "packages/law-practice/domain/test/ClaimElement.recurrence.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 133,
-      "owner": "@beep/law-practice-domain",
-      "reason": "Fixed reviewed source grammar regression controls decode 54 authored source plans and three route families to assert exact UTF-16 terms, head/outer extents, kinds, topology, frame argument provenance, functional partitions and route verdicts, plus atomic negative controls. Random codec round trips cannot establish those source grammar obligations. Public claim/tree model properties remain covered by the existing domain model tests; no arbitrary padding is introduced. This exception is limited to @beep/law-practice-domain fixed source-regression tests and must be re-reviewed when this file or its asserted invariants change."
-    },
-    {
       "file": "packages/law-practice/server/test/CandorRecord.test.ts",
       "symbol": "schema-codec-tests",
       "kind": "schema-policy-advisory",
@@ -1168,56 +1148,6 @@
       "line": 42,
       "owner": "@beep/law-practice-server",
       "reason": "In-memory repository proof decodes fixed fixture wires to assert append/read-back, filing scope isolation and id ordering; schema-derived Arbitrary round-trips for PatentCitationEvent, CandorDisposition and IdsSubmissionFact live in packages/law-practice/domain/test/LawPracticeDomain.test.ts."
-    },
-    {
-      "file": "packages/law-practice/server/test/ClaimElement.reference.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 115,
-      "owner": "@beep/law-practice-server",
-      "reason": "Read-only integrity audit of frozen public reference fixtures: selected claim ownership, exact source spans and cross-claim endpoints are the subjects. Generated arbitrary claims cannot establish the immutable source corpus. Owner: @beep/law-practice-server. Exit: retire when the detector distinguishes frozen-source integrity tests from schema-law tests."
-    },
-    {
-      "file": "packages/law-practice/server/test/ClaimInspection.projection-fixtures.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 48,
-      "owner": "@beep/law-practice-server",
-      "reason": "This is fixed source-led golden/regression evidence, not an owner or test of the imported codecs. Four decode operations read actual pinned bytes and validate the original authored anchors before a three-field additive overlay. Random schema samples cannot establish original/correction SHA identity or their exact old fields. Codec property laws belong to their owning packages; no synthetic property is added to pad this fixture proof. Owner: @beep/law-practice-server. Valid only for source SHA a2b5f71a0070d0750460ef64143a75b840f394af8ecb0c54afb7b501c26b5ce8; re-review on source or invariant change. Independent review: structural-projection-implementation-independent-review-001."
-    },
-    {
-      "file": "packages/law-practice/server/test/ClaimSelfCheck.corpus.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 42,
-      "owner": "@beep/law-practice-server",
-      "reason": "Golden source-cohort integrity checks bind exact public native XML, source hashes, CPC quotas and selected claim numbers. Arbitrary records cannot replace provenance or frozen denominators. Owner: @beep/law-practice-server. Exit: retire when the detector recognizes source inventory integrity tests."
-    },
-    {
-      "file": "packages/law-practice/server/test/ClaimSelfCheck.public.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 77,
-      "owner": "@beep/law-practice-server",
-      "reason": "Owner: @beep/law-practice-server. Fixed public USPTO integration witnesses verify native XML, exact operative-source text, recorded office-action identifiers/date/rejection phrases, and full frozen-tree equality. Generated arbitrary payloads cannot establish those real-record facts. This is intentionally golden/source-integrity coverage, not a new codec-law suite. Exit: retire when the detector recognizes native public-slice regression subjects or equivalent source-integrity property coverage becomes meaningful."
-    },
-    {
-      "file": "packages/law-practice/server/test/CompetencyQuestions.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 504,
-      "owner": "@beep/law-practice-server",
-      "reason": "Competency-question acceptance fixtures assert recorded and derived answers over one deliberately seeded practice; the questions are donor-fixed golden coverage, and schema-derived arbitrary coverage for the underlying entities lives with the law-practice domain model tests."
     },
     {
       "file": "packages/law-practice/server/test/LegalPositionRecord.pglite.test.ts",
@@ -1230,14 +1160,6 @@
       "reason": "PGlite-backed drizzle repository proof decodes fixed fixture rows through the real migration bundle to prove read-back with database-assigned ids, tenant isolation, id-ascending order, and typed driver failures; schema-derived arbitrary coverage for these entities lives with the law-practice domain model tests (same posture as the candor sibling and the migration proof entries above)."
     },
     {
-      "file": "packages/law-practice/use-cases/src/OfficeActionReview/OfficeActionReview.service.ts",
-      "symbol": "OfficeActionReviewDeps",
-      "kind": "exported-interface",
-      "status": "exception",
-      "owner": "@beep/law-practice-use-cases",
-      "reason": "Dependency-injection record of service shapes (file processing, claim gate, IR-to-law, claim transition) and a langExtract.extract function, not pure data. Surfaced when the schema-opaque-default codemod changed how a member shape's type resolves under the type-based data-likeness heuristic."
-    },
-    {
       "file": "packages/law-practice/use-cases/test/CandorPolicy.test.ts",
       "symbol": "schema-codec-tests",
       "kind": "schema-policy-advisory",
@@ -1246,16 +1168,6 @@
       "line": 42,
       "owner": "@beep/law-practice-use-cases",
       "reason": "Deterministic policy fixtures decode exact anchored event and disposition wires so lineage, source-resolution, supersession, and fail-closed semantics remain observable; schema-derived round-trip coverage for these law-practice domain schemas lives in packages/law-practice/domain/test/LawPracticeDomain.test.ts."
-    },
-    {
-      "file": "packages/law-practice/use-cases/test/ClaimSelfCheck.test.ts",
-      "symbol": "schema-codec-tests",
-      "kind": "schema-policy-advisory",
-      "status": "exception",
-      "ruleId": "SFV4-arbitrary-tests",
-      "line": 347,
-      "owner": "@beep/law-practice-use-cases",
-      "reason": "Service integration regression checks exact source-bound advisory items and their ReviewItem wire round-trip, alongside runtime errors and verdict projection. It does not define a new ReviewItem codec; the schema belongs to domain. Owner: @beep/law-practice-use-cases. Exit: retire when the detector excludes consumer integration round-trips or shared ReviewItem property coverage is directly recognized."
     },
     {
       "file": "packages/party/domain/src/entities/Hierarchy/Hierarchy.model.ts",
@@ -2117,7 +2029,7 @@
       "kind": "schema-policy-advisory",
       "status": "exception",
       "ruleId": "SFV4-arbitrary-tests",
-      "line": 104,
+      "line": 103,
       "owner": "@beep/repo-cli",
       "reason": "Golden regression file for the hosted lane inventory: it decodes committed snapshots (standards/branch-protection-contexts.json, the law-practice-server integration shard plan) and a shard literal to compare them with CiLanePartitions.ts and check.yml; CiLanePartitionShard's bound checks are exercised by the explicit accept/reject cases here, and schema-derived property coverage adds nothing to a snapshot comparison."
     },
