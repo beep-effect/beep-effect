@@ -95,6 +95,8 @@ export * from "../commands/Quality/internal/CheckCensusOutput.ts";
 export * from "../commands/Quality/internal/CoverageArtifacts.schemas.ts";
 export * from "../commands/Quality/internal/CoverageArtifacts.ts";
 export * as CoverageArtifacts from "../commands/Quality/internal/CoverageArtifacts.ts";
+export * from "../commands/Quality/internal/CoverageCensus.schemas.ts";
+export * as CoverageCensus from "../commands/Quality/internal/CoverageCensus.ts";
 export * as CoverageConfig from "../commands/Quality/internal/CoverageConfig.runtime.ts";
 export * from "../commands/Quality/internal/CoverageDiagnostic.schemas.ts";
 export * from "../commands/Quality/internal/CoverageDiagnostics.service.ts";

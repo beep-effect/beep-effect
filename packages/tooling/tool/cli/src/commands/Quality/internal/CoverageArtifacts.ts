@@ -26,6 +26,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 import * as Str from "effect/String";
 import * as Tuple from "effect/Tuple";
 import { Node, Project, ts } from "ts-morph";
@@ -421,7 +422,8 @@ const normalizedRaw = Effect.fn("CoverageArtifacts.normalizedRaw")(function* (
         return yield* configurationError(`raw map key/path disagree for ${key}.`);
       }
       yield* validateCounters(file, selection.provider);
-      return [normalized, CoverageRawFile.make({ ...file, path: normalized })] as const;
+      const located = file.path === normalized ? file : CoverageRawFile.make({ ...file, path: normalized });
+      return [normalized, located] as const;
     }),
     { concurrency: 1 }
   );
@@ -456,50 +458,81 @@ const isV8ImportBindingSource = (file: string, source: string) => {
   });
 };
 
+const invocationSource = Effect.fnUntraced(function* (repoRoot: string, file: string) {
+  const content = yield* Effect.cached(
+    readText(repoRoot, file).pipe(
+      Effect.flatMap((text) => digest(text).pipe(Effect.map((sha256) => ({ text, sha256 }))))
+    )
+  );
+  const zero = yield* Effect.cached(content.pipe(Effect.flatMap(({ text }) => structuralZero(file, text))));
+  const rereadZero = yield* Effect.cached(
+    readText(repoRoot, file).pipe(Effect.flatMap((text) => structuralZero(file, text)))
+  );
+  return { file, content, zero, rereadZero };
+});
+
+const invocationSources = Effect.fn("CoverageArtifacts.invocationSources")(function* (
+  repoRoot: string,
+  selection: CoverageProducerPackage,
+  census?: ReadonlyArray<string>
+) {
+  const path = yield* Path.Path;
+  const files =
+    census === undefined
+      ? yield* discoverCoverageArtifactSources(repoRoot, selection.packagePath, selection)
+      : yield* Effect.forEach(census, (file) => relativeFile(repoRoot, file), { concurrency: 1 });
+  const sources = yield* Effect.forEach(sorted(files), (file) => invocationSource(repoRoot, file), { concurrency: 1 });
+  const v8ZeroFiles = yield* Effect.cached(
+    discoverInvocationSources(repoRoot, path.join(repoRoot, selection.packagePath), selection, true)
+  );
+  return { sources, v8ZeroFiles };
+});
+
 const requireZeroSource = Effect.fn("CoverageArtifacts.requireZeroSource")(function* (
-  file: string,
-  text: string,
+  source: Effect.Success<ReturnType<typeof invocationSource>>,
   selection: CoverageProducerPackage,
   v8ZeroFiles: ReturnType<typeof discoverInvocationSources>
 ) {
-  const structuralZero4 = yield* structuralZero(file, text);
-  if (O.isSome(structuralZero4)) return;
-  if (selection.provider !== "v8" || !isV8ImportBindingSource(file, text)) {
-    return yield* configurationError(`missing executable source ${file}.`);
+  const zero = yield* source.zero;
+  if (O.isSome(zero)) return;
+  const { text } = yield* source.content;
+  if (selection.provider !== "v8" || !isV8ImportBindingSource(source.file, text)) {
+    return yield* configurationError(`missing executable source ${source.file}.`);
   }
-  const v8ZeroFiles5 = yield* v8ZeroFiles;
-  if (!A.contains(v8ZeroFiles5, file)) {
-    return yield* configurationError(`missing executable source ${file}; V8 witness has coverage units.`);
+  const witnessed = yield* v8ZeroFiles;
+  if (!A.contains(witnessed, source.file)) {
+    return yield* configurationError(`missing executable source ${source.file}; V8 witness has coverage units.`);
   }
 });
 
 const sourceInventory = Effect.fn("CoverageArtifacts.sourceInventory")(function* (
-  repoRoot: string,
   selection: CoverageProducerPackage,
-  raw: Readonly<Record<string, CoverageRawFile>>
+  raw: Readonly<Record<string, CoverageRawFile>>,
+  { sources, v8ZeroFiles }: Effect.Success<ReturnType<typeof invocationSources>>
 ) {
-  const files = yield* discoverCoverageArtifactSources(repoRoot, selection.packagePath, selection);
-  const path = yield* Path.Path;
-  const v8ZeroFiles = yield* Effect.cached(
-    discoverInvocationSources(repoRoot, path.join(repoRoot, selection.packagePath), selection, true)
+  const unexpected = A.difference(
+    R.keys(raw),
+    A.map(sources, (source) => source.file)
   );
-  const unexpected = A.difference(R.keys(raw), files);
   if (A.isReadonlyArrayNonEmpty(unexpected)) {
     return yield* configurationError(`unexpected coverage sources: ${A.join(unexpected, ", ")}.`);
   }
   return yield* Effect.forEach(
-    files,
-    Effect.fnUntraced(function* (file) {
-      const text = yield* readText(repoRoot, file);
-      const reported = R.get(raw, file);
+    sources,
+    Effect.fnUntraced(function* (source) {
+      const { sha256 } = yield* source.content;
+      const reported = R.get(raw, source.file);
       if (selection.provider === "v8" && O.isNone(reported)) {
-        return yield* configurationError(`missing V8 source ${file}; no provider-backed zero witness.`);
+        return yield* configurationError(`missing V8 source ${source.file}; no provider-backed zero witness.`);
       }
       const structural = O.isNone(reported) || hasNoCoverageUnits(reported.value);
       if (structural) {
-        yield* requireZeroSource(file, text, selection, v8ZeroFiles);
+        yield* requireZeroSource(source, selection, v8ZeroFiles);
       }
-      return CoverageSourceIdentity.make({ path: file, sha256: yield* digest(text), structuralZero: structural });
+      return {
+        identity: CoverageSourceIdentity.make({ path: source.file, sha256, structuralZero: structural }),
+        rereadZero: source.rereadZero,
+      };
     }),
     { concurrency: 1 }
   );
@@ -582,8 +615,27 @@ const validateRuntimeReceipt = Effect.fn("CoverageArtifacts.validateRuntimeRecei
     );
   }
 });
-const packageInvocationKey = (selection: CoverageProducerPackage) =>
-  `${selection.packageName}:${selection.invocationId}`;
+
+/**
+ * Name one canonical invocation of a package, whichever shard or partition ran it.
+ *
+ * **Example** (Key a package's first invocation)
+ *
+ * ```ts
+ * import { packageInvocationKey } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(packageInvocationKey({ packageName: "@beep/example", invocationId: "0" })) // "@beep/example:0"
+ * ```
+ *
+ * @param selection - The package and the id of its invocation.
+ * @returns The package name and invocation id, joined by a colon.
+ * @internal
+ * @category utilities
+ * @since 0.0.0
+ */
+export const packageInvocationKey = (
+  selection: Pick<CoverageProducerPackage, "invocationId" | "packageName">
+): string => `${selection.packageName}:${selection.invocationId}`;
 
 const sealPackage = Effect.fn("CoverageArtifacts.sealPackage")(function* (
   repoRoot: string,
@@ -609,14 +661,17 @@ const sealPackage = Effect.fn("CoverageArtifacts.sealPackage")(function* (
   );
   const target = path.join(artifactRoot, reportPath);
   yield* writeContainedFileString(repoRoot, target, text).pipe(mapError("cannot seal raw report."));
+  const actualTestFiles = yield* actualTests(repoRoot, selection);
+  const configured = yield* invocationSources(repoRoot, selection);
+  const inventory = yield* sourceInventory(selection, raw, configured);
   return CoveragePackageArtifact.make({
     selection,
     reportPath,
     reportSha256: yield* digest(text),
     runtimeReceiptPath,
     runtimeReceiptSha256: yield* digest(receiptText),
-    actualTestFiles: yield* actualTests(repoRoot, selection),
-    sources: yield* sourceInventory(repoRoot, selection, raw),
+    actualTestFiles,
+    sources: A.map(inventory, (source) => source.identity),
   });
 });
 
@@ -832,13 +887,16 @@ const loadManifest = Effect.fn("CoverageArtifacts.loadManifest")(function* (
     Order.mapInput(Order.String, (entry: CoveragePackageArtifact) => packageInvocationKey(entry.selection))
   );
   const selections = A.sort(expected.value.packages, Order.mapInput(Order.String, packageInvocationKey));
-  if (
-    !A.makeEquivalence(packageEquivalence)(
-      A.map(actual, (entry) => entry.selection),
-      selections
-    )
-  ) {
-    return yield* configurationError(`package assignment differs for ${manifest.partitionId}.`);
+  const claimed = A.map(actual, (entry) => entry.selection);
+  if (!A.makeEquivalence(packageEquivalence)(claimed, selections)) {
+    const disagreeing = A.appendAll(
+      A.differenceWith(packageEquivalence)(claimed, selections),
+      A.differenceWith(packageEquivalence)(selections, claimed)
+    );
+    const names = A.isReadonlyArrayEmpty(disagreeing)
+      ? "a repeated package"
+      : A.join(sorted(A.map(disagreeing, packageInvocationKey)), ", ");
+    return yield* configurationError(`package assignment differs for ${manifest.partitionId}: ${names}.`);
   }
   return manifest;
 });
@@ -915,7 +973,8 @@ const uncoveredLinesOf = (file: FileCoverage): CoverageUncoveredLines =>
 const loadSliceCoverage = Effect.fn("CoverageArtifacts.loadSlice")(function* (
   repoRoot: string,
   directory: string,
-  entry: CoveragePackageArtifact
+  entry: CoveragePackageArtifact,
+  configuredOnce: ReturnType<typeof invocationSources>
 ) {
   const receiptText = yield* readText(directory, entry.runtimeReceiptPath);
   if ((yield* digest(receiptText)) !== entry.runtimeReceiptSha256) {
@@ -928,25 +987,28 @@ const loadSliceCoverage = Effect.fn("CoverageArtifacts.loadSlice")(function* (
     return yield* configurationError(`report digest mismatch for ${entry.selection.packageName}.`);
   }
   const raw = yield* normalizedRaw(repoRoot, entry.selection, report);
-  const sources = yield* sourceInventory(repoRoot, entry.selection, raw);
-  if (!sourceEquivalence(sources, entry.sources)) {
+  const configured = yield* configuredOnce;
+  const inventory = yield* sourceInventory(entry.selection, raw, configured);
+  const recounted = A.map(inventory, (source) => source.identity);
+  if (!sourceEquivalence(recounted, entry.sources)) {
     return yield* configurationError(`stale source census for ${entry.selection.packageName}.`);
   }
   return yield* Effect.forEach(
-    sources,
-    Effect.fnUntraced(function* (source) {
-      const coverage = R.get(raw, source.path);
+    inventory,
+    Effect.fnUntraced(function* ({ identity, rereadZero }) {
+      const coverage = R.get(raw, identity.path);
       if (O.isSome(coverage)) return coverage.value;
-      const readText6 = yield* readText(repoRoot, source.path);
-      const empty = yield* structuralZero(source.path, readText6);
+      const empty = yield* rereadZero;
       return yield* O.match(empty, {
         onSome: Effect.succeed,
-        onNone: () => configurationError(`missing source ${source.path}.`),
+        onNone: () => configurationError(`missing source ${identity.path}.`),
       });
     }),
     { concurrency: 1 }
   );
 });
+
+const COVERAGE_VALIDATION_WIDTH = 4;
 
 /**
  * Validate complete partition artifacts and merge counters without running tests.
@@ -1029,6 +1091,7 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
     A.map(manifest.packages, (entry) => ({ entry, directory: path.dirname(path.resolve(root, file)) }))
   );
   const packages = A.groupBy(locatedPackages, (slice) => slice.entry.selection.packageName);
+  const validation = yield* Semaphore.make(COVERAGE_VALIDATION_WIDTH);
   return yield* Effect.forEach(
     A.sortWith(R.toEntries(packages), (entry) => entry[0], Order.String),
     Effect.fnUntraced(function* ([packageName, located]) {
@@ -1036,13 +1099,23 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
       const selection = yield* validatePackageInvocations(slices);
       const merged = createCoverageMap({});
       const seen = R.empty<string, string>();
-      const reports = yield* Effect.forEach(
-        located,
-        Effect.fnUntraced(function* ({ entry, directory }) {
-          const files = yield* loadSliceCoverage(repoRoot, directory, entry);
-          return entry.selection.testOnly ? [] : files;
+      const invocations = yield* Effect.forEach(
+        R.toEntries(A.groupBy(located, (slice) => packageInvocationKey(slice.entry.selection))),
+        Effect.fnUntraced(function* ([key, shards]) {
+          const configuredOnce = yield* Effect.cached(
+            invocationSources(repoRoot, shards[0].entry.selection, options.sourceCensus?.[key])
+          );
+          return A.map(shards, (shard) => ({ ...shard, configuredOnce }));
         }),
         { concurrency: 1 }
+      );
+      const reports = yield* Effect.forEach(
+        A.flatten(invocations),
+        ({ configuredOnce, directory, entry }) =>
+          Semaphore.withPermit(validation, loadSliceCoverage(repoRoot, directory, entry, configuredOnce)).pipe(
+            Effect.map((files) => (entry.selection.testOnly ? [] : files))
+          ),
+        { concurrency: COVERAGE_VALIDATION_WIDTH }
       );
       for (const file of A.flatten(reports)) {
         const fingerprint = yield* jsonDigest(instrumentationIdentity(file));
@@ -1077,7 +1150,7 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
         ),
       });
     }),
-    { concurrency: 4 }
+    { concurrency: COVERAGE_VALIDATION_WIDTH }
   );
 });
 
