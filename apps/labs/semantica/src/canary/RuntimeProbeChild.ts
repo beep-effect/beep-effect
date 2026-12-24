@@ -2,6 +2,7 @@
 
 import { $SemanticaId } from "@beep/identity/packages";
 import { OxigraphSparqlQueryServiceLive } from "@beep/oxigraph";
+import { canonicalDigest } from "@beep/rdf/Canonical";
 import { LiteralKit } from "@beep/schema";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
@@ -10,7 +11,6 @@ import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Result from "effect/Result";
 import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
@@ -19,7 +19,6 @@ import { LedgerLive } from "@/layers/LedgerLive";
 import { RdfProjectionLive } from "@/layers/RdfProjectionLive";
 import { LabConfigLive, RuntimeMode } from "@/runtime/Config";
 import { RuntimeLayer } from "@/runtime/Layer";
-import { contentDigestSync } from "@/schema/Digest";
 import { RunId } from "@/schema/Ids";
 import { CrashProjectionInput } from "@/schema/Reasoning";
 import { Ledger } from "@/services/Ledger";
@@ -100,7 +99,7 @@ const recoverProbe = Effect.fn("recoverProbe")(function* (provideServices: Provi
       const rdf = yield* RdfProjection;
       const snapshot = yield* ledger.read(runId);
       const projection = yield* rdf.rebuild(snapshot);
-      return Result.getOrThrow(contentDigestSync(S.Array(S.String))(projection.serializedQuads));
+      return yield* canonicalDigest(projection.dataset);
     })
   );
   yield* Console.log(digest);

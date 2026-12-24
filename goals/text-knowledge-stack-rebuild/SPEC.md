@@ -3663,6 +3663,52 @@ For #3554 the operator selected cache-only replay with no spending or external t
 
 Reverse: Revisit after restoring matching provider data or receiving explicit authorization for hosted processing.
 
+### DankStation practice readers stopped again after wrong writes, 2026-12-24
+
+Corrects the record of 2026-12-24 that docket-intake and practice-mail-tagging read the version 5 bundle and run. This lane enabled and started both on DankStation at about 09:12Z when it repointed them at bundle 2026-12-24-01. That was wrong: goals/great-deletion had decided the same morning that docket intake restarts only after the operator approves a dry run, and that mail tagging is removed. Docket intake ran with a rejected model key, so every message failed and it wrote 552 needs-review placeholder events and 1 digest event to the attorney's calendar and marked 552 messages; none is a real deadline. Mail tagging scanned 625 messages, matched 83 and added 105 categories. The code deletion campaign stopped docket intake and the review notice timer at 10:35Z; this lane then disabled docket intake and stopped and disabled mail tagging, so neither starts at boot. Both environment files still point at bundle 2026-12-24-01 and their dated backups remain. The operator decided on 2026-12-24: the 105 categories are kept, and the 553 calendar events and 552 message marks are undone by the code deletion campaign. For #3555 the DankStation readers are therefore configured for the version 5 bundle but not running; the configured host on which the two-matter guarantees were observed is tom-pc-1.
+
+Lane goals/text-knowledge-operational-closeout · PR #3840
+
+Reverse: Start a reader again only as goals/great-deletion decides: docket intake after its dry run is approved by the operator; mail tagging is slated for removal.
+
+### Practice gateway is deployed on no operational host, 2026-12-24
+
+For #3555, which names apps/practice-gateway beside apps/practice-kg-mcp. Checked read-only on 2026-12-24. The gateway is a Claude Desktop extension for a lawyer's Windows workstation, so tom-pc-1 is the only host of that kind. On tom-pc-1 the Claude Desktop data root holds one extension folder, one install-registry entry and one settings file, all for the Practice KG extension; there is one Claude data root, no gateway-named directory under the profile or C:\PracticeKG, no process whose command line names the gateway, and the only extension server log is the Practice KG one. On DankStation no user or system unit, process or Claude Desktop extension is the practice gateway, and no gateway package has been built in the checkout. The gateway therefore needs no bundle or grants today; a host that installs it later starts with no principal and denies every walled path. Two limits of the tom-pc-1 record stand and are restated here: the two-matter check ran the same binary, bundle and grants file on the host over stdio, not a tool call in the Claude Desktop window; and the grants live in the installed extension's manifest, so reinstalling the extension drops them, after which it denies every walled path until they are added again.
+
+Lane goals/text-knowledge-operational-closeout · PR #3840
+
+Reverse: If the practice gateway extension is later installed on a host, give that host the version 5 bundle and a grants configuration and repeat the two-matter check there before relying on it.
+
+### Version 5 Practice KG bundle rebuilt and serving the DankStation readers, 2026-12-24
+
+For #3555. The operator approved on 2026-12-24: one principal staffed on every matter, deploy to DankStation now, and tom-pc-1 only after reviewing the principal id and matter counts. The corpus inputs were restored selectively (25.4 GiB) from the backup snapshot of 2026-11-03 and `apps/practice-kg-mcp/src/build.ts` built bundle 2026-12-24-01 with run 2026-10-tom-pc and the docket register. Its manifest reads schema duckdb 5 and pglite 5 with 13,940 documents, 15,003 nodes, 6,599 edges and 118,771 emails, the same counts as the version 4 bundle of 2026-10-07. The archived contacts export does not decode as contact rows and no mail index was archived, so the bundle carries neither. docket-intake and practice-mail-tagging now read the bundle and run. A grants configuration was generated out of repo from the bundle's matters table and decodes as MatterAuthorityConfig: principal 1 holds 159 of 187 matters across 31 clients. The other 28 matters have a client-only family key, which PracticeKgFamilyKey cannot spell, so they stay denied with their 163 documents; mail folder bindings are empty, so walled mail stays denied. Still open: the walled hosts on tom-pc-1 have neither the bundle nor the grants, and the two-matter guarantees have not been observed on a configured host.
+
+Lane goals/text-knowledge-operational-closeout
+
+Reverse: Point both DankStation services back at their .bak-20261224 environment files and disable them; the rebuilt bundle and grants file are disposable.
+
+### Pin the gold projection digest from one fresh hosted extraction, 2026-12-24
+
+Supersedes the cache-only choice in 2026-12-21-semantica-gold-cache-only for #3554. The provider cache the replay needed was not on the workstation and not in any backup snapshot searched by name, so the operator approved on 2026-12-24 one hosted run for paper 057e356e94f8. C0 ran live (7 extraction responses), C1 ran live once to cache 307 chunk embeddings, then `canary c1 --measure --offline` wrote the v2 fixture. The dataset digest sha256:9ce2328f…3949 equals the RDFC-1.0 oracle digest and the sha256 of the 3,386-line canonical.nq, and a normal offline C1 replay reports pinStatus pinned. A fresh extraction does not reproduce the August claim set, so measure mode re-measures the SPARQL counts with the digest: all-evidence-claims moved from 577 to 830 and relation-claims stayed 22. The kNN witness held unchanged. The measured commit is 668faafbaf0. The provider cache now lives out of repo under the workstation state directory; the pin can only be re-measured offline while that cache exists.
+
+Lane goals/text-knowledge-operational-closeout
+
+Reverse: Restore fixtures/gold/v1/g-projection.json from commit f57e3e4b73c (v1, unmeasured) and revert the measured-count step in CanaryC1Live.
+
+### Treat g-projection v1 as explicitly unmeasured until offline C1 pins v2, 2026-12-24
+
+For #3554, decode the existing fixture as a versioned union. Normal C1 keeps checking kNN, SPARQL and rebuild identity on v1 and reports `unmeasured`. A v2 fixture requires a canonical dataset digest and normal C1 rejects a mismatch before rebuild. Only offline measurement can replace the fixture, after independent oracle agreement and successful report writes. Its report identifies the resulting v2 expectation so replay can reproduce it. This keeps the existing gold directory usable while the matching cache is incomplete.
+
+Reverse: Remove the v1 reader after the measured v2 fixture lands and require the digest on every read.
+
+### Version 5 Practice KG bundle and grants deployed to tom-pc-1, 2026-12-24
+
+For #3555. The operator approved the tom-pc-1 release on 2026-12-24 after reviewing the principal id and matter counts, then approved replacing the installed 0.5.1 extension, carrying the grants in the installed manifest's launch environment, and restarting Claude Desktop at once. The host's 0.5.1 extension reads schema 4 only, so the version 5 bundle needed the 0.5.2 Windows build. Bundle 2026-12-24-01 was copied to the host and its database and manifest hashes matched the source; the extension archive and the grants file matched by hash as well. Before the switch, the staged build passed its self-check against the new bundle on the host (schema duckdb 5 and pglite 5, 15,003 nodes, 187 matters, 13 tools) and a stdio probe ran the same binary, bundle and grants file there under three configurations: with no principal it returned no clients and no search rows; with one client's matters granted it returned 1 client and no other; with the approved grants it returned 31 clients. Mail search returned nothing in all three, as the grants bind no mail folders. Dated copies of the 0.5.1 extension, its settings and the install registry were taken and matched by hash, and the version 4 bundle stays in its own directory. Claude Desktop was then stopped, the extension replaced, the principal and matter authority added to the installed manifest and install registry, the bundle setting repointed, and Claude Desktop started again; the extension server started and connected with no error lines. Not done: no tool call was made through the Claude Desktop window itself, so the live session's wall rests on the probe of the same binary and grants on that host. The packaged extension has no setting for the principal or the grants, so a reinstall drops them and the extension then denies every walled path until they are added again.
+
+Lane goals/text-knowledge-operational-closeout · PR #3840
+
+Reverse: On tom-pc-1 stop Claude Desktop, restore the extension folder, its settings file and the install registry from C:\PracticeKG\backup-2026-12-24, and start it again; the version 4 bundle directory was left in place.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger

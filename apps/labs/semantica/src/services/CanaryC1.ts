@@ -28,7 +28,7 @@ type CanaryC1Failure =
   | ReportInvalid;
 
 interface CanaryC1Shape {
-  readonly run: (options: CanaryOptions) => Effect.Effect<C1EvalReport, CanaryC1Failure>;
+  readonly run: (options: CanaryOptions, measure?: boolean) => Effect.Effect<C1EvalReport, CanaryC1Failure>;
   readonly runWithSnapshot: (options: CanaryOptions) => Effect.Effect<C1ExecutionResult, CanaryC1Failure>;
 }
 

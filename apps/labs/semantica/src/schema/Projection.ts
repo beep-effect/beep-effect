@@ -1,4 +1,5 @@
 import { $SemanticaId } from "@beep/identity/packages";
+import { DatasetDigest } from "@beep/rdf/Canonical";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Equal from "effect/Equal";
@@ -55,6 +56,13 @@ export class SparqlExpectation extends S.Opaque<SparqlExpectation, { readonly br
   )
 ) {}
 
+const goldFields = {
+  model: ModelIdentity,
+  paper: CorpusPaperId,
+  knn: KnnExpectation,
+  sparql: S.NonEmptyArray(SparqlExpectation),
+};
+
 /**
  * Committed G-projection contract checked before C1 rebuild identity.
  *
@@ -64,30 +72,41 @@ export class SparqlExpectation extends S.Opaque<SparqlExpectation, { readonly br
  * one exact kNN witness and non-empty SPARQL result counts over F1 plus one
  * relation-gold paper.
  *
- * **Example** (Inspect the fixed schema version)
+ * **Example** (Inspect the measured schema version)
  *
  * ```ts
  * import { GProjectionExpectation } from "@/schema/Projection"
  *
- * console.log(GProjectionExpectation.fields.schemaVersion.schema.literal) // "g-projection/v1"
+ * console.log(GProjectionExpectation.cases["g-projection/v2"].fields.datasetDigest !== undefined) // true
  * ```
  *
  * @category models
  * @since 0.0.0
  */
-export class GProjectionExpectation extends S.Opaque<GProjectionExpectation, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schemaVersion: S.tag("g-projection/v1"),
-    model: ModelIdentity,
-    paper: CorpusPaperId,
-    knn: KnnExpectation,
-    sparql: S.NonEmptyArray(SparqlExpectation),
-  }).pipe(
-    $I.annoteSchema("GProjectionExpectation", {
-      description: "Frozen C1 projection expectations evaluated before any rebuild-identity assertion.",
-    })
-  )
-) {}
+export const GProjectionExpectation = S.Union([
+  S.Struct({ schemaVersion: S.tag("g-projection/v1"), ...goldFields }),
+  S.Struct({ schemaVersion: S.tag("g-projection/v2"), ...goldFields, datasetDigest: DatasetDigest }),
+]).pipe(
+  S.toTaggedUnion("schemaVersion"),
+  $I.annoteSchema("GProjectionExpectation", {
+    description: "Unmeasured or digest-pinned gold projection witnesses.",
+  })
+);
+
+/**
+ * Versioned gold projection evidence decoded from the fixture.
+ *
+ * **Example** (Select the fixture version)
+ *
+ * ```ts
+ * import type { GProjectionExpectation } from "@/schema/Projection"
+ * type Version = GProjectionExpectation["schemaVersion"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type GProjectionExpectation = typeof GProjectionExpectation.Type;
 
 /**
  * Exact canonical chunk text submitted to the embedding provider.
@@ -407,17 +426,28 @@ export class ProjectionWitness extends S.Opaque<ProjectionWitness, { readonly br
   )
 ) {}
 
-const C1EvalReportFields = S.Struct({
-  schemaVersion: S.tag("c1-eval-report/v1"),
+const c1SharedFields = {
   base: EvalReport,
   projection: ProjectionWitness,
   reportDigest: Sha256Hex,
   stage: S.tag("c1"),
+};
+
+const C1EvalReportV1Fields = S.Struct({ schemaVersion: S.tag("c1-eval-report/v1"), ...c1SharedFields });
+const C1EvalReportFields = S.Struct({
+  schemaVersion: S.tag("c1-eval-report/v2"),
+  ...c1SharedFields,
+  datasetDigest: DatasetDigest,
+  oracleDigest: DatasetDigest,
+  pinStatus: S.Literals(["unmeasured", "pinned"]),
 });
+
+const C1EvalReportBody = S.Union([C1EvalReportV1Fields, C1EvalReportFields]);
 
 const C1EvalReportChecks = S.makeFilterGroup([
   S.makeFilter(
-    (report: typeof C1EvalReportFields.Type) =>
+    (report: typeof C1EvalReportBody.Type) =>
+      (report.schemaVersion === "c1-eval-report/v1" || Equal.equals(report.datasetDigest, report.oracleDigest)) &&
       Equal.equals(report.base.unexpectedDegraded, 0) &&
       A.isReadonlyArrayEmpty(report.projection.degraded) &&
       A.isReadonlyArrayNonEmpty(report.projection.gProjection.knn.neighbors) &&
@@ -431,9 +461,9 @@ const C1EvalReportChecks = S.makeFilterGroup([
     })
   ),
   S.makeFilter(
-    (report: typeof C1EvalReportFields.Type) =>
+    (report: typeof C1EvalReportBody.Type) =>
       digestOmittingSync(
-        C1EvalReportFields,
+        C1EvalReportBody,
         "reportDigest"
       )(report).pipe(
         Result.match({
@@ -448,6 +478,27 @@ const C1EvalReportChecks = S.makeFilterGroup([
     })
   ),
 ]);
+
+/**
+ * **Example** (Inspect the historical report version)
+ *
+ * ```ts
+ * import { C1EvalReportV1 } from "@/schema/Projection"
+ * console.log(C1EvalReportV1.fields.schemaVersion.schema.literal) // "c1-eval-report/v1"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class C1EvalReportV1 extends S.Opaque<C1EvalReportV1, { readonly brand: unique symbol }>()(
+  C1EvalReportV1Fields.mapFields(identity)
+    .check(C1EvalReportChecks)
+    .pipe(
+      $I.annoteSchema("C1EvalReportV1", {
+        description: "Historical C1 evaluation evidence sealed before canonical dataset digests were introduced.",
+      })
+    )
+) {}
 
 /**
  * Content-addressed C1 report containing C0 truth and derived projection proof.
