@@ -481,6 +481,7 @@ describe("quality host budget", () => {
           const foreign = `${registry}/${missingPid}-foreign`;
           yield* fs.writeFileString(foreign, "");
           registryState.unreadableFile = foreign;
+          yield* TestClock.adjust("1 second");
           const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
             Effect.provideService(FileSystem.FileSystem, flaky),
             Effect.forkChild
@@ -892,12 +893,13 @@ describe("quality host budget", () => {
           yield* fs.remove(peer);
           const unwritten = `${registry}/${missingPid}-unwritten`;
           yield* fs.writeFileString(unwritten, "");
+          yield* TestClock.adjust("1 second");
           const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
-          yield* TestClock.adjust("9 seconds");
+          yield* TestClock.adjust("8 seconds");
           expect(waiting.pollUnsafe()).toBeUndefined();
           const during = yield* fs.exists(unwritten);
           expect(during).toBe(true);
-          yield* TestClock.adjust("2 seconds");
+          yield* TestClock.adjust("3 seconds");
           const admitted = yield* Fiber.join(waiting);
           expect(admitted).toEqual(holdsSlot);
           const after = yield* fs.exists(unwritten);
