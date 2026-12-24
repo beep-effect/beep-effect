@@ -455,6 +455,26 @@ describe("yeet merge-loop command wiring", () => {
           provideSpawner(spawner),
           Effect.provideService(ComputeProfileProbe, workstationProfileProbe)
         );
+        yield* Effect.forEach(
+          [
+            { flags: [], planned: "monitor:until-ready:submit" },
+            { flags: ["--monitor"], planned: "monitor:pr-checks:watch" },
+            { flags: ["--no-monitor"], planned: "" },
+          ],
+          Effect.fnUntraced(function* ({ flags, planned }) {
+            const lines = yield* linesOf(["open", "--plan", ...flags]);
+            const text = A.join(A.map(lines, String), "\n");
+            expect(text).toContain("publish:pr-create");
+            expect(
+              A.filter(["monitor:until-ready:submit", "monitor:pr-checks:watch"], (label) => Str.includes(label)(text))
+            ).toEqual(A.filter([planned], Str.isNonEmpty));
+          }),
+          { discard: true, concurrency: 1 }
+        ).pipe(
+          Effect.provideServiceEffect(Git, Git.make),
+          provideSpawner(spawner),
+          Effect.provideService(ComputeProfileProbe, workstationProfileProbe)
+        );
         // compute-profile-gate-routing P1: on a worker a plain publish takes the
         // yeet open posture, synthesizing a PR body unless --body-file names one.
         yield* fs.writeFileString(`${root}/worker-body.md`, "operator body\n");
@@ -1363,6 +1383,48 @@ it.layer(publishTailLayer, { timeout: "30 seconds" })("publish readiness-monitor
   );
 
   it.effect(
+    "starts and looks up no monitor under --no-monitor, and hands that to the provenance record",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "yeet-open-no-monitor-" });
+      const fixture = yield* tailFixture(root, "process.exit(1)");
+      const requests = yield* Ref.make<ReadonlyArray<YeetPrBodyRequest>>([]);
+      const loggedBefore = yield* TestConsole.logLines;
+      const result = yield* finishPublishWithPullRequestForTesting(
+        RepoRunPlan.make({ context: fixture.plan.context, steps: [readyCreate(root, ["--draft"])] }),
+        defaultYeetRunOptions({ hostedProof: true, noMonitor: true, openAs: "draft", pr: true }),
+        [],
+        fixture.recorder,
+        fixture.extras,
+        true,
+        {
+          ensurePullRequest: (_context, _steps, _recorder, _message, bodyRequest) =>
+            Ref.update(requests, A.appendAll(O.toArray(O.fromUndefinedOr(bodyRequest)))).pipe(
+              Effect.as(
+                YeetEnsuredPullRequest.make({
+                  number: 1427,
+                  url: O.some("https://github.com/o/r/pull/1427"),
+                  created: true,
+                })
+              )
+            ),
+          listJobs: () => Effect.die("must not read the job registry"),
+        }
+      );
+      expect(result.pushed).toBe(true);
+      const entries = yield* Ref.get(fixture.recorder);
+      expect(entries).toEqual([]);
+      const asked = yield* Ref.get(requests);
+      expect(A.map(asked, (request) => request.monitor)).toEqual([O.some("not-started")]);
+      const logs = yield* TestConsole.logLines;
+      const text = A.join(A.map(A.drop(logs, A.length(loggedBefore)), String), "\n");
+      expect(text).toContain("https://github.com/o/r/pull/1427 (draft)");
+      expect(text).toContain("no readiness monitor started (--no-monitor)");
+      expect(text).not.toContain("Its readiness monitor");
+    })
+  );
+
+  it.effect(
     "fails closed when no receipt reader is wired into a publish that opens ready",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -1897,10 +1959,22 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("published commit identity
         );
       }
     );
-    const executeHosted = (steps: ReadonlyArray<RepoPlanStep>) =>
+    const hookRuns = path.join(directory, "hook-runs");
+    const installPrePushHook = Effect.gen(function* () {
+      const hook = path.join(root, ".git/hooks/pre-push");
+      yield* fs.makeDirectory(path.dirname(hook), { recursive: true });
+      yield* fs.writeFileString(hook, `#!/bin/sh\nprintf x >> '${hookRuns}'\n`);
+      yield* fs.chmod(hook, 0o755);
+      yield* runFixtureGit(root, ["config", "core.hooksPath", path.dirname(hook)]);
+    });
+    const hookRunCount = fs.readFileString(hookRuns).pipe(
+      Effect.map(Str.length),
+      Effect.orElseSucceed(() => 0)
+    );
+    const executeHosted = (steps: ReadonlyArray<RepoPlanStep>, trustPushedHead = false) =>
       runHostedProofPublishPhasesForTesting(
         RepoRunPlan.make({ context, steps }),
-        defaultYeetRunOptions({ hostedProof: true, mode: "publish", pr: false }),
+        defaultYeetRunOptions({ hostedProof: true, mode: "publish", pr: false, trustPushedHead }),
         steps,
         [],
         recorder,
@@ -1918,6 +1992,8 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("published commit identity
       context,
       execute,
       executeHosted,
+      hookRunCount,
+      installPrePushHook,
       recorder,
       extras,
       fs,
@@ -1953,6 +2029,40 @@ it.layer(commandTestLayer, { timeout: "30 seconds" })("published commit identity
       const entries = yield* Ref.get(current.recorder);
       expect(A.map(entries, (entry) => entry.step.label)).toEqual(["publish:git:push"]);
     })
+  );
+
+  it.effect("yeet open on a worker runs no pre-push hook for a head the remote branch already holds", () =>
+    Effect.gen(function* () {
+      const current = yield* fixture();
+      yield* current.installPrePushHook;
+      yield* runFixtureGit(current.root, ["push", "--no-verify", "origin", "HEAD:refs/heads/main"]);
+      yield* current.executeHosted([current.push], true);
+      const trusted = yield* current.hookRunCount;
+      expect(trusted).toBe(0);
+      assertSome((yield* Ref.get(current.extras)).publishedHeadSha, current.committedHead);
+      const entries = yield* Ref.get(current.recorder);
+      expect(A.map(entries, (entry) => [entry.step.args[1], entry.result.exitCode])).toEqual([["--no-verify", 0]]);
+      yield* current.executeHosted([current.push]);
+      const untrusted = yield* current.hookRunCount;
+      expect(untrusted).toBe(1);
+    })
+  );
+
+  it.effect.each(["absent", "behind"] as const)(
+    "yeet open on a worker runs the pre-push hook when the remote branch is %s",
+    (state) =>
+      Effect.gen(function* () {
+        const current = yield* fixture();
+        yield* current.installPrePushHook;
+        if (state === "behind")
+          yield* runFixtureGit(current.root, ["push", "--no-verify", "origin", "HEAD~1:refs/heads/main"]);
+        yield* runFixtureGit(current.root, ["push", "--no-verify", "origin", "HEAD:refs/heads/other/main"]);
+        yield* current.executeHosted([current.push], true);
+        const runs = yield* current.hookRunCount;
+        expect(runs).toBe(1);
+        const remoteHead = yield* current.fs.readFileString(current.path.join(current.remote, "refs/heads/main"));
+        expect(Str.trim(remoteHead)).toBe(current.committedHead);
+      })
   );
 
   it.effect("retains no publication identity when the push fails", () =>

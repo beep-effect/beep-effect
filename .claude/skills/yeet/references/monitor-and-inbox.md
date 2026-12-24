@@ -12,6 +12,14 @@ it. Wait on its recorded job/session; consume its branch-scoped
 `.beep/yeet/runs/<run-id>/status.json` for progress between meaningful events.
 This removes duplicate API calls and repeated status text from agent context.
 
+A delegated agent whose orchestrator watches the PR opens it with
+`bun run beep yeet open --no-monitor`, so there is no job to cancel. The flag is
+on `open` only. It neither looks for nor stops a monitor that is already
+running. The provenance footer's "Readiness monitor" line reads `not started`
+after `--no-monitor`, `requested` after any other publish, and `started` once a
+monitor has recorded itself. Start one later with
+`bun run beep yeet monitor --until-ready --detach`.
+
 Before reporting that snapshot, check `createdAt`, `remote.headSha` and the
 monitor's process/job state. A snapshot older than two configured poll intervals,
 or one for another head, is historical evidence, not current readiness. Check

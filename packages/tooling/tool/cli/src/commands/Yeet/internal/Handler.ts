@@ -831,7 +831,11 @@ const prBodyRequestFor = Effect.fn("Yeet.prBodyRequestFor")(function* (
       Console.error(`[yeet] warning: ${error.message} Using the generated summary.`).pipe(Effect.as(O.none<string>()))
     )
   );
-  return YeetPrBodyRequest.make({ summary, hostedProof: options.hostedProof });
+  return YeetPrBodyRequest.make({
+    summary,
+    hostedProof: options.hostedProof,
+    monitor: O.some(options.noMonitor ? "not-started" : "requested"),
+  });
 });
 
 const reusablePublishMaySkipCommit = (options: YeetRunOptions): boolean =>
@@ -1263,7 +1267,8 @@ export const requireOpenReadyProofForTesting = requireOpenReadyProof;
 const settleOpenedPullRequest = Effect.fn("Yeet.settleOpenedPullRequest")(function* (
   plan: RepoRunPlan,
   prNumber: number,
-  created: boolean
+  created: boolean,
+  noMonitor: boolean
 ) {
   if (!created) return false;
   if (planOpensReady(plan.steps)) {
@@ -1274,7 +1279,7 @@ const settleOpenedPullRequest = Effect.fn("Yeet.settleOpenedPullRequest")(functi
   }
   if (!A.some(plan.steps, (step) => step.id === PR_HEAVY_ADMISSION_LABEL_STEP_ID)) {
     yield* Console.log(
-      `[yeet] draft #${prNumber} runs the cheap hosted tier only. Its readiness monitor reports cheap-tier reds, then holds at heavy-not-admitted instead of ending green. When the content is final: \`bun run beep yeet final-check\`, then \`bun run beep yeet ready\` (flips it and applies ${HEAVY_ADMISSION_LABEL}).`
+      `[yeet] draft #${prNumber} runs the cheap hosted tier only. ${noMonitor ? "" : "Its readiness monitor reports cheap-tier reds, then holds at heavy-not-admitted instead of ending green. "}When the content is final: \`bun run beep yeet final-check\`, then \`bun run beep yeet ready\` (flips it and applies ${HEAVY_ADMISSION_LABEL}).`
     );
   }
   return false;
@@ -1338,7 +1343,14 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
     );
     return ensured;
   }).pipe(provideYeetGhLogin(plan.context.repoRoot));
-  const openedReady = yield* settleOpenedPullRequest(plan, pullRequest.number, pullRequest.created);
+  const openedReady = yield* settleOpenedPullRequest(plan, pullRequest.number, pullRequest.created, options.noMonitor);
+  const opened = `[yeet] pull request: ${O.getOrElse(pullRequest.url, () => `#${pullRequest.number}`)}${pullRequest.created ? (openedReady ? " (ready for review)" : " (draft)") : ""}`;
+  if (options.noMonitor) {
+    yield* Console.log(
+      `${opened}\n[yeet] no readiness monitor started (--no-monitor); start one with: bun run beep yeet monitor --until-ready --detach`
+    );
+    return yield* publishResult(plan.context, !skipCommit);
+  }
   const submitSteps = A.filter(monitorSteps, (step) => step.id === MONITOR_READY_SUBMIT_STEP_ID);
   if (A.isReadonlyArrayEmpty(submitSteps)) {
     return yield* runPublishMonitorAndResult(plan.context, monitorSteps, recorder, extras, skipCommit);
@@ -1364,9 +1376,7 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
       return { job, running, attached };
     })
   );
-  yield* Console.log(
-    `[yeet] pull request: ${O.getOrElse(pullRequest.url, () => `#${pullRequest.number}`)}${pullRequest.created ? (openedReady ? " (ready for review)" : " (draft)") : ""}`
-  );
+  yield* Console.log(opened);
   if (attached) {
     yield* Console.log(
       "[yeet] background monitoring is unavailable; publication succeeded, continuing with the attached readiness monitor. Keep this process running until merge-ready or an actionable wave."
@@ -1397,6 +1407,40 @@ const finishPublishWithPullRequest = Effect.fn("Yeet.finishPublishWithPullReques
   return yield* publishResult(plan.context, !skipCommit);
 });
 
+const remoteBranchOf = (context: RepoRunContext, step: RepoPlanStep): string =>
+  pipe(
+    A.last(step.args),
+    O.filter(Str.startsWith("HEAD:refs/heads/")),
+    O.match({ onNone: () => `refs/heads/${context.branch}`, onSome: Str.slice(Str.length("HEAD:")) })
+  );
+
+// decision: worker-open-skips-hook-on-pushed-head
+const skippingProvedHook = Effect.fn("Yeet.skippingProvedHook")(function* (
+  context: RepoRunContext,
+  steps: ReadonlyArray<RepoPlanStep>,
+  head: GitObjectId
+) {
+  const push = A.findFirst(steps, (step) => step.id === GIT_PUSH_STEP_ID);
+  if (O.isNone(push)) return steps;
+  const git = yield* Git;
+  const branch = remoteBranchOf(context, push.value);
+  const alreadyPushed = yield* git.remoteUrl(context.repoRoot, { push: true }).pipe(
+    Effect.flatMap(Effect.fromOption),
+    Effect.flatMap((url) => git.lsRemote(context.repoRoot, url, { patterns: [branch] })),
+    Effect.map(A.some((entry) => entry.ref === branch && entry.sha === head)),
+    Effect.orElseSucceed(() => false)
+  );
+  if (!alreadyPushed) return steps;
+  yield* Console.log(
+    `[yeet] ${branch} already holds ${Str.takeLeft(12)(head)} on the remote; not running the pre-push hook again`
+  );
+  return A.map(steps, (step) =>
+    step.id === GIT_PUSH_STEP_ID
+      ? RepoPlanStep.make({ ...step, args: ["push", "--no-verify", ...A.drop(step.args, 1)] })
+      : step
+  );
+});
+
 // The end every publish route shares once its local gates have passed: the
 // receipt a ready open needs, the push, then the pull-request tail.
 const pushAndFinishPublish = Effect.fn("Yeet.pushAndFinishPublish")(function* (
@@ -1410,7 +1454,10 @@ const pushAndFinishPublish = Effect.fn("Yeet.pushAndFinishPublish")(function* (
   preparedHead: GitObjectId
 ) {
   yield* requireOpenReadyProof(plan, options, preparedHead);
-  yield* runPublishPushPhase(plan.context, publishSteps, recorder, extras, preparedHead);
+  const pushSteps = options.trustPushedHead
+    ? yield* skippingProvedHook(plan.context, publishSteps, preparedHead)
+    : publishSteps;
+  yield* runPublishPushPhase(plan.context, pushSteps, recorder, extras, preparedHead);
   return yield* finishPublishWithPullRequest(plan, options, monitorSteps, recorder, extras, skipCommit);
 });
 
@@ -3205,6 +3252,7 @@ export const runYeet = Effect.fn("Yeet.runYeet")(function* (
     mode: options.mode,
     monitor: options.monitor,
     noEdit: options.noEdit,
+    noMonitor: options.noMonitor,
     openAs: yeetPullRequestOpenModeFor({ requested: options.openAs, stackLayer: O.isSome(options.stackOn) }),
     pr: options.pr,
     proveFirst: options.proveFirst,

@@ -17,6 +17,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { Line } from "@beep/jsonl/Line";
 import { renderPrettyCommandJson } from "@beep/repo-cli-kit/cli/Json";
 import { LiteralKit } from "@beep/schema";
+import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -24,7 +25,6 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
@@ -244,6 +244,79 @@ export const PrProvenanceRole = LiteralKit(["created", "pushed", "monitored"]).p
  * @since 0.0.0
  */
 export type PrProvenanceRole = typeof PrProvenanceRole.Type;
+/**
+ * What a publish did about a readiness monitor.
+ *
+ * **Example** (Inspect publish outcomes)
+ *
+ * ```ts
+ * import { PrPublishMonitor } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(PrPublishMonitor.literals) // ["requested", "not-started"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const PrPublishMonitor = LiteralKit(["requested", "not-started"]).pipe(
+  $I.annoteSchema("PrPublishMonitor", {
+    description: "Whether a publish asked for a readiness monitor or was told to start none.",
+  })
+);
+/**
+ * **Example** (Type a publish that starts no monitor)
+ *
+ * ```ts
+ * import type { PrPublishMonitor } from "@beep/repo-cli/test/Yeet"
+ *
+ * const monitor: PrPublishMonitor = "not-started"
+ * console.log(monitor) // "not-started"
+ * ```
+ *
+ * @see {@link PrPublishMonitor} for the supported runtime values.
+ * @category type-level
+ * @since 0.0.0
+ */
+export type PrPublishMonitor = typeof PrPublishMonitor.Type;
+/**
+ * What the public footer says about the pull request's readiness monitor.
+ *
+ * **Details**
+ *
+ * `started` comes only from a monitor's own registry row, so a submission that
+ * failed keeps reading `requested`.
+ *
+ * **Example** (Inspect footer states)
+ *
+ * ```ts
+ * import { PublicPrMonitor } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(PublicPrMonitor.literals) // ["requested", "not-started", "started"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const PublicPrMonitor = LiteralKit([...PrPublishMonitor.literals, "started"]).pipe(
+  $I.annoteSchema("PublicPrMonitor", {
+    description: "Readiness monitor state named in the public provenance footer.",
+  })
+);
+/**
+ * **Example** (Type a running monitor)
+ *
+ * ```ts
+ * import type { PublicPrMonitor } from "@beep/repo-cli/test/Yeet"
+ *
+ * const monitor: PublicPrMonitor = "started"
+ * console.log(monitor) // "started"
+ * ```
+ *
+ * @see {@link PublicPrMonitor} for the supported runtime values.
+ * @category type-level
+ * @since 0.0.0
+ */
+export type PublicPrMonitor = typeof PublicPrMonitor.Type;
 /**
  * Evidence source attached to a locally discovered Claude display name.
  *
@@ -573,6 +646,7 @@ export class PrSessionRecord extends PrProvenance.extend<PrSessionRecord>($I`PrS
     runId: S.String,
     role: PrProvenanceRole,
     recordedAt: S.DateTimeUtcFromString,
+    monitor: PrPublishMonitor.pipe(S.optionalKey),
     packets: S.Array(PrProvenancePacket).pipe(
       S.withConstructorDefault(Effect.succeed(A.empty<PrProvenancePacket>())),
       S.withDecodingDefaultKey(Effect.succeed(A.empty<PrProvenancePacket>()))
@@ -698,6 +772,7 @@ export class PublicPrProvenance extends S.Opaque<PublicPrProvenance, { readonly 
       .check(S.isMinLength(1), S.isMaxLength(PUBLIC_PACKET_LIMIT))
       .pipe(S.optionalKey),
     otherPacketCount: S.Int.check(S.isGreaterThan(0)).pipe(S.optionalKey),
+    monitor: PublicPrMonitor.pipe(S.optionalKey),
   }).pipe(
     $I.annoteSchema("PublicPrProvenance", { description: "Only provenance data permitted to enter a GitHub PR body." })
   )
@@ -763,6 +838,11 @@ const sameSession = (left: PrSessionRecord, right: PrSessionRecord): boolean =>
     ? left.harness === right.harness && left.sessionId.value === right.sessionId.value
     : left.harness === right.harness && left.runId === right.runId;
 
+const publicMonitor = (records: ReadonlyArray<PrSessionRecord>): O.Option<PublicPrMonitor> =>
+  A.some(records, (record) => record.role === "monitored")
+    ? O.some("started")
+    : A.findFirst(A.sort(records, recordOrder), (record) => O.fromUndefinedOr(record.monitor));
+
 /**
  * Collapse append-only lifecycle history to the newest row for each distinct session.
  *
@@ -797,7 +877,8 @@ export const distinctPrSessions = (records: ReadonlyArray<PrSessionRecord>): Rea
  * public agent entries. Filesystem paths, session ids, run ids, and timestamps
  * cannot cross the output schema. Active packets are the union of the rows
  * recorded at the newest row's head, so a packet the current head no longer
- * links drops out.
+ * links drops out. The readiness monitor reads `started` once any monitor
+ * recorded its own row, otherwise what the newest publish did about one.
  *
  * **Gotchas**
  *
@@ -899,6 +980,7 @@ export const toPublicPrProvenance: {
       agents,
       ...(A.isReadonlyArrayNonEmpty(packets) ? { packets: A.take(packets, PUBLIC_PACKET_LIMIT) } : {}),
       ...(other > 0 ? { otherPacketCount: other } : {}),
+      ...O.getSomesStruct({ monitor: publicMonitor(records) }),
     });
   }
 );
@@ -954,6 +1036,11 @@ const entrypointText = (entrypoint: PrProvenanceEntrypoint): string =>
     "t3-code": "t3",
     unknown: "unknown",
   })[entrypoint];
+const monitorText = PublicPrMonitor.match({
+  requested: () => "requested by the publish; no monitor has reported yet",
+  "not-started": () => "not started (`--no-monitor`)",
+  started: () => "started",
+});
 /**
  * Render a version-two public provenance value as marker-bounded Markdown and JSON.
  *
@@ -1023,12 +1110,14 @@ export const renderPrProvenance = (provenance: PublicPrProvenance): string => {
   );
   const otherPackets = provenance.otherPacketCount === undefined ? "" : ` and ${provenance.otherPacketCount} more`;
   const packetLine = Str.isEmpty(packets) ? "" : `- Active packets: ${packets}${otherPackets}\n`;
+  const monitorLine =
+    provenance.monitor === undefined ? "" : `- Readiness monitor: ${monitorText(provenance.monitor)}\n`;
   const resume = O.match(provenance.pr, {
     onNone: () => "",
     onSome: (pr) =>
       `\n\nResume the publishing agent from any beep-effect checkout on the publishing workstation:\n\n${renderResumeFence(pr)}`,
   });
-  return `---\n\n<!-- yeet-provenance:start -->\n## Provenance\n\n- Workspace: <code>${escapeHtml(provenance.workspace)}</code>\n- Branch: <code>${escapeHtml(provenance.branch)}</code>\n${packetLine}- Agents (newest first):\n${agents}${resume}\n\n<!-- yeet-provenance\n${encoded}\n-->\n<!-- yeet-provenance:end -->\n`;
+  return `---\n\n<!-- yeet-provenance:start -->\n## Provenance\n\n- Workspace: <code>${escapeHtml(provenance.workspace)}</code>\n- Branch: <code>${escapeHtml(provenance.branch)}</code>\n${packetLine}${monitorLine}- Agents (newest first):\n${agents}${resume}\n\n<!-- yeet-provenance\n${encoded}\n-->\n<!-- yeet-provenance:end -->\n`;
 };
 
 /**

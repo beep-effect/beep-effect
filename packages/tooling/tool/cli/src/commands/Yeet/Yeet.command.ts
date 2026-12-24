@@ -201,6 +201,13 @@ const monitorFlag = Flag.Boolean("monitor").pipe(
   )
 );
 
+const openMonitorFlag = Flag.Boolean("monitor").pipe(
+  Flag.withDescription(
+    "Watch hosted PR checks attached after the open instead of submitting the detached --until-ready monitor; --no-monitor starts neither, for an agent whose orchestrator watches the PR"
+  ),
+  Flag.optional
+);
+
 const untilReadyFlag = Flag.Boolean("until-ready").pipe(
   Flag.withDefault(false),
   Flag.withDescription("Settle required checks and run read-first closeout, then exit when merge-ready")
@@ -524,7 +531,7 @@ const openFlags = {
   draft: draftFlag,
   head: headFlag,
   json: jsonFlag,
-  monitor: monitorFlag,
+  monitor: openMonitorFlag,
   packetDir: packetDirFlag,
   plan: planFlag,
   stackOn: stackOnFlag,
@@ -704,6 +711,11 @@ class SharedOptions extends S.Opaque<SharedOptions, { readonly brand: unique sym
       S.withConstructorDefault(Effect.succeed(false)),
       S.withDecodingDefaultTypeKey(Effect.succeed(false))
     ),
+    noMonitor: S.Boolean.pipe(
+      S.annotateKey({ description: "Open the pull request without starting a readiness monitor." }),
+      S.withConstructorDefault(Effect.succeed(false)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(false))
+    ),
     openAs: YeetPullRequestOpenMode.pipe(
       S.withConstructorDefault(Effect.succeed("ready" as const)),
       S.withDecodingDefaultTypeKey(Effect.succeed("ready" as const))
@@ -765,6 +777,11 @@ class SharedOptions extends S.Opaque<SharedOptions, { readonly brand: unique sym
       S.withConstructorDefault(Effect.succeed("full" as const)),
       S.withDecodingDefaultTypeKey(Effect.succeed("full" as const))
     ),
+    trustPushedHead: S.Boolean.pipe(
+      S.annotateKey({ description: "Skip the local pre-push hook for a head the remote branch already holds." }),
+      S.withConstructorDefault(Effect.succeed(false)),
+      S.withDecodingDefaultTypeKey(Effect.succeed(false))
+    ),
   }).pipe(
     $I.annoteSchema("SharedOptions", {
       description: "CLI option bag shared by Yeet commands before handler defaults are applied.",
@@ -795,6 +812,7 @@ const runYeetMode = (mode: YeetRunMode, options: SharedOptionsInput & { readonly
       mode,
       monitor: sharedOptions.monitor,
       noEdit: sharedOptions.noEdit,
+      noMonitor: sharedOptions.noMonitor,
       openAs: sharedOptions.openAs,
       pr: sharedOptions.pr,
       proveFirst: sharedOptions.proveFirst,
@@ -812,6 +830,7 @@ const runYeetMode = (mode: YeetRunMode, options: SharedOptionsInput & { readonly
       stagedOnly: sharedOptions.stagedOnly,
       summary: sharedOptions.summary,
       tier: sharedOptions.tier,
+      trustPushedHead: sharedOptions.trustPushedHead,
     })
   ).pipe(Effect.asVoid, Effect.provideService(YeetOpenReady, yeetOpenReadyHooks()));
 };
@@ -871,6 +890,7 @@ const runYeetPublish = Effect.fnUntraced(function* ({
     hostedProof: true,
     openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: true }),
     pr: true,
+    trustPushedHead: true,
   });
 }, Effect.scoped);
 
@@ -879,16 +899,24 @@ const runYeetPublish = Effect.fnUntraced(function* ({
 // heavy-admitted draft; everywhere else it opens ready on the head's receipt.
 const runYeetOpen = Effect.fnUntraced(function* ({
   draft,
+  monitor,
   title,
   ...options
-}: SharedOptionsInput & { readonly title: string; readonly draft: boolean }) {
+}: Omit<SharedOptionsInput, "monitor"> & {
+  readonly title: string;
+  readonly draft: boolean;
+  readonly monitor: O.Option<boolean>;
+}) {
   const profile = yield* readYeetComputeProfile("yeet open");
   return yield* runYeetMode("publish", {
     ...options,
     hostedProof: true,
     message: title,
+    monitor: O.contains(monitor, true),
+    noMonitor: O.contains(monitor, false),
     openAs: yeetRequestedOpenMode({ draft, hostedOnlyProof: profile === "worker" }),
     pr: true,
+    trustPushedHead: profile === "worker",
   });
 });
 
@@ -1223,7 +1251,7 @@ const yeetOpenCommand = Command.make("open", openFlags, ({ stateRoot, ...options
   provideYeetStateRoot(runYeetOpen(options), stateRoot)
 ).pipe(
   Command.withDescription(
-    "Push the committed HEAD and open (or reuse) its PR ready for review with the heavy-admission label, provenance footer and detached readiness monitor, running no cheap gate. Needs the head's passing final-check receipt, where each gate this machine could not run is a recorded --skip; --draft opens a cheap-tier draft instead"
+    "Push the committed HEAD and open (or reuse) its PR ready for review with the heavy-admission label, provenance footer and detached readiness monitor, running no cheap gate. Needs the head's passing final-check receipt, where each gate this machine could not run is a recorded --skip; --draft opens a cheap-tier draft instead; --no-monitor starts no monitor"
   )
 );
 
