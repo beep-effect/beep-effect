@@ -153,6 +153,21 @@ describe("@beep/law-practice-use-cases review verdict round trip", () => {
     );
   });
 
+  it.layer(TestLayer, { timeout: "10 seconds" })("verdicts recorded out of date order", (it) => {
+    it.effect(
+      "keeps the later-dated final verdict over an earlier-dated row recorded after it",
+      Effect.fnUntraced(function* () {
+        const queue = yield* ReviewQueue;
+        const item = yield* claimFinding;
+
+        yield* verdictAt(T_RIGHT, finding(BATCH_A, "right"));
+        yield* verdictAt(T_WRONG, finding(BATCH_B, "partly"));
+        const openItems5 = yield* queue.openItems([item]);
+        expect(openItems5).toStrictEqual([]);
+      })
+    );
+  });
+
   it.layer(TestLayer, { timeout: "10 seconds" })("question items", (it) => {
     it.effect(
       "never lists a question item as open, even with no verdict rows",

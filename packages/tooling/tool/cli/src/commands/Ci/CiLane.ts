@@ -1268,15 +1268,6 @@ const partitionExecutionArgs = (
     ]
   );
 
-const shardedLanePackages = (laneId: PartitionedCiLane): ReadonlyArray<string> =>
-  pipe(
-    CI_LANE_PARTITIONS,
-    A.filter((partition) => partition.lane === laneId && partition.shard !== undefined),
-    A.flatMap((partition) => partition.packages),
-    A.dedupe,
-    A.sort(Order.String)
-  );
-
 // decision: integration-rest-partition
 const isIntegrationRestPartition = (laneId: PartitionedCiLane, shard: O.Option<CiLanePartitionShard>): boolean =>
   laneId === "test-integration" && O.isNone(shard);
@@ -1290,11 +1281,7 @@ const integrationRestLaneStep = (
     repoRoot,
     `ci:test-integration:${partition}`,
     "test",
-    [
-      "--integration",
-      ...A.map(shardedLanePackages("test-integration"), (name) => `--filter=!${name}`),
-      ...turboShapeArgs(options),
-    ],
+    ["--integration", ...turboShapeArgs(options)],
     options.affected ? { TURBO_SCM_BASE: options.base } : undefined
   );
 

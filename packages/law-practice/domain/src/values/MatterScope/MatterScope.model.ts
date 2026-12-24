@@ -77,9 +77,7 @@ export type ScopeRef = typeof ScopeRef.Type;
  */
 export const LawPrincipalId = EntityIdValue.pipe(
   S.brand("SharedUserId"),
-  $LawPracticeDomainId
-    .create("values/LawClaim/LawClaim.model")
-    .annoteSchema("LawPrincipalId", { description: "The shared user id a law claim names as its principal." })
+  $I.annoteSchema("LawPrincipalId", { description: "The shared user id of a matter principal." })
 );
 
 /**
