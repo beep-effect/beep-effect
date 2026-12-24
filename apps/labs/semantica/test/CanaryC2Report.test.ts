@@ -4,6 +4,7 @@ import { DatasetDigest } from "@beep/rdf/Canonical";
 import { Sha256Hex } from "@beep/schema";
 import { ContentHash } from "@beep/schema/ContentHash";
 import { it } from "@beep/test-runner";
+import { assertSchemaArbitraryDecodesToSelf } from "@beep/test-utils";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -20,15 +21,21 @@ import { C2EvalReport, C2EvalReportV1, CrashIdentityWitness, ReasoningWitness } 
 const readWitness = Effect.promise(() =>
   Bun.file("../../../goals/semantica-canary/history/c2/full-w1.replay.eval-report.json").text()
 );
-const decodeV1 = S.decodeEffect(S.fromJsonString(C2EvalReportV1));
+const C2EvalReportV1Json = S.fromJsonString(C2EvalReportV1);
+const decodeV1 = S.decodeEffect(C2EvalReportV1Json);
+const C2EvalReportJson = S.fromJsonString(C2EvalReport);
+const decodeV2 = S.decodeEffect(C2EvalReportJson);
 
 describe("C2 report sealing", () => {
+  it("decodes generated crash identity witnesses to themselves", () => {
+    assertSchemaArbitraryDecodesToSelf(CrashIdentityWitness, { runs: 10 });
+  });
   it.layer(BunCrypto.layer, { timeout: "30 seconds" })((it) => {
     it.effect("seals a committed C2 witness and rejects a placeholder digest", () =>
       Effect.gen(function* () {
         const json = yield* readWitness;
         const previous = yield* decodeV1(json);
-        const incompatible = yield* Effect.exit(S.decodeEffect(S.fromJsonString(C2EvalReport))(json));
+        const incompatible = yield* Effect.exit(decodeV2(json));
         pipe(incompatible, Exit.isFailure, assertTrue);
         const sealed = yield* sealC2EvalReportV1(previous.base, previous.reasoning);
 

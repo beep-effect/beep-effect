@@ -4,7 +4,7 @@ import { OxigraphSparqlQueryServiceLive } from "@beep/oxigraph";
 import { canonicalDigest, canonicalize, DatasetDigest } from "@beep/rdf/Canonical";
 import { makeBlankNode, makeDataset, makeLiteral, makeNamedNode, makeQuad } from "@beep/rdf/Rdf";
 import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
+import { assertSchemaArbitraryDecodesToSelf, provideScopedLayer } from "@beep/test-utils";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -46,7 +46,14 @@ import { setupF1Slice } from "./helpers/F1Slice";
 
 const GProjectionExpectationJson = S.fromJsonString(GProjectionExpectation);
 const decodeGProjectionExpectationJson = S.decodeEffect(GProjectionExpectationJson);
+const C1EvalReportJson = S.fromJsonString(C1EvalReport);
+const decodeC1EvalReportJson = S.decodeEffect(C1EvalReportJson);
+const C1EvalTelemetryJson = S.fromJsonString(C1EvalTelemetry);
+const decodeC1EvalTelemetryJson = S.decodeEffect(C1EvalTelemetryJson);
 describe("G-projection expectations", () => {
+  it("decodes generated exact-kNN neighbors to themselves", () => {
+    assertSchemaArbitraryDecodesToSelf(KnnNeighbor, { runs: 10 });
+  });
   it.layer(Layer.merge(BunServices.layer, Digest.layerWebCrypto), { timeout: "30 seconds", excludeTestServices: true })(
     (it) => {
       it.effect("freezes the model, dimension, known neighbour, and non-empty SPARQL counts before C1", () =>
@@ -252,14 +259,10 @@ it.layer(Layer.merge(BunServices.layer, Digest.layerWebCrypto), { timeout: "30 s
         const { run, fs, fixture, nq, reportPath, telemetryPath, reportCandidate, telemetryCandidate } =
           yield* measureWorkflow("success");
         const measured = yield* run;
-        const report = yield* fs
-          .readFileString(reportPath)
-          .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(C1EvalReport))));
+        const report = yield* fs.readFileString(reportPath).pipe(Effect.flatMap(decodeC1EvalReportJson));
         expect(report.pinStatus).toBe("pinned");
         expect(report.reportDigest).toBe(measured.reportDigest);
-        const telemetry = yield* fs
-          .readFileString(telemetryPath)
-          .pipe(Effect.flatMap(S.decodeEffect(S.fromJsonString(C1EvalTelemetry))));
+        const telemetry = yield* fs.readFileString(telemetryPath).pipe(Effect.flatMap(decodeC1EvalTelemetryJson));
         expect(telemetry.reportDigest).toBe(report.reportDigest);
         const present = yield* Effect.forEach([reportCandidate, telemetryCandidate, nq], (file) => fs.exists(file), {
           concurrency: 1,
