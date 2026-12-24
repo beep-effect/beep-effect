@@ -9,7 +9,7 @@ enforcedBy: []
 
 On 2026-12-24 the check failed four times (runs 51493378182, 51574449221, 51620478529 and 51638404225) because a by-status run listing returned one run fewer than its `total_count`: 5 of 6, 3 of 4, 0 of 1 and 4 of 5. The likely cause is a run changing status while GitHub counts it. The first short walk failed the run, before the check could walk the listing again.
 
-A walk that ends on an empty page short of its total is now an unconfirmed walk. The check waits two seconds and walks the listing again, up to three walks. When every walk is short, the fullest one decides, by listing:
+A walk that ends on an empty page short of its total is now an unconfirmed walk. The check waits two seconds and walks the listing again, up to three walks. When every walk is short, the fullest one decides, counting each item once however many pages repeat it, by listing:
 
 - **`queued` and `in_progress` runs:** one missing run is accepted. The union of the walks counts, and the summary notes how many items the fullest walk read. Two or more missing runs fail the run, so an empty answer to a large total is never read as a quiet fleet.
 - **Runs created in the last two hours:** any missing run fails the run. This listing supplies a recent run the by-status listings miss, and it carries the launches and the progress.

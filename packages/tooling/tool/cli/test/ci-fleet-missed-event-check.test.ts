@@ -1036,6 +1036,23 @@ describe("fleet missed-event check review wave 2", () => {
     })
   );
 
+  it.effect("fails the run when a repeated run makes a queued listing two runs short look one short", () =>
+    Effect.gen(function* () {
+      const pages = [[4001, 4002, 4003], [4003]];
+      const error = yield* runCheck(fixtureOf({ reads: [[], []], jobs: [] }), {
+        overrides: {
+          runsPage: (query, page) =>
+            Effect.succeed(
+              FleetRunsQuery.guards.ByStatus(query)
+                ? FleetRunsPage.make({ runIds: O.getOrElse(A.get(pages, page - 1), A.empty<number>), totalCount: 5 })
+                : FleetRunsPage.make({ runIds: [], totalCount: 0 })
+            ),
+        },
+      }).pipe(Effect.flip);
+      expect(error.message).toBe("GitHub read runs ByStatus failed: listing stopped at page 3 with 3 of 5 items");
+    })
+  );
+
   it.effect("fails the run when every walk of a run's jobs is one job short", () =>
     Effect.gen(function* () {
       const job = queued(295, ago(12));

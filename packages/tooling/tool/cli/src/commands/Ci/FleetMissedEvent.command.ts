@@ -153,15 +153,15 @@ const walkListing = <A>({ endpoint, readPage, keyOf }: Listing<A>): Effect.Effec
     items: ReadonlyArray<A>,
     pages: number,
     totalsAgree: boolean,
-    shortfall: O.Option<ListingShortfall>
+    unmetTotal: O.Option<number>
   ): ListingWalk<A> => {
     const keys = HashSet.fromIterable(A.map(items, keyOf));
     return {
       items,
       keys,
       pages,
-      shortfall,
-      consistent: totalsAgree && O.isNone(shortfall) && HashSet.size(keys) === A.length(items),
+      shortfall: O.map(unmetTotal, (total) => ({ page: pages, read: HashSet.size(keys), total })),
+      consistent: totalsAgree && O.isNone(unmetTotal) && HashSet.size(keys) === A.length(items),
     };
   };
   const go = (
@@ -174,7 +174,7 @@ const walkListing = <A>({ endpoint, readPage, keyOf }: Listing<A>): Effect.Effec
       const total = O.getOrElse(firstTotal, () => totalCount);
       const totalsAgree = total === totalCount;
       return A.isReadonlyArrayEmpty(items) && A.length(all) < totalCount
-        ? Effect.succeed(finish(all, page, totalsAgree, O.some({ page, read: A.length(all), total: totalCount })))
+        ? Effect.succeed(finish(all, page, totalsAgree, O.some(totalCount)))
         : !totalsAgree || A.length(all) >= totalCount
           ? Effect.succeed(finish(all, page, totalsAgree, O.none()))
           : page < MAX_LISTING_PAGES
