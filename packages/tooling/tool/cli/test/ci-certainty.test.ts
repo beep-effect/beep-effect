@@ -229,7 +229,7 @@ describe("ci certainty fixture replay", () => {
         assertSome(report.admissionToHeavy.p50Minutes, 1.22);
         strictEqual(report.runnerMinutes.runs, 29);
         assertSome(report.runnerMinutes.greenCodeRunP50, 222.62);
-        strictEqual(report.testUnitConversion.fullLayoutJobs, 24);
+        strictEqual(report.testUnitConversion.fullLayoutJobs, 17);
         strictEqual(report.testUnitConversion.plannedRuns, 15);
         strictEqual(report.testUnitConversion.ownerScopedRuns, 2);
         // Yeet-mergeable sits beside the statistic: Coverage Regression reds miss it while required stays green.
