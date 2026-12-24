@@ -1,9 +1,7 @@
 # The Agentic Yoyo, illustrated
 
-Source for the illustrated page that carries the X article `THE_AGENTIC_YOYO.md`
-(repo root) under its animation. The article file is the single source of truth
-for the prose; this directory holds the page shell, the real data the animation
-runs on, and the build that joins them.
+The author keeps the article elsewhere. Pass its Markdown file to the build
+with `--md`. This directory holds the page shell and animation data.
 
 | File | Role |
 | --- | --- |
@@ -16,7 +14,7 @@ runs on, and the build that joins them.
 Rebuild (any output path; the page is published as an Artifact, never served from the repo):
 
 ```sh
-node explorations/beep-ci-operational-ontology/assets/agentic-yoyo/build.mjs --out /path/to/agentic-yoyo.html
+node explorations/beep-ci-operational-ontology/assets/agentic-yoyo/build.mjs --md /path/to/article.md --out /path/to/agentic-yoyo.html
 ```
 
 Add `--artifact-url <url>` once the page is shared; it fills the commented Sources
