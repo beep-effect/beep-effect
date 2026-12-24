@@ -171,7 +171,7 @@
       "lane": "nix",
       "contextName": "Nix Shell",
       "workflow": "check",
-      "required": true,
+      "required": false,
       "reportingNames": ["Nix Shell"],
       "shardFamilies": ["Nix Shell"],
       "heavyRoute": false

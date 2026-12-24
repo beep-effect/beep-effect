@@ -225,7 +225,7 @@ export class GuardedPullRequest extends S.Opaque<GuardedPullRequest, { readonly 
  * import { plannedFields } from "@beep/infra-github/RulesetGuard"
  * import * as O from "effect/Option"
  *
- * console.log(plannedFields(productionConfig.mainRuleset, O.none()).requiredChecks.length) // 14
+ * console.log(plannedFields(productionConfig.mainRuleset, O.none()).requiredChecks.length) // 13
  * ```
  *
  * @category models
@@ -510,7 +510,7 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
 
 /**
  * Compares the body the stack would write for the declared ruleset with the
- * live one and fails with {@link RulesetDrift} on any guarded difference except the exact desktop IPC retirement.
+ * live one and fails with {@link RulesetDrift} on any guarded difference except the exact Nix and desktop IPC retirement.
  *
  * **Example** (Compose the guard)
  *
@@ -536,17 +536,18 @@ export const guardRuleset = Effect.fn("InfraGithub.guardRuleset")(function* (rul
   const planned = plannedFields(ruleset, liveReviewerCheck(live));
   const captured = liveFields(live);
   const diffs = yield* diffFields(planned, captured);
-  const desktop = captured.requiredChecks[12];
-  if (
-    live.id === 10_240_248 &&
-    desktop?.context === "Professional Desktop IPC Stdio" &&
-    O.contains(desktop.integrationId, 15_368)
-  ) {
-    const retired = GuardedFields.make({ ...captured, requiredChecks: A.remove(captured.requiredChecks, 12) });
-    const remaining = yield* diffFields(planned, retired);
-    if (A.isReadonlyArrayEmpty(remaining)) return diffs;
-  }
-  if (A.isReadonlyArrayNonEmpty(diffs)) return yield* RulesetDrift.make({ diffs });
+  if (A.isReadonlyArrayEmpty(diffs)) return diffs;
+  const previous = GuardedFields.make({
+    ...planned,
+    requiredChecks: [
+      ...A.take(planned.requiredChecks, 11),
+      GuardedCheck.make({ context: "Nix Shell", integrationId: O.some(15_368) }),
+      GuardedCheck.make({ context: "Professional Desktop IPC Stdio", integrationId: O.some(15_368) }),
+      ...A.drop(planned.requiredChecks, 11),
+    ],
+  });
+  const remaining = yield* diffFields(previous, captured);
+  if (live.id !== 10_240_248 || A.isReadonlyArrayNonEmpty(remaining)) return yield* RulesetDrift.make({ diffs });
   return diffs;
 });
 

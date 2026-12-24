@@ -70,7 +70,7 @@ describe("the ruleset 10240248 guard", () => {
     expectPass(liveMain)
   );
 
-  it.effect("allows only the captured desktop IPC removal before deploy and requires it gone afterwards", () =>
+  it.effect("allows only the captured Nix and desktop IPC removals before deploy and verifies both afterwards", () =>
     Effect.gen(function* () {
       const previous = (integration_id: number) =>
         editRule("required_status_checks", (parameters) => {
@@ -78,9 +78,10 @@ describe("the ruleset 10240248 guard", () => {
           return {
             ...parameters,
             required_status_checks: [
-              ...A.take(checks, 12),
+              ...A.take(checks, 11),
+              { context: "Nix Shell", integration_id: 15_368 },
               { context: "Professional Desktop IPC Stdio", integration_id },
-              ...A.drop(checks, 12),
+              ...A.drop(checks, 11),
             ],
           };
         });

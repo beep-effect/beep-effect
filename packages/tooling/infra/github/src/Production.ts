@@ -156,7 +156,6 @@ export const productionConfig: StackConfig = StackConfig.make({
       check("Secret Scanning"),
       check("Security"),
       check("SAST"),
-      check("Nix Shell"),
       check("Heavy / Doctest"),
       check("JSDoc Ratchet"),
     ],

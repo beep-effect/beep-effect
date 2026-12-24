@@ -262,7 +262,7 @@ export class PullRequestRule extends S.Opaque<PullRequestRule, { readonly brand:
  * ```ts
  * import { productionConfig } from "@beep/infra-github/Production"
  *
- * console.log(productionConfig.mainRuleset.checks.length) // 14
+ * console.log(productionConfig.mainRuleset.checks.length) // 13
  * ```
  *
  * @category models

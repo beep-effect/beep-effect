@@ -352,10 +352,10 @@ variables and labels (GET, then PATCH; POST only on a 404). It does not hold for
 
 ### Ruleset 10240248 guard and the pre-arming evidence
 
-Ruleset 10240248 has 14 declared checks after the desktop IPC retirement.
-The pre-deploy guard also accepts the previous body with exactly one additional
-check at position 13, `Professional Desktop IPC Stdio` bound to GitHub Actions
-(App 15368). The workflow job still runs. Remove this exception after the first
+Ruleset 10240248 has 13 declared checks after the Nix and desktop IPC retirements.
+The pre-deploy guard also accepts the previous body with exactly two additional
+checks in positions 12 and 13, `Nix Shell` and `Professional Desktop IPC Stdio`, both bound to GitHub Actions
+(App 15368). Both workflow jobs still run. Remove this exception after the first
 successful update. The write-time comparison and post-deploy guard stay strict.
 
 - The stack does not own the `beep-reviewer` check. It reads the live one from a capture
@@ -409,7 +409,7 @@ gh api repos/beep-effect/beep-effect/rulesets/10240248 > ~/.local/state/beep/inf
 bun ruleset-guard.ts ~/.local/state/beep/infra-github/ruleset-10240248.live.json --diff-only
 ```
 
-Without `--diff-only` the deploy refuses every difference except the desktop removal above.
+Without `--diff-only` the deploy refuses every difference except the two removals above.
 
 ### One-time setup before arming
 
