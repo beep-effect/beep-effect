@@ -1338,11 +1338,11 @@ export const ProofFixture = 1;
       yield* Effect.forEach(
         ["third", "4/3"],
         Effect.fnUntraced(function* (selector) {
-          const exit = yield* withConfigEnv(
+          const error = yield* withConfigEnv(
             { BEEP_DOCGEN_SHARD: selector },
             runDocgenCommand(["local", "--full"])
-          ).pipe(provideSpawner(spawner), Effect.exit);
-          expect(Exit.isFailure(exit), selector).toBe(true);
+          ).pipe(provideSpawner(spawner), Effect.flip);
+          expect(String(error)).toContain("BEEP_DOCGEN_SHARD");
         }),
         { concurrency: 1, discard: true }
       );
