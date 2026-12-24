@@ -15,6 +15,7 @@ import { assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -148,13 +149,15 @@ it.layer(platform, { concurrent: false, timeout: "30 seconds" })("package-local 
           (packageDir) =>
             resolveLawsPackageScope(repoRoot, packageDir).pipe(
               Effect.flatMap(scanLawsPackage),
-              Effect.map((report) => [packageDir, report] as const)
+              Effect.exit,
+              Effect.map((exit) => [packageDir, exit] as const)
             ),
           { concurrency: 1 }
         );
         const swept = yield* scanLawsPackages(repoRoot, packageDirs);
         expect(swept).toEqual(alone);
-        expect(A.map(swept, ([, report]) => report.projectSourceFileCount)).toEqual([2, 1]);
+        const reports = A.getSomes(A.map(swept, ([, exit]) => Exit.getSuccess(exit)));
+        expect(A.map(reports, (report) => report.projectSourceFileCount)).toEqual([2, 1]);
       })
     );
   });

@@ -214,6 +214,8 @@ export const scanLawsPackage = Effect.fn("LawsPackage.scan")((scope: LawsPackage
  * each project it opened for as long as it lives: a shared one would hold the
  * syntax trees of the whole repository at once. The workspace-manifest walk
  * behind `package-test-imports` runs once, for the first package that needs it.
+ * A scan that breaks ends as its own package's failed exit, so the packages
+ * after it are still scanned.
  *
  * **Example** (Compose a sweep over two packages)
  * ```ts
@@ -224,7 +226,7 @@ export const scanLawsPackage = Effect.fn("LawsPackage.scan")((scope: LawsPackage
  *
  * @param repoRoot - Absolute repository root.
  * @param packageDirs - Repository-relative package directories, in report order.
- * @returns Each package directory with its report, in the given order.
+ * @returns Each package directory with the exit of its scan, in the given order.
  * @category utilities
  * @since 0.0.0
  */
@@ -241,8 +243,8 @@ export const scanLawsPackages = Effect.fn("LawsPackage.scanPackages")(function* 
       resolveLawsPackageScope(repoRoot, packageDir).pipe(
         Effect.flatMap((scope) => scanPackageLaws(scope, inspectTestImports)),
         Effect.provideServiceEffect(TSMorphService, createTSMorphService()),
-        Effect.onError(() => Console.log(`lint laws: ${packageDir}; the scan itself failed`)),
-        Effect.map((report) => [packageDir, report] as const)
+        Effect.exit,
+        Effect.map((exit) => [packageDir, exit] as const)
       ),
     { concurrency: 1 }
   );

@@ -9,10 +9,12 @@ import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cl
 import { workspaceMembers } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { findRepoRoot } from "@beep/repo-utils";
 import { A, Str } from "@beep/utils";
+import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as S from "effect/Schema";
@@ -85,6 +87,9 @@ const strictFailureLines = ([packageDir, { findings }]: SweptPackage): ReadonlyA
     strictFindingLines(packageDir)
   );
 
+const brokenScanLines = (packageDir: string, cause: Cause.Cause<unknown>): ReadonlyArray<string> =>
+  Str.split(`  - ${packageDir}: ${Str.replaceAll("\n", "\n    ")(Cause.pretty(cause))}`, "\n");
+
 const reportLines = ([packageDir, { findings, projectSourceFileCount }]: SweptPackage): ReadonlyArray<string> => [
   `lint laws: ${packageDir}; project_source_files=${projectSourceFileCount}`,
   ...A.flatMap(
@@ -101,13 +106,27 @@ const sweepPackageLaws = Effect.fn("Lint.sweepPackageLaws")(function* (
   packageDirs: ReadonlyArray<string>
 ) {
   const swept = yield* scanLawsPackages(root, packageDirs);
-  const strict = A.flatMap(swept, strictFailureLines);
-  const failedPackages = A.length(A.filter(swept, (entry) => A.isReadonlyArrayNonEmpty(strictFailureLines(entry))));
+  const scanned = A.getSomes(
+    A.map(swept, ([packageDir, exit]) => O.map(Exit.getSuccess(exit), (report): SweptPackage => [packageDir, report]))
+  );
+  const strict = A.flatMap(scanned, strictFailureLines);
+  const strictPackages = A.length(A.filter(scanned, (entry) => A.isReadonlyArrayNonEmpty(strictFailureLines(entry))));
+  const broken = A.flatMap(swept, ([packageDir, exit]) =>
+    O.match(Exit.getCause(exit), {
+      onNone: A.empty<string>,
+      onSome: (cause) => brokenScanLines(packageDir, cause),
+    })
+  );
+  const brokenPackages = A.length(swept) - A.length(scanned);
+  const failedPackages = strictPackages + brokenPackages;
   const lines = [
     ...(A.isReadonlyArrayNonEmpty(strict)
-      ? [`[lint:laws] strict law findings in ${failedPackages} package(s):`, ...strict]
+      ? [`[lint:laws] strict law findings in ${strictPackages} package(s):`, ...strict]
       : []),
-    ...A.flatMap(swept, reportLines),
+    ...(A.isReadonlyArrayNonEmpty(broken)
+      ? [`[lint:laws] the scan itself failed in ${brokenPackages} package(s):`, ...broken]
+      : []),
+    ...A.flatMap(scanned, reportLines),
     `lint laws: swept ${A.length(swept)} package(s); failed=${failedPackages}`,
   ];
   yield* Effect.forEach(lines, (line) => Console.log(line), { concurrency: 1, discard: true });
@@ -178,7 +197,8 @@ const runLintLaws = Effect.fn("Lint.laws")(function* ({
  * several workspaces one after another in this process; `--all-packages` takes
  * every workspace whose manifest declares `lint:laws`, and `--shard` splits it
  * over two processes. A sweep reports every package before it fails, with the
- * strict findings first and the package directory on each line.
+ * strict findings first and the package directory on each line. A package whose
+ * scan breaks is listed after them with its cause.
  *
  * Without a package the command runs the repository-wide
  * `tracked-shell-allowlist` and `no-tracked-python` laws over the git

@@ -971,6 +971,31 @@ describe("thin lint workers", { concurrent: false }, () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
+      "reports every other package of a laws sweep when the scan of one breaks",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture({
+          ...lawsFixturePackage("alpha", nativeSetSource),
+          ...lawsFixturePackage("broken", nativeSetSource),
+          ...lawsFixturePackage("gamma", nativeSetSource),
+          "packages/broken/tsconfig.test.json": "{ not json\n",
+        });
+        selection.root = root;
+        try {
+          const outcome = yield* runLaws("--all-packages");
+          expect(outcome.passed).toBe(false);
+          expect(outcome.swept).toEqual(["packages/alpha", "packages/gamma"]);
+          expect(outcome.lines).toContain("[lint:laws] strict law findings in 2 package(s):");
+          expect(outcome.lines).toContain("[lint:laws] the scan itself failed in 1 package(s):");
+          expect(A.filter(outcome.lines, Str.startsWith("  - packages/broken: "))).toHaveLength(1);
+          expect(outcome.lines).toContain("lint laws: swept 3 package(s); failed=3");
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
       "refuses a laws selection that contradicts itself",
       Effect.fnUntraced(function* () {
         const root = yield* makeLawsFixture(lawsFixturePackage("beta", lawAbidingSource));
