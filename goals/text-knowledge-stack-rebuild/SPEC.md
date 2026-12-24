@@ -107,7 +107,7 @@ ruling of 2026-11-09, recorded in `decisions/`). The final state is observable:
   minimum qualifiers before two claims may be compared. L4 `Stance` here is the
   admission workflow (`verbatim | proposed | admitted`) and does not decide
   Q7; that question reopens with that exploration's guard gate.
-- `goals/citation-extraction-engine` (completed-retained) owned the citation
+- goals/citation-extraction-engine (completed-retained) owned the citation
   identity module; P2 re-expresses the mention id over `OccurrenceId`, converts
   receipts on read, and records the change in that packet's history.
 - `goals/spar-document-annotation-wire` (completed-retained) shipped the OA/PROV
@@ -226,8 +226,8 @@ and the phase order is `PLAN.md`), this file is normative.
   first, lossless handoff), `apps/labs/semantica/src/layers` (projection and
   the `1` default), `packages/law-practice/use-cases` (`OfficeActionReview`
   `0.9`, `DocketIntake/DocketReview.policy.ts` unavailable-text check,
-  `IrToLaw` ports), `packages/law-practice/server/src/internal/Citation` and
-  `packages/law-practice/domain/src/values/Citation` (the `cm1:` preimage and
+  `IrToLaw` ports), packages/law-practice/server/src/internal/Citation and
+  packages/law-practice/domain/src/values/Citation (the `cm1:` preimage and
   the receipt read-time transform), the law-practice asset pack that receives the legal seeds.
 - `packages/tooling/test-kit/test-runner` pinned `test-utils` IRIs
   (re-published from the registry).
@@ -2321,7 +2321,7 @@ Reverse: Make construction canonicalize (effectful makeDataset with Equal as the
 
 ### P5: the eight held namespaces and semapv are pinned and the NamespacePin test covers every external namespace; sssom is not registered, 2026-11-23
 
-Map questions I11, S6 and T10. The P5 pin set is the eight namespaces decision `2026-11-19-p1-pin-scope-eight-namespaces` held back (dcat, dcterms, owl, rdf, rdfs, schema, sh, void), plus `semapv`. `semapv` is registered in the same commit as a new external shard holding the five justification terms the SSSOM `MappingSet` uses, so `MappingJustification` names declared, pinned terms. `sssom:` is not registered: P5 writes no SSSOM RDF or TSV, because no consumer reads one, and a namespace enters with its first consumer (RQ3). The `pinned-vocabularies` sync target (`packages/tooling/tool/cli/src/commands/SyncDataToTs/targets/PinnedVocabularies.ts`) acquires each artifact over the network and records location, revision, SPDX license, attribution, version, byte digest and terms digest.
+Map questions I11, S6 and T10. The P5 pin set is the eight namespaces decision `2026-11-19-p1-pin-scope-eight-namespaces` held back (dcat, dcterms, owl, rdf, rdfs, schema, sh, void), plus `semapv`. `semapv` is registered in the same commit as a new external shard holding the five justification terms the SSSOM `MappingSet` uses, so `MappingJustification` names declared, pinned terms. `sssom:` is not registered: P5 writes no SSSOM RDF or TSV, because no consumer reads one, and a namespace enters with its first consumer (RQ3). The `pinned-vocabularies` sync target (packages/tooling/tool/cli/src/commands/SyncDataToTs/targets/PinnedVocabularies.ts) acquires each artifact over the network and records location, revision, SPDX license, attribution, version, byte digest and terms digest.
 
 Licenses are recorded from the artifact, never invented. The rule follows decision `2026-11-20-p1-namespace-pins-live-tree-calls` point 3: a W3C artifact with no SPDX-identifiable notice is `LicenseRef-W3C-Document`. An artifact whose license cannot be attributed holds its pin, and with it the commit, until a source is found, as the nanopub license did in P4. `rdf/test/NamespacePin.test.ts` deletes `unpinnedUntilP5` (`:20`, `:72`). It asserts that the set of pinned prefixes equals the set of registry namespaces whose IRI is outside `IdentityAuthority`, each with an SPDX license and a `sha256:` digest. Any namespace P5 adds, internal or external, is in its shard and in this check in the same commit. The term snapshot takes the minor release the writer computes against `origin/main` over a stack that has merged a publishing base (decisions `2026-11-22-p1-the-snapshot-release-is-a-property-of-the-change-against-its-base-ref` and `2026-11-23-p5-stack-layers-write-the-term-snapshot-against-origin-main`).
 
@@ -2605,7 +2605,7 @@ Reverse: Type a different relator, or restore Mode with gUFO IntrinsicMode and E
 
 ### P5: the legal asset pack lives in law-practice domain assets with canonical JSON scheme sources and byte-preserved renderings, 2026-11-23
 
-Map questions T1, S2, S3 and S4. The pack lives at packages/law-practice/domain/assets/vocabulary/, which keeps the P0 ownership by the domain package (decision `2026-11-19-p0-routing-annotation-asset-pack-and-write-tool-host`). The domain does no IO. It exports a pure descriptor module whose manifest location is `new URL("../../../assets/vocabulary/manifest.jsonl", import.meta.url)`, the same addressing the law-practice server uses for its sealed assets (`packages/law-practice/server/src/internal/Citation/DiffWorker.ts:122`). The descriptor also exports the four `ConceptSchemePin`s of the pack. Any reader composes `TaxonomyLoader.layer` with a platform `FileSystem`. The domain `package.json` `files` gains `assets/vocabulary/**`, and its dependencies gain `@beep/ontology`, a product-slice-to-foundation edge.
+Map questions T1, S2, S3 and S4. The pack lives at packages/law-practice/domain/assets/vocabulary/, which keeps the P0 ownership by the domain package (decision `2026-11-19-p0-routing-annotation-asset-pack-and-write-tool-host`). The domain does no IO. It exports a pure descriptor module whose manifest location is `new URL("../../../assets/vocabulary/manifest.jsonl", import.meta.url)`, the same addressing the law-practice server uses for its sealed assets (packages/law-practice/server/src/internal/Citation/DiffWorker.ts:122). The descriptor also exports the four `ConceptSchemePin`s of the pack. Any reader composes `TaxonomyLoader.layer` with a platform `FileSystem`. The domain `package.json` `files` gains `assets/vocabulary/**`, and its dependencies gain `@beep/ontology`, a product-slice-to-foundation edge.
 
 The loadable source of truth is four JSON files: docketing, party-kinds, legal-roles and legal-intake. Each is the RFC 8785 canonical JSON encoding of the generic `ConceptScheme` schema, written once from the TypeScript seeds in the move commit. The six TTL and JSON-LD files move byte for byte as published renderings, so their committed SHA-256 values hold (map, stored-and-consumers section 10). They become digest-pinned reference rows that the loader does not decode. No repo code processes JSON-LD, and the three JSON-LD dialects in the files differ: `@graph` with `dct:` in the vocabularies, and a top-level scheme with `dcterms:` and `beep:` compact IRIs in legal-intake.
 

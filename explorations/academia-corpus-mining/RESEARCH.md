@@ -113,8 +113,8 @@ modified by this packet):
 | 2 | Identity as IRI | `goals/identity-iri-fold/README.md` | goal packet |
 | 2 | Legal ontology landscape | `explorations/legal-ontology-landscape/` | sibling exploration |
 | 3 retrieval-citation | Hybrid retrieval fusion | `goals/hybrid-retrieval-fusion-core/SPEC.md` | goal packet |
-| 3 | Citation-verified spans | `goals/citation-verified-span-substrate/SPEC.md` | goal packet |
-| 3 | Citation extraction | `goals/citation-extraction-engine/SPEC.md` | goal packet |
+| 3 | Citation-verified spans | goals/citation-verified-span-substrate/SPEC.md | goal packet |
+| 3 | Citation extraction | goals/citation-extraction-engine/SPEC.md | goal packet |
 | 3 | OA doc structure | [goals/law-doc-structure-oa-slice/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/law-doc-structure-oa-slice/SPEC.md) | goal packet |
 | 3 | Citation grounding prose | `docs/product/citation-grounding.md` | product doc |
 | 4 agent-architecture | Prose-to-Proof | `docs/product/prose-to-proof.md` | product doc |
@@ -145,9 +145,9 @@ The 15 high-priority routes in one line each:
 | attach-to | `goals/epistemic-bitemporal-edge-core` — boundary fixtures (competing lineages, qualifier-complete assessments) |
 | attach-to | `goals/semantic-foundation` — CQ/asserted-entailed/OWA-CWA diagnostics without widening M1 |
 | attach-to | `goals/identity-iri-fold` — negative fold fixtures; scoped reversible mappings outside the fold |
-| attach-to | `goals/citation-verified-span-substrate` — verified-anchor output explicitly non-authorizing |
+| attach-to | goals/citation-verified-span-substrate — verified-anchor output explicitly non-authorizing |
 | attach-to | `goals/hybrid-retrieval-fusion-core` — RRF scores explicitly non-epistemic; wrong-entity diagnostics |
-| attach-to | `goals/citation-extraction-engine` — preserve stage identity, ambiguity, unsupported slots |
+| attach-to | goals/citation-extraction-engine — preserve stage identity, ambiguity, unsupported slots |
 | attach-to | goals/law-doc-structure-oa-slice — full-pipeline coverage/abstention evidence |
 | extend | `goals/agentic-professional-runtime` — typed capabilities, decision-complete approval, outcome contracts |
 | attach-to | `goals/ingestion-secret-scrub` — prove `safeForPrompt` ≠ action authorization/egress policy |
