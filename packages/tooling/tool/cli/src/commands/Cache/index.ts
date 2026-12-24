@@ -61,6 +61,7 @@ export {
   CacheCensusWorkspace,
   CacheDashboardReport,
   CacheDashboardReportJson,
+  CacheDependencyLink,
   CacheDependencyTree,
   CacheExecutablePin,
   CacheFileCreationMask,
