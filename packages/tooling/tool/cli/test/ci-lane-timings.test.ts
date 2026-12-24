@@ -2011,7 +2011,7 @@ describe("ci lane timing admission window", () => {
         const exitFailed = Exit.isFailure(exit);
         assertTrue(exitFailed);
         expect(exit.cause.toString()).toContain(
-          "must expose a ratified required-context count (15 or 16 or 17 or 18); observed 19"
+          "must expose a ratified required-context count (13 or 15 or 16 or 17 or 18); observed 19"
         );
       }
     })

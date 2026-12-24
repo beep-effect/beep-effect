@@ -46,7 +46,7 @@ Higher sources outrank lower sources when they conflict.
 - The standard names Effect Cluster on Postgres as the first host and says `@beep/alchemy-postgres` remains until an Alchemy release carries the fixes (D5, D53).
 - A syntactic check is a Biome GritQL rule. A check that needs the import graph, the file system or generation lives in the repo CLI.
 - `bun run beep create-package` stays the only package bootstrap; the scaffolder goes through it.
-- The prototype (`scratchpad/model-first-slices/`) is a porting source for the checkers and generators (`shared/tooling/`, `scripts/`), never a dependency.
+- The [prototype at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices) is a porting source for the checkers and generators (`shared/tooling/`, `scripts/`), never a dependency.
 - The contract declares views and queries a second time until upstream splits the Api from the model; the standard says so and names the upstream target.
 
 ## Acceptance Criteria

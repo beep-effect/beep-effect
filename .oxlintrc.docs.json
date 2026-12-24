@@ -32,8 +32,6 @@
     "**/*.stories.tsx",
     "**/test/**",
     "**/tests/**",
-    "**/.storybook/**",
-    "**/vitest.storybook.config.ts",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**"
   ],

@@ -677,7 +677,7 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     )("refuses %s, which holds more than the script", (command) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);
-        expect(O.isSome(refusal)).toBe(true);
+        expect(O.getOrThrow(refusal)).toContain("Refused:");
       })
     );
 

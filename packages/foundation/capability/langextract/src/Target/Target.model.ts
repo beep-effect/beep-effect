@@ -112,7 +112,7 @@ const extractionTargetAttributesDefault = A.empty<string>();
  * console.log(
  *   ExtractionTarget.make({
  *     annotates: TargetAnnotation.cases.Mention.make({
- *       class: TermIri.make("https://beep-effect.com/ns/semantica/person"),
+ *       class: TermIri.make("https://schema.org/Person"),
  *     }),
  *     kind: "entity",
  *     name: "person",

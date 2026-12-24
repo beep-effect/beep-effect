@@ -47,7 +47,7 @@ and more useful than an absolute offline claim.
 
 **Question:** What site shape and action should the corpus support?
 
-**Answer:** One flagship narrative in the existing `apps/todox` app, with
+**Answer:** One flagship narrative in the existing apps/todox app, with
 "Request a private walkthrough" as the primary action.
 
 **Rationale:** The user selected a focused narrative rather than a broad site
@@ -137,7 +137,7 @@ invented).
 
 **Rationale:** The record was drafted from packet evidence
 (`research/PRODUCT-TRUTH.md`, `BRIEF.md`, this log) and confirmed in one
-structured round. It lives at `apps/todox/PRODUCT.md`. No image generation
+structured round. It lives at apps/todox/PRODUCT.md. No image generation
 exists in the shaping harness, so code-first is the only build path (nothing
 recorded — there was no choice to make); live-mode setup and optional
 source/CSP edits were deferred per the handoff boundary.
@@ -178,7 +178,7 @@ open items are decompose-stage deliverables, not shape questions: final
 public copy reconciled to `CLAIMS.jsonl`, the synthetic-demo script, the
 asset plan, and the tightened candidate-goal boundary. No `.impeccable`
 surface brief, direction contract, `DESIGN.md`, or implementation edit was
-made; `apps/todox/src/**` is untouched.
+made; apps/todox/src/\** is untouched.
 
 ## 2026-08-27 — walkthrough CTA email deferred
 

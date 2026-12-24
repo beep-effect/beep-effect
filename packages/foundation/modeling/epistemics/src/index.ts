@@ -81,11 +81,11 @@ export * from "./ClaimDispositionStatus/index.ts";
  *
  * ```ts
  * import { makeClaimEvidenceBasis } from "@beep/epistemics/ClaimEvidenceReview"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { ClaimEvidenceBasisSchema } = makeClaimEvidenceBasis({
- *   $I: $ScratchpadId.create("party/ClaimEvidenceReview"),
+ *   $I: $EpistemicsId.create("party/ClaimEvidenceReview"),
  *   claimRef: S.NonEmptyString
  * })
  * console.log(Object.keys(ClaimEvidenceBasisSchema.fields).length) // 5
@@ -145,9 +145,9 @@ export * from "./ClaimLog.ts";
  *
  * ```ts
  * import { makeClaimStateCounts } from "@beep/epistemics/ClaimProjection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
- * const { ClaimStateCountsSchema } = makeClaimStateCounts({ $I: $ScratchpadId.create("party/ClaimProjection") })
+ * const { ClaimStateCountsSchema } = makeClaimStateCounts({ $I: $EpistemicsId.create("party/ClaimProjection") })
  * console.log(Object.keys(ClaimStateCountsSchema.fields).length) // 4
  * ```
  *
@@ -176,9 +176,9 @@ export * from "./Confidence.ts";
  *
  * ```ts
  * import { makeContradictionVocabulary } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
- * const vocabulary = makeContradictionVocabulary({ $I: $ScratchpadId.create("party/Contradiction") })
+ * const vocabulary = makeContradictionVocabulary({ $I: $EpistemicsId.create("party/Contradiction") })
  * console.log(vocabulary.ContradictionDispositionStatus.Enum.rejected) // "rejected"
  * ```
  *
@@ -248,11 +248,11 @@ export * from "./EvidencePosition.schema.ts";
  *
  * ```ts
  * import { makeEvidenceVerification } from "@beep/epistemics/EvidenceVerification"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { EvidenceVerificationManifestationKey } = makeEvidenceVerification({
- *   $I: $ScratchpadId.create("party/EvidenceVerification"),
+ *   $I: $EpistemicsId.create("party/EvidenceVerification"),
  *   ids: { evidence: S.String.pipe(S.brand("EvidenceId")) }
  * })
  * console.log(S.is(EvidenceVerificationManifestationKey)("a".repeat(64))) // true
@@ -287,14 +287,14 @@ export * from "./KnowledgeInterval/index.ts";
  *
  * ```ts
  * import { makeEdgeEndpoint, makeLogicalEdgeIdentity } from "@beep/epistemics/LogicalEdgeIdentity"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { EdgeEndpoint } = makeEdgeEndpoint({
- *   $I: $ScratchpadId.create("party/EdgeEndpoint"),
+ *   $I: $EpistemicsId.create("party/EdgeEndpoint"),
  *   ids: { candidateClaim: S.String.pipe(S.brand("ClaimId")), evidence: S.String.pipe(S.brand("EvidenceId")) }
  * })
- * const { LogicalEdgeKey } = makeLogicalEdgeIdentity({ $I: $ScratchpadId.create("party/LogicalEdgeIdentity"), EdgeEndpoint })
+ * const { LogicalEdgeKey } = makeLogicalEdgeIdentity({ $I: $EpistemicsId.create("party/LogicalEdgeIdentity"), EdgeEndpoint })
  * console.log(S.is(LogicalEdgeKey)("a".repeat(64))) // true
  * ```
  *
@@ -325,9 +325,9 @@ export * from "./ValidInterval/index.ts";
  *
  * ```ts
  * import type { SchemaIdentity } from "@beep/epistemics/Factory"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
- * const $I: SchemaIdentity = $ScratchpadId.create("party/Claim")
+ * const $I: SchemaIdentity = $EpistemicsId.create("party/Claim")
  * console.log($I.make("Claim"))
  * ```
  *

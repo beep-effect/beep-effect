@@ -12,21 +12,22 @@ import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
+import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import * as TestConsole from "effect/testing/TestConsole";
 import { vi } from "vitest";
-import { currentCheckoutInventory } from "./support/CheckoutSkip.ts";
 import { fixturePackageFiles, policyCliFixtureFiles, writeFixtureFiles } from "./support/PolicyCliFixture.ts";
 import type {
   canUseTurboCacheSecretSession,
@@ -93,6 +94,42 @@ const runSweepCommand = Effect.fnUntraced(function* (
   );
 });
 const prefix = "packages/tooling/tool/cli";
+const lawAbidingSource = "export const value = 1;\n";
+const nativeSetSource = "export const value = new Set();\n";
+const wordyThunkSource =
+  'import * as A from "effect/Array";\nexport const helper = { onNone: () => A.empty<string>() };\n';
+const lawsFixturePackage = (name: string, source: string, scripts = '{ "lint:laws": "beep-cli lint laws" }') => ({
+  [`packages/${name}/package.json`]: `{ "name": "@beep/${name}", "scripts": ${scripts} }\n`,
+  [`packages/${name}/tsconfig.test.json`]: '{ "include": ["src"] }\n',
+  [`packages/${name}/src/index.ts`]: source,
+});
+const makeLawsFixture = Effect.fnUntraced(function* (files: Readonly<Record<string, string>>) {
+  const fs = yield* FileSystem.FileSystem;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "lint-laws-sweep-" });
+  yield* writeFixtureFiles(root, {
+    "package.json": '{ "name": "fixture", "workspaces": ["packages/*"] }\n',
+    ...files,
+  });
+  return root;
+});
+const textBetween = (line: string, before: string, after: string): string =>
+  A.headNonEmpty(Str.split(Str.slice(before.length)(line), after));
+const runLaws = Effect.fnUntraced(
+  function* (args: ReadonlyArray<string>) {
+    const passed = yield* run(["laws", ...args]).pipe(Effect.isSuccess);
+    const logged = yield* TestConsole.logLines;
+    const lines = A.filter(logged, P.isString);
+    const sweptLines = A.filter(lines, Str.includes("; project_source_files="));
+    const findingLines = A.filter(lines, Str.startsWith("  - "));
+    return {
+      passed,
+      lines,
+      swept: A.map(sweptLines, (line) => textBetween(line, "lint laws: ", ";")),
+      failing: A.dedupe(A.map(findingLines, (line) => textBetween(line, "  - ", " "))),
+    };
+  },
+  Effect.provideServiceEffect(Console.Console, TestConsole.make)
+);
 const decodeTurboTasks = S.decodeEffect(
   S.fromJsonString(
     S.Struct({
@@ -326,10 +363,10 @@ describe("thin lint workers", { concurrent: false }, () => {
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
         const files = [
-          "apps/labs/ciops/nested/seed.ts",
-          "apps/labs/ciops/view.tsx",
-          "apps/labs/ciops/entry.mts",
-          "apps/labs/ciops/entry.cts",
+          "apps/labs/example-lab/nested/seed.ts",
+          "apps/labs/example-lab/view.tsx",
+          "apps/labs/example-lab/entry.mts",
+          "apps/labs/example-lab/entry.cts",
         ];
         captured.mockImplementation(() =>
           Effect.succeed(
@@ -337,7 +374,7 @@ describe("thin lint workers", { concurrent: false }, () => {
               exitCode: 0,
               output: `2026/10/14 17:01:42.524785 Done assigning files to programs. Total programs: 0. Unmatched files: 6\n${A.join(
                 A.map(
-                  [...files, "apps/labs/ciops/readme.md", "apps/labs/ciops/data.json"],
+                  [...files, "apps/labs/example-lab/readme.md", "apps/labs/example-lab/data.json"],
                   (file) => `2026/10/14 17:01:42.524790   Unmatched file: ${root}/${file}`
                 ),
                 "\n"
@@ -346,7 +383,7 @@ describe("thin lint workers", { concurrent: false }, () => {
             })
           )
         );
-        const error = yield* run(["deprecated-apis", "--package", `${root}/apps/labs/ciops`]).pipe(Effect.flip);
+        const error = yield* run(["deprecated-apis", "--package", `${root}/apps/labs/example-lab`]).pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "LintProgramAssignmentError", files: A.sort(files, Order.String) });
         for (const file of files) expect(error).toMatchObject({ message: expect.stringContaining(file) });
       })
@@ -772,14 +809,14 @@ describe("thin lint workers", { concurrent: false }, () => {
       "keeps both lab and non-lab packages under the bounded native profile",
       Effect.fnUntraced(function* () {
         const root = yield* findRepoRoot();
-        yield* run(["deprecated-apis", "--package", `${root}/apps/labs/ciops`]);
+        yield* run(["deprecated-apis", "--package", `${root}/apps/labs/example-lab`]);
         expect(captured.mock.calls[0]?.[0].args).toEqual([
           "--config",
           `${root}/.oxlintrc.deprecated-apis.jsonc`,
           "--disable-nested-config",
           oxlintThreadsArg,
           "--no-error-on-unmatched-pattern",
-          "apps/labs/ciops",
+          "apps/labs/example-lab",
         ]);
         captured.mockClear();
         yield* run(["deprecated-apis", "--package", `${root}/apps/labsx/member`]);
@@ -898,6 +935,129 @@ describe("thin lint workers", { concurrent: false }, () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
+      "sweeps every package that declares lint:laws in one process and names each failing one",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture({
+          ...lawsFixturePackage("alpha", nativeSetSource),
+          ...lawsFixturePackage("beta", lawAbidingSource),
+          ...lawsFixturePackage("gamma", nativeSetSource),
+          ...lawsFixturePackage("undeclared", nativeSetSource, "{}"),
+        });
+        const [beta, gamma] = [`${root}/packages/beta`, `${root}/packages/gamma`];
+        selection.root = root;
+        try {
+          const all = yield* runLaws(["--all-packages"]);
+          expect(all.passed).toBe(false);
+          expect(all.swept).toEqual(["packages/alpha", "packages/beta", "packages/gamma"]);
+          expect(all.failing).toEqual(["packages/alpha", "packages/gamma"]);
+          expect(all.lines).toContain("[lint:laws] strict law findings in 2 package(s):");
+          expect(all.lines).toContain("  - packages/alpha native-runtime: failed; findings=1");
+          expect(all.lines).toContain("lint laws: swept 3 package(s); failed=2");
+
+          const first = yield* runLaws(["--all-packages", "--shard", "1/2"]);
+          const second = yield* runLaws(["--all-packages", "--shard", "2/2"]);
+          expect(A.sort([...first.swept, ...second.swept], Order.String)).toEqual(all.swept);
+          expect([first.passed, second.passed]).toEqual([false, true]);
+
+          const chosen = yield* runLaws(["--target", gamma, "--target", beta, "--target", gamma]);
+          expect(chosen.passed).toBe(false);
+          expect(chosen.swept).toEqual(["packages/beta", "packages/gamma"]);
+          expect(chosen.failing).toEqual(["packages/gamma"]);
+          expect(execution).not.toHaveBeenCalled();
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "reports every other package of a laws sweep when the scan of one breaks",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture({
+          ...lawsFixturePackage("alpha", nativeSetSource),
+          ...lawsFixturePackage("broken", nativeSetSource),
+          ...lawsFixturePackage("gamma", nativeSetSource),
+          "packages/broken/tsconfig.test.json": "{ not json\n",
+        });
+        selection.root = root;
+        try {
+          const outcome = yield* runLaws(["--all-packages"]);
+          expect(outcome.passed).toBe(false);
+          expect(outcome.swept).toEqual(["packages/alpha", "packages/gamma"]);
+          expect(outcome.lines).toContain("[lint:laws] strict law findings in 2 package(s):");
+          expect(outcome.lines).toContain("[lint:laws] the scan itself failed in 1 package(s):");
+          expect(A.filter(outcome.lines, Str.startsWith("  - packages/broken: "))).toHaveLength(1);
+          expect(outcome.lines).toContain("lint laws: swept 3 package(s); failed=3");
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "prints an advisory finding of a laws sweep without failing it",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture(lawsFixturePackage("wordy", wordyThunkSource));
+        selection.root = root;
+        try {
+          const outcome = yield* runLaws(["--all-packages"]);
+          expect(outcome.passed).toBe(true);
+          expect(outcome.failing).toEqual([]);
+          expect(outcome.lines).toContain("lint laws: packages/wordy terse-effect; findings=1; advisory=true");
+          expect(A.filter(outcome.lines, Str.startsWith("lint laws: packages/wordy terse-effect: "))).toHaveLength(1);
+          expect(outcome.lines).toContain("lint laws: swept 1 package(s); failed=0");
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "refuses a laws selection that contradicts itself",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture(lawsFixturePackage("beta", lawAbidingSource));
+        const one = ["--package", `${root}/packages/beta`];
+        const target = ["--target", `${root}/packages/beta`];
+        selection.root = root;
+        try {
+          for (const accepted of [["--all-packages"], one, target]) {
+            const outcome = yield* runLaws(accepted);
+            expect([accepted, outcome.passed]).toEqual([accepted, true]);
+          }
+          for (const refused of [
+            ["--all-packages", ...target],
+            [...one, ...target],
+            ["--shard", "1/2", ...target],
+          ]) {
+            const outcome = yield* runLaws(refused);
+            expect([refused, outcome.passed, outcome.swept]).toEqual([refused, false, []]);
+          }
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "fails a laws sweep that finds no package to scan",
+      Effect.fnUntraced(function* () {
+        const root = yield* makeLawsFixture(lawsFixturePackage("undeclared", lawAbidingSource, "{}"));
+        selection.root = root;
+        try {
+          const outcome = yield* runLaws(["--all-packages"]);
+          expect([outcome.passed, outcome.swept]).toEqual([false, []]);
+        } finally {
+          selection.root = "";
+        }
+      })
+    );
+  });
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
       "propagates oxlint worker failures",
       Effect.fnUntraced(function* () {
         execution.mockImplementation(() => Effect.succeed(7));
@@ -949,28 +1109,6 @@ const checkUnassignedFixture = Effect.fnUntraced(function* (root: string, fixtur
 });
 
 describe("executed lint workers", { concurrent: false }, () => {
-  it.layer(platform, { timeout: "30 seconds" })((it) => {
-    it.effect(
-      "executes deprecated APIs on the ciops lab package",
-      () =>
-        Effect.gen(function* () {
-          // The lab package is found by name, wherever it lives. It is not a product leaf, so a
-          // checkout without @beep/ciops fails here rather than skipping.
-          const inventory = yield* currentCheckoutInventory;
-          const ciops = yield* Effect.fromOption(HashMap.get(inventory.workspaces, "@beep/ciops"));
-          const root = yield* findRepoRoot();
-          const result = yield* StepExec.runCaptured({
-            command: "bun",
-            args: ["run", `${root}/${prefix}/src/bin.ts`, "--", "lint", "deprecated-apis", "--package", "."],
-            cwd: `${root}/${ciops}`,
-            env: R.filter(process.env, (_, key) => !Str.startsWith("VITEST")(key)),
-            extendEnv: false,
-          });
-          expect(result.exitCode, result.output).toBe(0);
-        }),
-      EXECUTED_WORKER_TIMEOUT_MILLIS
-    );
-  });
   for (const worker of ["laws", "jsdoc", "deprecated-apis"]) {
     it.layer(platform, { timeout: "30 seconds" })((it) => {
       it.effect(

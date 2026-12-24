@@ -38,9 +38,7 @@ database access remains banned.
 
 Generic schema-derived projection now lives in-tree at
 `@beep/effect-drizzle` (member root
-`packages/ecosystem/effect-drizzle/**`). It graduated from `scratchpad/bsl`
-(PR #651). `@beep/drizzle` keeps execution (the SQL service, transactions, and
-error normalization) permanently. Shared and slice tables use `toPgTable` and
+`packages/ecosystem/effect-drizzle/**`). Shared and slice tables use `toPgTable` and
 publish concrete product table metadata; they do not own a separate SQL DSL or
 a domain-to-persistence mapping layer.
 

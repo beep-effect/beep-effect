@@ -55,10 +55,10 @@ export const ValueConflictConfidence = Confidence.make(0.9);
  *
  * ```ts
  * import { makeContradictionDetectionVocabulary } from "@beep/epistemics/ContradictionDetection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
  * const { DetectionPolarity } = makeContradictionDetectionVocabulary({
- *   $I: $ScratchpadId.create("party/ContradictionDetection")
+ *   $I: $EpistemicsId.create("party/ContradictionDetection")
  * })
  * console.log(DetectionPolarity.Enum.negated) // "negated"
  * ```
@@ -126,10 +126,10 @@ export type ContradictionDetectionVocabulary = ReturnType<typeof makeContradicti
  *
  * ```ts
  * import { makeContradictionDetectionVocabulary, makeDetectionBelief } from "@beep/epistemics/ContradictionDetection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ContradictionDetection")
+ * const $I = $EpistemicsId.create("party/ContradictionDetection")
  * const { DetectionBeliefSchema } = makeDetectionBelief({
  *   $I,
  *   vocabulary: makeContradictionDetectionVocabulary({ $I }),
@@ -234,10 +234,10 @@ export const makeDetectionBelief = <
  *   makeContradictionDetectionSnapshot,
  *   makeContradictionDetectionVocabulary
  * } from "@beep/epistemics/ContradictionDetection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ContradictionDetection")
+ * const $I = $EpistemicsId.create("party/ContradictionDetection")
  * const { ContradictionDetectionSnapshotSchema } = makeContradictionDetectionSnapshot({
  *   $I,
  *   vocabulary: makeContradictionDetectionVocabulary({ $I }),
@@ -299,10 +299,10 @@ export const makeContradictionDetectionSnapshot = <
  * ```ts
  * import { makeContradictionVocabulary } from "@beep/epistemics/Contradiction"
  * import { makeDetectedContradiction } from "@beep/epistemics/ContradictionDetection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ContradictionDetection")
+ * const $I = $EpistemicsId.create("party/ContradictionDetection")
  * const { DetectedContradictionSchema } = makeDetectedContradiction({
  *   $I,
  *   contradiction: makeContradictionVocabulary({ $I }),

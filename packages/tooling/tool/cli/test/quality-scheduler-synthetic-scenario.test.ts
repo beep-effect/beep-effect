@@ -1,4 +1,3 @@
-import * as NodeURL from "node:url";
 import {
   AdmissionConfig,
   AdmissionEvictionJournal,
@@ -17,7 +16,6 @@ import {
   processIdentityStatus,
   processStartIdentityForPid,
   provideRuntimeRootForTesting,
-  QualitySchedulerError,
   RuntimeRootChoice,
   reapAdmissionState,
   setAdmissionEvictionProtocol,
@@ -35,14 +33,11 @@ import { assertDefined, assertTrue, deepStrictEqual } from "@effect/vitest/utils
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
-import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
-import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
@@ -58,7 +53,6 @@ import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 
 // Ruling 10's synthetic producer: admission rows come from the real scheduler.
-const producerPath = "packages/tooling/tool/cli/test/quality-scheduler-synthetic-scenario.test.ts";
 const isAdmissionJournalLeaseEvictedV3 = S.is(AdmissionJournalLeaseEvictedV3);
 const isAdmissionJournalTicketEvictedV3 = S.is(AdmissionJournalTicketEvictedV3);
 const isAdmissionJournalReleasedV3 = S.is(AdmissionJournalReleasedV3);
@@ -70,12 +64,6 @@ const decodeLeaseEffect = S.decodeUnknownEffect(S.fromJsonString(YeetAdmissionLe
 const encodeTicketEffect = S.encodeEffect(S.fromJsonString(YeetAdmissionTicket));
 const decodeTicketEffect = S.decodeUnknownEffect(S.fromJsonString(YeetAdmissionTicket));
 const decodeJsonObject = S.decodeUnknownEffect(S.fromJsonString(S.JsonObject));
-const encodeScenario = S.encodeUnknownEffect(S.fromJsonString(S.JsonObject, { space: 2 }));
-const sha256Hex = Effect.fnUntraced(function* (bytes: Uint8Array) {
-  const crypto = yield* Digest.Digest;
-  const digest1 = yield* crypto.digest(Digest.sha256, bytes);
-  return Hex.encode(digest1);
-});
 const randomAttemptId = Effect.fnUntraced(function* () {
   const crypto = yield* SecureRandom.SecureRandom;
   const uuidV42 = yield* crypto.uuidV4();
@@ -96,22 +84,12 @@ const expectedTags = {
   "admission-ticket-evicted": 1,
   "admission-released": 1,
 };
-const steps = [
-  "Publish protocol v2 with eviction on under the runtime-root test override.",
-  "Admit contender A with an attemptId, checkout root, and branch into the only slot; hold its lease.",
-  "Wait for contender B to enqueue behind A, then interrupt B while waiting.",
-  "Write synthetic dead-owner lease and ticket fixtures with distinct checkout roots and attemptIds.",
-  "Reap both fixtures through the real eviction and attempt-termination writers; acknowledge all claims.",
-  "Finish A, assert the complete per-nonce chains, then reap again to prove idempotence and lock cleanup.",
-];
-type ScenarioChain = { readonly label: string; readonly nonce: string; readonly tags: ReadonlyArray<string> };
 
 const eventTag = (event: AdmissionJournalEvent) => event._tag;
 const journalLines = (text: string) => pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty));
 const isLockPath = Str.includes(".lock");
 const isStagingPath = Str.includes(".tmp-");
 // Locks and atomic-write staging files are process residue, never scenario state.
-const isTransientPath = (entry: string) => isLockPath(entry) || isStagingPath(entry);
 
 const listDirectory = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -171,67 +149,6 @@ const withPrependedPath = <Value, Failure, Requirements>(
       })
   );
 
-const copySettledState = Effect.fn("SyntheticAdmission.copySettledState")(function* (source: string, target: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.makeDirectory(target, { recursive: true });
-  const entries = yield* fs.readDirectory(source, { recursive: true });
-  yield* Effect.forEach(
-    A.filter(entries, (entry) => !isTransientPath(entry)),
-    Effect.fnUntraced(function* (entry) {
-      const from = path.join(source, entry);
-      const to = path.join(target, entry);
-      if ((yield* fs.stat(from)).type === "Directory") {
-        yield* fs.makeDirectory(to, { recursive: true });
-      } else {
-        yield* fs.makeDirectory(path.dirname(to), { recursive: true });
-        yield* fs.copy(from, to, { overwrite: false });
-      }
-    }),
-    { concurrency: 1, discard: true }
-  );
-});
-
-const exportScenario = Effect.fn("SyntheticAdmission.exportScenario")(function* (
-  runtimeDir: string,
-  target: string,
-  chains: ReadonlyArray<ScenarioChain>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  if ((yield* fs.exists(target)) && (yield* Effect.map(fs.readDirectory(target), A.isArrayNonEmpty))) {
-    return yield* QualitySchedulerError.make({
-      message: "BEEP_CIOPS_SYNTHETIC_ROOT must be empty; refusing to overwrite a non-empty export target.",
-    });
-  }
-  yield* fs.makeDirectory(target, { recursive: true });
-  const admissionRoot = path.join(runtimeDir, "beep", "admit");
-  const admissionTarget = path.join(target, "admission");
-  yield* fs.makeDirectory(admissionTarget);
-  for (const file of ["journal.ndjson", "protocol.json"]) {
-    yield* fs.copy(path.join(admissionRoot, file), path.join(admissionTarget, file), { overwrite: false });
-  }
-  for (const directory of ["leases", "queue", "claims", "quarantine"]) {
-    yield* copySettledState(path.join(admissionRoot, directory), path.join(admissionTarget, directory));
-  }
-  for (const label of ["contender-a", "dead-lease", "dead-ticket"]) {
-    const relative = path.join("checkouts", label, ".beep", "yeet", "runs");
-    yield* copySettledState(path.join(runtimeDir, relative), path.join(target, relative));
-  }
-  const source = yield* fs.readFile(NodeURL.fileURLToPath(import.meta.url));
-  const argument = { path: producerPath, sha256: yield* sha256Hex(source) };
-  const now1 = yield* DateTime.now;
-  const scenario = yield* encodeScenario({
-    producer: argument,
-    steps,
-    capturedAt: DateTime.formatIso(now1),
-    expected: { tags: expectedTags, chains },
-  });
-  yield* fs.writeFileString(path.join(target, "scenario.json"), `${scenario}\n`);
-  // Stage B may consume the export only once every copy and the manifest have completed.
-  yield* fs.writeFileString(path.join(target, "READY"), "");
-});
-
 const expectV3ExceptAdmitted = (events: ReadonlyArray<AdmissionJournalEvent>): void => {
   for (const event of events) {
     expect(AdmissionJournalEvent.guards[event._tag](event)).toBe(true);
@@ -243,64 +160,13 @@ const expectV3ExceptAdmitted = (events: ReadonlyArray<AdmissionJournalEvent>): v
   }
 };
 
-const expectExportCheck = Effect.fnUntraced(function* (
-  runtimeDir: string,
-  root: string,
-  chains: ReadonlyArray<ScenarioChain>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  // Exercise export completeness and refusal within the disposable root on ordinary regression runs too.
-  const exportCheck = path.join(runtimeDir, "export-check");
-  yield* fs.makeDirectory(exportCheck);
-  yield* exportScenario(runtimeDir, exportCheck, chains);
-  const readFileString6 = yield* fs.readFileString(path.join(exportCheck, "READY"));
-  expect(readFileString6).toBe("");
-  const readFileString7 = yield* fs.readFileString(path.join(exportCheck, "admission", "journal.ndjson"));
-  const expectation = expect(readFileString7);
-  const admissionJournalPath6 = yield* admissionJournalPath(root);
-  const readFileString2 = yield* fs.readFileString(admissionJournalPath6);
-  expectation.toBe(readFileString2);
-  const manifest = yield* fs.readFileString(path.join(exportCheck, "scenario.json"));
-  const decodedJsonObject = yield* decodeJsonObject(manifest);
-  const expectation1 = expect(decodedJsonObject);
-  const readFile3 = yield* fs.readFile(NodeURL.fileURLToPath(import.meta.url));
-  expectation1.toMatchObject({
-    producer: {
-      path: producerPath,
-      sha256: yield* sha256Hex(readFile3),
-    },
-    steps,
-    expected: { tags: expectedTags, chains },
-  });
-  for (const label of ["contender-a", "dead-lease", "dead-ticket"]) {
-    const relative = path.join("checkouts", label, ".beep", "yeet", "runs");
-    const readDirectory8 = yield* fs.readDirectory(path.join(exportCheck, relative), { recursive: true });
-    const expectation2 = expect(A.sort(readDirectory8, Str.Order));
-    const readDirectory4 = yield* fs.readDirectory(path.join(runtimeDir, relative), { recursive: true });
-    expectation2.toStrictEqual(A.sort(readDirectory4, Str.Order));
-  }
-  for (const directory of ["leases", "queue", "claims", "quarantine"]) {
-    const readDirectory9 = yield* fs.readDirectory(path.join(exportCheck, "admission", directory));
-    expect(readDirectory9).toStrictEqual([]);
-  }
-  const refusal = yield* exportScenario(runtimeDir, exportCheck, chains).pipe(Effect.flip);
-  expect(refusal.message).toContain("refusing to overwrite a non-empty export target");
-  const readFileString10 = yield* fs.readFileString(path.join(exportCheck, "scenario.json"));
-  expect(readFileString10).toBe(manifest);
-  const readDirectory11 = yield* fs.readDirectory(exportCheck, { recursive: true });
-  expect(A.filter(readDirectory11, isLockPath)).toStrictEqual([]);
-});
-
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { concurrent: false, timeout: "30 seconds" })(
   "synthetic admission scenario",
   (it) => {
-    it.effect("journals contention, withdrawal, fixture evictions, and release with an optional synthetic export", () =>
+    it.effect("journals contention, withdrawal, fixture evictions, and release", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const runtimeDir = yield* fs.makeTempDirectoryScoped();
-        const option12 = yield* Config.option(Config.String("BEEP_CIOPS_SYNTHETIC_ROOT"));
-        const exportTarget = O.filter(option12, Str.isNonEmpty);
         return yield* Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
@@ -566,12 +432,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { concurrent: fal
           }
           const readDirectory27 = yield* fs.readDirectory(runtimeDir, { recursive: true });
           expect(A.filter(readDirectory27, isLockPath)).toStrictEqual([]);
-
-          yield* expectExportCheck(runtimeDir, root, chains);
-
-          if (O.isSome(exportTarget)) {
-            yield* exportScenario(runtimeDir, exportTarget.value, chains);
-          }
         }).pipe(
           provideRuntimeRootForTesting(RuntimeRootChoice.make({ kind: "test-override", root: runtimeDir })),
           Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ BEEP_RUN_SCOPES: "0" })),

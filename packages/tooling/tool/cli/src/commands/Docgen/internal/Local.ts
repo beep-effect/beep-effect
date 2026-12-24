@@ -8,7 +8,6 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import {
   isCi,
-  isCiSync,
   readTurboCacheEnvironment,
   resolveTurboCacheStep,
   turboEnvExtendsAmbient,
@@ -474,9 +473,9 @@ const turboArgsForSelectedPackages = (
   return ["turbo", "run", "docgen", ...localTurboCacheArgs(args, ci), ...args];
 };
 
-const fullTurboArgs = (parallel: number): ReadonlyArray<string> => {
-  const args = [`--concurrency=${localParallel(parallel)}`];
-  return ["run", "docgen", ...localTurboCacheArgs(args, isCiSync()), ...args];
+const fullTurboArgs = (parallel: number, ci: boolean): ReadonlyArray<string> => {
+  const args = [`--concurrency=${localParallel(parallel)}`, ...(ci ? ["--summarize"] : [])];
+  return ["run", "docgen", ...localTurboCacheArgs(args, ci), ...args];
 };
 
 type DocgenTurboRun = {
@@ -945,7 +944,9 @@ const renderPlan = Effect.fn("DocgenLocal.renderPlan")(function* (plan: DocgenLo
   }
   yield* Console.log(`- full proof: ${plan.fallbackCommand}`);
   if (plan.mode === "full") {
-    yield* Console.log(`- full turbo command: node_modules/.bin/turbo ${A.join(fullTurboArgs(plan.parallel), " ")}`);
+    const ci = yield* isCi;
+    const turboArgs = fullTurboArgs(plan.parallel, ci);
+    yield* Console.log(`- full turbo command: node_modules/.bin/turbo ${A.join(turboArgs, " ")}`);
     if (plan.parallel > 1) {
       yield* Console.log(
         `- full turbo order: ${DOCGEN_LARGEST_PACKAGE} starts first in its own Turbo run, beside every other package`
@@ -1152,9 +1153,11 @@ const runFullDocgen = Effect.fn("DocgenLocal.runFullDocgen")(function* (
   shard: O.Option<DocgenShard>
 ) {
   const configured = yield* discoverConfiguredPackages();
+  const ci = yield* isCi;
+  const turboArgs = fullTurboArgs(parallel, ci);
   const work = yield* O.match(shard, {
-    onNone: () => Effect.succeed<DocgenFullWork>({ packages: configured, turboArgs: fullTurboArgs(parallel) }),
-    onSome: (selected) => fullShardWorkOf(configured, fullTurboArgs(parallel), selected),
+    onNone: () => Effect.succeed<DocgenFullWork>({ packages: configured, turboArgs }),
+    onSome: (selected) => fullShardWorkOf(configured, turboArgs, selected),
   });
   if (A.isReadonlyArrayEmpty(work.packages) && O.exists(shard, P.not(runsUnassignedDocgenPackages))) {
     yield* Console.log("docgen:local: this shard owns no package");

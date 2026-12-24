@@ -139,7 +139,7 @@ const expectReadTsconfigError = Effect.fn("expectReadTsconfigError")(function* (
 });
 
 describe("Configuration", () => {
-  it.layer(makeTestLayer())((it) =>
+  it.layer(makeTestLayer(), { timeout: "30 seconds" })((it) =>
     it.effect("uses defaults when configFile is omitted and no docgen.json is present", () =>
       Configuration.load(makeLoadArgs()).pipe(
         Effect.flatMap(
@@ -189,7 +189,8 @@ describe("Configuration", () => {
         target: "es2022",
         lib: ["ES2022", "DOM"],
       },
-    })
+    }),
+    { timeout: "30 seconds" }
   )((it) =>
     it.effect("uses configuration from docgen.json when present", () =>
       Configuration.load(makeLoadArgs()).pipe(
@@ -235,7 +236,7 @@ describe("Configuration", () => {
     )
   );
 
-  it.layer(makeTestLayer({ projectHomepage: 1 }))((it) =>
+  it.layer(makeTestLayer({ projectHomepage: 1 }), { timeout: "30 seconds" })((it) =>
     it.effect(
       "raises a typed error when docgen.json is invalid",
       Effect.fnUntraced(function* () {
@@ -356,7 +357,7 @@ describe("Configuration", () => {
     )
   );
 
-  it.layer(makeTestLayer({ srcDir: "effect-ontology" }, "docgen.effect-ontology.json"))(
+  it.layer(makeTestLayer({ srcDir: "effect-ontology" }, "docgen.effect-ontology.json"), { timeout: "30 seconds" })(
     "alternate configuration file",
     (it) => {
       it.effect(

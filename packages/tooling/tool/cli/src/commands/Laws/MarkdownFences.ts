@@ -14,7 +14,7 @@
  * `.claude/skills/` (minus vendored skills recorded in `skills-lock.json`),
  * `.claude/agents/` and `.codex/`, every regular `AGENTS.md` and `CLAUDE.md`,
  * and the `README.md` of every package and app. Goal, exploration and
- * research packets, scratchpads, vendored trees and test fixtures are never
+ * research packets, vendored trees and test fixtures are never
  * on it.
  *
  * A fence whose info string carries docgen's `skip-type-checking` token is a
@@ -108,7 +108,6 @@ const EXCLUDED_PREFIXES = [
   "goals/",
   "explorations/",
   "research/",
-  "scratchpad/",
   "vendor/",
   ".repos/",
 ] as const;

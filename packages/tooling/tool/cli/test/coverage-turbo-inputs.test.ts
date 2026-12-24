@@ -27,7 +27,6 @@ const EXPECTED_COVERAGE_INPUTS: ReadonlyArray<string> = [
   "vitest.coverage.config.ts",
   "$TURBO_ROOT$/vitest.aliases.generated.json",
   "$TURBO_ROOT$/vitest.shared.ts",
-  "$TURBO_ROOT$/vite.shared.ts",
   "$TURBO_ROOT$/vitest.setup.ts",
 ];
 
@@ -162,7 +161,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs",
       });
       yield* writeFixtureJson(root, "vitest.aliases.generated.json", {});
       yield* writeFixtureFile(root, "vitest.shared.ts", "export const shared = true;\n");
-      yield* writeFixtureFile(root, "vite.shared.ts", "export const browser = true;\n");
       yield* writeFixtureFile(root, "vitest.setup.ts", "export const setup = true;\n");
       yield* writeFixtureFile(root, "packages/coverage/server/index.ts", "export const serverValue = 1;\n");
       yield* writeFixtureFile(root, "packages/coverage/src/index.ts", "export const value = 1;\n");
@@ -175,10 +173,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs",
 
       const baselineHash = yield* coverageHashFromSummary(root, turboBinary);
 
-      yield* writeFixtureFile(root, "vite.shared.ts", "export const browser = false;\n");
+      yield* writeFixtureFile(root, "vitest.shared.ts", "export const shared = false;\n");
       const coverageHashFromSummary4 = yield* coverageHashFromSummary(root, turboBinary);
       expect(coverageHashFromSummary4).not.toBe(baselineHash);
-      yield* writeFixtureFile(root, "vite.shared.ts", "export const browser = true;\n");
+      yield* writeFixtureFile(root, "vitest.shared.ts", "export const shared = true;\n");
       const coverageHashFromSummary5 = yield* coverageHashFromSummary(root, turboBinary);
       expect(coverageHashFromSummary5).toBe(baselineHash);
 

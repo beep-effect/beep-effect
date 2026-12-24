@@ -104,7 +104,7 @@ and synthesis (quota doctrine).
 **Question:** Where does pipeline code (vein miners, KPI ETL, projection function)
 incubate?
 
-**Answer:** A labs app beside `apps/labs/semantica` — off the required turbo graphs by repo
+**Answer:** A labs app beside apps/labs/semantica — off the required turbo graphs by repo
 law. Ontology ARTIFACTS flow through the existing `packages/ontology` slice (the dogfood:
 the slice is the system, this ontology is its first serious operational payload). Proven
 projection pieces graduate into repo-cli/yeet.
@@ -640,7 +640,7 @@ re-proposal queue; vocabulary enters ratified status only through the auditor.
 Rejected: an in-S7 mini-ratification (first-ever vocabulary ratification
 outside an auditor run) and no-RDF-emission (schedule-as-A-Box untested).
 
-**Ruling 3 — landing zone is `apps/labs/ciops`, all-in.** New labs app via
+**Ruling 3 — landing zone is apps/labs/ciops, all-in.** New labs app via
 `bun run beep create-package`: schemas + Context.Service contract + engine +
 property tests all incubate there, off the required turbo graphs (the
 incubation-home decision's rationale). Schemas graduate to
@@ -1308,7 +1308,7 @@ ticket evictions, with no organic withdrawal or resubmission chain).
 Grilled after a five-lane audit of the packet, each lane checked by a skeptic pass,
 against main `04993ae26a`, 207 commits past the last session anchor `c8d6d2f218`
 (2026-09-12). The graduation PR was prepared on `886de7a261`. Main through `5214ecbed9`
-changes nothing in the packet or `goals/time-to-certainty`; its only `apps/labs/ciops` edit
+changes nothing in the packet or `goals/time-to-certainty`; its only apps/labs/ciops edit
 (#1371, the `AdmissionPriority` decode in `AboxPolicy.ts` and `Schemas.ts`) leaves the
 planner seam and every symbol this sitting cites unchanged. Inputs: the audit's apply plan (38
 deduplicated findings), `goals/time-to-certainty` at HEAD (paused 2026-09-28 on its ruling
@@ -1316,7 +1316,7 @@ deduplicated findings), `goals/time-to-certainty` at HEAD (paused 2026-09-28 on 
 parent box and C4.2 unchecked), the run-4 intake docket, and the S7 contract. The packet
 held no session after the 2026-09-12 docket verification. What reached it since were
 receipts (the 2026-09-16 #1160 citation refresh and the 2026-09-25 gate-order handoff
-under time-to-certainty rulings 76–79) and repo-wide refactors of `apps/labs/ciops`. The
+under time-to-certainty rulings 76–79) and repo-wide refactors of apps/labs/ciops. The
 sitting decides whether the packet leaves the exploration pipeline: the run-4 gate, both
 open questions, the goal, seat routing, the lab, the change-event ledger, the tree's home,
 the frozen-pin replay contract, CQ-009, the merged-preview tier and the S7-v2 seam. All
@@ -1394,7 +1394,7 @@ Boundary (time-to-certainty ruling 79, "the ontology seam stays as it is"):
   deployed `gate-order-lexicographic/v1` order in `WaveOrder.ts`, and its handoff
   document, whose only writer is that packet's fixture.
 - This goal owns the KPI definition (`research/kpi-measurement-rules.md`), the T-Box,
-  A-Box and CQs, auditor runs, `apps/labs/ciops` with the `planEpisode` body, the
+  A-Box and CQs, auditor runs, apps/labs/ciops with the `planEpisode` body, the
   change-event ledger and the KPI verdict.
 - Facts cross the boundary only as documents read by path and sha256. Neither packet edits
   the other's tracked artifacts beyond dated receipts.
@@ -1428,7 +1428,7 @@ seat provenance, and those entries and the preamble stay as written. Rejected: G
 work, and `AGENTS.md` reserves Grok proxy lanes for that) and keeping codex max / grok
 xhigh seats (the pool doctrine makes Codex an explicit opt-in).
 
-**Ruling 5 — `apps/labs/ciops` stays `active`, owned by the goal.** Under
+**Ruling 5 — apps/labs/ciops stays `active`, owned by the goal.** Under
 `standards/architecture/15-lab-apps.md` a lab is `active`, `promote` or `expired`, and no
 convention ties a lab's disposition to an exploration's graduation. The lab is the goal's
 runtime: the S7 engine, the replay gate and the emission golden. The goal widens it (the
@@ -1474,7 +1474,7 @@ exploration's authored surfaces (README, CAPTURE, RESEARCH, BRIEF, MAP and this 
 become provenance; future rulings land in the goal's `research/decisions.md`, which cites
 this file as the prior log. Reasons: 34 tracked files outside the packet name its path.
 Eleven sit outside `goals/` and `explorations/` (`.gitleaks.toml`, `.gitignore`,
-`.fallowrc.jsonc`, `biome.jsonc`, `biome.identity.jsonc`, three `apps/labs/ciops` files, a
+`.fallowrc.jsonc`, `biome.jsonc`, `biome.identity.jsonc`, three apps/labs/ciops files, a
 repo-cli quality test, and two `.claude/skills` files); the other 23 sit under `goals/**`
 and `explorations/turborepo-quality-cache`, including the executable consumer
 goals/time-to-certainty/research/scripts/economics.py (removed; see `goals/time-to-certainty/history/2026-11-13-python-removed.md`) (`DEFAULT_CORPUS` → `run2-fleet`).
@@ -1577,7 +1577,7 @@ Recorded with the rulings: the 2026-09-09 routing preamble at the top of this fi
 superseded for future work by Ruling 4 and stays as written (audit F21); #1160's un-ruled
 citation edit, its red-at-merge state and the retirement of the frozen corpus regression
 suite are in Ruling 8 (audit F10). Notes, not rulings: `research/s7-replay-evidence.md` is
-never re-rendered; the bare `evidence:s7` script in `apps/labs/ciops/package.json`
+never re-rendered; the bare `evidence:s7` script in apps/labs/ciops/package.json
 overwrites it, so `--check` is the only sanctioned mode, and any re-render needs a
 DECISIONS entry (making the script check-by-default is a lab follow-up outside this PR).
 No time-to-certainty receipt names the ownership move: the chain from this packet's Next
@@ -1599,7 +1599,7 @@ each staged by name:
   `SPEC.md`, `PLAN.md`, `research/SOURCES.md`, `research/decisions.md`, and the bootstrap
   `.gitkeep` files under `research/`, `history/` and `history/reflections/`.
 - Not touched: anything under `ontology/extraction/**`, `CAPTURE.md`,
-  `research/OPPORTUNITIES.md`, `goals/time-to-certainty/**` and `apps/labs/ciops/**`. The
+  `research/OPPORTUNITIES.md`, `goals/time-to-certainty/**` and apps/labs/ciops/\**. The
   evidence tag `evidence/beep-ci-ops/orun-2026-09-10T02-10-52Z-capture` on `a9035c364e` is
   a ref, not a file.
 

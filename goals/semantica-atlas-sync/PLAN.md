@@ -51,7 +51,7 @@ Schema first, then data, then the script, then the write:
 2. The exploration's `research/atlas/verdicts.json` with every
    enumerated row; the tracked-data precedent is
    `research/tracker/inventory.jsonl` (redaction law applies).
-3. `apps/labs/semantica/scripts/` render/diff script: decode the file, render
+3. apps/labs/semantica/scripts/ render/diff script: decode the file, render
    the intended state, diff against the live read, print the apply plan.
    Archive the plan under `history/` before any write.
 4. One canary write (the first positive row), read back.

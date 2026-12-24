@@ -18,7 +18,7 @@ Tan). A local checkout was used for the following reports:
    — rule/trigger/tell for each of the 21 principles; matrix against
    `AGENTS.md`, `standards/effect-laws-v1.md`, `standards/ARCHITECTURE.md`,
    `.patterns/`, `standards/effect-first-development.md`,
-   `standards/schema-first-development-prompt.md`: 2 already covered, 12
+   standards/schema-first-development-prompt.md: 2 already covered, 12
    extend, 3 conflict, 4 new; nine repo laws with no pstack principle.
 3. [`03-situational-skills-overlap.md`](./research/pstack-distillation/03-situational-skills-overlap.md)
    — 23 situational skills + 2 agents + benny: purpose, Cursor assumptions,

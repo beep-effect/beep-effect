@@ -27,18 +27,7 @@ const fixture = NodeURL.fileURLToPath(new URL("./fixtures/doctest-lane/package/"
 // These packages' configs override test.include (coverage.include is a different selector). Each is
 // read from wherever the workspace lives. Only a declared product leaf the checkout pruned skips
 // (@beep/repo-cli-kit/ProductLeaves); any other missing package fails.
-const includeOverrides = [
-  "@beep/todox",
-  "@beep/professional-desktop",
-  "@beep/practice-kg-mcp",
-  "@beep/oip-web",
-  "@beep/trustgraph-workbench",
-  "@beep/semantica",
-  "@beep/lejeune-bolt-workbench",
-  "@beep/ciops",
-  "@beep/api-docs",
-  "@beep/duckdb",
-];
+const includeOverrides = ["@beep/professional-desktop", "@beep/practice-kg-mcp", "@beep/oip-web", "@beep/duckdb"];
 
 const ResolvedDoctestConfig = S.Struct({
   pool: S.String,
@@ -181,7 +170,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("doctest l
       }
       yield* Console.log(`doctest discovery: ${owners} owners with non-empty source discovery and covered setup files`);
       expect(owners).toBeGreaterThan(0);
-      expect(HashMap.has(workspaces, "@beep/storybook")).toBe(true);
     }),
     { timeout: 180_000 }
   );

@@ -49,7 +49,7 @@ event exists); recorded, not modeled.
    are prefix-separated triples under a provisional comment in valid Turtle,
    not a TriG named-graph block. Closure is open; provisional facts are
    excluded from negation and ratified typing. The cluster goes to run 3.
-3. **Landing zone**: new labs app `apps/labs/ciops` via
+3. **Landing zone**: new labs app apps/labs/ciops via
    `bun run beep create-package` — schemas, `Context.Service` contract,
    engine, and property tests all incubate there, off the required turbo
    graphs. Proven pieces graduate later (`packages/ontology/domain`, then
@@ -247,13 +247,13 @@ and episode binding in memory; they do not certify vocabulary ratification.
 - Replay outcome (pass, or the mismatch census) lands in packet
   `research/s7-replay-evidence.md` — generated content marked as such.
   For read-only verification, run `bun run evidence:s7 --check` from
-  `apps/labs/ciops`; it prints the replay report without overwriting frozen
+  apps/labs/ciops; it prints the replay report without overwriting frozen
   packet evidence. *(2026-10-06 note: the bare `bun run evidence:s7` is
   already check-by-default, so the extra `--check` is redundant; only
   `evidence:s7:write` rewrites the frozen file. See §8 for the live-evidence
   file.)* The v2 emission golden is compared byte-for-byte with
   current emitter output by the package tests, then queried with amended
-  CQ-020 by `apps/labs/ciops/test/emission-cq.test.ts`.
+  CQ-020 by apps/labs/ciops/test/emission-cq.test.ts.
 - `bun run beep quality package-verify @beep/ciops` green before handoff;
   packet gates (`validate_packet.py` base/`--s5`/`--s6`, CQ suite) stay
   green and untouched.

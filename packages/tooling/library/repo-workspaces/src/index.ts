@@ -81,7 +81,6 @@ export {
   UnsatisfiedPeer,
   type UnverifiedReason,
 } from "./PeerCheck.ts";
-export { PublishabilityDetector, type PublishabilityDetectorShape, PublishTarget } from "./Publishability.ts";
 export {
   classifyTag,
   ReleaseTag,
@@ -94,13 +93,6 @@ export {
   type TrackingTagOptions,
   UnrecognizedTagClassification,
 } from "./ReleaseTag.ts";
-export {
-  type ClassifyOptions,
-  type PackageRelease,
-  type VersioningDetectOptions,
-  VersioningStrategy,
-  VersioningStrategyType,
-} from "./VersioningStrategy.ts";
 export {
   type CatalogAssemblyFailure,
   CatalogSet,

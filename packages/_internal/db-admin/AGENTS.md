@@ -23,7 +23,7 @@
   migration, now folded into the baseline); a body that
   issues INSERT/UPDATE statements would be split mid-function and fail loudly
   at migration time. Extend the splitter before writing such a body.
-- Use current `@beep/postgres`, `@beep/drizzle`, and `@beep/test-utils` primitives for live database proof work.
+- Use current `@beep/postgres` and `@beep/test-utils` primitives for live database proof work.
 - Treat older Effect v3 db-admin packages as capability references, not topology templates.
 
 ## Adding `CREATE EXTENSION` to a shared migration
