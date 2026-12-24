@@ -883,6 +883,31 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   );
 
   it.effect(
+    "exits the real binary with the signal code of a terminated lane",
+    Effect.fnUntraced(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const repoRoot = yield* findRepoRoot();
+      const tempRoot = yield* fs.makeTempDirectoryScoped();
+      const result = Bun.spawnSync(
+        [
+          "bun",
+          path.join(repoRoot, CI_ENTRY),
+          "ci",
+          "runner-resources",
+          "fixture",
+          "--",
+          "bash",
+          "-c",
+          "kill -TERM $$",
+        ],
+        { env: { ...process.env, RUNNER_TEMP: tempRoot }, stderr: "pipe", stdout: "pipe" }
+      );
+      assert.strictEqual(result.exitCode, 143);
+    })
+  );
+
+  it.effect(
     "renders the exact runner-resources table with and without the CPU row",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -974,7 +999,16 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           yield* fs.rename(samples, `${samples}.saved`);
           yield* fs.makeDirectory(samples);
           yield* TestClock.adjust("5 seconds");
-          yield* Deferred.await(sampleFailed);
+          yield* Deferred.await(sampleFailed).pipe(
+            Effect.timeoutOrElse({
+              duration: "10 seconds",
+              orElse: () =>
+                Effect.sync(() =>
+                  assert.fail("no periodic sample reached FileSystem.writeFileString for the lane's sample file")
+                ),
+            }),
+            TestClock.withLive
+          );
           yield* fs.remove(samples, { recursive: true });
           yield* fs.rename(`${samples}.saved`, samples);
         });
@@ -1182,19 +1216,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             git(["add", "."]);
             git(["commit", "-m", "goals-only"]);
             const outputPath = path.join(tempRoot, "profile-output.txt");
-            const profile1 = yield* profile("pull_request", outputPath);
-            assert.strictEqual(profile1.goals_only, "true");
-            const profile2 = yield* profile("pull_request");
-            assert.strictEqual(profile2.docs_only, "true");
-            const readFileString7 = yield* fs.readFileString(outputPath);
-            assert.strictEqual(parseProfileOutput(readFileString7).goals_only, "true");
+            const writtenProfile = yield* profile("pull_request", outputPath);
+            assert.strictEqual(writtenProfile.goals_only, "true");
+            const proseProfile = yield* profile("pull_request");
+            assert.strictEqual(proseProfile.docs_only, "true");
+            const writtenOutput = yield* fs.readFileString(outputPath);
+            assert.strictEqual(parseProfileOutput(writtenOutput).goals_only, "true");
             yield* fs.remove(outputPath);
             yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "ops"));
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n");
             git(["add", "."]);
             git(["commit", "-m", "goal metadata"]);
-            const profile3 = yield* profile("pull_request");
-            assert.strictEqual(profile3.goals_only, "true");
+            const metadataProfile = yield* profile("pull_request");
+            assert.strictEqual(metadataProfile.goals_only, "true");
             for (const directory of ["history", "history/reflections", "research"]) {
               yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true });
               yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "");
@@ -1246,14 +1280,14 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             const docsProfile = yield* profile("pull_request");
             assert.strictEqual(docsProfile.goals_only, "false");
             assert.strictEqual(docsProfile.docs_only, "true");
-            const profile4 = yield* profile("push");
-            assert.strictEqual(profile4.docs_only, "false");
+            const docsPushProfile = yield* profile("push");
+            assert.strictEqual(docsPushProfile.docs_only, "false");
             yield* fs.makeDirectory(path.join(tempRoot, "packages", "demo"), { recursive: true });
             yield* fs.writeFileString(path.join(tempRoot, "packages", "demo", "README.md"), "# package readme\n");
             git(["add", "."]);
             git(["commit", "-m", "package readme"]);
-            const profile5 = yield* profile("pull_request");
-            assert.strictEqual(profile5.docs_only, "false");
+            const packageReadmeProfile = yield* profile("pull_request");
+            assert.strictEqual(packageReadmeProfile.docs_only, "false");
           })
         ),
         Match.when("goal helpers and mixed", () =>
@@ -1267,8 +1301,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             );
             git(["add", "."]);
             git(["commit", "-m", "goal markdown fixture"]);
-            const profile6 = yield* profile("pull_request");
-            assert.strictEqual(profile6.goals_only, "false");
+            const goalFixtureProfile = yield* profile("pull_request");
+            assert.strictEqual(goalFixtureProfile.goals_only, "false");
             yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "scripts"));
             yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "scripts", "verify.sh"), "exit 0\n");
             git(["add", "."]);
@@ -1283,8 +1317,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             const mixedProfile = yield* profile("pull_request");
             assert.strictEqual(mixedProfile.goals_only, "false");
             assert.strictEqual(mixedProfile.docs_only, "false");
-            const profile7 = yield* profile("push");
-            assert.strictEqual(profile7.goals_only, "false");
+            const mixedPushProfile = yield* profile("push");
+            assert.strictEqual(mixedPushProfile.goals_only, "false");
           })
         ),
         Match.exhaustive
@@ -1332,25 +1366,25 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
       yield* writeAndCommit("docs/notes.md", "# docs only\n", "docs only");
       const docsHead = git(["rev-parse", "HEAD"]);
-      const profile1 = yield* profile("pull_request");
-      assert.strictEqual(profile1.desktop_rust_relevant, "false");
-      const profile2 = yield* profile("push");
-      assert.strictEqual(profile2.desktop_rust_relevant, "true");
+      const docsProfile = yield* profile("pull_request");
+      assert.strictEqual(docsProfile.desktop_rust_relevant, "false");
+      const docsPushProfile = yield* profile("push");
+      assert.strictEqual(docsPushProfile.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit("apps/professional-desktop/src-tauri/src/lib.rs", "pub fn main() {}\n", "crate change");
-      const profile3 = yield* profile("pull_request");
-      assert.strictEqual(profile3.desktop_rust_relevant, "true");
+      const crateProfile = yield* profile("pull_request");
+      assert.strictEqual(crateProfile.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit(".github/workflows/check.yml", "name: Check\n", "workflow change");
-      const profile4 = yield* profile("pull_request");
-      assert.strictEqual(profile4.desktop_rust_relevant, "true");
+      const workflowProfile = yield* profile("pull_request");
+      assert.strictEqual(workflowProfile.desktop_rust_relevant, "true");
 
       git(["reset", "--hard", baseline]);
       yield* writeAndCommit("apps/professional-desktop/src/index.ts", "export {}\n", "desktop frontend change");
-      const profile5 = yield* profile("pull_request");
-      assert.strictEqual(profile5.desktop_rust_relevant, "false");
+      const frontendProfile = yield* profile("pull_request");
+      assert.strictEqual(frontendProfile.desktop_rust_relevant, "false");
 
       const workflowJobs8 = yield* workflowJobs(workflow);
       const steps = jobSteps(workflowJobs8, "professional-desktop-ipc-stdio");
@@ -3068,251 +3102,250 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   // no-op, so a main push alone never restarts that PR's heavy Check; a current branch whose PR was
   // never opened or labelled runs the PR step again; a PR for the release closed unmerged parks it
   // until a newer release (#3299 review).
-  it.effect("runs the pin step from release state: done, parked, repaired and re-run cases", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
-      const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
-      const script = stepRun(jobSteps(jobs, "publish"), "Rewrite the pin to the newest release");
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const oldTag = "beep-ci-a56516d6d309";
-      const oldSha = A.join(A.replicate("1", 64), "");
-      const newTag = "beep-ci-0123456789ab";
-      const newSha = A.join(A.replicate("2", 64), "");
-      const pinText = (tag: string, sha: string) =>
+  const oldTag = "beep-ci-a56516d6d309";
+  const oldSha = A.join(A.replicate("1", 64), "");
+  const newTag = "beep-ci-0123456789ab";
+  const newSha = A.join(A.replicate("2", 64), "");
+  const pinText = (tag: string, sha: string) =>
+    A.join(
+      ["runs:", "  steps:", "    - env:", `        BEEP_CI_RELEASE_TAG: ${tag}`, `        BEEP_CI_SHA256: ${sha}`, ""],
+      "\n"
+    );
+  const pull = (state: string, tag: string, labels: ReadonlyArray<string>, fork = false) =>
+    `{"number":7,"state":"${state}","isCrossRepository":${fork},"baseRefName":"main","title":"ci: bump the beep CI binary pin to ${tag}","labels":[${A.join(
+      A.map(labels, (name) => `{"name":"${name}"}`),
+      ","
+    )}]}`;
+  const pulls = (...entries: ReadonlyArray<string>) => `[${A.join(entries, ",")}]`;
+  const mainOld = pinText(oldTag, oldSha);
+  const branchNew = O.some(pinText(newTag, newSha));
+  const bumps = {
+    changed: "true",
+    bump: "true",
+    parked: "false",
+    push: "false",
+    supersede: "false",
+    report: "false",
+    relabel: "false",
+  };
+  const idle = {
+    changed: "true",
+    bump: "false",
+    parked: "false",
+    push: "false",
+    supersede: "false",
+    report: "false",
+    relabel: "false",
+  };
+  const pushes = {
+    changed: "true",
+    bump: "false",
+    parked: "false",
+    push: "true",
+    supersede: "false",
+    report: "false",
+    relabel: "false",
+  };
+  const newerBranch = O.some(pinText("beep-ci-fedcba987654", newSha));
+  const newerPull = pulls(pull("OPEN", "beep-ci-fedcba987654", ["ready-for-heavy"]));
+  const pinStepRunner = Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* findRepoRoot();
+    const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
+    const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
+    const script = stepRun(jobSteps(jobs, "publish"), "Rewrite the pin to the newest release");
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const runBash = Effect.fnUntraced(function* (cwd: string, text: string, env: Readonly<Record<string, string>>) {
+      const child = yield* spawner.spawn(
+        ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", text], {
+          cwd,
+          env,
+          extendEnv: true,
+          stdout: "pipe",
+          stderr: "pipe",
+        })
+      );
+      const [status, stderr] = yield* Effect.all(
+        [child.exitCode, child.stderr.pipe(Stream.decodeText(), Stream.mkString)],
+        { concurrency: "unbounded" }
+      );
+      return { status: Number(status), stderr };
+    });
+    return Effect.fnUntraced(function* (
+      mainPin: string,
+      branchPin: O.Option<string>,
+      pulls: string,
+      options: {
+        readonly newest?: { readonly tag: string; readonly sha: string };
+        readonly failing?: "none" | "pulls" | "branch" | "main" | "tie";
+        readonly liveMain?: string;
+        readonly sync?: "stale" | "current" | "merged" | "supersede" | "blocked";
+        readonly syncTag?: string;
+        readonly syncReason?: string;
+        readonly releases?: string;
+        readonly branchExists?: boolean;
+        readonly pinOnly?: "true" | "false";
+      } = {}
+    ) {
+      // One defaults object instead of a fallback per option keeps this helper's branch count flat.
+      const settings = {
+        newest: { tag: newTag, sha: newSha },
+        failing: "none",
+        liveMain: mainPin,
+        sync: "stale",
+        syncTag: newTag,
+        syncReason: "",
+        releases: "",
+        branchExists: O.isSome(branchPin),
+        pinOnly: "true",
+        ...options,
+      };
+      const { newest, failing } = settings;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const work = yield* fs.realPath(directory);
+      const repo = `${work}/repo`;
+      const stubs = `${work}/bin`;
+      yield* fs.makeDirectory(`${repo}/.github/actions/fetch-beep-ci`, { recursive: true });
+      yield* fs.makeDirectory(stubs, { recursive: true });
+      yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin);
+      if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value);
+      // Live main pins what the checkout pins unless a case says main has moved since.
+      yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain);
+      yield* fs.writeFileString(
+        `${stubs}/gh`,
         A.join(
           [
-            "runs:",
-            "  steps:",
-            "    - env:",
-            `        BEEP_CI_RELEASE_TAG: ${tag}`,
-            `        BEEP_CI_SHA256: ${sha}`,
+            "#!/usr/bin/env bash",
+            'case "$1 $2" in',
+            `  "release list") if [ -n "$RELEASES_JSON" ]; then printf '%s\\n' "$RELEASES_JSON"; else printf '[{"tagName":"%s","createdAt":"2026-11-18T00:00:00Z"}]\\n' "$NEWEST_TAG"; fi ;;`,
+            '  "release download")',
+            '    shift 3; pattern=""; dir=""',
+            '    while [ $# -gt 0 ]; do case "$1" in --pattern) pattern="$2"; shift 2 ;; --dir) dir="$2"; shift 2 ;; *) shift ;; esac; done',
+            '    [ "$pattern" = beep-linux-x64.sha256 ] || exit 1',
+            '    mkdir -p "$dir"; printf "%s  beep-linux-x64\\n" "$NEWEST_SHA" > "$dir/$pattern" ;;',
+            '  "release view") echo "$NEWEST_TARGET" ;;',
+            '  "api repos/"*"/git/ref/heads/"*) if [ "$BRANCH_EXISTS" = 1 ]; then echo 0123456789abcdef0123456789abcdef0badbeef; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
+            '  "api repos/"*)',
+            '    case "$2" in *"ref=$DEFAULT_BRANCH") side=main; file="$MAIN_PIN_FILE" ;; *) side=branch; file="$BRANCH_PIN_FILE" ;; esac',
+            '    if [ "$FAILING" = "$side" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi',
+            '    if [ -f "$file" ]; then base64 -w0 "$file"; echo; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
+            '  "pr list") if [ "$FAILING" = pulls ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "$PULLS" ;;',
+            "  *) exit 2 ;;",
+            "esac",
             "",
           ],
           "\n"
-        );
-      const runBash = Effect.fnUntraced(function* (cwd: string, text: string, env: Readonly<Record<string, string>>) {
-        const child = yield* spawner.spawn(
-          ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", text], {
-            cwd,
-            env,
-            extendEnv: true,
-            stdout: "pipe",
-            stderr: "pipe",
-          })
-        );
-        const [status, stderr] = yield* Effect.all(
-          [child.exitCode, child.stderr.pipe(Stream.decodeText(), Stream.mkString)],
-          { concurrency: "unbounded" }
-        );
-        return { status: Number(status), stderr };
+        )
+      );
+      yield* fs.writeFileString(
+        `${stubs}/bun`,
+        A.join(
+          [
+            "#!/usr/bin/env bash",
+            'if [ "$4" = binary-pin-sync ]; then',
+            '  echo "$*" > "$RUNNER_TEMP/sync-args"',
+            '  while [ $# -gt 0 ]; do case "$1" in --output) o="$2"; shift 2 ;; *) shift ;; esac; done',
+            '  echo "outcome=$SYNC_OUTCOME" >> "$o"',
+            '  if [ -n "$SYNC_TAG" ]; then echo "tag=$SYNC_TAG" >> "$o"; fi',
+            '  if [ -n "$SYNC_REASON" ]; then echo "reason=$SYNC_REASON" >> "$o"; fi',
+            '  echo "pin_only=$SYNC_PIN_ONLY" >> "$o"',
+            "  exit 0",
+            "fi",
+            'while [ $# -gt 0 ]; do case "$1" in --tag) t="$2"; shift 2 ;; --sha256) s="$2"; shift 2 ;; *) shift ;; esac; done',
+            'sed -i -E "s/^( *BEEP_CI_RELEASE_TAG: ).*/\\1$t/; s/^( *BEEP_CI_SHA256: ).*/\\1$s/" .github/actions/fetch-beep-ci/action.yml',
+            "",
+          ],
+          "\n"
+        )
+      );
+      yield* fs.chmod(`${stubs}/gh`, 0o755);
+      // The sync path fetches and adds a worktree of the pin-bump branch; the fixture has no remote, so
+      // those are recorded no-ops and `beep ci binary-pin-sync` (stubbed above) decides the outcome. The
+      // workflow passes `-c core.hooksPath=<dir>` on the bot checkout's calls: the stub matches on the
+      // argv without `-c` pairs and hands real git the original argv.
+      yield* fs.writeFileString(
+        `${stubs}/git`,
+        A.join(
+          [
+            "#!/usr/bin/env bash",
+            'original=("$@"); words=(); while [ $# -gt 0 ]; do if [ "$1" = -c ]; then shift 2; else words+=("$1"); shift; fi; done; set -- "${words[@]}"',
+            'case "$1" in fetch | worktree) echo "$*" >> "$RUNNER_TEMP/git-calls"; exit 0 ;; esac',
+            'case "$1 $2" in "rev-parse refs/remotes/"*) echo 0123456789abcdef0123456789abcdef0badbeef; exit 0 ;; esac',
+            'if [ "$1" = -C ] && [ "$3" = config ]; then exit 0; fi',
+            'PATH="${PATH#*:}" exec git "${original[@]}"',
+            "",
+          ],
+          "\n"
+        )
+      );
+      yield* fs.chmod(`${stubs}/git`, 0o755);
+      yield* fs.chmod(`${stubs}/bun`, 0o755);
+      const setup = yield* runBash(
+        repo,
+        "git -c init.defaultBranch=main init -q . && git add -A && git -c user.name=fixture -c user.email=fixture@example.invalid -c core.hooksPath=/dev/null commit -qm main",
+        {}
+      );
+      expect(setup).toEqual({ status: 0, stderr: "" });
+      const outputPath = `${work}/github-output`;
+      yield* fs.writeFileString(outputPath, "");
+      const searchPath = yield* Config.String("PATH");
+      const summaryPath = `${work}/summary.md`;
+      yield* fs.writeFileString(summaryPath, "");
+      const run = yield* runBash(repo, script, {
+        PATH: `${stubs}:${searchPath}`,
+        GH_REPO: "fixture/repo",
+        PIN_BRANCH: "ci/beep-ci-pin-bump",
+        GITHUB_OUTPUT: outputPath,
+        GITHUB_STEP_SUMMARY: summaryPath,
+        RUNNER_TEMP: work,
+        NEWEST_TAG: newest.tag,
+        NEWEST_SHA: newest.sha,
+        NEWEST_TARGET: "0123456789abcdef0123456789abcdef01234567",
+        BRANCH_PIN_FILE: `${work}/branch-action.yml`,
+        PULLS: pulls,
+        FAILING: failing,
+        DEFAULT_BRANCH: "main",
+        MAIN_PIN_FILE: `${work}/main-action.yml`,
+        SYNC_OUTCOME: settings.sync,
+        SYNC_TAG: settings.syncTag,
+        SYNC_REASON: settings.syncReason,
+        RELEASES_JSON: settings.releases,
+        BRANCH_EXISTS: `${Number(settings.branchExists)}`,
+        SYNC_PIN_ONLY: settings.pinOnly,
+        GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567",
       });
-      const runCase = Effect.fnUntraced(function* (
-        mainPin: string,
-        branchPin: O.Option<string>,
-        pulls: string,
-        options: {
-          readonly newest?: { readonly tag: string; readonly sha: string };
-          readonly failing?: "none" | "pulls" | "branch" | "main" | "tie";
-          readonly liveMain?: string;
-          readonly sync?: "stale" | "current" | "merged" | "supersede" | "blocked";
-          readonly syncTag?: string;
-          readonly syncReason?: string;
-          readonly releases?: string;
-          readonly branchExists?: boolean;
-          readonly pinOnly?: "true" | "false";
-        } = {}
-      ) {
-        // One defaults object instead of a fallback per option keeps this helper's branch count flat.
-        const settings = {
-          newest: { tag: newTag, sha: newSha },
-          failing: "none",
-          liveMain: mainPin,
-          sync: "stale",
-          syncTag: newTag,
-          syncReason: "",
-          releases: "",
-          branchExists: O.isSome(branchPin),
-          pinOnly: "true",
-          ...options,
-        };
-        const { newest, failing } = settings;
-        const directory = yield* fs.makeTempDirectoryScoped();
-        const work = yield* fs.realPath(directory);
-        const repo = `${work}/repo`;
-        const stubs = `${work}/bin`;
-        yield* fs.makeDirectory(`${repo}/.github/actions/fetch-beep-ci`, { recursive: true });
-        yield* fs.makeDirectory(stubs, { recursive: true });
-        yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin);
-        if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value);
-        // Live main pins what the checkout pins unless a case says main has moved since.
-        yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain);
-        yield* fs.writeFileString(
-          `${stubs}/gh`,
-          A.join(
-            [
-              "#!/usr/bin/env bash",
-              'case "$1 $2" in',
-              `  "release list") if [ -n "$RELEASES_JSON" ]; then printf '%s\\n' "$RELEASES_JSON"; else printf '[{"tagName":"%s","createdAt":"2026-11-18T00:00:00Z"}]\\n' "$NEWEST_TAG"; fi ;;`,
-              '  "release download")',
-              '    shift 3; pattern=""; dir=""',
-              '    while [ $# -gt 0 ]; do case "$1" in --pattern) pattern="$2"; shift 2 ;; --dir) dir="$2"; shift 2 ;; *) shift ;; esac; done',
-              '    [ "$pattern" = beep-linux-x64.sha256 ] || exit 1',
-              '    mkdir -p "$dir"; printf "%s  beep-linux-x64\\n" "$NEWEST_SHA" > "$dir/$pattern" ;;',
-              '  "release view") echo "$NEWEST_TARGET" ;;',
-              '  "api repos/"*"/git/ref/heads/"*) if [ "$BRANCH_EXISTS" = 1 ]; then echo 0123456789abcdef0123456789abcdef0badbeef; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
-              '  "api repos/"*)',
-              '    case "$2" in *"ref=$DEFAULT_BRANCH") side=main; file="$MAIN_PIN_FILE" ;; *) side=branch; file="$BRANCH_PIN_FILE" ;; esac',
-              '    if [ "$FAILING" = "$side" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi',
-              '    if [ -f "$file" ]; then base64 -w0 "$file"; echo; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;',
-              '  "pr list") if [ "$FAILING" = pulls ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "$PULLS" ;;',
-              "  *) exit 2 ;;",
-              "esac",
-              "",
-            ],
-            "\n"
-          )
-        );
-        yield* fs.writeFileString(
-          `${stubs}/bun`,
-          A.join(
-            [
-              "#!/usr/bin/env bash",
-              'if [ "$4" = binary-pin-sync ]; then',
-              '  echo "$*" > "$RUNNER_TEMP/sync-args"',
-              '  while [ $# -gt 0 ]; do case "$1" in --output) o="$2"; shift 2 ;; *) shift ;; esac; done',
-              '  echo "outcome=$SYNC_OUTCOME" >> "$o"',
-              '  if [ -n "$SYNC_TAG" ]; then echo "tag=$SYNC_TAG" >> "$o"; fi',
-              '  if [ -n "$SYNC_REASON" ]; then echo "reason=$SYNC_REASON" >> "$o"; fi',
-              '  echo "pin_only=$SYNC_PIN_ONLY" >> "$o"',
-              "  exit 0",
-              "fi",
-              'while [ $# -gt 0 ]; do case "$1" in --tag) t="$2"; shift 2 ;; --sha256) s="$2"; shift 2 ;; *) shift ;; esac; done',
-              'sed -i -E "s/^( *BEEP_CI_RELEASE_TAG: ).*/\\1$t/; s/^( *BEEP_CI_SHA256: ).*/\\1$s/" .github/actions/fetch-beep-ci/action.yml',
-              "",
-            ],
-            "\n"
-          )
-        );
-        yield* fs.chmod(`${stubs}/gh`, 0o755);
-        // The sync path fetches and adds a worktree of the pin-bump branch; the fixture has no remote, so
-        // those are recorded no-ops and `beep ci binary-pin-sync` (stubbed above) decides the outcome. The
-        // workflow passes `-c core.hooksPath=<dir>` on the bot checkout's calls: the stub matches on the
-        // argv without `-c` pairs and hands real git the original argv.
-        yield* fs.writeFileString(
-          `${stubs}/git`,
-          A.join(
-            [
-              "#!/usr/bin/env bash",
-              'original=("$@"); words=(); while [ $# -gt 0 ]; do if [ "$1" = -c ]; then shift 2; else words+=("$1"); shift; fi; done; set -- "${words[@]}"',
-              'case "$1" in fetch | worktree) echo "$*" >> "$RUNNER_TEMP/git-calls"; exit 0 ;; esac',
-              'case "$1 $2" in "rev-parse refs/remotes/"*) echo 0123456789abcdef0123456789abcdef0badbeef; exit 0 ;; esac',
-              'if [ "$1" = -C ] && [ "$3" = config ]; then exit 0; fi',
-              'PATH="${PATH#*:}" exec git "${original[@]}"',
-              "",
-            ],
-            "\n"
-          )
-        );
-        yield* fs.chmod(`${stubs}/git`, 0o755);
-        yield* fs.chmod(`${stubs}/bun`, 0o755);
-        const setup = yield* runBash(
-          repo,
-          "git -c init.defaultBranch=main init -q . && git add -A && git -c user.name=fixture -c user.email=fixture@example.invalid -c core.hooksPath=/dev/null commit -qm main",
-          {}
-        );
-        expect(setup).toEqual({ status: 0, stderr: "" });
-        const outputPath = `${work}/github-output`;
-        yield* fs.writeFileString(outputPath, "");
-        const searchPath = yield* Config.String("PATH");
-        const summaryPath = `${work}/summary.md`;
-        yield* fs.writeFileString(summaryPath, "");
-        const run = yield* runBash(repo, script, {
-          PATH: `${stubs}:${searchPath}`,
-          GH_REPO: "fixture/repo",
-          PIN_BRANCH: "ci/beep-ci-pin-bump",
-          GITHUB_OUTPUT: outputPath,
-          GITHUB_STEP_SUMMARY: summaryPath,
-          RUNNER_TEMP: work,
-          NEWEST_TAG: newest.tag,
-          NEWEST_SHA: newest.sha,
-          NEWEST_TARGET: "0123456789abcdef0123456789abcdef01234567",
-          BRANCH_PIN_FILE: `${work}/branch-action.yml`,
-          PULLS: pulls,
-          FAILING: failing,
-          DEFAULT_BRANCH: "main",
-          MAIN_PIN_FILE: `${work}/main-action.yml`,
-          SYNC_OUTCOME: settings.sync,
-          SYNC_TAG: settings.syncTag,
-          SYNC_REASON: settings.syncReason,
-          RELEASES_JSON: settings.releases,
-          BRANCH_EXISTS: `${Number(settings.branchExists)}`,
-          SYNC_PIN_ONLY: settings.pinOnly,
-          GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567",
-        });
-        if (failing === "none") expect(run).toEqual({ status: 0, stderr: "" });
-        const summary = yield* fs.readFileString(summaryPath);
-        const outputText = yield* fs.readFileString(outputPath);
-        const outputs = R.fromEntries(
-          A.map(Str.split(Str.trim(outputText), "\n"), (line) => {
-            const [key = "", ...rest] = Str.split(line, "=");
-            return [key, A.join(rest, "=")] as const;
-          })
-        );
-        return {
-          decision: {
-            changed: outputs.changed,
-            bump: outputs.bump,
-            parked: outputs.parked,
-            push: outputs.push,
-            supersede: outputs.supersede,
-            report: outputs.report,
-            relabel: outputs.relabel,
-          },
-          outputs,
-          syncArgs: yield* fs.readFileString(`${work}/sync-args`).pipe(Effect.orElseSucceed(() => "")),
-          workDir: work,
-          status: run.status,
-          stderr: run.stderr,
-          summary,
-        };
-      });
-      const pull = (state: string, tag: string, labels: ReadonlyArray<string>, fork = false) =>
-        `{"number":7,"state":"${state}","isCrossRepository":${fork},"baseRefName":"main","title":"ci: bump the beep CI binary pin to ${tag}","labels":[${A.join(
-          A.map(labels, (name) => `{"name":"${name}"}`),
-          ","
-        )}]}`;
-      const pulls = (...entries: ReadonlyArray<string>) => `[${A.join(entries, ",")}]`;
-      const mainOld = pinText(oldTag, oldSha);
-      const branchNew = O.some(pinText(newTag, newSha));
-      const bumps = {
-        changed: "true",
-        bump: "true",
-        parked: "false",
-        push: "false",
-        supersede: "false",
-        report: "false",
-        relabel: "false",
+      if (failing === "none") expect(run).toEqual({ status: 0, stderr: "" });
+      const summary = yield* fs.readFileString(summaryPath);
+      const outputText = yield* fs.readFileString(outputPath);
+      const outputs = R.fromEntries(
+        A.map(Str.split(Str.trim(outputText), "\n"), (line) => {
+          const [key = "", ...rest] = Str.split(line, "=");
+          return [key, A.join(rest, "=")] as const;
+        })
+      );
+      return {
+        decision: {
+          changed: outputs.changed,
+          bump: outputs.bump,
+          parked: outputs.parked,
+          push: outputs.push,
+          supersede: outputs.supersede,
+          report: outputs.report,
+          relabel: outputs.relabel,
+        },
+        outputs,
+        syncArgs: yield* fs.readFileString(`${work}/sync-args`).pipe(Effect.orElseSucceed(() => "")),
+        workDir: work,
+        status: run.status,
+        stderr: run.stderr,
+        summary,
       };
-      const idle = {
-        changed: "true",
-        bump: "false",
-        parked: "false",
-        push: "false",
-        supersede: "false",
-        report: "false",
-        relabel: "false",
-      };
-      const pushes = {
-        changed: "true",
-        bump: "false",
-        parked: "false",
-        push: "true",
-        supersede: "false",
-        report: "false",
-        relabel: "false",
-      };
+    });
+  });
+
+  it.effect("runs the pin step from release state: re-run, done, behind and newer branches", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // Re-run after a failed pull-request step: the branch was never created, so the step bumps.
       const rerun = yield* runCase(mainOld, O.none(), pulls());
       expect(rerun.decision).toEqual(bumps);
@@ -3338,8 +3371,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(behind.summary).not.toContain("pushed without force");
       // The branch pins a release created after the one resolved: only ever merged with main, never bumped
       // back, whether or not its pull request is open and labelled.
-      const newerBranch = O.some(pinText("beep-ci-fedcba987654", newSha));
-      const newerPull = pulls(pull("OPEN", "beep-ci-fedcba987654", ["ready-for-heavy"]));
       expect(
         (yield* runCase(mainOld, newerBranch, newerPull, { sync: "merged", syncTag: "beep-ci-fedcba987654" })).decision
       ).toEqual(pushes);
@@ -3349,6 +3380,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(
         (yield* runCase(mainOld, newerBranch, pulls(), { sync: "current", syncTag: "beep-ci-fedcba987654" })).decision
       ).toEqual(idle);
+    })
+  );
+
+  it.effect("runs the pin step from release state: superseded, stale and unparseable branches", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // Merging main would carry workflow files the pin-bump App cannot push onto the existing branch,
       // and the branch holds only the pin: supersede it. The pull-request step then runs (bump) and the
       // supersede step gets the pull request number and the checked branch head.
@@ -3411,6 +3448,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(noPinFile.decision).toEqual({ ...bumps, supersede: "true" });
       expect(noPinFile.syncArgs).toContain("ci binary-pin-sync");
       expect(noPinFile.outputs.pull).toBe("7");
+    })
+  );
+
+  it.effect("runs the pin step from release state: blocked, tied, unlabelled and moved branches", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // A branch the sync cannot heal is reported (warning, summary, one comment) and the job stays green.
       const blocked = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "blocked",
@@ -3461,6 +3504,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(currentNoPull.summary).toContain("open the pull request by hand");
       expect(currentNoPull.summary).not.toContain("cannot be brought up to date");
       expect(currentNoPull.summary).not.toContain("Bring it up to date by hand");
+    })
+  );
+
+  it.effect("runs the pin step from release state: parked, refreshed and merged releases", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // A PR for the release a person closed unmerged (no `superseded` label): parked on purpose, no push
       // and no reopen.
       const closed = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])));
@@ -3501,6 +3550,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         report: "false",
         relabel: "false",
       });
+    })
+  );
+
+  it.effect("runs the pin step from release state: failed reads and fork pull requests", () =>
+    Effect.gen(function* () {
+      const runCase = yield* pinStepRunner;
       // A failed pull-request lookup is unknown state, never "no PR": the step fails and reports it,
       // and writes no decision, so nothing is pushed and no PR is opened (#3299 review).
       const pullsDown = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])), {
