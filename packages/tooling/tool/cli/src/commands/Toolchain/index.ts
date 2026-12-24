@@ -11,6 +11,11 @@
  */
 export { toolchainCommand } from "./Toolchain.command.ts";
 /**
+ * @category use-cases
+ * @since 0.0.0
+ */
+export { CompilerIdentityMismatch, requirePinnedCompiler } from "./Toolchain.identity.ts";
+/**
  * @category utilities
  * @since 0.0.0
  */

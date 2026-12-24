@@ -8,7 +8,8 @@
  * The unbuilt-reference probe runs first. When referenced projects have no
  * declaration index, the gate records one TS6305 item per missing index
  * (the console folds them to one cause line with the build command) and
- * exits 1 without starting a compiler. Otherwise it runs the package's
+ * exits 1 without starting a compiler. It then refuses a compiler other than
+ * the pinned Effect build. Otherwise it runs the package's
  * `beep:check`, keeps its whole output for the raw log, turns the compiler
  * output into gate events, writes the record, prints the console for the
  * audience and exits with the compiler's code.
@@ -34,6 +35,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import { makeDeclarationIndexCache, missingReferenceOutputs, unbuiltReferenceLine } from "../Quality/CheckProbe.ts";
+import { requirePinnedCompiler } from "../Toolchain/Toolchain.identity.ts";
 import {
   captureRun,
   consoleSettings,
@@ -88,7 +90,7 @@ const runTool = Effect.fnUntraced(function* (dir: string, location: PackageLocat
   const cache = yield* makeDeclarationIndexCache;
   const missing = yield* missingReferenceOutputs(dir, { name: location.subject, dir }, cache);
   return yield* A.match(missing, {
-    onEmpty: () => compilerOutcome(dir),
+    onEmpty: () => Effect.andThen(requirePinnedCompiler(location.repoRoot), compilerOutcome(dir)),
     onNonEmpty: (entries) => Effect.succeed(probeOutcome(location, entries)),
   });
 });

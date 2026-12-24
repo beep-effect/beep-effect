@@ -8,6 +8,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
+import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
@@ -33,6 +34,8 @@ const runCli = Effect.fn("ToolchainPruneTest.runCli")(function* (cwd: string) {
   );
   return { exitCode, stdout, stderr };
 }, Effect.scoped);
+
+const decodePrepareManifest = S.decodeEffect(S.fromJsonString(S.Struct({ scripts: S.Struct({ prepare: S.String }) })));
 
 const BACKUP_FIXTURE_FILES = [
   "tsc.original",
@@ -113,6 +116,45 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("beep toolchain prune-ts
       expect(failed.exitCode).toBe(0);
       expect(failed.stdout).toBe("");
       expect(failed.stderr).toMatch(/^\[prune-tsgo-backups\] skipped: .+\n$/u);
+    })
+  );
+
+  it.effect("still patches after a failing prune, and never patches after a failing unpatch", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const manifestPath = yield* path.fromFileUrl(new URL("../../../../../package.json", import.meta.url));
+      const { scripts } = yield* fs.readFileString(manifestPath).pipe(Effect.flatMap(decodePrepareManifest));
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "prepare-lifecycle-" });
+      const stub = (name: string, body: string) => {
+        const file = path.join(root, name);
+        return Effect.andThen(
+          fs.writeFileString(file, `#!/bin/sh\necho "${name} $*" >> "${root}/calls"\n${body}\n`),
+          fs.chmod(file, 0o755)
+        );
+      };
+      const prepare = Effect.fnUntraced(function* (unpatchExit: number) {
+        yield* fs.writeFileString(path.join(root, "calls"), "");
+        yield* stub("bun", "exit 1");
+        yield* stub("effect-tsgo", `[ "$1" != unpatch ] || exit ${unpatchExit}`);
+        const handle = yield* ChildProcess.make("sh", ["-c", scripts.prepare], {
+          cwd: root,
+          env: { PATH: `${root}:/usr/bin:/bin` },
+          stdin: "ignore",
+          stdout: "ignore",
+          stderr: "ignore",
+        });
+        const exitCode = yield* handle.exitCode;
+        return { calls: yield* fs.readFileString(path.join(root, "calls")), exitCode };
+      }, Effect.scoped);
+      const unpatch = "effect-tsgo unpatch --tsrs\n";
+      const afterFailedPrune = yield* prepare(0);
+      expect(afterFailedPrune).toEqual({
+        exitCode: 0,
+        calls: `${unpatch}bun run beep toolchain prune-tsgo-backups\neffect-tsgo patch --tsrs\n`,
+      });
+      const afterFailedUnpatch = yield* prepare(1);
+      expect(afterFailedUnpatch).toEqual({ exitCode: 1, calls: unpatch });
     })
   );
 });

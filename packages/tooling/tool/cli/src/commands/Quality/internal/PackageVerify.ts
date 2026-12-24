@@ -35,6 +35,7 @@ import {
   ResolveDocgenWorkspacePackageOptions,
   resolveDocgenWorkspacePackage,
 } from "../../Docgen/internal/Operations.ts";
+import { requirePinnedCompiler } from "../../Toolchain/Toolchain.identity.ts";
 import { recordYeetLocalShardOutcome, YeetLocalShardOutcome } from "../../Yeet/internal/LocalShardPoison.ts";
 import { QualityScriptCommandError } from "../Quality.errors.ts";
 import type { FsUtils } from "@beep/repo-utils";
@@ -737,6 +738,9 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
   | ChildProcessSpawner.ChildProcessSpawner
   | Git
 > {
+  yield* requirePinnedCompiler(repoRoot).pipe(
+    Effect.mapError((mismatch) => QualityScriptCommandError.make({ message: mismatch.message, exitCode: 1 }))
+  );
   const workspaces = yield* collectWorkspaces(repoRoot);
   const changedFiles = O.isSome(packageName) ? A.empty<string>() : yield* collectPackageVerifyChangedFiles(repoRoot);
   const workspace = yield* selectPackageVerifyTargetForTesting({ changedFiles, packageName, repoRoot, workspaces });

@@ -392,7 +392,7 @@
     "pkg:verify": "beep-cli quality package-verify",
     "pkg:verify:quick": "beep-cli quality package-verify --quick",
     "postinstall": "lefthook install && if [ -z \"${CI:-}\" ]; then bun run install:model-first-slices; fi",
-    "prepare": "effect-tsgo unpatch --tsrs && bun run beep toolchain prune-tsgo-backups && effect-tsgo patch --tsrs",
+    "prepare": "effect-tsgo unpatch --tsrs && (bun run beep toolchain prune-tsgo-backups || echo '[prepare] backup prune failed; patching the compilers anyway' >&2) && effect-tsgo patch --tsrs",
     "purge": "bun run beep purge",
     "quality:dev": "bun run beep quality dev",
     "services:up": "docker compose up -d",
