@@ -5,7 +5,7 @@ import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
-import { assertTrue } from "@effect/vitest/utils";
+import { assertTrue, strictEqual } from "@effect/vitest/utils";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
@@ -120,7 +120,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
 
         for (const strict of [false, true]) {
           const result = yield* command(strict ? ["--check", "--json"] : ["--json"]);
-          assertTrue(Exit.isFailure(result.exit) === strict, failureText(result.exit));
+          strictEqual(Exit.isFailure(result.exit), strict, failureText(result.exit));
           expect(Str.includes(CHECK_FAILED)(failureText(result.exit))).toBe(strict);
           expect(result.lines).toEqual([]);
           const summary = yield* decodeSummary(result.json);
