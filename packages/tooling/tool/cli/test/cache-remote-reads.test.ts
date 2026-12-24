@@ -1,8 +1,4 @@
-import {
-  CacheQualificationLive,
-  CacheQualificationService,
-  CacheRemoteReadsRequest,
-} from "@beep/repo-cli/commands/Cache";
+import { CacheRemoteReadsRequest, configureCacheRemoteReads } from "@beep/repo-cli/commands/Cache";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { it } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -19,12 +15,11 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 
-const platform = Layer.mergeAll(
+const testLayer = Layer.mergeAll(
   NodeTestLayer,
   NodeCrypto.layer,
   FsUtilsLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)))
 );
-const testLayer = CacheQualificationLive.pipe(Layer.provideMerge(platform));
 
 it.layer(testLayer, { timeout: "30 seconds" })("cache remote-reads", (it) => {
   it.effect(
@@ -40,7 +35,7 @@ it.layer(testLayer, { timeout: "30 seconds" })("cache remote-reads", (it) => {
         tokenRef: "op://fixture/item/token",
         replaceToken: false,
       });
-      const run = CacheQualificationService.use((service) => service.remoteReads(root, input));
+      const run = configureCacheRemoteReads(root, input);
       yield* run;
       const first = yield* fs.readFileString(path.join(root, ".env"));
       expect(first).toContain("TURBO_TOKEN=op://fixture/item/token");
@@ -81,7 +76,7 @@ it.layer(testLayer, { timeout: "30 seconds" })("cache remote-reads", (it) => {
         tokenRef: "op://fixture/item/token",
         replaceToken: false,
       });
-      const reports = yield* CacheQualificationService.use((service) => service.remoteReads(relative, input));
+      const reports = yield* configureCacheRemoteReads(relative, input);
       const backup = yield* Effect.fromOption(A.findFirst(reports, Str.startsWith("backup:")));
       const readFileString4 = yield* fs.readFileString(path.join(root, Str.slice(8)(backup)));
       expect(readFileString4).toBe(original);
@@ -92,9 +87,7 @@ it.layer(testLayer, { timeout: "30 seconds" })("cache remote-reads", (it) => {
       const readDirectory5 = yield* fs.readDirectory(root);
       expect(A.some(readDirectory5, (entry) => entry === "tmp" || entry === path.basename(root))).toBe(false);
       yield* fs.writeFileString(path.join(root, ".env"), "TURBO_TEAM=one\nTURBO_TEAM=two\n");
-      const pipe6 = yield* CacheQualificationService.use((service) => service.remoteReads(relative, input)).pipe(
-        Effect.isFailure
-      );
+      const pipe6 = yield* configureCacheRemoteReads(relative, input).pipe(Effect.isFailure);
       expect(pipe6).toBe(true);
       const readFileString7 = yield* fs.readFileString(path.join(root, ".env"));
       expect(readFileString7).toBe("TURBO_TEAM=one\nTURBO_TEAM=two\n");
@@ -114,7 +107,7 @@ it.layer(testLayer, { timeout: "30 seconds" })("cache remote-reads", (it) => {
         tokenRef: "op://fixture/item/token",
         replaceToken: false,
       });
-      const run = CacheQualificationService.use((service) => service.remoteReads(root, input));
+      const run = configureCacheRemoteReads(root, input);
       const text = 'TURBO_TEAM=one\nexport TURBO_TEAM = "two"\n';
       yield* fs.writeFileString(path.join(root, ".env"), text);
       const pipe8 = yield* run.pipe(Effect.isFailure);

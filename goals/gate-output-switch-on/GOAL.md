@@ -23,7 +23,7 @@ prose when they conflict.
 
 Scope:
 
-- In: `turbo.json`, `standards/cache-baseline/`, `@beep/runtime-env` agent table, `@beep/cli-kit`
+- In: `turbo.json`, standards/cache-baseline/, `@beep/runtime-env` agent table, `@beep/cli-kit`
   `CliColor`, and in `@beep/repo-cli` `Quality/Tasks.ts`, `Quality/CheckCensus.ts`,
   `Yeet/internal/IssueArtifacts.ts`, `bin-main.ts`, the package-script generator, and their tests.
 - Out: the gate-report model, renderer, history and CI projection (sibling goals), a gate-table

@@ -400,17 +400,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             }),
           { concurrency: 1 }
         );
-        const packet = path.join(root, "goals/route-soundness-repair");
-        const [report, decision] = yield* Effect.all(
-          [
-            fs.readFileString(path.join(packet, "research/rout-07-classifier-differential.md")),
-            fs.readFileString(path.join(packet, "decisions/2026-11-29-rout-07-corpus-admissions.md")),
-          ],
-          { concurrency: 2 }
-        );
-        const baseline = yield* decodeString(
-          /## Admitted disagreement groups\n\n```text\n([\s\S]+?)\n```/u.exec(report)?.[1]
-        );
+        const directory = path.dirname(fixture);
+        const report = yield* fs.readFileString(path.join(directory, "disagreements.txt"));
+        const decision = yield* fs.readFileString(path.join(directory, "admission.md"));
+        const baseline = Str.replace(/\n$/u, "")(report);
         const baselineDigest = yield* sha256Hex(baseline);
         expect(decision).toContain(`Corpus admission SHA-256: \`${baselineDigest}\``);
         expect(rows).toEqual(Str.split(baseline, "\n"));

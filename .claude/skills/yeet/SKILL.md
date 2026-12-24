@@ -384,13 +384,6 @@ gate: the affected replay of Lint Policy, Lint, Check, Docgen, Doctest, Repo
 Sanity, Fallow, Coverage, and rewritten test expectations.
 Details: [`references/gates-and-proof.md`](references/gates-and-proof.md).
 
-## Cache baseline after a script-word or root-config change
-
-Run `bun run beep cache audit`; review configuration-drift BLOCKs against the
-changed inputs before requesting a baseline update. Follow
-[the reviewed baseline recipe](references/gates-and-proof.md#cache-baseline-after-a-script-word-or-root-config-change)
-for S31b subject limits, exact-text hashes and main-merge changes.
-
 ## Mergeable PR Workflow
 
 1. Run `bun run beep yeet repair` when local changes need deterministic fixers,

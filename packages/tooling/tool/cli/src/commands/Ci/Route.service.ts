@@ -126,7 +126,7 @@ export class VerificationRoute extends Context.Service<VerificationRoute, Verifi
  *   repoRoot: "/repo",
  *   since: "2026-09-01",
  *   workflows: ["Check", "Heavy"],
- *   outDir: "goals/verification-route/research/corpus",
+ *   outDir: ".beep/route-corpus",
  * })
  * options.workflows.length // => 2
  * ```

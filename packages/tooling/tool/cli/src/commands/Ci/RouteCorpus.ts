@@ -1205,7 +1205,7 @@ export const makeRouteCorpus = Effect.fn("RouteCorpus.make")(function* (
  *
  * const program = Effect.gen(function* () {
  *   const corpus = yield* RouteCorpus
- *   return yield* corpus.load("goals/verification-route/research/corpus/RECEIPTS.json")
+ *   return yield* corpus.load(".beep/route-corpus/RECEIPTS.json")
  * }).pipe(Effect.provide(RouteCorpusLive))
  * Effect.isEffect(program) // => true
  * ```

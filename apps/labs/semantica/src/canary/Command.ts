@@ -113,7 +113,8 @@ type CanaryStageFailure =
 
 const runStage = (
   stage: CanaryStage,
-  options: CanaryOptions
+  options: CanaryOptions,
+  measure = false
 ): Effect.Effect<void, CanaryStageFailure, CanaryC0 | CanaryC1 | CanaryC2> =>
   CanaryStage.match(stage, {
     c0: () =>
@@ -123,7 +124,7 @@ const runStage = (
       ),
     c1: () =>
       CanaryC1.pipe(
-        Effect.flatMap((service) => service.run(options)),
+        Effect.flatMap((service) => service.run(options, measure)),
         Effect.asVoid
       ),
     c2: () =>
@@ -275,7 +276,17 @@ export const CanaryCommand = Command.make("canary").pipe(
     GoldCommand,
     RelationCommand,
     makeStageCommand(CanaryStage.Enum.c0),
-    makeStageCommand(CanaryStage.Enum.c1),
+    Command.make(
+      "c1",
+      {
+        ...CanaryFlags,
+        measure: Flag.Boolean("measure").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("Pin the gold dataset after offline oracle verification.")
+        ),
+      },
+      ({ measure, ...options }) => runStage(CanaryStage.Enum.c1, CanaryOptions.make(options), measure)
+    ).pipe(Command.withDescription(stageDescriptions.c1)),
     makeStageCommand(CanaryStage.Enum.c2),
   ])
 );

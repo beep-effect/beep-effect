@@ -1,4 +1,5 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
+import { Git, UnknownRefError } from "@beep/git/Git";
 import {
   ciGovernanceCommands,
   decideHeavyAdmission,
@@ -247,13 +248,84 @@ const governanceAnswers = (call: GithubFetchCall): unknown => {
   if (call.method === "DELETE" || call.method === "POST") return [];
   return reply(404)({ message: "Not Found" });
 };
+const withPrBase = Effect.provideService(
+  ConfigProvider.ConfigProvider,
+  ConfigProvider.fromUnknown({ GH_REPO: "beep-effect/beep-effect", BEEP_CI_PR_BASE_SHA: "base-sha" })
+);
 const runGovernance = Command.runWith(Command.make("ci").pipe(Command.withSubcommands(ciGovernanceCommands)), {
   version: "0.0.0",
 });
 
-it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, TestConsole.layer), { timeout: "30 seconds" })(
+const governancePlatform = Layer.merge(NodeServices.layer, Git.layerTest());
+it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer), { timeout: "30 seconds" })(
   "governance over the live GitHub client",
   (it) => {
+    it.effect("refuses a reviewer bound to another App even when live matches the PR base", () =>
+      withFakeGithub(() => ({
+        id: 10240248,
+        name: "main",
+        enforcement: "active",
+        rules: [
+          {
+            type: "required_status_checks",
+            parameters: { required_status_checks: [{ context: "beep-reviewer", integration_id: 15368 }] },
+          },
+        ],
+      }))(() =>
+        Effect.gen(function* () {
+          const failure = yield* runGovernance(["ruleset", "--check"]).pipe(Effect.flip);
+          expect(String(failure)).toContain("beep-reviewer must be pinned");
+        }).pipe(
+          Effect.provideService(Git, Git.makeTest({ show: () => Effect.succeedSome('{"requiredStatusChecks":[]}') })),
+          withPrBase
+        )
+      )
+    );
+
+    it.effect("reports the additions and removals when only the PR base matches live", () =>
+      withFakeGithub(governanceAnswers)(() =>
+        Effect.gen(function* () {
+          yield* runGovernance(["ruleset", "--check"]);
+          const lines = yield* TestConsole.logLines;
+          expect(A.map(lines, String)).toContainEqual(
+            expect.stringMatching(
+              /live contexts match the PR base\. This PR adds \[Codegen Drift, Commitlint, .*\] and removes \[Drifted\]\./u
+            )
+          );
+          const capture = yield* runGovernance(["ruleset", "--capture"]).pipe(Effect.flip);
+          expect(String(capture)).toContain("Ruleset drift");
+        }).pipe(
+          Effect.provideService(
+            Git,
+            Git.makeTest({
+              show: (_cwd, ref, path) => {
+                expect(ref).toBe("base-sha");
+                expect(path).toBe("standards/branch-protection-contexts.json");
+                return Effect.succeedSome('{"requiredStatusChecks":["beep-reviewer","Drifted"]}');
+              },
+            })
+          ),
+          withPrBase
+        )
+      )
+    );
+
+    for (const [name, snapshot] of [
+      ["neither declaration matches", Effect.succeedSome('{"requiredStatusChecks":["Other"]}')],
+      ["missing snapshot", Effect.succeedNone],
+      ["unreadable commit", Effect.fail(UnknownRefError.make({ cwd: "/repo", ref: "base-sha" }))],
+      ["malformed snapshot", Effect.succeedSome('{"requiredStatusChecks":42}')],
+    ] as const) {
+      it.effect(`refuses PR ruleset drift with ${name}`, () =>
+        withFakeGithub(governanceAnswers)(() =>
+          Effect.gen(function* () {
+            const failure = yield* runGovernance(["ruleset", "--check"]).pipe(Effect.flip);
+            expect(String(failure)).toContain("Ruleset drift: live=[Drifted], declared=[");
+          }).pipe(Effect.provideService(Git, Git.makeTest({ show: () => snapshot })), withPrBase)
+        )
+      );
+    }
+
     it.effect("reads, writes, and reports an unreadable endpoint as unknown state", () =>
       withFakeGithub(governanceAnswers)((calls) =>
         Effect.gen(function* () {

@@ -1930,7 +1930,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
         "lint:model-first",
         "version-sync:check-runtime",
-        "quality:cache-policy",
         "goals:index-check",
         "explore:atlas-check",
         "quality:catalog-usage",
@@ -2017,6 +2016,29 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(A.map(githubCheckLanesForModeForTesting("/repo", "cheap-gates"), (lane) => lane.id)).toEqual(
         A.map(lanes, (lane) => lane.id)
+      );
+    });
+
+    it("gives each focused mode its own share of the pre-push lanes and review-fix none", () => {
+      const idsOf = (mode: GithubCheckMode) =>
+        A.map(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id);
+      const sanity = idsOf("repo-sanity");
+      expect(sanity).not.toEqual([]);
+      expect(A.takeRight(idsOf("quality"), sanity.length)).toEqual(sanity);
+      expect(idsOf("quality").length).toBeGreaterThan(sanity.length);
+      expect(idsOf("secrets")).toEqual(["quality:secrets"]);
+      expect(idsOf("security")).toEqual(["quality:security"]);
+      expect(idsOf("sast")).toEqual(["quality:sast"]);
+      expect(idsOf("nix")).toEqual(["quality:nix"]);
+      expect(idsOf("review-fix")).toEqual([]);
+      expect(idsOf("pre-push")).toEqual(
+        expect.arrayContaining([
+          ...idsOf("quality"),
+          "quality:secrets",
+          "quality:security",
+          "quality:sast",
+          "quality:nix",
+        ])
       );
     });
 
@@ -2336,16 +2358,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         args: ["tsrs", "-p", "goals/tsconfig.ops.json", "--noEmit", "--pretty", "false"],
       });
       expect(lanes[8]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
-      // `quality:cache-policy` is owned by the cheap-gates tier alone; the pre-push
-      // copy made a full verify pay the dry plan twice.
-      expect(
-        qualityLaneArgs(githubCheckLanesForModeForTesting("/repo", "cheap-gates"), "quality:cache-policy")
-      ).toEqual(["run", "beep", "quality", "cache-policy"]);
-      for (const mode of ["repo-sanity", "quality", "pre-push"] as const) {
-        expect(
-          A.some(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id === "quality:cache-policy")
-        ).toBe(false);
-      }
     });
 
     it("maps pre-push external gates after repo diagnostics", () => {
@@ -3175,7 +3187,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(root, ["commit", "-m", "report fixture"]);
             const lanes = [
               reportLane(root, "lint:effect-imports"),
-              reportLane(root, "quality:cache-policy", "exit 23"),
+              reportLane(root, "goals:index-check", "exit 23"),
               reportLane(root, "lint:effect-imports-markdown", "exit 24"),
               reportLane(root, "lint:effect-vitest", "exit 25"),
               reportLane(root, "lint:schema-first", "exit 26"),
@@ -3202,7 +3214,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "failed",
               "failed",
             ]);
-            assertSome(result.report.firstRed, accepted ? "quality:cache-policy" : "lint:effect-imports");
+            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "lint:effect-imports");
             expect(result.report.skippedAfterRed).toBe(0);
             const invoked = yield* fs.exists(path.join(root, ".beep/invoked"));
             expect(invoked).toBe(!accepted);
@@ -9384,10 +9396,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ];
 
       expect(
-        planCoverageAffectedScope(owners, [
-          "standards/fallow.feature-matrix.jsonc",
-          "goals/speed-loop/ops/runner-burst/main.tf",
-        ])
+        planCoverageAffectedScope(owners, ["standards/fallow.feature-matrix.jsonc", "goals/demo/ops/verify.ts"])
       ).toEqual({ _tag: "selected", packageNames: ["@beep/repo-cli"], dependentPackageNames: [] });
     });
 

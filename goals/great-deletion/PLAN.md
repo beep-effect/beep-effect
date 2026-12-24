@@ -43,7 +43,7 @@ holds the central list.
 | Packet | What reads it |
 | --- | --- |
 | route-soundness-repair, authority-context | cache baseline review records; they go with the baseline |
-| turborepo-task-qualification | `standards/cache-qualification.json` |
+| turborepo-task-qualification | standards/cache-qualification.json |
 | citation-extraction-engine | eyecite and law-practice server tests; stays until P5 |
 | legal-ontology-landscape | the foundation ontology manifest test |
 | turborepo-quality-cache, turborepo-quality-cache-adoption | cache conformance and pilot inputs |
