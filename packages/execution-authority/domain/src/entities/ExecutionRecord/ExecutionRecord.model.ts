@@ -239,8 +239,7 @@ export type GrantOperationDigest = typeof GrantOperationDigest.Type;
  * literal rather than an `Exit` so no failure detail — which is payload — can
  * reach the ledger. Mirrored (deliberately, without an import) by
  * `@beep/mcp-kit`'s settlement vocabulary; foundation may not import slices,
- * so member equality between the two is asserted by a test in
- * `execution-authority/server`, which may import both.
+ * so change the members of both together.
  *
  * **Example** (Settlement enum interrupted value)
  *
