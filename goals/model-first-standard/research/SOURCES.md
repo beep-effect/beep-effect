@@ -30,7 +30,7 @@ external citations.
 | Boundary zones | `packages/tooling/tool/cli/src/commands/Fallow/Fallow.command.ts`; `standards/fallow.boundaries.generated.jsonc` | extend |
 | Laws | `packages/tooling/tool/cli/src/commands/Laws/` (`entity-kit-freeze`) | reuse |
 | GritQL rules | `packages/tooling/policy-pack/lint-rules/rules/` | extend |
-| Checker and generator sources | `scratchpad/model-first-slices/shared/tooling/`, `scratchpad/model-first-slices/scripts/` | port; NET-NEW in the repo |
+| Checker and generator sources | [shared/tooling/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/shared/tooling), [scripts/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/scripts) | port; NET-NEW in the repo |
 | First slice on the library | `packages/documents/{domain,use-cases,server}` (VaultSync) | evidence; legacy shape |
 | Superseded goal | `goals/slice-topology-audit` | superseded by this goal |
 

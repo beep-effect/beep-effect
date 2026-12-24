@@ -60,8 +60,8 @@ runs:
     # Keep only artifacts of `build` tasks whose hash covers no environment
     # variable (none specified, configured, inferred or passed through, strict
     # env mode). Any pull request, a fork's included, can restore a main entry,
-    # so a task that reads environment values on a push (the oip-web and todox
-    # builds hash the application secrets) never enters the snapshot. Turbo
+    # so a task that reads environment values on a push (the oip-web
+    # build hashes the application secrets) never enters the snapshot. Turbo
     # 2.11 stores three files per hash, and only those exact names are kept:
     # `<hash>.tar.zst`, `<hash>-meta.json` and `<hash>-manifest.json`. Every
     # other file is deleted, a partial write (`*.tmp`) of a kept hash or an

@@ -54,7 +54,7 @@ Higher sources outrank lower sources when they conflict.
   `ContentDigest` derive from the shared grammar).
 - `packages/foundation/modeling/epistemics/src/internal/CanonicalJson.ts`.
 - `packages/tooling/tool/cli/src/commands/Goals/PacketCore/PacketDigest.ts`.
-- `apps/labs/semantica/src/corpus/Canonical.ts`.
+- apps/labs/semantica/src/corpus/Canonical.ts.
 - `packages/tooling/policy-pack/lint-rules` (one guard rule) and
   `biome.jsonc`.
 - Any further encoder the census classifies as RFC 8785 on its domain.

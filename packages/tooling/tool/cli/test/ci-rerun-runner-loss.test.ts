@@ -136,7 +136,7 @@ const attemptJob = (
 
 describe("monitor workflow policy and hard bounds", () => {
   it("admits exactly the PR workflows and safe push subset while refusing unsafe event types", () => {
-    expect(MonitorRerunWorkflow.literals).toHaveLength(7);
+    expect(MonitorRerunWorkflow.literals).toHaveLength(6);
     for (const name of MonitorRerunWorkflow.literals) {
       expect(monitorRerunWorkflowSupported(name, "pull_request")).toBe(true);
       for (const event of ["workflow_dispatch", "workflow_run", "schedule", "pull_request_target"]) {
@@ -2172,7 +2172,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
           workflows: [
             yamlAt(check.value, ["name"]),
             yamlAt(heavyAdmit.value, ["name"]),
-            "Storybook",
             "Vercel Deploy",
             "Job Context Contract PR",
             "Hub pipe security",

@@ -63,7 +63,6 @@ Applies to every `*-tables` package (`@beep/shared-tables`,
 - Generic schema-derived projection lives at `@beep/effect-drizzle` (member
   root `packages/ecosystem/effect-drizzle/**`). Shared and slice tables call
   `toPgTable(EntityModel)` and publish only concrete tables for their domain.
-  `@beep/drizzle` keeps execution and transaction capability permanently.
 - The only Drizzle allowance is metadata-only `pgTable` definition and index
   construction from domain descriptors — no connections, query execution,
   repositories, migrations, seeders, or live DB access.

@@ -118,12 +118,9 @@ describe("@beep/annotation kinds", () => {
       ["Word", {}],
       ["Figure", { label: "Figure 2" }],
       ["Chunk", { ordinal: 0 }],
-      ["Mention", { class: "https://beep-effect.com/ns/semantica/person" }],
+      ["Mention", { class: "https://schema.org/Person" }],
       ["Mention", { class: "https://beep-effect.com/ns/office-action/claim" }],
-      [
-        "RelationCandidate",
-        { subject: examiner, predicate: "https://beep-effect.com/ns/semantica/selected", object: claim },
-      ],
+      ["RelationCandidate", { subject: examiner, predicate: "http://purl.org/dc/terms/relation", object: claim }],
       ["CorefCandidate", { members: A.sort([examiner, claim], Order.String) }],
     ]);
     assertSuccess(S.encodeResult(Figure)(Figure.make({ label: O.none() })), {});

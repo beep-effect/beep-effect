@@ -63,9 +63,7 @@ const closure = (entry: string, read: Read = readSource) => {
 };
 
 const isForbidden = (specifier: string): boolean =>
-  /^(?:ink|react)(?:$|\/)|^@beep\/cli-kit\/ui(?:$|\/)|^@beep\/scratchpad(?:$|\/)|^@effect\/platform|^node:/.test(
-    specifier
-  );
+  /^(?:ink|react)(?:$|\/)|^@beep\/cli-kit\/ui(?:$|\/)|^@effect\/platform|^node:/.test(specifier);
 
 const TEST_DOUBLE_MODULES: ReadonlyArray<string> = ["CliTest.ts", "TestTerminal.ts", "testing.ts"];
 

@@ -1,12 +1,5 @@
 import { Git, GitCommandError, NotARepositoryError } from "@beep/git";
-import {
-  ChangeDetectionOptions,
-  ChangeDetector,
-  PublishabilityDetector,
-  WorkspaceDiscovery,
-  WorkspacePackage,
-  WorkspaceRoot,
-} from "@beep/repo-workspaces";
+import { ChangeDetectionOptions, ChangeDetector, WorkspaceDiscovery, WorkspaceRoot } from "@beep/repo-workspaces";
 import { assert, describe, layer } from "@effect/vitest";
 import { assertSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";
@@ -14,6 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import { manifest, platform, rootManifest } from "./support/fixtures.ts";
+import type { WorkspacePackage } from "@beep/repo-workspaces";
 import type { Tree } from "./support/fixtures.ts";
 
 const webOnBetaOnAlphaChain: Tree = {
@@ -198,77 +192,6 @@ describe("ChangeDetector — a git command that fails", () => {
         assert.instanceOf(error, GitCommandError);
         assert.strictEqual(error.exitCode, 128);
         assert.include(error.stderr, "bad revision");
-      })
-    );
-  });
-});
-
-const location = {
-  version: "1.0.0",
-  path: "/repo/packages/p",
-  packageJsonPath: "/repo/packages/p/package.json",
-  relativePath: "packages/p",
-  workspaceRoot: "/repo",
-};
-
-describe("PublishabilityDetector — the npm semantics", () => {
-  layer(PublishabilityDetector.layerNpm, { timeout: "30 seconds" })((it) => {
-    it.effect("a private package with no publishConfig.access publishes nowhere", () =>
-      Effect.gen(function* () {
-        const detector = yield* PublishabilityDetector;
-        const targets = yield* detector.detect(WorkspacePackage.make({ name: "@x/p", ...location, private: true }));
-        assert.lengthOf(targets, 0);
-      })
-    );
-
-    it.effect("an explicit publishConfig.access overrides private", () =>
-      Effect.gen(function* () {
-        const detector = yield* PublishabilityDetector;
-        const targets = yield* detector.detect(
-          WorkspacePackage.make({
-            name: "@x/p",
-            ...location,
-            private: true,
-            publishConfig: { access: "restricted" },
-          })
-        );
-        assert.lengthOf(targets, 1);
-        const target = targets[0];
-        assert.isDefined(target);
-        if (target === undefined) return assert.fail("expected a publish target");
-        assert.strictEqual(target.access, "restricted");
-      })
-    );
-
-    it.effect("a public package publishes to the public registry with defaults", () =>
-      Effect.gen(function* () {
-        const detector = yield* PublishabilityDetector;
-        const targets = yield* detector.detect(WorkspacePackage.make({ name: "@x/p", ...location }));
-        assert.lengthOf(targets, 1);
-        const target = targets[0];
-        assert.isDefined(target);
-        if (target === undefined) return assert.fail("expected a publish target");
-        assert.strictEqual(target.registry, "https://registry.npmjs.org/");
-        assert.strictEqual(target.directory, ".");
-        assert.strictEqual(target.access, "public");
-        assert.isFalse(target.provenance);
-      })
-    );
-
-    it.effect("publishConfig registry and directory override the defaults", () =>
-      Effect.gen(function* () {
-        const detector = yield* PublishabilityDetector;
-        const targets = yield* detector.detect(
-          WorkspacePackage.make({
-            name: "@x/p",
-            ...location,
-            publishConfig: { registry: "https://npm.internal/", directory: "dist/npm" },
-          })
-        );
-        const target = targets[0];
-        if (target === undefined) return assert.fail("expected a publish target");
-        assert.strictEqual(target.registry, "https://npm.internal/");
-        assert.strictEqual(target.directory, "dist/npm");
       })
     );
   });

@@ -280,6 +280,47 @@ describe("catalog usage", () => {
 
   it.layer(Layer.merge(CatalogUsageTestLayer, QualityCommandTestLayer), { concurrent: false, timeout: "30 seconds" })(
     (it) => {
+      it.effect("selects tracked workspace manifests with braces, exclusions and pnpm precedence", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "catalog-workspaces-" });
+          yield* writeFixtureRepo(
+            tmpDir,
+            { workspaces: ["./{packages,libs}/*", "!./packages/private-*"] },
+            fixtureLockfile
+          );
+          yield* writeJson(tmpDir, "packages/private-one/package.json", { name: "@beep/private-one" });
+          yield* writeJson(tmpDir, "libs/core/package.json", { name: "@beep/core" });
+          yield* runGit(tmpDir, ["add", "."]);
+          yield* writeJson(tmpDir, "libs/untracked/package.json", { name: "@beep/untracked" });
+          const source = yield* CatalogUsageSource;
+          const files = source
+            .snapshot(tmpDir)
+            .pipe(Effect.map(({ manifests }) => A.map(manifests, (manifest) => manifest.file)));
+          const fromManifest = yield* files;
+          expect(fromManifest).toEqual(["package.json", "libs/core/package.json", "packages/demo/package.json"]);
+          yield* writeRepoFile(tmpDir, "pnpm-workspace.yaml", "packages:\n  - 'libs/*'\n");
+          const fromYaml = yield* files;
+          expect(fromYaml).toEqual(["package.json", "libs/core/package.json"]);
+        })
+      );
+
+      it.effect("reports invalid manifests and excessive workspace glob expansion as catalog errors", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "catalog-workspaces-" });
+          const source = yield* CatalogUsageSource;
+          yield* writeRepoFile(tmpDir, "package.json", "{");
+          const invalid = yield* Effect.flip(source.snapshot(tmpDir));
+          expect(invalid).toBeInstanceOf(CatalogUsageError);
+          expect(invalid.file).toBe("package.json");
+          yield* writeFixtureRepo(tmpDir, { workspaces: ["packages/{1..999999999999}"] }, fixtureLockfile);
+          const excessive = yield* Effect.flip(source.snapshot(tmpDir));
+          expect(excessive).toBeInstanceOf(CatalogUsageError);
+          expect(excessive.message).toContain("Failed to list workspace package manifests");
+        })
+      );
+
       it.effect("fails the live gate on a planted unused catalog entry", () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;

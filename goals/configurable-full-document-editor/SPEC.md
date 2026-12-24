@@ -79,7 +79,7 @@ Higher sources outrank lower sources when they conflict.
   real-microphone, and narrow-layout lifecycles.
 - `packages/foundation/ui-system/ui` (`@beep/ui`) - existing reusable UI
   primitives; extend only when a batch proves shared ownership.
-- `apps/storybook` - isolated profile, interaction, and compatibility proof.
+- apps/storybook - isolated profile, interaction, and compatibility proof.
 - `apps/professional-desktop` - registry-keyed document-editor proof through
   the existing dock registration and renderer seams, without product storage.
 - Applicable package tests and packet-local `bun run beep qa` evidence under

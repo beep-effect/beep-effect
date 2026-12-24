@@ -480,8 +480,13 @@ describe("review lane dispositions from a reply pass", () => {
     ReplyLiveThread.make({
       comments: ReplyThreadCommentConnection.make({
         nodes: [
-          ReplyThreadComment.make({ databaseId: 1, id: "PRRC_1", author }),
-          ReplyThreadComment.make({ databaseId: 2, id: "PRRC_2", author: { login: "kriegcloud", __typename: "User" } }),
+          ReplyThreadComment.make({ body: "", databaseId: 1, id: "PRRC_1", author }),
+          ReplyThreadComment.make({
+            body: "",
+            databaseId: 2,
+            id: "PRRC_2",
+            author: { login: "kriegcloud", __typename: "User" },
+          }),
         ],
         pageInfo: { endCursor: null, hasNextPage: false },
       }),

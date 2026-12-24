@@ -53,16 +53,15 @@ const UNAVAILABLE = "ci-change-profile: pinned PR diff unavailable; keeping ever
 it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
   const patterns = CiOperationalPatterns.make({
     ...ciOperationalPatterns,
-    lanes: CiLaneRelevancePatterns.make({ nix: "^flake\\.(nix|lock)$" }),
+    lanes: CiLaneRelevancePatterns.make({ codegen: "^schema/" }),
   });
 
   const profile = classifyChangeProfile(patterns, ["packages/example/index.ts"]);
   assert.deepStrictEqual(
     profile.lanes,
     CiLaneRelevance.make({
-      codegen: true,
+      codegen: false,
       ecosystem: true,
-      nix: false,
       desktop_ipc: true,
       sast: true,
       security: true,
@@ -115,7 +114,7 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
 
       const heads = {
         goals: yield* branch("goals-only", ["goals/demo/PLAN.md", "goals/demo/ops/manifest.json"]),
-        docs: yield* branch("docs-only", ["docs/runbooks/ci.md", "README.md", ".changeset/quiet.md"]),
+        docs: yield* branch("docs-only", ["docs/runbooks/ci.md", "README.md"]),
         pr2932: yield* branch("pr-2932", [
           "goals/knowledge-freshness-audit/PLAN.md",
           "goals/knowledge-freshness-audit/decisions/2026-11-08-preserve-published-history-after-generated-refresh.md",

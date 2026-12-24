@@ -142,9 +142,6 @@ it.layer(VersionSyncTestLayer, { timeout: "30 seconds" })("VersionSync Effect Ca
         const tmpDir = yield* fs.makeTempDirectoryScoped();
         const packageJsonPath = path.join(tmpDir, "package.json");
 
-        // npm, Node and changesets read package.json with JSON.parse, so a
-        // manifest only a JSONC parser accepts is broken for the toolchain;
-        // the root catalog reader now fails on it instead of hiding it.
         yield* fs.writeFileString(
           packageJsonPath,
           `{

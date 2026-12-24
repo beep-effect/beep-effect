@@ -25,7 +25,7 @@ Node with V8 coverage. Latest package-verify --quick passes lint (61.4s) and
 check (54.9s). Scoped Effect test policy has introduced=0; the
 package law check has no blocking findings and its 93 advisory findings are
 in unchanged source files. Schema-tag-idioms reports zero findings. Only
-`standards/schema-catalog/@beep/repo-cli.generated.jsonc` was stale and the
+standards/schema-catalog/@beep/repo-cli.generated.jsonc was stale and the
 canonical package-scoped generator now verifies it current. The durable
 result records the matching Node coverage run, final totals and standard
 worker final-check on the final local commit. Three further setup/step-outcome

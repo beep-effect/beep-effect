@@ -195,7 +195,6 @@ const options = (values: Partial<CiLaneRunOptions> = {}) =>
     mode: "auto",
     to: "HEAD",
     last: false,
-    changesetStatus: false,
     validateEnvelopes: false,
     ...values,
   });
@@ -400,7 +399,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("compares all twenty-four unit partitions and selected Labs without running a producer", () =>
     Effect.gen(function* () {
-      const entries = [owner(), owner("@beep/ciops", "apps/labs/ciops")];
+      const entries = [owner(), owner("@beep/example-lab", "apps/labs/example-lab")];
       const { root, path } = yield* fixture(entries);
       yield* runCiCoverageComparison(root, options());
       const input = mocks.compare.mock.calls[0]?.[1];
@@ -437,10 +436,10 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       const lab = input.expectedPartitions[24]?.packages[0];
       assertDefined(lab);
       expect(ninths).toEqual(A.map(A.range(1, 9), (index) => ({ index, total: 9 })));
-      expect(lab.packageName).toBe("@beep/ciops");
+      expect(lab.packageName).toBe("@beep/example-lab");
       expect(input.sourceCensus).toEqual({
         "@beep/repo-cli:0": [path.join(root, "packages/tool/src/v8.ts")],
-        "@beep/ciops:0": [path.join(root, "apps/labs/ciops/src/v8.ts")],
+        "@beep/example-lab:0": [path.join(root, "apps/labs/example-lab/src/v8.ts")],
       });
       expect(mocks.run).not.toHaveBeenCalled();
       expect(mocks.write).not.toHaveBeenCalled();
@@ -484,24 +483,24 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("runs Labs checks separately and instruments only selected Labs tests", () =>
     Effect.gen(function* () {
-      const entries = [owner(), owner("@beep/ciops", "apps/labs/ciops")];
+      const entries = [owner(), owner("@beep/example-lab", "apps/labs/example-lab")];
       const { root } = yield* fixture(entries);
       const check = QualityTaskStep.make({ label: "checks", command: "bunx", args: ["check", "lint"], cwd: root });
       yield* runCiLabsCoverage(root, options(), [check]);
       expect(mocks.run).toHaveBeenNthCalledWith(1, "ci:labs:checks", [check]);
       expect(mocks.run).toHaveBeenNthCalledWith(2, "ci:coverage:compound-prerequisites", [
         expect.objectContaining({
-          args: expect.arrayContaining(["build", "--filter=@beep/ciops^..."]),
+          args: expect.arrayContaining(["build", "--filter=@beep/example-lab^..."]),
         }),
       ]);
-      expect(mocks.run).toHaveBeenNthCalledWith(3, "ci:test:@beep/ciops:0", [
+      expect(mocks.run).toHaveBeenNthCalledWith(3, "ci:test:@beep/example-lab:0", [
         expect.objectContaining({ args: expect.arrayContaining(["vitest", "run", "--coverage.provider=v8"]) }),
       ]);
       expect(mocks.write).toHaveBeenCalledWith(
         root,
         expect.objectContaining({
           partitionId: "labs",
-          packages: [expect.objectContaining({ packageName: "@beep/ciops" })],
+          packages: [expect.objectContaining({ packageName: "@beep/example-lab" })],
         })
       );
     })

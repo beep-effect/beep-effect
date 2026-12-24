@@ -31,14 +31,13 @@
     "test:integration": "bun run beep:test:integration",
     "test:property": "bun run beep:test",
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:stories",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:docgen": "bunx --bun --no-install docgen",
     "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
     "beep:lint": "biome check .",
     "beep:lint:fix": "biome check . --write",
     "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
     "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
-    "beep:check:stories": "tsrs -p tsconfig.stories.json --noEmit",
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },
   "exports": {
@@ -151,7 +150,6 @@
     "@effect/vitest": "catalog:",
     "@lexical/headless": "catalog:",
     "@lexical/html": "catalog:",
-    "@storybook/react-vite": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -160,7 +158,6 @@
     "@types/react-dom": "catalog:",
     "bun-types": "catalog:",
     "jsdom": "catalog:",
-    "storybook": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

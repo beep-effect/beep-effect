@@ -312,9 +312,9 @@ const sha256Hex = (value: string): string => bytesToHex(sha256(utf8ToBytes(value
  *
  * ```ts
  * import { makeContradictionVocabulary } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
- * const vocabulary = makeContradictionVocabulary({ $I: $ScratchpadId.create("party/Contradiction") })
+ * const vocabulary = makeContradictionVocabulary({ $I: $EpistemicsId.create("party/Contradiction") })
  * console.log(vocabulary.ContradictionMatchBasisKind.Enum["independent-evidence"])
  * ```
  *
@@ -503,11 +503,11 @@ export type ContradictionVocabulary = ReturnType<typeof makeContradictionVocabul
  *
  * ```ts
  * import { makeBeliefVersionRef } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { BeliefVersionRefSchema } = makeBeliefVersionRef({
- *   $I: $ScratchpadId.create("party/Contradiction"),
+ *   $I: $EpistemicsId.create("party/Contradiction"),
  *   ids: { edgeVersion: S.String.pipe(S.brand("EdgeVersionId")) },
  *   positiveInt: S.Int.check(S.isGreaterThan(0)),
  *   LogicalEdgeKey: S.String.pipe(S.brand("LogicalEdgeKey"))
@@ -567,10 +567,10 @@ export const makeBeliefVersionRef = <
  *
  * ```ts
  * import { makeContradictionMatchBasis, makeContradictionVocabulary } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/Contradiction")
+ * const $I = $EpistemicsId.create("party/Contradiction")
  * const { ContradictionMatchBasisSchema } = makeContradictionMatchBasis({
  *   $I,
  *   vocabulary: makeContradictionVocabulary({ $I }),
@@ -698,10 +698,10 @@ export const makeContradictionMatchBasis = <
  *   makeContradictionDispositionDecision,
  *   makeContradictionVocabulary
  * } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/Contradiction")
+ * const $I = $EpistemicsId.create("party/Contradiction")
  * const { ContradictionDispositionDecision } = makeContradictionDispositionDecision({
  *   $I,
  *   vocabulary: makeContradictionVocabulary({ $I }),
@@ -773,10 +773,10 @@ export const makeContradictionDispositionDecision = <EdgeVersionId extends S.Top
  *
  * ```ts
  * import { makeBeliefVersionRef, makeContradictionBeliefPairs } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/Contradiction")
+ * const $I = $EpistemicsId.create("party/Contradiction")
  * const { BeliefVersionRefSchema } = makeBeliefVersionRef({
  *   $I,
  *   ids: { edgeVersion: S.String.pipe(S.brand("EdgeVersionId")) },
@@ -890,10 +890,10 @@ export const makeContradictionBeliefPairs = <
  *   makeContradictionProposals,
  *   makeContradictionVocabulary
  * } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/Contradiction")
+ * const $I = $EpistemicsId.create("party/Contradiction")
  * const { BeliefVersionRefSchema } = makeBeliefVersionRef({
  *   $I,
  *   ids: { edgeVersion: S.String.pipe(S.brand("EdgeVersionId")) },
@@ -1043,10 +1043,10 @@ export const makeContradictionProposals = <
  *   makeContradictionProposals,
  *   makeContradictionVocabulary
  * } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/Contradiction")
+ * const $I = $EpistemicsId.create("party/Contradiction")
  * const vocabulary = makeContradictionVocabulary({ $I })
  * const { BeliefVersionRefSchema } = makeBeliefVersionRef({
  *   $I,
@@ -1148,11 +1148,11 @@ export const makeContradictionAssessment = <
  *
  * ```ts
  * import { makeContradictionCandidate } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { ContradictionCandidateContentSchema } = makeContradictionCandidate({
- *   $I: $ScratchpadId.create("party/Contradiction"),
+ *   $I: $EpistemicsId.create("party/Contradiction"),
  *   ContradictionAssessment: S.Struct({ confidence: S.Finite }),
  *   ContradictionMatchBasis: S.Struct({ kind: S.String }),
  *   CanonicalContradictionBeliefPair: S.Struct({ left: S.String, right: S.String })
@@ -1307,12 +1307,12 @@ export type ContradictionMatchBasisShape<EvidenceId> = {
  *
  * ```ts
  * import { makeContradictionBehavior, makeContradictionVocabulary } from "@beep/epistemics/Contradiction"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as Order from "effect/Order"
  * import * as Result from "effect/Result"
  * import * as S from "effect/Schema"
  *
- * const vocabulary = makeContradictionVocabulary({ $I: $ScratchpadId.create("party/Contradiction") })
+ * const vocabulary = makeContradictionVocabulary({ $I: $EpistemicsId.create("party/Contradiction") })
  * const Ref = S.Struct({ edgeVersionId: S.String, logicalKey: S.String, version: S.Finite })
  * const Pair = S.Struct({ left: Ref, right: Ref })
  * const Basis = S.Struct({

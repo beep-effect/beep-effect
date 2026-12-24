@@ -110,7 +110,7 @@ flowchart LR
 
 `WaveOrder` and `gate-order-handoff/v1` (time-to-certainty rulings 76–79);
 `ProofFact` / `ProofEpoch` (C1–C4; the re-key is deferred); the deployed
-`QualityScheduler`; the ontology tree and `apps/labs/ciops`; B8's docs-only
+`QualityScheduler`; the ontology tree and apps/labs/ciops; B8's docs-only
 verdict (extended, not replaced).
 
 ## Rabbit Holes
