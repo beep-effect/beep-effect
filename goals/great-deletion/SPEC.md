@@ -36,8 +36,12 @@ SyncDataToTs, Architecture, Labs, Research, Files, Image, Corpus, Qa.
 **Packets.** Every finished goal and exploration, every stub, and every open
 goal except the five named in the ruling on open goals.
 
-**Ledgers.** The generated cache baseline, schema catalog and instrumentation
-catalog.
+**Ledgers.** The generated cache baseline, schema catalog, instrumentation
+catalog, cache conformance and qualification records, and agent output census.
+
+**Standards folder.** All of it by the end. Rules worth keeping become short
+files under docs, and a ledger that a live gate still reads moves to a ledgers
+folder.
 
 ## What Stays
 
@@ -86,6 +90,7 @@ catalog.
       publish, check and merge route runs on it.
 - [ ] In-house parsers are replaced by libraries, and stored fingerprints still
       verify against golden digests.
+- [ ] No top-level standards folder remains.
 - [ ] Surviving law code sits in `kernel`, `matters`, `intake` and `patents`.
 - [ ] README, ROADMAP, product docs, `AGENTS.md` and the architecture standard
       describe the repository that is left.
@@ -288,6 +293,33 @@ golden digests, because stored fingerprints depend on its exact output.
 
 This reverses two rulings of 2026-11-29: that owned formats keep one in-house
 parser, and that unused engine surface is out of scope for removal.
+
+Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
+
+### The standards folder goes, in three steps, 2026-12-24
+
+The operator, during step 1: clean up the standards directory too, and align
+most things with inventory-import. That repository has no top-level standards
+folder. It keeps short prose rules under its docs, and a handful of small
+machine baselines in one ledgers folder.
+
+The folder holds 737 files here, most of them generated. It goes in the phases
+that already touch its readers:
+
+- P2 deletes the ledgers whose gate goes with them: the cache baseline, cache
+  conformance and cache qualification records, the schema catalog, the
+  instrumentation catalog, the agent output census and the reports built from
+  them.
+- P7 deletes or shrinks the ledgers a live gate still reads: coverage, vitest
+  and schema-first inventories, the fallow files, the policy-tools fingerprint,
+  the comment law and the effect-law allowlist. A survivor moves to a ledgers
+  folder.
+- P9 replaces the prose with short rule files under docs and one architecture
+  document, written for the new layout. The memory-architecture packet goes
+  with the memory store, and its one-line ruling stays in `AGENTS.md`.
+
+The split into phases is the agent's design. The operator asked for the
+cleanup, not for this order.
 
 Reverse: Restore the paths from the recovery tag or from the parent of the deleting commit
 
