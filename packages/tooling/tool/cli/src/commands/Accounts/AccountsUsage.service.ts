@@ -649,6 +649,8 @@ const T3_REFRESH_TIMEOUT = Duration.seconds(35);
 
 const T3_KILL_AFTER = Duration.seconds(2);
 
+const T3_OUTPUT_AFTER_EXIT = Duration.seconds(1);
+
 const t3RefreshFailed = (message: string, cause?: PlatformError.PlatformError) =>
   Effect.fail(AccountsError.make({ reason: "usage", message, ...(cause === undefined ? {} : { cause }) }));
 
@@ -2148,11 +2150,14 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
         forceKillAfter: T3_KILL_AFTER,
       })
     );
-    const [code, output] = yield* Effect.all([handle.exitCode, handle.all.pipe(Stream.decodeText, Stream.mkString)], {
-      concurrency: 2,
-    });
+    const output = handle.all.pipe(
+      Stream.decodeText,
+      Stream.interruptWhen(Effect.andThen(handle.exitCode, Effect.sleep(T3_OUTPUT_AFTER_EXIT))),
+      Stream.mkString
+    );
+    const [code, said] = yield* Effect.all([handle.exitCode, output], { concurrency: 2 });
     yield* Effect.annotateCurrentSpan("t3.exitCode", code);
-    if (code !== 0) return yield* t3RefreshFailed(t3RefreshRefusal(output));
+    if (code !== 0) return yield* t3RefreshFailed(t3RefreshRefusal(said));
   }).pipe(
     Effect.scoped,
     Effect.catchTag("PlatformError", (cause) => t3RefreshFailed("its `t3` command could not be run", cause)),
@@ -2370,6 +2375,14 @@ const isT3Due = (snapshots: ReadonlyArray<AccountUsage>, asked: O.Option<T3Refre
   );
 };
 
+const MOST_NAMES = 3;
+
+const namesOf = (rows: ReadonlyArray<AccountUsage>): string => {
+  const names = A.dedupe(A.map(rows, ({ account }) => `${account.provider} ${account.label}`));
+  const more = A.length(names) - MOST_NAMES;
+  return `${A.join(A.take(names, MOST_NAMES), ", ")}${more > 0 ? ` and ${more} more` : ""}`;
+};
+
 const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
   before: ReadonlyArray<AccountUsage>,
   refresh: Effect.Effect<void, AccountsError>
@@ -2391,7 +2404,11 @@ const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
         })
       );
   const failure = O.orElse(refusal, () =>
-    A.some(snapshots, isStillDue) ? O.some("it answered without a newer reading") : O.none()
+    pipe(
+      A.filter(snapshots, isStillDue),
+      O.liftPredicate(A.isReadonlyArrayNonEmpty),
+      O.map((rows) => `it has none for ${namesOf(rows)}`)
+    )
   );
   return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure }) }) };
 });

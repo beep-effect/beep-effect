@@ -934,7 +934,8 @@ export class AccountsPoll extends S.Opaque<AccountsPoll, { readonly brand: uniqu
 export class T3Refresh extends S.Opaque<T3Refresh, { readonly brand: unique symbol }>()(
   S.Struct({ askedAt: S.DateTimeUtcFromString, failure: S.String.pipe(S.optionalKey) }).pipe(
     $I.annoteSchema("T3Refresh", {
-      description: "When T3 Code was last asked to read its accounts again, and why it did not, if it did not.",
+      description:
+        "When T3 Code was last asked to read its accounts again, and why it did not or which it left old, if any.",
     })
   )
 ) {}

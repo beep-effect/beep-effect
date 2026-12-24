@@ -206,6 +206,32 @@ describe("accounts table", () => {
     expect(Fmt.stripControls(row)).not.toContain("▶");
   });
 
+  it("draws an old reading's bar differently where there is no color to dim it", () => {
+    const barIn = (minutesAgo: number) =>
+      A.findFirst(linesOf(reportOf([reading("claude", "grace", [week(50)], minutesAgo)])), (line) =>
+        /│.*grace/.test(line)
+      ).pipe(
+        O.map(Str.replace(/[^█▒░]/gu, "")),
+        O.getOrElse(() => "")
+      );
+    expect(barIn(1)).toMatch(/^█+░+$/);
+    expect(barIn(30)).toBe(Str.replaceAll("█", "▒")(barIn(1)));
+    expect(inColor(reportOf([reading("claude", "grace", [week(50)], 30)]))).not.toContain("▒");
+  });
+
+  it("shows no reading time for a reading that has none, instead of calling it new", () => {
+    const { outcome, ...rest } = reading("claude", "grace", [week(50)]);
+    const undated = AccountUsage.make({
+      ...rest,
+      outcome: AccountUsageOutcome.match(outcome, {
+        Ok: (ok) => AccountUsageOutcome.cases.Ok.make({ ...ok, asOf: O.none() }),
+        NeedsLogin: (needsLogin) => needsLogin,
+        Failed: (failed) => failed,
+      }),
+    });
+    expect(A.join(linesOf(reportOf([undated])), "\n")).toMatch(/grace.* - +│/);
+  });
+
   it("names an old account's missing live source and how to add one, but only once the reading is old", () => {
     const noteOf = (provider: string, minutesAgo: number) =>
       A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, { collectorOnly: true })])), "\n");
@@ -223,20 +249,25 @@ describe("accounts table", () => {
   });
 
   it("says why T3 Code did not refresh while a reading it could renew is old and has no reason of its own", () => {
-    const refused = T3Refresh.make({ askedAt: now, failure: "it is not running" });
-    const board = (minutesAgo: number, notes: Notes, provider = "cursor") =>
-      A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, notes)], refused)), "\n");
+    const board = (minutesAgo: number, notes: Notes, provider = "cursor", askedAt = now) => {
+      const refused = T3Refresh.make({ askedAt, failure: "it is not running" });
+      return A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, notes)], refused)), "\n");
+    };
     const otherSources = ["/t3/ada.json"];
-    const said = " T3 Code did not refresh its readings: it is not running";
+    const said = " Asked T3 Code for newer readings: it is not running";
+    expect(board(9, { origin: "t3" }, "cursor", DateTime.subtract(now, { seconds: 59 }))).toContain(said);
+    expect(board(9, { origin: "t3" }, "cursor", at(-3))).toContain(
+      " Asked T3 Code for newer readings 3m ago: it is not running"
+    );
     expect(board(9, { origin: "t3" })).toContain(said);
     expect(board(9, { origin: "t3", lastFailure: "HTTP 503" })).toContain(said);
     expect(board(9, { otherSources })).toContain(said);
-    expect(board(2, { origin: "t3" })).not.toContain("did not refresh");
-    expect(board(2, { otherSources })).not.toContain("did not refresh");
-    expect(board(9, {})).not.toContain("did not refresh");
-    expect(board(9, { otherSources, collectorOnly: true })).not.toContain("did not refresh");
-    expect(board(9, { otherSources, lastFailure: "HTTP 503" })).not.toContain("did not refresh");
-    expect(board(9, { otherSources }, "kimi")).not.toContain("did not refresh");
+    expect(board(2, { origin: "t3" })).not.toContain("Asked T3 Code");
+    expect(board(2, { otherSources })).not.toContain("Asked T3 Code");
+    expect(board(9, {})).not.toContain("Asked T3 Code");
+    expect(board(9, { otherSources, collectorOnly: true })).not.toContain("Asked T3 Code");
+    expect(board(9, { otherSources, lastFailure: "HTTP 503" })).not.toContain("Asked T3 Code");
+    expect(board(9, { otherSources }, "kimi")).not.toContain("Asked T3 Code");
   });
 
   it("shows a model limit that has no room for a column on a line of its own", () => {
@@ -264,6 +295,13 @@ describe("accounts table", () => {
       /^ Accounts {2}updated 14:02:11 · next poll in 48s · Claude again in 3m +r refresh · q quit$/
     );
     expect(titleAt(64)).toMatch(/^ Accounts {2}updated 14:02:11 +r refresh · q quit$/);
+  });
+
+  it("keeps a status with line breaks and control codes on the title line", () => {
+    const layout = AccountsBoardLayout.make({ width: 100, color: false, status: "poll failed: disk\r\ngone\u001b[2J" });
+    const [title, legend] = Str.split(renderAccountsBoard(reportOf(everyPanel), layout), "\n");
+    expect(title).toBe(" Accounts  poll failed: disk gone");
+    expect(legend).toContain("use next");
   });
 });
 

@@ -27,7 +27,9 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import type { SpawnScript } from "@beep/commands/ScriptedSpawner";
 import type { AccountsProgress } from "@beep/repo-cli/test/Accounts";
@@ -197,11 +199,37 @@ describe("asking T3 Code to read its accounts again", () => {
     })
   );
 
-  it.effect("records an answer that brought no newer reading", () =>
+  it.effect("names the accounts an answer left old, and no account it renewed", () =>
     Effect.gen(function* () {
-      const host = yield* makeHost({ files: [t3Reading(10, minutesAgo(11))], refresh: () => Effect.void });
+      const providers = ["claude", "codex", "cursor", "antigravity"];
+      const failureWhenRenewing = Effect.fnUntraced(function* (count: number) {
+        const rows = (at: DateTime.Utc) => A.map(providers, (provider) => t3Reading(10, at, provider));
+        const old = rows(minutesAgo(11));
+        const host = yield* makeHost({
+          files: old,
+          refresh: (files) => Ref.set(files, [...A.take(rows(start), count), ...A.drop(old, count)]),
+        });
+        const report = yield* host.load(O.none());
+        return report.t3Refresh?.failure;
+      });
+      const failures = yield* Effect.forEach([4, 3, 1, 0], failureWhenRenewing, { concurrency: 1 });
+      expect(failures).toEqual([
+        undefined,
+        "it has none for antigravity me@example.com",
+        "it has none for codex me@example.com, cursor me@example.com, antigravity me@example.com",
+        "it has none for claude me@example.com, codex me@example.com, cursor me@example.com and 1 more",
+      ]);
+    })
+  );
+
+  it.effect("asks for a reading of any age, because an idle host has only old ones", () =>
+    Effect.gen(function* () {
+      const host = yield* makeHost({
+        files: [t3Reading(10, DateTime.subtract(start, { days: 30 }))],
+        refresh: (files) => Ref.set(files, [t3Reading(35, start)]),
+      });
       const report = yield* host.load(O.none());
-      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it answered without a newer reading" });
+      expect(rowsOf(report)).toEqual([{ provider: "claude", availability: "ready", used: 35 }]);
     })
   );
 
@@ -489,9 +517,28 @@ describe("progress of a refresh", () => {
   );
 });
 
-const refreshOn = Effect.fnUntraced(function* (script: SpawnScript, env: Readonly<Record<string, string>> = {}) {
+const spawnerOf = ({ layer }: ScriptedSpawner) => layer;
+
+const keepingOutputOpen = ({ layer }: ScriptedSpawner) =>
+  Layer.effect(
+    ChildProcessSpawner.ChildProcessSpawner,
+    Effect.map(ChildProcessSpawner.ChildProcessSpawner, (spawner) =>
+      // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: ScriptCompletion cannot keep the output open after the exit.
+      ChildProcessSpawner.make((command) =>
+        Effect.map(spawner.spawn(command), (handle) =>
+          ChildProcessSpawner.makeHandle({ ...handle, all: Stream.concat(handle.all, Stream.never) })
+        )
+      )
+    )
+  ).pipe(Layer.provide(layer));
+
+const refreshOn = Effect.fnUntraced(function* (
+  script: SpawnScript,
+  env: Readonly<Record<string, string>> = {},
+  layerOf: typeof spawnerOf = spawnerOf
+) {
   const spawner = ScriptedSpawner.make(script);
-  const usage = yield* Layer.build(layerAccountsUsageLive.pipe(Layer.provide(spawner.layer))).pipe(
+  const usage = yield* Layer.build(layerAccountsUsageLive.pipe(Layer.provide(layerOf(spawner)))).pipe(
     Effect.flatMap((context) => Effect.provideContext(AccountsUsage, context)),
     Effect.provideService(
       HttpClient.HttpClient,
@@ -544,6 +591,27 @@ it.layer(platform, { timeout: "30 seconds" })("the t3 command", (it) => {
     Effect.gen(function* () {
       const { refresh } = yield* refreshOn(() => ({}), { BEEP_T3_USAGE_DIR: "/elsewhere" });
       assertNone(refresh);
+    })
+  );
+
+  it.effect("believes the exit code when something the command started keeps its output open", () =>
+    Effect.gen(function* () {
+      const answerWithin2Seconds = Effect.fnUntraced(function* (script: SpawnScript) {
+        const { refresh } = yield* refreshOn(script, {}, keepingOutputOpen);
+        const answer = yield* O.getOrThrow(refresh).pipe(
+          Effect.match({ onFailure: ({ message }) => message, onSuccess: () => "refreshed" }),
+          Effect.timeoutOption("2 seconds"),
+          Effect.forkChild
+        );
+        yield* TestClock.adjust("2 seconds");
+        return yield* Fiber.join(answer);
+      });
+      const scripts: ReadonlyArray<SpawnScript> = [
+        () => ({ stdout: "{}" }),
+        () => ({ stderr: "This requires a running T3 Code server", exit: 1 }),
+      ];
+      const answers = yield* Effect.forEach(scripts, answerWithin2Seconds, { concurrency: 1 });
+      expect(A.getSomes(answers)).toEqual(["refreshed", "it is not running"]);
     })
   );
 

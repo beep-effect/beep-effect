@@ -1164,7 +1164,7 @@ describe("details of accounts whose quota is unknown", () => {
   it("keeps last-read figures in their columns with their age, counting down only to the week's own reset", () => {
     const full = UsageWindow.make({ kind: "session", scope: O.none(), usedPercent: 100, resetsAt: inHours(-0.01) });
     const board = plainBoard(reportOf([ok("stale", [full, weekly(30, inHours(5))], "codex", inHours(-0.02))]));
-    expect(board).toMatch(/stale +[█░]+ +70% +0% +5h 0m +1m old/);
+    expect(board).toMatch(/stale +▒+░+ +70% +0% +5h 0m +1m old/);
     expect(board).toContain("! a limit has reset since this reading");
     expect(board).not.toContain("back in");
   });
@@ -1446,7 +1446,17 @@ describe("limit-reset counts", () => {
       expect(quiet).not.toContain("limit reset");
     expect(boardOf(5, 47)).toContain("1 limit reset unused (Weekly) · reset expires in 1d 23h");
     expect(boardOf(100, 200)).toContain("1 limit reset unused (Weekly) · reset expires in 8d 8h");
-    expect(boardOf(100, -1)).toMatch(/1 limit reset unused \(Weekly\) +│/);
+    expect(boardOf(100)).toMatch(/1 limit reset unused \(Weekly\) +│/);
+  });
+
+  it("stops offering a used-up account a reset that has expired, and says when only the first of several has", () => {
+    const boardOf = (count: number, minutes: number) =>
+      plainBoard(reportOf([holding([["Weekly reset", count]], DateTime.add(now, { minutes }), 100)]));
+    for (const minutes of [0, -60]) {
+      expect(boardOf(1, minutes)).not.toContain("limit reset");
+      expect(boardOf(2, minutes)).toContain("2 limit resets unused (2 Weekly) · first reset expired");
+    }
+    expect(boardOf(1, 1)).toContain("1 limit reset unused (Weekly) · reset expires in");
   });
 });
 
@@ -1510,8 +1520,8 @@ describe("accounts board rendering", () => {
     expect(board).toContain("Claude");
     expect(board).toContain("switch to me@example.com");
     expect(board).toMatch(/ACCOUNT +WEEK LEFT +SESSION +FABLE +RESETS +READ/);
-    expect(board).toMatch(/▶ me@example\.com +█+░+ +14% +58% +2% +5d 16h +now/);
-    expect(board).toMatch(/other@example\.com +● +█+░+ +90% +0% +- +2d 2h +now/);
+    expect(board).toMatch(/▶ me@example\.com +█+░+ +14% +58% +2% +5d 16h +- +│/);
+    expect(board).toMatch(/other@example\.com +● +█+░+ +90% +0% +- +2d 2h +- +│/);
     expect(board).toContain("! session full, back in 2h 0m");
     expect(board).toContain("Codex");
     expect(board).toContain("unreadable");
@@ -1573,8 +1583,8 @@ describe("accounts board rendering", () => {
       ])
     );
     expect(board).toContain("SuperGrok Heavy");
-    expect(board).toMatch(/Grok Build +[█░]+ +45% +- +20h 0m +now/);
-    expect(board).toMatch(/Grok Bot +[█░]+ +56% +- +passed +3d old/);
+    expect(board).toMatch(/Grok Build +█+░+ +45% +- +20h 0m +- +│/);
+    expect(board).toMatch(/Grok Bot +▒+░+ +56% +- +passed +3d old/);
     expect(board).toContain("! a limit has reset since this reading");
     expect(board).toContain("Muse");
     expect(board).toContain("no usage reported (idle)");
@@ -1639,7 +1649,7 @@ describe("accounts board rendering", () => {
       UsageWindow.make({ kind: "weekly-scoped", usedPercent: 15, scope: O.none(), resetsAt: O.none() }),
     ];
     const board = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-1))]), 64);
-    expect(board).toMatch(/demo +[█░]* +70% +0% +5h 0m +1h old/);
+    expect(board).toMatch(/demo +▒+░+ +70% +0% +5h 0m +1h old/);
     expect(board).toContain("weekly-scoped was 85% left");
     expect(board).not.toContain("session full");
     const recent = plainBoard(reportOf([ok("demo", windows, "claude", inHours(-0.05))]), 64);
@@ -2671,7 +2681,7 @@ failover: {enabled: true, waitForReset: true, pools: []}
       ]);
       const board = plainBoard(reportOf(usages));
       expect(board).toMatch(/ACCOUNT +CYCLE LEFT +SESSION +AUTO +RESETS +READ/);
-      expect(board).toMatch(/Cursor +[█░]+ +86% +- +89% +10h 0m +3h old/);
+      expect(board).toMatch(/Cursor +▒+░+ +86% +- +89% +10h 0m +3h old/);
     })
   );
 

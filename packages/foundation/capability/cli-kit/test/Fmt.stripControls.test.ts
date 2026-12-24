@@ -8,7 +8,8 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
 const ESC = "\u001B";
-const C0_DEL_OR_C1_CONTROL = /[\u0000-\u001F\u007F-\u009F]/u;
+const CONTROL_OR_INVISIBLE_FORMAT =
+  /[\u0000-\u001F\u007F-\u009F\u061C\u200B\u200E\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/u;
 
 describe("Fmt.stripControls", () => {
   it("removes an OSC 8 hyperlink with either terminator, and an OSC 52 clipboard write", () => {
@@ -34,6 +35,13 @@ describe("Fmt.stripControls", () => {
     assert.strictEqual(sanitize("a\nb\tc"), "a\nb c", "control: sanitize keeps the line feed and spaces the tab");
   });
 
+  it("removes line separators, direction marks and overrides, and zero-width spaces, but keeps both joiners", () => {
+    const invisible =
+      "\u061C\u200B\u200E\u200F\u2028\u2029\u202A\u202B\u202C\u202D\u202E\u2060\u2064\u2066\u2069\uFEFF";
+    for (const mark of invisible) assert.strictEqual(stripControls(`ada${mark}@example.com`), "ada@example.com");
+    assert.strictEqual(stripControls("a\u200Cb\u200Dc"), "a\u200Cb\u200Dc");
+  });
+
   it("an unterminated OSC loses only its introducer, so its text stays visible and inert", () => {
     assert.strictEqual(stripControls(`before ${ESC}]8;;https://x`), "before 8;;https://x");
   });
@@ -57,6 +65,10 @@ const hostile = S.Array(
     "\u0085",
     "\u009B",
     "\u007F",
+    "\u200B",
+    "\u202E",
+    "\u2069",
+    "\uFEFF",
     "0",
     ";",
     "m",
@@ -67,12 +79,12 @@ const hostile = S.Array(
 ).pipe(Arbitrary.schema, Arbitrary.map(A.join("")));
 
 it.effect.prop(
-  "the result never carries a control character, is idempotent, and is never longer than its input",
+  "the result never carries a control or invisible format character, is idempotent, and is never longer than its input",
   [hostile],
   ([text]) =>
     Effect.sync(() => {
       const once = stripControls(text);
-      assert.isFalse(C0_DEL_OR_C1_CONTROL.test(once));
+      assert.isFalse(CONTROL_OR_INVISIBLE_FORMAT.test(once));
       assert.strictEqual(stripControls(once), once);
       assert.isAtMost(Str.length(once), Str.length(text));
     }),
