@@ -5,7 +5,7 @@
 > A workspace is therefore a value — and a value is something an agent can operate.
 
 - **Status:** Vision (canon) · **System name:** the dock kernel · **Intended packages:** `@beep/dock`, `@beep/dock-react`
-- **Product target:** `apps/professional-desktop` first; any beep app with panels after
+- **Product target:** apps/professional-desktop first; any beep app with panels after
 - **Companion docs:** [Prose-to-Proof Vision](../PROSE_TO_PROOF_VISION.md) · [Prose-to-Proof PRD](./prose-to-proof.md) · [Computable-geometry exploration](../../explorations/computable-workspace-geometry/README.md)
 
 ---

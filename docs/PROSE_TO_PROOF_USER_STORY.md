@@ -44,7 +44,7 @@ The examiner cited two references. Tom opens the first. The system has already l
 Hovering over "the burr alignment sensor of claim 1," a card appears: the claim text, the spec paragraphs that describe it, **and a link to the CAD file for Figure 3** where the sensor is drawn. Tom hasn't gone looking for any of it. It came to him.
 
 > **Behind the glass.** This is the **editor-as-portal**. The hover card is an
-> `ArtifactRefNode` (`packages/foundation/modeling/lexical/src/Lexical.model.ts`) —
+> `ArtifactRefNode` (packages/foundation/modeling/lexical/src/Lexical.model.ts) —
 > a block that links a spot in the document to a runtime artifact (here, the CAD
 > file) by a stable id, surfaced as `artifact://…`. The "claim ↔ spec ↔ figure"
 > links are edges in the matter's subgraph; the editor is a window onto it.

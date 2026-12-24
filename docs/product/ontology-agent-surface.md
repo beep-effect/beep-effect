@@ -2,7 +2,7 @@
 
 > Status: v1 closeout prepared locally; canonical host benchmark, ROBOT, and
 > P3 mergeability evidence remain operator gates. Product target:
-> `apps/professional-desktop` sidecar `/mcp`.
+> apps/professional-desktop sidecar `/mcp`.
 
 The ontology agent surface exposes saved Turtle ontologies through a curated
 MCP toolkit backed by the real N3, rdfc-1.0, Oxigraph, SHACL, and ontology
