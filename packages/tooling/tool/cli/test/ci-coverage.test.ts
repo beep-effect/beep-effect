@@ -602,20 +602,18 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
       message: /@beep\/mcpb-kit: Cannot resolve vitest\.config\.ts/u,
     },
   ];
-  for (const fault of censusFaults) {
-    it.effect(`refuses a census ${fault.name} instead of comparing without it`, () =>
-      Effect.gen(function* () {
-        const { root } = yield* fixture([owner("@beep/mcpb-kit", "packages/tool")]);
-        mocks.discover.mockImplementation((input: CapturedCommand) =>
-          answerCensus(input, (request) => configuredTests(request.argv), fault.alter)
-        );
-        const error = yield* Effect.flip(runCiCoverageComparison(root, options()));
-        expect(error._tag).toBe("CiCommandError");
-        expect(error.message).toMatch(fault.message);
-        expect(mocks.compare).not.toHaveBeenCalled();
-      })
-    );
-  }
+  it.effect.each(censusFaults)("refuses a census $name instead of comparing without it", (fault) =>
+    Effect.gen(function* () {
+      const { root } = yield* fixture([owner("@beep/mcpb-kit", "packages/tool")]);
+      mocks.discover.mockImplementation((input: CapturedCommand) =>
+        answerCensus(input, (request) => configuredTests(request.argv), fault.alter)
+      );
+      const error = yield* Effect.flip(runCiCoverageComparison(root, options()));
+      expect(error._tag).toBe("CiCommandError");
+      expect(error.message).toMatch(fault.message);
+      expect(mocks.compare).not.toHaveBeenCalled();
+    })
+  );
 
   it.effect.prop(
     "keeps every census request and receipt unchanged across the process boundary",
