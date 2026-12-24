@@ -28,7 +28,9 @@
  * `resolved-follow-up` posts *without* resolving, `resolved-answered` and
  * `resolved-acknowledged` settle as `stale` without a write, and an id that
  * matches no live thread settles as `failed` with a detail naming both
- * handles. Only the two outstanding states become {@link ReplyPostAction}s.
+ * handles. A draft that sets `answerResolved` is the one exception: it posts,
+ * without resolving, on a settled thread whose newest comment is known not to
+ * be the pull request author's and which does not carry the same reply yet.
  * That split is what makes the interesting behaviour testable without a
  * network.
  *
@@ -39,7 +41,7 @@
  * against the "threads resolved" merge criterion, so skipping it would leave
  * the merge blocked — the opposite of this engine's purpose.
  *
- * A `resolved-follow-up` thread is never re-resolved, whatever the draft's
+ * A thread that is already resolved is never re-resolved, whatever the draft's
  * `resolve` flag says. The thread is already resolved on GitHub, so the
  * mutation would be a no-op at best; what the reviewer is owed is the answer,
  * and leaving the resolution to whoever reads that answer is the honest state.
@@ -69,11 +71,13 @@ import { artifactDirForContext, writeTextFile } from "./ArtifactPaths.ts";
 import { decodeGhRepoView } from "./closeout/Gh.schemas.ts";
 import { listGhRepoViewThreads } from "./closeout/GhCollect.ts";
 import { RESOLVE_THREAD_MUTATION } from "./closeout/WritePlan.ts";
-import { buildYeetGhLogin } from "./GhOps.ts";
+import { buildYeetGhLogin, provideYeetGhLogin } from "./GhOps.ts";
+import { findOpenPullRequest } from "./PullRequest.ts";
 import {
   failedReplyOutcomes,
   ReplyDraft,
   ReplyDraftOutcome,
+  ReplyDrafts,
   ReplyDraftsJson,
   ReplyOutcomeStatus,
   ReplyPullRequestNumber,
@@ -98,6 +102,7 @@ import {
   yeetReviewCommentAuthorKind,
   yeetReviewThreadStateInput,
 } from "./ReviewThreadState.ts";
+import type { Git } from "@beep/git/Git";
 import type { GitHubGraphQLError } from "@beep/github/GraphQL";
 import type { ReviewThreadActor, ReviewThreadNode } from "@beep/github/ReviewThread";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -106,7 +111,6 @@ import type * as Scope from "effect/Scope";
 import type { GhCommandFailure } from "../../../internal/github/index.ts";
 import type { RepoRunContext } from "../../../internal/repo-run/index.ts";
 import type { GhRepoView } from "./closeout/Gh.schemas.ts";
-import type { ReplyDrafts } from "./Reply.schemas.ts";
 import type { YeetReviewThreadStateInput } from "./ReviewThreadState.ts";
 
 const $I = $RepoCliId.create("commands/Yeet/internal/Reply");
@@ -169,6 +173,22 @@ export const REPLY_REPORT_FILE_NAME = "reply-report.json";
 export const REPLY_RERUN_COMMAND = "bun run beep yeet reply";
 
 /**
+ * Command that writes an empty reply drafts file for the current branch's pull request.
+ *
+ * **Example** (Print the init command)
+ *
+ * ```ts
+ * import { REPLY_INIT_COMMAND } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(REPLY_INIT_COMMAND)
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const REPLY_INIT_COMMAND = `${REPLY_RERUN_COMMAND} --init`;
+
+/**
  * One comment inside a live review thread, carrying both id surfaces.
  *
  * **Example** (Describe a thread comment)
@@ -176,7 +196,7 @@ export const REPLY_RERUN_COMMAND = "bun run beep yeet reply";
  * ```ts
  * import { ReplyThreadComment } from "@beep/repo-cli/test/Yeet"
  *
- * const comment = ReplyThreadComment.make({ databaseId: 2284119001, id: "PRRC_kwDOA" })
+ * const comment = ReplyThreadComment.make({ body: "Rename this.", databaseId: 2284119001, id: "PRRC_kwDOA" })
  * console.log(comment.databaseId)
  * ```
  *
@@ -187,10 +207,13 @@ export class ReplyThreadComment extends S.Opaque<ReplyThreadComment, { readonly 
   S.Struct({
     databaseId: S.NullOr(S.Finite),
     id: S.String,
+    body: S.String.annotate({
+      description: "Markdown body, compared with a draft so the same reply is never posted twice on a settled thread.",
+    }),
     author: GhActor.pipe(S.NullOr, S.optionalKey),
   }).pipe(
     $I.annoteSchema("ReplyThreadComment", {
-      description: "Review thread comment carrying the GraphQL node id and the numeric REST database id.",
+      description: "Review thread comment carrying its body, the GraphQL node id and the numeric REST database id.",
     })
   )
 ) {}
@@ -310,6 +333,10 @@ export class ReplyLiveThread extends S.Opaque<ReplyLiveThread, { readonly brand:
       S.withConstructorDefault(Effect.succeed<YeetReviewThreadStateTag>("unresolved")),
       S.withDecodingDefaultKey(Effect.succeed<YeetReviewThreadStateTag>("unresolved"))
     ),
+    reviewerSpokeLast: S.Boolean.annotate({
+      description:
+        "Whether the newest comment is known to be by someone other than the pull request author; an unknown author or newest comment reads as false.",
+    }).pipe(S.withConstructorDefault(Effect.succeed(false)), S.withDecodingDefaultKey(Effect.succeed(false))),
   }).pipe(
     $I.annoteSchema("ReplyLiveThread", {
       description: "Live pull request review thread inspected before a drafted reply is written.",
@@ -353,6 +380,12 @@ const replyThreadStateInput = (
 ): YeetReviewThreadStateInput =>
   yeetReviewThreadStateInput(YeetReviewThreadStateSource.make(thread), pullRequestAuthor, newestReplyComment(thread));
 
+const replyReviewerSpokeLast = (thread: ReplyLiveThread, pullRequestAuthor: O.Option<string>): boolean =>
+  pipe(
+    O.all({ author: pullRequestAuthor, newest: newestReplyComment(thread) }),
+    O.exists(({ author, newest }) => !Str.Equivalence(newest.authorLogin, author))
+  );
+
 /**
  * Stamp each live thread with the state the merge gate classifies it as.
  *
@@ -360,8 +393,9 @@ const replyThreadStateInput = (
  *
  * The reply engine does not own a second opinion about what a thread owes: it
  * feeds the same {@link YeetReviewThreadStateInput} `yeet status`, the watch
- * and closeout feed, so a thread this engine posts on is exactly a thread the
- * gate is still holding the pull request open for.
+ * and closeout feed, so a thread this engine posts on is one the gate is still
+ * holding the pull request open for, unless the draft sets `answerResolved`.
+ * `reviewerSpokeLast` is stamped beside the state for those drafts.
  *
  * **Example** (A resolved thread the reviewer answered after the author)
  *
@@ -389,7 +423,7 @@ const replyThreadStateInput = (
  *
  * @param threads - Live review threads as decoded from GitHub.
  * @param pullRequestAuthor - The pull request author's login when known.
- * @returns The same threads with `state` computed.
+ * @returns The same threads with `state` and `reviewerSpokeLast` computed.
  * @category utilities
  * @since 0.0.0
  */
@@ -402,6 +436,7 @@ export const markReplyThreadStates: {
     A.map(threads, (thread) =>
       ReplyLiveThread.make({
         ...thread,
+        reviewerSpokeLast: replyReviewerSpokeLast(thread, pullRequestAuthor),
         state: deriveYeetReviewThreadState(replyThreadStateInput(thread, pullRequestAuthor)).state,
       })
     )
@@ -447,7 +482,7 @@ export class ReplyPostAction extends S.Opaque<ReplyPostAction, { readonly brand:
     reviewer: YeetReviewerIdentity.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("ReplyPostAction", {
-      description: "Drafted reply resolved to a live, unresolved review thread and ready to write.",
+      description: "Drafted reply matched to a live review thread it may be posted on, ready to write.",
     })
   )
 ) {}
@@ -610,7 +645,7 @@ const settledAction = (
  *
  * const thread = ReplyLiveThread.make({
  *   comments: ReplyThreadCommentConnection.make({
- *     nodes: [ReplyThreadComment.make({ databaseId: 2284119001, id: "PRRC_kwDOA" })],
+ *     nodes: [ReplyThreadComment.make({ body: "Rename this.", databaseId: 2284119001, id: "PRRC_kwDOA" })],
  *     pageInfo: { endCursor: null, hasNextPage: false },
  *   }),
  *   id: "PRRT_kwDOA",
@@ -651,6 +686,24 @@ export const findReplyThread: {
     )
 );
 
+const comparableReplyBody: (body: string) => string = flow(Str.replace(/\r\n/gu, "\n"), Str.trim);
+
+const threadCarriesReply = (thread: ReplyLiveThread, draft: ReplyDraft): boolean =>
+  A.some(thread.comments.nodes, (comment) => comparableReplyBody(comment.body) === comparableReplyBody(draft.body));
+
+const settledThreadRefusal = (thread: ReplyLiveThread, draft: ReplyDraft): O.Option<string> => {
+  if (!draft.answerResolved) {
+    return O.some(thread.reviewerSpokeLast ? '; set "answerResolved": true on the draft to answer it anyway' : "");
+  }
+  if (threadCarriesReply(thread, draft)) return O.some(", because this reply is already on the thread");
+  if (!thread.reviewerSpokeLast) {
+    return O.some(", because the newest comment is the pull request author's or its author is unknown");
+  }
+  return thread.comments.pageInfo.hasNextPage
+    ? O.some(", because the thread is longer than one page and may already carry this reply")
+    : O.none();
+};
+
 const classifyReplyDraft = (
   prNumber: number,
   threads: ReadonlyArray<ReplyLiveThread>,
@@ -676,12 +729,13 @@ const classifyReplyDraft = (
             `review thread ${thread.id} (${threadLocation(thread)}) is already targeted by an earlier draft in this file; merge the two bodies into one draft`
           );
         }
-        if (!replyThreadIsOutstanding(thread)) {
+        const refusal = replyThreadIsOutstanding(thread) ? O.none<string>() : settledThreadRefusal(thread, draft);
+        if (O.isSome(refusal)) {
           return settledAction(
             draft,
             O.some(thread.id),
             "stale",
-            `review thread ${thread.id} (${threadLocation(thread)}) is already resolved upstream; nothing was posted`
+            `review thread ${thread.id} (${threadLocation(thread)}) is already resolved upstream; nothing was posted${refusal.value}`
           );
         }
         return ReplyPostAction.make({
@@ -701,11 +755,12 @@ const classifyReplyDraft = (
  *
  * Pure and total: each draft yields exactly one action in file order, so the
  * report always accounts for every line the human wrote. A thread already
- * resolved upstream settles as `stale`, an unmatched handle settles as
- * `failed`, and a thread already claimed by an earlier draft in the same file
- * settles as `failed` too — posting twice to one thread is the failure mode a
- * hand-written drafts file actually produces, and a single live snapshot
- * cannot see the first write.
+ * resolved upstream settles as `stale` unless the draft sets `answerResolved`,
+ * a reviewer had the last word there and the thread does not carry the same
+ * reply yet, an unmatched handle settles as `failed`, and a thread already
+ * claimed by an earlier draft in the same file settles as `failed` too —
+ * posting twice to one thread is the failure mode a hand-written drafts
+ * file actually produces, and a single live snapshot cannot see the first write.
  *
  * **Example** (Plan a drafts file against one open thread)
  *
@@ -905,7 +960,7 @@ export const loadReplyDrafts = Effect.fn("Yeet.loadReplyDrafts")(function* (
   if (!exists) {
     return yield* YeetCommandError.make({
       file: draftsPath,
-      message: `No reply drafts at "${draftsPath}". Write one drafts file with schemaVersion "yeet-reply-drafts/v1", the pull request number, and a body per review thread.`,
+      message: `No reply drafts at "${draftsPath}". Run "${REPLY_INIT_COMMAND}" to write an empty drafts file, then add one entry with a body per review thread to its "drafts".`,
     });
   }
   const text = yield* fs
@@ -914,11 +969,82 @@ export const loadReplyDrafts = Effect.fn("Yeet.loadReplyDrafts")(function* (
   return yield* ReplyDraftsJson.decode(text).pipe(
     Effect.mapError(
       YeetCommandError.new(
-        `Failed to decode "${draftsPath}"; every draft needs a non-empty body and either a PRRT_ thread id or a numeric comment id.`,
+        `Failed to decode "${draftsPath}"; the file needs "schemaVersion": "yeet-reply-drafts/v1", "prNumber" and "drafts", and every draft needs a non-empty body and either a PRRT_ thread id or a numeric comment id.`,
         { file: draftsPath }
       )
     )
   );
+});
+
+/**
+ * Write an empty, valid reply drafts artifact for the current branch's open pull request.
+ *
+ * **Details**
+ *
+ * The file is encoded through {@link ReplyDraftsJson}, so it always decodes
+ * back, and it is created exclusively: drafts that are already there are never
+ * overwritten.
+ *
+ * **Example** (Build the init effect)
+ *
+ * ```ts
+ * import { initYeetReplyDrafts, RepoRunContext } from "@beep/repo-cli/test/Yeet"
+ * import * as Effect from "effect/Effect";
+ * const context = RepoRunContext.make({
+ *   base: "origin/main",
+ *   branch: "feat/merge-loop",
+ *   cwd: ".",
+ *   head: "HEAD",
+ *   originalArgv: [],
+ *   packetDir: ".beep/yeet",
+ *   repoRoot: ".",
+ *   turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] },
+ * })
+ * console.log(Effect.isEffect(initYeetReplyDrafts(context))) // true
+ * ```
+ *
+ * @param context - Repo run context whose branch names the pull request.
+ * @returns Absolute path of the written drafts artifact.
+ * @category commands
+ * @since 0.0.0
+ */
+export const initYeetReplyDrafts = Effect.fn("Yeet.initReplyDrafts")(function* (
+  context: RepoRunContext
+): Effect.fn.Return<
+  string,
+  YeetCommandError,
+  FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom | Git
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const pullRequest = yield* findOpenPullRequest(context).pipe(provideYeetGhLogin(context.repoRoot));
+  if (O.isNone(pullRequest)) {
+    return yield* YeetCommandError.make({
+      message: `"${REPLY_INIT_COMMAND}" needs an open pull request for branch "${context.branch}", and there is none.`,
+    });
+  }
+  const prNumber = pullRequest.value.number;
+  const draftsPath = yield* replyDraftsPathForContext(context);
+  const text = yield* ReplyDraftsJson.encode(
+    ReplyDrafts.make({ schemaVersion: "yeet-reply-drafts/v1", prNumber, drafts: [] })
+  ).pipe(Effect.mapError(YeetCommandError.new("Failed to encode the empty yeet reply drafts artifact.")));
+  yield* fs
+    .makeDirectory(path.dirname(draftsPath), { recursive: true })
+    .pipe(Effect.mapError(YeetCommandError.new(`Failed to write "${draftsPath}".`, { file: draftsPath })));
+  yield* fs.writeFileString(draftsPath, `${text}\n`, { flag: "wx" }).pipe(
+    Effect.mapError((error) =>
+      YeetCommandError.make({
+        cause: error,
+        file: draftsPath,
+        message:
+          error.reason._tag === "AlreadyExists"
+            ? `Reply drafts already exist at "${draftsPath}"; nothing was overwritten. Edit that file, or delete it once its replies are posted and run "${REPLY_INIT_COMMAND}" again.`
+            : `Failed to write "${draftsPath}".`,
+      })
+    )
+  );
+  yield* Console.log(`[yeet] empty reply drafts for pull request #${prNumber} written to ${draftsPath}`);
+  return draftsPath;
 });
 
 const replyThreadAuthor = (author: O.Option<ReviewThreadActor>): GhActor | null =>
@@ -935,6 +1061,7 @@ const replyLiveThread = (thread: ReviewThreadNode): ReplyLiveThread =>
         ReplyThreadComment.make({
           databaseId: O.getOrNull(comment.databaseId),
           id: comment.id,
+          body: comment.body,
           author: replyThreadAuthor(comment.author),
         })
       ),
@@ -994,6 +1121,13 @@ const performReplyPost = Effect.fnUntraced(function* (
       ...target,
       detail:
         "reply posted; answered a reviewer follow-up on a resolved thread, so the thread was left resolved and nothing was re-resolved",
+      status: "posted",
+    });
+  }
+  if (!YeetReviewThreadStateTag.is.unresolved(action.state)) {
+    return ReplyDraftOutcome.make({
+      ...target,
+      detail: "reply posted on a thread that was already resolved, so nothing was re-resolved",
       status: "posted",
     });
   }
