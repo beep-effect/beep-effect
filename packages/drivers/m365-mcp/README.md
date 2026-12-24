@@ -30,7 +30,9 @@ the draft version that was checked. Contract and original design:
 | Tool | Does | Sends mail |
 | --- | --- | --- |
 | `m365_outbox_create_draft` | Creates a draft and attaches files from local paths. Returns the draft id and each attachment's name, size and sha256. | No |
-| `m365_outbox_get_draft` | Returns the stored draft's recipients, subject, body length, and each stored attachment's name, size and sha256. Reads any draft id in the mailbox. | No |
+| `m365_outbox_create_reply_draft` | Creates a reply, reply-all or forward draft from a message in the mailbox, with a comment above the quoted original and optional files from local paths. | No |
+| `m365_outbox_get_draft` | Returns the stored draft's recipients, subject, body length, each stored file attachment's name, size and sha256, and a count of stored attachments it cannot hash. Reads any draft id in the mailbox. | No |
+| `m365_outbox_update_draft` | Replaces the subject, body or a recipient list of a draft this server created, against the version it just read. | No |
 | `m365_outbox_delete_draft` | Deletes a draft this server created that is still a draft. | No |
 | `m365_outbox_send_draft` | Checks the stored draft against `expect`, then refuses with `version-unbound`; it cannot safely send a mutable draft. | No |
 | `m365_outbox_create_event` | Creates a calendar event. No attendees. | No |
@@ -42,6 +44,41 @@ No tool takes a mailbox: it is fixed by `M365_OUTBOX_MAILBOX`.
 "This server created" means the audit log holds a `draft-created` or
 `event-created` record for the id. `get_draft` reads any draft; sending,
 deleting and updating are limited to what the log records.
+
+### Replies, forwards and draft updates
+
+`create_reply_draft` takes `kind` (`reply`, `reply-all` or `forward`), the
+Graph id of the message being answered and a `comment`. Microsoft 365 writes
+the subject and the quoted original, and addresses a reply itself. The call is
+refused before anything is created with:
+
+- `recipients-required`: a forward with an empty `to`;
+- `recipients-not-allowed`: a reply or reply-all that names `to`.
+
+A forward carries the original's attachments. The result lists every stored
+file the server downloaded and hashed, the forwarded ones included, and
+`unverifiedAttachmentCount` counts stored attachments that are not plain
+files (an attached message, a cloud link, an inline image). Files passed in
+`attachmentPaths` must read back byte for byte or the draft is deleted with
+`round-trip-mismatch`. If Microsoft 365 does not confirm the create, the call
+fails and records no draft: no id ties a draft in the folder to that call, so
+a person decides what to do with it.
+
+`update_draft` changes only the fields the call names; an empty list clears
+that recipient list. It is refused, and nothing changes, with:
+
+- `not-created-here`: the audit log has no `draft-created` record for the id;
+- `nothing-to-change`: the call named no field;
+- `reply-body`: the draft is a reply or forward, whose body holds the quoted
+  original; delete it and create it again with a new comment;
+- `not-a-draft`: the message has been sent or is otherwise not a draft;
+- `version-unknown`: Microsoft 365 returned no version for the draft;
+- `changed-since-read`: the draft was edited after the call read it.
+
+An update whose outcome Microsoft 365 did not confirm is not repeated; read
+the draft with `get_draft`. Attachments are not changed by `update_draft`.
+The audit log records which fields changed, the new recipients and subject,
+and whether the body changed, never the body itself.
 
 ### Calendar events
 

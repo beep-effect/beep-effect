@@ -12,7 +12,7 @@ enforcedBy: []
 ---
 
 T3 Code writes the same usage file for every provider it runs, and the board dropped all but Claude's. Cursor stayed at whatever a collector last captured, Antigravity had no quota at all, and a host without the proxy had no Codex panel.
-Reading a file T3 Code already wrote polls nobody, so D17 (no Cursor usage scraper in this repo) still holds.
+Reading a file T3 Code already wrote polls nobody, so D17 (no Cursor usage scraper in this repo) still holds. The board may also ask T3 Code for a new reading: `2026-12-24-accounts-ask-t3-to-refresh.md`.
 The newest readable observation now wins for every provider. Only Claude merges details between readings; the others borrow a missing plan, because T3 Code names Cursor's plan after the client ("Grok Build account") and only the collector knows it.
 The newest reading also wins between polls: when a source fails and only an older file answers, the previous reading stays.
 A rejected proxy login for any provider but Claude shows as `needs login` unless another login of the account was not rejected, or another source has a reading the report counts as current (seven minutes old at most, with no window reset since), because nothing else would ask for the sign-in. The report judges that at its own time, read after the poll, so a reading that expires during a slow poll hides nothing. Claude keeps its older rule: a setup token in T3 Code works without the proxy login.

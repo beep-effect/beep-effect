@@ -8,7 +8,7 @@
  * spans with counts and sizes only.
  *
  * @category handlers
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { M365 } from "@beep/m365";
@@ -99,7 +99,7 @@ const annotateDownload = (download: M365DriveItemDownloadType): Effect.Effect<M3
  * ```
  *
  * @category layers
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365ToolkitHandlersLive: Layer.Layer<
   Tool.HandlersFor<typeof M365Toolkit.tools>,

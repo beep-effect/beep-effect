@@ -2,7 +2,7 @@
  * Microsoft 365 MCP stdio server wiring.
  *
  * @category layers
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $M365McpId } from "@beep/identity/packages";
@@ -32,7 +32,7 @@ const $I = $M365McpId.create("Server");
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -62,7 +62,7 @@ export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonl
  * ```
  *
  * @category constants
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365_MCP_INSTRUCTIONS =
   "Read-only Microsoft 365 tools over Microsoft Graph: list sites, drives, drive items, messages and events, and read single items by id. Call tools directly; the host is stateless and needs no initialize handshake.";
@@ -88,7 +88,7 @@ export const M365_MCP_INSTRUCTIONS =
  * ```
  *
  * @category layers
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365McpRegistrationsLive: Layer.Layer<never, never, M365> = sanitizedToolkit(M365Toolkit).pipe(
   Layer.provide(M365ToolkitHandlersLive),
@@ -118,7 +118,7 @@ export const M365McpRegistrationsLive: Layer.Layer<never, never, M365> = sanitiz
  * ```
  *
  * @category layers
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const makeServerLayer = (config: M365McpServerConfig): Layer.Layer<never, never, M365 | Stdio> =>
   M365McpRegistrationsLive.pipe(

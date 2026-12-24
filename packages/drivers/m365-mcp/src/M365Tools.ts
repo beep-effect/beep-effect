@@ -7,7 +7,7 @@
  * ingestion verbs are exposed here.
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $M365McpId } from "@beep/identity/packages";
@@ -64,7 +64,7 @@ const $I = $M365McpId.create("M365Tools");
  * ```
  *
  * @category tool-schemas
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class M365ToolError extends S.Opaque<M365ToolError, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +103,7 @@ export class M365ToolError extends S.Opaque<M365ToolError, { readonly brand: uni
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365ListDrivesTool = annotateFourHints(
   Tool.make("m365_list_drives", {
@@ -129,7 +129,7 @@ export const M365ListDrivesTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365ListSitesTool = annotateFourHints(
   Tool.make("m365_list_sites", {
@@ -155,7 +155,7 @@ export const M365ListSitesTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365GetSiteTool = annotateFourHints(
   Tool.make("m365_get_site", {
@@ -181,7 +181,7 @@ export const M365GetSiteTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365DeltaDriveItemsTool = annotateFourHints(
   Tool.make("m365_delta_drive_items", {
@@ -207,7 +207,7 @@ export const M365DeltaDriveItemsTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365DownloadDriveItemContentTool = annotateFourHints(
   Tool.make("m365_download_drive_item_content", {
@@ -233,7 +233,7 @@ export const M365DownloadDriveItemContentTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365GetListItemTool = annotateFourHints(
   Tool.make("m365_get_list_item", {
@@ -259,7 +259,7 @@ export const M365GetListItemTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365ListDriveItemVersionsTool = annotateFourHints(
   Tool.make("m365_list_drive_item_versions", {
@@ -285,7 +285,7 @@ export const M365ListDriveItemVersionsTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365ListMessagesTool = annotateFourHints(
   Tool.make("m365_list_messages", {
@@ -311,7 +311,7 @@ export const M365ListMessagesTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365GetMessageTool = annotateFourHints(
   Tool.make("m365_get_message", {
@@ -337,7 +337,7 @@ export const M365GetMessageTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365ListEventsTool = annotateFourHints(
   Tool.make("m365_list_events", {
@@ -363,7 +363,7 @@ export const M365ListEventsTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365GetEventTool = annotateFourHints(
   Tool.make("m365_get_event", {
@@ -389,7 +389,7 @@ export const M365GetEventTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const M365Toolkit = Toolkit.make(
   M365ListDrivesTool,
@@ -419,6 +419,6 @@ export const M365Toolkit = Toolkit.make(
  * ```
  *
  * @category tools
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type M365Toolkit = typeof M365Toolkit;
