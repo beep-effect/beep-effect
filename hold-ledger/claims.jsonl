@@ -96,3 +96,4 @@
 {"version":"hold-claim-record/v2","event":"Review","claim":{"_tag":"Imported","ledger":"holds","oldId":"braces-shadcn-advisory@1"},"review":{"_tag":"Retracted","reason":"Anchor gone: osv:braces.","at":1798115120850},"at":1798115120850}
 {"version":"hold-claim-record/v2","event":"Review","claim":{"_tag":"Imported","ledger":"holds","oldId":"deepmerge-shadcn-advisory@1"},"review":{"_tag":"Retracted","reason":"Anchor gone: osv:deepmerge.","at":1798115120850},"at":1798115120850}
 {"version":"hold-claim-record/v2","event":"Review","claim":{"_tag":"Imported","ledger":"holds","oldId":"launch-editor-floor@1"},"review":{"_tag":"Retracted","reason":"Anchor gone: override:launch-editor.","at":1798115282249},"at":1798115282249}
+{"version":"hold-claim-record/v2","event":"Review","claim":{"_tag":"Imported","ledger":"holds","oldId":"protobufjs-onnx-proto-advisories@1"},"review":{"_tag":"Retracted","reason":"Anchor gone: override:protobufjs.","at":1798125154373},"at":1798125154373}
