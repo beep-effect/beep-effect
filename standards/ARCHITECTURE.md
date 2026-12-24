@@ -1128,7 +1128,7 @@ backed settings and `<Group>.layer.ts` for non-trivial layer variants.
 Each command tool exposes its package root and explicit `/commands/<Group>`
 facades only; deep role files are private, and package-local tests use
 source-only `/test/<Group>` aliases rather than package exports. Until the
-`apps/beep-cli` composition root exists, every command group lives in
+`@beep/beep` app exists, every command group lives in
 `@beep/repo-cli`, so today those surfaces are
 `@beep/repo-cli/commands/<Group>` and `@beep/repo-cli/test/<Group>`.
 
