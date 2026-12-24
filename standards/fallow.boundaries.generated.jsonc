@@ -3907,6 +3907,7 @@
         "allow": [
           "@beep/agents-client",
           "@beep/cosmos",
+          "@beep/graph-3d",
           "@beep/identity",
           "@beep/observability",
           "@beep/ontology-client",
@@ -3922,6 +3923,7 @@
         "allowTypeOnly": [
           "@beep/agents-client",
           "@beep/cosmos",
+          "@beep/graph-3d",
           "@beep/identity",
           "@beep/observability",
           "@beep/ontology-client",

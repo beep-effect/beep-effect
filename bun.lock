@@ -2058,7 +2058,6 @@
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",
         "@beep/text": "workspace:^",
-        "@effect/platform-browser": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "@types/react": "catalog:",
@@ -3442,6 +3441,7 @@
       "dependencies": {
         "@beep/agents-client": "workspace:^",
         "@beep/cosmos": "workspace:^",
+        "@beep/graph-3d": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/observability": "workspace:^",
         "@beep/ontology-domain": "workspace:^",

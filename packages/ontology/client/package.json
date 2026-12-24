@@ -61,6 +61,7 @@
   "dependencies": {
     "@beep/agents-client": "workspace:^",
     "@beep/cosmos": "workspace:^",
+    "@beep/graph-3d": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/observability": "workspace:^",
     "@beep/ontology-domain": "workspace:^",
