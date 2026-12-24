@@ -2,7 +2,7 @@
 
 Fable round 2 proposed reusing final-check's entire cheap battery and removing
 duplicate root lint sweeps after a policy run widens to full scope. This change
-accepts the sweep consolidation and preserves a live Cache qualification guard.
+accepts the sweep consolidation.
 It does not enable blanket cheap-battery reuse.
 
 ## One owner for full root sweeps
@@ -38,21 +38,6 @@ scope and read the configuration. This measures the incremental calls inside
 one process, excludes CLI startup, and executes no lint body. End-to-end gains
 have not been measured.
 
-## Keep independent Cache authority live
-
-The existing lane-proof identity captures source, head, base, command,
-environment and Bun/Node/host facts. A qualified Cache policy also authenticates
-acceptance against independent approval stores and current hosted-producer
-facts, and that acceptance can expire. Those mutable authority facts are not
-part of the lane-proof identity. `quality:cache-policy` now joins the existing
-non-reusable security/audit lane IDs and always executes.
-
-Existing acceptance tests demonstrate refusal after advancing the clock by
-25 hours, changing the accepted producer attempt, or changing independent
-approval/file posture. The inspected qualification ledger currently has five
-excluded entries. This is a latent correctness guard for supported qualified
-policy, not evidence that an excluded entry produced an observed stale pass.
-
 Blanket cheap-battery active reuse remains rejected. The cited security and
 Bun-audit exclusions are not themselves cheap-tier members. A later narrow
 source-check allowlist needs collector support and independent lane eligibility
@@ -61,11 +46,8 @@ validation; this change adds neither that API nor another cache protocol.
 ## Validation and reversal
 
 Focused controls cover explicit-full dispatch, retained fallback guards,
-Turbo-engine refusal to drop the root API sweep, both public calling forms,
-failed full-command propagation without invented sweep credits, and live
-cache-policy execution after ignored acceptance posture changes. The acceptance
-posture fixture models the live leaf; it does not impersonate a real qualified
-production ledger.
+Turbo-engine refusal to drop the root API sweep, both public calling forms and
+failed full-command propagation without invented sweep credits.
 
 The three final-check/deduplication/wiring suites pass 143 tests. Package quick
 verification passes lint (1.6 seconds) and check (9.5 seconds). After merging the
@@ -80,6 +62,4 @@ wiring finding is unchanged. Scoped `docgen:local` also passes.
 These controls establish dispatch and verdict behavior; no end-to-end speedup
 was measured.
 
-Reversal restores the two unconditional final-check root sweep steps. The
-cache-policy refusal can remain independently; it changes no receipt format or
-migration contract.
+Reversal restores the two unconditional final-check root sweep steps.

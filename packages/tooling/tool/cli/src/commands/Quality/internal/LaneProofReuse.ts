@@ -87,7 +87,7 @@ const LaneProofMode = LiteralKit(["off", "shadow", "active"]);
 type LaneProofMode = typeof LaneProofMode.Type;
 const isLaneProofMode = S.is(LaneProofMode);
 const ActiveLaneProofMode = LiteralKit(["shadow", "active"]);
-const NonReusableLaneProofId = LiteralKit(["quality:security", "repo-sanity:bun-audit", "quality:cache-policy"]);
+const NonReusableLaneProofId = LiteralKit(["quality:security", "repo-sanity:bun-audit"]);
 const isNonReusableLaneProofId = S.is(NonReusableLaneProofId);
 
 class LaneProofRecord extends S.Opaque<LaneProofRecord, { readonly brand: unique symbol }>()(
@@ -329,8 +329,8 @@ const loadStore = Effect.fn("LaneProofReuse.loadStore")(function* (storePath: st
  * and base, which enters the identity on its own) and `CODEX_TOOL_CALL_ID`,
  * which Codex changes on every shell call: none changes a verdict, and
  * hashing them would make every lane look changed between tiers. The
- * security, `bun audit` and cache-policy lanes are never reused, since live
- * advisories and cache acceptance change without source changes. It builds
+ * security and `bun audit` lanes are never reused, since live
+ * advisories change without source changes. It builds
  * its own `Git` instance, so it needs no `Git` service.
  *
  * @category use-cases

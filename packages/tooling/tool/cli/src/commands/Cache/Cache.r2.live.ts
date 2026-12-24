@@ -26,7 +26,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { cacheLoopbackHealthy } from "./Cache.adapter.host.ts";
 import { CacheCommandError } from "./Cache.errors.ts";
 import { CacheR2ProbeReceipt, CacheR2Response, CacheR2TaskRow } from "./Cache.r2.schemas.ts";
 import { CacheR2ProbeIo, selectCacheR2SummaryTask } from "./Cache.r2.ts";
@@ -301,3 +300,9 @@ export const layerCacheR2ProbeIo: {
   (environment: ProbeEnvironment): (target: CacheR2ProbeTarget) => ReturnType<typeof makeLayerCacheR2ProbeIo>;
   (target: CacheR2ProbeTarget, environment: ProbeEnvironment): ReturnType<typeof makeLayerCacheR2ProbeIo>;
 } = dual(2, makeLayerCacheR2ProbeIo);
+const cacheLoopbackHealthy = (request: HttpClientRequest.HttpClientRequest) =>
+  HttpClient.execute(request).pipe(
+    Effect.map((response) => response.status === 200),
+    Effect.timeout(Duration.seconds(1)),
+    Effect.orElseSucceed(() => false)
+  );

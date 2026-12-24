@@ -347,7 +347,7 @@ every declaration's original bytes. All leaf configs extend another config;
 Byte-for-byte reproduction passed; compiler-specific inheritance, resolution
 and runtime effects remain separate proof obligations.
 
-The current operational `bun run beep quality cache-policy` audit passed at
+The current operational bun run beep quality cache-policy audit passed at
 `0dca998780`: zero blocking findings, 1,386 unassessed cached computations.
 This verifies the reviewed posture gate without promoting legacy reuse or
 changing the excluded pilot. Receipt: `currentCachePolicyAudit`.
@@ -776,7 +776,7 @@ configuration have changed. Refresh activation previews, executable census,
 entrypoint bindings and isolated worktree inputs before continuing native
 qualification; earlier receipts do not prove the integrated configuration.
 
-The integrated `beep quality cache-policy` gate fails closed with 700
+The integrated beep quality cache-policy gate fails closed with 700
 `configuration-drift` findings and one `turbo.json` source-review notice;
 922 inherited cached computations remain unassessed. Every blocking finding
 is attributed to configuration drift against the pre-merge reviewed baseline.

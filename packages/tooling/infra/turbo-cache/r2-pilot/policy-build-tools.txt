@@ -1,8 +1,8 @@
 # Reviewed portable build tools for the Linux x86_64 musl policy candidate.
-# heavy.yml's "Install pinned portable build tools" step reads every pin here,
-# verifies each download against its sha256 and checks the installed versions;
-# the candidate's build.json digests this file as a source input. One
-# KEY=value per line; no shell expansion.
+# No workflow reads these pins: they record the tools for a manual build, and
+# policy.sh checks the installed versions itself. The candidate's build.json
+# digests this file as a source input. One KEY=value per line; no shell
+# expansion.
 ZIG_VERSION=0.14.1
 ZIG_URL=https://ziglang.org/download/0.14.1/zig-x86_64-linux-0.14.1.tar.xz
 ZIG_SHA256=24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c

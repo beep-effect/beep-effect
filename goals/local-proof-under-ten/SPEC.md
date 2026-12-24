@@ -96,7 +96,7 @@ Higher sources outrank lower sources when they conflict.
   `withQualityAdmission` wrappers for full-proof or merged-preview, merged-preview and review-fix tiers),
   `packages/tooling/tool/cli/src/commands/Yeet/internal/FinalCheck.ts` (no admission today; it spawns
   cheap-gates), the five Cache sites that borrow `review-fix` (for example
-  `packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.ts`), and the package-verify and agent-shell
+  packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.ts), and the package-verify and agent-shell
   entry points under `packages/tooling/tool/cli/src/commands/Quality`.
 - Coverage and partitions: `packages/tooling/tool/cli/src/commands/Quality/internal/CoverageScope.ts`
   (`changedCoverageOwners`, `CoverageScopeMode` affected, full, explicit since #3008),
@@ -324,7 +324,7 @@ fixture); mixed-version decode with the `cpu` key on; shadow rows record each wo
   censored until PERIL-11 lands. None of them is a target; each lever is judged on its own gate.
 - **Hosted workflow rules.** `.github/workflows/heavy.yml` is called at `@main`, so any change to a hosted heavy
   lane's inputs is two PRs. Any `turbo.json`, `bun.lock` or workflow change freezes coverage rows and needs a
-  cache-policy baseline re-record (`standards/cache-baseline/`,
+  cache-policy baseline re-record (standards/cache-baseline/,
   `docs/runbooks/turbo-cache-inputs.md`) in the same PR; the three paused cache levers must not need one.
 - **Compute profile.** `goals/compute-profile-gate-routing` owns the worker-host refusal in the scheduler; new
   admission kinds keep that refusal and the `--force-local` receipt field.

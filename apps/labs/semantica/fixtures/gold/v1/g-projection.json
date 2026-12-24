@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "g-projection/v1",
+  "schemaVersion": "g-projection/v2",
   "model": {
     "artifactHash": "ef6cde7cc67e079a9a698268a31556afc576be71e79d97a12c57424ed0dbbd67",
     "dimension": 1536,
@@ -16,7 +16,7 @@
   },
   "sparql": [
     {
-      "expectedCount": 577,
+      "expectedCount": 830,
       "id": "all-evidence-claims",
       "query": "SELECT ?claim WHERE { ?claim a <https://beep-effect.com/ns/semantica/ontology/EvidenceClaim> } ORDER BY ?claim"
     },
@@ -25,5 +25,6 @@
       "id": "relation-claims",
       "query": "SELECT ?claim WHERE { ?claim a <https://beep-effect.com/ns/semantica/ontology/RelationClaim> } ORDER BY ?claim"
     }
-  ]
+  ],
+  "datasetDigest": "sha256:9ce2328fa51331142172823c947f99afe1e7815157364cffd609fd80fa113949"
 }

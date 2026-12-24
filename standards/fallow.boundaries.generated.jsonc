@@ -5276,7 +5276,6 @@
           "@beep/jsonc",
           "@beep/repo-configs",
           "@beep/schema",
-          "@beep/semver",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
@@ -5286,7 +5285,6 @@
           "@beep/jsonc",
           "@beep/repo-configs",
           "@beep/schema",
-          "@beep/semver",
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
