@@ -150,7 +150,7 @@ describe("C1 committed projection gate", () => {
       const model = embeddingModel(PosInt.make(3));
       const queryChunk = chunkId("1");
       const neighborChunk = chunkId("2");
-      const expectation = GProjectionExpectation.make({
+      const expectation = GProjectionExpectation.cases["g-projection/v1"].make({
         knn: { neighborChunk, queryChunk, rank: PosInt.make(1) },
         model,
         paper: CorpusPaperId.make("057e356e94f8"),
@@ -219,7 +219,12 @@ const c1FailingC0Layer = CanaryC1Live(
       FileSystem.layerNoop({}),
       Path.layer,
       Layer.succeed(ActiveEmbeddingIdentity, embeddingModel(PosInt.make(3))),
-      Layer.mock(CanaryC0, { runWithSnapshot: () => Effect.fail(c0Failure) }),
+      Layer.mock(CanaryC0, {
+        runWithSnapshot: (options) => {
+          expect(options.offline).toBe(true);
+          return Effect.fail(c0Failure);
+        },
+      }),
       Layer.mock(ProviderCache, {}),
       Layer.mock(RdfProjection, {}),
       Layer.mock(VectorProjection, {})
@@ -229,18 +234,19 @@ const c1FailingC0Layer = CanaryC1Live(
 
 describe("C1 canary layer", () => {
   it.layer(c1FailingC0Layer, { timeout: "30 seconds" })((it) => {
-    it.effect("surfaces a typed C0 failure before acquiring the embedding provider", () =>
+    it.effect("forces offline measurement and surfaces C0 failure before acquiring the embedding provider", () =>
       Effect.gen(function* () {
         const canary = yield* CanaryC1;
         const error = yield* canary
           .run(
             CanaryOptions.make({
               manifest: "fixtures/w1.manifest.json",
-              offline: true,
+              offline: false,
               out: Option.some("c1-output"),
               paper: Option.none(),
               selection: "f1",
-            })
+            }),
+            true
           )
           .pipe(Effect.flip);
 

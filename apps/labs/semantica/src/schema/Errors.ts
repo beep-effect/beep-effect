@@ -52,6 +52,7 @@ const ProjectionFailureReason = LiteralKit([
   "expectation-unavailable",
   "model-mismatch",
   "no-embedding-inputs",
+  "oracle-mismatch",
   "rdf-failed",
   "rebuild-mismatch",
   "report-invalid",

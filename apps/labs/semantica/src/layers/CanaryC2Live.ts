@@ -1,3 +1,4 @@
+import { canonicalDigest, DatasetDigest } from "@beep/rdf/Canonical";
 import { Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
@@ -124,7 +125,7 @@ const runProjectionProbe = Effect.fn("CanaryC2.runProjectionProbe")(function* (
       Effect.timeout("30 seconds"),
       Effect.mapError(() => failed("crash-mismatch", "The crash probe could not rebuild the persisted ledger."))
     );
-  return yield* S.decodeEffect(Sha256Hex)(Str.trim(output)).pipe(
+  return yield* S.decodeUnknownEffect(DatasetDigest)(Str.trim(output)).pipe(
     Effect.mapError(() => failed("crash-mismatch", "The crash probe returned an invalid projection digest."))
   );
 });
@@ -135,7 +136,7 @@ const runCrashProbe = Effect.fn("CanaryC2.runCrashProbe")(function* (
   ledgerRoot: string,
   runId: string,
   mode: "live" | "replay",
-  beforeCrashDigest: Sha256Hex,
+  beforeCrashDigest: DatasetDigest,
   inputPath: string
 ) {
   const crashCommand = ChildProcess.make("bun", ["run", entry, "crash", ledgerRoot, runId, mode, inputPath], {
@@ -290,7 +291,7 @@ const makeCanaryC2 = Effect.fn("CanaryC2.make")(function* () {
           Effect.fail(failed("crash-mismatch", "C2 found no committed provenance events for its crash witness.")),
         onNonEmpty: Effect.succeed,
       });
-      const beforeCrashDigest = yield* contentDigest(S.Array(S.String))(projection.serializedQuads).pipe(
+      const beforeCrashDigest = yield* canonicalDigest(projection.dataset).pipe(
         Effect.provideService(Digest.Digest, crypto),
         Effect.mapError(() => failed("crash-mismatch", "The full C1 projection digest failed."))
       );

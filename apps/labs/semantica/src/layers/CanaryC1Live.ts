@@ -1,12 +1,17 @@
+import { $SemanticaId } from "@beep/identity/packages";
+import { CanonicalWorkBound, canonicalDigest, DatasetDigest } from "@beep/rdf/Canonical";
+import { serializeQuad } from "@beep/rdf/Rdf";
 import { Sha256Hex } from "@beep/schema";
+import { ContentHash } from "@beep/schema/ContentHash";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Console from "effect/Console";
+import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
-import { flow } from "effect/Function";
+import { dual, flow } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as N from "effect/Number";
@@ -15,6 +20,7 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { canonize } from "rdf-canonize";
 import { writeJsonArtifact } from "@/canary/Artifact";
 import { CanaryOptions } from "@/canary/Command";
 import { EmbedderRuntimeLive } from "@/layers/EmbedderLive";
@@ -45,11 +51,12 @@ import { ProviderCache } from "@/services/ProviderCache";
 import { RdfProjection } from "@/services/RdfProjection";
 import { VectorProjection } from "@/services/VectorProjection";
 import { PosInt } from "../schema/PosInt.ts";
+import type { Dataset } from "@beep/rdf/Rdf";
 import type * as EmbeddingModel from "effect/ai/EmbeddingModel";
 import type { ChunkId, DocumentId } from "@/schema/Ids";
 import type { EmbeddingVector } from "@/schema/Projection";
 
-const GProjectionExpectationJson = S.fromJsonString(GProjectionExpectation);
+const GProjectionExpectationJson = S.fromJsonString(GProjectionExpectation, { space: 2 });
 const C1EvalReportJson = S.fromJsonString(C1EvalReport, { space: 2 });
 const C1EvalTelemetryJson = S.fromJsonString(C1EvalTelemetry, { space: 2 });
 const modelEquivalence = S.toEquivalence(ModelIdentity);
@@ -212,14 +219,142 @@ export const verifyGSparql =
         );
   };
 
-const quadDelta = (before: ReadonlyArray<string>, after: ReadonlyArray<string>): QuadDelta => {
-  const beforeSet = HashSet.fromIterable(before);
-  const afterSet = HashSet.fromIterable(after);
-  return QuadDelta.make({
-    added: A.sort(A.fromIterable(HashSet.difference(afterSet, beforeSet)), stringOrder),
-    removed: A.sort(A.fromIterable(HashSet.difference(beforeSet, afterSet)), stringOrder),
-  });
+const quadDelta = (before: Dataset, after: Dataset): QuadDelta => {
+  const lines = (left: Dataset, right: Dataset) =>
+    A.sort(A.map(A.fromIterable(HashSet.difference(left.quads, right.quads)), serializeQuad), stringOrder);
+  return QuadDelta.make({ added: lines(after, before), removed: lines(before, after) });
 };
+
+const driverOracle = Effect.fn("CanaryC1.driverOracle")(function* (dataset: Dataset) {
+  const input = A.join(
+    A.map(A.fromIterable(dataset.quads), (quad) => `${serializeQuad(quad)}\n`),
+    ""
+  );
+  return yield* Effect.tryPromise({
+    try: () =>
+      canonize(input, {
+        algorithm: "RDFC-1.0",
+        inputFormat: "application/n-quads",
+        maxDeepIterations: CanonicalWorkBound,
+      }),
+    catch: () => failed("rdf-failed", "The RDFC-1.0 oracle could not canonicalize the gold projection."),
+  });
+});
+
+type Oracle = (dataset: Dataset) => Effect.Effect<string, ProjectionFailed>;
+interface VerifiedGold {
+  readonly datasetDigest: DatasetDigest;
+  readonly oracleDigest: DatasetDigest;
+  readonly pinStatus: C1EvalReport["pinStatus"];
+  readonly publish: (
+    outputDirectory: string,
+    expectationPath: string
+  ) => Effect.Effect<void, ProjectionFailed, FileSystem.FileSystem | Path.Path>;
+  readonly verified: GProjectionExpectation;
+}
+
+const $I = $SemanticaId.create("layers/CanaryC1Live");
+
+/**
+ * Independent RDFC-1.0 oracle for C1, backed by rdf-canonize.
+ *
+ * **Example** (Read the oracle service)
+ *
+ * ```ts
+ * import { GoldOracle } from "@/layers/CanaryC1Live"
+ * import * as Effect from "effect/Effect"
+ * console.log(Effect.isEffect(GoldOracle)) // true
+ * ```
+ *
+ * @category services
+ * @since 0.0.0
+ */
+export const GoldOracle = Context.Reference<Oracle>($I`GoldOracle`, { defaultValue: () => driverOracle });
+
+/**
+ * Verify the gold dataset and defer publication until the full rebuild and report succeed.
+ *
+ * **Example** (Select the default oracle)
+ *
+ * ```ts
+ * import { verifyGDataset } from "@/layers/CanaryC1Live"
+ * console.log(typeof verifyGDataset) // "function"
+ * ```
+ *
+ * @param expectation - Decoded gold witnesses.
+ * @param dataset - Gold subset before the full rebuild.
+ * @param measure - Allow replacing the pin after verification.
+ * @returns Digest evidence and a deferred artifact writer.
+ * @category validation
+ * @since 0.0.0
+ */
+export const verifyGDataset: {
+  (
+    dataset: Dataset,
+    measure: boolean
+  ): (expectation: GProjectionExpectation) => Effect.Effect<VerifiedGold, ProjectionFailed, Digest.Digest>;
+  (
+    expectation: GProjectionExpectation,
+    dataset: Dataset,
+    measure: boolean
+  ): Effect.Effect<VerifiedGold, ProjectionFailed, Digest.Digest>;
+} = dual(
+  3,
+  Effect.fn("CanaryC1.verifyGDataset")(function* (
+    expectation: GProjectionExpectation,
+    dataset: Dataset,
+    measure: boolean
+  ) {
+    const crypto = yield* Digest.Digest;
+    const rdfFailure = () => failed("rdf-failed", "The gold projection could not be canonicalized.");
+    const datasetDigest = yield* canonicalDigest(dataset).pipe(Effect.mapError(rdfFailure));
+    if (
+      !measure &&
+      expectation.schemaVersion === "g-projection/v2" &&
+      !Equal.equals(datasetDigest, expectation.datasetDigest)
+    ) {
+      return yield* failed("expectation-mismatch", "The gold dataset differs from its committed digest.");
+    }
+    const oracle = yield* GoldOracle;
+    const oracleText = yield* oracle(dataset);
+    const hex = yield* crypto.digestHex(Digest.sha256, new TextEncoder().encode(oracleText));
+    const oracleDigest = DatasetDigest.make(ContentHash.make(`sha256:${hex}`));
+    if (!Equal.equals(datasetDigest, oracleDigest)) {
+      return yield* failed("oracle-mismatch", "The gold dataset digest disagrees with rdf-canonize.");
+    }
+    const verified: GProjectionExpectation = measure
+      ? GProjectionExpectation.cases["g-projection/v2"].make({
+          ...expectation,
+          schemaVersion: "g-projection/v2",
+          datasetDigest,
+        })
+      : expectation;
+    const pinStatus: C1EvalReport["pinStatus"] = verified.schemaVersion === "g-projection/v2" ? "pinned" : "unmeasured";
+    const publish = Effect.fn("CanaryC1.publish")(function* (outputDirectory: string, expectationPath: string) {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const write = failed("report-invalid", "The canonical gold artifacts could not be written.");
+      yield* fs
+        .writeFileString(path.join(outputDirectory, "canonical.nq"), oracleText)
+        .pipe(Effect.mapError(() => write));
+      if (measure) {
+        yield* Effect.gen(function* () {
+          const temp = yield* fs.makeTempDirectoryScoped({ directory: path.dirname(expectationPath) });
+          const pending = path.join(temp, "g-projection.json");
+          yield* writeJsonArtifact(fs, GProjectionExpectationJson, pending, verified, {
+            encode: failed("report-invalid", "The measured gold expectation did not encode."),
+            write,
+          });
+          yield* fs.rename(pending, expectationPath);
+        }).pipe(
+          Effect.scoped,
+          Effect.mapError(() => write)
+        );
+      }
+    });
+    return { datasetDigest, oracleDigest, pinStatus, verified, publish };
+  })
+);
 
 const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
   embeddingProvider: Layer.Layer<EmbeddingModel.EmbeddingModel | EmbeddingModel.Dimensions, E>
@@ -234,9 +369,11 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
   const rdf = yield* RdfProjection;
   const vector = yield* VectorProjection;
 
-  const runWithSnapshot = Effect.fn("CanaryC1.runWithSnapshot")(function* (options: CanaryOptions) {
+  const runWithSnapshot = Effect.fn("CanaryC1.runWithSnapshot")(function* (options: CanaryOptions, measure = false) {
     const startedAt = yield* Clock.currentTimeMillis;
-    const base = yield* c0.runWithSnapshot(CanaryOptions.make({ ...options, out: O.none() }));
+    const base = yield* c0.runWithSnapshot(
+      CanaryOptions.make({ ...options, offline: measure || options.offline, out: O.none() })
+    );
     const expectationPath = path.join(config.goldDirectory, "g-projection.json");
     const expectation = yield* fs.readFileString(expectationPath).pipe(
       Effect.flatMap(S.decodeEffect(GProjectionExpectationJson)),
@@ -303,13 +440,16 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
     }
     const gSparql = yield* rdf.query(gRdf, expectation.sparql);
     yield* verifyGSparql(expectation)(gSparql);
+    const gold = yield* verifyGDataset(expectation, gRdf.dataset, measure).pipe(
+      Effect.provideService(Digest.Digest, crypto)
+    );
     const rdfGEndedAt = yield* Clock.currentTimeMillis;
     const nonEmptyGSparql = yield* A.match(gSparql, {
       onEmpty: () =>
         Effect.fail(failed("expectation-mismatch", "The committed G-projection retained no SPARQL witnesses.")),
       onNonEmpty: Effect.succeed,
     });
-    const expectationDigest = yield* contentDigest(GProjectionExpectation)(expectation).pipe(
+    const expectationDigest = yield* contentDigest(GProjectionExpectation)(gold.verified).pipe(
       Effect.provideService(Digest.Digest, crypto),
       Effect.mapError(() => failed("expectation-unavailable", "The G-projection expectation digest failed."))
     );
@@ -341,7 +481,7 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
     const secondRdf = yield* rdf.rebuild(base.snapshot);
     const secondSparql = yield* rdf.query(secondRdf, expectation.sparql);
     const rdfEndedAt = yield* Clock.currentTimeMillis;
-    const delta = quadDelta(firstRdf.serializedQuads, secondRdf.serializedQuads);
+    const delta = quadDelta(firstRdf.dataset, secondRdf.dataset);
     if (
       A.isReadonlyArrayNonEmpty(delta.added) ||
       A.isReadonlyArrayNonEmpty(delta.removed) ||
@@ -369,7 +509,10 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       base: base.report,
       projection,
       reportDigest: Sha256Hex.make(Str.repeat(64)("0")),
-      schemaVersion: "c1-eval-report/v1" as const,
+      schemaVersion: "c1-eval-report/v2" as const,
+      datasetDigest: gold.datasetDigest,
+      oracleDigest: gold.oracleDigest,
+      pinStatus: gold.pinStatus,
       stage: "c1" as const,
     };
     const reportDigest = yield* digestOmitting(
@@ -420,6 +563,9 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       telemetry,
       artifactFailure
     );
+    yield* gold
+      .publish(outputDirectory, expectationPath)
+      .pipe(Effect.provideService(FileSystem.FileSystem, fs), Effect.provideService(Path.Path, path));
     yield* Console.log(report.reportDigest);
     return C1ExecutionResult.make({
       baseTelemetry: base.telemetry,

@@ -1,4 +1,5 @@
 import { $SemanticaId } from "@beep/identity/packages";
+import { DatasetDigest } from "@beep/rdf/Canonical";
 import { LiteralKit, Sha256Hex } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Equal from "effect/Equal";
@@ -604,8 +605,8 @@ export class CrashProjectionInput extends S.Opaque<CrashProjectionInput, { reado
  */
 export class CrashIdentityWitness extends S.Opaque<CrashIdentityWitness, { readonly brand: unique symbol }>()(
   S.Struct({
-    afterRestartDigest: Sha256Hex,
-    beforeCrashDigest: Sha256Hex,
+    afterRestartDigest: DatasetDigest,
+    beforeCrashDigest: DatasetDigest,
     checkpoint: S.tag("after-ledger-commit-before-projection"),
   }).pipe(
     $I.annoteSchema("CrashIdentityWitness", {

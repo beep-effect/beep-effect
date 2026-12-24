@@ -15,11 +15,11 @@ bun run canary manifest build --out fixtures/w1.manifest.json
 bun run canary manifest check [--manifest fixtures/w1.manifest.json]
 bun run canary c0 [--manifest <path>] [--paper <id>] [--offline]
 bun run canary c1 [--manifest <path>] [--paper <id>] [--offline]
+bun run canary c1 --measure --offline --paper 057e356e94f8
 bun run canary c2 [--manifest <path>] [--paper <id>] [--offline]
 ```
 
-P1 implements manifest build/check while each canary stage still fails with
-`StageNotImplemented` until the corresponding stage implementation lands.
+C1 measurement forces offline replay. It needs the matching W1 corpus and cached extraction and embedding responses. After the witnesses, independent RDFC-1.0 oracle and full rebuild agree, it writes `canonical.nq` beside the report and replaces `g-projection.json` in the configured gold directory. Normal C1 reports `unmeasured` for v1 and checks the pin for v2.
 
 ## Development
 
