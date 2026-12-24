@@ -1423,7 +1423,8 @@ it.layer(publishTailLayer, { timeout: "30 seconds" })("publish readiness-monitor
       const entries = yield* Ref.get(fixture.recorder);
       expect(entries).toEqual([]);
       const asked = yield* Ref.get(requests);
-      expect(A.map(asked, (request) => request.monitor)).toEqual([O.some("not-started")]);
+      expect(asked).toHaveLength(1);
+      assertSome(A.getUnsafe(asked, 0).monitor, "not-started");
       const logs = yield* TestConsole.logLines;
       const text = A.join(A.map(A.drop(logs, A.length(loggedBefore)), String), "\n");
       expect(text).toContain("https://github.com/o/r/pull/1427 (draft)");
