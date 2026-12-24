@@ -101,7 +101,10 @@ describe("the declared configuration matches the live census fixture, and a deli
       );
       expect(live.variables).toEqual(A.map(environment.variables, ({ name, value }) => ({ name, value })));
       expect(live.protection_rule_types).toEqual(
-        O.isSome(environment.waitTimerMinutes) ? ["wait_timer", "branch_policy"] : ["branch_policy"]
+        O.match(environment.waitTimerMinutes, {
+          onNone: () => ["branch_policy"],
+          onSome: () => ["wait_timer", "branch_policy"],
+        })
       );
     }
   });
