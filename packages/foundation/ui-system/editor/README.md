@@ -123,7 +123,6 @@ import { EditorViewer } from "@beep/editor/viewer";
 import { YouTubeEmbed } from "@beep/editor/youtube-embed";
 ```
 
-Stories live in `stories/` and render through the `apps/storybook` host.
 
 ## Capability profiles
 
@@ -133,7 +132,7 @@ Stories live in `stories/` and render through the `apps/storybook` host.
 - **Ownership.** `@beep/editor` owns `CapabilityDescriptor`s, the
   `editorCapabilityCatalog`, and `resolveEditorProfile`; applications and
   slices own their product `EditorProfile`s. `referenceProfiles.minimal` and
-  `referenceProfiles.documentProof` are proof fixtures shared by Storybook and
+  `referenceProfiles.documentProof` are proof fixtures used by
   the Professional Desktop `editor-proof` panel, not product modes.
 - **Composition.** A host resolves once —
   `resolveEditorProfile(editorCapabilityCatalog, profile)` returns a

@@ -31,10 +31,7 @@ const PROSE = ["!README.md", "!CHANGELOG.md", "!LICENSE"];
 const TESTS = "!test/**";
 // Workspaces whose build program compiles their tests.
 const TEST_COMPILING_WORKSPACES = [
-  "@beep/api-docs",
-  "@beep/ciops",
   "@beep/docket-intake",
-  "@beep/lane-cockpit",
   "@beep/oip-web",
   "@beep/practice-claude-mod",
   "@beep/practice-identify",
@@ -42,7 +39,6 @@ const TEST_COMPILING_WORKSPACES = [
   "@beep/practice-mail-tagging",
   "@beep/practice-review-hub",
   "@beep/practice-setup",
-  "@beep/todox",
 ];
 const EXTENDS = "$TURBO_EXTENDS$";
 const Strings = S.Array(S.String);

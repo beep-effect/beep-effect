@@ -107,10 +107,10 @@ export type ChallengeKind = typeof ChallengeKind.Type;
  *
  * ```ts
  * import { makeClaimCore } from "@beep/epistemics/ClaimCore.schema"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  * const Claims = makeClaimCore({
- *   $I: $ScratchpadId.create("Claims"), proposition: S.NonEmptyString,
+ *   $I: $EpistemicsId.create("Claims"), proposition: S.NonEmptyString,
  *   ids: { logicalKey: (text) => text, scope: S.NonEmptyString,
  *     principal: S.NonEmptyString, action: S.NonEmptyString, revision: S.NonEmptyString },
  * })
@@ -249,9 +249,9 @@ export const makeClaimCore = <
  *
  * ```ts
  * import { makeClaimRecords } from "@beep/epistemics/ClaimCore.schema"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
- * const records = makeClaimRecords({ $I: $ScratchpadId.create("Records"), core: S.NonEmptyString })
+ * const records = makeClaimRecords({ $I: $EpistemicsId.create("Records"), core: S.NonEmptyString })
  * console.log(records.ClaimRecord.fields.core)
  * ```
  *

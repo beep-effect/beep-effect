@@ -80,7 +80,13 @@ and write the state bucket and its bucket configuration, and use the state
 key `alias/alchemy-state` for data keys, nothing else. Its
 trust policy lists one subject per deploying environment, today
 `repo:beep-effect/beep-effect:environment:beep-effect-web-prod` and
-`repo:beep-effect/beep-effect:environment:storybook-prod`.
+`repo:beep-effect/beep-effect:environment:turbo-cache-prod`. The Storybook
+stack was destroyed on 2026-12-24 (run 51570627880). Its subject,
+`repo:beep-effect/beep-effect:environment:storybook-prod`, is still on the live
+role, and the GitHub environment still exists. Removing them is an attended
+act: take the subject off the role first, keep the other two subjects, then
+delete the environment. Do not revoke the Cloudflare token; other stacks use
+it.
 
 Workflow shape (see `.github/workflows/deploy-beep-effect-web.yml`):
 
@@ -118,38 +124,12 @@ decision file per object).
 | Stack | Source | Workflow | Environment | Serves |
 | --- | --- | --- | --- | --- |
 | `BeepEffectWeb` | `apps/beep-effect-web/alchemy.run.ts` | `deploy-beep-effect-web.yml` | `beep-effect-web-prod` | `https://beep-effect.com` (custom domain, `www` redirect) |
-| `Storybook` | `apps/storybook/alchemy.run.ts` | `deploy-storybook.yml` (manual teardown only) | `storybook-prod` | `https://beep-effect.com/storybook/` (zone route `beep-effect.com/storybook*` in front of the apex Worker) |
 | `CostControls` | `packages/tooling/infra/cost-controls/alchemy.run.ts` | `deploy-cost-controls.yml` | `cost-controls-prod` | AWS account budget, services anomaly monitor and subscription, cost allocation tags, Compute Optimizer and Cost Optimization Hub enrollment |
 | `CiRunners` | `packages/tooling/infra/ci-runners/alchemy.run.ts` | `deploy-ci-runners.yml` (disarmed: `CI_RUNNERS_DEPLOY_ARMED`) | `ci-runners-prod` | Self-hosted runner fleet: network, heavy and shard-overflow pools, reaper (P5; not yet deployed) |
 | `InfraGithub` | `packages/tooling/infra/github/alchemy.run.ts` | `deploy-infra-github.yml` (armed by repo variable `INFRA_GITHUB_DEPLOY_ARMED=true`, 2026-11-18) | `infra-github-prod` | settings, `main` ruleset, deploy environments, variables, labels of `beep-effect/beep-effect` |
 | `HostsAiMetrics` | `packages/tooling/infra/infra-hosts/alchemy.run.ts` | none (operator workstation only, D21) | none | Arize Phoenix on dankserver behind Tailscale Serve |
 | `HostsOpenClaw` | `packages/tooling/infra/infra-hosts/openclaw.alchemy.run.ts` | none (operator workstation only, D21) | none | the OpenClaw generation on the operator workstation |
 | `OipWeb` | `apps/oip-web/alchemy.run.ts` | `deploy-oip-web-infra.yml` (armed by repo variable `OIP_WEB_INFRA_DEPLOY=enabled`) | `oip-web-infra-prod` | oip.law Vercel project settings, variables and domains, their Cloudflare DNS records, the assets buckets (stages `staging` then `prod`) |
-
-To retire production Storybook, dispatch **Destroy Storybook** on `main`. Pushes
-no longer deploy it. The job refuses to proceed if Cloudflare reports a custom
-domain on `beep-storybook-prod`. Alchemy destroys the recorded `Storybook/prod`
-resources under the stage lease, removing the Worker, its `beep-effect.com/storybook*`
-route and stage state. The shared bucket and apex Worker stay in place. Allow
-two minutes for the Storybook URL to return 404 and the apex to return 200.
-To restore production, revert the workflow change and dispatch the restored deploy.
-
-Storybook is an assets-only Worker. Its build writes to `site/storybook` under the app
-(`bun run storybook:build:site`), so each asset path carries the `/storybook` prefix the
-route keeps on the request; the Worker has no script. The asset layer redirects
-`/storybook` to `/storybook/` and `iframe.html` to `iframe`, keeping the query string. A
-personal stage serves the same tree from its workers.dev URL under `/storybook/`:
-
-```sh
-eval "$(aws configure export-credentials --profile elpresidank-vault --format env)"
-export AWS_REGION=us-east-1
-cd apps/storybook
-CLOUDFLARE_API_TOKEN=op://BEEP_SECRETS/BEEP_SECRETS/CLOUD_CLOUDFLARE_ALCHEMY_TOKEN \
-CLOUDFLARE_ACCOUNT_ID=op://BEEP_SECRETS/BEEP_SECRETS/CLOUD_CLOUDFLARE_ACCOUNT_ID \
-  op run -- bunx alchemy deploy --stage "dev_$USER" --yes --env-file /dev/null
-```
-
-Destroy it with the same command and `destroy` in place of `deploy`.
 
 ## Cost controls
 
@@ -355,7 +335,7 @@ variables and labels (GET, then PATCH; POST only on a 404). It does not hold for
 Ruleset 10240248 has 13 declared checks after the Nix and desktop IPC retirements.
 The pre-deploy guard also accepts the previous body with exactly two additional
 checks in positions 12 and 13, `Nix Shell` and `Professional Desktop IPC Stdio`, both bound to GitHub Actions
-(App 15368). Both workflow jobs still run. Remove this exception after the first
+(App 15368). Only the desktop IPC workflow job still runs. Remove this exception after the first
 successful update. The write-time comparison and post-deploy guard stay strict.
 
 - The stack does not own the `beep-reviewer` check. It reads the live one from a capture
@@ -1226,7 +1206,7 @@ can never seed the cache.
 
 Every push and pull-request job that calls `.github/actions/setup-monorepo-ci`
 with `turbo-remote-cache` reads the Worker cache: `heavy.yml`, `check.yml`,
-`shard-overflow.yml` and `storybook.yml`. Each passes
+`shard-overflow.yml`. Each passes
 
 | Input | Value |
 | --- | --- |

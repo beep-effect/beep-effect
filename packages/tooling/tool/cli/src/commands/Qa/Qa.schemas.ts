@@ -101,7 +101,7 @@ export const DurationSeconds = S.Int.check(
  * import * as O from "effect/Option"
  *
  * const options = QaRecordOptions.make({
- *   app: O.some("storybook"),
+ *   app: O.some("oip-web"),
  *   beacon: true,
  *   budgetMb: 20,
  *   cursor: true,

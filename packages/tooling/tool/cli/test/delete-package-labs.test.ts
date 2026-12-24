@@ -6,12 +6,10 @@ import {
   deletePackageCommand,
   inspectTargetAtRoot,
   LabTargetFacts,
-  planForwardForTarget,
   planInverseForTarget,
   RegistrationObservation,
   RegistrationSurface,
   RegistrationTarget,
-  rewritePendingChangesets,
   surfacesForTarget,
 } from "@beep/repo-cli/test/DeletePackage";
 import { TSMorphServiceLive } from "@beep/repo-utils";
@@ -76,8 +74,6 @@ const productTarget = RegistrationTarget.make({
 
 const identitySurfaceOf = (target: RegistrationTarget) =>
   A.findFirst(surfacesForTarget(target), RegistrationSurface.guards["identity-segment"]);
-const pendingSurfaceOf = (target: RegistrationTarget) =>
-  A.findFirst(surfacesForTarget(target), RegistrationSurface.guards["pending-changeset"]);
 const ownedTreeSurfaceOf = (target: RegistrationTarget) =>
   A.findFirst(surfacesForTarget(target), RegistrationSurface.guards["owned-tree"]);
 const dataResourceSurfaceOf = (target: RegistrationTarget) =>
@@ -102,13 +98,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(inverse.detail).toContain("generatedLabComposers");
     });
 
-    it("marks the labs pending-changeset surface ceremony-exempt", () => {
-      const pending = O.getOrThrow(pendingSurfaceOf(labTarget));
-      expect(pending.deletionNotePolicy).toBe("labs-exempt");
-      const inverse = O.getOrThrow(operationById(labTarget, "pending-changesets"));
-      expect(inverse.detail).toContain("labs deletion emits no changeset");
-    });
-
     it("declares the lab manifest inside the owned tree", () => {
       const ownedTree = O.getOrThrow(ownedTreeSurfaceOf(labTarget));
       expect(ownedTree.artifacts).toContain("apps/labs/probe/lab.manifest.json");
@@ -130,98 +119,11 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       dataResourceSurfaceOf(labTargetWithoutSchema).pipe(assertNone);
     });
 
-    it("describes private exemption in the forward registration plan", () => {
-      const forward = planForwardForTarget(productTarget);
-      const pending = O.getOrThrow(
-        A.findFirst(forward.operations, (operation) => operation.surfaceId === "pending-changesets")
-      );
-      expect(pending.detail).toContain("private packages are changeset-exempt");
-    });
-
-    it("retains the empty deletion note for a publish-enabled non-labs target", () => {
-      const target = RegistrationTarget.make({
-        packageName: "@beep/published",
-        packagePath: PosixPath.make("packages/drivers/published"),
-        private: false,
-      });
-      expect(O.getOrThrow(pendingSurfaceOf(target)).deletionNotePolicy).toBe("emit-empty-note");
-      expect(O.getOrThrow(operationById(target, "pending-changesets")).detail).toContain(
-        "emit an empty deletion changeset"
-      );
-    });
-
-    it("keeps private non-labs targets on the flat identity segment without a deletion note", () => {
+    it("keeps private non-labs targets on the flat identity segment", () => {
       const identity = O.getOrThrow(identitySurfaceOf(productTarget));
       identity.generatedGroup.pipe(assertNone);
-      const pending = O.getOrThrow(pendingSurfaceOf(productTarget));
-      expect(pending.deletionNotePolicy).toBe("private-exempt");
       dataResourceSurfaceOf(productTarget).pipe(assertNone);
     });
-  });
-
-  describe("delete-package labs changeset rewrite", () => {
-    const seedChangesets = Effect.fn(function* (repoRoot: string) {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      yield* fs.makeDirectory(path.join(repoRoot, ".changeset"), { recursive: true });
-      yield* fs.writeFileString(
-        path.join(repoRoot, ".changeset", "orphan-probe.md"),
-        '---\n"@beep/probe": patch\n---\n\nStale pending bump.\n'
-      );
-      yield* fs.writeFileString(
-        path.join(repoRoot, ".changeset", "multi.md"),
-        '---\n"@beep/probe": patch\n"@beep/other": patch\n---\n\nTwo packages.\n'
-      );
-    });
-
-    it.effect("labs-exempt prunes pending changesets without emitting a deletion note", () =>
-      Effect.flatMap(temporaryDirectory, (repoRoot) =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          yield* seedChangesets(repoRoot);
-          yield* rewritePendingChangesets(repoRoot, "@beep/probe", "labs-exempt");
-          const exists1 = yield* fs.exists(path.join(repoRoot, ".changeset", "delete-probe.md"));
-          expect(exists1).toBe(false);
-          const exists2 = yield* fs.exists(path.join(repoRoot, ".changeset", "orphan-probe.md"));
-          expect(exists2).toBe(false);
-          const multi = yield* fs.readFileString(path.join(repoRoot, ".changeset", "multi.md"));
-          expect(multi).not.toContain("@beep/probe");
-          expect(multi).toContain("@beep/other");
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("private-exempt prunes pending changesets without emitting a deletion note", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const repoRoot = yield* fs.makeTempDirectoryScoped();
-        yield* seedChangesets(repoRoot);
-        yield* rewritePendingChangesets(repoRoot, "@beep/probe", "private-exempt");
-        const exists3 = yield* fs.exists(path.join(repoRoot, ".changeset", "orphan-probe.md"));
-        expect(exists3).toBe(false);
-        const exists4 = yield* fs.exists(path.join(repoRoot, ".changeset", "delete-probe.md"));
-        expect(exists4).toBe(false);
-        const remaining = yield* fs.readFileString(path.join(repoRoot, ".changeset", "multi.md"));
-        expect(remaining).not.toContain('"@beep/probe"');
-      })
-    );
-
-    it.effect("emit-empty-note still writes the canonical deletion note byte-identically", () =>
-      Effect.flatMap(temporaryDirectory, (repoRoot) =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          yield* seedChangesets(repoRoot);
-          yield* rewritePendingChangesets(repoRoot, "@beep/probe", "emit-empty-note");
-          const note = yield* fs.readFileString(path.join(repoRoot, ".changeset", "delete-probe.md"));
-          expect(note).toBe("---\n{}\n---\n\nNo release: remove `@beep/probe` from the workspace.\n");
-          const exists5 = yield* fs.exists(path.join(repoRoot, ".changeset", "orphan-probe.md"));
-          expect(exists5).toBe(false);
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
   });
 
   const emptyReport = (forTarget: RegistrationTarget): DependentsReport =>

@@ -1121,7 +1121,7 @@ export const decodeGithubChecksFallowFeatureMatrix: {
  * @category models
  * @since 0.0.0
  */
-export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "diff-security", "environment"]).pipe(
+export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "diff-security"]).pipe(
   $I.annoteSchema("GithubCheckLaneStage", {
     description: "Stage label for a GitHub check collector lane.",
   })
@@ -1515,11 +1515,6 @@ export const GateOrderSortKey = LiteralKit([
 export type GateOrderSortKey = typeof GateOrderSortKey.Type;
 
 /**
- * **Gotchas**
- *
- * The only scope is the full pre-push tier on a non-main branch; on `main`
- * the plan drops `quality:changeset-status`.
- *
  * **Example** (Recognize the non-main pre-push scope)
  *
  * ```ts

@@ -1729,30 +1729,30 @@ export const ProofFixture = 1;
       const encodedJson55 = yield* encodeJson({
         name: "@beep/test-root",
         private: true,
-        workspaces: ["scratchpad"],
+        workspaces: ["example"],
       });
       yield* fs.writeFileString(argument54, encodedJson55);
 
-      const packageDir = path.join(tmpDir, "scratchpad");
+      const packageDir = path.join(tmpDir, "example");
       const privateModulesDir = path.join(packageDir, ".jsdoc-loop", "generated-docs", "modules");
       yield* fs.makeDirectory(privateModulesDir, { recursive: true });
       const argument55 = path.join(packageDir, "package.json");
-      const encodedJson56 = yield* encodeJson({ name: "@beep/scratchpad", version: "0.0.0" });
+      const encodedJson56 = yield* encodeJson({ name: "@beep/example", version: "0.0.0" });
       yield* fs.writeFileString(argument55, encodedJson56);
       const argument56 = path.join(packageDir, "docgen.json");
       const encodedJson57 = yield* encodeJson({ srcDir: ".", outDir: ".jsdoc-loop/generated-docs" });
       yield* fs.writeFileString(argument56, encodedJson57);
       yield* fs.writeFileString(
-        path.join(privateModulesDir, "Scratchpad.md"),
-        `---\nparent: Modules\ntitle: Scratchpad\n---\n\ncontent\n`
+        path.join(privateModulesDir, "Example.md"),
+        `---\nparent: Modules\ntitle: Example\n---\n\ncontent\n`
       );
 
       const results = yield* aggregateGeneratedDocs();
-      const aggregatedPath = path.join(tmpDir, "docs", "generated", "scratchpad", "Scratchpad.md");
+      const aggregatedPath = path.join(tmpDir, "docs", "generated", "example", "Example.md");
       const aggregated = yield* fs.readFileString(aggregatedPath);
 
       expect(results).toHaveLength(1);
-      expect(aggregated).toContain('parent: "@beep/scratchpad"');
+      expect(aggregated).toContain('parent: "@beep/example"');
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 

@@ -147,7 +147,6 @@ it.layer(Layer.provideMerge(TSMorphServiceLive, NodeTestLayer), { timeout: "60 s
           "packages/x/src/A.d.ts",
           "packages/x/src/a.gen.ts",
           "packages/x/README.md",
-          "scratchpad/a.ts",
         ])
           expect(isCommentLawPath(file), file).toBe(false);
       })

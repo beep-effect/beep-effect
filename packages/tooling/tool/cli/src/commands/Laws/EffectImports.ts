@@ -323,7 +323,7 @@ const EFFECT_PACKAGE_JSON_PATH = NodeURL.fileURLToPath(import.meta.resolve("effe
  * **Details**
  *
  * The walk runs with `dot: false`, so `**` never enters a dot directory; the dot
- * roots the law covers (`.claude`, `.github`, `apps/storybook/.storybook`) are
+ * roots the law covers (`.claude`, `.github`) are
  * listed explicitly. The `//#lint:effect-imports` Turbo inputs restate these
  * globs, and `root-tasks-turbo-inputs.test.ts` fails when the two drift.
  *
@@ -332,7 +332,7 @@ const EFFECT_PACKAGE_JSON_PATH = NodeURL.fileURLToPath(import.meta.resolve("effe
  * ```ts
  * import { EffectImportsCodeGlobs } from "@beep/repo-cli/commands/Laws/EffectImports"
  *
- * console.log(EffectImportsCodeGlobs.includes("scratchpad/**\/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}")) // true
+ * console.log(EffectImportsCodeGlobs.includes("packages/**\/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}")) // true
  * ```
  *
  * @category configuration
@@ -340,12 +340,10 @@ const EFFECT_PACKAGE_JSON_PATH = NodeURL.fileURLToPath(import.meta.resolve("effe
  */
 export const EffectImportsCodeGlobs = [
   "apps/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-  "apps/storybook/.storybook/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "packages/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "explorations/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-  "scratchpad/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "tools/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "research/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   ".claude/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
@@ -359,7 +357,7 @@ export const EffectImportsCodeGlobs = [
  * **Details**
  *
  * One walk: under the dot dialect `**` enters every directory, so the dot
- * roots (`.claude`, `.github`, `.changeset`) need no glob of their own. The
+ * roots (`.claude`, `.github`) need no glob of their own. The
  * walk keeps only git-visible paths (tracked, or untracked and not ignored),
  * so the corpus is every authored Markdown document outside the excluded
  * directories, not only the documentation roots. The

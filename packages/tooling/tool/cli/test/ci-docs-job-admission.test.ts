@@ -1064,40 +1064,13 @@ it.effect(
       A.map((app) => `${String(yamlAt(app, ["root"]))}/**`),
       A.dedupe
     );
-    assert.strictEqual(roots.length, 2);
+    assert.strictEqual(roots.length, 1);
     assert.deepEqual(yamlAt(workflow, ["on", "pull_request", "paths"]), [
       ...roots,
       ".github/workflows/vercel-deploy.yml",
     ]);
     // Main pushes diff against the last production deployment, not the push: never filtered.
     assert.deepEqual(yamlAt(workflow, ["on", "push"]), { branches: ["main"] });
-  })
-);
-
-it.effect(
-  "ignores for Storybook only pull-request roots that hold no workspace package and no global Turbo input",
-  Effect.fnUntraced(function* () {
-    const source = yield* readRepositoryFile(".github/workflows/storybook.yml");
-    const workflow = parseWorkflowYaml(source);
-    const ignoredRoots = ["docs", "goals", "explorations", "research"];
-    assert.deepEqual(
-      yamlAt(workflow, ["on", "pull_request", "paths-ignore"]),
-      A.map(ignoredRoots, (root) => `${root}/**`)
-    );
-    assert.deepEqual(yamlAt(workflow, ["on", "push"]), { branches: ["main"] });
-    const manifestSource = yield* readRepositoryFile("package.json");
-    const manifest = parseWorkflowYaml(manifestSource);
-    const workspaces = yamlAt(manifest, ["workspaces"]);
-    assertTrue(isWorkflowTextList(workspaces));
-    const turboSource = yield* readRepositoryFile("turbo.json");
-    const turbo = parseWorkflowYaml(turboSource);
-    const globalInputs = yamlAt(turbo, ["globalDependencies"]) ?? [];
-    assertTrue(isWorkflowTextList(globalInputs));
-    for (const root of ignoredRoots) {
-      for (const glob of [...workspaces, ...globalInputs]) {
-        assert.isFalse(Str.startsWith(`${root}/`)(glob) || glob === root, `${glob} lives under ${root}/`);
-      }
-    }
   })
 );
 

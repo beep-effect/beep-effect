@@ -17,7 +17,6 @@ from different workloads together.
 | Generate canonical dependency references in test overlays | CLI test check median 1.79 → 1.55 seconds; peak RSS 6,420,996 → 4,758,956 KiB (13% less time, 26% less memory) | All 342 root check tasks pass; both modes report the same deliberate TS2322 diagnostic |
 | Same test-reference change in `@beep/colors` | Median 0.11 → 0.05 seconds; peak RSS 461,888 → 309,452 KiB | Same clean diagnostics; dependency source count 191 → 5; small absolute duration limits timing precision |
 | Enable JSDoc inventory's existing remote cache in Check | Enables identical-input reuse; realized savings depend on cache hits | Full inventory retained; protected writer environment, PR read-only policy and adapter cleanup tested |
-| Select Storybook before browser provisioning | Avoids browser version resolution, cache restore and Chromium/OS setup for unaffected PRs; compare the publishing PR's hosted provisioning steps | Reuses the existing dependency-aware Turbo probe and preserves failures; affected/unaffected selection fixtures pass |
 | Accept multiple package names in `quality package-verify` | Avoids one CLI startup per additional package; no whole-repo timing claim | Sequential execution, duplicate names run once, later packages still run after diagnostic failure, final failure retained |
 | Attribute generated governance metadata to its coverage consumers | The observed two-file metadata change selected all 190 packages before; the live planner now selects only `@beep/repo-cli` and `@beep/repo-cli-kit` | 304 planning tests pass; unknown inputs, unavailable consumers and coverage machinery changes retain full fallback; no elapsed-time claim |
 | Repair Phoenix inventory query with the current GraphQL field alias | Live doctor can read inventory again | Focused tests and live metadata query pass; no collector restart or instrumentation removal |
@@ -116,7 +115,6 @@ unsafe cache/history shortcuts, and identified the early Storybook browser gate.
 | Duplicate cheap-gate/law tasks and many Turbo starts | Structural hypothesis; task-level receipt parity must precede skipping or batching gates |
 | Cache coverage results | Rejected as a shortcut: current coverage evidence is bound to the run and head |
 | Partial JSDoc inventory from committed baseline | Rejected: full-scan equivalence and complete invalidation were not established |
-| Storybook affected decision after browser setup | Implemented `ci lane storybook --selection-only` before provisioning; the lane retains its own check |
 | Reuse Heavy Admission to skip docs-only shard jobs | Not enabled: adding an admission dependency also delays every code run behind admission setup; required-context and critical-path parity must be measured first |
 | Security-only shallow checkout | Bounded candidate; pinned action inputs were inspected, but full same-head scanner/governance parity was not run, so checkout depth remains unchanged |
 | Shared PR build with a cache write token | Rejected: would violate cache producer trust; any shared-build design must preserve PR read-only access |

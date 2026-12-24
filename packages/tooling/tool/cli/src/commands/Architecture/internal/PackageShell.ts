@@ -139,7 +139,6 @@ const packageShellDependenciesForRole = (
   if (role === "tables") {
     return {
       [`@beep/${target.boundedContext}-domain`]: "workspace:^",
-      "@beep/drizzle": "workspace:^",
       "drizzle-orm": "catalog:",
       effect: "catalog:",
     };

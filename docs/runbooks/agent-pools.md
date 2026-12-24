@@ -378,7 +378,7 @@ is the truth; this copy is rendered by hand from it.
 | `cheap-gates` | local | hosted-only | `Repo Sanity` |
 | `lint-policy` | local | hosted-only | `Heavy / Lint Policy` |
 | `lint` | local | local | — |
-| `repo-sanity` | local | local | — |
+| `repo-sanity` | local | hosted-only | `Repo Sanity` |
 | `check` | local | hosted-only | `Heavy / Check` |
 | `docgen` | local | hosted-only | `Heavy / Docgen` |
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
@@ -413,7 +413,7 @@ come only from `goals/compute-profile-gate-routing/research/2026-11-13-worker-ho
 | `check` | refused | first run: the `@beep/repo-cli` test type-check's `tsc` held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap |
 | `lint-policy` | refused | owns that test-file type check (2.59 GB, above); the full `lint effect-vitest` scan reached 2.24 GB before a pressure watchdog stopped it |
 | `cheap-gates` | refused | No measured worker budget |
-| `repo-sanity` | changeset status only; the full lane is refused | the narrowed worker final-check peaked at 600–609 MB |
+| `repo-sanity` | refused | No measured worker budget |
 | `docgen` | refused | no measured worker budget |
 
 Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget

@@ -217,8 +217,8 @@ receive read mode. Sources without that resolver are reported explicitly. Their
 source and branch stay intact. `beep-turbo` provides the installed direct route:
 
 ```sh
-beep-turbo lint --filter=@beep/brand
-beep-turbo check --filter=@beep/brand
+beep-turbo lint --filter=@beep/identity
+beep-turbo check --filter=@beep/identity
 ```
 
 It selects the shared filesystem cache, records a run summary, and resolves only

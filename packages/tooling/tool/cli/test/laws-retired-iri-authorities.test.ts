@@ -418,7 +418,6 @@ describe("retired IRI authority law", () => {
           "packages/x/src/data.json",
           "packages/x/README.md",
           "goals/x/a.ts",
-          "scratchpad/a.ts",
         ]) {
           expect(isPublicOriginScoped(file), file).toBe(false);
         }

@@ -889,7 +889,6 @@ export const FLEET_POLICY_SURFACE = [
   "commitlint.config.*",
   "lefthook.yml",
   ".oxlintrc.json",
-  ".changeset/config.json",
   ".github/workflows/**",
   ".github/actions/**",
   "packages/tooling/tool/cli/src/commands/Yeet/**",

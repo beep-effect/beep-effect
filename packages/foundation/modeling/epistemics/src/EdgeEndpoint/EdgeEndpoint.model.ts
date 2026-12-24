@@ -24,13 +24,13 @@ import type { IdCodec, SchemaIdentity } from "../Factory/index.ts";
  *
  * ```ts
  * import { encodeEdgeEndpointKey, makeEdgeEndpoint } from "@beep/epistemics/EdgeEndpoint"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const ClaimId = S.String.pipe(S.brand("ClaimId"))
  * const EvidenceId = S.String.pipe(S.brand("EvidenceId"))
  * const { EdgeEndpoint } = makeEdgeEndpoint({
- *   $I: $ScratchpadId.create("party/EdgeEndpoint"),
+ *   $I: $EpistemicsId.create("party/EdgeEndpoint"),
  *   ids: { candidateClaim: ClaimId, evidence: EvidenceId }
  * })
  *

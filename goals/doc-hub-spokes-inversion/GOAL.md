@@ -20,7 +20,7 @@ prose when they conflict.
 
 Scope:
 
-- In: `packages/foundation/modeling/{md->doc,markdown,html}`, import sites across apps and packages, `scratchpad/temp`, [goals/effected-promotion/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/effected-promotion/SPEC.md) (one amendment row), changesets, cache baseline request.
+- In: `packages/foundation/modeling/{md->doc,markdown,html}`, import sites across apps and packages, [goals/effected-promotion/SPEC.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/effected-promotion/SPEC.md) (one amendment row), cache baseline request.
 - Out: lexical and pandoc behaviour, the persisted `Doc.Document` JSON encoding, any HTML string parser, one-tree convergence.
 
 Workflow:
@@ -54,8 +54,7 @@ behavior, dependencies, lockfiles, generated files, or destructive state
 yourself when the goal needs them: record each in SPEC.md's Decision Log with
 its reason and how to reverse it, then continue. Land the reversal path for an
 irreversible change (a tested down-migration, a backup of deleted state) before
-the change merges, and ship a breaking public API or schema change with a major
-changeset. Escalate only what AGENTS.md "Autonomy" lists.
+the change merges. Escalate only what AGENTS.md "Autonomy" lists.
 
 The final PR carries the reflection and writes `closeout` naming itself. Done
 only when this passes and `goals completion refresh --slug doc-hub-spokes-inversion` prints

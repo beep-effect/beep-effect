@@ -65,26 +65,26 @@ layer(Layer.provideMerge(Git.layer, Layer.mergeAll(NodeServices.layer, BunCrypto
         const { env, path, write, writeJson } = yield* scratchCheckout(tmpDir);
         const repoRoot = path.join(tmpDir, "repo");
 
-        yield* write("repo/.gitignore", "scratchpad/residue/\nscratchpad/kept/\npackages/app/local/\n");
+        yield* write("repo/.gitignore", "apps/residue/\napps/kept/\npackages/app/local/\n");
         yield* writeJson("repo/tsconfig.base.json", { compilerOptions: { plugins: [basePlugin] } });
         yield* writeJson("repo/packages/app/tsconfig.json", { extends: "../../tsconfig.base.json" });
         yield* write("repo/packages/app/src/main.ts", `// ${directive}-next-line floatingEffect:off\n`);
         // Ignored residue: a broken profile and a rejected directive that a fresh checkout never has.
-        yield* writeJson("repo/scratchpad/residue/tsconfig.json", { compilerOptions: { plugins: [] } });
+        yield* writeJson("repo/apps/residue/tsconfig.json", { compilerOptions: { plugins: [] } });
         yield* write("repo/packages/app/local/probe.ts", `// ${directive}-next-line floatingEffect:off\n`);
         // Visible drift: an untracked config git does not ignore, and a tracked config under an ignore rule.
-        yield* write("repo/scratchpad/fresh/tsconfig.json", "{}");
-        yield* write("repo/scratchpad/kept/tsconfig.json", "{}");
+        yield* write("repo/apps/fresh/tsconfig.json", "{}");
+        yield* write("repo/apps/kept/tsconfig.json", "{}");
         yield* Effect.sync(() => {
           runGit(repoRoot, ["init", "-b", "main"], env);
-          runGit(repoRoot, ["add", "-f", "scratchpad/kept/tsconfig.json"], env);
+          runGit(repoRoot, ["add", "-f", "apps/kept/tsconfig.json"], env);
         });
 
         const scan = yield* collectTsgoWorkspaceScanDiagnosticsForTesting({ basePlugin, repoRoot });
 
         expect(scan.pluginProfileDiagnostics).toEqual([
-          "scratchpad/fresh/tsconfig.json: tsconfig extends chain does not reach tsconfig.base.json",
-          "scratchpad/kept/tsconfig.json: tsconfig extends chain does not reach tsconfig.base.json",
+          "apps/fresh/tsconfig.json: tsconfig extends chain does not reach tsconfig.base.json",
+          "apps/kept/tsconfig.json: tsconfig extends chain does not reach tsconfig.base.json",
         ]);
         expect(scan.disabledDirectives).toEqual(["packages/app/src/main.ts:1"]);
       })
@@ -103,7 +103,7 @@ layer(Layer.provideMerge(Git.layer, Layer.mergeAll(NodeServices.layer, BunCrypto
         // A git-less copy of the repository inside a checkout that ignores it lists nothing.
         yield* write("parent/.gitignore", "export/\n");
         yield* writeJson("parent/export/tsconfig.base.json", { compilerOptions: { plugins: [basePlugin] } });
-        yield* write("parent/export/scratchpad/drift/tsconfig.json", "{}");
+        yield* write("parent/export/apps/drift/tsconfig.json", "{}");
         yield* Effect.sync(() => runGit(parentRoot, ["init", "-b", "main"], env));
 
         const error = yield* Effect.flip(collectTsgoWorkspaceScanDiagnosticsForTesting({ basePlugin, repoRoot }));

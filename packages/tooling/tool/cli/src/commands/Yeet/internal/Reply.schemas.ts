@@ -145,6 +145,13 @@ const ReplyTargetPresenceCheck = S.makeFilter(
  * post a reply on a review thread is to close it, so a hand-written drafts file
  * that omits the key gets the intended behaviour, and opting out is explicit.
  *
+ * `answerResolved` defaults to `false`: a draft aimed at a thread that is
+ * already resolved and owes nothing settles as `stale`. Set it to `true` to
+ * answer such a thread anyway, for example one the review bot closed by itself.
+ * The reply is posted only while someone other than the pull request author had
+ * the last word and no comment on the thread has the same body, so a second run
+ * of the same draft does not post it again.
+ *
  * `disposition` is how the author disposed of the finding (ruling 81): `fixed`,
  * `rejected`, `intentional` or `immaterial`. It is optional because the lane
  * measures reviewer precision from it and a measurement must not refuse the
@@ -175,6 +182,10 @@ export class ReplyDraft extends S.Class<ReplyDraft, { readonly brand: unique sym
     resolve: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(true)),
       S.withDecodingDefaultKey(Effect.succeed(true))
+    ),
+    answerResolved: S.Boolean.pipe(
+      S.withConstructorDefault(Effect.succeed(false)),
+      S.withDecodingDefaultKey(Effect.succeed(false))
     ),
     disposition: YeetReviewDisposition.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(S.check(ReplyTargetPresenceCheck)),
@@ -216,10 +227,11 @@ export class ReplyDrafts extends S.Opaque<ReplyDrafts, { readonly brand: unique 
 /**
  * **Details**
  *
- * `posted` means the reply landed but the thread was left open (either the
- * draft opted out of resolving, or resolution is not available on that thread);
- * `resolved` means it landed and the thread was closed; `stale` means the live
- * thread was already resolved upstream, so nothing was written; `failed` means
+ * `posted` means the reply landed and the thread's resolution was left as it
+ * was (either the draft opted out of resolving, or the thread was already
+ * resolved); `resolved` means it landed and the thread was closed; `stale`
+ * means the live thread was already resolved upstream and the draft did not ask
+ * to answer it, or could not, so nothing was written; `failed` means
  * the attempt was rejected or could not be made at all.
  *
  * **Gotchas**

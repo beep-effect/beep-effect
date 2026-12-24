@@ -96,7 +96,7 @@ DECISIONS entry amends it.
 
 ## Target Surfaces
 
-- `apps/labs/semantica`: `src/schema/Provenance.ts` (the `Redacted` and
+- apps/labs/semantica: `src/schema/Provenance.ts` (the `Redacted` and
   `Compacted` event bodies, `CompactedSnapshot`, the `EventKind` domain),
   `src/schema/Ledger.ts` and `src/layers/LedgerLive.ts` (DDL: nullable
   payload, `body_digest` and `prev` columns; `Invalidated` emission; the chain

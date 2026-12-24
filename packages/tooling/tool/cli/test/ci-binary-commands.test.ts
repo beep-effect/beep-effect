@@ -45,7 +45,6 @@ const PROFILE_FULL = A.join(
     "desktop_rust_relevant=true",
     "codegen_relevant=true",
     "ecosystem_relevant=true",
-    "nix_relevant=true",
     "desktop_ipc_relevant=true",
     "sast_relevant=true",
     "security_relevant=true",

@@ -273,6 +273,36 @@ const runCheck = Effect.fnUntraced(function* (
   };
 });
 
+const shortRunsPage = (short: {
+  readonly listing: "queued" | "recent";
+  readonly read: number;
+  readonly total: number;
+  readonly shortWalks: number;
+}): FleetGithubReadsShape["runsPage"] => {
+  const walks = Ref.makeUnsafe(0);
+  return Effect.fnUntraced(function* (query, page) {
+    const isShortListing = FleetRunsQuery.match(query, {
+      ByStatus: ({ status }) => short.listing === status,
+      CreatedSince: () => short.listing === "recent",
+    });
+    if (!isShortListing) {
+      return FleetRunsPage.make({ runIds: [], totalCount: 0 });
+    }
+    const walk = page === 1 ? yield* Ref.updateAndGet(walks, (n) => n + 1) : yield* Ref.get(walks);
+    const served = walk <= short.shortWalks ? short.read : short.total;
+    return FleetRunsPage.make({
+      runIds:
+        page === 1
+          ? A.take(
+              A.makeBy(short.total, (index) => 4001 + index),
+              served
+            )
+          : [],
+      totalCount: short.total,
+    });
+  });
+};
+
 const findingOf = (report: FleetCheckReport, jobId: number): FleetJobFinding =>
   O.getOrThrow(A.findFirst(report.findings, (finding) => finding.job.id === jobId));
 
@@ -940,6 +970,99 @@ describe("fleet missed-event check review wave 2", () => {
         },
       }).pipe(Effect.flip);
       expect(error.message).toBe("GitHub read org runners failed: listing stopped at page 2 with 1 of 3 items");
+    })
+  );
+
+  it.effect.each([
+    { run: 51638404225, read: 4, total: 5 },
+    { run: 51620478529, read: 0, total: 1 },
+    { run: 51574449221, read: 3, total: 4 },
+    { run: 51493378182, read: 5, total: 6 },
+  ])("run $run: a queued listing with $read of $total runs in every walk is noted, not failed", ({ read, total }) =>
+    Effect.gen(function* () {
+      const { report, slept } = yield* runCheck(fixtureOf({ reads: [[], []], jobs: [] }), {
+        overrides: { runsPage: shortRunsPage({ listing: "queued", read, total, shortWalks: 3 }) },
+      });
+      expect(report.listingNotes).toEqual([
+        `runs ByStatus: listing unstable (3 walks, at best ${read} of ${total} items)`,
+      ]);
+      expect(slept).toEqual([300_000, 2_000, 2_000]);
+      expect(renderFleetCheckSummary(report)).toContain("fleet missed-event check: green");
+    })
+  );
+
+  it.effect("a queued listing short in its first walk only settles without a note", () =>
+    Effect.gen(function* () {
+      const { report } = yield* runCheck(fixtureOf({ reads: [[], []], jobs: [] }), {
+        overrides: { runsPage: shortRunsPage({ listing: "queued", read: 4, total: 5, shortWalks: 1 }) },
+      });
+      expect(report.listingNotes).toEqual([]);
+    })
+  );
+
+  it.effect("a missed job whose run the queued listing leaves out still alerts from the recent runs", () =>
+    Effect.gen(function* () {
+      const job = queued(294, ago(12));
+      const { report } = yield* runCheck(
+        fixtureOf({ reads: [[], []], jobs: [job], deliveries: [delivery("14", ago(30))], details: [detail("14", 14)] }),
+        {
+          overrides: {
+            runsPage: (query, page) =>
+              FleetRunsQuery.guards.CreatedSince(query)
+                ? Effect.succeed(FleetRunsPage.make({ runIds: page === 1 ? [job.runId] : [], totalCount: 1 }))
+                : Effect.succeed(FleetRunsPage.make({ runIds: [], totalCount: 1 })),
+          },
+        }
+      );
+      expect(tagOf(report, 294)).toBe("MissedDelivery");
+      expect(renderFleetCheckSummary(report)).toContain(
+        "- note: runs ByStatus: listing unstable (3 walks, at best 0 of 1 items)"
+      );
+    })
+  );
+
+  it.effect.each([
+    { listing: "queued", endpoint: "runs ByStatus", read: 3, total: 5 },
+    { listing: "queued", endpoint: "runs ByStatus", read: 0, total: 16 },
+    { listing: "recent", endpoint: "runs CreatedSince", read: 4, total: 5 },
+  ] as const)("fails the run when every walk of the $listing runs reads $read of $total", (short) =>
+    Effect.gen(function* () {
+      const error = yield* runCheck(fixtureOf({ reads: [[], []], jobs: [] }), {
+        overrides: { runsPage: shortRunsPage({ ...short, shortWalks: 3 }) },
+      }).pipe(Effect.flip);
+      expect(error.message).toBe(
+        `GitHub read ${short.endpoint} failed: listing stopped at page ${short.read === 0 ? 1 : 2} with ${short.read} of ${short.total} items`
+      );
+    })
+  );
+
+  it.effect("fails the run when a repeated run makes a queued listing two runs short look one short", () =>
+    Effect.gen(function* () {
+      const pages = [[4001, 4002, 4003], [4003]];
+      const error = yield* runCheck(fixtureOf({ reads: [[], []], jobs: [] }), {
+        overrides: {
+          runsPage: (query, page) =>
+            Effect.succeed(
+              FleetRunsQuery.guards.ByStatus(query)
+                ? FleetRunsPage.make({ runIds: O.getOrElse(A.get(pages, page - 1), A.empty<number>), totalCount: 5 })
+                : FleetRunsPage.make({ runIds: [], totalCount: 0 })
+            ),
+        },
+      }).pipe(Effect.flip);
+      expect(error.message).toBe("GitHub read runs ByStatus failed: listing stopped at page 3 with 3 of 5 items");
+    })
+  );
+
+  it.effect("fails the run when every walk of a run's jobs is one job short", () =>
+    Effect.gen(function* () {
+      const job = queued(295, ago(12));
+      const error = yield* runCheck(fixtureOf({ reads: [[], []], jobs: [job] }), {
+        overrides: {
+          jobsPage: (_runId, page) =>
+            Effect.succeed(FleetJobsPage.make({ jobs: page === 1 ? [job] : [], totalCount: 2 })),
+        },
+      }).pipe(Effect.flip);
+      expect(error.message).toBe("GitHub read runs/3295/jobs failed: listing stopped at page 2 with 1 of 2 items");
     })
   );
 
