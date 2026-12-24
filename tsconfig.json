@@ -1093,8 +1093,6 @@
       "@beep/law-practice-domain/values/PatentNumber": [
         "./packages/law-practice/domain/src/values/PatentNumber/index.ts"
       ],
-      "@beep/pacer": ["./packages/drivers/pacer/src/index.ts"],
-      "@beep/pacer/*": ["./packages/drivers/pacer/src/*"],
       "@beep/epistemic-domain/values/EpistemicFixtureKey": [
         "./packages/epistemic/domain/src/values/EpistemicFixtureKey/index.ts"
       ],
@@ -1654,10 +1652,6 @@
         "./packages/foundation/ui-system/editor/src/capability/toolbar.tsx"
       ],
       "@beep/ecfr/contract": ["./packages/drivers/ecfr/src/contract.ts"],
-      "@beep/brand": ["./packages/foundation/ui-system/brand/src/index.ts"],
-      "@beep/brand/react": [
-        "./packages/foundation/ui-system/brand/src/react.tsx"
-      ],
       "@beep/shared-domain/entity/AuditEntity": [
         "./packages/shared/domain/src/entity/AuditEntity.ts"
       ],
@@ -1685,7 +1679,6 @@
       "@beep/schema/FileTypeChecker": [
         "./packages/foundation/modeling/schema/src/FileTypeChecker/index.ts"
       ],
-      "@beep/openai": ["./packages/drivers/openai/src/index.ts"],
       "@beep/html/Html.form-control": [
         "./packages/foundation/modeling/html/src/Html.form-control.ts"
       ],
@@ -2271,21 +2264,6 @@
       ],
       "@beep/schema/IeeeNumber": [
         "./packages/foundation/modeling/schema/src/IeeeNumber.ts"
-      ],
-      "@beep/brand/Brand.assets": [
-        "./packages/foundation/ui-system/brand/src/Brand.assets.ts"
-      ],
-      "@beep/brand/Brand.css": [
-        "./packages/foundation/ui-system/brand/src/Brand.css.ts"
-      ],
-      "@beep/brand/Brand.schema": [
-        "./packages/foundation/ui-system/brand/src/Brand.schema.ts"
-      ],
-      "@beep/brand/Brand.svg": [
-        "./packages/foundation/ui-system/brand/src/Brand.svg.ts"
-      ],
-      "@beep/brand/Brand.tokens": [
-        "./packages/foundation/ui-system/brand/src/Brand.tokens.ts"
       ],
       "@beep/file-processing/SecretScrub": [
         "./packages/foundation/capability/file-processing/src/SecretScrub/index.ts"

@@ -79,7 +79,6 @@
       "!packages/law-practice/server/test/fixtures/claim-element/reference-freeze.json",
       "!packages/law-practice/server/test/fixtures/claim-element/implementation-freeze.json",
       "!packages/law-practice/server/test/fixtures/claim-element/positive-source-freeze.json",
-      "!apps/labs/ciops/test/fixtures/retained-evidence/kpi-reading.json",
       // RFC 8785 concept schemes of the legal vocabulary pack; the manifest pins their SHA-256.
       "!packages/law-practice/domain/assets/vocabulary/*.json",
       // Captured certainty corpora replayed byte-for-byte by ci-certainty.test.ts.
@@ -134,8 +133,6 @@
       "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run3b-synthetic",
       "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-fleet",
       "!explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/corpus/run4-ledger",
-      // ciops lab: the gate-order handoff fixture is pinned by sha256 (goal ciops-ontology-pipeline P2 Ruling 2).
-      "!apps/labs/ciops/test/fixtures",
       "!**/modeling/html/data",
       // @beep/sbom: the CycloneDX JSON schema is an upstream byte copy pinned by
       // sha256 in test/fixtures/VENDORED.md; reformatting it breaks that pin.

@@ -74,7 +74,6 @@
     "@beep/text": "workspace:^",
     "@effect/platform-browser": "catalog:",
     "@effect/vitest": "catalog:",
-    "@storybook/react-vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

@@ -5,7 +5,7 @@
  * **Details**
  *
  * The driver core stays framework-free; these hooks are the one sanctioned React adapter,
- * shared by the Storybook demo and the desktop spike so the mount contract lives in one place.
+ * used by the desktop spike so the mount contract lives in one place.
  *
  * @packageDocumentation
  * @since 0.0.0

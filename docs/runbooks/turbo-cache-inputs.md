@@ -153,8 +153,7 @@ match the actual task implementation were discarded.
 | `lint:jsdoc` | Explicit source globs exclude artifacts ignored by the JSDoc scanner; policy fingerprint carries implementation changes. |
 | `lint:laws` | Law inputs retain authored source and policy files; generated declarations and reports are excluded when the scanner excludes them. |
 | `build` | Defaults retain package source and configuration; the workspace tsgo wrapper is an explicit input. Package prose and `test/**` are excluded, except in the builds whose compiler program includes `test` (overrides below). Declared outputs restore build products. No dotenv inputs: `tsrs` reads none, and the Vite/Next apps declare `.env*` in their overrides (below). |
-| `@beep/api-docs#build` | TypeScript validation emits no files; `outputs: []` is intentional. |
-| `lint` | Defaults plus shared Biome/rule configuration; Storybook also scans sibling stories. No dotenv inputs. |
+| `lint` | Defaults plus shared Biome/rule configuration. No dotenv inputs. |
 | `lint:fix` | Uncached mutation. |
 | `check` | Package inputs (tests included), the workspace tsgo wrapper and upstream builds; existing app-specific external inputs retained. Package prose excluded. No dotenv inputs. |
 | `test` | Defaults minus package prose, shared Vitest files and aliases, package dependency transit and shared utils transit; fast-check seed/count are hashed. |
@@ -169,10 +168,6 @@ match the actual task implementation were discarded.
 | `transit` | Defaults honor Git ignores and propagate dependency source and runtime-file changes; package prose and `test/**` are excluded, so a dependency's test or README edit replays no dependent. |
 | `docgen` | Package transit plus `@beep/repo-docgen#transit`; generated docs/proof files remain outputs. |
 | `dev` | Persistent and uncached; upstream builds run first. |
-| `storybook` | Persistent and uncached. |
-| `storybook:build` | Static outputs plus sibling stories, styles, assets and sources. |
-| `storybook:start` | Persistent, uncached preview after static build. |
-| `test:storybook` | Uncached browser checks. |
 
 ## Root task review
 
@@ -357,19 +352,11 @@ editors and direct runs, and a failed build falls back to it.
 - `apps/oip-web`: build hashes its consumed `.env*` files and `ANALYZE`.
   Its script pins `NEXT_DISABLE_PWA=1`; a caller's value cannot change that build.
 - `apps/professional-desktop`: build hashes `.env*` and the Vite-exposed
-  `TAURI_*` family. Check extends inherited inputs before adding sibling stories
-  and the external drizzle path.
-- `apps/todox`, `apps/beep-effect-web`, `apps/labs/trustgraph-workbench`,
-  `apps/labs/semantica`, `apps/labs/lejeune-bolt-workbench`: `next build` and
-  `vite build` load `.env*` themselves, so each build override declares `.env*`
-  now that the root `build` task no longer does.
-- `apps/storybook`: lint includes the sibling stories it scans; existing check
-  dependencies and uncached dev port passthrough remain. Dev-only HMR port
-  settings do not affect the static build.
-- `apps/labs/api-docs` and `infra`: no-output build overrides match their commands.
-- `apps/docket-intake`, `apps/labs/api-docs`, `apps/labs/ciops` and the six
+  `TAURI_*` family. Check extends inherited inputs before adding the external drizzle path.
+- `infra`: no-output build overrides match their commands.
+- `apps/docket-intake`, and the six
   `apps/practice-*` apps build with `tsrs -p tsconfig.check.json`, whose program
-  includes `test`; `apps/todox` and `apps/oip-web` run `next build`, which
+  includes `test`; `apps/oip-web` runs `next build`, which
   typechecks a `tsconfig.json` that includes `test`. Their build overrides
   restate the root inputs without `!test/**` (an `$TURBO_EXTENDS$` overlay cannot
   undo a root exclusion). `package-role-turbo-inputs.test.ts` derives this set

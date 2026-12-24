@@ -83,17 +83,6 @@
     "apps/labs/*/src/middleware.ts",
     "apps/labs/*/src/proxy.ts",
     "apps/labs/*/src/instrumentation.ts",
-    "apps/storybook/.storybook/main.ts",
-    "apps/storybook/.storybook/manager.ts",
-    "apps/storybook/.storybook/preview.tsx",
-    // The Storybook test runner selects this config with --config, and Vitest
-    // loads its setup file through a file URL rather than a static import.
-    "apps/storybook/vitest.storybook.config.ts",
-    "apps/storybook/vitest.storybook.setup.ts",
-    // Story files are tool-loaded roots: the Storybook host discovers them via
-    // the stories glob in apps/storybook/.storybook/main.ts.
-    "packages/foundation/ui-system/*/stories/**/*.stories.tsx",
-    "packages/drivers/graph-3d/stories/**/*.stories.tsx",
     // Instrument declaration files are tool-loaded roots: `beep observability catalog`
     // discovers every `src/**/*.instruments.ts` by path and imports it dynamically,
     // so their declaration exports have no static importer.
@@ -237,9 +226,6 @@
     // route through a non-literal dynamic import, so its DOM-typed declarations stay out of
     // the type program (same ignore in knip.jsonc); fallow cannot trace that import.
     "opentype.js",
-    // @typescript/typescript6: Storybook loads it by name from typescript.docgenSpecifier in
-    // apps/storybook/.storybook/main.ts (decision typescript6-docgen); fallow cannot trace that string.
-    "@typescript/typescript6",
     "babel-plugin-transform-next-use-client",
     "@babel/plugin-transform-export-namespace-from",
     "@babel/plugin-transform-modules-commonjs",
@@ -279,12 +265,6 @@
     // @beep/lexical-schema: unit tests exercise these Lexical dependencies.
     "lexical",
     "@lexical/list",
-    // @beep/storybook: same stories-glob arrangement for the graph-3d driver
-    // stories (goal graph-3d-view).
-    "@beep/graph-3d",
-    // @beep/storybook: mounted through Storybook staticDirs so frimousse can
-    // load the self-hosted emojibase dataset at runtime.
-    "emojibase-data",
     // @beep/observability: OTel deps staged 2026-06-12 for in-flight tracing
     // work; remove from this list when the wiring lands.
     "@opentelemetry/resources",
@@ -359,48 +339,6 @@
     {
       "file": "apps/oip-web/src/contact/ContactSubmission.service.ts",
       "exports": ["contactResponseBody"]
-    },
-    // App schema and error classes exported only so the apps declaration check
-    // (`beep:check`, tsconfig.json with declarations) can name their unique-symbol
-    // brands; the exported unions, layers and commands of the same app use them.
-    {
-      "file": "apps/labs/api-docs/src/Docs.routes.ts",
-      "exports": ["DocsRoutesOperationError"]
-    },
-    {
-      "file": "apps/labs/ciops/src/projection/Schemas.ts",
-      "exports": [
-        "AdmissionJournalReleased",
-        "AdmissionJournalLeaseEvicted",
-        "AdmissionJournalTicketEvicted",
-        "AdmissionJournalEnqueued",
-        "AdmissionJournalWithdrawn",
-        "AdmissionJournalReleasedV3",
-        "AdmissionJournalLeaseEvictedV3",
-        "AdmissionJournalTicketEvictedV3"
-      ]
-    },
-    {
-      "file": "apps/labs/lejeune-bolt-workbench/src/domain/Bundle.ts",
-      "exports": ["PublishedReplayAggregate"]
-    },
-    {
-      "file": "apps/labs/semantica/src/schema/Document.ts",
-      "exports": ["W1PaperOrigin", "FixtureOrigin"]
-    },
-    {
-      "file": "apps/labs/semantica/src/schema/Evidence.ts",
-      "exports": [
-        "EntityClaimBody",
-        "RelationClaimBody",
-        "StructureClaimBody",
-        "ExtractedOutcome",
-        "DegradedExtractOutcome"
-      ]
-    },
-    {
-      "file": "apps/labs/semantica/src/schema/Text.ts",
-      "exports": ["ParsedOutcome", "DegradedParseOutcome"]
     },
     {
       "file": "apps/oip-web/stack/PlanGuard.ts",

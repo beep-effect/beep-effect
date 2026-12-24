@@ -78,7 +78,7 @@ and the cache qualification scope, profile and epoch stay unchanged.
 The regression check used the actual Turbo dry-run hasher: adding a generated
 file under a foundation package's `dist` directory preserved the task hash;
 adding a source file under that package's `src` directory changed it. Both probe
-files were removed afterward. Generated Next.js and Storybook inputs remain
+files were removed afterward. Generated Next.js inputs remain
 unchanged because the scanner currently examines those paths; this correction
 does not widen its exclusion policy.
 

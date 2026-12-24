@@ -227,12 +227,6 @@
         "apps/architecture-lab-proof/package.json",
         "apps/beep-effect-web/package.json",
         "apps/docket-intake/package.json",
-        "apps/labs/api-docs/package.json",
-        "apps/labs/ciops/package.json",
-        "apps/labs/lane-cockpit/package.json",
-        "apps/labs/lejeune-bolt-workbench/package.json",
-        "apps/labs/semantica/package.json",
-        "apps/labs/trustgraph-workbench/package.json",
         "apps/oip-web/package.json",
         "apps/practice-claude-mod/package.json",
         "apps/practice-gateway/package.json",
@@ -243,8 +237,6 @@
         "apps/practice-review-hub/package.json",
         "apps/practice-setup/package.json",
         "apps/professional-desktop/package.json",
-        "apps/storybook/package.json",
-        "apps/todox/package.json",
         "biome.jsonc",
         "fallow-plugin-manual-development-tools.json",
         "package.json",
@@ -305,10 +297,8 @@
         "packages/drivers/occt/package.json",
         "packages/drivers/onepassword-cli/package.json",
         "packages/drivers/openai-compat/package.json",
-        "packages/drivers/openai/package.json",
         "packages/drivers/openclaw/package.json",
         "packages/drivers/oxigraph/package.json",
-        "packages/drivers/pacer/package.json",
         "packages/drivers/pdf-tools/package.json",
         "packages/drivers/pglite/package.json",
         "packages/drivers/phoenix/package.json",
@@ -428,7 +418,6 @@
         "packages/foundation/primitive/data/package.json",
         "packages/foundation/primitive/data/src/**",
         "packages/foundation/primitive/types/package.json",
-        "packages/foundation/ui-system/brand/package.json",
         "packages/foundation/ui-system/dock-react/package.json",
         "packages/foundation/ui-system/dock/package.json",
         "packages/foundation/ui-system/editor/package.json",
@@ -5988,20 +5977,8 @@
         "_next/**",
         ".output/**",
         ".vercel/output/**",
-        "storybook-static/**",
         "!**/.turbo/**",
         "!.next/cache/**"
-      ]
-    },
-    "@beep/api-docs#build": {
-      "dependsOn": ["^build"],
-      "outputs": [],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!.beep/**",
-        "!.fallow/**",
-        ".env",
-        ".env.*"
       ]
     },
     "lint": {
@@ -6231,51 +6208,6 @@
       "cache": false,
       "dependsOn": ["^build"]
     },
-    "storybook": {
-      "persistent": true,
-      "cache": false
-    },
-    "storybook:build": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!.beep/**",
-        "!.fallow/**",
-        "$TURBO_ROOT$/apps/storybook/.storybook/**",
-        "$TURBO_ROOT$/apps/storybook/vitest.storybook.config.ts",
-        "$TURBO_ROOT$/apps/storybook/vitest.storybook.setup.ts",
-        "$TURBO_ROOT$/packages/foundation/ui-system/*/src/**",
-        "$TURBO_ROOT$/packages/foundation/ui-system/*/stories/**",
-        "$TURBO_ROOT$/packages/foundation/ui-system/*/assets/**",
-        "$TURBO_ROOT$/packages/foundation/ui-system/*/styles/**",
-        "$TURBO_ROOT$/packages/drivers/graph-3d/src/**",
-        "$TURBO_ROOT$/packages/drivers/graph-3d/stories/**",
-        ".env",
-        ".env.*"
-      ],
-      "outputs": ["storybook-static/**"]
-    },
-    "storybook:start": {
-      "persistent": true,
-      "cache": false,
-      "dependsOn": ["storybook:build"]
-    },
-    "test:storybook": {
-      "cache": false,
-      "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!.beep/**",
-        "!.fallow/**",
-        "$TURBO_ROOT$/apps/storybook/.storybook/**",
-        "$TURBO_ROOT$/apps/storybook/vitest.storybook.config.ts",
-        "$TURBO_ROOT$/apps/storybook/vitest.storybook.setup.ts",
-        "$TURBO_ROOT$/packages/foundation/ui-system/*/src/**",
-        "$TURBO_ROOT$/packages/foundation/ui-system/*/stories/**",
-        "$TURBO_ROOT$/packages/drivers/graph-3d/src/**",
-        "$TURBO_ROOT$/packages/drivers/graph-3d/stories/**"
-      ]
-    },
     "lint:laws": {
       "cache": true,
       "outputs": [],
@@ -6453,7 +6385,6 @@
       "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:laws"],
       "inputs": [
         "apps/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        "apps/storybook/.storybook/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "packages/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
@@ -6657,7 +6588,6 @@
         "!packages/drivers/*/openapi.json",
         "!packages/drivers/*/spec/*.json",
         "!explorations/*/CAPTURE.md",
-        "!apps/labs/semantica/fixtures/gold/**",
         "!patches/*.patch",
         "!research/**",
         "!bun.lock",
