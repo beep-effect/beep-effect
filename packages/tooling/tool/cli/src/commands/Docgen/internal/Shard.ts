@@ -154,7 +154,7 @@ export const runsUnassignedDocgenPackages = (shard: DocgenShard): boolean => sha
  * @param packages - Every package of the proof, in an order all shards share.
  * @param shard - Shard to select for.
  * @returns The packages the shard owns, in the given order.
- * @category selection
+ * @category filtering
  * @since 0.0.0
  */
 // decision: docgen-splits-into-three-shards
@@ -199,7 +199,7 @@ const isTurboFilterArg = Str.startsWith("--filter=");
  * @param args - Turbo arguments that select the whole proof.
  * @param selection - Every assigned package name, the names this shard runs, and the shard.
  * @returns Turbo arguments that select only this shard's work.
- * @category selection
+ * @category filtering
  * @since 0.0.0
  */
 // decision: docgen-splits-into-three-shards
