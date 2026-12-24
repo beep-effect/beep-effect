@@ -5795,7 +5795,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
       expect(taskNames(O.getOrThrow(A.get(local, 1)))).toEqual([
         "lint:laws",
-        "lint:native-runtime:roots",
         "lint:schema-first",
         "lint:circular",
         "lint:effect-imports",
@@ -5803,7 +5802,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
         "lint:effect-vitest",
-        "check:model-first-slices",
         "lint:jsdoc",
         "lint:jsdoc:root",
         "jsdoc:inventory:check",
@@ -5866,7 +5864,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
       expect(taskNames(O.getOrThrow(A.get(full, 1)))).toEqual([
         "lint:laws",
-        "lint:native-runtime:roots",
         "lint:schema-first",
         "lint:circular",
         "lint:effect-imports",
@@ -5874,7 +5871,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:tsconfig-overlay",
         "lint:package-test-typecheck",
         "lint:effect-vitest",
-        "check:model-first-slices",
         "knowledge:semantic-delta",
         "knowledge:refs-check",
         "lint:comment-law",
@@ -6014,12 +6010,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         // checks are the new aggregate contract, not hidden losses or aliases.
         const additions = [
           "lint:deprecated-imports",
-          "lint:native-runtime:roots",
           "lint:jsdoc:root",
           "jsdoc:inventory:check",
           "jsdoc:ratchet:check",
           "lint:effect-vitest",
-          "check:model-first-slices",
           "lint:opaque-roundtrips",
           "lint:markdown-fences",
           "lint:retired-effect-paths",

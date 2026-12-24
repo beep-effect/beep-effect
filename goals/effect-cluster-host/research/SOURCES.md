@@ -29,10 +29,10 @@ external citations.
 | Repo-owned platform | `packages/drivers/alchemy-postgres` | stays; keep green |
 | Effect Cluster in the repo | `packages/drivers/alchemy-postgres/src/AlchemyPostgresWorkflows.ts`; `packages/drivers/duckdb/src/` | precedent |
 | Local stack | root `docker-compose.yml` | precedent; the swarm recipe is NET-NEW |
-| Fixes as run on the cluster | `scratchpad/model-first-slices/patches/` | port to root patches |
-| Fixes rebased on upstream main, with tests | `scratchpad/model-first-slices/notes/upstream/rebased/`, `MAIN-CHECK.md`, `SENT.md` | source for the ledger |
-| Conformance cases | `scratchpad/model-first-slices/conformance/` | port; NET-NEW in the repo |
-| Descriptors and entry generation | `scratchpad/model-first-slices/apps/practice/` | port; NET-NEW in the repo |
+| Fixes as run on the cluster | [patches/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/patches) | port to root patches |
+| Fixes rebased on upstream main, with tests | [notes/upstream/rebased/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/notes/upstream/rebased), `MAIN-CHECK.md`, `SENT.md` | source for the ledger |
+| Conformance cases | [conformance/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/conformance) | port; NET-NEW in the repo |
+| Descriptors and entry generation | [apps/practice/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/apps/practice) | port; NET-NEW in the repo |
 
 ## 5. Cross-links & provenance
 

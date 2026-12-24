@@ -104,10 +104,10 @@ describe("quality tsgo plugin profiles", () => {
     expect(
       collectTsgoPluginProfileDiagnosticsForTesting({
         basePlugin: BasePlugin,
-        configs: [["scratchpad/example/tsconfig.json", configWithPlugins([])]],
+        configs: [["apps/example/tsconfig.json", configWithPlugins([])]],
       })
     ).toEqual([
-      "scratchpad/example/tsconfig.json: local compilerOptions.plugins replaces the inherited @effect/language-service profile",
+      "apps/example/tsconfig.json: local compilerOptions.plugins replaces the inherited @effect/language-service profile",
     ]);
   });
 

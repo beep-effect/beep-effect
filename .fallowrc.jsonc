@@ -142,7 +142,6 @@
     // Self-contained HTML teaching courses; lesson pages load assets via <script src>.
     ".claude/teaching/**",
     "goals/**",
-    "scratchpad/**",
     "!goals/schema-opaque-default/ops/codemod/**",
     "**/test/fixtures/**",
     "**/examples/**",

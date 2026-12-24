@@ -170,7 +170,6 @@
       "@beep/ui/themes": [
         "./packages/foundation/ui-system/ui/src/themes/index.ts"
       ],
-      "@beep/drizzle": ["./packages/drivers/drizzle/src/index.ts"],
       "@beep/ffmpeg": ["./packages/drivers/ffmpeg/src/index.ts"],
       "@beep/ffmpeg/*": ["./packages/drivers/ffmpeg/src/*"],
       "@beep/postgres": ["./packages/drivers/postgres/src/index.ts"],

@@ -260,7 +260,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/documents-server": 78.2,
   "@beep/documents-tables": 3.9,
   "@beep/documents-use-cases": 12.9,
-  "@beep/drizzle": 2.6,
   "@beep/duckdb": 79.7,
   "@beep/ecfr": 2.8,
   "@beep/editor": 25.3,

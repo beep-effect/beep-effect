@@ -32,10 +32,8 @@ labs lane; that lane must pass for a new or changed lab and remains non-required
 for unrelated product work. This partition does not exclude labs from the root
 commands or the repository-wide coverage judge.
 
-The Scratchpad Lane remains the home for throwaway, law-relaxed exploration. A
-lab is the next step: production-shaped enough to test architecture and
-integration claims honestly, with deletion cheap enough that compliance does
-not turn an experiment into permanent topology.
+Use `explorations/` for early research. A lab tests architecture and integration
+claims in a working app that can be discarded after the experiment.
 
 ## Registration Without Per-Lab Root Churn
 

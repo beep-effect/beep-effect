@@ -1230,7 +1230,7 @@ jobs:
           keep_partition_reports() {
             local destination=".beep/ci-unit-reports/$LEG_ID/$1"
             local root report
-            for root in packages apps infra scratchpad tools; do
+            for root in packages apps infra tools; do
               [[ -d "$root" ]] || continue
               while IFS= read -r report; do
                 mkdir -p "$destination/$(dirname "$report")"
@@ -1265,7 +1265,6 @@ jobs:
             packages/**/coverage/**/unit-results.json
             apps/**/coverage/**/unit-results.json
             infra/coverage/**/unit-results.json
-            scratchpad/coverage/**/unit-results.json
             tools/**/coverage/**/unit-results.json
             .beep/ci-unit-reports/${{ matrix.leg.id }}/
             !**/node_modules/**

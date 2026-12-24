@@ -55,7 +55,7 @@ const $I = $RepoCliId.create("commands/Observability/Observability.service");
 
 const SOURCE_GLOBS = ["packages/**/src/**/*.{ts,tsx}", "apps/**/src/**/*.{ts,tsx}"];
 const DECLARATION_GLOBS = ["packages/**/src/**/*.instruments.ts", "apps/**/src/**/*.instruments.ts"];
-const SOURCE_IGNORE = ["**/node_modules/**", "**/test/**", "**/scratchpad/**", "**/dist/**"];
+const SOURCE_IGNORE = ["**/node_modules/**", "**/test/**", "**/dist/**"];
 const SHARD_GLOBS = [`${INSTRUMENTATION_CATALOG_DIR}/**/*${INSTRUMENTATION_CATALOG_SHARD_SUFFIX}`];
 
 const decodePackageName = S.decodeUnknownOption(Catalog.PackageName);

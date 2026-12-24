@@ -18,7 +18,6 @@ import type { RcFile } from "syncpack";
 const config = {
   source: [
     "package.json",
-    "scratchpad/package.json",
     "tools/tsgo-shim/package.json",
     "packages/_internal/*/package.json",
     "packages/ecosystem/*/package.json",
@@ -63,7 +62,6 @@ const config = {
     "packages/documents/server/package.json",
     "packages/documents/tables/package.json",
     "packages/workspace/domain/package.json",
-    "packages/drivers/drizzle/package.json",
     "packages/drivers/duckdb/package.json",
     "packages/drivers/ffmpeg/package.json",
     "packages/drivers/postgres/package.json",

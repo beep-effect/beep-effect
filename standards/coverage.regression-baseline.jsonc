@@ -18,7 +18,6 @@
     "functions": 60
   },
   "exemptions": {
-    "@beep/scratchpad": "User-excluded aggregate workspace with multiple experimental Vitest boundaries.",
     "@beep/storybook": "User-excluded Storybook runner whose self-coverage would be self-fulfilling.",
     "@beep/tsgo-shim": "Plain JavaScript launcher shim with no TypeScript source surface."
   },
@@ -9572,57 +9571,6 @@
           }
         },
         "packages/documents/use-cases/src/aggregates/VaultSync/VaultSync.instruments.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
-    },
-    "@beep/drizzle": {
-      "path": "packages/drivers/drizzle",
-      "lines": 92.7,
-      "statements": 92.92,
-      "branches": 78.94,
-      "functions": 95.91,
-      "uncovered": {
-        "lines": 7,
-        "statements": 8,
-        "branches": 8,
-        "functions": 2
-      },
-      "files": {
-        "packages/drivers/drizzle/src/Drizzle.errors.ts": {
-          "lines": 92.13,
-          "statements": 92.38,
-          "branches": 78.94,
-          "functions": 95.55,
-          "uncovered": {
-            "lines": 7,
-            "statements": 8,
-            "branches": 8,
-            "functions": 2
-          }
-        },
-        "packages/drivers/drizzle/src/Drizzle.service.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/drivers/drizzle/src/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

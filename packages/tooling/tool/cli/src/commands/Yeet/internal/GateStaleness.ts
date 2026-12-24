@@ -545,7 +545,7 @@ export const renderYeetGateStalenessBlock: {
 
 const witnessOrder = Order.mapInput(Order.Number, (witness: GateFileWitness) => witness.modifiedAtMs);
 
-const REPO_CODE_IRRELEVANT_PREFIXES = [".changeset/", "goals/", "explorations/", "docs/", "scratchpad/"];
+const REPO_CODE_IRRELEVANT_PREFIXES = [".changeset/", "goals/", "explorations/", "docs/"];
 
 const isRepoCodeInput = (repoRelativePath: string): boolean =>
   !A.some(REPO_CODE_IRRELEVANT_PREFIXES, (prefix) => Str.startsWith(prefix)(repoRelativePath));

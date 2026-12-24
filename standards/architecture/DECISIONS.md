@@ -2341,7 +2341,7 @@ vocabulary. Party has behavior (resolution, review, ingestion), so it cannot be
 shared promotion record is not satisfiable; keeping it inside law-practice
 defeats the domain-agnostic runtime goal. Slice-owned proposition unions keep
 compile-time role checking without making every new relation a shared-kernel
-change. Evidence for the model: `scratchpad/party/PARTY-DATA-MODEL.md`
+change. Evidence for the model: [party model](https://github.com/beep-effect/beep-effect/blob/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/party/PARTY-DATA-MODEL.md)
 (49 tests; run over a real 241,501-message index). Reverse by keeping the
 vocabulary in `@beep/epistemic-domain` (delete `@beep/epistemics` and repoint
 imports) and, for party, by leaving the model in scratchpad.
@@ -2734,7 +2734,7 @@ Rationale:
 The grilled decisions D1 to D66 in
 `explorations/model-first-slices/DECISIONS.md`, the shaped brief confirmed by
 the operator (`explorations/model-first-slices/BRIEF.md`, D59), and the
-prototype in `scratchpad/model-first-slices/`, which proved the shape in memory
+prototype in [the prototype tree](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices), which proved the shape in memory
 (196 tests, 109 of 109 declared command outcomes executed, a proof inventory of
 41 entries, zero Effect diagnostics) and passed the conformance suite on a
 two-runner Effect Cluster with Postgres on one build, restore and a real upgrade

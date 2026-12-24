@@ -84,8 +84,8 @@ describe("property sweep over the live checkout", () => {
               A.map(([name]) => name),
               A.filter((name) => !A.contains(first, name) && !A.contains(second, name))
             ),
-            ["@beep/scratchpad"],
-            "only @beep/scratchpad, which has no test script and so no hosted lane, holds property files outside both steps"
+            [],
+            "all packages with property files belong to a hosted step"
           );
         })
       );
@@ -97,7 +97,7 @@ describe("property sweep over the live checkout", () => {
             const fs = yield* FileSystem.FileSystem;
             const path = yield* Path.Path;
             const root = yield* findRepoRoot();
-            const tracked = A.filter(testFilesInGit(root), (file) => !Str.startsWith("scratchpad/")(file));
+            const tracked = testFilesInGit(root);
             const drawing = yield* Effect.filter(
               tracked,
               (file) =>
@@ -133,7 +133,7 @@ describe("property sweep over the live checkout", () => {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const root = yield* findRepoRoot();
-          const tracked = A.filter(testFilesInGit(root), (file) => !Str.startsWith("scratchpad/")(file));
+          const tracked = testFilesInGit(root);
           const capped = yield* Effect.forEach(
             tracked,
             (file) =>

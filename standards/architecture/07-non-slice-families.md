@@ -380,9 +380,6 @@ must not appear in the public export catalog. While every group still lives in
 packages/foundation/modeling/schema
   -> reusable schema/modeling substrate
 
-packages/drivers/drizzle
-  -> repo-level Drizzle driver
-
 packages/foundation/ui-system/ui
   -> shared UI primitives and themes
 

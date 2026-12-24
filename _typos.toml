@@ -158,7 +158,6 @@ extend-exclude = [
   ".next/**",
   "**/storybook-static/**",
   ".beep/**",
-  "scratchpad/**",
   "explorations/**",
   "outputs/agent-reliability/**",
   "goals/**",

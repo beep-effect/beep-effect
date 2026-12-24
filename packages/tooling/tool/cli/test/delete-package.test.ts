@@ -542,7 +542,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             ["packages/consumer/explorations/demo/notes.md", line],
             ["packages/consumer/research/notes.md", line],
             ["packages/consumer/src/index.ts", importLine],
-            ["scratchpad/goals/notes.md", line],
             ["standards/architecture/16-demo.md", line],
             ["standards/architecture/GLOSSARY.md", line],
             ["standards/changesets.policy.json", '{ "package": "@beep/deploy" }\n'],

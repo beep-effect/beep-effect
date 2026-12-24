@@ -322,9 +322,8 @@ export class FixturePathPolicy extends S.Opaque<FixturePathPolicy, { readonly br
  * **Details**
  *
  * One rule: a manifest is a synthetic fixture when a `fixtures` path segment
- * follows a `test` path segment. That covers every test-fixture root the
- * dependency graph reports today (`scratchpad/test/**\/fixtures/**`,
- * `packages/**\/test/fixtures/**`). Every other manifest is production and is
+ * follows a `test` path segment, as in `packages/**\/test/fixtures/**`.
+ * Every other manifest is production and is
  * reviewed in full. Changing this constant changes what CI ignores, so the
  * command prints the active rules in every summary.
  *

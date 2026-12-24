@@ -102,12 +102,10 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "shared-tables",
 
   "oip-web",
-  "drizzle",
   "duckdb",
   "ffmpeg",
   "postgres",
   "anthropic",
-  "scratchpad",
   "acp",
   "openai-compat",
   "workspace-tables",
@@ -1140,22 +1138,6 @@ export const $MdId: Identity.IdentityComposer<"@beep/md"> = /*#__PURE__*/ $I.cre
 export const $OipWebId: Identity.IdentityComposer<"@beep/oip-web"> = /*#__PURE__*/ $I.create("oip-web");
 
 /**
- * $drizzle id export.
- *
- * **Example** (Log drizzle package ID)
- *
- * ```ts
- * import { $DrizzleId } from "@beep/identity/packages"
- *
- * console.log($DrizzleId)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $DrizzleId: Identity.IdentityComposer<"@beep/drizzle"> = /*#__PURE__*/ $I.create("drizzle");
-
-/**
  * $duckdb id export.
  *
  * **Example** (Log duckdb package ID)
@@ -1828,23 +1810,6 @@ export const $LexicalSchemaId: Identity.IdentityComposer<"@beep/lexical-schema">
  * @since 0.0.0
  */
 export const $EditorId: Identity.IdentityComposer<"@beep/editor"> = /*#__PURE__*/ $I.create("editor");
-
-/**
- * Identity composer for `@beep/scratchpad`.
- *
- * **Example** (Make scratchpad package ID)
- *
- * ```ts import.meta.vitest name="Make scratchpad package ID"
- * import { $ScratchpadId } from "@beep/identity/packages"
- *
- * const id = $ScratchpadId.make("Scratchpad")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ScratchpadId: Identity.IdentityComposer<"@beep/scratchpad"> = /*#__PURE__*/ $I.create("scratchpad");
 
 /**
  * Identity composer for `@beep/html`.

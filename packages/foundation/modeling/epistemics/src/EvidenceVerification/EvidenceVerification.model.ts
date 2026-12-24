@@ -33,11 +33,11 @@ const manifestationEncodingVersion = "evidence-verification-manifestation/v1";
  *
  * ```ts
  * import { makeEvidenceVerification } from "@beep/epistemics/EvidenceVerification"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { EvidenceVerificationManifestationKey } = makeEvidenceVerification({
- *   $I: $ScratchpadId.create("party/EvidenceVerification"),
+ *   $I: $EpistemicsId.create("party/EvidenceVerification"),
  *   ids: { evidence: S.String.pipe(S.brand("EvidenceId")) }
  * })
  * console.log(S.is(EvidenceVerificationManifestationKey)("a".repeat(64))) // true
@@ -94,11 +94,11 @@ export const makeEvidenceVerification = <EvidenceId extends IdCodec>(config: {
  *   makeEvidenceVerification,
  *   makeEvidenceVerificationManifestationKey
  * } from "@beep/epistemics/EvidenceVerification"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const schemas = makeEvidenceVerification({
- *   $I: $ScratchpadId.create("party/EvidenceVerification"),
+ *   $I: $EpistemicsId.create("party/EvidenceVerification"),
  *   ids: { evidence: S.String.pipe(S.brand("EvidenceId")) }
  * })
  * const { evidenceVerificationManifestationKey } = makeEvidenceVerificationManifestationKey({

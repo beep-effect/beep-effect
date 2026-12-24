@@ -361,11 +361,10 @@ const { githubCheckLaneWaves, githubCheckOrderedLaneWaves } = githubCheckLanePla
 
 const moduleTagScannedRoots = [".patterns", "apps", "packages", "tooling"] as const;
 const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const;
-// Scratchpad is an unshipped lab; its compiler diagnostic experiments are intentionally local.
 const effectDiagnosticsDirectiveScannedRoots = ["apps", "packages", "tooling"] as const;
 const effectDiagnosticsDirectiveScannedExtensions = [".cts", ".mts", ".ts", ".tsx"] as const;
 const effectDiagnosticsDirectiveIgnoredDirectoryNames = ["node_modules", "dist", "coverage", "tmp"] as const;
-const tsgoProfileScannedRoots = ["apps", "packages", "scratchpad"] as const;
+const tsgoProfileScannedRoots = ["apps", "packages"] as const;
 const effectTsgoDiagnosticsTableStartMarker = "<!-- diagnostics-table:start -->";
 const effectTsgoDiagnosticsTableEndMarker = "<!-- diagnostics-table:end -->";
 const effectTsgoExampleConfigStartMarker = "<!-- example-config:start -->";

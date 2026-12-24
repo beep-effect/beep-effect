@@ -40,7 +40,7 @@ import type {
 
 const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
 
-const SCAN_ROOTS = ["packages", "apps", "scratchpad", "standards", "goals", "research", ".changeset", ".github"];
+const SCAN_ROOTS = ["packages", "apps", "standards", "goals", "research", ".changeset", ".github"];
 const EXCLUDED_DIRECTORIES = HashSet.fromIterable([".git", "node_modules", "dist", "coverage", ".turbo", ".beep"]);
 const SOURCE_SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const TEXT_SUFFIXES = [...SOURCE_SUFFIXES, ".json", ".jsonc", ".md", ".yml", ".yaml", ".toml"];

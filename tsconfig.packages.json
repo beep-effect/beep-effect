@@ -133,9 +133,6 @@
       "path": "packages/drivers/doc-text"
     },
     {
-      "path": "packages/drivers/drizzle"
-    },
-    {
       "path": "packages/drivers/duckdb"
     },
     {
@@ -635,9 +632,6 @@
     },
     {
       "path": "packages/workspace/use-cases"
-    },
-    {
-      "path": "scratchpad"
     }
   ]
 }

@@ -3,7 +3,7 @@
 `ecosystem` is the package family for repo-authored libraries built for the
 wider TypeScript/effect ecosystem: packages this repo intends to publish to
 npm and then consume like any external dependency. The family was chartered
-2026-08-10 for the graduation of the scratchpad `bsl` experiment into
+2026-08-10 for the graduation of the `bsl` experiment into
 `@beep/effect-drizzle`; see the matching `DECISIONS.md` entry.
 
 Every other family exists to serve this repo's product. An ecosystem package
@@ -86,9 +86,7 @@ drivers    = external engines wrapped for THIS repo's consumption
 ecosystem  = repo-authored libraries built for EXTERNAL consumption
 ```
 
-Worked example: `@beep/drizzle` (drivers) keeps EXECUTION — the SQL service,
-transactions, error normalization for this repo's runtime.
-`@beep/effect-drizzle` (ecosystem) owns schema-derived PROJECTION — deriving
+For example, `@beep/effect-drizzle` (ecosystem) owns schema-derived projection, deriving
 drizzle tables, DDL, and repositories from effect/Schema models — and the
 repo consumes it exactly as any outside project would. Generic table
 projection therefore lives in `@beep/effect-drizzle`; the shared-tables
@@ -164,7 +162,7 @@ and the bundle probe in the quality-integration phase (P2).
 ## Promotion And Demotion
 
 A package enters the family through the front door: a proven exploration
-(scratchpad or `explorations/`), an operator grill locking the decisions, and
+in `explorations/`, an operator grill locking the decisions, and
 a goals packet executing them — never by moving code first and asking
 questions later. `goals/effect-drizzle-graduation` is the template instance.
 

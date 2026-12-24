@@ -66,7 +66,6 @@ export const CHANGE_ATOM_KIND_VALUES = [
   "lockfile",
   "toolchain-pin",
   "env",
-  "scratchpad",
   "asset",
   "commits",
   "unknown",

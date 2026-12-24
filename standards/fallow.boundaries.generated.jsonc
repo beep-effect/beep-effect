@@ -306,12 +306,6 @@
         ]
       },
       {
-        "name": "@beep/drizzle",
-        "patterns": [
-          "packages/drivers/drizzle/src/**"
-        ]
-      },
-      {
         "name": "@beep/duckdb",
         "patterns": [
           "packages/drivers/duckdb/src/**"
@@ -1065,12 +1059,6 @@
         "name": "@beep/schema",
         "patterns": [
           "packages/foundation/modeling/schema/src/**"
-        ]
-      },
-      {
-        "name": "@beep/scratchpad",
-        "patterns": [
-          "scratchpad/src/**"
         ]
       },
       {
@@ -2405,25 +2393,6 @@
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/drizzle",
-        "allow": [
-          "@beep/drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -5570,71 +5539,6 @@
           "@beep/test-runner",
           "@beep/test-throw",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/scratchpad",
-        "allow": [
-          "@beep/dock",
-          "@beep/dock-react",
-          "@beep/drizzle",
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/md",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/postgres",
-          "@beep/pretext",
-          "@beep/rdf",
-          "@beep/repo-cli",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/scratchpad",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/dock",
-          "@beep/dock-react",
-          "@beep/drizzle",
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/md",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/postgres",
-          "@beep/pretext",
-          "@beep/rdf",
-          "@beep/repo-cli",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/scratchpad",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
         ]
       },
       {

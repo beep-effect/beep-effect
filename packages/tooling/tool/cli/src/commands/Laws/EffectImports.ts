@@ -333,7 +333,7 @@ const EFFECT_PACKAGE_JSON_PATH = NodeURL.fileURLToPath(import.meta.resolve("effe
  * ```ts
  * import { EffectImportsCodeGlobs } from "@beep/repo-cli/commands/Laws/EffectImports"
  *
- * console.log(EffectImportsCodeGlobs.includes("scratchpad/**\/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}")) // true
+ * console.log(EffectImportsCodeGlobs.includes("packages/**\/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}")) // true
  * ```
  *
  * @category configuration
@@ -346,7 +346,6 @@ export const EffectImportsCodeGlobs = [
   "scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "explorations/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-  "scratchpad/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "tools/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   "research/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
   ".claude/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",

@@ -277,7 +277,6 @@
         "packages/drivers/cosmos/package.json",
         "packages/drivers/discord/package.json",
         "packages/drivers/doc-text/package.json",
-        "packages/drivers/drizzle/package.json",
         "packages/drivers/duckdb/package.json",
         "packages/drivers/ecfr/package.json",
         "packages/drivers/exiftool/package.json",
@@ -6299,27 +6298,6 @@
         ".env.*"
       ]
     },
-    "//#lint:native-runtime:roots": {
-      "cache": true,
-      "outputs": [],
-      "dependsOn": ["@beep/repo-cli#lint:policy-fingerprint:laws"],
-      "inputs": [
-        "scratchpad/**/*.{ts,tsx}",
-        "packages/_internal/db-admin/effect-ontology/**/*.{ts,tsx}",
-        "packages/tooling/policy-pack/repo-configs/src/laws/EffectLawsAllowlist.ts",
-        "packages/tooling/policy-pack/repo-configs/src/laws/NoNativeRuntimeHotspots.ts",
-        "packages/tooling/policy-pack/repo-configs/src/internal/laws/generated/EffectLawsAllowlistSnapshot.ts",
-        "standards/effect-laws.allowlist.jsonc",
-        "!**/node_modules/**",
-        "!**/dist/**",
-        "!**/build/**",
-        "!**/coverage/**",
-        "!**/storybook-static/**",
-        "!**/.next/**",
-        "!**/.turbo/**",
-        "!**/docs/**"
-      ]
-    },
     "//#lint:package-scripts": {
       "cache": true,
       "outputs": [],
@@ -6430,7 +6408,7 @@
         "@beep/repo-cli#lint:policy-fingerprint:lint-identity-registry"
       ],
       "inputs": [
-        "{packages,apps,tools,scratchpad}/**/*.{ts,tsx}",
+        "{packages,apps,tools}/**/*.{ts,tsx}",
         "**/package.json",
         "packages/foundation/modeling/identity/src/packages.ts",
         "packages/foundation/modeling/identity/registry/**/*.json",
@@ -6458,7 +6436,6 @@
         "scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "goals/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "explorations/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        "scratchpad/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "tools/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         "research/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
         ".claude/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
@@ -6494,41 +6471,13 @@
         "*.{cts,mts,ts,tsx}",
         "{apps,packages,tooling}/**/*.{cts,mts,ts,tsx}",
         "tsconfig*.json",
-        "{apps,packages,scratchpad}/**/tsconfig*.json",
+        "{apps,packages}/**/tsconfig*.json",
         "vitest.aliases.generated.json",
         "!**/node_modules/**",
         "!**/dist/**",
         "!**/coverage/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
-      ]
-    },
-    "//#check:model-first-slices": {
-      "cache": true,
-      "outputs": [],
-      "inputs": [
-        "package.json",
-        "bun.lock",
-        "tsconfig.base.json",
-        "scratchpad/model-first-slices/**/*.{cts,mts,ts,tsx,cjs,mjs,js,json}",
-        "scratchpad/model-first-slices/bun.lock",
-        "scratchpad/model-first-slices/bunfig.toml",
-        "scratchpad/model-first-slices/patches/*.patch",
-        "packages/foundation/modeling/identity/package.json",
-        "packages/foundation/modeling/identity/src/**",
-        "packages/foundation/modeling/schema/package.json",
-        "packages/foundation/modeling/schema/src/**",
-        "packages/foundation/modeling/utils/package.json",
-        "packages/foundation/modeling/utils/src/**",
-        "packages/foundation/primitive/types/package.json",
-        "packages/foundation/primitive/types/src/**",
-        "packages/ecosystem/effect-drizzle/package.json",
-        "packages/ecosystem/effect-drizzle/src/**",
-        "packages/drivers/pglite/package.json",
-        "packages/drivers/pglite/src/**",
-        "packages/foundation/ui-system/ui/package.json",
-        "packages/foundation/ui-system/ui/src/**",
-        "!**/node_modules/**"
       ]
     },
     "//#lint:oxlint": {
@@ -6673,7 +6622,6 @@
         "!**/storybook-static/**",
         "!.beep/**",
         "!.fallow/**",
-        "!scratchpad/**",
         "!explorations/**",
         "!outputs/agent-reliability/**",
         "!goals/**",
@@ -6972,7 +6920,6 @@
         "**/docgen.json",
         "**/package.json",
         "{packages,apps}/**/*.{ts,tsx}",
-        "scratchpad/**/*.{ts,tsx}",
         "tools/**/*.{ts,tsx}",
         "tsdoc.json",
         "!**/node_modules/**",
@@ -6983,8 +6930,6 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!**/storybook-static/**",
-        "!scratchpad/docs/**",
-        "!scratchpad/.jsdoc-loop/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -7039,10 +6984,9 @@
       ],
       "inputs": [
         "**/*.test.{ts,tsx}",
-        "scratchpad/**/*.{ts,tsx}",
         "{apps,packages,goals,explorations,tools}/**/test/**/*.{ts,tsx}",
         "{apps,packages,goals,explorations,tools}/**/src/**/*.{ts,tsx}",
-        "{apps,packages,scratchpad,goals,explorations,tools}/**/tsconfig*.json",
+        "{apps,packages,goals,explorations,tools}/**/tsconfig*.json",
         "tsconfig*.json",
         "tsconfig.base.json",
         "packages/tooling/tool/cli/src/commands/Lint/OpaqueRoundtrips.ts",
