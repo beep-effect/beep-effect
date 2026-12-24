@@ -32,6 +32,7 @@ import {
   collectGithubCheckLaneWavesForTesting,
   collectQualityTaskLaneRunsForTesting,
   coverageProducerEnvironment,
+  isFocusedTestSelectionForTesting,
   parseTestLaneSelectionForTesting,
   readLintPolicySweeps,
   resolveAffectedCoverageScope,
@@ -12129,6 +12130,23 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   });
 
   describe("parseTestLaneSelection", () => {
+    it.each([
+      { args: ["--unit", "--", "quality-host-budget"], focused: true },
+      { args: ["--unit", "--", "test/internal"], focused: true },
+      { args: ["--unit", "test/quality-tasks.test.ts"], focused: true },
+      { args: ["-t", "host slots"], focused: true },
+      { args: ["--unit", "--", "--run", "test/quality-host-budget.test.ts"], focused: true },
+      { args: ["--unit", "--", "--no-isolate", "quality-host-budget"], focused: true },
+      { args: ["--unit", "--", "--reporter", "dot"], focused: false },
+      { args: ["--", "--testNamePattern=host"], focused: true },
+      { args: ["--unit", "--", "--config=vitest.config.ts"], focused: false },
+      { args: ["--unit", "--", "--config", "vitest.config.ts"], focused: false },
+      { args: ["--filter", "@beep/repo-cli", "--affected"], focused: false },
+      { args: [], focused: false },
+    ])("reads $args as focused: $focused", ({ args, focused }) => {
+      expect(isFocusedTestSelectionForTesting(args)).toBe(focused);
+    });
+
     it("selects the flagged lanes and keeps the remaining arguments in order", () => {
       const both = parseTestLaneSelectionForTesting([
         "--",
@@ -12239,14 +12257,13 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       })
     );
 
-    it.effect("keeps the hosted plan unscaled and skips admission under CI", () =>
+    it.effect("keeps the hosted plan unscaled and skips registration and admission under CI", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-hosted-home-" });
-        const plan = yield* withEnvVarEffect(
-          "CI",
-          "true",
+        const plan = yield* withEnvVarsEffect(
+          { CI: "true", BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
           resolveLiveQualityConcurrencyPlan(home).pipe(Effect.provideService(MemoryStats, idleStats))
         );
         expect(plan.profile).toBe("ci");
@@ -12257,7 +12274,7 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       })
     );
 
-    it.effect("keeps the host registration alive after resolving the plan and through the caller scope", () =>
+    it.effect("shares widths without a budget file and holds the registration through the caller scope", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -12297,6 +12314,38 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
         expect(load.activeTokens).toBe(0);
         expect(load.capacityTokens).toBe(8);
         expect(plan.rootTurbo).toBe(withoutCi(localQualityConcurrencyPlan).rootTurbo);
+      })
+    );
+
+    it.effect("skips admission scaling only for a run that holds a host slot", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-plan-slot-" });
+        const registry = path.join(home, ".cache", "beep", "host-runs");
+        const budgetFile = path.join(home, ".config", "beep", "host-budget.json");
+        yield* fs.makeDirectory(path.dirname(budgetFile), { recursive: true });
+        yield* fs.writeFileString(
+          budgetFile,
+          '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":6,"run_cpus":6,"turbo_concurrency":2,"vitest_max_workers":3}}'
+        );
+        const admissionUnder = (holder: string | undefined) =>
+          withEnvVarsEffect(
+            { BEEP_HOST_RUN: holder, BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
+            resolveLiveQualityConcurrencyPlan(home).pipe(
+              Effect.provideService(MemoryStats, idleStats),
+              provideRuntimeRootForTesting(
+                RuntimeRootChoice.make({ kind: "test-override", root: path.join(home, "runtime") })
+              ),
+              Effect.map((plan) => O.isSome(plan.admission)),
+              TestClock.withLive
+            )
+          ).pipe(withoutCiEffect);
+        const holding = yield* admissionUnder(undefined);
+        const behind = path.join(registry, `${process.pid}-queued`);
+        yield* fs.writeFileString(behind, "");
+        const nested = yield* admissionUnder(behind);
+        expect({ holding, nested }).toEqual({ holding: false, nested: true });
       })
     );
 
