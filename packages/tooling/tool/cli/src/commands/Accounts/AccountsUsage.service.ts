@@ -2385,20 +2385,22 @@ const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
     Effect.as(O.none<string>()),
     Effect.catchTag("AccountsError", ({ message }) => Effect.succeedSome(message))
   );
-  const isStillDue = flow(t3DueSince(askedAt), O.isSome);
+  const isLeftOld = P.or(flow(t3DueSince(askedAt), O.isSome), isT3Unread);
   const snapshots = O.isSome(refusal)
     ? before
     : yield* usage.snapshots.pipe(
         Effect.repeat({
           schedule: Schedule.spaced("100 millis"),
           times: 10,
-          until: A.every((row) => !isStillDue(row) && !isT3Unread(row)),
+          until: A.every(P.not(isLeftOld)),
         })
       );
-  const failure = O.orElse(refusal, () =>
-    A.some(snapshots, isStillDue) ? O.some("it answered without a newer reading") : O.none()
+  const leftOld = O.liftPredicate(
+    A.map(A.filter(snapshots, isLeftOld), ({ account }) => account.source),
+    A.isReadonlyArrayNonEmpty
   );
-  return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure }) }) };
+  const failure = O.orElse(refusal, () => O.as(leftOld, "it answered without a newer reading"));
+  return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure, leftOld }) }) };
 });
 
 interface PollProgress {

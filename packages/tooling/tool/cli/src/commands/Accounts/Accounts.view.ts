@@ -19,7 +19,6 @@ import * as DateTime from "effect/DateTime";
 import { dual, flow, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { AccountAvailability, AccountUsageOutcome } from "./Accounts.schemas.ts";
@@ -31,6 +30,7 @@ import type {
   AccountSection,
   AccountsStatusReport,
   CreditBalance,
+  T3Refresh,
   UsageWindow,
 } from "./Accounts.schemas.ts";
 import type { AccountPlan } from "./AccountsPlan.logic.ts";
@@ -489,9 +489,14 @@ const limitResetNotes = (
 ): ReadonlyArray<string> => {
   const count = O.getOrElse(limitResets, () => 0);
   const expiry = O.fromUndefinedOr(resetDetails?.nextExpiresAt);
-  const isExpired = O.exists(expiry, DateTime.isLessThanOrEqualTo(now));
+  const isPast = DateTime.isLessThanOrEqualTo(now);
+  const isExpired = O.exists(expiry, isPast);
+  const expiredKinds = A.filter(
+    resetDetails?.options ?? [],
+    ({ availableCount, expiresAt }) => availableCount > 0 && expiresAt !== undefined && isPast(expiresAt)
+  );
   const isWorthUsing = O.exists(expiry, isWithin(now, EXPIRES_SOON_HOURS)) || isSpent(row);
-  if (count <= (isExpired ? 1 : 0) || !isWorthUsing) return [];
+  if (count <= Math.max(A.length(expiredKinds), isExpired ? 1 : 0) || !isWorthUsing) return [];
   const until = O.map(
     expiry,
     (at) =>
@@ -812,22 +817,16 @@ const legendOf = (width: number, palette: Palette): string => {
     : ` ${next}   ${signedIn}${palette.dim(" signed in   % = quota left   ")}${palette.warn("old")}${palette.dim(" = not ranked")}`;
 };
 
-const isUnreadSince =
-  (askedAt: DateTime.Utc) =>
-  (row: AccountRanking): boolean =>
-    AccountUsageOutcome.match(row.usage.outcome, {
-      Ok: () => O.exists(readAtOf(row), DateTime.isLessThan(askedAt)),
-      NeedsLogin: () => false,
-      Failed: ({ reason = "read-failed" }) => reason === "read-failed",
-    });
-
-const isFromT3 = (row: AccountRanking): boolean =>
-  isOld(row) &&
-  (row.usage.account.origin === "t3" ||
-    (HashSet.has(t3Providers, row.usage.account.provider) &&
-      row.usage.account.otherSources !== undefined &&
-      row.usage.collectorOnly !== true &&
-      row.usage.lastFailure === undefined));
+const isLeftOld =
+  ({ askedAt, leftOld = [] }: T3Refresh) =>
+  (row: AccountRanking): boolean => {
+    const { otherSources = [], source } = row.usage.account;
+    return (
+      isOld(row) &&
+      A.isReadonlyArrayNonEmpty(A.intersection([source, ...otherSources], leftOld)) &&
+      !O.exists(readAtOf(row), DateTime.isGreaterThanOrEqualTo(askedAt))
+    );
+  };
 
 const t3RefreshLines = (
   { generatedAt, groups, t3Refresh }: AccountsStatusReport,
@@ -835,9 +834,8 @@ const t3RefreshLines = (
   palette: Palette
 ): ReadonlyArray<string> => {
   if (t3Refresh?.failure === undefined) return [];
-  const isWaiting = P.and(isFromT3, isUnreadSince(t3Refresh.askedAt));
   const waiting = A.flatMap(groups, (group) =>
-    A.map(A.filter(group.rows, isWaiting), (row) => `${sectionTitle[group.section]} ${nameOf(group, row)}`)
+    A.map(A.filter(group.rows, isLeftOld(t3Refresh)), (row) => `${sectionTitle[group.section]} ${nameOf(group, row)}`)
   );
   if (A.isReadonlyArrayEmpty(waiting)) return [];
   const hours = hoursUntil(t3Refresh.askedAt, generatedAt);

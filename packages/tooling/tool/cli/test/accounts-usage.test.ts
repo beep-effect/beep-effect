@@ -1457,6 +1457,26 @@ describe("limit-reset counts", () => {
       expect(boardOf(2, minutes)).toContain("2 limit resets unused (2 Weekly) · first reset expired");
     }
     expect(boardOf(1, 1)).toContain("1 limit reset unused (Weekly) · reset expires in");
+    const withKinds = (...minutes: ReadonlyArray<number>) => {
+      const { outcome, ...rest } = holding(
+        A.map(minutes, (_, index) => [`Kind ${index}`, 1]),
+        DateTime.add(now, { minutes: Math.min(...minutes) }),
+        100
+      );
+      const dated = {
+        nextExpiresAt: DateTime.add(now, { minutes: Math.min(...minutes) }),
+        options: A.map(minutes, (minute, index) => ({
+          label: `Kind ${index}`,
+          availableCount: 1,
+          expiresAt: DateTime.add(now, { minutes: minute }),
+        })),
+      };
+      return plainBoard(
+        reportOf([AccountUsage.make({ ...rest, outcome: { ...outcome, resetDetails: dated } as AccountUsageOutcome })])
+      );
+    };
+    expect(withKinds(-3, 0)).not.toContain("limit reset");
+    expect(withKinds(-3, 5)).toContain("2 limit resets unused (Kind 0, Kind 1) · first reset expired");
   });
 });
 

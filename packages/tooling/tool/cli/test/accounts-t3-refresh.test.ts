@@ -2,6 +2,7 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   AccountRef,
+  AccountsBoardLayout,
   AccountsError,
   AccountsStatusReport,
   AccountsUsage,
@@ -10,6 +11,7 @@ import {
   layerAccountsUsageLive,
   loadAccountsReport,
   nextClaudePollAt,
+  renderAccountsBoard,
   reportAfter,
   T3Refresh,
   UsageWindow,
@@ -30,6 +32,7 @@ import * as Path from "effect/Path";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import type { SpawnScript } from "@beep/commands/ScriptedSpawner";
 import type { AccountsProgress } from "@beep/repo-cli/test/Accounts";
@@ -203,7 +206,65 @@ describe("asking T3 Code to read its accounts again", () => {
     Effect.gen(function* () {
       const host = yield* makeHost({ files: [t3Reading(10, minutesAgo(11))], refresh: () => Effect.void });
       const report = yield* host.load(O.none());
-      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it answered without a newer reading" });
+      expect(report.t3Refresh).toEqual({
+        askedAt: start,
+        failure: "it answered without a newer reading",
+        leftOld: ["/t3/claude.json"],
+      });
+    })
+  );
+
+  it.effect("names on the board only accounts whose own usage file T3 Code left old", () =>
+    Effect.gen(function* () {
+      const saidBy = (report: AccountsStatusReport) =>
+        A.findFirst(
+          Str.split(
+            renderAccountsBoard(report, AccountsBoardLayout.make({ width: 120, color: false, status: "" })),
+            "\n"
+          ),
+          Str.includes("Asked T3 Code")
+        );
+      const codex = t3Reading(10, minutesAgo(20), "codex");
+      const claude = t3Reading(10, minutesAgo(60)).account;
+      const onlyCodex = " Asked T3 Code about Codex me@example.com: it is not running";
+      const both = " Asked T3 Code about Claude me@example.com, Codex me@example.com: it is not running";
+      const refresh = () => offline;
+      const isDown = (account: AccountRef) => Effect.succeed(failed(account, "HTTP 429"));
+
+      const removed = yield* makeHost({ files: [codex, t3Reading(10, minutesAgo(60))], refresh });
+      const before = yield* removed.load(O.none());
+      assertSome(saidBy(before), both);
+      yield* Ref.set(removed.written, [codex]);
+      yield* TestClock.adjust("5 minutes");
+      const after = yield* removed.load(O.some(before));
+      expect(rowsOf(after)).toHaveLength(2);
+      assertSome(saidBy(after), onlyCodex);
+
+      const twins = [login("claude"), { ...login("claude"), source: "/auth/claude-twin.json" }];
+      const proxyOnly = yield* makeHost({ files: [codex], logins: twins, answer: isDown, refresh });
+      const setupToken = AccountUsage.make({
+        account: claude,
+        outcome: AccountUsageOutcome.cases.Failed.make({ reason: "unsupported", detail: "setup token" }),
+      });
+      const withToken = yield* makeHost({
+        files: [codex, setupToken],
+        logins: [login("claude")],
+        answer: isDown,
+        refresh,
+      });
+      for (const host of [proxyOnly, withToken]) {
+        const report = yield* host.load(O.none());
+        assertSome(saidBy(report), onlyCodex);
+      }
+
+      const collected = read(
+        AccountRef.make({ ...login("claude"), source: "/snapshots/claude.json" }),
+        5,
+        minutesAgo(30)
+      );
+      const unread = yield* makeHost({ files: [codex, collected, failed(claude, "offline")], refresh });
+      const report = yield* unread.load(O.none());
+      assertSome(saidBy(report), both);
     })
   );
 
@@ -357,7 +418,11 @@ describe("asking T3 Code to read its accounts again", () => {
       const report = yield* host.load(O.none());
       yield* host.expectLog(["ask T3", "poll claude"]);
       expect(rowsOf(report)).toEqual([{ provider: "claude", availability: "ready", used: 50 }]);
-      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it is not running" });
+      expect(report.t3Refresh).toEqual({
+        askedAt: start,
+        failure: "it is not running",
+        leftOld: ["/t3/claude.json"],
+      });
     })
   );
 
