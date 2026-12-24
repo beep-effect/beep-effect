@@ -3,6 +3,7 @@ import {
   boundFailingRegion,
   CiFailuresTarget,
   CiRunJob,
+  CiRunLogCharsMax,
   ciFailuresCommand,
   FAILED_JOB_ARTIFACT_DOWNLOADS_MAX,
   FeedArtifactRanking,
@@ -353,7 +354,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(text, "noUnusedVariables");
         const section = A.drop(lines, lineOf(lines, "== job Lint"));
         assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
-        assertInclude(text, "earlier lines in the saved log");
+        assertInclude(text, "earlier lines not shown");
         assertInclude(text, "saved log (failing steps only (gh run view --log-failed), truncated)");
       }).pipe(provideSpawner(ghSpawner({ "103": { stdout: longLintLog, exit: 0 } })), provideBuilt(transport.layer));
     });
@@ -414,6 +415,39 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }
     );
 
+    it.effect(
+      "reads the job log endpoint for a job whose gate reports all passed when gh prints no failing step",
+      () => {
+        const greenZip = feedZip({
+          recordJson: v2Json({ job: "Repo Sanity", reports: [testEntry] }),
+          files: {
+            [testEntry.record]: gateRecordJson(gateReport({ gate: "test", subject: "@beep/repo-cli", messages: [] })),
+            [testEntry.log]: "raw\n",
+          },
+        });
+        const transport = restRoutes(
+          runRoutes({
+            jobs: {
+              total_count: 1,
+              jobs: [{ id: 104, name: "Repo Sanity", status: "completed", conclusion: "failure", steps: [] }],
+            },
+            artifacts: [artifact(1, `task-outcomes-${RUN}-2-verify-repo-sanity`)],
+            zips: { "1": greenZip },
+          })
+        );
+        return Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const temp = yield* fs.makeTempDirectoryScoped({ prefix: "beep-ci-failures-green-" });
+          const root = yield* fs.realPath(temp);
+          const lines = yield* printCiFailures(root, CiFailuresTarget.cases.RunTarget.make({ runId: RUN }));
+          const text = A.join(lines, "\n");
+          assertInclude(text, "no red among 1, so the job failed outside them; log read");
+          assertInclude(text, "ECONNREFUSED");
+          assertTrue(!Str.includes("no log fetched")(text));
+        }).pipe(provideSpawner(ghSpawner({ "104": { stdout: "\n", exit: 0 } })), provideBuilt(transport.layer));
+      }
+    );
+
     it.effect("keeps the failing log region when readable reports beside an unreadable one are long and many", () => {
       const readable = A.makeBy(40, (index) =>
         packageEntry({ packageDir: `packages/long-${index}`, gate: "test", subject: `@beep/long-${index}` })
@@ -451,10 +485,56 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
         assertInclude(text, "test @beep/long-39");
         assertInclude(text, "noUnusedVariables");
         assertTrue(!Str.includes("readable report message")(text));
-        assertTrue(!Str.includes("earlier lines in the saved log")(text));
+        assertTrue(!Str.includes("earlier lines not shown")(text));
         assertTrue(A.reduce(section, 0, (sum, line) => sum + line.length + 1) <= agentBudget.maxChars);
       }).pipe(provideSpawner(ghSpawner({ "103": { stdout: ghLogFailed, exit: 0 } })), provideBuilt(transport.layer));
     });
+
+    it.effect(
+      "still prints every job's verdict when the run's logs pass the total, and saves only those that fit",
+      () => {
+        const unreadable = { id: 107, name: "Build", status: "completed", conclusion: "failure", steps: [] };
+        const typeCheck = { id: 108, name: "Check", status: "completed", conclusion: "failure", steps: [] };
+        const [, reported, lint, integration, , docs] = recordedJobs.jobs;
+        const jobs = { total_count: 6, jobs: [lint, integration, docs, reported, unreadable, typeCheck] };
+        const transport = restRoutes(
+          runRoutes({
+            jobs,
+            artifacts: [artifact(1, `task-outcomes-${RUN}-2-test-unit-shard-repo-cli-8`)],
+            zips: { "1": reportedZip },
+          })
+        );
+        return Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const temp = yield* fs.makeTempDirectoryScoped({ prefix: "beep-ci-failures-total-" });
+          const root = yield* fs.realPath(temp);
+          const lines = yield* printCiFailures(root, CiFailuresTarget.cases.RunTarget.make({ runId: RUN }));
+          const first = A.join(A.take(lines, lineOf(lines, "== job Test Integration")), "\n");
+          assertInclude(first, "noUnusedVariables");
+          assertInclude(first, "saved log (failing steps only");
+          const rest = A.join(A.drop(lines, lineOf(lines, "== job Test Integration")), "\n");
+          assertInclude(rest, "ECONNREFUSED");
+          assertInclude(rest, "log not saved, the run's logs passed the size limit");
+          assertInclude(rest, "Docs Policy: the failing step could not be bounded; log not saved");
+          assertInclude(rest, "expected 2 to be 3");
+          assertInclude(rest, "Build: no log yet");
+          const last = A.join(A.drop(lines, lineOf(lines, "== job Check")), "\n");
+          assertInclude(last, "noUnusedVariables");
+          assertInclude(last, "log not saved, the run's logs passed the size limit");
+          const saved = yield* fs.readFileString(`${root}/.beep/gates/run/${RUN}-2.log`);
+          assertInclude(saved, "noUnusedVariables");
+          assertInclude(saved, "(104): log not saved, the run's logs passed the size limit\n");
+          assertTrue(!Str.includes("ECONNREFUSED")(saved));
+          assertTrue(!Str.includes("no marker here")(saved));
+        }).pipe(
+          Effect.provideService(CiRunLogCharsMax, ghLogFailed.length),
+          provideSpawner(
+            ghSpawner({ "103": { stdout: ghLogFailed, exit: 0 }, "108": { stdout: ghLogFailed, exit: 0 } })
+          ),
+          provideBuilt(transport.layer)
+        );
+      }
+    );
 
     it.effect("reports a record it cannot write as a CiCommandError", () => {
       const transport = restRoutes(runRoutes({ jobs: recordedJobs, artifacts: [], zips: {} }));
@@ -509,7 +589,7 @@ describe("failing-region bounds", () => {
     );
     const kept = boundFailingRegion(region, 400);
     assertTrue(A.join(kept, "\n").length + 1 <= agentBudget.maxChars - 400);
-    assertInclude(kept[0]!, "earlier lines in the saved log");
+    assertInclude(kept[0]!, "earlier lines not shown");
     const xs = boundFailingRegion(
       A.join(
         A.makeBy(100, () => "x"),
@@ -518,12 +598,52 @@ describe("failing-region bounds", () => {
       agentBudget.maxChars - 100
     );
     assertTrue(A.reduce(xs, 0, (sum, line) => sum + line.length + 1) <= 100);
-    assertInclude(xs[0]!, "earlier lines in the saved log");
+    assertInclude(xs[0]!, "earlier lines not shown");
     assertInclude(kept.at(-1)!, "line 399");
     const long = boundFailingRegion(100)(Str.repeat(1000)("y"));
     strictEqual(long[0]!.length, agentBudget.maxLineChars);
     assertTrue(Str.endsWith("...")(long[0]!));
     deepStrictEqual(boundFailingRegion("short", 0), ["short"]);
+  });
+
+  it("keeps a docgen error that hundreds of later green packages push out of the tail", () => {
+    const cause =
+      "@beep/toml:docgen: docs/examples/src-Toml.ts-class-0.ts(4,21): error TS2551: Property 'newlin' does not exist on type 'TomlStringifyOptions'.";
+    const region = A.join(
+      [
+        "Run lane",
+        "@beep/toml:docgen: \u001B[31mERROR\u001B[0m (#3): DocgenError: Something went wrong while running tsc on examples:",
+        cause,
+        cause,
+        ...A.makeBy(400, (index) => `@beep/p${index}:docgen: INFO: Docs generation succeeded!`),
+        "Failed:    @beep/toml#docgen",
+        "Process completed with exit code 1.",
+      ],
+      "\n"
+    );
+    const kept = boundFailingRegion(region, 400);
+    assertTrue(A.join(kept, "\n").length + 1 <= agentBudget.maxChars - 400);
+    assertInclude(kept[0]!, "earlier lines not shown; first error lines among them:");
+    assertInclude(kept[1]!, "@beep/toml:docgen: ERROR (#3): DocgenError");
+    strictEqual(kept[2], cause);
+    assertInclude(kept[3]!, "... last ");
+    strictEqual(kept.at(-1), "Process completed with exit code 1.");
+  });
+
+  it("names the failed step of a lane whose later steps passed", () => {
+    const kept = boundFailingRegion(
+      A.join(
+        [
+          "[beep-cli] repo-sanity:bun-audit: failed in 1621.095502ms",
+          "[beep-cli]   repo-sanity:bun-audit: exit 1",
+          ...A.makeBy(300, (index) => `  ✓ later step ${index} passes with 0 errors and 0 warnings`),
+        ],
+        "\n"
+      ),
+      400
+    );
+    strictEqual(kept[1], "[beep-cli] repo-sanity:bun-audit: failed in 1621.095502ms");
+    strictEqual(kept[2], "[beep-cli]   repo-sanity:bun-audit: exit 1");
   });
 
   it("returns no line when even the omission line does not fit beside the frame", () => {

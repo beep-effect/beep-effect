@@ -36,6 +36,7 @@ import {
   isolateFailedJobLogSteps,
   monitorRerunWorkflowSupported,
 } from "../../internal/github/FlakeClass.ts";
+import { GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import { githubConclusion } from "../../internal/github/JobShape.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
@@ -272,26 +273,22 @@ const readAnnotations = (jobId: number): Effect.Effect<ReadonlyArray<string>, Ci
 const isFailedJob = (job: CiWorkflowJob): boolean =>
   O.exists(O.fromNullishOr(job.conclusion), (conclusion) => Str.toLowerCase(conclusion) === "failure");
 
+const CLASSIFIED_LOG_MAX_CHARS = 4_000_000;
+
 const readFailedLog = Effect.fn("Ci.rerunRunnerLoss.readFailedLog")(function* (
   job: CiWorkflowJob
 ): Effect.fn.Return<ReadonlyArray<string>, CiCommandError, GhRequirements> {
   const jobId = job.id;
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
-  const log = yield* client
-    .requestDecoded("GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs", { owner, repo, job_id: jobId }, S.String)
-    .pipe(
-      Effect.mapError(() =>
-        CiCommandError.make({
-          message: `Failed to read failed-job log for job ${jobId}; classification incomplete (body withheld).`,
-        })
-      )
-    );
-  if (log.length > 4_000_000) {
-    return yield* CiCommandError.make({
-      message: `Failed-job log for job ${jobId} exceeds the classification bound (body withheld).`,
-    });
-  }
+  const log = yield* readGithubJobLog(jobId, CLASSIFIED_LOG_MAX_CHARS).pipe(
+    Effect.mapError((error) =>
+      CiCommandError.make({
+        message:
+          S.is(GithubJobLogError)(error) && error.reason === "too-large"
+            ? `Failed-job log for job ${jobId} exceeds the classification bound (body withheld).`
+            : `Failed to read failed-job log for job ${jobId}; classification incomplete (body withheld).`,
+      })
+    )
+  );
   const regions = isolateFailedJobLogSteps(
     log,
     A.map(job.steps, (step) => FailedJobLogStep.make(step))

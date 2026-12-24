@@ -205,8 +205,26 @@ const GITHUB_JOB_LOG_STEP_START_MARKERS: ReadonlyArray<string> = [
 const GITHUB_JOB_LOG_ERROR_MARKER = "##[error]";
 const GITHUB_JOB_LOG_STEP_FAILURE_MARKER = "##[error]Process completed with exit code";
 
+/**
+ * Remove the colour sequences and hyperlinks a hosted job log carries.
+ *
+ * **Example** (Read a coloured line)
+ *
+ * ```ts import.meta.vitest name="Read a coloured line"
+ * import { stripGithubLogEscapes } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * stripGithubLogEscapes("\u001B[31merror\u001B[0m: boom") // => "error: boom"
+ * ```
+ *
+ * @param text - Job log text, one line or many.
+ * @returns The text without terminal escapes.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const stripGithubLogEscapes: (text: string) => string = Str.replace(GITHUB_LOG_ANSI_ESCAPE_PATTERN, "");
+
 const normalizeJobEndpointLine: (line: string) => string = flow(
-  Str.replace(GITHUB_LOG_ANSI_ESCAPE_PATTERN, ""),
+  stripGithubLogEscapes,
   Str.replace(GITHUB_LOG_BYTE_ORDER_MARK_PATTERN, ""),
   Str.replace(GITHUB_LOG_TIMESTAMP_PATTERN, "")
 );

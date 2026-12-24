@@ -5,17 +5,15 @@
  *
  * The per-file durations a sharded partition is packed from, and the per-package Vitest walls a
  * bin is weighed by, are both printed by Vitest's default reporter inside each `Test Unit (<id>)`
- * job log. No Actions API carries them, so the live source lists the run's jobs over REST and reads
- * each shard's log through `gh api`, while {@link parseHostedTestUnitLog} turns the text into
+ * job log. No Actions API carries them, so the live source lists the run's jobs and reads each
+ * shard's log over REST, while {@link parseHostedTestUnitLog} turns the text into
  * schema-backed rows. Tests substitute the service with parsed fixtures.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { Repo } from "@beep/github/Repo";
 import { $RepoCliId } from "@beep/identity/packages";
-import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -24,6 +22,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CiLanePartitionId, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
 import {
@@ -34,8 +33,7 @@ import {
 } from "./CiPartitions.schemas.ts";
 import { ghApiJson } from "./LaneTimings.ts";
 import type { GitHubClient } from "@beep/github/GitHubClient";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type { Repo } from "@beep/github/Repo";
 
 const $I = $RepoCliId.create("commands/Ci/CiPartitions.service");
 
@@ -190,8 +188,6 @@ const WorkflowJobsPage = S.Struct({ total_count: S.Finite, jobs: S.Array(Workflo
 const decodeRunHead = S.decodeUnknownEffect(WorkflowRunHead);
 const decodeJobsPage = S.decodeUnknownEffect(WorkflowJobsPage);
 const JOBS_PAGE_SIZE = 100;
-// A unit shard log is one to three megabytes of reporter output; keep the whole text.
-const jobLogBound = OutputBound.make({ maxChars: 64 * 1024 * 1024, truncatedNotice: "\n[ci] job log truncated" });
 
 const collectJobs = Effect.fn("CiPartitionTimingSource.collectJobs")(function* (runId: number) {
   let page = 1;
@@ -239,39 +235,29 @@ const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(fun
   return shards;
 });
 
-const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function* (
-  owner: string,
-  repo: string,
-  shard: TestUnitShardJob
-) {
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-22): the job log is a raw redirect download under its own bound; no kit member reads job logs.
-  const log = yield* runCaptured({
-    command: "gh",
-    args: ["api", `repos/${owner}/${repo}/actions/jobs/${shard.id}/logs`, "--allow-escape-sequences"],
-    cwd: process.cwd(),
-    source: "stdout",
-    bound: jobLogBound,
-  }).pipe(CiCommandError.mapError(`Cannot read the log of job ${shard.id} (${shard.partitionId}).`));
-  if (log.exitCode !== 0 || log.truncated) {
-    return yield* CiCommandError.make({
-      message: `Reading the log of job ${shard.id} (${shard.partitionId}) failed or exceeded its bound.`,
-    });
-  }
-  return parseHostedTestUnitLog(shard.partitionId, log.output);
+const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function* (shard: TestUnitShardJob) {
+  const log = yield* readGithubJobLog(shard.id, GITHUB_JOB_LOG_MAX_CHARS).pipe(
+    Effect.mapError((cause) =>
+      CiCommandError.new(
+        cause,
+        S.is(GithubJobLogError)(cause) && cause.reason === "too-large"
+          ? `The log of job ${shard.id} (${shard.partitionId}) exceeds ${GITHUB_JOB_LOG_MAX_CHARS} characters.`
+          : `Cannot read the log of job ${shard.id} (${shard.partitionId}).`
+      )
+    )
+  );
+  return parseHostedTestUnitLog(shard.partitionId, log);
 });
 
 const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(function* () {
-  const context = yield* Effect.context<
-    GitHubClient | Repo | ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom
-  >();
-  const { owner, repo } = yield* Repo;
+  const context = yield* Effect.context<GitHubClient | Repo>();
   const collect = Effect.fn("CiPartitionTimingSource.collect")(function* (runId: number) {
     const head = yield* ghApiJson(`repos/{owner}/{repo}/actions/runs/${runId}`).pipe(
       Effect.flatMap(decodeRunHead),
       CiCommandError.mapError(`Cannot decode run ${runId}.`)
     );
     const shards = yield* greenTestUnitShards(runId);
-    const parsed = yield* Effect.forEach(shards, (shard) => readShardLog(owner, repo, shard), { concurrency: 4 });
+    const parsed = yield* Effect.forEach(shards, readShardLog, { concurrency: 4 });
     return CiPartitionRunTimings.make({
       runId,
       headSha: head.head_sha,
@@ -287,7 +273,13 @@ const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(fu
 });
 
 /**
- * The live timing source: run and job metadata over the Ci GitHub client, logs through `gh api`.
+ * The live timing source: run and job metadata and job logs over the Ci GitHub client.
+ *
+ * **Details**
+ *
+ * Logs carry terminal escapes. Recent `gh` versions refuse to print those
+ * without `--allow-escape-sequences` and older ones reject that flag, so no log
+ * is read through `gh api`.
  *
  * **Example** (Build the live source)
  *
@@ -301,8 +293,5 @@ const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(fu
  * @category layers
  * @since 0.0.0
  */
-export const CiPartitionTimingSourceLive: Layer.Layer<
-  CiPartitionTimingSource,
-  never,
-  GitHubClient | Repo | ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom
-> = Layer.effect(CiPartitionTimingSource, makeCiPartitionTimingSource());
+export const CiPartitionTimingSourceLive: Layer.Layer<CiPartitionTimingSource, never, GitHubClient | Repo> =
+  Layer.effect(CiPartitionTimingSource, makeCiPartitionTimingSource());

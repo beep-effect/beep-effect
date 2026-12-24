@@ -5,13 +5,15 @@
  * **Details**
  *
  * The run's jobs are read as a gate report by the CI-job adapter. A failed job
- * whose task-outcome artifact carries readable gate reports prints those
- * reports' agent consoles, and no log is fetched. Any other failed job's log
+ * whose task-outcome artifact carries readable gate reports, at least one of
+ * them red, prints those reports' agent consoles, and no log is fetched. Any
+ * other failed job's log, that of a job whose reports all passed included,
  * is read through the merge loop's log route (`readYeetFailedJobLog`): its
  * failing region prints within core's agent budget, verdict first and last,
  * and the log is saved under `.beep/gates/run/` with the run's record, named
  * by path and size and labelled with what it holds: the failing steps
- * `--log-failed` returned, or the whole job log. A log whose failing step
+ * `--log-failed` returned, or the whole job log. Logs past the run's
+ * {@link CiRunLogCharsMax} are not saved; their jobs still print. A log whose failing step
  * cannot be bounded prints one line with the saved path. Every GitHub request
  * is REST through `GitHubClient`, so the budget ledger records it; none is
  * GraphQL.
@@ -31,6 +33,7 @@ import { agentBudget, ConsoleRequest, ConsoleSettings, makeGateConsole } from "@
 import { findRepoRoot } from "@beep/repo-utils";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
+import * as Context from "effect/Context";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
@@ -44,7 +47,9 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
+import { stripGithubLogEscapes } from "../../internal/github/FlakeClass.ts";
 import { GithubClientRequest, layerGithubClientFor, layerGithubRepoFor } from "../../internal/github/index.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS } from "../../internal/github/JobLog.ts";
 import { YEET_GH_LOGIN_IDENTITY } from "../Yeet/internal/GhOps.ts";
 import { readYeetFailedJobLog, YeetJobLogRead } from "../Yeet/internal/MonitorLoop.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
@@ -60,6 +65,7 @@ import {
   ciRunGateReport,
 } from "./CiJobAdapter.ts";
 import { taskOutcomeArtifactPrefix } from "./CiTaskOutcomes.ts";
+import type { RunOutcome } from "@beep/gate-report/Vocabulary";
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as FileSystem from "effect/FileSystem";
@@ -84,6 +90,30 @@ const $I = $RepoCliId.create("commands/Ci/CiFailures");
  * @since 0.0.0
  */
 export const FAILED_JOB_ARTIFACT_DOWNLOADS_MAX = 8;
+
+/**
+ * The most log characters one run's failed jobs keep in memory and save.
+ *
+ * **Details**
+ *
+ * From the job whose log passes the total on, each job still prints its
+ * verdict and failing region; only its log is left out of the saved file.
+ *
+ * **Example** (Read the default)
+ *
+ * ```ts
+ * import { CiRunLogCharsMax } from "@beep/repo-cli/commands/Ci"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.runSync(CiRunLogCharsMax)) // 67108864
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const CiRunLogCharsMax: Context.Reference<number> = Context.Reference<number>($I`CiRunLogCharsMax`, {
+  defaultValue: () => GITHUB_JOB_LOG_MAX_CHARS,
+});
 
 /**
  * **Example** (Target a run)
@@ -284,7 +314,10 @@ const feedsForJobs = Effect.fn("CiFailures.feedsForJobs")(function* (run: CiRunV
  *
  * A job whose artifact indexes a report that could not be read is read
  * through its log, with that artifact kept as `partial` so its readable
- * reports and the unreadable paths are still shown.
+ * reports and the unreadable paths are still shown. So is a job whose reports
+ * all passed, since none of them says why it failed. `kept` is false when
+ * the run's logs passed {@link CiRunLogCharsMax}: only an excerpt of the
+ * failing region is left, and the raw log is not saved.
  *
  * **Example** (A job read through its log)
  *
@@ -303,7 +336,12 @@ const feedsForJobs = Effect.fn("CiFailures.feedsForJobs")(function* (run: CiRunV
  */
 export const CiJobReading = S.TaggedUnion({
   Reported: { job: CiRunJob, feed: FeedArtifact },
-  Logged: { job: CiRunJob, log: YeetJobLogRead, partial: S.OptionFromOptionalKey(FeedArtifact) },
+  Logged: {
+    job: CiRunJob,
+    log: YeetJobLogRead,
+    partial: S.OptionFromOptionalKey(FeedArtifact),
+    kept: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))),
+  },
 }).pipe(
   $I.annoteSchema("CiJobReading", {
     description: "A failed job read through its uploaded gate reports, or through its log.",
@@ -321,10 +359,14 @@ type JobReading = CiJobReading;
 const joinedFeed = (feeds: ReadonlyArray<FeedArtifact>, job: CiRunJob): O.Option<FeedArtifact> =>
   A.findFirst(feeds, (feed) => recordJoins(feed, job));
 
-const completelyReported = (feed: FeedArtifact): boolean =>
-  A.isReadonlyArrayNonEmpty(feed.reports) && A.isReadonlyArrayEmpty(feed.unreadable);
+const GREEN_OUTCOMES: ReadonlyArray<RunOutcome> = ["all-pass", "warnings-only"];
 
-const partlyReported = (feed: FeedArtifact): boolean => A.isReadonlyArrayNonEmpty(feed.unreadable);
+const explainsTheRed = (feed: FeedArtifact): boolean =>
+  A.isReadonlyArrayEmpty(feed.unreadable) &&
+  A.some(feed.reports, (found) => !A.contains(GREEN_OUTCOMES, found.record.report.outcome));
+
+const carriesReports = (feed: FeedArtifact): boolean =>
+  A.isReadonlyArrayNonEmpty(feed.reports) || A.isReadonlyArrayNonEmpty(feed.unreadable);
 
 const agentConsole = makeGateConsole(ConsoleSettings.make({ audience: "agent" }));
 
@@ -359,15 +401,18 @@ const cutLine = (line: string): string =>
   line.length <= agentBudget.maxLineChars ? line : `${Str.takeLeft(line, agentBudget.maxLineChars - 3)}...`;
 
 /**
- * Keep the tail of a failing region within core's agent budget, every line cut
- * to its line limit, around a frame of `frameChars` characters.
+ * Keep the error lines and the tail of a failing region within core's agent
+ * budget, every line cut to its line limit, around a frame of `frameChars`
+ * characters.
  *
  * **Details**
  *
- * The tail is kept because a failing step's cause sits next to its exit; the
- * lines left out are counted on one leading line that names the saved log.
- * When even that line does not fit beside the frame, no line is returned, so
- * the frame and region together never pass `agentBudget.maxChars`.
+ * The lines left out are counted on one leading line that names the saved log.
+ * A lane that keeps going after its first red (Docgen over every package)
+ * prints the cause far above its exit, so the first error lines among those
+ * left out follow that count, in at most half of the room; the tail takes the
+ * rest. When even the count does not fit beside the frame, no line is returned,
+ * so the frame and region together never pass `agentBudget.maxChars`.
  *
  * **Example** (A region that fits)
  *
@@ -388,18 +433,45 @@ export const boundFailingRegion: {
   (frameChars: number): (region: string) => ReadonlyArray<string>;
   (region: string, frameChars: number): ReadonlyArray<string>;
 } = dual(2, (region: string, frameChars: number): ReadonlyArray<string> => {
-  const lines = A.map(Str.split(region, "\n"), cutLine);
+  const lines = A.map(Str.split(stripGithubLogEscapes(region), "\n"), cutLine);
   const room = agentBudget.maxChars - frameChars;
   const all = tailWithin(lines, room);
   if (all.length === lines.length) {
     return all;
   }
+  return O.getOrElse(errorsAndTail(lines, room), () => countedTail(lines, room));
+});
+
+const countedTail = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<string> => {
   const kept = tailWithin(lines, room - omissionLine(lines.length).length - 1);
   const omission = omissionLine(lines.length - kept.length);
   return omission.length + 1 <= room ? A.prepend(kept, omission) : A.empty<string>();
-});
+};
 
-const omissionLine = (dropped: number): string => `... ${dropped} earlier lines in the saved log`;
+const ERROR_LINE_PATTERN =
+  /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*(?:Error|error): |^\s*(?:\S+:\s+)?(?:[✗×]|FAIL\b)|: failed in |: exit [1-9]\d*$/u;
+
+const errorsAndTail = (lines: ReadonlyArray<string>, room: number): O.Option<ReadonlyArray<string>> => {
+  const captions = linesChars([errorsOmissionLine(lines.length), lastLinesLine(lines.length)]);
+  const free = room - captions;
+  const shared = tailWithin(lines, free / 2);
+  const errors = headWithin(errorLines(A.dropRight(lines, shared.length)), free / 2);
+  const tail = tailWithin(lines, free - linesChars(errors));
+  const dropped = A.dropRight(lines, tail.length);
+  const beyondTail = A.filter(errors, (line) => A.contains(dropped, line));
+  return A.isReadonlyArrayEmpty(beyondTail)
+    ? O.none()
+    : O.some([errorsOmissionLine(dropped.length), ...beyondTail, lastLinesLine(tail.length), ...tail]);
+};
+
+const errorLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
+  A.dedupe(A.filter(lines, (line) => ERROR_LINE_PATTERN.test(line)));
+
+const errorsOmissionLine = (dropped: number): string => `${omissionLine(dropped)}; first error lines among them:`;
+
+const lastLinesLine = (kept: number): string => `... last ${kept} lines:`;
+
+const omissionLine = (dropped: number): string => `... ${dropped} earlier lines not shown`;
 
 const tailWithin = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<string> =>
   A.reduceRight(lines, { lines: A.empty<string>(), chars: 0, full: false }, (state, line) =>
@@ -407,6 +479,9 @@ const tailWithin = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<s
       ? { ...state, full: true }
       : { lines: A.prepend(state.lines, line), chars: state.chars + line.length + 1, full: false }
   ).lines;
+
+const headWithin = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<string> =>
+  A.reverse(tailWithin(A.reverse(lines), room));
 
 const savedLogLabel: (log: YeetJobLogRead) => string = YeetJobLogRead.match({
   LogFailed: ({ truncated }) =>
@@ -418,19 +493,24 @@ const savedLogLabel: (log: YeetJobLogRead) => string = YeetJobLogRead.match({
   Unreadable: () => "no log",
 });
 
-const savedLogText = (readings: ReadonlyArray<JobReading>): O.Option<string> => {
-  const sections = A.getSomes(
-    A.map(readings, (reading) =>
-      reading._tag === "Logged"
-        ? O.map(
-            rawLogOf(reading.log),
-            (raw) => `==> job ${reading.job.name} (${reading.job.id}): ${savedLogLabel(reading.log)}\n${raw}\n`
-          )
-        : O.none<string>()
-    )
+type LogSection = { readonly label: string; readonly raw: string };
+
+const logSectionOf: (reading: JobReading) => O.Option<LogSection> = CiJobReading.match({
+  Reported: () => O.none(),
+  Logged: ({ job, log, kept }) =>
+    O.map(rawLogOf(log), (raw) => ({
+      label: `==> job ${job.name} (${job.id}): ${kept ? savedLogLabel(log) : LOG_LEFT_OUT}`,
+      raw,
+    })),
+});
+
+const LOG_LEFT_OUT = "log not saved, the run's logs passed the size limit";
+
+const encodedSections = (sections: ReadonlyArray<LogSection>): Stream.Stream<Uint8Array> =>
+  Stream.fromIterable(sections, { chunkSize: 1 }).pipe(
+    Stream.map(({ label, raw }) => `${label}\n${raw}\n`),
+    Stream.encodeText
   );
-  return A.isReadonlyArrayEmpty(sections) ? O.none() : O.some(A.join(sections, ""));
-};
 
 type Saved = { readonly record: string; readonly log: O.Option<{ readonly path: string; readonly bytes: number }> };
 
@@ -452,12 +532,17 @@ const reportLines = (feed: FeedArtifact): ReadonlyArray<string> =>
 const partialLines = (partial: O.Option<FeedArtifact>): ReadonlyArray<string> =>
   O.match(partial, {
     onNone: A.empty<string>,
-    onSome: (feed) => [
-      cutLine(
-        `reports: artifact ${feed.name} has ${feed.unreadable.length} unreadable: ${A.join(feed.unreadable, ", ")}; log read`
-      ),
-      ...readableVerdicts(feed),
-    ],
+    onSome: (feed) =>
+      A.isReadonlyArrayEmpty(feed.unreadable)
+        ? [
+            `reports: artifact ${feed.name}: no red among ${feed.reports.length}, so the job failed outside them; log read`,
+          ]
+        : [
+            cutLine(
+              `reports: artifact ${feed.name} has ${feed.unreadable.length} unreadable: ${A.join(feed.unreadable, ", ")}; log read`
+            ),
+            ...readableVerdicts(feed),
+          ],
   });
 
 const readableVerdicts = (feed: FeedArtifact): ReadonlyArray<string> => {
@@ -478,10 +563,12 @@ const jobSection =
       return [header, `reports: artifact ${reading.feed.name} (no log fetched)`, ...reportLines(reading.feed)];
     }
     const head = [header, ...partialLines(reading.partial)];
-    const logLine = O.match(saved.log, {
-      onNone: () => "no log saved",
-      onSome: (log) => `saved log (${savedLogLabel(reading.log)}): ${log.path} (${log.bytes} bytes)`,
-    });
+    const logLine = reading.kept
+      ? O.match(saved.log, {
+          onNone: () => "no log saved",
+          onSome: (log) => `saved log (${savedLogLabel(reading.log)}): ${log.path} (${log.bytes} bytes)`,
+        })
+      : LOG_LEFT_OUT;
     return YeetJobLogRead.match(reading.log, {
       Unreadable: () => [...head, `${reading.job.name}: no log yet (gh refused and the job log endpoint failed)`],
       EndpointUnbounded: () => [...head, `${reading.job.name}: the failing step could not be bounded; ${logLine}`],
@@ -510,7 +597,7 @@ const framedRegion = (
 
 const readJob = (repoRoot: string, feeds: ReadonlyArray<FeedArtifact>) => (job: CiRunJob) => {
   const joined = joinedFeed(feeds, job);
-  return O.match(O.filter(joined, completelyReported), {
+  return O.match(O.filter(joined, explainsTheRed), {
     onSome: (
       feed
     ): Effect.Effect<JobReading, never, Github | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> =>
@@ -518,10 +605,48 @@ const readJob = (repoRoot: string, feeds: ReadonlyArray<FeedArtifact>) => (job: 
     onNone: () =>
       Effect.map(
         readYeetFailedJobLog(repoRoot, job.id),
-        (log): JobReading => CiJobReading.cases.Logged.make({ job, log, partial: O.filter(joined, partlyReported) })
+        (log): JobReading => CiJobReading.cases.Logged.make({ job, log, partial: O.filter(joined, carriesReports) })
       ),
   });
 };
+
+const excerptOf = (region: string): string => A.join(boundFailingRegion(region, agentBudget.maxChars / 2), "\n");
+
+const withoutRawLog: (log: YeetJobLogRead) => YeetJobLogRead = YeetJobLogRead.match({
+  LogFailed: (read) => YeetJobLogRead.cases.LogFailed.make({ ...read, output: excerptOf(read.output), raw: "" }),
+  EndpointRegion: (read) =>
+    YeetJobLogRead.cases.EndpointRegion.make({ ...read, region: excerptOf(read.region), raw: "" }),
+  EndpointUnbounded: () => YeetJobLogRead.cases.EndpointUnbounded.make({ raw: "" }),
+  Unreadable: (read) => read,
+});
+
+const rawCharsOf: (reading: JobReading) => number = CiJobReading.match({
+  Reported: () => 0,
+  Logged: ({ log }) => O.match(rawLogOf(log), { onNone: () => 0, onSome: Str.length }),
+});
+
+const leaveLogOut = (reading: JobReading): JobReading =>
+  reading._tag === "Logged"
+    ? CiJobReading.cases.Logged.make({ ...reading, log: withoutRawLog(reading.log), kept: false })
+    : reading;
+
+const readJobs = Effect.fn("CiFailures.readJobs")(function* (
+  repoRoot: string,
+  feeds: ReadonlyArray<FeedArtifact>,
+  jobs: ReadonlyArray<CiRunJob>
+) {
+  const charsMax = yield* CiRunLogCharsMax;
+  const read = yield* Effect.reduce(
+    jobs,
+    () => ({ chars: 0, readings: A.empty<JobReading>() }),
+    (state, job) =>
+      Effect.map(readJob(repoRoot, feeds)(job), (reading) => {
+        const chars = state.chars + rawCharsOf(reading);
+        return { chars, readings: A.append(state.readings, chars > charsMax ? leaveLogOut(reading) : reading) };
+      })
+  );
+  return read.readings;
+});
 
 const recordRun = Effect.fn("CiFailures.recordRun")(function* (
   repoRoot: string,
@@ -535,10 +660,10 @@ const recordRun = Effect.fn("CiFailures.recordRun")(function* (
     O.match(detailOf(reading), { onNone: () => map, onSome: (detail) => HashMap.set(map, reading.job.id, detail) })
   );
   const report = ciRunGateReport(CiRunGateInput.make({ run, jobs, details }));
-  const log = yield* O.match(savedLogText(readings), {
-    onNone: () => Effect.succeedNone,
-    onSome: (text) => Effect.asSome(store.writeLog(target, Stream.make(new TextEncoder().encode(text)))),
-  });
+  const sections = A.getSomes(A.map(readings, logSectionOf));
+  const log = A.isReadonlyArrayEmpty(sections)
+    ? O.none()
+    : yield* Effect.asSome(store.writeLog(target, encodedSections(sections)));
   const generatedAt = yield* DateTime.now;
   const record = yield* store.writeRecord(target, GateRecord.make({ generatedAt, report }));
   const saved: Saved = {
@@ -557,7 +682,7 @@ const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot:
     return [`${heading}: no failed job`];
   }
   const feeds = yield* feedsForJobs(run, red);
-  const readings = yield* Effect.forEach(red, readJob(repoRoot, feeds), { concurrency: 1 });
+  const readings = yield* readJobs(repoRoot, feeds, red);
   const saved = yield* recordRun(repoRoot, run, jobs, readings).pipe(
     CiCommandError.mapError(
       `Failed to record run ${run.id} under ${recordLocation(RecordTarget.cases.RootTarget.make({ gate: CI_RUN_GATE, runId: `${run.id}-${run.attempt}` })).record}.`

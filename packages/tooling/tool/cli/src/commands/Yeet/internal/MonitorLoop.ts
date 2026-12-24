@@ -49,6 +49,7 @@ import {
   githubConclusion,
   githubJobShapeEvidence,
 } from "../../../internal/github/index.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../../internal/github/JobLog.ts";
 import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
 import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
 
@@ -656,7 +657,7 @@ export const renderYeetMonitorJobDecision = (decision: YeetMonitorJobDecision): 
     Match.discriminator("status")("rerun", (value) =>
       !value.automaticRerunSupported
         ? `[yeet] ${value.name}: ${value.flakeClass} matched; workflow/event/job conclusion has no automatic recovery owner; manual attention required`
-        : `[yeet] ${value.name}: ${value.flakeClass} flake fingerprint matched${flakeEvidenceSuffix(value.flakeClass)}; owned by Rerun Runner Loss; recovery is not verified; monitor is read-only`
+        : `[yeet] ${value.name}: ${value.flakeClass} flake fingerprint matched${flakeEvidenceSuffix(value.flakeClass)}; owned by Rerun Runner Loss only if that workflow accepts the job; recovery is not verified; monitor is read-only`
     ),
     Match.discriminator("status")("rerun-spent", (value) =>
       !value.automaticRerunSupported
@@ -760,11 +761,6 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
     );
 });
 
-// A whole-job log routinely runs to megabytes. The failing-step region is cut
-// out of the complete text afterwards, so the read must not stop where the
-// repo-run bound would; a log past this bound reads as unreadable.
-const jobEndpointLogMaxChars = 64 * 1024 * 1024;
-
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
 /**
@@ -820,8 +816,9 @@ export type YeetJobLogRead = typeof YeetJobLogRead.Type;
  * reading (KEEP: gh slices the failing steps out of the run's log archive, a
  * reading no kit member has). It refuses (non-zero exit) while the parent run
  * is still in progress ("run … is still in progress; logs will be available
- * when it is complete") — a `gh` restriction, not a GitHub one — so any
- * failure falls back to the per-job endpoint
+ * when it is complete") — a `gh` restriction, not a GitHub one — and some `gh`
+ * versions exit 0 without printing a line, so a failure or a blank answer
+ * falls back to the per-job endpoint
  * (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`) through
  * `GitHubClient`, which serves a completed job's log mid-run. The endpoint's
  * failing step is cut out by {@link isolateYeetMonitorJobLogFailure} and held
@@ -861,7 +858,7 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
   ).pipe(Effect.orElseSucceed(() => unreadableJobLog));
   // Only the exit code says `gh` refused: a successful body may itself contain
   // "is still in progress" on some log line.
-  if (primary.exitCode === 0 || primary.truncated) {
+  if (primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)))) {
     return YeetJobLogRead.cases.LogFailed.make({
       exitCode: primary.exitCode,
       output: stripYeetMonitorLogDecoration(primary.output),
@@ -869,16 +866,8 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
       raw: primary.output,
     });
   }
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
-  const fallback = yield* client
-    .requestDecoded(
-      "GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs",
-      { owner, repo, job_id: jobDatabaseId },
-      S.String
-    )
-    .pipe(Effect.option);
-  if (O.isNone(fallback) || fallback.value.length > jobEndpointLogMaxChars) {
+  const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
+  if (O.isNone(fallback)) {
     return YeetJobLogRead.cases.Unreadable.make({});
   }
   const raw = fallback.value;
@@ -2183,7 +2172,7 @@ const triageMonitorReds = Effect.fn("YeetMonitorLoop.triageReds")(function* (
   const requiredReds = A.filter(
     plan.decisions,
     (decision) =>
-      (decision.status === "needs-code-fix" || decision.status === "rerun-spent") &&
+      A.contains(["needs-code-fix", "rerun", "rerun-spent"], decision.status) &&
       requiredName(snapshot, verdict, decision.name)
   );
   // A required red is not terminal (pr-event-awareness D16): under until-ready

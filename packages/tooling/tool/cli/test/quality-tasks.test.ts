@@ -11522,6 +11522,16 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       parseQualityTaskInvocation(["lint", "schema-first"]).pipe(assertNone);
     });
 
+    it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
+      assertNone(parseQualityTaskInvocation(["lint", "instrumentation-catalog"]));
+      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/toml"]];
+      expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
+        "lint",
+        "lint",
+        "lint",
+      ]);
+    });
+
     it("leaves root CLI help and metadata flags on the existing command tree", () => {
       parseQualityTaskInvocation(["lint", "--help"]).pipe(assertNone);
       parseQualityTaskInvocation(["check", "-h"]).pipe(assertNone);

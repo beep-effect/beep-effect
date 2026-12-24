@@ -18,7 +18,6 @@
  */
 
 import { CliColor } from "@beep/cli-kit/CliColor";
-import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting";
 import * as A from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
@@ -26,6 +25,7 @@ import { pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
 import { commandGroupRoutes, QUALITY_TASK_NAMES } from "./Dispatch.manifest.ts";
@@ -85,7 +85,6 @@ export { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts";
 
 // Built-in root flags that walk every group, so the whole tree must load.
 const FULL_TREE_FLAG_NAMES: ReadonlyArray<string> = ["--completions", "--wizard"];
-const LINT_POLICY_SUBCOMMAND_NAMES: ReadonlyArray<string> = LINT_POLICY_SUBCOMMANDS;
 
 const isFlagNamed =
   (names: ReadonlyArray<string>) =>
@@ -98,7 +97,7 @@ const isFullTreeFlag = isFlagNamed(FULL_TREE_FLAG_NAMES);
 const isQualityTaskInvocation = (argv: ReadonlyArray<string>): boolean =>
   O.exists(A.get(argv, 0), (name) => A.contains(QUALITY_TASK_NAMES, name)) &&
   !A.some(argv, isRootGlobalFlag) &&
-  !(argv[0] === "lint" && O.exists(A.get(argv, 1), (name) => A.contains(LINT_POLICY_SUBCOMMAND_NAMES, name)));
+  !(argv[0] === "lint" && O.exists(A.get(argv, 1), P.not(Str.startsWith("-"))));
 
 // The first token that is neither a root flag nor a root flag's value names the group.
 const firstPositional = (argv: ReadonlyArray<string>, index: number): O.Option<string> =>
@@ -158,8 +157,9 @@ export const resolveCommandTarget = (argv: ReadonlyArray<string>): DispatchTarge
  * **Details**
  *
  * `beep build|check|test|lint|audit|coverage ...` without a root flag is a
- * quality task, except `beep lint <policy-subcommand>`, which is the lint
- * group. The caller still parses the task invocation and falls back to
+ * quality task, except `beep lint <word>`, which is the lint group: it runs
+ * the policy subcommand the word names, or refuses an unknown word instead of
+ * starting the repo-wide sweep. The caller still parses the task invocation and falls back to
  * {@link resolveCommandTarget} when it does not parse.
  *
  * A root flag keeps argv off the quality-task route, so `beep lint --log-level debug`
