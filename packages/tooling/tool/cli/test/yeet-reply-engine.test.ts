@@ -428,6 +428,25 @@ describe("planReplyActions", () => {
     expect(outcomeFor(truncated)?.detail).toContain("longer than one page");
   });
 
+  it("posts an answer that differs from an earlier one only in the spacing inside its code", () => {
+    const corrected = ReplyLiveThread.make({
+      ...acknowledgedThread,
+      comments: ReplyThreadCommentConnection.make({
+        nodes: [ReplyThreadComment.make({ body: 'Now returns "a b".', databaseId: null, id: "PRRC_answer" })],
+        pageInfo: closedPageInfo,
+      }),
+      reviewerSpokeLast: true,
+    });
+    const actions = planReplyActions(
+      draftsOf([
+        ReplyDraft.make({ threadId: O.some(corrected.id), body: 'Now returns "a  b".', answerResolved: true }),
+      ]),
+      [corrected]
+    );
+
+    expect(postThreadIds(actions)).toEqual(["PRRT_acknowledged"]);
+  });
+
   it("never treats a reviewer as last speaker when the pull request author is unknown", () => {
     const [marked] = markReplyThreadStates([acknowledgedThread], O.none());
     expect(marked?.reviewerSpokeLast).toBe(false);

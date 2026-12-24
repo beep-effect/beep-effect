@@ -686,8 +686,10 @@ export const findReplyThread: {
     )
 );
 
+const comparableReplyBody: (body: string) => string = flow(Str.replace(/\r\n/gu, "\n"), Str.trim);
+
 const threadCarriesReply = (thread: ReplyLiveThread, draft: ReplyDraft): boolean =>
-  A.some(thread.comments.nodes, (comment) => compactWhitespace(comment.body) === compactWhitespace(draft.body));
+  A.some(thread.comments.nodes, (comment) => comparableReplyBody(comment.body) === comparableReplyBody(draft.body));
 
 const settledThreadRefusal = (thread: ReplyLiveThread, draft: ReplyDraft): O.Option<string> => {
   if (!draft.answerResolved) {
