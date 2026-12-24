@@ -1214,10 +1214,15 @@ const finalCheckProofLane = (planned: FinalCheckPlannedStep) =>
     step: QualityTaskStep.make({ ...planned.step, useLocalEnv: true }),
   });
 
+type FinalCheckSlotPlan = {
+  readonly planned: ReadonlyArray<FinalCheckPlannedStep>;
+  readonly rootTurbo: number;
+};
+
 type TakeHostSlot = (
   gate: FinalCheckGate
 ) => Effect.Effect<
-  ReadonlyArray<FinalCheckPlannedStep>,
+  FinalCheckSlotPlan,
   never,
   | SecureRandom.SecureRandom
   | Digest.Digest
@@ -1226,6 +1231,11 @@ type TakeHostSlot = (
   | ChildProcessSpawner.ChildProcessSpawner
   | Scope.Scope
 >;
+
+const unslottedPlan = (planned: ReadonlyArray<FinalCheckPlannedStep>): FinalCheckSlotPlan => ({
+  planned,
+  rootTurbo: localQualityConcurrencyPlan().rootTurbo,
+});
 
 type FinalCheckHostSlot = {
   readonly take: TakeHostSlot;
@@ -1238,12 +1248,12 @@ const makeFinalCheckHostSlot = Effect.fnUntraced(function* (
 ): Effect.fn.Return<FinalCheckHostSlot, never, Scope.Scope> {
   const runScope = yield* Effect.scope;
   const held = yield* Scope.fork(runScope, "sequential");
-  let steps = O.none<ReadonlyArray<FinalCheckPlannedStep>>();
+  let slotPlan = O.none<FinalCheckSlotPlan>();
   return {
     take: Effect.fnUntraced(function* (gate) {
-      if (O.isSome(steps)) return steps.value;
+      if (O.isSome(slotPlan)) return slotPlan.value;
       const taken = yield* takeHostSlot(gate).pipe(Scope.provide(held));
-      steps = O.some(taken);
+      slotPlan = O.some(taken);
       return taken;
     }),
     release: Scope.close(held, Exit.void),
@@ -1286,7 +1296,7 @@ const makeFinalCheckStepRunner = (
     if (!entry.takesHostSlot) return entry;
     const taken = yield* takeHostSlot(entry.gate);
     return pipe(
-      A.findFirst(taken, (candidate) => candidate.step.label === entry.step.label),
+      A.findFirst(taken.planned, (candidate) => candidate.step.label === entry.step.label),
       O.filter((candidate) => !sameTaskStep(candidate.step, entry.step)),
       O.getOrElse(() => entry)
     );
@@ -1363,18 +1373,25 @@ export const runFinalCheckStep = Effect.fn("Yeet.runFinalCheckStepWithProof")(fu
   planned: FinalCheckPlannedStep,
   resume: boolean
 ) {
-  return yield* makeFinalCheckStepRunner([planned], resume, () => Effect.succeed([planned])).execute(planned);
+  return yield* makeFinalCheckStepRunner([planned], resume, () => Effect.succeed(unslottedPlan([planned]))).execute(
+    planned
+  );
 });
 
 const runExpectationRewriteGate = Effect.fn("Yeet.runExpectationRewriteGate")(function* (
-  repoRoot: string,
-  mergeBase: string
+  { mergeBase, repoRoot }: Pick<FinalCheckRun, "mergeBase" | "repoRoot">,
+  takeHostSlot: TakeHostSlot
 ) {
   const started = yield* Clock.currentTimeMillis;
   const command = `git diff --unified=0 ${Str.slice(0, 12)(mergeBase)} HEAD -- <each modified or renamed test file>; replay rewritten tests on the merge base`;
   const rewrites = yield* collectExpectationRewrites(repoRoot, mergeBase);
   yield* Console.log(`[yeet] final-check expectation-rewrite: ${A.length(rewrites)} rewritten expectation(s)`);
-  const verdicts = yield* verifyExpectationRewrites(repoRoot, mergeBase, rewrites);
+  const verdicts = yield* verifyExpectationRewrites(
+    repoRoot,
+    mergeBase,
+    rewrites,
+    Effect.map(takeHostSlot("expectation-rewrite"), (slotPlan) => slotPlan.rootTurbo)
+  );
   const blocking = A.filter(verdicts, (verdict) => verdict.classification !== "follows-diff");
   yield* Effect.forEach(
     verdicts,
@@ -1480,7 +1497,7 @@ const gateTakesHostSlot =
   (gate: FinalCheckGate): boolean =>
     O.isNone(skipFor(run, gate)) &&
     !plansNoCoverage(run, gate) &&
-    A.some(plannedFor(run, gate), (entry) => entry.takesHostSlot);
+    (gate === "expectation-rewrite" || A.some(plannedFor(run, gate), (entry) => entry.takesHostSlot));
 
 const noopCoverageStep = (entry: FinalCheckPlannedStep): FinalCheckStepResult =>
   FinalCheckStepResult.make({
@@ -1514,7 +1531,12 @@ const printGatePlan = (run: FinalCheckRun, gate: FinalCheckGate) =>
       ),
   });
 
-const runGate = (run: FinalCheckRun, gate: FinalCheckGate, runner: ReturnType<typeof makeFinalCheckStepRunner>) =>
+const runGate = (
+  run: FinalCheckRun,
+  gate: FinalCheckGate,
+  runner: ReturnType<typeof makeFinalCheckStepRunner>,
+  takeHostSlot: TakeHostSlot
+) =>
   O.match(skipFor(run, gate), {
     onSome: (skip): Effect.Effect<GateOutcome> =>
       Effect.succeed({ steps: [skippedStep(skip, hostedContextFor(run, gate))], verdicts: [], shadowMisses: [] }),
@@ -1522,7 +1544,7 @@ const runGate = (run: FinalCheckRun, gate: FinalCheckGate, runner: ReturnType<ty
       Match.value(gate).pipe(
         Match.when("expectation-rewrite", () =>
           Effect.map(
-            runner.invalidate.pipe(Effect.andThen(runExpectationRewriteGate(run.repoRoot, run.mergeBase))),
+            runner.invalidate.pipe(Effect.andThen(runExpectationRewriteGate(run, takeHostSlot))),
             (result): GateOutcome => ({
               steps: [result.step],
               verdicts: result.verdicts,
@@ -1593,7 +1615,7 @@ const runGates = Effect.fn("Yeet.runFinalCheckGates")(function* (
   gates: ReadonlyArray<FinalCheckGate>,
   failFast: boolean
 ) {
-  const slot = yield* makeFinalCheckHostSlot(run.takeHostSlot ?? (() => Effect.succeed(run.planned)));
+  const slot = yield* makeFinalCheckHostSlot(run.takeHostSlot ?? (() => Effect.succeed(unslottedPlan(run.planned))));
   const runner = makeFinalCheckStepRunner(
     A.filter(run.planned, (entry) => A.contains(gates, entry.gate) && O.isNone(skipFor(run, entry.gate))),
     run.resume,
@@ -1602,7 +1624,7 @@ const runGates = Effect.fn("Yeet.runFinalCheckGates")(function* (
   let outcome: GateOutcome = { steps: [], verdicts: [], shadowMisses: [] };
   for (const [index, gate] of gates.entries()) {
     if (failFast && hasFailure(outcome.steps)) break;
-    const next = yield* runGate(run, gate, runner);
+    const next = yield* runGate(run, gate, runner, slot.take);
     if (!A.some(A.drop(gates, index + 1), gateTakesHostSlot(run))) yield* slot.release;
     const miss = routeFor(run, gate).pipe(
       O.filter((entry) => entry.decision === "shadow-skipped" && hasFailure(next.steps))
@@ -2115,7 +2137,10 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     mergeBase,
     planned: plannedAt(concurrencyPlan),
     takeHostSlot: (gate) =>
-      Effect.map(resolveLiveQualityConcurrencyPlan(undefined, true, `final-check ${gate}`), plannedAt),
+      Effect.map(resolveLiveQualityConcurrencyPlan(undefined, true, `final-check ${gate}`), (live) => ({
+        planned: plannedAt(live),
+        rootTurbo: live.rootTurbo,
+      })),
     skips,
     resume: options.resume,
     route,

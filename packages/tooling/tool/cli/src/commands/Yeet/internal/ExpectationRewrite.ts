@@ -45,6 +45,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError, patientGit, readGitRenames } from "../../../internal/repo-run/index.ts";
+import { localQualityConcurrencyPlan } from "../../Quality/Quality.plan.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { ExpectationRewrite, ExpectationRewriteVerdict } from "./FinalCheck.schemas.ts";
 import { captureGitKitExit, changedYeetPaths, YeetChangedPathsQuery } from "./GitExec.ts";
@@ -64,7 +65,7 @@ const CONFIG_FLAG_PATTERN = /(?:^|\s)(?:--config|-c)(?:=|\s+)(\S+)/;
 const EXCLUDE_FLAG_PATTERN = /(?:^|\s)--exclude(?:=|\s+)(\S+)/g;
 const ENV_ASSIGNMENT_PATTERN = /^([A-Za-z_]\w*)=(\S*)$/;
 const excludeGlobOptions = { dot: true } as const;
-const parsePackageJson = manifestParser(["scripts"]);
+const parsePackageJson = manifestParser(["name", "scripts"]);
 
 const isAssertionLine = (line: string): boolean => ASSERTION_PATTERN.test(line);
 
@@ -488,6 +489,28 @@ const runInherited = Effect.fn("Yeet.ExpectationRewrite.runInherited")(function*
   }).pipe(Effect.mapError(commandFailure(commandLine)));
 });
 
+const buildWorkspaceDependencies = Effect.fn("Yeet.ExpectationRewrite.buildWorkspaceDependencies")(function* <R>(
+  baseRoot: string,
+  manifest: LenientManifest,
+  takeBuildWidth: Effect.Effect<number, never, R>
+) {
+  if (manifest.name === undefined) {
+    return O.none<string>();
+  }
+  const rootTurbo = yield* takeBuildWidth;
+  const subject = "building the owning package's workspace dependencies on the merge base";
+  return yield* runInherited(
+    "bun",
+    ["x", "turbo", "run", "build", `--filter=${manifest.name}^...`, `--concurrency=${rootTurbo}`],
+    baseRoot
+  ).pipe(
+    Effect.match({
+      onFailure: (cause) => O.some(`${subject} could not run: ${cause.message}`),
+      onSuccess: (exitCode) => (exitCode === 0 ? O.none<string>() : O.some(`${subject} exited ${exitCode}`)),
+    })
+  );
+});
+
 const packageDirFor = Effect.fn("Yeet.ExpectationRewrite.packageDirFor")(function* (root: string, testFile: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -503,11 +526,12 @@ const packageDirFor = Effect.fn("Yeet.ExpectationRewrite.packageDirFor")(functio
 
 // `testFile` names the file on the head (what the verdict reports); `baseFile`
 // is where the merge base holds it, which differs after a rename.
-const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(function* (
+const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(function* <R>(
   baseRoot: string,
   testFile: string,
   baseFile: string,
-  rewrites: number
+  rewrites: number,
+  takeBuildWidth: Effect.Effect<number, never, R>
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -525,6 +549,10 @@ const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(funct
     .pipe(Effect.flatMap(parsePackageJson), Effect.option);
   if (O.isNone(manifest)) {
     return verdict("unverified", "the owning package.json on the merge base could not be read or decoded");
+  }
+  const buildFailure = yield* buildWorkspaceDependencies(baseRoot, manifest.value, takeBuildWidth);
+  if (O.isSome(buildFailure)) {
+    return verdict("unverified", buildFailure.value);
   }
   yield* Console.log(`[yeet] final-check: replaying the merge-base version of ${baseFile} on the merge base`);
   const replayPath = path.relative(packageDir.value, path.join(baseRoot, baseFile));
@@ -714,10 +742,17 @@ export const collectExpectationRewrites = Effect.fn("Yeet.collectExpectationRewr
  *
  * Materializes a detached merge-base worktree under
  * `~/.cache/beep/final-check/`, installs it with
- * `bun install --frozen-lockfile`, runs `vitest run <file>` from each test
- * file's owning package on that package's declared test runtime (see
- * {@link vitestReplayArgs}), and removes the worktree afterwards. No worktree is created when
- * there are no rewrites.
+ * `bun install --frozen-lockfile`, builds the workspace dependencies of each
+ * test file's owning package, runs `vitest run <file>` from that package on its
+ * declared test runtime (see {@link vitestReplayArgs}), and removes the worktree
+ * afterwards. No worktree is created when there are no rewrites.
+ *
+ * **Gotchas**
+ *
+ * A fresh worktree has no built outputs, so a test that compiles or loads a
+ * dependency's `dist` fails there whatever its expectations say. A dependency
+ * build that fails is therefore reported as `unverified`, never as
+ * `masks-base-red`.
  *
  * **Example** (Build the replay effect)
  *
@@ -731,18 +766,20 @@ export const collectExpectationRewrites = Effect.fn("Yeet.collectExpectationRewr
  * @param repoRoot - Checkout whose diff was scanned.
  * @param mergeBase - Merge-base commit to replay on.
  * @param rewrites - Rewrites found by {@link findExpectationRewrites}.
+ * @param takeBuildWidth - Run before each dependency build for its Turbo width, so a host slot is taken only when a build needs it.
  * @returns One verdict per rewritten test file.
  * @category workflows
  * @since 0.0.0
  */
-export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrites")(function* (
+export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrites")(function* <R = never>(
   repoRoot: string,
   mergeBase: string,
-  rewrites: ReadonlyArray<ExpectationRewrite>
+  rewrites: ReadonlyArray<ExpectationRewrite>,
+  takeBuildWidth: Effect.Effect<number, never, R> = Effect.sync(() => localQualityConcurrencyPlan().rootTurbo)
 ): Effect.fn.Return<
   ReadonlyArray<ExpectationRewriteVerdict>,
   YeetCommandError,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
+  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git | R
 > {
   const files = rewrittenTestFiles(rewrites);
   if (A.isReadonlyArrayEmpty(files)) {
@@ -776,7 +813,8 @@ export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrit
       }
       return yield* Effect.forEach(
         files,
-        ([testFile, count]) => classifyOnBase(baseRoot, testFile, baseFileFor(rewrites, testFile), count),
+        ([testFile, count]) =>
+          classifyOnBase(baseRoot, testFile, baseFileFor(rewrites, testFile), count, takeBuildWidth),
         { concurrency: 1 }
       );
     }),
