@@ -204,12 +204,6 @@
         ]
       },
       {
-        "name": "@beep/doc-text",
-        "patterns": [
-          "packages/drivers/doc-text/src/**"
-        ]
-      },
-      {
         "name": "@beep/docket-intake",
         "patterns": [
           "apps/docket-intake/src/**"
@@ -660,33 +654,15 @@
         ]
       },
       {
-        "name": "@beep/practice-gateway",
-        "patterns": [
-          "apps/practice-gateway/src/**"
-        ]
-      },
-      {
         "name": "@beep/practice-kg-mcp",
         "patterns": [
           "apps/practice-kg-mcp/src/**"
         ]
       },
       {
-        "name": "@beep/practice-mail-tagging",
-        "patterns": [
-          "apps/practice-mail-tagging/src/**"
-        ]
-      },
-      {
         "name": "@beep/practice-review-hub",
         "patterns": [
           "apps/practice-review-hub/src/**"
-        ]
-      },
-      {
-        "name": "@beep/practice-setup",
-        "patterns": [
-          "apps/practice-setup/src/**"
         ]
       },
       {
@@ -945,12 +921,6 @@
         "name": "@beep/walker",
         "patterns": [
           "packages/foundation/capability/walker/src/**"
-        ]
-      },
-      {
-        "name": "@beep/windows-secrets",
-        "patterns": [
-          "packages/drivers/windows-secrets/src/**"
         ]
       },
       {
@@ -1673,27 +1643,6 @@
         ]
       },
       {
-        "from": "@beep/doc-text",
-        "allow": [
-          "@beep/doc-text",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/doc-text",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/docket-intake",
         "allow": [
           "@beep/anthropic",
@@ -2372,7 +2321,6 @@
       {
         "from": "@beep/law-practice-server",
         "allow": [
-          "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
           "@beep/file-processing",
@@ -2394,11 +2342,9 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/uspto",
           "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/box",
           "@beep/csv",
           "@beep/duckdb",
           "@beep/file-processing",
@@ -2420,7 +2366,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text",
-          "@beep/uspto",
           "@beep/utils"
         ]
       },
@@ -3323,49 +3268,6 @@
         ]
       },
       {
-        "from": "@beep/practice-gateway",
-        "allow": [
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/m365-mcp",
-          "@beep/mcp-kit",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-gateway",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/windows-secrets"
-        ],
-        "allowTypeOnly": [
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/m365-mcp",
-          "@beep/mcp-kit",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-gateway",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils",
-          "@beep/windows-secrets"
-        ]
-      },
-      {
         "from": "@beep/practice-kg-mcp",
         "allow": [
           "@beep/duckdb",
@@ -3399,37 +3301,6 @@
         ]
       },
       {
-        "from": "@beep/practice-mail-tagging",
-        "allow": [
-          "@beep/box",
-          "@beep/duckdb",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/memfs",
-          "@beep/practice-mail-tagging",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/box",
-          "@beep/duckdb",
-          "@beep/identity",
-          "@beep/law-practice-domain",
-          "@beep/law-practice-server",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/memfs",
-          "@beep/practice-mail-tagging",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
         "from": "@beep/practice-review-hub",
         "allow": [
           "@beep/identity",
@@ -3454,25 +3325,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/practice-setup",
-        "allow": [
-          "@beep/identity",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-setup",
-          "@beep/schema",
-          "@beep/test-runner"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/mcpb-kit",
-          "@beep/memfs",
-          "@beep/practice-setup",
-          "@beep/schema",
-          "@beep/test-runner"
         ]
       },
       {
@@ -4498,19 +4350,6 @@
           "@beep/memfs",
           "@beep/schema",
           "@beep/walker"
-        ]
-      },
-      {
-        "from": "@beep/windows-secrets",
-        "allow": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/windows-secrets"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/windows-secrets"
         ]
       },
       {
