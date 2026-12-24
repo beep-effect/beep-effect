@@ -162,8 +162,8 @@ describe("@beep/law-practice-use-cases review verdict round trip", () => {
 
         yield* verdictAt(T_RIGHT, finding(BATCH_A, "right"));
         yield* verdictAt(T_WRONG, finding(BATCH_B, "partly"));
-        const openItems5 = yield* queue.openItems([item]);
-        expect(openItems5).toStrictEqual([]);
+        const openItems = yield* queue.openItems([item]);
+        expect(openItems).toStrictEqual([]);
       })
     );
   });

@@ -16,8 +16,6 @@ import { PatentNumber } from "../PatentNumber/index.ts";
 const $I = $LawPracticeDomainId.create("values/PatentMetadata/PatentMetadata");
 
 /**
- * Schema-first patent reference parsed from a raw document identifier.
- *
  * **Example** (Build structured patent reference)
  *
  * ```ts
@@ -42,7 +40,7 @@ export class PatentReference extends S.Opaque<PatentReference, { readonly brand:
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       $I.annoteKey("PatentReference.country", {
-        description: "WIPO ST.3 office code parsed from the reference.",
+        description: "WIPO ST.3 office code.",
       })
     ),
     number: PatentNumber.pipe(
@@ -56,12 +54,12 @@ export class PatentReference extends S.Opaque<PatentReference, { readonly brand:
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       $I.annoteKey("PatentReference.kindCode", {
-        description: "WIPO ST.16 kind code parsed from the reference.",
+        description: "WIPO ST.16 kind code.",
       })
     ),
   }).pipe(
     $I.annoteSchema("PatentReference", {
-      description: "Parsed patent document reference components.",
+      description: "Patent document reference: office code, publication number and kind code.",
     })
   )
 ) {}
