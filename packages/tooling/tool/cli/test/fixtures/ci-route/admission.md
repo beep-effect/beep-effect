@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads. Moving packet inputs into their owning pac
 14 of the 65 disagreement groups. Only the two citation readers, the Semantica
 report reader and general goal operations still select CI work through the goal data registry.
 
-Corpus admission SHA-256: `c523bed84a2212fc5cc7a1ef67fbc21d2f8ecdfd5deb20cbd1f2a059aa19567b`
+Corpus admission SHA-256: `63b89a45e015bd532f29478e1b2372bb92e91368347068fd0eb69498784fcbf3`
 
 ## Turbo inputs
 

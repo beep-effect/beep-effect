@@ -25,7 +25,7 @@ import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { describe, expect } from "@effect/vitest";
-import { assertExitSuccess, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { assertExitSuccess, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
@@ -70,6 +70,7 @@ const pilotRepository = Effect.gen(function* () {
   yield* writeProjectFile(`goals/${PILOT_SLUG}/ops/manifest.json`, manifest);
   yield* writeProjectFile(`goals/${PILOT_SLUG}/README.md`, "# Adoption pilot\n");
   yield* writeProjectFile(`goals/${PILOT_SLUG}/history/reflections/pilot.md`, "# Reflection\n");
+  yield* writeProjectFile(`goals/${PILOT_SLUG}/research/.gitkeep`, "");
   yield* writeProjectFile("goals/_template/ops/manifest.json", "{}\n");
   yield* writeProjectFile("goals/_template/SPEC.md", "# Specification\n");
   yield* gitFixture(root);
@@ -296,6 +297,14 @@ it.layer(commandTestLayer, { concurrent: false, timeout: "60 seconds" })((it) =>
             const action = file.path === "ops/manifest.json" ? "preserve" : "retain";
             expect(matches[0]?.action).toBe(action);
           }
+          const marker = A.findFirst(
+            plan.entries,
+            (entry) => entry.path === `${snapshot.packetPath}/research/.gitkeep`
+          );
+          assertSome(
+            O.map(marker, (entry) => entry.ownership),
+            "generated"
+          );
 
           const unmodeledKeys = pipe(
             plan.preservations,
