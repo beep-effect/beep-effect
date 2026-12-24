@@ -10,7 +10,7 @@
  * a pure function: it reads nothing and sends nothing.
  *
  * @category guards
- * @since 0.1.0
+ * @since 0.0.0
  */
 
 import { $M365McpId } from "@beep/identity/packages";
@@ -47,7 +47,7 @@ const $I = $M365McpId.create("OutboxSendGuard");
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxSendExpectation extends S.Opaque<OutboxSendExpectation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -86,7 +86,7 @@ export class OutboxSendExpectation extends S.Opaque<OutboxSendExpectation, { rea
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const OutboxSendMismatchField = LiteralKit([
   "not-created-here",
@@ -116,7 +116,7 @@ export const OutboxSendMismatchField = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type;
 
@@ -132,7 +132,7 @@ export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type;
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxSendMismatch extends S.Opaque<OutboxSendMismatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -167,7 +167,7 @@ export class OutboxSendMismatch extends S.Opaque<OutboxSendMismatch, { readonly 
  * ```
  *
  * @category models
- * @since 0.1.0
+ * @since 0.0.0
  */
 export class OutboxSendCheck extends S.Opaque<OutboxSendCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -210,7 +210,7 @@ const addressSet = flow(A.map(normalizeAddress), A.dedupe, sortStrings);
  * ```
  *
  * @category guards
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const storedRecipientAddresses: (recipients: O.Option<ReadonlyArray<GraphRecipient>>) => ReadonlyArray<string> =
   flow(
@@ -260,13 +260,49 @@ const sameMultiset = (
  * ```
  *
  * @category guards
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const sameAttachments: {
   (right: ReadonlyArray<OutboxAttachmentDigest>): (left: ReadonlyArray<OutboxAttachmentDigest>) => boolean;
   (left: ReadonlyArray<OutboxAttachmentDigest>, right: ReadonlyArray<OutboxAttachmentDigest>): boolean;
 } = dual(2, (left: ReadonlyArray<OutboxAttachmentDigest>, right: ReadonlyArray<OutboxAttachmentDigest>): boolean =>
   sameMultiset(left, right, sizeNameAndDigest)
+);
+
+/**
+ * Whether a stored attachment list holds every attachment of another list,
+ * counting duplicates and ignoring order and anything else it stores.
+ *
+ * **Example** (A forward keeps the original's files beside the uploaded one)
+ *
+ * ```ts
+ * import { OutboxAttachmentDigest } from "@beep/m365-mcp/OutboxAttachmentSource"
+ * import { holdsAttachments } from "@beep/m365-mcp/OutboxSendGuard"
+ * import { Sha256Hex } from "@beep/schema/Sha256"
+ *
+ * const file = (name: string) => OutboxAttachmentDigest.make({ name, sha256: Sha256Hex.make("0".repeat(64)), size: 4 })
+ * console.log(holdsAttachments([file("original.pdf"), file("added.pdf")], [file("added.pdf")]))
+ * // true
+ * console.log(holdsAttachments([file("added.pdf")], [file("added.pdf"), file("added.pdf")]))
+ * // false
+ * ```
+ *
+ * @category guards
+ * @since 0.0.0
+ */
+export const holdsAttachments: {
+  (expected: ReadonlyArray<OutboxAttachmentDigest>): (stored: ReadonlyArray<OutboxAttachmentDigest>) => boolean;
+  (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean;
+} = dual(
+  2,
+  (stored: ReadonlyArray<OutboxAttachmentDigest>, expected: ReadonlyArray<OutboxAttachmentDigest>): boolean => {
+    const copiesIn = (attachments: ReadonlyArray<OutboxAttachmentDigest>, key: string): number =>
+      A.length(A.filter(attachments, (attachment) => sizeNameAndDigest(attachment) === key));
+    return A.every(expected, (attachment) => {
+      const key = sizeNameAndDigest(attachment);
+      return copiesIn(stored, key) >= copiesIn(expected, key);
+    });
+  }
 );
 
 /**
@@ -305,7 +341,7 @@ export const sameAttachments: {
  * ```
  *
  * @category guards
- * @since 0.1.0
+ * @since 0.0.0
  */
 export const checkSendExpectation = (check: OutboxSendCheck): O.Option<OutboxSendMismatch> => {
   const { draft, expect, stored } = check;

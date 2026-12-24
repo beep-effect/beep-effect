@@ -2,7 +2,7 @@
  * MCP protocol versions both Microsoft 365 hosts answer.
  *
  * @internal
- * @since 0.1.0
+ * @since 0.0.0
  */
 import * as McpProtocol from "effect/ai/McpProtocol";
 import type * as Arr from "effect/Array";
