@@ -11,7 +11,7 @@ cd "$repo_root" || exit 0
 # In cloud sessions the bootstrap reinstalls beside this hook, so the directory
 # above can exist mid-install; its lock stamp says when the install is done.
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || [ "${BEEP_AGENT_HOST:-}" = "cloud" ]; then
-  lock_hash="$(sha256sum bun.lock 2>/dev/null | cut -d' ' -f1)"
+  lock_hash="$({ sha256sum bun.lock || shasum -a 256 bun.lock; } 2>/dev/null | cut -d' ' -f1)"
   [ -n "$lock_hash" ] || exit 0
   [ "$(cat node_modules/.beep-cloud-bootstrap.lock.sha256 2>/dev/null)" = "$lock_hash" ] || exit 0
 fi

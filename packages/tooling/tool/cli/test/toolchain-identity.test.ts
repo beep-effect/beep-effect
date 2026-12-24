@@ -1,6 +1,6 @@
 import * as NodeURL from "node:url";
 import { Git } from "@beep/git/Git";
-import { runCheckGate } from "@beep/repo-cli/commands/Gate";
+import { QueryWhere, runCheckGate, showRunLines } from "@beep/repo-cli/commands/Gate";
 import { requirePinnedCompiler } from "@beep/repo-cli/commands/Toolchain";
 import { runPackageVerifyAtRootForTesting } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
@@ -77,12 +77,17 @@ it.layer(TestLayer, { timeout: "30 seconds" })("typecheck compiler identity", (i
     })
   );
 
-  it.effect("stops the package check gate before the compiler runs", () =>
+  it.effect("stops the package check gate before the compiler runs and records the refusal", () =>
     Effect.gen(function* () {
       const flags = { audience: [], human: [], agent: [true], ci: [] };
       const stock = yield* tempRepo(O.some(STOCK));
       const refused = yield* Effect.flip(runCheckGate(stock.packageRoot, flags));
-      expect(refused._tag).toBe("CompilerIdentityMismatch");
+      expect(refused._tag).toBe("GateToolExit");
+      const printed = yield* TestConsole.logLines;
+      expect(printed).toContainEqual(expect.stringContaining(REPAIR));
+      const where = QueryWhere.make({ dir: O.some(stock.packageRoot), run: O.none() });
+      const recorded = yield* showRunLines("check", where);
+      expect(recorded).toContainEqual(expect.stringContaining("check @beep/demo: ERRORED"));
       const ranWithStock = yield* stock.compilerRan;
       expect(ranWithStock).toBe(false);
       const patched = yield* tempRepo(O.some(PATCHED));

@@ -18,7 +18,7 @@ report() {
 # The cloud bootstrap installs beside this hook and reports its own failures.
 # Its stamps say when the install and then the compiler patch have finished.
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || [ "${BEEP_AGENT_HOST:-}" = "cloud" ]; then
-  lock_hash="$(sha256sum bun.lock 2>/dev/null | cut -d' ' -f1)"
+  lock_hash="$({ sha256sum bun.lock || shasum -a 256 bun.lock; } 2>/dev/null | cut -d' ' -f1)"
   [ -n "$lock_hash" ] || exit 0
   [ "$(cat node_modules/.beep-cloud-bootstrap.lock.sha256 2>/dev/null)" = "$lock_hash" ] || exit 0
   [ -f node_modules/.beep-cloud-bootstrap.prepare.sha256 ] || exit 0

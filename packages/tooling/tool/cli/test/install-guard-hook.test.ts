@@ -44,6 +44,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("install guard SessionSt
     readonly links?: ReadonlyArray<string>;
     readonly modules?: boolean;
     readonly stamps?: Readonly<Record<string, string>>;
+    readonly tools?: Readonly<Record<string, string>>;
   }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -74,9 +75,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("install guard SessionSt
         { concurrency: 1, discard: true }
       );
     }
+    yield* Effect.forEach(
+      R.toEntries(options.tools ?? {}),
+      ([name, script]) =>
+        write(`bin/${name}`, `#!/bin/sh\n${script}\n`).pipe(Effect.flatMap((tool) => fs.chmod(tool, 0o755))),
+      { concurrency: 1, discard: true }
+    );
     const result = Bun.spawnSync(["bash", hookPath], {
       cwd: repo,
-      env: { CLAUDE_PROJECT_DIR: repo, HOME: repo, PATH: "/usr/bin:/bin", ...options.env },
+      env: { CLAUDE_PROJECT_DIR: repo, HOME: repo, PATH: `${path.join(repo, "bin")}:/usr/bin:/bin`, ...options.env },
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
@@ -141,6 +148,18 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("install guard SessionSt
       expect(patching).toStrictEqual(silent);
       const finished = yield* runHook({ compiler: STOCK, env, stamps: { lock, prepare: "done" } });
       expect(finished.stdout).toContain("bun run prepare");
+    })
+  );
+
+  it.effect("hashes the lockfile with shasum where sha256sum is unavailable", () =>
+    Effect.gen(function* () {
+      const reported = yield* runHook({
+        compiler: STOCK,
+        env: { CLAUDE_CODE_REMOTE: "true" },
+        stamps: { lock: "portable", prepare: "done" },
+        tools: { sha256sum: "exit 127", shasum: "echo 'portable  bun.lock'" },
+      });
+      expect(reported.stdout).toContain("bun run prepare");
     })
   );
 });

@@ -102,6 +102,6 @@ export const requirePinnedCompiler = Effect.fn("Toolchain.requirePinnedCompiler"
   return yield* CompilerIdentityMismatch.make({
     expected,
     installed,
-    message: `Refusing to type-check: tsrs --version is "${installed || "unavailable"}", but package.json pins "${expected}". This compiler can pass code that fails in CI. On a trusted branch, run \`bun install --frozen-lockfile && bun run prepare\` at the repository root.`,
+    message: `Refusing to type-check: wrong compiler. On a trusted branch, run \`bun install --frozen-lockfile && bun run prepare\` at the repository root. tsrs --version is "${installed || "unavailable"}", but package.json pins "${expected}"; this compiler can pass code that fails in CI.`,
   });
 });
