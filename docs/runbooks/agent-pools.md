@@ -577,47 +577,29 @@ git_state | diff "$LANE.git-before" - && git status --porcelain   # after the la
 The index digest covers staged content, not just staged paths, so re-staging a changed file also
 shows up. Any diff line means a git write happened inside the lane: stop and inspect before staging.
 
-## Hooks and metrics
+## Hooks
 
-Native `.cursor/hooks.json` (schema `version: 1`) routes six events to the D14 adapter at
-`.cursor/hooks/hook-pulse.sh` — it answers Cursor's protocol first, then maps camelCase event names
-to PascalCase and runs the shared writer body as `agentKind cursor-cli` under a 3 s cap so metrics
-never sit on the allow/continue critical path (D9, D14, D19). A seventh entry,
-`beforeShellExecution` → `deny-shell.sh` (`failClosed`), is the D21 second layer (Structural guards).
+Native `.cursor/hooks.json` (schema `version: 1`) registers one hook: `beforeShellExecution` →
+`.cursor/hooks/deny-shell.sh` (`failClosed`), the D21 second layer (Structural guards).
 
-**Registered in `.cursor/hooks.json`:**
-
-| Event | Ledger event | Headless (`-p`) |
-| --- | --- | --- |
-| `preToolUse` | PreToolUse | fires (smoke: 3) |
-| `postToolUse` | PostToolUse | fires (smoke: 2) |
-| `postToolUseFailure` | PostToolUseFailure | fires (smoke: 1) |
-| `sessionEnd` | SessionEnd — also the Stop stand-in | fires (smoke: 1) |
-| `stop` | Stop | registered; GAP — did not fire headless |
-| `beforeSubmitPrompt` | UserPromptSubmit | registered; GAP — did not fire headless |
-
-**Observed in the smoke test, not wired** (`cursor-agent` 2026.09.10, 65 s wall): `sessionStart`
-(no `HookPulseEvent` literal; deliberately unwired, D14/SPEC), `afterFileEdit` (no output
-channel, so not the law-pulse hook), `beforeShellExecution`, `afterShellExecution`. law-pulse
-belongs on `postToolUse`, the only Cursor event that returns `additional_context`, matched on
-write tools (Cursor's write `tool_input` carries `path`/`fileText`, not `file_path`); it and the
-yeet-inbox P0 deny on `preToolUse` are Goal A follow-on work (`goals/agent-pool-doctrine/PLAN.md`),
-not shipped.
-
-**GAPs (D13):** `stop`, `beforeSubmitPrompt`, and any Notification analogue do not fire headless.
-UserPromptSubmit and Notification pulses are absent; wait attribution stays comparable only within
-the `cursor-cli` harness.
+**Events for a new hook.** In a headless (`-p`) smoke test (`cursor-agent` 2026.09.10), `preToolUse`,
+`postToolUse`, `postToolUseFailure`, `sessionStart`, `sessionEnd`, `afterFileEdit`,
+`beforeShellExecution` and `afterShellExecution` fired. `stop` and `beforeSubmitPrompt` did not, and
+Cursor has no Notification event. `afterFileEdit` has no output channel. law-pulse belongs on
+`postToolUse`, the only Cursor event that returns `additional_context`, matched on write tools
+(Cursor's write `tool_input` carries `path`/`fileText`, not `file_path`). It and the yeet-inbox P0
+deny on `preToolUse` are not shipped (`goals/agent-pool-doctrine/PLAN.md`).
 
 **Cloud Agent differences (D19):** Cloud Agents load only repo command hooks — no `sessionStart` /
 `sessionEnd`. Use native `.cursor/hooks.json`; do not rely on the account-flagged third-party
 loader (`.claude/settings.json`), which skips PostToolUseFailure and Notification.
 
 **Permission protocol.** Hook stdin delivers snake_case keys (`hook_event_name`, `session_id`,
-`cwd`, `transcript_path`, `tool_name`, …) matching what the pulse script already reads. Hooks run
-host-side. Every hook on a permission event (`preToolUse`, `beforeShellExecution`,
-`beforeMCPExecution`, `beforeReadFile`, `subagentStart`) must print a decision — an empty stdout
-is malformed JSON and **blocks the tool**. The adapter prints `{"permission":"allow"}`, the lowest
-priority, so a deny from another hook (yeet-inbox P0) still wins; exit 2 denies.
+`cwd`, `transcript_path`, `tool_name`, …). Hooks run host-side. Every hook on a permission event
+(`preToolUse`, `beforeShellExecution`, `beforeMCPExecution`, `beforeReadFile`, `subagentStart`) must
+print a decision — an empty stdout is malformed JSON and **blocks the tool**.
+`{"permission":"allow"}` has the lowest priority, so a deny from another hook still wins; exit 2
+denies.
 
 Artifacts: [explorations/cursor-agent-pool/ops/hooks-smoke/](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/cursor-agent-pool/ops/hooks-smoke).
 

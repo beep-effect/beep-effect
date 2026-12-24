@@ -1,7 +1,13 @@
 # Agent desktop notifications
 
-The Claude Code and Codex `PermissionRequest` hooks invoke the shared
-`.claude/hooks/sequence-break-notifier.sh` worker after recording the wait.
+Claude Code and Codex run `.claude/hooks/permission-notice.sh` on `PreToolUse`,
+`PermissionRequest`, `PostToolUse`, `PostToolUseFailure`, `PermissionDenied` and
+`SessionEnd`. The hook records each event as one row. After a `PermissionRequest`
+row it starts the `.claude/hooks/sequence-break-notifier.sh` worker, which reads
+the rows to see whether the wait is still open. Cursor has no permission-request
+event, so it has no such notice. A cloud session (`BEEP_AGENT_HOST=cloud`) records
+the rows but starts no worker, because there is no desktop to notify.
+
 Desktop notifications identify the agent, owning clone, and linked worktree.
 For example:
 
@@ -79,19 +85,40 @@ worker, and expires after one hour. Each wait has at most one live action listen
 A later stage stops it (needs `pkill`; without it the stage is damped) and starts a
 replacement listener on the same card, so a clickable card escalates in place.
 Phone escalation continues normally. Dismissing a notification never opens an app.
-The listener checks that the wait is still open and honors the hook-pulse disarm
-sentinel before opening a destination.
+The listener checks that the wait is still open and that notices are not silenced
+before opening a destination.
 It requires `notify-send`, `stdbuf`, and `xdg-open`; without the action helpers,
 delivery falls back to a labeled notification. Desktop focus policy can still
 affect whether an application comes to the foreground.
 
+## Silencing notices
+
+Create the file `hook-pulse.disarmed` in the evidence folder to stop the notices, and
+delete it to get them back. The evidence folder is `$BEEP_AGENT_EVIDENCE_ROOT`, by
+default `~/.local/state/beep/agent-evidence`.
+
+```sh
+touch ~/.local/state/beep/agent-evidence/hook-pulse.disarmed
+rm ~/.local/state/beep/agent-evidence/hook-pulse.disarmed
+```
+
+The file silences this worker and the pull request wave worker, and it stops the
+event rows of `.claude/hooks/circuit-breaker.sh`. `permission-notice.sh` keeps
+recording its rows. `BEEP_HOOK_PULSE_DISARM_SENTINEL` points the workers at another
+file.
+
 ## Evidence and privacy
 
+`permission-notice.sh` writes to
+`hook-events/permission-events-<day>-<session>.ndjson` in the evidence folder. A row
+holds the time, agent kind, session digest, event, tool name and tool use ID, and
+nothing else. The digest is a salted SHA-256 of the session ID. When a session ends,
+the hook deletes its own files older than two days.
+
 Clone/worktree names and session destinations are local presentation context.
-They are neither added to Hook Pulse / sequence-break evidence nor sent to ntfy.
-Phone notifications keep their existing generic text. The worker still never
-receives questions, commands, tool inputs, or tool results. Reminder timing,
-wait-bracket resolution, storm damping, and the shared kill switch are unchanged.
+They are neither added to the rows or the worker's evidence nor sent to ntfy.
+Phone notifications carry a generic text. The worker never receives questions,
+commands, tool inputs, or tool results.
 
 A successful desktop receipt means the transport accepted the send (or the
 terminal accepted the OSC bytes); it does not prove a user saw or clicked it.

@@ -46,11 +46,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("hook launch project con
         [attacker, "attacker"],
       ];
       for (const [dir, label] of fixtureDirs) {
-        const shell = path.join(dir, ".claude", "hooks", "hook-pulse.sh");
+        const shell = path.join(dir, ".claude", "hooks", "push-guard.sh");
         yield* fs.writeFileString(shell, `#!/bin/sh\necho ${label}-shell\n`);
         yield* fs.chmod(shell, 0o755);
       }
-      const shellCommand = A.findFirst(guarded, (command) => Str.includes("hook-pulse.sh")(command)).pipe(
+      const shellCommand = A.findFirst(guarded, (command) => Str.includes("push-guard.sh")(command)).pipe(
         O.getOrElse(() => "")
       );
       expect(shellCommand).not.toBe("");
