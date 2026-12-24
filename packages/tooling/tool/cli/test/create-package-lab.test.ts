@@ -15,7 +15,7 @@ import {
   LabManifestFromJsonString,
   LabPostgresSchemaName,
   RETIRED_REGISTRY_PATH,
-} from "@beep/repo-cli/test/Labs";
+} from "@beep/repo-cli-kit/cli/Labs/index";
 import { FsUtilsLive, TSMorphServiceLive } from "@beep/repo-utils";
 import { daysInMonth, today } from "@beep/schema/LocalDate";
 import { it } from "@beep/test-runner";

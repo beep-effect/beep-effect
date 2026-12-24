@@ -578,7 +578,7 @@ it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds
           }
           const metadata = NotesCommit.make({
             message: "notes: project the map",
-            name: "beep history notes",
+            name: "beep notes projector",
             email: "noreply@beep-effect.com",
             timestamp: 1793923200,
           });

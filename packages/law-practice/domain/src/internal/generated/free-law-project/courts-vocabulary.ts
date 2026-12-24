@@ -1,8 +1,6 @@
 /**
  * Generated from a pinned Free Law Project data archive.
  *
- * Refresh with `bun run beep sync-data-to-ts --target courts-db`.
- *
  * @packageDocumentation
  * @since 0.0.0
  */

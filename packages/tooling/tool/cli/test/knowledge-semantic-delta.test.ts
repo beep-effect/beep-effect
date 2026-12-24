@@ -222,7 +222,7 @@ const BOOT_FAILURE = KnowledgeProbeBootError.make({
   message: A.join(
     [
       '\u001B[31mCurrent-checkout probe against archive data "/tmp/beep-knowledge-semantic-delta-8YSRkf/base-scratch/command-probe.ts" failed with exit 1.\u001B[0m',
-      "SyntaxError:\u0001 Export named 'DEFAULT_AI_METRICS_DATA_ROOT' not found in module '/repo/packages/tooling/library/ai-metrics/src/index.ts'.",
+      "SyntaxError:\u0001 Export named 'DEFAULT_REPO_ROOT_MARKERS' not found in module '/repo/packages/tooling/library/repo-utils/src/index.ts'.",
       "",
       "Bun v1.3.14 (Linux x64)",
     ],
@@ -1886,7 +1886,7 @@ describe("knowledge semantic-delta base probe boot failure", () => {
 
         assert.strictEqual(report.probePolicy, "skipped-base-boot-failure");
         assert.include(detail, "failed with exit 1");
-        assert.include(detail, "DEFAULT_AI_METRICS_DATA_ROOT");
+        assert.include(detail, "DEFAULT_REPO_ROOT_MARKERS");
         assert.include(detail, "<absolute-path>");
         assert.notInclude(detail, "/tmp/beep-knowledge-semantic-delta");
         assert.notInclude(detail, "/repo/packages");
@@ -1955,7 +1955,7 @@ describe("knowledge semantic-delta base probe boot failure", () => {
         );
 
         assert.strictEqual(error._tag, "KnowledgeOperationalError");
-        assert.include(error.message, "DEFAULT_AI_METRICS_DATA_ROOT");
+        assert.include(error.message, "DEFAULT_REPO_ROOT_MARKERS");
         assert.notInclude(error.message, "/tmp/beep-knowledge-semantic-delta");
         assert.notInclude(error.message, "/repo/packages");
       })
@@ -1976,7 +1976,7 @@ describe("knowledge semantic-delta base probe boot failure", () => {
         );
 
         assert.strictEqual(error._tag, "KnowledgeOperationalError");
-        assert.include(error.message, "DEFAULT_AI_METRICS_DATA_ROOT");
+        assert.include(error.message, "DEFAULT_REPO_ROOT_MARKERS");
         assert.notInclude(error.message, "/tmp/beep-knowledge-semantic-delta");
         assert.notInclude(error.message, "/repo/packages");
       })
@@ -2042,7 +2042,7 @@ describe("knowledge semantic-delta base probe boot failure", () => {
 
         assert.strictEqual(error._tag, "KnowledgeOperationalError");
         assert.include(error.message, "malformed output");
-        assert.notInclude(error.message, "DEFAULT_AI_METRICS_DATA_ROOT");
+        assert.notInclude(error.message, "DEFAULT_REPO_ROOT_MARKERS");
       })
     );
   });
@@ -2057,13 +2057,13 @@ describe("knowledge semantic-delta base probe boot failure", () => {
         const clean = yield* encodeKnowledgeSemanticDeltaReportJson(scan17);
 
         assert.include(degraded, `"probePolicy":"skipped-base-boot-failure"`);
-        assert.include(degraded, "DEFAULT_AI_METRICS_DATA_ROOT");
+        assert.include(degraded, "DEFAULT_REPO_ROOT_MARKERS");
         assert.include(degraded, "<absolute-path>");
         assert.notInclude(degraded, "/tmp/beep-knowledge-semantic-delta");
         assert.notInclude(degraded, "/repo/packages");
         assert.notInclude(degraded, "\\u001b");
         assert.notInclude(degraded, "\\u0001");
-        assert.include(human, "DEFAULT_AI_METRICS_DATA_ROOT");
+        assert.include(human, "DEFAULT_REPO_ROOT_MARKERS");
         assert.include(human, "<absolute-path>");
         assert.notInclude(human, "/tmp/beep-knowledge-semantic-delta");
         assert.notInclude(human, "/repo/packages");

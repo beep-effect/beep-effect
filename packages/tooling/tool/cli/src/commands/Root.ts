@@ -7,8 +7,6 @@
  */
 import * as Command from "effect/cli/Command";
 import { accountsCommand } from "./Accounts/index.ts";
-import { agentEffectivenessCommand } from "./AgentEffectiveness/index.ts";
-import { aiMetricsCommand } from "./AIMetrics/index.ts";
 import { architectureCommand } from "./Architecture/index.ts";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
@@ -30,14 +28,10 @@ import { gateCommand } from "./Gate/index.ts";
 import { gitCommand } from "./Git/index.ts";
 import { githubCommand } from "./Github/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
-import { harnessLedgerCommand } from "./HarnessLedger/index.ts";
-import { historyCommand } from "./History/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
 import { imageCommand } from "./Image/index.ts";
-import { kbCommand } from "./Kb/index.ts";
 import { knowledgeCommand } from "./Knowledge/index.ts";
-import { labsCommand } from "./Labs/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
 import { modelsCommand } from "./Models/index.ts";
@@ -52,7 +46,6 @@ import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
 import { sessionCommand } from "./Session/index.ts";
 import { skillsCommand } from "./Skills/index.ts";
-import { syncDataToTsCommand } from "./SyncDataToTs/index.ts";
 import { toolchainCommand } from "./Toolchain/index.ts";
 import { topoSortCommand } from "./TopoSort/index.ts";
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts";
@@ -90,8 +83,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
   Command.withDescription("CLI tool for managing beep-effect monorepo packages"),
   Command.withSubcommands([
     topoSortCommand,
-    agentEffectivenessCommand,
-    aiMetricsCommand,
     architectureCommand,
     cacheCommand,
     ciCommand,
@@ -108,15 +99,11 @@ export const rootCommand = Command.make("beep-cli").pipe(
     gitCommand,
     githubCommand,
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
-    harnessLedgerCommand,
-    historyCommand,
     holdsCommand,
     identityCommand,
-    kbCommand,
     refsCommand,
     imageCommand,
     knowledgeCommand,
-    labsCommand,
     lintCommand,
     gateCommand,
     lawsCommand,
@@ -136,7 +123,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     schemaIdiomsCommand,
     effectIdiomsCommand,
     skillsCommand,
-    syncDataToTsCommand,
     toolchainCommand,
     tsconfigSyncCommand,
     versionSyncCommand,

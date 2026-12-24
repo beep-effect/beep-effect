@@ -2,17 +2,12 @@
  * The single wire contract for machine-readable schema-first policy findings.
  *
  * `beep lint schema-first` emits one JSON object per finding, prefixed with
- * {@link SchemaFirstPolicyIssuePrefix}, on stdout. Two consumers parse those
- * lines back: Yeet's quality issue index and AgentEffectiveness's eval scorer.
- * Historically all three carried their own private copy of the shape, and the
- * copies had already drifted (Yeet required `severity`/`remediation`, the scorer
- * made both optional). This module is the one schema so any future drift becomes
+ * {@link SchemaFirstPolicyIssuePrefix}, on stdout, and Yeet's quality issue
+ * index parses those lines back. Both sides share this one schema, so drift is
  * a type error instead of a silently dropped line.
  *
- * The optionality is reconciled to the union of what the copies accepted:
- * `severity` and `remediation` are optional here, so every currently-emitted
- * line (which always includes both) decodes, and the emitter's output is
- * representable unchanged.
+ * `severity` and `remediation` are optional here. Every line the command emits
+ * includes both.
  *
  * ## Severity divergence (preserved, not unified)
  *
@@ -237,22 +232,7 @@ export const decodeSchemaFirstPolicyFindingLine = (line: string): O.Option<Schem
     ? codec.decodeOption(Str.slice(SchemaFirstPolicyIssuePrefix.length)(line))
     : O.none();
 
-/**
- * Line prefix (including the trailing space) that marks the list of files a
- * `beep lint schema-first --report-scanned-files` run actually scanned.
- *
- * **Example** (Prefix match on scanned-files line)
- *
- * ```ts
- * import { SchemaFirstScannedFilesPrefix } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log('[schema-first:scanned] ["a.ts"]'.startsWith(SchemaFirstScannedFilesPrefix)) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const SchemaFirstScannedFilesPrefix = "[schema-first:scanned] " as const;
+const SchemaFirstScannedFilesPrefix = "[schema-first:scanned] ";
 
 const scannedFilesCodec = S.String.pipe(S.Array, JsonStringCodec);
 
@@ -283,27 +263,3 @@ const scannedFilesCodec = S.String.pipe(S.Array, JsonStringCodec);
  */
 export const renderSchemaFirstScannedFilesLine = (files: ReadonlyArray<string>): Effect.Effect<string, S.SchemaError> =>
   scannedFilesCodec.encode(files).pipe(Effect.map((json) => `${SchemaFirstScannedFilesPrefix}${json}`));
-
-/**
- * Parse a stdout line into the list of files a schema-first scan covered,
- * dropping non-matching or malformed lines.
- *
- * **Example** (Parse scanned-files line or noise)
- *
- * ```ts
- * import { decodeSchemaFirstScannedFilesLine } from "@beep/repo-cli/test/SharedInternals"
- * import * as O from "effect/Option"
- *
- * console.log(decodeSchemaFirstScannedFilesLine('[schema-first:scanned] ["a.ts"]')) // Option.some(["a.ts"])
- * console.log(O.isNone(decodeSchemaFirstScannedFilesLine("noise"))) // true
- * ```
- *
- * @param line - A single stdout line.
- * @returns The scanned file list when the line is a well-formed scanned-files line.
- * @category codecs
- * @since 0.0.0
- */
-export const decodeSchemaFirstScannedFilesLine = (line: string): O.Option<ReadonlyArray<string>> =>
-  Str.startsWith(SchemaFirstScannedFilesPrefix)(line)
-    ? scannedFilesCodec.decodeOption(Str.slice(SchemaFirstScannedFilesPrefix.length)(line))
-    : O.none();

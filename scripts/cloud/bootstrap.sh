@@ -732,16 +732,6 @@ if [ -x "${BUN_INSTALL}/bin/portless" ] && ! link_global "${BUN_INSTALL}/bin/por
   warn "portless: installed in ${BUN_INSTALL}/bin, but the global link failed."
 fi
 
-# Commit-message overlay (refs/notes/history).
-# Adds the notes fetch refspec and display ref to this clone's config (each only
-# when absent) and fetches the ref, so `git log` shows the corrected messages.
-# Idempotent and never fatal: a VM without the ref or the network still boots.
-optional_status=0
-run_optional 60s bun run beep history notes sync || optional_status=$?
-if [ "${optional_status}" -ne 0 ]; then
-  warn "history notes sync $(optional_failure "${optional_status}"); git log will not show refs/notes/history until it runs."
-fi
-
 op_version=missing
 if [ -n "${op_path}" ]; then
   op_version="$(tool_version "${op_path}" --version)"

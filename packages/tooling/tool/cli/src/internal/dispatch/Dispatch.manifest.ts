@@ -90,14 +90,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "topo-sort", description: "Output workspace packages in topological dependency order" }, [
     "fs-utils",
   ])(() => import("../../commands/TopoSort/index.ts").then((module) => module.topoSortCommand)),
-  groupRoute(
-    { name: "agent-effectiveness", description: "Inspect and sync AI-agent effectiveness evidence" },
-    []
-  )(() => import("../../commands/AgentEffectiveness/index.ts").then((module) => module.agentEffectivenessCommand)),
-  groupRoute(
-    { name: "ai-metrics", description: "Collect, normalize, and plan deployment for AI-agent metrics" },
-    []
-  )(() => import("../../commands/AIMetrics/index.ts").then((module) => module.aiMetricsCommand)),
   groupRoute({ name: "architecture", description: "Schema-versioned architecture operation-plan utilities" }, [
     "fs-utils",
     "ts-morph",
@@ -165,17 +157,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),
   groupRoute(
-    {
-      name: "harness-ledger",
-      description: "Append-only harness evidence ledger (propose, disposition, list, prune-proposals, reconcile)",
-    },
-    []
-  )(() => import("../../commands/HarnessLedger/index.ts").then((module) => module.harnessLedgerCommand)),
-  groupRoute(
-    { name: "history", description: "Commit-message overlay published as git notes" },
-    []
-  )(() => import("../../commands/History/index.ts").then((module) => module.historyCommand)),
-  groupRoute(
     { name: "holds", description: "Temporary repo decisions as probe-backed holds" },
     []
   )(() => import("../../commands/Holds/index.ts").then((module) => module.holdsCommand)),
@@ -186,10 +167,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     },
     []
   )(() => import("../../commands/Identity/index.ts").then((module) => module.identityCommand)),
-  groupRoute(
-    { name: "kb", description: "Validate and project a generic evidence ledger" },
-    []
-  )(() => import("../../commands/Kb/index.ts").then((module) => module.kbCommand)),
   groupRoute(
     { name: "refs", description: "Manage the manifest-defined reference workspace" },
     []
@@ -202,9 +179,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "knowledge", description: "Knowledge-surface verification commands" },
     []
   )(() => import("../../commands/Knowledge/index.ts").then((module) => module.knowledgeCommand)),
-  groupRoute({ name: "labs", description: "Inspect lab apps under apps/labs" }, ["fs-utils", "ts-morph"])(() =>
-    import("../../commands/Labs/index.ts").then((module) => module.labsCommand)
-  ),
   // `lint deprecated-apis` resolves the admission-aware concurrency plan (memory-stats).
   groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph", "memory-stats"])(
     () => import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
@@ -299,10 +273,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "skills", description: "Manage repo-local Claude and Codex skill mirrors" },
     []
   )(() => import("../../commands/Skills/index.ts").then((module) => module.skillsCommand)),
-  groupRoute(
-    { name: "sync-data-to-ts", description: "Sync official upstream datasets into checked-in TypeScript modules" },
-    []
-  )(() => import("../../commands/SyncDataToTs/index.ts").then((module) => module.syncDataToTsCommand)),
   // Root `prepare` runs this during install: the platform base alone keeps it light.
   groupRoute(
     { name: "toolchain", description: "Patched TypeScript toolchain maintenance" },

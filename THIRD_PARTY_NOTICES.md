@@ -234,14 +234,13 @@ and TypeScript representation. No upstream endorsement is implied.
 
 ## Pinned RDF vocabularies
 
-The `pinned-vocabularies` target of `bun run beep sync-data-to-ts` projects
-curated term names from the vocabularies below into the identity registry
-shards (`packages/foundation/modeling/identity/registry/namespaces/`) and the
-`@beep/rdf` term modules. No ontology axioms, labels or definitions are
+The identity registry shards
+(`packages/foundation/modeling/identity/registry/namespaces/`) and the
+`@beep/rdf` term modules carry curated term names from the vocabularies below. No ontology axioms, labels or definitions are
 redistributed, except the nanopublication schema, which is vendored under its
 license as listed below. Changes: curated term selection and TypeScript representation.
 No upstream endorsement is implied. The SPAR vocabularies (CiTO, DEO, DoCO,
-FaBiO) are pinned by the same target and listed in the section above; the
+FaBiO) are pinned in the same way and listed in the section above; the
 sidecar `packages/foundation/modeling/rdf/src/Vocab/generated/namespace-pins.data.json`
 records each pin's digest.
 

@@ -9,8 +9,7 @@ the command layer only.
 ## 0. Preconditions
 
 - Set the lab manifest disposition to `promote` (hand-edit the lab's
-  `lab.manifest.json`); confirm the inventory reflects it with
-  `bun run beep labs list`.
+  `lab.manifest.json`).
 - No product code imports the lab (labs-must-never law). Step 5's
   `bun run beep delete-package <lab> --dry-run` re-proves this mechanically via
   the dependents refuse table.

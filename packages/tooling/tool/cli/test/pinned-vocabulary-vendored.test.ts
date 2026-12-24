@@ -1,4 +1,5 @@
-import { pinnedVocabularyRows } from "@beep/repo-cli/test/SyncDataToTs";
+import { RegistryVocab } from "@beep/identity/Registry";
+import { NamespacePinRows } from "@beep/rdf/Vocab/generated/NamespacePins.data";
 import { it } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assertTrue, strictEqual } from "@effect/vitest/utils";
@@ -18,16 +19,16 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
   (it) => {
     it.effect("keeps the vendored nanopublication schema byte-identical to its CC BY-SA 3.0 np pin", () =>
       Effect.gen(function* () {
-        const pin = O.getOrThrow(A.findFirst(pinnedVocabularyRows, (row) => row.prefix === "np"));
+        const pin = O.getOrThrow(A.findFirst(NamespacePinRows, (row) => row.prefix === "np"));
         const fs = yield* FileSystem.FileSystem;
         const path = yield* fs.realPath(vendoredSchema);
         const bytes = yield* fs.readFile(path);
         const crypto = yield* Digest.Digest;
         const digest = yield* crypto.digest(Digest.sha256, bytes);
-        strictEqual(Hex.encode(digest), pin.sha256);
+        strictEqual(`sha256:${Hex.encode(digest)}`, pin.digest);
         strictEqual(pin.license, "CC-BY-SA-3.0");
         const text = new TextDecoder().decode(bytes);
-        assertTrue(A.every(pin.terms, (term) => Str.includes(`np:${term} `)(text)));
+        assertTrue(A.every(RegistryVocab.np.terms, (term) => Str.includes(`np:${term} `)(text)));
       })
     );
   }

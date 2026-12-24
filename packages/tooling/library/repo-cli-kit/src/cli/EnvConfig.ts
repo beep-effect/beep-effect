@@ -204,30 +204,6 @@ export const isCiSync = (env: Readonly<Record<string, string | undefined>> = Bun
   runsInCi(RuntimeEnv.fromRecord(env));
 
 /**
- * Read an optional string config value through the `ConfigProvider` service.
- *
- * **Details**
- *
- * Unlike {@link configStringOption}, this surfaces the provider's config error
- * so callers can map it to a domain error at their boundary.
- *
- * **Example** (Effect for optional HOME)
- *
- * ```ts
- * import { readOptionalConfigString } from "@beep/repo-cli-kit/cli/EnvConfig"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(readOptionalConfigString("HOME")))
- * ```
- *
- * @param key - Config key to read.
- * @returns An Effect yielding the configured value when present.
- * @category configuration
- * @since 0.0.0
- */
-export const readOptionalConfigString = (key: string) =>
-  ConfigProvider.ConfigProvider.use(pipe(Config.String(key), Config.option).parse);
-
-/**
  * Read an optional redacted string config value through the `ConfigProvider`
  * service, keeping the value wrapped in `Redacted`.
  *

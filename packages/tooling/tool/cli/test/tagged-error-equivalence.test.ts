@@ -1,5 +1,3 @@
-import { AgentEffectivenessEvalScorerError } from "@beep/repo-cli/commands/AgentEffectiveness/AgentEffectiveness.errors";
-import { AiMetricsCommandError, AiMetricsStatusExit } from "@beep/repo-cli/commands/AIMetrics/AIMetrics.errors";
 import { CiCommandError } from "@beep/repo-cli/commands/Ci/Ci.errors";
 import { CodexCommandError } from "@beep/repo-cli/commands/Codex/Codex.errors";
 import {
@@ -56,7 +54,6 @@ import { ResearchCommandError } from "@beep/repo-cli/commands/Research/Research.
 import { RunnersCommandError } from "@beep/repo-cli/commands/Runners/Runners.errors";
 import { AwsResourcePending } from "@beep/repo-cli/commands/Runners/Runners.service";
 import { SkillsCommandError, SkillsDriftError } from "@beep/repo-cli/commands/Skills/Skills.errors";
-import { SyncDataToTsDriftError, SyncDataToTsError } from "@beep/repo-cli/commands/SyncDataToTs/SyncDataToTs.errors";
 import {
   TsconfigSyncCycleError,
   TsconfigSyncDriftError,
@@ -92,51 +89,6 @@ const expectDeclaredEquivalence = <A>(schema: S.Schema<A>, first: A, second: A, 
 };
 
 describe("repo-cli tagged-error declared equivalence", () => {
-  it("compares AiMetricsCommandError by declared fields", () => {
-    const first = AiMetricsCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = AiMetricsCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = AiMetricsCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(AiMetricsCommandError, first, second, different);
-  });
-  it("compares AiMetricsStatusExit by declared fields", () => {
-    const first = AiMetricsStatusExit.make({
-      message: "same",
-    });
-    const second = AiMetricsStatusExit.make({
-      message: "same",
-    });
-    const different = AiMetricsStatusExit.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(AiMetricsStatusExit, first, second, different);
-  });
-  it("compares AgentEffectivenessEvalScorerError by declared fields", () => {
-    const first = AgentEffectivenessEvalScorerError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = AgentEffectivenessEvalScorerError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = AgentEffectivenessEvalScorerError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(AgentEffectivenessEvalScorerError, first, second, different);
-  });
   it("compares CiCommandError by declared fields", () => {
     const first = CiCommandError.make({
       message: "same",
@@ -904,38 +856,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(SkillsDriftError, first, second, different);
-  });
-  it("compares SyncDataToTsError by declared fields", () => {
-    const first = SyncDataToTsError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = SyncDataToTsError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = SyncDataToTsError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(SyncDataToTsError, first, second, different);
-  });
-  it("compares SyncDataToTsDriftError by declared fields", () => {
-    const first = SyncDataToTsDriftError.make({
-      message: "same",
-      driftCount: 1,
-    });
-    const second = SyncDataToTsDriftError.make({
-      message: "same",
-      driftCount: 1,
-    });
-    const different = SyncDataToTsDriftError.make({
-      message: "different",
-      driftCount: 1,
-    });
-
-    expectDeclaredEquivalence(SyncDataToTsDriftError, first, second, different);
   });
   it("compares TsconfigSyncDriftError by declared fields", () => {
     const first = TsconfigSyncDriftError.make({

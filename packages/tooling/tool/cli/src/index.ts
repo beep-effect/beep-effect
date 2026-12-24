@@ -20,21 +20,6 @@
  */
 export { accountsCommand } from "./commands/Accounts/index.ts";
 /**
- * Agent-effectiveness evidence command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Agent-effectiveness evidence command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  agentEffectivenessCommand,
-} from "./commands/AgentEffectiveness/index.ts";
-/**
  * Turbo cache recovery and evidence command group.
  *
  * @category cli-commands
@@ -229,12 +214,6 @@ export {
   imageCommand,
 } from "./commands/Image/index.ts";
 /**
- * Generic knowledge ledger command group.
- * @category cli-commands
- * @since 0.0.0
- */
-export { kbCommand } from "./commands/Kb/index.ts";
-/**
  * Knowledge-surface verification command group.
  *
  * @category cli-commands
@@ -249,21 +228,6 @@ export {
    */
   knowledgeCommand,
 } from "./commands/Knowledge/index.ts";
-/**
- * Lab-app lifecycle command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Lab-app lifecycle command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  labsCommand,
-} from "./commands/Labs/index.ts";
 /**
  * Effect laws command group.
  *
@@ -390,21 +354,6 @@ export { runnersCommand } from "./commands/Runners/index.ts";
  * @since 0.0.0
  */
 export { sessionCommand } from "./commands/Session/index.ts";
-/**
- * Official data sync command for checked-in generated TypeScript modules.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Official data sync command for checked-in generated TypeScript modules.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  syncDataToTsCommand,
-} from "./commands/SyncDataToTs/index.ts";
 /**
  * Patched TypeScript toolchain maintenance command group.
  *

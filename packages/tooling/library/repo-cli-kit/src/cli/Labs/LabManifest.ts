@@ -4,9 +4,8 @@
  *
  * **Details**
  *
- * The manifest is decoded, never hand-parsed: create-package emits it,
- * `beep labs list` renders it, and delete-package's data phase reads its
- * optional Postgres schema declaration.
+ * The manifest is decoded, never hand-parsed: create-package emits it and
+ * delete-package's data phase reads its optional Postgres schema declaration.
  *
  * @packageDocumentation
  * @since 0.0.0

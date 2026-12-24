@@ -14,7 +14,7 @@ import {
   writeContainedFileString,
 } from "@beep/repo-cli-kit/cli/FsGuards";
 import { progressFraction, progressPercent, renderProgressBar } from "@beep/repo-cli-kit/cli/Progress";
-import { RunMode, RunModeIs, resolveRunMode, runModeFlagsConflict } from "@beep/repo-cli-kit/cli/RunMode";
+import { RunMode, RunModeIs, resolveRunMode } from "@beep/repo-cli-kit/cli/RunMode";
 import { boundedText, errorMessage, firstLine } from "@beep/repo-cli-kit/cli/Timing";
 import {
   asRecord,
@@ -86,12 +86,12 @@ const patternedBytes = (size: number, seed: number): Uint8Array => {
 describe("cli/FailureRendering", () => {
   it("stays quiet by default so causes do not leak transcript paths", () => {
     expect(shouldRenderFailureCause([])).toBe(false);
-    expect(shouldRenderFailureCause(["ai-metrics", "forwarder", "run"])).toBe(false);
+    expect(shouldRenderFailureCause(["research", "nightly", "run"])).toBe(false);
   });
 
   it("opts in on --verbose anywhere in argv", () => {
     expect(shouldRenderFailureCause(["--verbose"])).toBe(true);
-    expect(shouldRenderFailureCause(["ai-metrics", "--verbose", "run"])).toBe(true);
+    expect(shouldRenderFailureCause(["research", "--verbose", "run"])).toBe(true);
   });
 
   it("opts in on a verbose --log-level in either spelling", () => {
@@ -181,13 +181,6 @@ describe("cli/RunMode", () => {
     ] as const;
     expect(resolveRunMode(candidates, "check")).toBe("write");
     expect(resolveRunMode("check")(candidates)).toBe("write");
-  });
-
-  it("runModeFlagsConflict works data-first and data-last", () => {
-    expect(runModeFlagsConflict(true, true)).toBe(true);
-    expect(runModeFlagsConflict(true, false)).toBe(false);
-    expect(runModeFlagsConflict(true)(true)).toBe(true);
-    expect(runModeFlagsConflict(false)(true)).toBe(false);
   });
 });
 

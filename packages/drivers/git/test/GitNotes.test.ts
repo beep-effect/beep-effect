@@ -233,7 +233,7 @@ describe("Git.hashObject", () => {
 
 const commit = NotesCommit.make({
   message: "notes: project the map",
-  name: "beep history notes",
+  name: "beep notes projector",
   email: "noreply@beep-effect.com",
   timestamp: 1793923200,
 });
@@ -257,8 +257,8 @@ describe("GitCommand.replaceNotes", () => {
           A.join(
             [
               "commit refs/notes/history",
-              "author beep history notes <noreply@beep-effect.com> 1793923200 +0000",
-              "committer beep history notes <noreply@beep-effect.com> 1793923200 +0000",
+              "author beep notes projector <noreply@beep-effect.com> 1793923200 +0000",
+              "committer beep notes projector <noreply@beep-effect.com> 1793923200 +0000",
               "data 22",
               "notes: project the map",
               `N inline ${commitA}`,
