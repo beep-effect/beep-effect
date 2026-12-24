@@ -21,6 +21,7 @@ import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { Node, Project, SyntaxKind } from "ts-morph";
 import { EffectVitestLintError } from "../Lint.errors.ts";
@@ -489,9 +490,17 @@ export const diffEffectVitestFindings: {
   };
 });
 
-type EffectVitestFileCount = readonly [file: string, count: number];
+type EffectVitestFileFindings = readonly [file: string, findings: A.NonEmptyReadonlyArray<EffectVitestFinding>];
 
-const fileCountOrder = Order.mapInput(Order.String, (entry: EffectVitestFileCount) => entry[0]);
+const fileFindingsOrder = Order.mapInput(Order.String, (entry: EffectVitestFileFindings) => entry[0]);
+
+const INTRODUCED_LINES_PER_FILE_MAX = 10;
+
+const introducedLines = (findings: ReadonlyArray<EffectVitestFinding>): string => {
+  const shown = A.map(A.take(findings, INTRODUCED_LINES_PER_FILE_MAX), ({ line, ruleId }) => `line ${line} ${ruleId}`);
+  const more = findings.length - shown.length;
+  return A.join(more > 0 ? A.append(shown, `and ${more} more`) : shown, ", ");
+};
 
 /**
  * Render the introduced-finding report as the stable count line, one line per
@@ -502,7 +511,8 @@ const fileCountOrder = Order.mapInput(Order.String, (entry: EffectVitestFileCoun
  * The first line stays byte-identical to the historical
  * `[effect-vitest] N new finding(s)` message so log-scanning hints keep
  * matching. The per-file lines name the scanned test files whose rows are
- * missing from `standards/effect-vitest.inventory.jsonc`, which is what an
+ * missing from `standards/effect-vitest.inventory.jsonc`, each with the line
+ * and rule of at most its first ten new findings, which is what an
  * operator needs to attribute a stale inventory to the change that added the
  * tests. An empty introduced set renders no lines.
  *
@@ -525,16 +535,16 @@ export const formatEffectVitestIntroducedReport = (
   if (A.isReadonlyArrayEmpty(introduced)) {
     return A.empty<string>();
   }
-  const countsByFile = A.reduce(introduced, HashMap.empty<string, number>(), (counts, finding) =>
-    HashMap.modifyAt(counts, finding.file, (count) => O.some(O.getOrElse(count, () => 0) + 1))
+  const entries: ReadonlyArray<EffectVitestFileFindings> = A.sort(
+    R.toEntries(A.groupBy(introduced, (finding) => finding.file)),
+    fileFindingsOrder
   );
-  const entries: ReadonlyArray<EffectVitestFileCount> = A.sort(HashMap.toEntries(countsByFile), fileCountOrder);
   return [
     `[effect-vitest] ${introduced.length} new finding(s)`,
     ...A.map(
       entries,
-      ([file, count]) =>
-        `[effect-vitest]   ${Str.replaceAll(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, "[control]")(file)}: ${count} new finding(s)`
+      ([file, findings]) =>
+        `[effect-vitest]   ${Str.replaceAll(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, "[control]")(file)}: ${findings.length} new finding(s) at ${introducedLines(findings)}`
     ),
     `[effect-vitest] total: ${introduced.length} new finding(s) in ${entries.length} file(s); refresh with \`bun run beep lint effect-vitest --write\` after reviewing them`,
   ];

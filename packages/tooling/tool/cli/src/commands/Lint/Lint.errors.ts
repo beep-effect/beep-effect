@@ -179,6 +179,59 @@ export class SchemaFirstInventoryReadError extends S.TaggedError<
 }
 
 /**
+ * **Example** (Refuse a scoped run that would write)
+ *
+ * ```ts
+ * import { SchemaFirstFilesModeError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+ *
+ * const error = SchemaFirstFilesModeError.make({ message: "--files cannot be combined with --write." })
+ * console.log(error._tag) // SchemaFirstFilesModeError
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class SchemaFirstFilesModeError extends S.TaggedError<
+  SchemaFirstFilesModeError,
+  { readonly brand: unique symbol }
+>($I`SchemaFirstFilesModeError`)(
+  "SchemaFirstFilesModeError",
+  {
+    message: S.String,
+  },
+  $I.annoteError<SchemaFirstFilesModeError>("SchemaFirstFilesModeError", {
+    description: "Raised when a schema-first run limited to named files is also asked to write the inventory.",
+  })
+) {}
+
+/**
+ * **Example** (Refuse a mistyped path)
+ *
+ * ```ts
+ * import { SchemaFirstFilesPathError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+ *
+ * const error = SchemaFirstFilesPathError.make({ message: "packages/example/src is a directory." })
+ * console.log(error._tag) // SchemaFirstFilesPathError
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class SchemaFirstFilesPathError extends S.TaggedError<
+  SchemaFirstFilesPathError,
+  { readonly brand: unique symbol }
+>($I`SchemaFirstFilesPathError`)(
+  "SchemaFirstFilesPathError",
+  {
+    message: S.String,
+  },
+  $I.annoteError<SchemaFirstFilesPathError>("SchemaFirstFilesPathError", {
+    description:
+      "Raised when a path given to a schema-first run is a directory, or is missing and has no inventory rows.",
+  })
+) {}
+
+/**
  * **Example** (Create overlay read error from cause)
  *
  * ```ts

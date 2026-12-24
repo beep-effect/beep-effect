@@ -165,10 +165,12 @@ explorations/beep-ci-operational-ontology/prose/pre-packet-transcript/
 explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/*/
 explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/gh-runs-*.json
 
-# Stale caches left by the retired graft code graph (retired 2026-10-28); kept
-# ignored so an existing checkout's graft/ and .graft/ directories cannot be staged.
+# Caches of the graft code graph, retired from this repo on 2026-10-28 but still
+# installed on some hosts: `graft build` writes graft/ and a root .ignore that
+# re-admits it to ripgrep and typos. None of it may be staged.
 /graft/
 /.graft/
+/.ignore
 
 # Python bytecode (packet research scripts)
 **/__pycache__/

@@ -360,10 +360,16 @@ persist_path() {
 # verification/extraction, with five seconds to terminate unresponsive children.
 OP_PINNED_VERSION="2.39.0"
 # Publication hook tools: lefthook pre-commit runs both, and a commit fails with
-# exit 127 when either is missing. Versions match CI (heavy.yml typos-cli,
-# check.yml gitleaks); the fetch worker above holds the verified archive digests.
-TYPOS_PINNED_VERSION="1.50.3"
-GITLEAKS_PINNED_VERSION="8.30.1"
+# exit 127 when either is missing. mise.toml holds the versions for every host;
+# the fetch worker above holds the verified archive digests and refuses the rest.
+# A tool without a pin reads "unpinned", which no installed version equals.
+mise_pin() {
+  local pin
+  pin="$(sed -nE "s/^$1 = \"([0-9]+\.[0-9]+\.[0-9]+)\"$/\1/p" mise.toml 2>/dev/null || true)"
+  printf '%s' "${pin:-unpinned}"
+}
+TYPOS_PINNED_VERSION="$(mise_pin typos)"
+GITLEAKS_PINNED_VERSION="$(mise_pin gitleaks)"
 # Last whitespace-separated token of a tool's first version line, without a
 # leading "v". A probe that is absent, hangs, prints nothing or exits non-zero
 # yields "": a failing command is never read as a version, whatever it printed.

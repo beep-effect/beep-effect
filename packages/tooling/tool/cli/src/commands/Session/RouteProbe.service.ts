@@ -210,6 +210,49 @@ export const localT3EnvironmentId: Effect.Effect<O.Option<string>, never, FileSy
 );
 
 /**
+ * The `t3` command of this host, or none when there is no `PATH` to look it up on.
+ *
+ * **Details**
+ *
+ * `T3CODE_CLI_PATH` wins, then the CLI in the T3 home when it is installed there, then the bare
+ * command, looked up on `PATH` as a shell would. `PATH` is read through Config and handed to the
+ * child, so the lookup uses the same environment as the rest.
+ *
+ * **Example** (Build the lookup)
+ *
+ * ```ts
+ * import { resolveT3Cli } from "@beep/repo-cli/test/Session"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(resolveT3Cli)) // true
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const resolveT3Cli: Effect.Effect<O.Option<T3Cli>, never, FileSystem.FileSystem | Path.Path> = Effect.gen(
+  function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const t3Home = yield* t3HomeDirectory;
+    const configuredCli = yield* nonBlankConfig("T3CODE_CLI_PATH");
+    const homeCli = O.map(t3Home, (value) => path.join(value, "bin", "t3"));
+    const homeCliInstalled = yield* O.match(homeCli, {
+      onNone: () => Effect.succeed(false),
+      onSome: (cli) => fs.exists(cli).pipe(Effect.orElseSucceed(constFalse)),
+    });
+    const searchPath = yield* nonBlankConfig("PATH");
+    return O.orElse(
+      O.map(configuredCli, (command): T3Cli => ({ command, env: undefined })),
+      () =>
+        homeCliInstalled
+          ? O.map(homeCli, (command): T3Cli => ({ command, env: undefined }))
+          : O.map(searchPath, (value): T3Cli => ({ command: "t3", env: { PATH: value } }))
+    );
+  }
+);
+
+/**
  * Build the live probe over the Claude Code live index (`CLAUDE_CONFIG_DIR`,
  * else `$HOME/.claude`), `/proc`, and the `t3` CLI (`T3CODE_CLI_PATH`, else
  * the CLI in the T3 home when it is installed there, else `t3` on `PATH`).
@@ -235,23 +278,7 @@ export const makeSessionRouteProbeLive = Effect.fn("SessionRouteProbe.makeLive")
   const configuredClaudeDir = yield* nonBlankConfig("CLAUDE_CONFIG_DIR");
   const claudeDir = O.orElse(configuredClaudeDir, () => O.map(home, (value) => path.join(value, ".claude")));
   const t3Home = yield* t3HomeDirectory;
-  // The t3 CLI: T3CODE_CLI_PATH, else the CLI in the T3 home when it is installed there, else the bare
-  // command looked up on PATH like a shell would (tbk-worker installs it in ~/.local/bin). PATH is read
-  // through Config and handed to the child, so the lookup honours the same environment as the rest.
-  const configuredCli = yield* nonBlankConfig("T3CODE_CLI_PATH");
-  const homeCli = O.map(t3Home, (value) => path.join(value, "bin", "t3"));
-  const homeCliInstalled = yield* O.match(homeCli, {
-    onNone: () => Effect.succeed(false),
-    onSome: (cli) => fs.exists(cli).pipe(Effect.orElseSucceed(constFalse)),
-  });
-  const searchPath = yield* nonBlankConfig("PATH");
-  const t3Cli: O.Option<T3Cli> = O.orElse(
-    O.map(configuredCli, (command): T3Cli => ({ command, env: undefined })),
-    () =>
-      homeCliInstalled
-        ? O.map(homeCli, (command): T3Cli => ({ command, env: undefined }))
-        : O.map(searchPath, (value): T3Cli => ({ command: "t3", env: { PATH: value } }))
-  );
+  const t3Cli = yield* resolveT3Cli;
   const localEnvironmentId = O.match(t3Home, {
     onNone: () => Effect.succeed(O.none<string>()),
     onSome: (homeDir) => readEnvironmentId(fs, homeDir),
