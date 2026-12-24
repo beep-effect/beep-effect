@@ -4585,7 +4585,6 @@
     "@distilled.cloud/vercel": "1.0.0-rc.23",
     "@duckdb/node-api": "2.0.1-r.2",
     "@effect/ai-anthropic": "4.2.1",
-    "@effect/ai-openai": "4.2.1",
     "@effect/atom-react": "4.2.1",
     "@effect/doctest": "4.2.1",
     "@effect/openapi-generator": "4.2.1",
