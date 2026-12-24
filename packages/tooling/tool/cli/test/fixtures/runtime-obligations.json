@@ -1,5 +1,5 @@
 {
-  "bun": ["@beep/agent-memory-store", "@beep/repo-gate-run", "@beep/sqlite"],
+  "bun": ["@beep/agent-memory-store", "@beep/law-practice-server", "@beep/repo-gate-run", "@beep/sqlite"],
   "bun and node": [
     "@beep/acp",
     "@beep/agents-client",
@@ -89,7 +89,6 @@
     "@beep/jsonc",
     "@beep/jsonl",
     "@beep/law-practice-domain",
-    "@beep/law-practice-server",
     "@beep/law-practice-tables",
     "@beep/law-practice-use-cases",
     "@beep/lexical-schema",
