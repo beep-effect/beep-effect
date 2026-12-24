@@ -30,7 +30,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { CanaryOptions } from "@/canary/Command";
 import { CorpusPaperId } from "@/corpus/Manifest";
-import { CanaryC1Live, verifyGNeighbors, verifyGSparql } from "@/layers/CanaryC1Live";
+import { CanaryC1Live, measureGSparql, verifyGNeighbors, verifyGSparql } from "@/layers/CanaryC1Live";
 import { ActiveEmbeddingIdentityLive, EmbedderRuntimeLive } from "@/layers/EmbedderLive";
 import { RdfProjectionLive, semanticaOntologyIri } from "@/layers/RdfProjectionLive";
 import { VectorProjectionLive } from "@/layers/VectorProjectionLive";
@@ -201,6 +201,14 @@ describe("C1 committed projection gate", () => {
 
       expect(renamedFailure.reason).toBe("expectation-mismatch");
       expect(overCountedFailure.reason).toBe("expectation-mismatch");
+
+      const measured = yield* measureGSparql(expectation, overCountedSparql);
+      expect(A.map(measured.sparql, (query) => query.expectedCount)).toEqual([2]);
+      yield* verifyGSparql(measured)(overCountedSparql);
+      const emptyMeasure = yield* measureGSparql(expectation, wrongSparql).pipe(Effect.flip);
+      const renamedMeasure = yield* measureGSparql(expectation, renamedSparql).pipe(Effect.flip);
+      expect(emptyMeasure.reason).toBe("expectation-mismatch");
+      expect(renamedMeasure.reason).toBe("expectation-mismatch");
     })
   );
 });

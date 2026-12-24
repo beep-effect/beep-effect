@@ -28,16 +28,15 @@ describe("G-projection expectations", () => {
           const fs = yield* FileSystem.FileSystem;
           const source = yield* fs.readFileString("fixtures/gold/v1/g-projection.json");
           const expected = yield* decodeGProjectionExpectationJson(source);
-          if (expected.schemaVersion === "g-projection/v2") {
-            assertTrue(S.is(DatasetDigest)(expected.datasetDigest));
-            const mismatch = yield* verifyGDataset(expected, makeDataset([]), false).pipe(Effect.flip);
-            expect(mismatch.reason).toBe("expectation-mismatch");
-          } else {
-            expect(expected.schemaVersion).toBe("g-projection/v1");
-            expect(source).not.toContain("datasetDigest");
-            const unmeasured = yield* verifyGDataset(expected, sample, false);
-            expect(unmeasured.pinStatus).toBe("unmeasured");
+          if (expected.schemaVersion !== "g-projection/v2") {
+            return yield* Effect.die("The committed gold projection must carry its measured dataset digest.");
           }
+          assertTrue(S.is(DatasetDigest)(expected.datasetDigest));
+          expect(expected.datasetDigest).toBe(
+            "sha256:9ce2328fa51331142172823c947f99afe1e7815157364cffd609fd80fa113949"
+          );
+          const mismatch = yield* verifyGDataset(expected, makeDataset([]), false).pipe(Effect.flip);
+          expect(mismatch.reason).toBe("expectation-mismatch");
 
           expect(expected.model.provider).toBe("openai");
           expect(expected.model.name).toBe("text-embedding-3-small");
@@ -45,7 +44,7 @@ describe("G-projection expectations", () => {
           expect(expected.paper).toBe("057e356e94f8");
           expect(expected.knn.rank).toBe(1);
           expect(expected.knn.queryChunk).not.toBe(expected.knn.neighborChunk);
-          expect(A.map(expected.sparql, (query) => query.expectedCount)).toEqual([577, 22]);
+          expect(A.map(expected.sparql, (query) => query.expectedCount)).toEqual([830, 22]);
           pipe(
             A.every(expected.sparql, (query) => query.expectedCount > 0),
             assertTrue

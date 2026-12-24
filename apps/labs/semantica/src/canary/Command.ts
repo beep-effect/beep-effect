@@ -281,6 +281,7 @@ export const CanaryCommand = Command.make("canary").pipe(
       {
         ...CanaryFlags,
         measure: Flag.Boolean("measure").pipe(
+          Flag.withDefault(false),
           Flag.withDescription("Pin the gold dataset after offline oracle verification.")
         ),
       },

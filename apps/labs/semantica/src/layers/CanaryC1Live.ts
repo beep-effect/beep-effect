@@ -219,6 +219,37 @@ export const verifyGSparql =
         );
   };
 
+/**
+ * Replaces each committed SPARQL count with its measured non-empty witness count.
+ *
+ * **Example** (Inspect the measurement helper)
+ *
+ * ```ts
+ * import { measureGSparql } from "@/layers/CanaryC1Live"
+ *
+ * console.log(typeof measureGSparql) // "function"
+ * ```
+ *
+ * @param expectation - Committed named SPARQL queries whose counts are replaced.
+ * @param results - Canonical Oxigraph SELECT witnesses from the gold subset.
+ * @returns The expectation carrying measured counts, or a typed mismatch.
+ * @category validation
+ * @since 0.0.0
+ */
+export const measureGSparql = (
+  expectation: GProjectionExpectation,
+  results: ReadonlyArray<SparqlResultWitness>
+): Effect.Effect<GProjectionExpectation, ProjectionFailed> =>
+  Effect.forEach(expectation.sparql, (expected) =>
+    A.findFirst(results, (result) => Str.Equivalence(result.id, expected.id) && result.count > 0).pipe(
+      O.match({
+        onNone: () =>
+          Effect.fail(failed("expectation-mismatch", "A measured G-projection SPARQL witness was absent or empty.")),
+        onSome: (result) => Effect.succeed({ ...expected, expectedCount: PosInt.make(result.count) }),
+      })
+    )
+  ).pipe(Effect.map((sparql) => ({ ...expectation, sparql })));
+
 const quadDelta = (before: Dataset, after: Dataset): QuadDelta => {
   const lines = (left: Dataset, right: Dataset) =>
     A.sort(A.map(A.fromIterable(HashSet.difference(left.quads, right.quads)), serializeQuad), stringOrder);
@@ -439,8 +470,9 @@ const makeCanaryC1 = Effect.fn("CanaryC1.make")(function* <E>(
       return yield* failed("expectation-mismatch", "The committed G-projection RDF rebuild was empty.");
     }
     const gSparql = yield* rdf.query(gRdf, expectation.sparql);
-    yield* verifyGSparql(expectation)(gSparql);
-    const gold = yield* verifyGDataset(expectation, gRdf.dataset, measure).pipe(
+    const witnessed = measure ? yield* measureGSparql(expectation, gSparql) : expectation;
+    yield* verifyGSparql(witnessed)(gSparql);
+    const gold = yield* verifyGDataset(witnessed, gRdf.dataset, measure).pipe(
       Effect.provideService(Digest.Digest, crypto)
     );
     const rdfGEndedAt = yield* Clock.currentTimeMillis;
