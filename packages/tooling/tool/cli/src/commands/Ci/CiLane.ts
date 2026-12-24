@@ -523,7 +523,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "desktop-ipc",
     contextName: "Professional Desktop IPC Stdio",
-    required: true,
+    required: false,
     laneClass: "workflow-gated",
     replay: "exact",
     flags: [],

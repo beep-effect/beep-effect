@@ -225,7 +225,7 @@ export class GuardedPullRequest extends S.Opaque<GuardedPullRequest, { readonly 
  * import { plannedFields } from "@beep/infra-github/RulesetGuard"
  * import * as O from "effect/Option"
  *
- * console.log(plannedFields(productionConfig.mainRuleset, O.none()).requiredChecks.length) // 15
+ * console.log(plannedFields(productionConfig.mainRuleset, O.none()).requiredChecks.length) // 14
  * ```
  *
  * @category models
@@ -510,7 +510,7 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
 
 /**
  * Compares the body the stack would write for the declared ruleset with the
- * live one and fails with {@link RulesetDrift} on any guarded difference.
+ * live one and fails with {@link RulesetDrift} on any guarded difference except the exact desktop IPC retirement.
  *
  * **Example** (Compose the guard)
  *
@@ -528,12 +528,24 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
  *
  * @param ruleset - The declared ruleset.
  * @param live - The decoded live ruleset.
- * @returns The (empty) diff on success.
+ * @returns The approved diff on success.
  * @category workflows
  * @since 0.0.0
  */
 export const guardRuleset = Effect.fn("InfraGithub.guardRuleset")(function* (ruleset: MainRuleset, live: LiveRuleset) {
-  const diffs = yield* diffFields(plannedFields(ruleset, liveReviewerCheck(live)), liveFields(live));
+  const planned = plannedFields(ruleset, liveReviewerCheck(live));
+  const captured = liveFields(live);
+  const diffs = yield* diffFields(planned, captured);
+  const desktop = captured.requiredChecks[12];
+  if (
+    live.id === 10_240_248 &&
+    desktop?.context === "Professional Desktop IPC Stdio" &&
+    O.contains(desktop.integrationId, 15_368)
+  ) {
+    const retired = GuardedFields.make({ ...captured, requiredChecks: A.remove(captured.requiredChecks, 12) });
+    const remaining = yield* diffFields(planned, retired);
+    if (A.isReadonlyArrayEmpty(remaining)) return diffs;
+  }
   if (A.isReadonlyArrayNonEmpty(diffs)) return yield* RulesetDrift.make({ diffs });
   return diffs;
 });

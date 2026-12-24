@@ -81,7 +81,7 @@
       "lane": "desktop-ipc",
       "contextName": "Professional Desktop IPC Stdio",
       "workflow": "check",
-      "required": true,
+      "required": false,
       "reportingNames": ["Professional Desktop IPC Stdio"],
       "shardFamilies": ["Professional Desktop IPC Stdio"],
       "heavyRoute": false

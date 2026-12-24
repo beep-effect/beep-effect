@@ -70,6 +70,37 @@ describe("the ruleset 10240248 guard", () => {
     expectPass(liveMain)
   );
 
+  it.effect("allows only the captured desktop IPC removal before deploy and requires it gone afterwards", () =>
+    Effect.gen(function* () {
+      const previous = (integration_id: number) =>
+        editRule("required_status_checks", (parameters) => {
+          const checks = parameters.required_status_checks as ReadonlyArray<unknown>;
+          return {
+            ...parameters,
+            required_status_checks: [
+              ...A.take(checks, 12),
+              { context: "Professional Desktop IPC Stdio", integration_id },
+              ...A.drop(checks, 12),
+            ],
+          };
+        });
+      const captured = previous(15_368);
+      const before = yield* decodeLive(captured);
+      const after = yield* decodeLive(liveMain);
+      const ruleset = productionConfig.mainRuleset;
+      const approved = yield* guardRuleset(ruleset, before);
+      expect(A.map(approved, (diff) => diff.field)).toEqual(["requiredChecks"]);
+      const verified = yield* guardAfterDeploy(ruleset, before, after);
+      expect(verified).toEqual([]);
+      expect((yield* Effect.flip(guardAfterDeploy(ruleset, before, before)))._tag).toBe("RulesetDrift");
+      yield* expectDrift(previous(5_321_138), ["requiredChecks"]);
+      yield* expectDrift({ ...captured, enforcement: "evaluate" }, ["enforcement", "requiredChecks"]);
+      yield* expectDrift(withChecks([{ context: "Professional Desktop IPC Stdio", integration_id: 15_368 }]), [
+        "requiredChecks",
+      ]);
+    })
+  );
+
   it.effect("ignores server-managed fields", () =>
     expectPass({
       ...liveMain,

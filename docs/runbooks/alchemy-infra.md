@@ -118,13 +118,21 @@ decision file per object).
 | Stack | Source | Workflow | Environment | Serves |
 | --- | --- | --- | --- | --- |
 | `BeepEffectWeb` | `apps/beep-effect-web/alchemy.run.ts` | `deploy-beep-effect-web.yml` | `beep-effect-web-prod` | `https://beep-effect.com` (custom domain, `www` redirect) |
-| `Storybook` | `apps/storybook/alchemy.run.ts` | `deploy-storybook.yml` | `storybook-prod` | `https://beep-effect.com/storybook/` (zone route `beep-effect.com/storybook*` in front of the apex Worker) |
+| `Storybook` | `apps/storybook/alchemy.run.ts` | `deploy-storybook.yml` (manual teardown only) | `storybook-prod` | `https://beep-effect.com/storybook/` (zone route `beep-effect.com/storybook*` in front of the apex Worker) |
 | `CostControls` | `packages/tooling/infra/cost-controls/alchemy.run.ts` | `deploy-cost-controls.yml` | `cost-controls-prod` | AWS account budget, services anomaly monitor and subscription, cost allocation tags, Compute Optimizer and Cost Optimization Hub enrollment |
 | `CiRunners` | `packages/tooling/infra/ci-runners/alchemy.run.ts` | `deploy-ci-runners.yml` (disarmed: `CI_RUNNERS_DEPLOY_ARMED`) | `ci-runners-prod` | Self-hosted runner fleet: network, heavy and shard-overflow pools, reaper (P5; not yet deployed) |
 | `InfraGithub` | `packages/tooling/infra/github/alchemy.run.ts` | `deploy-infra-github.yml` (armed by repo variable `INFRA_GITHUB_DEPLOY_ARMED=true`, 2026-11-18) | `infra-github-prod` | settings, `main` ruleset, deploy environments, variables, labels of `beep-effect/beep-effect` |
 | `HostsAiMetrics` | `packages/tooling/infra/infra-hosts/alchemy.run.ts` | none (operator workstation only, D21) | none | Arize Phoenix on dankserver behind Tailscale Serve |
 | `HostsOpenClaw` | `packages/tooling/infra/infra-hosts/openclaw.alchemy.run.ts` | none (operator workstation only, D21) | none | the OpenClaw generation on the operator workstation |
 | `OipWeb` | `apps/oip-web/alchemy.run.ts` | `deploy-oip-web-infra.yml` (armed by repo variable `OIP_WEB_INFRA_DEPLOY=enabled`) | `oip-web-infra-prod` | oip.law Vercel project settings, variables and domains, their Cloudflare DNS records, the assets buckets (stages `staging` then `prod`) |
+
+To retire production Storybook, dispatch **Destroy Storybook** on `main`. Pushes
+no longer deploy it. The job refuses to proceed if Cloudflare reports a custom
+domain on `beep-storybook-prod`. Alchemy destroys the recorded `Storybook/prod`
+resources under the stage lease, removing the Worker, its `beep-effect.com/storybook*`
+route and stage state. The shared bucket and apex Worker stay in place. Allow
+two minutes for the Storybook URL to return 404 and the apex to return 200.
+To restore production, revert the workflow change and dispatch the restored deploy.
 
 Storybook is an assets-only Worker. Its build writes to `site/storybook` under the app
 (`bun run storybook:build:site`), so each asset path carries the `/storybook` prefix the
@@ -344,8 +352,11 @@ variables and labels (GET, then PATCH; POST only on a 404). It does not hold for
 
 ### Ruleset 10240248 guard and the pre-arming evidence
 
-Ruleset 10240248 defines the 15 required merge checks, and the deploy rewrites it as a
-whole body. Two rules keep a deploy a no-op on it:
+Ruleset 10240248 has 14 declared checks after the desktop IPC retirement.
+The pre-deploy guard also accepts the previous body with exactly one additional
+check at position 13, `Professional Desktop IPC Stdio` bound to GitHub Actions
+(App 15368). The workflow job still runs. Remove this exception after the first
+successful update. The write-time comparison and post-deploy guard stay strict.
 
 - The stack does not own the `beep-reviewer` check. It reads the live one from a capture
   of the ruleset taken right before the plan (`INFRA_GITHUB_LIVE_RULESET`) and writes it
@@ -356,7 +367,7 @@ whole body. Two rules keep a deploy a no-op on it:
   writes: required checks (contexts and integration ids, in order), the strict up-to-date
   setting, bypass actors, allowed merge methods and the other pull request settings, the
   rule types, conditions, name, target and enforcement. Server-managed fields (ids, node
-  ids, timestamps, links) are not compared. Any difference fails the step and nothing is
+  ids, timestamps, links) are not compared. Any other difference fails the step and nothing is
   written; after the deploy the same guard must pass on a fresh capture.
 - The guard fails closed: the capture is decoded strictly, so an unknown key, an
   unknown rule type, a missing field, or a setting the provider never sends standing away
@@ -398,9 +409,7 @@ gh api repos/beep-effect/beep-effect/rulesets/10240248 > ~/.local/state/beep/inf
 bun ruleset-guard.ts ~/.local/state/beep/infra-github/ruleset-10240248.live.json --diff-only
 ```
 
-Without `--diff-only` the same command exits non-zero on any difference (the deploy
-step's mode). Any intended change to a guarded field waits for the window-5 verdict
-(2026-11-20T20:10Z); until then the declared values follow live, never the reverse.
+Without `--diff-only` the deploy refuses every difference except the desktop removal above.
 
 ### One-time setup before arming
 

@@ -3,7 +3,7 @@
  * The pre-write and post-deploy guard for ruleset 10240248. It takes the path
  * of a capture of the live ruleset (`gh api repos/beep-effect/beep-effect/rulesets/10240248`),
  * prints every guarded field whose planned value differs from the live one,
- * and exits non-zero on any difference. `--reviewer-from <before>` is the
+ * and exits non-zero on unapproved drift. `--reviewer-from <before>` is the
  * post-deploy mode: the planned body carries the `beep-reviewer` check of the
  * capture the deploy wrote from, so a `beep-reviewer` that differs from what the
  * deploy wrote (it moved after the write) fails with its own message. `--diff-only` prints the diff and exits zero:
@@ -85,7 +85,7 @@ const rulesetGuard = Command.make(
     const checked = O.isSome(reviewerFrom)
       ? guardAfterDeploy(productionConfig.mainRuleset, before, decoded)
       : guardRuleset(productionConfig.mainRuleset, decoded);
-    yield* checked.pipe(
+    const approved = yield* checked.pipe(
       Effect.tapError((error) =>
         error._tag === "ReviewerChangedDuringDeploy"
           ? error.pipe(reviewerMismatchMessage, Console.error)
@@ -98,8 +98,13 @@ const rulesetGuard = Command.make(
             )
       )
     );
+    if (A.isReadonlyArrayNonEmpty(approved)) {
+      yield* printDiffs(approved);
+      yield* Console.log("ruleset-guard: approved removal of Professional Desktop IPC Stdio");
+      return;
+    }
     yield* Console.log("ruleset-guard: empty diff; the planned body equals ruleset 10240248 in every guarded field");
   })
-).pipe(Command.withDescription("Refuse an InfraGithub deploy that would change, or did change, ruleset 10240248."));
+).pipe(Command.withDescription("Refuse an InfraGithub deploy with unapproved drift in ruleset 10240248."));
 
 Command.run(rulesetGuard, { version: "0.0.0" }).pipe(Effect.provide(BunServices.layer), BunRuntime.runMain);
