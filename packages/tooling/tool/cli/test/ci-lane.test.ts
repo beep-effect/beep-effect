@@ -1,3 +1,4 @@
+import * as NodeOS from "node:os";
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git, GitCommandError } from "@beep/git/Git";
 import {
@@ -30,6 +31,7 @@ import {
   propertySweepReplay,
   proveCiLanePartition,
   runCiLane,
+  selfHostedCheckConcurrency,
   withCiLaneDefaultPlacements,
 } from "@beep/repo-cli/commands/Ci";
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage";
@@ -1641,13 +1643,44 @@ describe("ciLaneStepsForTesting", () => {
     expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
   });
 
-  it("uses the hosted PR-shape check concurrency in GitHub Actions", () => {
+  it("keeps the PR-shape check two tasks wide on a GitHub-hosted or unnamed Actions runner", () => {
+    for (const runner of ["github-hosted", undefined]) {
+      const step = withEnvVar("GITHUB_ACTIONS", "true", () =>
+        withEnvVar("RUNNER_ENVIRONMENT", runner, () =>
+          withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
+            firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+          )
+        )
+      );
+      expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);
+    }
+  });
+
+  it("sizes the PR-shape check from the host on a self-hosted Actions runner", () => {
     const step = withEnvVar("GITHUB_ACTIONS", "true", () =>
-      withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
-        firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+      withEnvVar("RUNNER_ENVIRONMENT", "self-hosted", () =>
+        withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", undefined, () =>
+          firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions))
+        )
       )
     );
-    expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);
+    const width = selfHostedCheckConcurrency({
+      cpuCount: NodeOS.availableParallelism(),
+      totalMemoryBytes: NodeOS.totalmem(),
+    });
+    expect([...step.args]).toEqual(["run", "check", "--", `--concurrency=${width}`, "--affected", "--summarize"]);
+  });
+
+  it("gives a self-hosted check one task per two cores, within its memory and between two and eight", () => {
+    const widthOf = (cpuCount: number, memoryGib: number) =>
+      selfHostedCheckConcurrency({ cpuCount, totalMemoryBytes: memoryGib * 1024 ** 3 });
+
+    expect(widthOf(2, 8)).toBe(2);
+    expect(widthOf(4, 16)).toBe(2);
+    expect(widthOf(8, 62)).toBe(4);
+    expect(widthOf(16, 62)).toBe(8);
+    expect(widthOf(16, 30)).toBe(5);
+    expect(widthOf(64, 256)).toBe(8);
   });
 
   it("lowers Check to c2 under a contended admission profile", () => {
@@ -1949,21 +1982,17 @@ describe("ciLaneStepsForTesting", () => {
     expect(docgen.flags).toContain("--mode");
   });
 
-  it("builds the full Turbo Doctest plan without a mode flag", () => {
+  it("plans the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag", () => {
+    const doctestArgs = (packageFilter: string): ReadonlyArray<string> => {
+      const args = ["--concurrency=4", `--filter=${packageFilter}`, "--summarize"];
+      return ["turbo", "run", "doctest", ...expectedTurboCacheArgs(args), ...args];
+    };
     const steps = ciLaneStepsForTesting(REPO_ROOT, "doctest", baseOptions);
-    expect(steps).toHaveLength(1);
-    const step = firstOf(steps);
-    expect(step.label).toBe("ci:doctest");
-    expect(step.command).toBe("bunx");
-    expect([...step.args]).toEqual([
-      "turbo",
-      "run",
-      "doctest",
-      ...expectedTurboCacheArgs(["--concurrency=4", "--summarize"]),
-      "--concurrency=4",
-      "--summarize",
+    expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
+      { label: "ci:doctest:repo-cli", command: "bunx", args: doctestArgs("@beep/repo-cli") },
+      { label: "ci:doctest:other-packages", command: "bunx", args: doctestArgs("!@beep/repo-cli") },
     ]);
-    expect(step.env).toBeUndefined();
+    expect(A.every(steps, (step) => step.env === undefined)).toBe(true);
   });
 
   it("runs boundary laws, repo-wide scans and the skills lock on a documentation-only diff", () => {
@@ -2725,10 +2754,27 @@ it.layer(ciExecutionLayer(fullDoctest), { timeout: "10 seconds" })("full Doctest
       yield* runCiLane("doctest", baseOptions);
 
       const commands = spawnLines(fullDoctest);
-      expect(commands).toHaveLength(1);
-      expect(commands[0]).toContain("cache execute -- run doctest");
-      expect(commands[0]).toContain("--summarize");
-      expect(commands[0]).not.toContain("--affected");
+      expect(commands).toHaveLength(2);
+      expect(A.some(commands, Str.includes("--filter=@beep/repo-cli "))).toBe(true);
+      expect(A.some(commands, Str.includes("--filter=!@beep/repo-cli "))).toBe(true);
+      for (const command of commands) {
+        expect(command).toContain("cache execute -- run doctest");
+        expect(command).toContain("--summarize");
+        expect(command).not.toContain("--affected");
+      }
+    })
+  );
+});
+
+const redRepoCliDoctest = ciSpawner([], "--filter=@beep/repo-cli");
+
+it.layer(ciExecutionLayer(redRepoCliDoctest), { timeout: "10 seconds" })("Doctest CI lane, repo-cli red", (it) => {
+  it.effect("still runs every other package and fails the lane", () =>
+    Effect.gen(function* () {
+      const error = yield* runCiLane("doctest", baseOptions).pipe(Effect.flip);
+
+      expect(error._tag).toBe("QualityTaskGroupFailed");
+      expect(A.some(spawnLines(redRepoCliDoctest), Str.includes("--filter=!@beep/repo-cli "))).toBe(true);
     })
   );
 });

@@ -6,9 +6,10 @@
  */
 
 import { $RepoDocgenId } from "@beep/identity/packages";
-import { FsUtils } from "@beep/repo-utils";
+import { FsUtils } from "@beep/repo-utils/FsUtils";
 import { sha256Hex as utf8Sha256Hex } from "@beep/repo-utils/Sha256Hex";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
+import { LiteralKit } from "@beep/schema/LiteralKit";
+import { Sha256Hex } from "@beep/schema/Sha256";
 import { A, O, Str, thunkFalse } from "@beep/utils";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
