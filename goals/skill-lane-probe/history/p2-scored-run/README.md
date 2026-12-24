@@ -37,16 +37,56 @@ start, and 1% after the run.
 
 ## Commands
 
-`$R` is `~/.cache/beep/skill-lane-probe-run`.
+Run them from the root of a checkout at the staged commit, after
+`bun install --frozen-lockfile`. `$A` is a checkout of the goals archive at
+`94b8d15cd23bd07a95f6f1ab0680d24b94c5103b`. `$K` holds the known-good
+solutions; [`FINDINGS.md`](../FINDINGS.md) says where those come from. Step 3
+is the only one that uses the plan.
 
 ```sh
-export CLAUDE_CONFIG_DIR=$R/cfg TMPDIR=$R/tmp DISABLE_AUTOUPDATER=1
-cd $R/suite
-claude plugin eval ./sep-skill --ablation with-without \
-  --model claude-opus-5-5 --keep-temp --json $R/out/scored-1.json \
-  --max-cost-usd 45 -j 2 --scaffold --trust-plugin --no-publish \
-  --allow-tools Write Edit --threshold 0
+R=~/.cache/beep/skill-lane-probe-run
+A=~/.cache/beep/skill-lane-probe-trial/archive
+K=~/.cache/beep/skill-lane-probe-trial/known-good
+mkdir -p $R/cfg $R/tmp $R/out
 
+# 1. Stage 12 tasks by 5 runs (default 40 turns and 900 seconds per run).
+bun run beep agent-effectiveness evals probe stage \
+  --archive $A --out $R/suite --runs 5
+
+# 2. Preflight the staged tasks against the known-good solutions.
+bun run beep agent-effectiveness evals probe preflight \
+  --archive $A --known-good $K --stage $R/suite/stage.json \
+  --out $R/preflight.json
+
+# 3. The 120 runs. The subshell keeps the directory and environment local.
+(
+  cd $R/suite
+  export CLAUDE_CONFIG_DIR=$R/cfg TMPDIR=$R/tmp DISABLE_AUTOUPDATER=1
+  claude plugin eval ./sep-skill --ablation with-without \
+    --model claude-opus-5-5 --keep-temp --json $R/out/scored-1.json \
+    --max-cost-usd 45 -j 2 --scaffold --trust-plugin --no-publish \
+    --allow-tools Write Edit --threshold 0
+)
+
+# 4. The harness seals each kept run folder; open them, then score.
+jq -r '.cases[].arms[][].tracePath' $R/out/scored-1.json |
+  while read -r t; do chmod 700 "$(dirname "$(dirname "$t")")/sealed"; done
+bun run beep agent-effectiveness evals probe score \
+  --archive $A --stage $R/suite/stage.json --result $R/out/scored-1.json \
+  --invocation scored-1 --with-cell C --without-cell B \
+  --out $R/out/scored-1.jsonl
+
+# 5. Report.
+bun run beep agent-effectiveness evals probe report \
+  --records $R/out/scored-1.jsonl --preflight $R/preflight.json \
+  --primary lane-fraction
+```
+
+`runs.jsonl` here is a byte copy of `$R/out/scored-1.jsonl`; `preflight.json`
+and `report.json` hold the same JSON as the command output, reformatted. To
+check the report without any model run, use step 5 on the committed files:
+
+```sh
 bun run beep agent-effectiveness evals probe report \
   --records goals/skill-lane-probe/history/p2-scored-run/runs.jsonl \
   --preflight goals/skill-lane-probe/history/p2-scored-run/preflight.json \

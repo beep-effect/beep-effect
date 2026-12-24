@@ -109,8 +109,12 @@ the Code Laws alone do. It does not measure general code quality.
 - **Absolute scores do not compare with the November pilot.** The scorer
   profile is the same, but the toolchain under it moved: `effect` 4.1.4 to
   4.2.1, `@effect/tsgo` 0.68.1 to 0.74.4, and seven more Effect diagnostics
-  reported as errors. Both cells ran under one toolchain, so `D` is
-  unaffected by that move.
+  reported as errors. Both December cells ran under one toolchain, so `D`
+  compares like with like, but its size can still depend on the toolchain: a
+  diagnostic may hit one cell more than the other. In `sfv4-fn-schema-001`,
+  `TS377098` appears in all 5 B runs and in no C run. Only rescoring the same
+  runs under both toolchains would show how much `D` moves, and that was not
+  done.
 - **Known-good solutions** for preflight were rebuilt from the November
   session. They match the SHA-256 values in the November
   [`preflight.json`](./preflight.json).
