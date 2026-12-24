@@ -171,6 +171,7 @@
     "lint:schema-tag-idioms": "bun run beep laws schema-tag-idioms --check",
     "lint:tracked-shell-allowlist": "bun run beep laws tracked-shell-allowlist --check",
     "lint:no-tracked-python": "bun run beep laws no-tracked-python --check",
+    "lint:decisions": "bun run beep decisions check",
     "lint:comment-law": "bun run beep laws comments --check --base \"$BEEP_PROOF_BASE\"",
     "lint:holds": "bun run beep holds lint",
     "lint:ecosystem-polarity": "bun run beep lint ecosystem-polarity",
@@ -183,6 +184,7 @@
     "repo-sanity:bun-audit": "bun run beep quality bun-audit",
     "fallow:boundaries:config-check": "bun run beep quality fallow boundaries config-check --check"
   },
+  "trustedDependencies": ["esbuild", "lefthook", "workerd"],
   "type": "module",
   "workspaces": [
     "tools/tsgo-shim",

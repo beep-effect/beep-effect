@@ -307,7 +307,7 @@ CLONE="$(git rev-parse --path-format=absolute --git-common-dir)/.." && bun run b
 - Post and resolve the drafted review-thread replies for this branch's PR:
 
 ```bash
-bun run beep yeet reply
+bun run beep yeet reply [--init]
 ```
 
 - Squash-merge this branch's PR through `PUT pulls/{n}/merge-async` (strict,

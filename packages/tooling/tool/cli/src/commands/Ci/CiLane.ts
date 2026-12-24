@@ -1875,8 +1875,6 @@ export const ciLaneStepsForTesting: {
             "check-census",
             "--stamp-only",
           ]),
-          // Required on every head: Heavy / Lint Policy also runs the law on
-          // code PRs, but it is not a required context.
           homePaths,
           bunRunStep(repoRoot, "lint:comment-law", [
             "beep",
