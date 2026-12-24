@@ -24,9 +24,9 @@ run confirms them.
 | 1 | complete | Open this packet and close ci-lane-economics. | |
 | 2 | complete | Turn off Bun's file cloning on the install step (#3867). The fleet install drops from 77 s to 6 s, so the `@alchemy.run/aws` patch stays. | five jobs |
 | 3 | complete | Cut hosted setup (#3868): an install-script allowlist, a pinned poppler package, the CI binary for jobs that run one small command. | every job |
-| 4 | in-progress | Repo Sanity (#3873): speed up the classifier differential test, then run the other steps side by side. The first full hosted run took 3:08. | 8:06 |
+| 4 | complete | Repo Sanity (#3885): speed up the classifier differential test, then run the other steps side by side. The first full hosted run took 3:08. | 8:06 |
 | 5 | complete | Lint Policy (#3877): one process for the package laws, no scans that Repo Sanity already runs. Its own full run took 4:36, so no split yet. | 9:55 |
-| 6 | in-progress | Make the work cheaper first: one warm recount in Coverage Regression, a faster example check in Docgen, a wider Check, parallel Doctest (these three are #3878). Cold, #3878 measured Docgen 7:22, Check 2:11 and Doctest 3:22. Docgen still needs a split: three fleet machines, about 3:05 estimated, in the pull request after #3878. | 12:52, 7:44, 5:42, 5:27 |
+| 6 | in-progress | Make the work cheaper first: one warm recount in Coverage Regression, a faster example check in Docgen, a wider Check, parallel Doctest (these three are #3884). Cold, #3884 measured Docgen 7:22, Check 2:11 and Doctest 3:22. Docgen still needs a split: three fleet machines, about 3:05 estimated, in the pull request after #3884. | 12:52, 7:44, 5:42, 5:27 |
 | 7 | in-progress | Repo CLI tests: rework the slow files (compiler fixtures built once per file, #3880), then split. | 9:46, 16:57 paired |
 | 8 | in-progress | Property Laws: fix the selector, then split. The nightly becomes a matrix. | 6:38, 34:55 nightly |
 | 9 | in-progress | Fleet Missed-Event Check: two short jobs around the five-minute gap. Delete Cache Warm. | 6:25 |
