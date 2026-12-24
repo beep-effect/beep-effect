@@ -1,0 +1,237 @@
+import { Git } from "@beep/git/Git";
+import { pushGuardOutput } from "@beep/repo-cli/commands/Git";
+import { describe, expect, it } from "@effect/vitest";
+import { assertNone } from "@effect/vitest/utils";
+import * as Effect from "effect/Effect";
+import * as O from "effect/Option";
+import * as S from "effect/Schema";
+import * as Str from "effect/String";
+
+const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
+
+const refusalOf = Effect.fn("test.refusalOf")(function* (command: string) {
+  const stdin = yield* encodeJson({ tool_name: "Bash", tool_input: { command }, cwd: "/work/repo" });
+  return yield* pushGuardOutput(stdin, O.some("/home/someone"));
+});
+
+const heredoc = (reader: string, body: string, after = "") => `${reader} <<'EOF'\n${body}\nEOF${after}`;
+const python = (body: string) => heredoc("python3 -", body);
+const message = (body: string) => `"$(${heredoc("cat", body, "\n")})"`;
+
+const GitOnFeature = Git.layerTest({ currentBranch: () => Effect.succeedSome("feat/x") });
+
+it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a command pushes nothing", (it) => {
+  describe("each harmless shape beside a hostile one", () => {
+    it.effect.each([
+      ["find test -iname '*pushguard*' | xargs wc -l", "echo main | xargs git push origin", "`xargs git`"],
+      ["git ls-files | xargs grep -n push", "echo push | xargs -I{} sh -c 'git {}'", "`xargs sh`"],
+      ["ls push | xargs -0 -n 1 -I {} cat {}", "echo git | xargs -Icat cat push origin main", "`xargs -Icat`"],
+      ["ls push | xargs", "ls push | xargs -n", "`xargs -n`"],
+      [
+        `git commit -m ${message("fix: refuse git push to main\n\nDon't run (it).")}`,
+        `git commit -m ${message("fix: x\nEOF\ngit push origin main")}`,
+        "`git push`",
+      ],
+      [
+        heredoc("git commit -F -", "fix: refuse git push to main"),
+        heredoc("git commit -F -", "fix: x", "\ngit push origin main"),
+        "`git push`",
+      ],
+      [
+        heredoc("cat > notes.md", "run git push origin feat"),
+        heredoc("cat > notes.md", "git push origin main", "\nbash notes.md"),
+        "`bash`",
+      ],
+      [
+        heredoc("cat > notes.md", "after the push", "\nwc -l notes.md"),
+        heredoc("cat > .git/hooks/post-commit", "git push origin main", "\ngit commit -m x"),
+        "a write to `.git/hooks/post-commit`",
+      ],
+      [heredoc("(cat", "git push origin main", "\n)"), heredoc("(cat", "git push origin main", "\n) | sh"), "`sh`"],
+      [
+        `cat <<'EOF' "$(echo x)"\ngit push origin main\nEOF`,
+        `cat <<'EOF' "$(\necho x)"\ngit push origin main\nEOF`,
+        "a line break between a here-document and its text",
+      ],
+      [
+        "cat <<'EOF' | tee -a push.log\npush\nEOF",
+        "cat <<'EOF' | tee run\ngit push\nEOF",
+        "the argument `run` of `tee`",
+      ],
+      ["echo '$(git push origin main)'", 'echo "$(git push origin main)"', "`git push`"],
+      ["rg -n '`git push`' docs", "rg -n `git push` docs", "the argument `…` of `rg`"],
+      [
+        'git commit -m "fix: $(date) (see #1 for git push)"',
+        'git commit -m "$(date)"; git push origin main',
+        "`git push`",
+      ],
+      ["printf '%s\\n' $(printf x) git push origin main", "printf -v PATH /tmp/push; cat $(ls)", "`-v` of `printf`"],
+      [
+        'for f in $(git ls-files | grep push); do wc -l "$f"; done',
+        "for PATH in /tmp/push; do cat $(ls); done",
+        "the loop variable `PATH`",
+      ],
+      ["echo push `date`", "echo `git push origin main`", "`git push`"],
+      ["diff <(grep push a) <(grep push b)", "diff <(git push origin main) b", "`git push`"],
+      ["grep -rn push \\\n  src", "git \\\npush origin main $(date)", "`git push`"],
+      ["grep -c push <<< 'push it'", "bash <<< 'git push origin main'", "`bash`"],
+      ["grep -rn push packages/drivers/git", "nice git push origin main", "`nice`"],
+      ["x='git push'; echo \"$x $(date)\"", "x='git push origin main'; $x $(date)", "the program `…`"],
+      ['D=$(pwd); path_name=push; ls "$D"', "path=/tmp/push; echo $(date)", "the variable `path`"],
+      [
+        'ls push | while IFS= read -r f; do echo "$f"; done < <(date)',
+        "ls push | while read -r f; do cat; done < <(git push origin main)",
+        "`git push`",
+      ],
+      ['ls $(pwd)/push | while IFS= read -r f; do echo "$f"; done', "ls $(pwd)/push | read PATH", "`PATH` of `read`"],
+      ["if [ -f push ]; then echo $(date); fi", "[ -v 'a[$(git push origin main)]' ]", "`-v` of `[`"],
+      ["{ test -d push && ls $(pwd); } 2>&1", "{ git push origin main; } > push.log $(date)", "`git push`"],
+      ["git ls-files push | xargs cat | sed -n '1,20p'", "sed -n '1e git push' x $(date)", "of `sed`"],
+      ["sed -E 's/push/pull/g' \"a$(pwd)\"", "sed 's/a/git push/e' $(pwd)/a", "of `sed`"],
+      ["cat push | sed -n '/a/,/b/p'; echo $(true)", "sed -n p x -e '1e git push' $(date)", "of `sed`"],
+      ["ls $(pwd) | sort -rn | uniq -c | grep push", "sort --compress-program='git push' $(ls)", "of `sort`"],
+      ["find . -name push; echo $(true | tr a b)", "find . -name push -exec sh {} + $(date)", "`-exec` of `find`"],
+      ["rg push src; echo $(pwd)", "rg push $(cat opts) src", "the argument `…` of `rg`"],
+      ["rg -l push src/*.ts | xargs head", "rg --pre 'git push' x $(date)", "`--pre` of `rg`"],
+      ["git --no-pager -C sub log --grep push | xargs echo", "git -c alias.log='!git push' log $(date)", "`git -c`"],
+      ["git fetch -q origin main; echo push $(date)", "git fetch --upload-pack='git push' o $(date)", "`git fetch`"],
+      ["git diff --stat -- push | xargs", "git log --format='git push' --output=.git/x $(date)", "`--output=.git/x`"],
+      [`gh pr comment 12 --body ${message("git push done")}`, "gh push $(date)", "`gh push …`"],
+      ["git; gh pr view 1 | grep $(echo push)", "gh api -X PATCH git/refs/heads/push $(date)", "`gh api -X`"],
+      ["cd sub && node - <<'EOF'\nxs.push(1)\nEOF", "cd sub && node - <<'EOF'\nxs.push('push')\nEOF", "`node -`"],
+      ["echo push $(date) # git push", "echo $(date) # push\ngit push origin main", "`git push`"],
+      ['echo push$ "push$" \'a\'\\\'b "\\a\\"" $(date)', "echo $'push' $(date)", "a `$` before something"],
+      ["echo push ${#x} ${x%.*} ${x:-a} $1 $(date)", "echo ${x:-$(git push origin main)}", "a `${…}` expansion"],
+      ["echo push > a.log 2>/dev/null >&2 $(date)", "echo 'git push' > run.sh $(date)", "a write to `run.sh`"],
+      ["<<'EOF'\npush\nEOF\ngr\\\nep push x", "gi\\\nt push origin main $(date)", "`git push`"],
+      ["! grep push x | cat <(date) &", "! git push origin main | cat <(date) &", "`git push`"],
+    ] as const)("lets %s past, and refuses %s", ([harmless, hostile, doubt]) =>
+      Effect.gen(function* () {
+        const passed = yield* refusalOf(harmless);
+        assertNone(passed);
+        const refusal = yield* refusalOf(hostile);
+        expect(O.getOrThrow(refusal)).toContain("fails closed");
+        expect(O.getOrThrow(refusal)).toContain("What it could not prove harmless: ");
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+  });
+
+  describe("a Python script in a here-document", () => {
+    it.effect.each([
+      "import pathlib\np = pathlib.Path('a.md')\ns = p.read_text()\np.write_text(s.replace('push', 'pull'))",
+      "import re, json\nfrom pathlib import Path\n\ns = open('a').read()  # push\nassert 'push' in s\nprint(re.sub(r'pu\\w+', \"x\", s))",
+      '"""push"""\nimport re as r; n = 1\nprint(f"push {n:>3} {len(\'a\')}", rb"""a"push""")',
+      "n = 1\nprint(f'push {n # last}')",
+    ])("lets %s past, which can only edit text", (body) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(python(body));
+        assertNone(refusal);
+      })
+    );
+
+    it.effect.each([
+      ["import os\nos.system('gi' + 't push')", "`import`"],
+      ["import subprocess\nsubprocess.run(['gi' + 't', 'push'])", "`import`"],
+      ["from pathlib import os\nos.system('push')", "`import`"],
+      ["import pathlib\npathlib.os.system('push')", "`os`"],
+      ["import pathlib\npathlib.\\\nos.\\\nsystem('push')", "`os`"],
+      ["__import__('o' + 's').system('push')", "`__import__`"],
+      ["exec('push')", "`exec`"],
+      ["type(lambda: 0)(compile('push', '', 'single'), {})()", "`type`"],
+      ["import pathlib\nx = f\"push {pathlib.os.system('x')}\"", "`os`"],
+      ['import pathlib\nx = f"{a["+pathlib.os.system(\'push\')+"]}"', "an f-string with nested"],
+      ["open('json.x', 'w').write('push')\nimport json", "`import`"],
+      ["# coding: utf-7\nx = 'push'", "names its own encoding"],
+      ["# push\rimport os", "a carriage return"],
+      ["\uff4fs.x('push')", "outside plain ASCII"],
+      ["x = 'push\ny = 1", "a string that never closes"],
+      ["x = '''push", "a string that never closes"],
+      ["open('a.md').write('git push')", "mentions `git`"],
+    ] as const)("refuses %s, which could start a program or cannot be read", ([body, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(python(body));
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      "python3 - <<'EOF' < push.py\nx = 1\nEOF",
+      "cat push.py | python3 - <<'EOF'\nx = 1\nEOF",
+      "python3 push.py $(date)",
+      heredoc("python3 -", "open('a.sh', 'w').write('push')", "\nbash a.sh"),
+      heredoc("python3 -c 'x'", "push"),
+    ])("refuses %s, whose script is not only the here-document", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain("which could run another program");
+      })
+    );
+  });
+
+  describe("what the reader cannot read", () => {
+    it.effect.each([
+      ["cat <<EOF\n$(git push origin main)\nEOF", "quote its delimiter (`<<'EOF'`)"],
+      ["cat <<-'EOF'\npush\nEOF", "a `<<-` here-document"],
+      ["cat <<'EOF'\npush", "no closing `EOF` line"],
+      ["cat <<'EOF' push", "a here-document with no text"],
+      ["cat <<'EOF'\npush\nEOF)", "begins with `EOF`"],
+      ["cat <<'A' <<'B'\nA\ngit push\nB", "a second here-document"],
+      ["$(cat <<'EOF')\npush\nEOF", "a `)` that closes nothing"],
+      ["echo $(date) push)", "a `)` that closes nothing"],
+      ["echo $(date push", "a `(` that never closes"],
+      ["echo `date push", "backticks that hold a backslash or never close"],
+      ['echo "`echo \\`git push\\``"', "backticks that hold a backslash or never close"],
+      ["echo $(date) 'push", "a quote that never closes"],
+      ['echo $(date) "push', "a quote that never closes"],
+      ["cat() { git push origin main; }; cat $(ls)", "a `(` inside a word"],
+      ["cat () { git push origin main; }; cat $(ls)", "a function, an array"],
+      ["((a[$(git push origin main)]))", "an arithmetic command"],
+      ["echo $((a[$(git push origin main)]))", "an arithmetic expansion"],
+      ['echo "$x1[$(git push origin main)]"', "a `$` before something other"],
+      ["echo push $(date) >", "that names no plain file"],
+      [`echo push ${Str.repeat(9)("$(echo ")}x${Str.repeat(9)(")")}`, "nested too deeply"],
+      [`git ${Str.repeat(30_000)("--no-pager ")}push origin main $(date)`, "too tangled to read"],
+    ] as const)("refuses %s and names the part", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      ["$(echo git) push origin main", "the program `…`"],
+      ["git $(echo pu)sh origin main", "`git …sh`, whose subcommand"],
+      ["G=git; $G push origin main", "the program `…`"],
+      ["GIT_DIR=x; echo push $(date)", "the variable `GIT_DIR`"],
+      ["for f do git push origin main; done; echo $(date)", "a `for` loop with its body"],
+      ["for f { git push origin main; }; echo $(date)", "a `for` loop with its body"],
+      ["for; do echo push $(date); done; $x", "the program `…`"],
+      [`${python("open('json.' + 'py', 'w').write('push')")}\n${python("import json")}`, "a second script"],
+      [`for i in 1 2; do\n${python("import json\nopen('x').write('push')")}\ndone`, "a loop around one"],
+      ["alias cat='git push origin main'; cat $(ls)", "`alias`"],
+      ["function cat { git push origin main; }; cat $(ls)", "`function`"],
+      ["trap 'git push origin main' EXIT; echo $(date)", "`trap`"],
+      ["sh -c \"$(echo 'git push origin main')\"", "`sh`"],
+      ["git p origin main $(echo push)", "`git p`"],
+      ["{ cat $(ls); } push", "the argument `push` of `}`"],
+      ["sed -n $(echo push)", "of `sed`"],
+      ["sed -n; echo push $(date)", "the argument `-n` of `sed`"],
+    ] as const)("refuses %s, whose program it does not know", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect("says what to do instead", () =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(heredoc("ssh host", "git push origin main"));
+        expect(O.getOrThrow(refusal)).toContain(
+          "What it could not prove harmless: `ssh`, which could run another program."
+        );
+        expect(O.getOrThrow(refusal)).toContain("write its text or script to a file with the file tools");
+      })
+    );
+  });
+});

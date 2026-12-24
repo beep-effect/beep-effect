@@ -5,19 +5,11 @@ reversal: Revert the LINT-02 slice 2 commit to restore a fixed one-slot state gr
 governs:
   - src/commands/Quality/Tasks.ts#POLICY_UNSCOPED_STATE_MAX_WIDTH
 enforcedBy:
-  - test/quality-policy-width.test.ts
+  - test/quality-policy-width.test.ts#changed-scope policy width
+supersedes: 2026-11-28-policy-unscoped-state-width-one.md
 ---
 
-Supersedes `2026-11-28-policy-unscoped-state-width-one.md`, whose reversal names
-heavy-pool-diet LINT-02 slice 2. Reserve two Turbo slots for medium, give state
-the remaining slots up to a ceiling of two, then return unused slots to medium.
-Both Turbo graphs retain their tasks, filters, proof base and failure behavior.
-
-At budgets below three, run medium, state and doctor in separate stages. Medium
-gets the complete budget. A budget of one cannot meet the medium >=2 gate;
-respect that limit and report the unmet gate instead of increasing the budget.
-
-`policyLint` bounds Turbo tasks. The doctor remains outside that slot count,
-as in the existing doctor placement; its process and archive children still
-contribute to the hosted memory and latency gate. Full-scope planning is unchanged.
-No savings are established without the packet's qualified hosted A/B.
+Replaces the fixed one-slot state width of heavy-pool-diet LINT-02 slice 1 with slice 2. Reserve two Turbo slots for medium, give state the remaining slots up to a ceiling of two, then return unused slots to medium. Both Turbo graphs keep their tasks, filters, proof base and failure behavior.
+At budgets below three, run medium, state and doctor in separate stages, and medium gets the whole budget. A budget of one cannot meet the medium >=2 gate: respect the limit and report the unmet gate instead of raising the budget.
+`policyLint` bounds Turbo tasks. The doctor stays outside that slot count, as before; its process and archive children still count toward the hosted memory and latency gate. Full-scope planning is unchanged.
+Accepted limit: no savings are established without the packet's qualified hosted A/B.

@@ -1,0 +1,20 @@
+---
+title: The push guard lets a command past when it proves that nothing in it can push
+date: 2026-12-24
+reversal: Return the refusal without asking commandDoubtOf in pushGuardOutput, and delete src/commands/Git/internal.
+governs:
+  - src/commands/Git/PushGuard.ts#doubtOf
+  - src/commands/Git/internal/InertCommand.ts#commandDoubtOf
+  - src/commands/Git/internal/InertPython.ts#pythonDoubt
+  - src/commands/Git/internal/ShellReader.ts#readCommands
+enforcedBy:
+  - test/git-push-guard-inert.test.ts#each harmless shape beside a hostile one
+---
+
+Narrows `2026-11-30-push-guard-fails-closed.md`, which still decides what is suspect. Agents lost time to refusals of a commit message, a note, `| xargs wc -l` or a `$(date)` that sat beside the word `push`.
+A suspect command now runs when a strict reader reads all of it and every program in it, nested ones included, is a literal name on a short list, with arguments that make it run nothing else. If no program can start `git push`, the word is text. The refusal names the first part it could not prove.
+It proves what runs, never what a text means. A construct outside the reader's grammar, an unlisted program, a variable that steers the shell (`PATH`), an unquoted here-document, an escape code and an error inside the reader are all doubts.
+A write must go to a file named like text (`.md`, `.txt`, `.log`) and outside `.git`, because a git command later in the list can run a hook.
+A Python here-document passes only when it names nothing outside an allowlist of modules and attributes and the command never mentions `git`. A command holds one script at most, outside any loop, because a second could run what the first wrote. A `node` or `bun` one keeps the `.push(` rule of `2026-12-23-push-guard-inert-text.md`.
+Rejected: a list of dangerous programs, because one missing name lets a push through; letting `bun run`, `gh api`, `awk` or `git stash` past, because each can run or move something the guard does not see.
+Accepted limit: a script that builds both words at run time stays uncaught, as before.
