@@ -86,6 +86,7 @@ export const FakeM365Layer = Layer.effect(
         return yield* run("createEvent", (script) => script.createEvent);
       }),
       createMasterCategory: unused,
+      createResponseDraft: unused,
       deleteDraftMessage: unused,
       deleteEvent: Effect.fnUntraced(function* (request) {
         return yield* run(`deleteEvent ${request.eventId}`, (script) => script.deleteEvent);
@@ -120,6 +121,7 @@ export const FakeM365Layer = Layer.effect(
       }),
       listSites: unused,
       sendDraftMessage: unused,
+      updateDraftMessage: unused,
       updateEvent: unused,
       updateMessageCategories: Effect.fnUntraced(function* (request) {
         return yield* run(
