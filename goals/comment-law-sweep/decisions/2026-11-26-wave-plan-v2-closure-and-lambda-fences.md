@@ -53,19 +53,19 @@ Part sizes for split packages are estimates until each wave starts.
 | 26 | domain | 375 | `packages/law-practice/domain` |
 | 27 | duckdb | 359 | `packages/drivers/duckdb` |
 | 28 | editor | 337 | `packages/foundation/ui-system/editor` |
-| 29 | ciops | 300 | `apps/labs/ciops` |
-| 30 | tail: apps 1/2 | 784 | `apps/practice-kg-mcp`, `apps/oip-web`, `apps/docket-intake`, `apps/practice-setup`, `apps/practice-gateway`, `apps/labs/semantica`, `apps/storybook`, `apps/practice-claude-mod`, `apps/practice-review-hub` |
+| 29 | ciops | 300 | apps/labs/ciops |
+| 30 | tail: apps 1/2 | 784 | `apps/practice-kg-mcp`, `apps/oip-web`, `apps/docket-intake`, `apps/practice-setup`, `apps/practice-gateway`, apps/labs/semantica, apps/storybook, `apps/practice-claude-mod`, `apps/practice-review-hub` |
 | 31 | github-actions part 1/2 | 791 | `packages/drivers/github-actions` |
-| 32 | tail: apps 2/2 + infra + packages/_internal + packages/agents + packages/architecture-lab | 628 | `apps/labs/lane-cockpit`, `apps/practice-mail-tagging`, `apps/beep-effect-web`, `apps/labs/api-docs`, `apps/labs/lejeune-bolt-workbench`, `apps/todox`, `apps/practice-m365-contacts`, `apps/practice-identify`, `apps/labs/trustgraph-workbench`, `infra`, `infra/lambda/turbo-cache`, `packages/_internal/db-admin`, `packages/agents/client`, `packages/agents/server`, `packages/agents/use-cases`, `packages/agents/domain`, `packages/agents/tables`, `packages/architecture-lab/server`, `packages/architecture-lab/tables` |
+| 32 | tail: apps 2/2 + infra + packages/_internal + packages/agents + packages/architecture-lab | 628 | apps/labs/lane-cockpit, `apps/practice-mail-tagging`, `apps/beep-effect-web`, apps/labs/api-docs, apps/labs/lejeune-bolt-workbench, apps/todox, `apps/practice-m365-contacts`, `apps/practice-identify`, apps/labs/trustgraph-workbench, `infra`, `infra/lambda/turbo-cache`, `packages/_internal/db-admin`, `packages/agents/client`, `packages/agents/server`, `packages/agents/use-cases`, `packages/agents/domain`, `packages/agents/tables`, `packages/architecture-lab/server`, `packages/architecture-lab/tables` |
 | 33 | tail: packages/documents | 281 | `packages/documents/server`, `packages/documents/use-cases`, `packages/documents/tables`, `packages/documents/domain` |
 | 34 | tail: packages/drivers 1/3 | 636 | `packages/drivers/commands`, `packages/drivers/alchemy-postgres`, `packages/drivers/m365-mcp` |
 | 35 | tail: packages/drivers 2/3 | 781 | `packages/drivers/pdf-tools`, `packages/drivers/libpff`, `packages/drivers/runpod`, `packages/drivers/box`, `packages/drivers/graph-3d`, `packages/drivers/tika`, `packages/drivers/box-provisioning`, `packages/drivers/m365`, `packages/drivers/cosmos` |
-| 36 | tail: packages/drivers 3/3 + packages/ecosystem | 641 | `packages/drivers/ffmpeg`, `packages/drivers/obs`, `packages/drivers/doc-text`, `packages/drivers/freshbooks`, `packages/drivers/exiftool`, `packages/drivers/postgres`, `packages/drivers/uspto-mcp`, `packages/drivers/wink`, packages/drivers/nlp-mcp, `packages/drivers/pacer`, `packages/drivers/windows-secrets`, `packages/drivers/uspto`, `packages/drivers/gov-legal-mcp`, `packages/drivers/pglite`, `packages/drivers/tailscale`, `packages/drivers/openclaw`, `packages/drivers/xstate`, `packages/drivers/tesseract`, `packages/drivers/ai-provider-cli`, `packages/drivers/poppler`, `packages/drivers/pretext`, `packages/drivers/rdf-canonize`, `packages/drivers/drizzle`, `packages/drivers/openai-compat`, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/firecrawl`, `packages/drivers/hubspot`, `packages/drivers/openai`, `packages/drivers/phoenix`, `packages/drivers/ecfr`, `packages/drivers/govinfo`, `packages/drivers/onepassword-cli`, `packages/drivers/shacl`, `packages/ecosystem/effect-drizzle` |
+| 36 | tail: packages/drivers 3/3 + packages/ecosystem | 641 | `packages/drivers/ffmpeg`, `packages/drivers/obs`, `packages/drivers/doc-text`, `packages/drivers/freshbooks`, `packages/drivers/exiftool`, `packages/drivers/postgres`, `packages/drivers/uspto-mcp`, `packages/drivers/wink`, packages/drivers/nlp-mcp, packages/drivers/pacer, `packages/drivers/windows-secrets`, `packages/drivers/uspto`, `packages/drivers/gov-legal-mcp`, `packages/drivers/pglite`, `packages/drivers/tailscale`, `packages/drivers/openclaw`, `packages/drivers/xstate`, `packages/drivers/tesseract`, `packages/drivers/ai-provider-cli`, `packages/drivers/poppler`, `packages/drivers/pretext`, `packages/drivers/rdf-canonize`, packages/drivers/drizzle, packages/drivers/openai-compat, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/firecrawl`, `packages/drivers/hubspot`, packages/drivers/openai, `packages/drivers/phoenix`, `packages/drivers/ecfr`, `packages/drivers/govinfo`, `packages/drivers/onepassword-cli`, `packages/drivers/shacl`, `packages/ecosystem/effect-drizzle` |
 | 37 | tail: packages/epistemic + packages/execution-authority | 534 | `packages/epistemic/server`, `packages/epistemic/tables`, `packages/epistemic/use-cases`, `packages/epistemic/domain`, `packages/epistemic/ui`, `packages/execution-authority/server`, `packages/execution-authority/domain`, `packages/execution-authority/tables`, `packages/execution-authority/config` |
 | 38 | tail: packages/foundation/capability 1/2 | 758 | `packages/foundation/capability/mcp-kit`, `packages/foundation/capability/walker`, `packages/foundation/capability/nlp-processing`, `packages/foundation/capability/observability`, `packages/foundation/capability/xdg` |
 | 39 | github-actions part 2/2 | 791 | `packages/drivers/github-actions` |
 | 40 | tail: packages/foundation/capability 2/2 + packages/foundation/modeling | 557 | `packages/foundation/capability/runtime-env`, `packages/foundation/capability/langextract`, `packages/foundation/capability/file-processing`, `packages/foundation/capability/api-transport`, `packages/foundation/capability/semantic-web`, `packages/foundation/capability/chalk`, `packages/foundation/modeling/github-reporting`, `packages/foundation/modeling/lexical`, `packages/foundation/modeling/schema`, `packages/foundation/modeling/epistemics`, `packages/foundation/modeling/github-commands`, `packages/foundation/modeling/rdf`, `packages/foundation/modeling/utils`, `packages/foundation/modeling/ontology` |
-| 41 | tail: packages/foundation/ui-system + packages/law-practice | 636 | `packages/foundation/ui-system/dock-react`, `packages/foundation/ui-system/ui`, `packages/foundation/ui-system/dock`, `packages/foundation/ui-system/brand`, `packages/law-practice/tables` |
+| 41 | tail: packages/foundation/ui-system + packages/law-practice | 636 | `packages/foundation/ui-system/dock-react`, `packages/foundation/ui-system/ui`, `packages/foundation/ui-system/dock`, packages/foundation/ui-system/brand, `packages/law-practice/tables` |
 | 42 | tail: packages/ontology + packages/party + packages/shared | 345 | `packages/ontology/client`, `packages/ontology/use-cases`, `packages/ontology/server`, `packages/ontology/ui`, `packages/ontology/config`, `packages/party/domain`, `packages/shared/domain`, `packages/shared/tables` |
 | 43 | tail: packages/tooling/infra | 343 | `packages/tooling/infra/ci-runners`, `packages/tooling/infra/github`, `packages/tooling/infra/infra-hosts`, `packages/tooling/infra/turbo-cache`, `packages/tooling/infra/cost-controls` |
 | 44 | tail: packages/tooling/library 1/2 | 687 | `packages/tooling/library/repo-cli-kit`, `packages/tooling/library/repo-utils`, `packages/tooling/library/repo-tsconfig` |
@@ -150,7 +150,7 @@ Row counts exclude fenced rows.
 | `packages/law-practice/domain` | 375 | 256 | 119 | 26 |
 | `packages/drivers/duckdb` | 359 | 154 | 205 | 27 |
 | `packages/foundation/ui-system/editor` | 337 | 285 | 52 | 28 |
-| `apps/labs/ciops` | 300 | 198 | 102 | 29 |
+| apps/labs/ciops | 300 | 198 | 102 | 29 |
 | `packages/drivers/commands` | 273 | 140 | 133 | 34 |
 | `packages/foundation/ui-system/dock-react` | 273 | 216 | 57 | 41 |
 | `packages/tooling/library/repo-cli-kit` | 269 | 139 | 130 | 44 |
@@ -202,9 +202,9 @@ Row counts exclude fenced rows.
 | `packages/drivers/cosmos` | 61 | 60 | 1 | 35 |
 | `packages/foundation/capability/langextract` | 60 | 55 | 5 | 40 |
 | `packages/tooling/library/palantiri` | 60 | 41 | 19 | 45 |
-| `apps/labs/semantica` | 60 | 22 | 38 | 30 |
+| apps/labs/semantica | 60 | 22 | 38 | 30 |
 | `packages/drivers/ffmpeg` | 59 | 23 | 36 | 36 |
-| `apps/storybook` | 59 | 59 | 0 | 30 |
+| apps/storybook | 59 | 59 | 0 | 30 |
 | `packages/tooling/library/codegen-kit` | 55 | 44 | 11 | 45 |
 | `packages/foundation/ui-system/dock` | 54 | 47 | 7 | 41 |
 | `packages/foundation/modeling/schema` | 52 | 0 | 52 | 40 |
@@ -233,7 +233,7 @@ Row counts exclude fenced rows.
 | packages/drivers/nlp-mcp | 25 | 13 | 12 | 36 |
 | `packages/tooling/library/repo-gate-record` | 25 | 11 | 14 | 45 |
 | `packages/tooling/library/mcpb-kit` | 23 | 12 | 11 | 45 |
-| `packages/drivers/pacer` | 23 | 21 | 2 | 36 |
+| packages/drivers/pacer | 23 | 21 | 2 | 36 |
 | `apps/practice-review-hub` | 23 | 13 | 10 | 30 |
 | `packages/drivers/windows-secrets` | 23 | 18 | 5 | 36 |
 | `packages/tooling/library/alchemy-aws-extras` | 21 | 0 | 21 | 45 |
@@ -241,7 +241,7 @@ Row counts exclude fenced rows.
 | `packages/epistemic/use-cases` | 21 | 6 | 15 | 37 |
 | `packages/foundation/capability/file-processing` | 21 | 15 | 6 | 40 |
 | `packages/workspace/use-cases` | 21 | 6 | 15 | 46 |
-| `apps/labs/lane-cockpit` | 18 | 14 | 4 | 32 |
+| apps/labs/lane-cockpit | 18 | 14 | 4 | 32 |
 | `packages/tooling/test-kit/test-runner` | 18 | 16 | 2 | 46 |
 | `infra/lambda/turbo-cache` | 17 | 13 | 4 | 32 |
 | `packages/shared/domain` | 17 | 9 | 8 | 42 |
@@ -254,20 +254,20 @@ Row counts exclude fenced rows.
 | `packages/drivers/tailscale` | 14 | 8 | 6 | 36 |
 | `packages/tooling/library/ai-sync` | 13 | 10 | 3 | 45 |
 | `apps/beep-effect-web` | 13 | 13 | 0 | 32 |
-| `packages/foundation/ui-system/brand` | 13 | 10 | 3 | 41 |
+| packages/foundation/ui-system/brand | 13 | 10 | 3 | 41 |
 | `packages/agents/use-cases` | 12 | 5 | 7 | 32 |
 | `packages/execution-authority/tables` | 12 | 0 | 12 | 37 |
 | `packages/drivers/openclaw` | 12 | 1 | 11 | 36 |
-| `apps/labs/api-docs` | 11 | 9 | 2 | 32 |
+| apps/labs/api-docs | 11 | 9 | 2 | 32 |
 | `packages/drivers/xstate` | 11 | 7 | 4 | 36 |
 | `packages/epistemic/domain` | 10 | 0 | 10 | 37 |
 | `packages/drivers/tesseract` | 10 | 2 | 8 | 36 |
 | `packages/agents/domain` | 9 | 9 | 0 | 32 |
-| `apps/labs/lejeune-bolt-workbench` | 9 | 9 | 0 | 32 |
+| apps/labs/lejeune-bolt-workbench | 9 | 9 | 0 | 32 |
 | `packages/drivers/ai-provider-cli` | 8 | 8 | 0 | 36 |
 | `packages/documents/domain` | 8 | 5 | 3 | 33 |
 | `packages/drivers/poppler` | 8 | 2 | 6 | 36 |
-| `apps/todox` | 8 | 8 | 0 | 32 |
+| apps/todox | 8 | 8 | 0 | 32 |
 | `packages/drivers/pretext` | 7 | 6 | 1 | 36 |
 | `packages/drivers/rdf-canonize` | 7 | 5 | 2 | 36 |
 | `packages/foundation/modeling/rdf` | 7 | 6 | 1 | 40 |
@@ -281,9 +281,9 @@ Row counts exclude fenced rows.
 | `packages/foundation/capability/semantic-web` | 5 | 3 | 2 | 40 |
 | `packages/agents/tables` | 4 | 0 | 4 | 32 |
 | `packages/foundation/capability/chalk` | 4 | 4 | 0 | 40 |
-| `packages/drivers/drizzle` | 4 | 1 | 3 | 36 |
+| packages/drivers/drizzle | 4 | 1 | 3 | 36 |
 | `packages/epistemic/ui` | 4 | 3 | 1 | 37 |
-| `packages/drivers/openai-compat` | 4 | 1 | 3 | 36 |
+| packages/drivers/openai-compat | 4 | 1 | 3 | 36 |
 | `packages/foundation/modeling/ontology` | 3 | 3 | 0 | 40 |
 | `apps/practice-identify` | 3 | 1 | 2 | 32 |
 | `packages/drivers/sanity` | 3 | 2 | 1 | 36 |
@@ -291,9 +291,9 @@ Row counts exclude fenced rows.
 | `packages/drivers/firecrawl` | 2 | 2 | 0 | 36 |
 | `packages/drivers/hubspot` | 2 | 1 | 1 | 36 |
 | `packages/ontology/config` | 2 | 0 | 2 | 42 |
-| `packages/drivers/openai` | 2 | 0 | 2 | 36 |
+| packages/drivers/openai | 2 | 0 | 2 | 36 |
 | `packages/drivers/phoenix` | 2 | 1 | 1 | 36 |
-| `apps/labs/trustgraph-workbench` | 2 | 1 | 1 | 32 |
+| apps/labs/trustgraph-workbench | 2 | 1 | 1 | 32 |
 | `packages/workspace/domain` | 2 | 2 | 0 | 46 |
 | `packages/architecture-lab/tables` | 1 | 0 | 1 | 32 |
 | `packages/drivers/ecfr` | 1 | 0 | 1 | 36 |

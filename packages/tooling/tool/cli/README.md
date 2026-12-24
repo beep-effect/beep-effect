@@ -587,7 +587,6 @@ bun run beep quality tsgo-smoke
 bun run beep quality tsgo-rules
 bun run beep quality jsdoc-module-tags
 bun run beep quality jsdoc-inventory
-bun run beep quality changeset-graph
 ```
 
 #### Admission transition journal
@@ -711,7 +710,7 @@ Use `--plan --json` on any mode to inspect the planned steps without running
 them. `publish --fast --monitor` is an explicit PR-branch-only exception for
 cases where hosted PR checks replace the local full pre-push wait; the normal
 `publish --message` path remains the default. `bun run audit:github pre-push`
-remains the named full local fallback for secrets, security, SAST, Nix, and
+remains the named full local fallback for secrets, security, SAST, and
 manual proof outside Yeet. If Yeet passes locally but the PR fails in GitHub
 Actions, treat that as a Yeet/quality parity bug or environment drift unless
 the failure is clearly an external outage.

@@ -11,18 +11,13 @@ import {
   HistoricalRecordSurface,
   IdentitySegmentSurface,
   OwnedTreeSurface,
-  PendingChangesetSurface,
   RegistrationOperation,
   RegistrationPlan,
   RegistrationSurface,
   RuntimeArtifactSurface,
   WorkspaceLiteralSurface,
 } from "./RegistrationGeometry.schemas.ts";
-import type {
-  DeletionNotePolicy,
-  RegistrationOperationKind,
-  RegistrationTarget,
-} from "./RegistrationGeometry.schemas.ts";
+import type { RegistrationTarget } from "./RegistrationGeometry.schemas.ts";
 
 const agentDocs = "!(AGENTS|CLAUDE|GEMINI|SKILL)";
 const toolYaml =
@@ -42,7 +37,6 @@ const HISTORICAL_RECORD_GLOBS = A.map(
   [
     ...wholeTree("goals"),
     ...wholeTree("research"),
-    ".changeset/!(README).md",
     "explorations/INBOX.md",
     ...recordFilesUnder("explorations/!(_template)"),
     ...recordFilesUnder("docs/reports"),
@@ -72,8 +66,8 @@ const slugOf = (packageName: string): string => Str.replace("@beep/", Str.empty)
  * - `goals/` and `research/` count as whole trees, because the dependents scan reads their
  *   code. Under `explorations/` and `docs/reports` only prose and data files are records.
  * - Everything else stays live: the architecture chapters and glossary, the other `standards/`
- *   files, the guides directly under `explorations/` and its packet template, the changeset
- *   config and README, other file types, dot entries, agent instructions, and the JSON and
+ *   files, the guides directly under `explorations/` and its packet template,
+ *   other file types, dot entries, agent instructions, and the JSON and
  *   YAML names that tools load.
  *
  * **Example** (List surface ids for a package)
@@ -200,20 +194,12 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
           "lefthook.yml",
           "biome.jsonc",
           ".github/**/*.yml",
-          "apps/storybook/**/*",
           "goals/**/ops/manifest.json",
           "standards/**/*.jsonc",
         ],
         (value) => GlobString.make(value)
       ),
       needles: packageNeedles,
-    }),
-    PendingChangesetSurface.make({
-      id: "pending-changesets",
-      changesetGlob: GlobString.make(".changeset/*.md"),
-      retiredRegistry: PosixPath.make("standards/changesets.retired-packages.json"),
-      packageName: target.packageName,
-      deletionNotePolicy: isLab ? "labs-exempt" : target.private ? "private-exempt" : "emit-empty-note",
     }),
     RuntimeArtifactSurface.make({
       id: "runtime-artifacts",
@@ -229,33 +215,6 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
     ...dataResourceSurfaces,
   ];
 };
-
-type PendingChangesetDetails = { readonly [Policy in DeletionNotePolicy]: (packageName: string) => string };
-
-const pendingChangesetWriteDetails: PendingChangesetDetails = {
-  "emit-empty-note": (packageName) => `preserve pending policy for ${packageName}`,
-  "private-exempt": (packageName) =>
-    `preserve pending policy for ${packageName}; private packages are changeset-exempt`,
-  "labs-exempt": (packageName) => `preserve pending policy for ${packageName}; labs are changeset-exempt`,
-};
-
-const pendingChangesetRemoveDetails: PendingChangesetDetails = {
-  "emit-empty-note": (packageName) =>
-    `delete dedicated pending files, strip multi-package key ${packageName}, and emit an empty deletion changeset`,
-  "private-exempt": (packageName) =>
-    `delete dedicated pending files and strip multi-package key ${packageName}; private deletion emits no changeset`,
-  "labs-exempt": (packageName) =>
-    `delete dedicated pending files and strip multi-package key ${packageName}; labs deletion emits no changeset (ceremony-exempt)`,
-};
-
-const pendingChangesetOperation =
-  (operation: RegistrationOperationKind, details: PendingChangesetDetails) =>
-  (surface: PendingChangesetSurface): RegistrationOperation =>
-    RegistrationOperation.make({
-      surfaceId: surface.id,
-      operation,
-      detail: details[surface.deletionNotePolicy](surface.packageName),
-    });
 
 const forwardOperation = RegistrationSurface.match({
   "owned-tree": (surface) =>
@@ -289,7 +248,6 @@ const forwardOperation = RegistrationSurface.match({
       operation: "write",
       detail: `apply only modeled insertions for ${A.join(surface.needles, ", ")}`,
     }),
-  "pending-changeset": pendingChangesetOperation("write", pendingChangesetWriteDetails),
   "runtime-artifact": (surface) =>
     RegistrationOperation.make({
       surfaceId: surface.id,
@@ -350,7 +308,6 @@ const inverseOperation = RegistrationSurface.match({
       operation: "remove",
       detail: `remove only modeled exact references; refuse unknown hits for ${A.join(surface.needles, ", ")}`,
     }),
-  "pending-changeset": pendingChangesetOperation("remove", pendingChangesetRemoveDetails),
   "runtime-artifact": (surface) =>
     RegistrationOperation.make({
       surfaceId: surface.id,

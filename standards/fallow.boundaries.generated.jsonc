@@ -96,12 +96,6 @@
         ]
       },
       {
-        "name": "@beep/api-docs",
-        "patterns": [
-          "apps/labs/api-docs/src/**"
-        ]
-      },
-      {
         "name": "@beep/api-transport",
         "patterns": [
           "packages/foundation/capability/api-transport/src/**"
@@ -174,21 +168,9 @@
         ]
       },
       {
-        "name": "@beep/brand",
-        "patterns": [
-          "packages/foundation/ui-system/brand/src/**"
-        ]
-      },
-      {
         "name": "@beep/chalk",
         "patterns": [
           "packages/foundation/capability/chalk/src/**"
-        ]
-      },
-      {
-        "name": "@beep/ciops",
-        "patterns": [
-          "apps/labs/ciops/src/**"
         ]
       },
       {
@@ -303,12 +285,6 @@
         "name": "@beep/documents-use-cases",
         "patterns": [
           "packages/documents/use-cases/src/**"
-        ]
-      },
-      {
-        "name": "@beep/drizzle",
-        "patterns": [
-          "packages/drivers/drizzle/src/**"
         ]
       },
       {
@@ -570,12 +546,6 @@
         ]
       },
       {
-        "name": "@beep/lane-cockpit",
-        "patterns": [
-          "apps/labs/lane-cockpit/src/**"
-        ]
-      },
-      {
         "name": "@beep/langextract",
         "patterns": [
           "packages/foundation/capability/langextract/src/**"
@@ -603,12 +573,6 @@
         "name": "@beep/law-practice-use-cases",
         "patterns": [
           "packages/law-practice/use-cases/src/**"
-        ]
-      },
-      {
-        "name": "@beep/lejeune-bolt-workbench",
-        "patterns": [
-          "apps/labs/lejeune-bolt-workbench/src/**"
         ]
       },
       {
@@ -774,12 +738,6 @@
         ]
       },
       {
-        "name": "@beep/openai",
-        "patterns": [
-          "packages/drivers/openai/src/**"
-        ]
-      },
-      {
         "name": "@beep/openai-compat",
         "patterns": [
           "packages/drivers/openai-compat/src/**"
@@ -795,12 +753,6 @@
         "name": "@beep/oxigraph",
         "patterns": [
           "packages/drivers/oxigraph/src/**"
-        ]
-      },
-      {
-        "name": "@beep/pacer",
-        "patterns": [
-          "packages/drivers/pacer/src/**"
         ]
       },
       {
@@ -1056,21 +1008,9 @@
         ]
       },
       {
-        "name": "@beep/scratchpad",
-        "patterns": [
-          "scratchpad/src/**"
-        ]
-      },
-      {
         "name": "@beep/semantic-web",
         "patterns": [
           "packages/foundation/capability/semantic-web/src/**"
-        ]
-      },
-      {
-        "name": "@beep/semantica",
-        "patterns": [
-          "apps/labs/semantica/src/**"
         ]
       },
       {
@@ -1122,12 +1062,6 @@
         ]
       },
       {
-        "name": "@beep/storybook",
-        "patterns": [
-          "apps/storybook/src/**"
-        ]
-      },
-      {
         "name": "@beep/tailscale",
         "patterns": [
           "packages/drivers/tailscale/src/**"
@@ -1176,21 +1110,9 @@
         ]
       },
       {
-        "name": "@beep/todox",
-        "patterns": [
-          "apps/todox/src/**"
-        ]
-      },
-      {
         "name": "@beep/toml",
         "patterns": [
           "packages/foundation/modeling/toml/src/**"
-        ]
-      },
-      {
-        "name": "@beep/trustgraph-workbench",
-        "patterns": [
-          "apps/labs/trustgraph-workbench/src/**"
         ]
       },
       {
@@ -1631,33 +1553,6 @@
         ]
       },
       {
-        "from": "@beep/api-docs",
-        "allow": [
-          "@beep/api-docs",
-          "@beep/codegen-kit",
-          "@beep/ecfr",
-          "@beep/govinfo",
-          "@beep/identity",
-          "@beep/pacer",
-          "@beep/qa-capture",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/api-docs",
-          "@beep/codegen-kit",
-          "@beep/ecfr",
-          "@beep/govinfo",
-          "@beep/identity",
-          "@beep/pacer",
-          "@beep/qa-capture",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/api-transport",
         "allow": [
           "@beep/api-transport",
@@ -1906,25 +1801,6 @@
         ]
       },
       {
-        "from": "@beep/brand",
-        "allow": [
-          "@beep/brand",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/brand",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/chalk",
         "allow": [
           "@beep/chalk",
@@ -1943,23 +1819,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/ciops",
-        "allow": [
-          "@beep/ciops",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/ciops",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils"
         ]
       },
       {
@@ -2393,25 +2252,6 @@
           "@beep/shared-domain",
           "@beep/test-runner",
           "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/drizzle",
-        "allow": [
-          "@beep/drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/drizzle",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -3312,19 +3152,6 @@
         ]
       },
       {
-        "from": "@beep/lane-cockpit",
-        "allow": [
-          "@beep/identity",
-          "@beep/lane-cockpit",
-          "@beep/schema"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/lane-cockpit",
-          "@beep/schema"
-        ]
-      },
-      {
         "from": "@beep/langextract",
         "allow": [
           "@beep/annotation",
@@ -3473,45 +3300,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text"
-        ]
-      },
-      {
-        "from": "@beep/lejeune-bolt-workbench",
-        "allow": [
-          "@beep/anthropic",
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/langextract",
-          "@beep/lejeune-bolt-workbench",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/ui"
-        ],
-        "allowTypeOnly": [
-          "@beep/anthropic",
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/langextract",
-          "@beep/lejeune-bolt-workbench",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/ui"
         ]
       },
       {
@@ -3986,6 +3774,7 @@
         "allow": [
           "@beep/agents-client",
           "@beep/cosmos",
+          "@beep/graph-3d",
           "@beep/identity",
           "@beep/observability",
           "@beep/ontology-client",
@@ -4001,6 +3790,7 @@
         "allowTypeOnly": [
           "@beep/agents-client",
           "@beep/cosmos",
+          "@beep/graph-3d",
           "@beep/identity",
           "@beep/observability",
           "@beep/ontology-client",
@@ -4146,21 +3936,6 @@
         ]
       },
       {
-        "from": "@beep/openai",
-        "allow": [
-          "@beep/identity",
-          "@beep/openai",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/openai",
-          "@beep/test-runner",
-          "@beep/test-utils"
-        ]
-      },
-      {
         "from": "@beep/openai-compat",
         "allow": [
           "@beep/identity",
@@ -4216,25 +3991,6 @@
           "@beep/schema",
           "@beep/semantic-web",
           "@beep/test-runner",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/pacer",
-        "allow": [
-          "@beep/identity",
-          "@beep/pacer",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/pacer",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
           "@beep/utils"
         ]
       },
@@ -5467,71 +5223,6 @@
         ]
       },
       {
-        "from": "@beep/scratchpad",
-        "allow": [
-          "@beep/dock",
-          "@beep/dock-react",
-          "@beep/drizzle",
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/md",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/postgres",
-          "@beep/pretext",
-          "@beep/rdf",
-          "@beep/repo-cli",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/scratchpad",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/dock",
-          "@beep/dock-react",
-          "@beep/drizzle",
-          "@beep/effect-drizzle",
-          "@beep/epistemic-domain",
-          "@beep/epistemics",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/law-practice-use-cases",
-          "@beep/m365",
-          "@beep/md",
-          "@beep/n3",
-          "@beep/nlp-processing",
-          "@beep/ontology",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/postgres",
-          "@beep/pretext",
-          "@beep/rdf",
-          "@beep/repo-cli",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/scratchpad",
-          "@beep/semantic-web",
-          "@beep/shacl",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/utils",
-          "@beep/wink"
-        ]
-      },
-      {
         "from": "@beep/semantic-web",
         "allow": [
           "@beep/fc-runs",
@@ -5552,55 +5243,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/semantica",
-        "allow": [
-          "@beep/annotation",
-          "@beep/anthropic",
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/epistemics",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
-          "@beep/nlp-processing",
-          "@beep/openai",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/semantica",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/wink"
-        ],
-        "allowTypeOnly": [
-          "@beep/annotation",
-          "@beep/anthropic",
-          "@beep/doc-text",
-          "@beep/duckdb",
-          "@beep/epistemics",
-          "@beep/file-processing",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/langextract",
-          "@beep/nlp-processing",
-          "@beep/openai",
-          "@beep/oxigraph",
-          "@beep/pglite",
-          "@beep/rdf",
-          "@beep/schema",
-          "@beep/semantic-web",
-          "@beep/semantica",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/text",
-          "@beep/wink"
         ]
       },
       {
@@ -5742,25 +5384,6 @@
         ]
       },
       {
-        "from": "@beep/storybook",
-        "allow": [
-          "@beep/epistemic-ui",
-          "@beep/graph-3d",
-          "@beep/public-site",
-          "@beep/storybook",
-          "@beep/ui",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/epistemic-ui",
-          "@beep/graph-3d",
-          "@beep/public-site",
-          "@beep/storybook",
-          "@beep/ui",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/tailscale",
         "allow": [
           "@beep/commands",
@@ -5897,19 +5520,6 @@
         ]
       },
       {
-        "from": "@beep/todox",
-        "allow": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/todox"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/todox"
-        ]
-      },
-      {
         "from": "@beep/toml",
         "allow": [
           "@beep/fc-runs",
@@ -5924,21 +5534,6 @@
           "@beep/schema",
           "@beep/toml",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/trustgraph-workbench",
-        "allow": [
-          "@beep/brand",
-          "@beep/test-runner",
-          "@beep/trustgraph-workbench",
-          "@beep/ui"
-        ],
-        "allowTypeOnly": [
-          "@beep/brand",
-          "@beep/test-runner",
-          "@beep/trustgraph-workbench",
-          "@beep/ui"
         ]
       },
       {

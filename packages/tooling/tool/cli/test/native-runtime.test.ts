@@ -183,7 +183,7 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("native runtime laws", (it) =
         Effect.gen(function* () {
           yield* writeDefaultTsconfig;
           yield* writeProjectFile(
-            "scratchpad/effect-ontology/Runtime/HotspotProbe.ts",
+            "packages/ai/sdk/src/core/Diagnose.ts",
             A.join(
               [
                 'import * as Fs from "node:fs";',
@@ -216,9 +216,9 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("native runtime laws", (it) =
           );
           const messageIds = A.map(summary.diagnostics, (diagnostic) => diagnostic.messageId);
 
-          expect(summary.warningCount).toBe(0);
+          expect(summary.warningCount).toBe(messageIds.length - 1);
           expect(summary.strictFailure).toBe(true);
-          expect(summary.affectedFiles).toEqual(["scratchpad/effect-ontology/Runtime/HotspotProbe.ts"]);
+          expect(summary.affectedFiles).toEqual(["packages/ai/sdk/src/core/Diagnose.ts"]);
           expect(messageIds).toEqual(
             expect.arrayContaining([
               "arrayStatic",
@@ -275,30 +275,6 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("native runtime laws", (it) =
             "mapSetCtor",
             "mapSetCtor",
           ]);
-        })
-      );
-    })
-  );
-
-  it.effect(
-    "treats effect-ontology native Error construction as a strict violation",
-    Effect.fnUntraced(function* () {
-      yield* withTempWorkingDirectory(
-        Effect.gen(function* () {
-          yield* writeDefaultTsconfig;
-          yield* writeProjectFile(
-            "scratchpad/effect-ontology/Runtime/RateLimitedLanguageModel.ts",
-            'import * as Effect from "effect/Effect";\nexport const fail = Effect.die(new Error("boom"));\n'
-          );
-
-          const summary = yield* runNoNativeRuntimeRules(
-            NoNativeRuntimeRulesOptions.make({
-              strictCheck: true,
-              excludePaths: [],
-            })
-          );
-
-          expectStrictNativeError(summary, ["scratchpad/effect-ontology/Runtime/RateLimitedLanguageModel.ts"]);
         })
       );
     })

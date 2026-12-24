@@ -2,7 +2,6 @@ import { CiLocalStepPlan } from "@beep/repo-cli/commands/Ci";
 import { LintPolicySweeps } from "@beep/repo-cli/commands/Quality/Quality.schemas";
 import { formatCommandLine } from "@beep/repo-cli/test/Process";
 import {
-  githubCheckChangesetStatusLane,
   githubCheckPrePushLanes,
   LaneProofRefusal,
   QualityTaskLaneRun,
@@ -223,11 +222,8 @@ describe("same-attempt CI parity reuse (M12)", () => {
   });
 
   it("plans parity lanes with the same command line as their pre-push twins", () => {
-    const candidates = ciParityLaneCandidates(
-      "/repo",
-      CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false })
-    );
-    const prePush = githubCheckPrePushLanes("/repo", [githubCheckChangesetStatusLane("/repo")]);
+    const candidates = ciParityLaneCandidates("/repo", CiLocalStepPlan.make({ affected: true, base: "origin/main" }));
+    const prePush = githubCheckPrePushLanes("/repo");
     const coverage = A.findFirst(candidates, (candidate) => candidate.laneId === "coverage");
     const twin = A.findFirst(prePush, (entry) => entry.id === "quality:coverage");
     assertSome(
@@ -276,7 +272,7 @@ describe("same-attempt CI parity reuse (M12)", () => {
         const [twin, lonely] = yield* decideParityLaneReuse(
           [
             ParityLaneCandidate.make({ laneId: "lint", commandText }),
-            ParityLaneCandidate.make({ laneId: "nix", commandText: "bun run beep ci lane nix" }),
+            ParityLaneCandidate.make({ laneId: "sast", commandText: "bun run beep ci lane sast" }),
           ],
           [ProvenLane.make({ laneId: "quality:lint", commandText, environment: proven })],
           parity

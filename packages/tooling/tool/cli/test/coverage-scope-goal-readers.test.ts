@@ -29,11 +29,7 @@ const isGoalDocument = S.is(CiGoalDocument);
 const owner = (packageName: string, packagePath: string) =>
   CoverageScopeOwner.make({ packageName, packagePath, hasCoverage: true });
 
-const owners = [
-  owner("@beep/semantica", "apps/labs/semantica"),
-  owner("@beep/repo-cli", "packages/tooling/tool/cli"),
-  owner("@beep/b", "packages/b"),
-];
+const owners = [owner("@beep/repo-cli", "packages/tooling/tool/cli"), owner("@beep/b", "packages/b")];
 
 // #3101 (cbc647e52e8): five goals-only paths that ran repo-cli coverage for 46 minutes.
 const PR_3101 = [
@@ -47,8 +43,6 @@ const PR_3101 = [
 const RUNNER_MANIFEST = "goals/speed-loop/ops/manifest.json";
 
 const SAMPLES: Readonly<Record<string, string>> = {
-  "^goals/semantica-canary/history/c2/full-w1\\.replay\\.eval-report\\.json$":
-    "goals/semantica-canary/history/c2/full-w1.replay.eval-report.json",
   "^goals/[^/]+/ops/.+\\.ts$": "goals/demo-packet/ops/check-scope.ts",
 };
 

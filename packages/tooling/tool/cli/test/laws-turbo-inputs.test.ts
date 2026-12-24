@@ -44,16 +44,14 @@ class LawsTaskSummary extends S.Opaque<LawsTaskSummary, { readonly brand: unique
 
 class LawsRunSummary extends S.Opaque<LawsRunSummary, { readonly brand: unique symbol }>()(
   S.Struct({ tasks: S.Array(LawsTaskSummary) }).pipe(
-    $I.annoteSchema("LawsRunSummary", { description: "Turbo dry-run boundary for package and root law tasks." })
+    $I.annoteSchema("LawsRunSummary", { description: "Turbo dry-run boundary for package law tasks." })
   )
 ) {}
 
 const LawsConfiguration = S.Struct({
-  tasks: S.Struct({ "lint:laws": LawsTaskDefinition, "//#lint:native-runtime:roots": LawsTaskDefinition }),
+  tasks: S.Struct({ "lint:laws": LawsTaskDefinition }),
 });
-const RootScripts = S.Struct({ scripts: S.Record(S.String, S.String) });
 const decodeConfiguration = S.decodeEffect(S.fromJsonString(LawsConfiguration));
-const decodeScripts = S.decodeEffect(S.fromJsonString(RootScripts));
 const decodeSummary = S.decodeEffect(S.fromJsonString(LawsRunSummary));
 const encodeSummary = S.encodeEffect(S.fromJsonString(LawsRunSummary));
 const summaryEquivalent = S.toEquivalence(LawsRunSummary);
@@ -73,14 +71,7 @@ const writeJson = Effect.fn("LawsTurboTest.writeJson")(function* (root: string, 
 const lawHashes = Effect.fn("LawsTurboTest.lawHashes")(function* (root: string, binary: string) {
   const run = yield* StepExec.runCaptured({
     command: binary,
-    args: [
-      "run",
-      "lint:laws",
-      "//#lint:native-runtime:roots",
-      "--filter=@fixture/consumer",
-      "--dry-run=json",
-      "--cache=local:rw",
-    ],
+    args: ["run", "lint:laws", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
     cwd: root,
     source: "stdout",
     timeout: "20 seconds",
@@ -91,7 +82,7 @@ const lawHashes = Effect.fn("LawsTurboTest.lawHashes")(function* (root: string, 
   expect(run.truncated).toBe(false);
   const summary = yield* decodeSummary(run.output);
   const seal = "@beep/repo-cli#lint:policy-fingerprint:lint-laws";
-  return A.map(["@fixture/consumer#lint:laws", "//#lint:native-runtime:roots", seal], (id) => {
+  return A.map(["@fixture/consumer#lint:laws", seal], (id) => {
     const task = O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === id));
     if (id !== seal) {
       expect(task.dependencies).toHaveLength(1);
@@ -116,7 +107,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
   );
 
   it.effect(
-    "keeps the law verdict cacheable and the root script nonrecursive",
+    "keeps the law verdict cacheable",
     Effect.fnUntraced(function* () {
       const root = yield* findRepoRoot();
       const fs = yield* FileSystem.FileSystem;
@@ -124,11 +115,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
       const config = yield* decodeConfiguration(readFileString1);
       expect(config.tasks["lint:laws"].cache).toBe(true);
       expect(config.tasks["lint:laws"].outputs).toEqual([]);
-      const readFileString2 = yield* fs.readFileString(`${root}/package.json`);
-      const manifest = yield* decodeScripts(readFileString2);
-      expect(manifest.scripts["lint:native-runtime:roots"]).toBe(
-        "beep-cli laws native-runtime --check --include-prefix scratchpad,packages/_internal/db-admin/effect-ontology"
-      );
     })
   );
 
@@ -149,16 +135,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
         workspaces: ["packages/*", "packages/tooling/policy-pack/*"],
         scripts: {
           "lint:policy-fingerprint": "echo fingerprint",
-          "lint:native-runtime:roots": "beep-cli laws native-runtime --check",
         },
       });
-      // Both law commands reach the helper; only `lint laws` reaches the workspace-manifest walk,
-      // whose span literal routes `packages/**/package.json` onto the `lint-laws` seal.
       yield* writeFixtureFiles(
         root,
         policyCliFixtureFiles([
           { group: "lint", leaves: [{ name: "laws", imports: ["@fixture/helper", "@fixture/manifest-walk"] }] },
-          { group: "laws", leaves: [{ name: "native-runtime", imports: ["@fixture/helper"] }] },
         ])
       );
       yield* writeJson(root, "packages/helper/package.json", {
@@ -192,8 +174,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
         "packages/consumer/test/example.tsx",
         "packages/upstream/src/index.ts",
         "packages/unrelated/src/index.ts",
-        "scratchpad/example.tsx",
-        "packages/_internal/db-admin/effect-ontology/example.ts",
         "scripts/unrelated.ts",
         "packages/tooling/policy-pack/repo-configs/src/laws/EffectLawsAllowlist.ts",
         "packages/tooling/policy-pack/repo-configs/src/laws/NoNativeRuntimeHotspots.ts",
@@ -242,14 +222,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
           "packages/consumer/tsconfig.test.json",
           "tsconfig.proof.json",
         ],
-        (file) => assertMutation(file, [true, false, false]),
+        (file) => assertMutation(file, [true, false]),
         { concurrency: 1 }
       );
       // Workspace manifests reach every law task through the seal, which expands the glob once
       // instead of once per package task.
       yield* Effect.forEach(
         ["packages/consumer/package.json", "packages/upstream/package.json", "packages/unrelated/package.json"],
-        (file) => assertMutation(file, [true, false, true]),
+        (file) => assertMutation(file, [true, true]),
         { concurrency: 1 }
       );
       // LINT-04 P28 re-key probe (goals/heavy-pool-diet): a manifest eight directories below packages/
@@ -259,7 +239,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
         expect(
           A.map(probed, (task, index) => task.hash !== against[index]?.hash),
           label
-        ).toEqual([true, false, true]);
+        ).toEqual([true, true]);
       const deepDirectory = "packages/unrelated/l2/l3/l4/l5/l6/l7/l8";
       yield* writeJson(root, `${deepDirectory}/package.json`, { name: "@fixture/deep" });
       const deep = yield* lawHashes(root, binary);
@@ -271,27 +251,19 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
       const restored = yield* lawHashes(root, binary);
       expect(restored, `${deepDirectory}: removed`).toEqual(baseline);
       yield* Effect.forEach(
-        ["scratchpad/example.tsx", "packages/_internal/db-admin/effect-ontology/example.ts"],
-        (file) => assertMutation(file, [false, true, false]),
-        { concurrency: 1 }
-      );
-      yield* Effect.forEach(
         [
           "standards/effect-laws.allowlist.jsonc",
           "packages/tooling/policy-pack/repo-configs/src/laws/EffectLawsAllowlist.ts",
           "packages/tooling/policy-pack/repo-configs/src/laws/NoNativeRuntimeHotspots.ts",
           "packages/tooling/policy-pack/repo-configs/src/internal/laws/generated/EffectLawsAllowlistSnapshot.ts",
         ],
-        (file) => assertMutation(file, [true, true, false]),
+        (file) => assertMutation(file, [true, false]),
         { concurrency: 1 }
       );
-      yield* assertMutation("packages/helper/src/index.ts", [true, true, true]);
-      // Quality audit M9: Turbo hashes the root `turbo.json` into every root task, so a root seal
-      // replayed every package policy task on any `turbo.json` edit. The CLI-workspace seal does not:
-      // only the root law task, which hashes `turbo.json` itself, replays.
-      yield* assertMutation("turbo.json", [false, true, false]);
+      yield* assertMutation("packages/helper/src/index.ts", [true, true]);
+      yield* assertMutation("turbo.json", [false, false]);
       // Checker configuration the law commands' closures never name is no seal input.
-      yield* Effect.forEach(["biome.jsonc", "_typos.toml"], (file) => assertMutation(file, [false, false, false]), {
+      yield* Effect.forEach(["biome.jsonc", "_typos.toml"], (file) => assertMutation(file, [false, false]), {
         concurrency: 1,
       });
       for (const directory of ["dist", "build", ".turbo", "coverage", "node_modules"]) {
@@ -327,14 +299,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })("Stage B l
         const changed = yield* lawHashes(root, binary);
         expect(changed[0]?.hash, file).not.toBe(baseline[0]?.hash);
         expect(changed[1]).toEqual(baseline[1]);
-        expect(changed[2]).toEqual(baseline[2]);
         yield* fs.remove(path.join(root, file));
         const lawHashes9 = yield* lawHashes(root, binary);
         expect(lawHashes9, `${file}: removed`).toEqual(baseline);
       }
       yield* Effect.forEach(
         ["packages/upstream/src/index.ts", "packages/unrelated/src/index.ts", "scripts/unrelated.ts"],
-        (file) => assertMutation(file, [false, false, false]),
+        (file) => assertMutation(file, [false, false]),
         { concurrency: 1 }
       );
     }),

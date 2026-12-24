@@ -49,7 +49,6 @@ import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodeStdio from "@effect/platform-node/NodeStdio";
 import * as NodeTerminal from "@effect/platform-node/NodeTerminal";
 import { describe, expect, vi } from "@effect/vitest";
@@ -90,7 +89,6 @@ class CiLaneTestOperationError extends S.TaggedError<CiLaneTestOperationError, {
 
 // `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer));
-const gitPlatform = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer);
 
 const REPO_ROOT = "/repo";
 const coverageDispatchIdentity = CoverageProducerIdentity.make({
@@ -177,7 +175,6 @@ const baseOptions = CiLaneRunOptions.make({
   mode: "affected",
   to: "HEAD",
   last: false,
-  changesetStatus: false,
   validateEnvelopes: false,
 });
 
@@ -369,7 +366,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(26);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(24);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
@@ -432,17 +429,6 @@ describe("CI lane descriptors", () => {
     expect(descriptor.contextName).toBe("Labs");
     expect(descriptor.required).toBe(false);
     expect(descriptor.laneClass).toBe("workflow-gated");
-  });
-
-  // Quality-lane audit D13: the Storybook context is visible, gated, and
-  // non-required until it has a stable green history.
-  it("keeps the storybook lane visible, workflow-gated, and non-required", () => {
-    const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "storybook"));
-    expect(descriptor.contextName).toBe("Storybook");
-    expect(descriptor.required).toBe(false);
-    expect(descriptor.laneClass).toBe("workflow-gated");
-    expect(descriptor.replay).toBe("exact");
-    expect([...descriptor.flags]).toEqual(["--affected", "--base", "--summarize"]);
   });
 
   it("marks the CI-only residue as unreplayable", () => {
@@ -1664,7 +1650,7 @@ describe("ciLaneStepsForTesting", () => {
   });
 
   it("replays the lint-policy lane locally with the hosted pull-request shape", () => {
-    const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false });
+    const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
     const fullPlan = CiLocalStepPlan.make({ ...prPlan, affected: false });
     expect([...firstOf(ciLocalStepsForTesting(REPO_ROOT, ["lint-policy"], prPlan)).args]).toEqual([
       "run",
@@ -1876,39 +1862,32 @@ describe("ciLaneStepsForTesting", () => {
     expect(step.env).toBeUndefined();
   });
 
-  it("runs boundary laws, changeset checks, repo-wide scans and the skills lock on a documentation-only diff", () => {
-    // --docs-only wins over --changeset-status: the documentation path always validates changesets.
-    for (const changesetStatus of [false, true]) {
-      const steps = ciLaneStepsForTesting(
-        REPO_ROOT,
-        "repo-sanity",
-        CiLaneRunOptions.make({ ...baseOptions, changesetStatus, docsOnly: true })
-      );
-      expect(A.map(steps, (step) => step.label)).toEqual([
-        "lint:private-home-paths",
-        "lint:model-first",
-        "ci:repo-sanity:changeset-graph",
-        "ci:repo-sanity:changeset-status",
-        "ci:repo-sanity:repo-scans",
-        "ci:repo-sanity:skills-lock",
-      ]);
-      expect(A.map(steps, (step) => [...step.args])).toEqual([
-        ["run", "beep", "laws", "private-home-paths", "--check"],
-        ["run", "beep", "lint", "model-first"],
-        ["run", "beep", "quality", "changeset-graph"],
-        ["run", "beep", "quality", "changeset-status", "--since", "origin/main"],
-        ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
-        // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
-        // Offline: a hosted required step never calls the unauthenticated GitHub API.
-        ["run", "beep", "skills", "update", "--check", "--offline"],
-      ]);
-      expect(steps[1]).toMatchObject({
-        label: "lint:model-first",
-        command: "bun",
-        args: ["run", "beep", "lint", "model-first"],
-        cwd: REPO_ROOT,
-      });
-    }
+  it("runs boundary laws, repo-wide scans and the skills lock on a documentation-only diff", () => {
+    const steps = ciLaneStepsForTesting(
+      REPO_ROOT,
+      "repo-sanity",
+      CiLaneRunOptions.make({ ...baseOptions, docsOnly: true })
+    );
+    expect(A.map(steps, (step) => step.label)).toEqual([
+      "lint:private-home-paths",
+      "lint:model-first",
+      "ci:repo-sanity:repo-scans",
+      "ci:repo-sanity:skills-lock",
+    ]);
+    expect(A.map(steps, (step) => [...step.args])).toEqual([
+      ["run", "beep", "laws", "private-home-paths", "--check"],
+      ["run", "beep", "lint", "model-first"],
+      ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
+      // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
+      // Offline: a hosted required step never calls the unauthenticated GitHub API.
+      ["run", "beep", "skills", "update", "--check", "--offline"],
+    ]);
+    expect(steps[1]).toMatchObject({
+      label: "lint:model-first",
+      command: "bun",
+      args: ["run", "beep", "lint", "model-first"],
+      cwd: REPO_ROOT,
+    });
   });
 
   it("checks the skills lock on every Repo Sanity shape unless the caller states the diff cannot move it", () => {
@@ -1916,7 +1895,7 @@ describe("ciLaneStepsForTesting", () => {
       A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), (step) => step.label);
     const lock = "ci:repo-sanity:skills-lock";
     // The default (local replays, final-check, main pushes) always checks it.
-    for (const shape of [{}, { changesetStatus: true }, { docsOnly: true }]) {
+    for (const shape of [{}, { docsOnly: true }]) {
       expect(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape }))).toContain(lock);
       const skipped = labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape, skipSkillsLock: true }));
       expect(skipped).not.toContain(lock);
@@ -1926,7 +1905,7 @@ describe("ciLaneStepsForTesting", () => {
       );
     }
     const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity"));
-    expect([...descriptor.flags]).toEqual(["--changeset-status", "--docs-only", "--skip-skills-lock"]);
+    expect([...descriptor.flags]).toEqual(["--docs-only", "--skip-skills-lock"]);
   });
 
   it("gates the skills lock step on the paths the check reads and on its own gate sources", () => {
@@ -1981,9 +1960,9 @@ describe("ciLaneStepsForTesting", () => {
     expect([...lastOf(steps).args]).toEqual(["run", "beep", "knowledge", "doctor", "ci", "--base", "origin/release"]);
   });
 
-  it("always checks workflow policy, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans and appends changeset status on request", () => {
-    const withoutFlag = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
-    expect(A.map(withoutFlag, (step) => step.label)).toEqual([
+  it("always checks workflow policy, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans", () => {
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
+    expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
       "lint:model-first",
       "ci:repo-sanity:catalog-usage",
@@ -1996,19 +1975,19 @@ describe("ciLaneStepsForTesting", () => {
       "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:skills-lock",
     ]);
-    expect(firstOf(withoutFlag)).toMatchObject({
+    expect(firstOf(steps)).toMatchObject({
       command: "bun",
       args: ["run", "beep", "ci", "workflow-lint"],
       cwd: REPO_ROOT,
     });
     // Repo Sanity is required and Heavy / Lint Policy is not, so the home path
     // law stays in Repo Sanity on every head.
-    expect(O.getOrThrow(A.findFirst(withoutFlag, (step) => step.label === "lint:private-home-paths"))).toMatchObject({
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:private-home-paths"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "laws", "private-home-paths", "--check"],
       cwd: REPO_ROOT,
     });
-    expect(O.getOrThrow(A.findFirst(withoutFlag, (step) => step.label === "lint:comment-law"))).toMatchObject({
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:comment-law"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "laws", "comments", "--check", "--base", "origin/main"],
       cwd: REPO_ROOT,
@@ -2023,57 +2002,30 @@ describe("ciLaneStepsForTesting", () => {
     ).toEqual(["run", "beep", "laws", "comments", "--check", "--base", "abc123"]);
     // A new standards reader in another package selects only that package's
     // tests, so the owner row check runs on every Repo Sanity pass instead.
-    expect(O.getOrThrow(A.findFirst(withoutFlag, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "lint", "coverage-owners"],
       cwd: REPO_ROOT,
     });
 
-    const withFlag = ciLaneStepsForTesting(
-      REPO_ROOT,
-      "repo-sanity",
-      CiLaneRunOptions.make({ ...baseOptions, changesetStatus: true })
-    );
-    expect(A.map(withFlag, (step) => step.label)).toEqual([
-      "ci:repo-sanity:workflow-lint",
-      "lint:model-first",
-      "ci:repo-sanity:catalog-usage",
-      "ci:repo-sanity:check-census-stamp",
-      "lint:private-home-paths",
-      "lint:comment-law",
-      "lint:coverage-owners",
-      "ci:repo-sanity",
-      "ci:repo-sanity:shadcn",
-      "ci:repo-sanity:repo-scans",
-      "ci:repo-sanity:changeset-status",
-      "ci:repo-sanity:skills-lock",
-    ]);
-    for (const steps of [withoutFlag, withFlag]) {
-      expect(steps[1]).toMatchObject({
-        label: "lint:model-first",
-        command: "bun",
-        args: ["run", "beep", "lint", "model-first"],
-        cwd: REPO_ROOT,
-      });
-      expect(steps[2]).toMatchObject({
-        label: "ci:repo-sanity:catalog-usage",
-        command: "bun",
-        args: ["run", "beep", "quality", "catalog-usage"],
-        cwd: REPO_ROOT,
-      });
-      expect(steps[3]).toMatchObject({
-        label: "ci:repo-sanity:check-census-stamp",
-        command: "bun",
-        args: ["run", "beep", "quality", "check-census", "--stamp-only"],
-        cwd: REPO_ROOT,
-      });
-    }
-    // lab-apps-lifecycle P2 (ratified row 8): CI's changeset gate routes
-    // through the path-aware wrapper so lab-only changes are ceremony-exempt.
-    const changesetStep = O.getOrThrow(
-      A.findFirst(withFlag, (step) => step.label === "ci:repo-sanity:changeset-status")
-    );
-    expect([...changesetStep.args]).toEqual(["run", "beep", "quality", "changeset-status", "--since", "origin/main"]);
+    expect(steps[1]).toMatchObject({
+      label: "lint:model-first",
+      command: "bun",
+      args: ["run", "beep", "lint", "model-first"],
+      cwd: REPO_ROOT,
+    });
+    expect(steps[2]).toMatchObject({
+      label: "ci:repo-sanity:catalog-usage",
+      command: "bun",
+      args: ["run", "beep", "quality", "catalog-usage"],
+      cwd: REPO_ROOT,
+    });
+    expect(steps[3]).toMatchObject({
+      label: "ci:repo-sanity:check-census-stamp",
+      command: "bun",
+      args: ["run", "beep", "quality", "check-census", "--stamp-only"],
+      cwd: REPO_ROOT,
+    });
   });
 
   it("plans the fallow lane as promoted blocking, advisory, then optional validation", () => {
@@ -2200,81 +2152,6 @@ describe("ciLaneStepsForTesting", () => {
     expect([...summarized.args]).toEqual(["run", "build", "--", "--summarize"]);
   });
 
-  // Quality-lane audit D13: one positively-filtered storybook build, the
-  // browser run, then the artifact proof. --affected never reaches Turbo
-  // (filter union hazard); it drives the CLI-side change-profile gate.
-  it("builds the storybook lane as filtered turbo runs plus the artifact proof", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "storybook", baseOptions);
-    expect(A.map(steps, (step) => step.label)).toEqual([
-      "ci:storybook:build",
-      "ci:storybook:test",
-      "ci:storybook:artifact",
-    ]);
-    const build = stepAt(steps, 0);
-    const test = stepAt(steps, 1);
-    const artifact = stepAt(steps, 2);
-    expect(build.command).toBe("bunx");
-    expect([...build.args]).toEqual([
-      "turbo",
-      "run",
-      "storybook:build",
-      ...expectedTurboCacheArgs(["--filter=@beep/storybook"]),
-      "--filter=@beep/storybook",
-    ]);
-    expect([...test.args]).toEqual([
-      "turbo",
-      "run",
-      "test:storybook",
-      ...expectedTurboCacheArgs(["--filter=@beep/storybook"]),
-      "--filter=@beep/storybook",
-    ]);
-    expect(artifact.command).toBe("test");
-    expect([...artifact.args]).toEqual(["-f", "apps/storybook/storybook-static/index.html"]);
-
-    const prShaped = ciLaneStepsForTesting(REPO_ROOT, "storybook", prShapeOptions);
-    const prBuild = firstOf(prShaped);
-    expect([...prBuild.args]).toEqual([
-      "turbo",
-      "run",
-      "storybook:build",
-      ...expectedTurboCacheArgs(["--filter=@beep/storybook", "--summarize"]),
-      "--filter=@beep/storybook",
-      "--summarize",
-    ]);
-    for (const step of prShaped) {
-      expect(step.args).not.toContain("--affected");
-      expect(step.env).toBeUndefined();
-    }
-  });
-
-  // The workflow gates only on docs_only and hands the affected decision to
-  // the lane (Turbo dry-run probe); no path profile survives anywhere.
-  it.layer(gitPlatform, { timeout: "10 seconds" })((it) => {
-    it.effect("leaves the storybook affected decision to the lane instead of a workflow path profile", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const repoRoot = yield* findRepoRoot();
-        const script = yield* fs.readFileString(
-          path.join(repoRoot, "packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts")
-        );
-        const workflow = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/storybook.yml"));
-        expect(script).not.toContain("storybook_relevant");
-        expect(script).not.toContain("storybook_pattern");
-        expect(workflow).not.toContain("storybook_relevant");
-        expect(workflow).toContain('eval "$(beep ci change-profile)"');
-        expect(workflow).toContain('if [[ "$docs_only" == "true" ]]; then');
-        expect(workflow).toContain('shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")');
-        expect(workflow).toContain('run_lane ci lane storybook "${shape_args[@]}"');
-        expect(workflow).toContain('bun run beep ci lane storybook --selection-only "${shape_args[@]}"');
-        const selection = Str.indexOf("- name: Select Storybook before browser provisioning")(workflow);
-        const browser = Str.indexOf("- name: Install Playwright Chromium")(workflow);
-        expect(O.getOrThrow(selection)).toBeLessThan(O.getOrThrow(browser));
-        expect(workflow).toContain("if: steps.storybook-selection.outputs.should_run == 'true'");
-      })
-    );
-  });
-
   // Quality-lane audit D12: pull requests build affected-scoped with the same
   // TURBO_SCM_BASE shape the check lane uses; pushes stay unscoped.
   it("builds the PR-shape build lane with TURBO_SCM_BASE", () => {
@@ -2285,17 +2162,7 @@ describe("ciLaneStepsForTesting", () => {
   });
 });
 
-// Storybook affected probe: under --affected the lane asks Turbo (JSON dry
-// run, TURBO_SCM_BASE from --base) whether @beep/storybook sits in the
-// dependency-aware affected set and runs the whole lane iff the plan carries
-// @beep/storybook#storybook:build. A path profile could not see transitive
-// workspace dependencies such as @beep/schema; Turbo's graph can.
-const storybookSpawner = (dryRunOutput: string, dryRunExitCode = 0) =>
-  ScriptedSpawner.make((_command, args) =>
-    A.contains(args, "--dry-run=json") ? { stdout: dryRunOutput, exit: dryRunExitCode } : {}
-  );
-
-const storybookCiLayer = (
+const sanityCiLayer = (
   spawner: ScriptedSpawner,
   fileSystemLayer: Layer.Layer<FileSystem.FileSystem> = FileSystem.layerNoop({
     exists: (file) => Effect.succeed(Str.endsWith("/.git")(file)),
@@ -2322,7 +2189,7 @@ for (const { eventName, skipSkillsLock } of [
   { eventName: "pull_request", skipSkillsLock: true },
 ]) {
   const probe = ScriptedSpawner.make(() => ({}));
-  it.layer(Layer.mergeAll(storybookCiLayer(probe), NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
+  it.layer(Layer.mergeAll(sanityCiLayer(probe), NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
     `repo-sanity comment-law event routing (${eventName}, skipSkillsLock=${skipSkillsLock})`,
     (it) => {
       it.effect(
@@ -2357,7 +2224,7 @@ for (const { eventName, skipSkillsLock } of [
   );
 }
 
-const storybookDryRun = (
+const censusDryRun = (
   tasks: ReadonlyArray<{ readonly package: string; readonly task: string; readonly command?: string }>
 ): string =>
   encodeJson({
@@ -2369,74 +2236,7 @@ const storybookDryRun = (
     })),
   });
 
-const STORYBOOK_PROBE_SUFFIX = ["--filter=@beep/storybook", "--affected", "--dry-run=json"];
-const storybookProbeLine = A.join(
-  [
-    "bunx",
-    "turbo",
-    "run",
-    "storybook:build",
-    ...expectedTurboCacheArgs(STORYBOOK_PROBE_SUFFIX),
-    ...STORYBOOK_PROBE_SUFFIX,
-  ],
-  " "
-);
 const consoleOutput = Effect.map(TestConsole.logLines, (lines) => A.join(A.filter(lines, P.isString), "\n"));
-
-const unselectedStorybook = storybookSpawner(storybookDryRun([]));
-it.layer(storybookCiLayer(unselectedStorybook), { timeout: "10 seconds" })(
-  "storybook lane affected probe (nothing in the closure changed)",
-  (it) => {
-    it.effect("skips the lane when Turbo's affected plan selects no @beep/storybook task", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("storybook", prShapeOptions);
-
-        expect(unselectedStorybook.spawns).toHaveLength(1);
-        const probe = firstOf(unselectedStorybook.spawns);
-        expect(spawnLine(probe)).toBe(storybookProbeLine);
-        expect(probe.env).toMatchObject({ TURBO_SCM_BASE: "origin/main" });
-        const output = yield* consoleOutput;
-        expect(output).toContain(
-          "Turbo's affected plan (origin/main...HEAD) does not select @beep/storybook#storybook:build (0 task(s) selected)"
-        );
-        expect(output).toContain(
-          "[ci] storybook: @beep/storybook is outside Turbo's affected set for this change set (skipped)"
-        );
-      })
-    );
-  }
-);
-
-for (const selected of [false, true]) {
-  const probe = storybookSpawner(
-    storybookDryRun(selected ? [{ package: "@beep/storybook", task: "storybook:build" }] : [])
-  );
-  it.layer(Layer.mergeAll(storybookCiLayer(probe, NodeFileSystem.layer), NodeStdio.layer, NodeTerminal.layer), {
-    timeout: "10 seconds",
-  })(`storybook selection-only (${selected})`, (it) => {
-    it.effect("writes the dependency-aware decision without provisioning or running the lane", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const output = yield* fs.makeTempFileScoped();
-        yield* Command.runWith(ciLaneCommand, { version: "0.0.0" })([
-          "storybook",
-          "--selection-only",
-          "--affected",
-          "--base",
-          "origin/main",
-        ]).pipe(
-          Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ GITHUB_OUTPUT: output }))
-        );
-        expect(probe.spawns).toHaveLength(1);
-        expect(spawnLine(firstOf(probe.spawns))).toBe(storybookProbeLine);
-        expect(firstOf(probe.spawns).env).toMatchObject({ TURBO_SCM_BASE: "origin/main" });
-        const contents = yield* fs.readFileString(output);
-        expect(contents).toContain("should_run");
-        expect(contents).toContain(selected ? "true" : "false");
-      })
-    );
-  });
-}
 
 it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
   "partition plan command",
@@ -2489,131 +2289,6 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
         const errorLines = yield* TestConsole.errorLines;
         const errors = A.join(A.filter(errorLines, P.isString), "\n");
         expect(errors).toContain("--planned-partitions must be a JSON array of partition ids.");
-      })
-    );
-  }
-);
-
-const foreignStorybook = storybookSpawner(
-  storybookDryRun([
-    { package: "@beep/schema", task: "build" },
-    { package: "@beep/storybook", task: "storybook:build", command: "<NONEXISTENT>" },
-  ])
-);
-it.layer(storybookCiLayer(foreignStorybook), { timeout: "10 seconds" })(
-  "storybook lane affected probe (no executable storybook task)",
-  (it) => {
-    it.effect("ignores dependency builds and non-existent task placeholders", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("storybook", prShapeOptions);
-
-        expect(foreignStorybook.spawns).toHaveLength(1);
-        const consoleOutput8 = yield* consoleOutput;
-        expect(consoleOutput8).toContain("does not select @beep/storybook#storybook:build (2 task(s) selected)");
-      })
-    );
-  }
-);
-
-const selectedStorybook = storybookSpawner(
-  storybookDryRun([
-    { package: "@beep/schema", task: "build" },
-    { package: "@beep/ui", task: "build" },
-    {
-      package: "@beep/storybook",
-      task: "storybook:build",
-      command: "storybook build -o storybook-static",
-    },
-  ])
-);
-it.layer(storybookCiLayer(selectedStorybook), { timeout: "10 seconds" })(
-  "storybook lane affected probe (transitive dependency changed)",
-  (it) => {
-    it.effect("runs the whole lane when the plan carries @beep/storybook#storybook:build", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("storybook", prShapeOptions);
-
-        const lines = spawnLines(selectedStorybook);
-        expect(lines).toHaveLength(4);
-        expect(lines[0]).toBe(storybookProbeLine);
-        expect(lines[1]).toContain("cache execute -- run storybook:build");
-        expect(lines[1]).toContain("--filter=@beep/storybook --summarize");
-        expect(lines[1]).not.toContain("--affected");
-        expect(lines[2]).toContain("cache execute -- run test:storybook");
-        expect(lines[2]).not.toContain("--affected");
-        expect(lines[3]).toBe("test -f apps/storybook/storybook-static/index.html");
-        const consoleOutput9 = yield* consoleOutput;
-        expect(consoleOutput9).toContain(
-          "Turbo's affected plan (origin/main...HEAD) selects @beep/storybook#storybook:build (3 task(s) selected)"
-        );
-      })
-    );
-  }
-);
-
-const unscopedStorybook = storybookSpawner(storybookDryRun([]));
-it.layer(storybookCiLayer(unscopedStorybook), { timeout: "10 seconds" })("storybook lane without --affected", (it) => {
-  it.effect("never probes Turbo and runs every step", () =>
-    Effect.gen(function* () {
-      yield* runCiLane("storybook", baseOptions);
-
-      const lines = spawnLines(unscopedStorybook);
-      expect(lines).toHaveLength(3);
-      expect(A.some(lines, Str.includes("--dry-run=json"))).toBe(false);
-      expect(lines[0]).toContain("cache execute -- run storybook:build");
-      expect(lines[2]).toBe("test -f apps/storybook/storybook-static/index.html");
-    })
-  );
-});
-
-const overriddenStorybook = storybookSpawner(storybookDryRun([]));
-// The spawner's live record, under the name the rejection assertion reads.
-const overriddenStorybookSpawns = overriddenStorybook.spawns;
-it.layer(storybookCiLayer(overriddenStorybook), { timeout: "10 seconds" })(
-  "storybook lane caller runtime identity rejection",
-  (it) => {
-    it.effect("rejects an ambient runtime key before launching a native task", () =>
-      withEnvVarEffect(
-        "BEEP_CACHE_TOOLCHAIN_DIGEST",
-        "caller-controlled",
-        Effect.gen(function* () {
-          const error = yield* runCiLane("storybook", baseOptions).pipe(Effect.flip);
-          expect(error._tag).toBe("QualityTaskConfigurationError");
-          expect(error.message).toContain("cache runtime identity");
-          expect(overriddenStorybookSpawns).toEqual([]);
-        })
-      )
-    );
-  }
-);
-
-const failedStorybook = storybookSpawner("turbo: could not resolve base", 2);
-it.layer(storybookCiLayer(failedStorybook), { timeout: "10 seconds" })(
-  "storybook lane affected probe (Turbo failure)",
-  (it) => {
-    it.effect("fails closed instead of guessing when the probe exits non-zero", () =>
-      Effect.gen(function* () {
-        const error = yield* runCiLane("storybook", prShapeOptions).pipe(Effect.flip);
-
-        expect(error._tag).toBe("CiCommandError");
-        expect(error.message).toBe("Turbo's Storybook affected dry run exited with code 2.");
-        expect(failedStorybook.spawns).toHaveLength(1);
-      })
-    );
-  }
-);
-
-const malformedStorybook = storybookSpawner("{not json");
-it.layer(storybookCiLayer(malformedStorybook), { timeout: "10 seconds" })(
-  "storybook lane affected probe (malformed plan)",
-  (it) => {
-    it.effect("fails closed when Turbo's plan does not decode", () =>
-      Effect.gen(function* () {
-        const error = yield* runCiLane("storybook", prShapeOptions).pipe(Effect.flip);
-
-        expect(error._tag).toBe("CiCommandError");
-        expect(error.message).toBe("Turbo emitted invalid JSON for the Storybook affected dry run.");
-        expect(malformedStorybook.spawns).toHaveLength(1);
       })
     );
   }
@@ -2761,7 +2436,7 @@ it.layer(fallowCiLayer(failingFallowProbe, "fallow:health:check"), { timeout: "1
 );
 
 describe("ciLocalStepsForTesting", () => {
-  const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main", onMainBranch: false });
+  const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main" });
 
   it("dispatches each lane through beep ci lane", () => {
     const step = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["fallow"], branchPlan));
@@ -2819,24 +2494,6 @@ describe("ciLocalStepsForTesting", () => {
     expect(missingFor(CiLocalStepPlan.make({ ...branchPlan, affected: true }))).toEqual([]);
   });
 
-  it("forwards the affected shape to the storybook lane as its change-profile gate", () => {
-    const affectedPlan = CiLocalStepPlan.make({ ...branchPlan, affected: true });
-    const gated = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["storybook"], affectedPlan));
-    expect([...gated.args]).toEqual([
-      "run",
-      "beep",
-      "ci",
-      "lane",
-      "storybook",
-      "--affected",
-      "--base",
-      "origin/main",
-      "--summarize",
-    ]);
-    const full = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["storybook"], branchPlan));
-    expect([...full.args]).toEqual(["run", "beep", "ci", "lane", "storybook", "--summarize"]);
-  });
-
   it("keeps --summarize on turbo-backed lanes even without the affected shape", () => {
     const check = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["check"], branchPlan));
     expect([...check.args]).toEqual(["run", "beep", "ci", "lane", "check", "--summarize"]);
@@ -2883,15 +2540,6 @@ describe("ciLocalStepsForTesting", () => {
       "origin/main",
       "--validate-envelopes",
     ]);
-  });
-
-  it("skips the changeset status flag on main", () => {
-    const mainPlan = CiLocalStepPlan.make({ ...branchPlan, onMainBranch: true });
-    const onMain = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["repo-sanity"], mainPlan));
-    expect([...onMain.args]).toEqual(["run", "beep", "ci", "lane", "repo-sanity"]);
-
-    const onBranch = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["repo-sanity"], branchPlan));
-    expect([...onBranch.args]).toEqual(["run", "beep", "ci", "lane", "repo-sanity", "--changeset-status"]);
   });
 });
 
@@ -3056,7 +2704,7 @@ const censusLaneSpawner = (
   exitFor: (args: ReadonlyArray<string>) => number = () => 0
 ) =>
   ScriptedSpawner.make((_command, args) =>
-    A.contains(args, "--dry-run=json") ? { stdout: storybookDryRun(planned) } : { exit: exitFor(args) }
+    A.contains(args, "--dry-run=json") ? { stdout: censusDryRun(planned) } : { exit: exitFor(args) }
   );
 
 const isTurboCheckStep = (line: string): boolean => Str.startsWith("bun run check -- ")(line);

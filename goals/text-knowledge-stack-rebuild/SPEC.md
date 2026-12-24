@@ -163,8 +163,8 @@ ruling of 2026-11-09, recorded in `decisions/`). The final state is observable:
    `standards/architecture/11-evolution-and-deprecation.md`,
    `standards/architecture/08-testing.md`,
    `standards/architecture/09-errors-across-boundaries.md`,
-   `standards/architecture/12-observability.md`,
-   `standards/schema-first-development-prompt.md`,
+   standards/architecture/12-observability.md,
+   standards/schema-first-development-prompt.md,
    `standards/effect-first-development.md`.
 4. This `SPEC.md`.
 5. `PLAN.md`.
@@ -223,7 +223,7 @@ and the phase order is `PLAN.md`), this file is normative.
   (decision `2026-11-22-p2-ast-source-maps-md-only`).
 - the retired `@beep/schema-org` package: retired whole in P7 (census: no consumer).
 - `packages/foundation/capability/langextract/src/Handoff` (verified receipts
-  first, lossless handoff), `apps/labs/semantica/src/layers` (projection and
+  first, lossless handoff), apps/labs/semantica/src/layers (projection and
   the `1` default), `packages/law-practice/use-cases` (`OfficeActionReview`
   `0.9`, `DocketIntake/DocketReview.policy.ts` unavailable-text check,
   `IrToLaw` ports), packages/law-practice/server/src/internal/Citation and
@@ -235,7 +235,7 @@ and the phase order is `PLAN.md`), this file is normative.
   entries including the scoped chapter-11 amendment, `GLOSSARY.md` entries),
   `docs/PROSE_TO_PROOF_VISION.md` (local-first posture, BeepGraph status),
   the retired `@beep/nlp` package's `THEORY.md` (its narrative moves into the
-  chapter, then the file is retired with the package), `standards/instrumentation-catalog/` shards for every package
+  chapter, then the file is retired with the package), standards/instrumentation-catalog/ shards for every package
   that gains spans.
 
 P3 lane facts (2026-11-22): annotation documents and the checked handoff are
@@ -305,8 +305,8 @@ in its lane, with no P3 PR opened.
   `@effect/vitest` (`it.prop` and `it.effect.prop` for law rows), import package
   source through `@beep/*` aliases, and never run under `bun test`.
 - Observability: every package that gains spans names them `Concept(.Sub)*.action`
-  per `standards/architecture/12-observability.md` and regenerates its
-  instrumentation shard (`bun run beep observability catalog --write`); every
+  per standards/architecture/12-observability.md and regenerates its
+  instrumentation shard (bun run beep observability catalog --write); every
   `Operation` run emits a `prov:Activity`; span attributes carry ids, digests
   and counts, never quote or matter text.
 - Error boundaries: `resolve` and `reanchor` return typed results
@@ -507,7 +507,7 @@ packet-health subset; this matrix is the completion proof.
 | Regression guards | the three named signal tests in the L4 acceptance row | Green |
 | Office-action flow | `OfficeActionReview.flow.test.ts` (created in P3, complete at P6) plus the existing packages/law-practice/server/test/LawPracticeServer.test.ts, `server/test/OfficeActionStructure.test.ts`, `use-cases/test/OfficeActionStructure.test.ts` and `use-cases/test/OfficeActionFixtures.test.ts`, run with each package's `bun run test`, at every phase exit from P3 | Green |
 | Matter wall | `MatterWall.two-matter.test.ts` in the law-practice server tests | Green |
-| Observability | `bun run beep observability catalog --check` | Current for every package that gained spans |
+| Observability | bun run beep observability catalog --check | Current for every package that gained spans |
 | Docs | `bun run docgen:local` | Passes |
 | Reflection | `bun run beep lint reflection-artifacts` | Passes at close |
 
@@ -1547,7 +1547,7 @@ Reverse: Use the capture's textDigest as the used id, accepting a scope-free pro
 
 ### P3: commit 1 freezes one hosted batch per model output of the Extractor test, through file snapshots, 2026-11-22
 
-Section 10 of `research/2026-11-22-p3-design.md` asks commit 1 for "today's `EvidenceBatch` over the `Extractor.test.ts` model output". That file holds six hosted model outputs that reach a batch: a coreference cluster, synthesized relation endpoints, reused relation endpoints, an unresolved relation, a malformed relation contract and fuzzy relation evidence. All six are frozen, in that order, as `apps/labs/semantica/test/fixtures/hosted-batch-v1.json`, an array of `{ name, batch }`. Commit 8 changes the relation grounding and every degradation path, so freezing only the cluster case would leave the relation lane and the three degradations unproved. The six cases move to module scope in `Extractor.test.ts`, where the behaviour tests and the frozen test share them, so commit 7 and commit 8 rewrite one constructor per case.
+Section 10 of `research/2026-11-22-p3-design.md` asks commit 1 for "today's `EvidenceBatch` over the `Extractor.test.ts` model output". That file holds six hosted model outputs that reach a batch: a coreference cluster, synthesized relation endpoints, reused relation endpoints, an unresolved relation, a malformed relation contract and fuzzy relation evidence. All six are frozen, in that order, as apps/labs/semantica/test/fixtures/hosted-batch-v1.json, an array of `{ name, batch }`. Commit 8 changes the relation grounding and every degradation path, so freezing only the cluster case would leave the relation lane and the three degradations unproved. The six cases move to module scope in `Extractor.test.ts`, where the behaviour tests and the frozen test share them, so commit 7 and commit 8 rewrite one constructor per case.
 
 The two frozen tests (semantica `C0 hosted extractor frozen batch`, law-practice `IrToLaw keeps the bytes of the frozen v1 law entities for the server fixture`) compare with `toMatchFileSnapshot`, as `ValueSchemaIdentifiers.test.ts` does. A missing file is written only outside CI, so each fixture was written by the code at `525c61bb090` and is compared byte for byte afterwards; a changed byte fails. The law-practice fixture freezes the entities of the primary model output (`match_lesser`), the one the design names; the minimal-fold run gives the same anchor and is already asserted by its own test.
 
@@ -1710,7 +1710,7 @@ Seven calls the design did not settle, taken while writing commit 7.
 - The read union lists the v1 reader first, `S.Union([FromV1, OfficeActionStructureAttempt])`, the reverse of the design. A v2 row never enters the v1 reader, whose `schemaVersion` literal prunes it; an encode enters it first and is refused by its forbidden getter, then falls through to the v2 schema. Every encode through the read codec therefore passes the refusal, and `test/OfficeActionStructure.read.test.ts` in the use-cases package covers the module at 100 percent without exporting the v1 reader.
 - The two citation-extraction-engine ops scripts convert through `convertPosition`, which refuses a lone surrogate before the end boundary where the deleted function counted it as a code point. Their fixture texts are well formed.
 
-`apps/labs/lejeune-bolt-workbench/src/workflows/Normalize.ts` and `Rules.ts` need no edit: they build unaligned extractions for the locate input and read the located `TextAnchor`, and neither named `TextOffsetRange`.
+apps/labs/lejeune-bolt-workbench/src/workflows/Normalize.ts and `Rules.ts` need no edit: they build unaligned extractions for the locate input and read the located `TextAnchor`, and neither named `TextOffsetRange`.
 
 Lane goals/text-knowledge-stack-rebuild-p3-annotation
 
@@ -2578,7 +2578,7 @@ Reverse: Commit the FOLIO slice bytes into the law-practice pack and load the al
 
 ### P5: g-projection/v2 adds the canonical digest of the G-subset projection, measured by an operational C1 run; v1 is replaced, 2026-11-23
 
-Map questions I4 and S7. `apps/labs/semantica/fixtures/gold/v1/g-projection.json` holds a model identity, a kNN witness and two SPARQL counts (577 and 22), but no quad and no digest. Its bytes therefore cannot follow the `Dataset` change by itself. Oxigraph already dedupes, and the projection emits no blank nodes, so the counts cannot move. "Regenerated" means that the fixture starts pinning the projection's content. `GProjectionExpectation` (`apps/labs/semantica/src/schema/Projection.ts:78-90`) moves to `g-projection/v2`, which adds `datasetDigest: DatasetDigest`, the canonical digest of the G-subset projection C1 builds (`src/layers/CanaryC1Live.ts:122`). C1 checks it next to the counts, before rebuild identity. `quadDelta` (`:89`, `:338-355`) becomes `HashSet.difference` over the two quad sets. C2 (`CanaryC2Live.ts:293`) and the runtime probe (`RuntimeProbeChild.ts:103`) digest with `canonicalDigest` instead of `contentDigest` over `serializeQuad` strings.
+Map questions I4 and S7. apps/labs/semantica/fixtures/gold/v1/g-projection.json holds a model identity, a kNN witness and two SPARQL counts (577 and 22), but no quad and no digest. Its bytes therefore cannot follow the `Dataset` change by itself. Oxigraph already dedupes, and the projection emits no blank nodes, so the counts cannot move. "Regenerated" means that the fixture starts pinning the projection's content. `GProjectionExpectation` (`apps/labs/semantica/src/schema/Projection.ts:78-90`) moves to `g-projection/v2`, which adds `datasetDigest: DatasetDigest`, the canonical digest of the G-subset projection C1 builds (`src/layers/CanaryC1Live.ts:122`). C1 checks it next to the counts, before rebuild identity. `quadDelta` (`:89`, `:338-355`) becomes `HashSet.difference` over the two quad sets. C2 (`CanaryC2Live.ts:293`) and the runtime probe (`RuntimeProbeChild.ts:103`) digest with `canonicalDigest` instead of `contentDigest` over `serializeQuad` strings.
 
 The file keeps its path, `fixtures/gold/v1/g-projection.json`, and its `schemaVersion` tag carries `g-projection/v2`; the decoder refuses v1 by tag. One `goldDirectory` (`src/runtime/Config.ts:104`, default `fixtures/gold/v1`) feeds C0, C1 and C2, and three tests read the v1 path (`test/ProjectionExpectation.test.ts:22`, `test/Projection.test.ts:90,218`), so moving the file would split that wiring for no gain. The lab ledger is outside the stored-format law (decision `2026-11-22-p3-semantica-reads-the-handoff`). C1 decodes the expectation before it builds anything (`CanaryC1Live.ts:239-245`), so a v2 expectation cannot be produced by a normal run. C1 gains a measure mode that decodes the expectation without its digest, builds the projection, and reports the computed value. The C1 report moves to `c1-eval-report/v2` with `datasetDigest` and `oracleDigest`, and the run writes the projected dataset's canonical N-Quads as `canonical.nq` beside the report. In the measure run, the digest is recomputed with the rdf-canonize driver oracle (`canonize(..., { algorithm: "RDFC-1.0", maxDeepIterations: 1024 })`) over the same quads, and both values must match before the v2 fixture is written; the commit records both values and the run id. The digest is never computed by hand. If that run cannot execute, the commit row holds with the blocker reported, and no placeholder digest is written. `g-entailment-rdfs.json` holds IRI-only `serializeTerm` strings (map: 0 literals) and keeps its bytes. Its reader test proves that.
 
@@ -3400,9 +3400,9 @@ Reverse: Delete the L5-4 row and its title prefix, drop the README sentence and 
 
 ### P7: delete-package runs only on a base where the checks of its repo-wide writers are green, and its writer diffs may only remove the target's lines, 2026-11-24
 
-`delete-package` does more than remove a tree. After removing it (`packages/tooling/tool/cli/src/commands/DeletePackage/DeletePackage.command.ts:846`) it subtracts the target's coverage rows in-process and then re-runs eight repo-wide writers in write mode (`BASELINE_WRITER_STEPS`, `:489-515`, run at `:567-598`): fallow boundaries, the fallow health and dead-code baselines, `lint schema-first --write`, `lint package-test-typecheck --write-baseline`, `lint schema-catalog --write`, `observability catalog --write` and `lint package-scripts --write`. A failing writer leaves the tree half-deleted. On a red base the writers do harm: `lint schema-first --write` drops missing entries from the failure set and writes the merged inventory (`Lint/internal/SchemaFirstScan.ts:694`, `:748`), which would admit P4's seven violations (S31 growth), and `lint package-scripts --write` would rewrite the P5 drift in `packages/law-practice/domain/package.json`. At f30c183f20a both checks are red, and the P4 fix (531313589c2) is an ancestor of neither the P7 HEAD nor the P6 head c678aee89be.
+`delete-package` does more than remove a tree. After removing it (`packages/tooling/tool/cli/src/commands/DeletePackage/DeletePackage.command.ts:846`) it subtracts the target's coverage rows in-process and then re-runs eight repo-wide writers in write mode (`BASELINE_WRITER_STEPS`, `:489-515`, run at `:567-598`): fallow boundaries, the fallow health and dead-code baselines, `lint schema-first --write`, `lint package-test-typecheck --write-baseline`, lint schema-catalog --write, observability catalog --write and `lint package-scripts --write`. A failing writer leaves the tree half-deleted. On a red base the writers do harm: `lint schema-first --write` drops missing entries from the failure set and writes the merged inventory (`Lint/internal/SchemaFirstScan.ts:694`, `:748`), which would admit P4's seven violations (S31 growth), and `lint package-scripts --write` would rewrite the P5 drift in `packages/law-practice/domain/package.json`. At f30c183f20a both checks are red, and the P4 fix (531313589c2) is an ancestor of neither the P7 HEAD nor the P6 head c678aee89be.
 
-Rows 1 and 3 therefore start only when, on the merged base, all seven matching checks are green: `bun run beep lint schema-first`, `bun run beep lint package-scripts --check`, `bun run fallow:health:baseline:check`, `bun run fallow:dead-code:check`, `bun run beep lint schema-catalog`, `bun run beep observability catalog --check` and `bun run beep lint package-test-typecheck` (fallow boundaries through `bun run fallow:boundaries:check`). A red check holds the row until the owning layer's fix reaches the lane; P7 never repairs a lower layer's red. `--skip-baselines` is not used: it skips the coverage subtraction too (`:571-575`, `:860`), and nothing else performs that subtraction.
+Rows 1 and 3 therefore start only when, on the merged base, all seven matching checks are green: `bun run beep lint schema-first`, `bun run beep lint package-scripts --check`, `bun run fallow:health:baseline:check`, `bun run fallow:dead-code:check`, bun run beep lint schema-catalog, bun run beep observability catalog --check and `bun run beep lint package-test-typecheck` (fallow boundaries through `bun run fallow:boundaries:check`). A red check holds the row until the owning layer's fix reaches the lane; P7 never repairs a lower layer's red. `--skip-baselines` is not used: it skips the coverage subtraction too (`:571-575`, `:860`), and nothing else performs that subtraction.
 
 Each row's gate adds that `git diff` of every writer output under `standards/` shows only removed lines naming the target package or its path. Together with the per-file S31 delta of row 7 (decision `s31-is-counted-per-package-and-inherited-reds-go-to-their-layers`), a writer that admitted another package's entry is caught in the row that ran it.
 

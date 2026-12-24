@@ -358,7 +358,6 @@ describe("B8 heavy admission contracts", () => {
       ["goals/x/ops/fixtures.json", true],
       ["goals/x/ops/manifest.json.bak", true],
       // Goal-data consumer rows (ROUT-03): tests read, spawn or import these, so they keep verification.
-      ["goals/semantica-canary/history/c2/full-w1.replay.eval-report.json", false],
       ["goals/turborepo-cache-trust-observability/research/native-dependency-diagnostics.md", true],
       ["goals/x/ops/check.ts", false],
       ["goals/x/ops/codemod/rewrite.ts", false],
@@ -369,8 +368,6 @@ describe("B8 heavy admission contracts", () => {
       ["explorations/INBOX.md", true],
       ["explorations/merge-queue/capture.json", true],
       ["research/ledger/claims.jsonl", true],
-      [".changeset/brave-owls-sing.md", true],
-      [".changeset/config.json", false],
       ["packages/a/README.md", false],
       ["packages/a/src/index.ts", false],
       ["packages/a/src/index.md.ts", false],

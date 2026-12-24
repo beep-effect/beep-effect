@@ -22,7 +22,6 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
-    "./ChangesetChangelog": "./src/ChangesetChangelog.ts",
     "./commands/AgentEffectiveness": "./src/commands/AgentEffectiveness/index.ts",
     "./commands/AIMetrics": "./src/commands/AIMetrics/index.ts",
     "./commands/Architecture": "./src/commands/Architecture/index.ts",
@@ -112,7 +111,6 @@
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
-      "./ChangesetChangelog": "./dist/ChangesetChangelog.js",
       "./commands/AgentEffectiveness": "./dist/commands/AgentEffectiveness/index.js",
       "./commands/AIMetrics": "./dist/commands/AIMetrics/index.js",
       "./commands/Architecture": "./dist/commands/Architecture/index.js",
@@ -305,9 +303,6 @@
     "@beep/fc-runs": "workspace:^",
     "@beep/memfs": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@changesets/changelog-github": "catalog:",
-    "@changesets/cli": "catalog:",
-    "@changesets/parse": "catalog:",
     "@commitlint/is-ignored": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@effect/vitest": "catalog:",

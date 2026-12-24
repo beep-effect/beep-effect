@@ -258,8 +258,7 @@ standing authority for procedural work and states what requires Benjamin.
   `SPEC.md`'s Decision log or `PLAN.md`: the generated blocks are projections
   and sibling lanes appending to one tail conflict on merge.
 - For authorized irreversible changes, land the reversal path (tested
-  down-migration, backup of deleted state) before the change merges. Ship a
-  breaking public API or schema change with a major changeset.
+  down-migration, backup of deleted state) before the change merges.
 - A started goal runs to `completed-retained`: finish a phase and start the
   next, through closeout and the reflection. Do not stop at a phase boundary
   to ask permission.

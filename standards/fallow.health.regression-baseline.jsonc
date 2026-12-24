@@ -250,11 +250,6 @@
         "count": 1
       }
     },
-    "packages/foundation/ui-system/ui/stories/components/input-otp.stories.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/ontology/ui/src/aggregates/Session/Session.explorer.tsx": {
       "complexity_moderate": {
         "count": 1
@@ -487,9 +482,7 @@
     "packages/documents/domain/src/aggregates/VaultSync/SyncDestination.aggregate.ts:high impact",
     "packages/tooling/tool/cli/src/commands/Research/Library/Library.evidence.ts:high impact",
     "packages/foundation/capability/cli-kit/test/helpers/renderContext.ts:high impact",
-    "apps/labs/semantica/src/canary/Command.ts:hidden coupling",
     "packages/tooling/test-kit/repo-gate-vitest/test/support/vitest.ts:high impact",
-    "apps/labs/semantica/src/runtime/Layer.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts:complexity",
     "packages/drivers/git/test/GitTestDouble.test.ts:hidden coupling",
     "packages/drivers/postgres/src/Postgres.errors.ts:hidden coupling",
@@ -499,7 +492,6 @@
     "packages/tooling/library/ai-metrics/src/privacy.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.service.ts:hidden coupling",
-    "apps/labs/semantica/test/Canary.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts:hidden coupling",
     "packages/drivers/git/src/GitCommand.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Quality/internal/JSDocDocumentationInventory.ts:complexity",
@@ -514,7 +506,6 @@
     "packages/ecosystem/effect-drizzle/src/pg/model.ts:complexity",
     "packages/law-practice/server/src/PracticeKg.matters.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Goals/Goals.errors.ts:hidden coupling",
-    "apps/labs/semantica/test/C0Slice.test.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.correspondents.ts:hidden coupling",
     "packages/tooling/library/ai-metrics/src/config-snapshot.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.tool-handlers.ts:hidden coupling",
@@ -527,10 +518,8 @@
     "packages/tooling/tool/cli/src/commands/Architecture/OperationPlanPackageJson.ts:hidden coupling",
     "packages/tooling/library/codegen-kit/src/internal/transforms.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.schemas.ts:hidden coupling",
-    "packages/drivers/drizzle/src/Drizzle.errors.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-monitor-ready.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Skills/Skills.render.ts:hidden coupling",
-    "apps/labs/semantica/test/Gold.test.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Knowledge/Knowledge.schemas.ts:hidden coupling",
     "packages/tooling/tool/cli/src/commands/Laws/Laws.command.ts:hidden coupling",
     "packages/law-practice/server/src/PracticeKg.families.ts:hidden coupling",
@@ -552,7 +541,6 @@
     "packages/drivers/occt/test/Shading.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/goals-doctor.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/refs-schemas.test.ts:hidden coupling",
-    "apps/todox/src/app/page.tsx:hidden coupling",
     "packages/tooling/tool/cli/test/setup-effect-ref.test.ts:hidden coupling",
     "packages/tooling/tool/cli/test/yeet-verdict-json.test.ts:hidden coupling",
     "packages/drivers/git/test/Git.test.ts:hidden coupling",
@@ -579,7 +567,6 @@
     "packages/tooling/policy-pack/repo-configs/test/EffectTsgoEffectFnPolicy.test.ts:hidden coupling",
     "packages/shared/domain/src/entity/BaseEntity.ts:hidden coupling",
     "packages/shared/domain/test/Organization.test.ts:hidden coupling",
-    "packages/drivers/drizzle/test/Drizzle.errors.test.ts:hidden coupling",
     "packages/drivers/postgres/test/Postgres.errors.test.ts:hidden coupling",
     "packages/foundation/capability/technical-drawing/test/Shading.test.ts:hidden coupling",
     "packages/tooling/library/ai-metrics/test/hook-pulse-writer.test.ts:hidden coupling",

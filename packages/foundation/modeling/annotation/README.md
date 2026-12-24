@@ -10,7 +10,6 @@ per activity. Every arrow is pure or needs only core's `Digest.Digest`; the pack
 ## Consumers
 
 - `@beep/langextract`: the extraction handoff emits an `ExtractionDocument` with its readings and residual.
-- `apps/labs/semantica`: the hosted extractor grounds its claims on the handoff's document.
 
 ## Claims and their laws
 

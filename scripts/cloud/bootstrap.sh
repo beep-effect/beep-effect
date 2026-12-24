@@ -32,6 +32,11 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${REPO_ROOT}"
 
+# Cancelling a worker relies on GNU timeout passing the signal to the whole process
+# group. Ubuntu 25.10 and later run uutils as `timeout`, which signals only the direct
+# child, and keep the GNU one as `gnutimeout`.
+gnu_timeout="$(command -v gnutimeout || command -v timeout || printf timeout)"
+
 # ---------------------------------------------------------------------------
 # Download worker: `bootstrap.sh --fetch-worker <kind> <run_dir> <version>`
 # ---------------------------------------------------------------------------
@@ -299,7 +304,7 @@ run_optional() {
   trap 'cancel_bootstrap 130' INT
   trap 'cancel_bootstrap 143' TERM
   trap 'cancel_bootstrap 129' HUP
-  timeout --kill-after=5s "${limit}" "$@" &
+  "${gnu_timeout}" --kill-after=5s "${limit}" "$@" &
   wait "$!" || status=$?
   trap - INT TERM HUP
   return "${status}"
@@ -355,16 +360,22 @@ persist_path() {
 # verification/extraction, with five seconds to terminate unresponsive children.
 OP_PINNED_VERSION="2.39.0"
 # Publication hook tools: lefthook pre-commit runs both, and a commit fails with
-# exit 127 when either is missing. Versions match CI (heavy.yml typos-cli,
-# check.yml gitleaks); the fetch worker above holds the verified archive digests.
-TYPOS_PINNED_VERSION="1.50.3"
-GITLEAKS_PINNED_VERSION="8.30.1"
+# exit 127 when either is missing. mise.toml holds the versions for every host;
+# the fetch worker above holds the verified archive digests and refuses the rest.
+# A tool without a pin reads "unpinned", which no installed version equals.
+mise_pin() {
+  local pin
+  pin="$(sed -nE "s/^$1 = \"([0-9]+\.[0-9]+\.[0-9]+)\"$/\1/p" mise.toml 2>/dev/null || true)"
+  printf '%s' "${pin:-unpinned}"
+}
+TYPOS_PINNED_VERSION="$(mise_pin typos)"
+GITLEAKS_PINNED_VERSION="$(mise_pin gitleaks)"
 # Last whitespace-separated token of a tool's first version line, without a
 # leading "v". A probe that is absent, hangs, prints nothing or exits non-zero
 # yields "": a failing command is never read as a version, whatever it printed.
 tool_version() {
   local out status=0
-  out="$(timeout --kill-after=1s 5s "$@" 2>/dev/null)" || status=$?
+  out="$("${gnu_timeout}" --kill-after=1s 5s "$@" 2>/dev/null)" || status=$?
   [ "${status}" -eq 0 ] || return 0
   out="${out%%$'\n'*}"
   out="${out##* }"
@@ -372,12 +383,12 @@ tool_version() {
 }
 
 need_bun=0
-if ! command -v bun >/dev/null 2>&1 || [ "$(timeout --kill-after=1s 5s bun --version 2>/dev/null)" != "${BUN_VERSION}" ]; then
+if ! command -v bun >/dev/null 2>&1 || [ "$("${gnu_timeout}" --kill-after=1s 5s bun --version 2>/dev/null)" != "${BUN_VERSION}" ]; then
   need_bun=1
 fi
 
 need_node=0
-if ! command -v node >/dev/null 2>&1 || [ "$(timeout --kill-after=1s 5s node --version 2>/dev/null | sed 's/^v//')" != "${NODE_VERSION}" ]; then
+if ! command -v node >/dev/null 2>&1 || [ "$("${gnu_timeout}" --kill-after=1s 5s node --version 2>/dev/null | sed 's/^v//')" != "${NODE_VERSION}" ]; then
   need_node=1
 fi
 
@@ -393,11 +404,11 @@ fi
 
 if [ "${need_bun}" = "1" ]; then
   log "fetching bun ${BUN_VERSION}"
-  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker bun "${run_dir}" "${BUN_VERSION}" & pids+=("$!:bun")
+  "${gnu_timeout}" --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker bun "${run_dir}" "${BUN_VERSION}" & pids+=("$!:bun")
 fi
 if [ "${need_node}" = "1" ]; then
   log "fetching node ${NODE_VERSION}"
-  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker node "${run_dir}" "${NODE_VERSION}" & pids+=("$!:node")
+  "${gnu_timeout}" --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker node "${run_dir}" "${NODE_VERSION}" & pids+=("$!:node")
 fi
 need_coverage_node=0
 coverage_nvm_bin_dir="${NVM_DIR:-${HOME}/.nvm}/versions/node/v${COVERAGE_NODE_VERSION}/bin"
@@ -407,21 +418,21 @@ if [ -n "${COVERAGE_NODE_VERSION}" ] && [ "${COVERAGE_NODE_VERSION}" != "${NODE_
   else
     need_coverage_node=1
     log "fetching coverage Node ${COVERAGE_NODE_VERSION}"
-    timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker coverage-node "${run_dir}" "${COVERAGE_NODE_VERSION}" & pids+=("$!:coverage-node")
+    "${gnu_timeout}" --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker coverage-node "${run_dir}" "${COVERAGE_NODE_VERSION}" & pids+=("$!:coverage-node")
   fi
 fi
 if [ "${BEEP_CLOUD_SKIP_OP:-0}" != "1" ]; then
   log "fetching 1Password CLI ${OP_PINNED_VERSION}"
-  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker op "${run_dir}" "${OP_PINNED_VERSION}" & pids+=("$!:op")
+  "${gnu_timeout}" --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker op "${run_dir}" "${OP_PINNED_VERSION}" & pids+=("$!:op")
 fi
 
 if [ "${need_typos}" = "1" ]; then
   log "fetching typos ${TYPOS_PINNED_VERSION}"
-  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker typos "${run_dir}" "${TYPOS_PINNED_VERSION}" & pids+=("$!:typos")
+  "${gnu_timeout}" --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker typos "${run_dir}" "${TYPOS_PINNED_VERSION}" & pids+=("$!:typos")
 fi
 if [ "${need_gitleaks}" = "1" ]; then
   log "fetching gitleaks ${GITLEAKS_PINNED_VERSION}"
-  timeout --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker gitleaks "${run_dir}" "${GITLEAKS_PINNED_VERSION}" & pids+=("$!:gitleaks")
+  "${gnu_timeout}" --kill-after=5s 240s bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh" --fetch-worker gitleaks "${run_dir}" "${GITLEAKS_PINNED_VERSION}" & pids+=("$!:gitleaks")
 fi
 
 # Optional workers never decide the exit status; their failures are warnings.

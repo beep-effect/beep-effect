@@ -141,7 +141,7 @@ relevant numbered architecture doc in the same pass:
 - `10` for cross-slice events and processes
 - `11` for evolution, deprecation, and flags
 - `12` for observability
-- `13` for scratchpad, minimum viable slice, and onboarding
+- `13` for minimum viable slice, and onboarding
 
 Update `standards/ARCHITECTURE.md` when the binding constitution itself changes.
 Use the companion packet for rationale and examples.

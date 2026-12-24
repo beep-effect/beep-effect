@@ -224,9 +224,8 @@ not claimed against `Unmapped`. All six are tested in `@beep/text`, under
 ### L2 · Annotation
 
 **Owner.** `@beep/annotation`, a `foundation/modeling` package created in P3
-with `bun run beep create-package`. Its named consumers are the
-langextract handoff (`@beep/langextract`) and the semantica projection
-(`apps/labs/semantica`). Its OA and NIF codec lives in an adapter
+with `bun run beep create-package`. Its named consumer is the
+langextract handoff (`@beep/langextract`). Its OA and NIF codec lives in an adapter
 subpath so the base entry stays rdf-free, enforced by its import-boundary test.
 
 **Denotes.** One standoff annotation model over one text capture for every
@@ -426,9 +425,7 @@ isomorphism and a digest on the canonical form; `Literal` with the cases
 `SourceTextIdentity` through `packages/foundation/modeling/rdf/src/Prov.ts`;
 `NamespacePin` (source, license, version, digest), keyed by prefix, beside the
 vendored vocabularies it describes. The `@beep/rdf` to `@beep/md` edge is
-removed. These landed in P5, except `NamespacePin`, which P1 landed. The
-semantica gold projection's dataset digest (`g-projection/v2`) waits on an
-operational C1 measure run checked against the `rdf-canonize` oracle.
+removed. These landed in P5, except `NamespacePin`, which P1 landed.
 
 **Laws.** `L6-1` (dataset equality up to blank-node isomorphism; digest on the
 canonical form), `L6-2` (a projection is deterministic and its kept fields
@@ -628,8 +625,7 @@ views over the records; they are not the storage model. Implemented in P4.
 
 The five typed evidence signals stay as they are, each present or
 `Absent{reason}`. Absence is information: it never coerces to a number, and no
-signal has a default (`L4-7`; the semantica extractor records `Absent` and old
-semantica rows import their stored number as `legacy-unknown`). There is no algebra across signals: no
+signal has a default (`L4-7`). There is no algebra across signals: no
 blended score, no default combination, and no provenance semiring outside a
 bounded derivation query with a stored provenance term.
 
@@ -721,7 +717,7 @@ bundle rebuild and the operator grants configuration run outside the repo.
   same Effect schemas the layers export; `@beep/mcp-kit` derives tool JSON
   Schema from them, and a same-schemas property over the four toolkits checks
   it on the wire. Rendering prompts from schema annotations is not done: the
-  langextract prompt bytes key semantica's hosted artifact hash and every
+  langextract prompt bytes key every
   handoff's `promptDigest`, so the change needs a measured re-pin (decision
   `2026-11-24-p6-chapter-12-pending-notes-close-as-delivered-or-scoped`).
 - **Write tools emit proposed records only.** The `TierGate` in `@beep/mcp-kit` controls dispatch.

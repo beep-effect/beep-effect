@@ -62,6 +62,13 @@ export * from "./CiCompileBinary.ts";
  */
 export * from "./CiEventBase.ts";
 /**
+ * The causes a failing job's log names: its failing tasks, steps and finding lists.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export * from "./CiFailureCause.ts";
+/**
  * `beep ci failures`: each failed job's verdict and failures by run or PR.
  *
  * @category cli-commands
@@ -134,7 +141,6 @@ export * from "./CiLaneRecording.ts";
  * @since 0.0.0
  */
 export * from "./CiMainFeed.ts";
-export * from "./CiNix.ts";
 /**
  * Operational CI schemas and platform service.
  *

@@ -396,8 +396,6 @@ const defaultCoverageTieredMinimum = CoverageTieredMinimum.make({
 });
 
 const defaultCoverageExemptions: Record<string, string> = {
-  "@beep/scratchpad": "User-excluded aggregate workspace with multiple experimental Vitest boundaries.",
-  "@beep/storybook": "User-excluded Storybook runner whose self-coverage would be self-fulfilling.",
   "@beep/tsgo-shim": "Plain JavaScript launcher shim with no TypeScript source surface.",
 };
 
@@ -522,6 +520,34 @@ const VitestCoverageSummary = S.StructWithRest(S.Struct({ total: VitestCoverageS
 type VitestCoverageSummary = typeof VitestCoverageSummary.Type;
 
 /**
+ * Where one file's uncovered units start, by metric.
+ *
+ * **Example** (One uncovered branch)
+ *
+ * ```ts import.meta.vitest name="One uncovered branch"
+ * import { CoverageUncoveredLines } from "@beep/repo-cli/test/Quality"
+ *
+ * const uncovered = CoverageUncoveredLines.make({ lines: [], statements: [], branches: [41], functions: [] })
+ * uncovered.branches // => [41]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CoverageUncoveredLines extends S.Opaque<CoverageUncoveredLines, { readonly brand: unique symbol }>()(
+  S.Struct({
+    lines: S.Array(S.Natural),
+    statements: S.Array(S.Natural),
+    branches: S.Array(S.Natural),
+    functions: S.Array(S.Natural),
+  }).pipe(
+    $I.annoteSchema("CoverageUncoveredLines", {
+      description: "The sorted source lines one file's uncovered units start on, for each coverage metric.",
+    })
+  )
+) {}
+
+/**
  * Baseline entry paired with the package it covers, used when reporting
  * packages that are new since the committed baseline.
  *
@@ -545,9 +571,11 @@ export class CoverageSnapshotEntry extends S.Opaque<
   S.Struct({
     baseline: CoveragePackageBaseline,
     packageName: S.String,
+    uncoveredLines: S.optionalKey(S.Record(S.String, CoverageUncoveredLines)),
   }).pipe(
     $I.annoteSchema("CoverageSnapshotEntry", {
-      description: "Baseline entry paired with the package it covers.",
+      description:
+        "Baseline entry paired with the package it covers and, when measured from raw counters, each file's uncovered lines.",
     })
   )
 ) {}
@@ -3938,6 +3966,95 @@ export const renderCoverageFailuresForTesting = (
   failures: ReadonlyArray<CoverageComparisonFailure>
 ): ReadonlyArray<string> => A.map(failures, renderCoverageFailure);
 
+const UNCOVERED_RANGES_MAX = 20;
+
+const lineRanges = (lines: ReadonlyArray<number>): ReadonlyArray<string> =>
+  A.map(
+    A.reduce(lines, A.empty<readonly [first: number, last: number]>(), (ranges, line) =>
+      O.match(
+        O.filter(A.last(ranges), ([, last]) => last + 1 === line),
+        {
+          onNone: () => [...ranges, [line, line] as const],
+          onSome: ([first]) => [...A.dropRight(ranges, 1), [first, line] as const],
+        }
+      )
+    ),
+    ([first, last]) => (first === last ? `${first}` : `${first}-${last}`)
+  );
+
+const uncoveredAt = (failure: CoverageComparisonFailure, ranges: ReadonlyArray<string>): string => {
+  const more = A.length(ranges) - UNCOVERED_RANGES_MAX;
+  return `    uncovered ${failure.metric} at ${coverageFailureLocation(failure)}:${A.join(A.take(ranges, UNCOVERED_RANGES_MAX), ",")}${more > 0 ? ` and ${more} more` : ""}`;
+};
+
+/**
+ * Render coverage failures, each followed by the lines its metric leaves
+ * uncovered.
+ *
+ * **Details**
+ *
+ * The lines are where uncovered statements, functions or branches start, as
+ * ranges, the first twenty of them. A package failure, and a snapshot read
+ * from Vitest summaries, have no line data and print the failure alone.
+ *
+ * **Example** (Name an uncovered branch)
+ *
+ * ```ts import.meta.vitest name="Name an uncovered branch"
+ * import {
+ *   CoverageComparisonFailure,
+ *   CoverageUncoveredLines,
+ *   renderLocatedCoverageFailures,
+ * } from "@beep/repo-cli/test/Quality"
+ * import * as S from "effect/Schema"
+ *
+ * const failure = S.decodeUnknownSync(CoverageComparisonFailure)({
+ *   _tag: "baseline-drop",
+ *   actual: 96,
+ *   baseline: 100,
+ *   filePath: "packages/example/src/index.ts",
+ *   metric: "branches",
+ *   packageName: "@beep/example",
+ *   packagePath: "packages/example",
+ * })
+ * const lines = CoverageUncoveredLines.make({ lines: [], statements: [], functions: [], branches: [41, 42, 60] })
+ * const printed = renderLocatedCoverageFailures([failure], { "packages/example/src/index.ts": lines })
+ *
+ * printed[1] // => "    uncovered branches at packages/example/src/index.ts:41-42,60"
+ * ```
+ *
+ * @param failures - Typed coverage comparison failures.
+ * @param uncovered - Uncovered lines by repo-relative file path.
+ * @returns Operator-facing diagnostic lines.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const renderLocatedCoverageFailures: {
+  (
+    uncovered: Readonly<Record<string, CoverageUncoveredLines>>
+  ): (failures: ReadonlyArray<CoverageComparisonFailure>) => ReadonlyArray<string>;
+  (
+    failures: ReadonlyArray<CoverageComparisonFailure>,
+    uncovered: Readonly<Record<string, CoverageUncoveredLines>>
+  ): ReadonlyArray<string>;
+} = dual(
+  2,
+  (
+    failures: ReadonlyArray<CoverageComparisonFailure>,
+    uncovered: Readonly<Record<string, CoverageUncoveredLines>>
+  ): ReadonlyArray<string> =>
+    A.flatMap(failures, (failure) => [
+      renderCoverageFailure(failure),
+      ...pipe(
+        failure.filePath,
+        O.flatMap((filePath) => R.get(uncovered, filePath)),
+        O.map((lines) => lineRanges(lines[failure.metric])),
+        O.filter(A.isReadonlyArrayNonEmpty),
+        O.map((ranges) => uncoveredAt(failure, ranges)),
+        O.toArray
+      ),
+    ])
+);
+
 const encodeCoverageFileBaseline = S.encodeResult(S.fromJsonString(CoverageFileBaseline));
 
 const renderLoweredFloor = (floor: CoverageLoweredFloor): string =>
@@ -4126,20 +4243,21 @@ const comparisonDiagnostics = (
 
 const regressionLines = (
   result: CoverageComparisonResult,
-  dispositionGaps: ReadonlyArray<string>
+  dispositionGaps: ReadonlyArray<string>,
+  uncovered: Readonly<Record<string, CoverageUncoveredLines>>
 ): ReadonlyArray<string> => [
   ...A.match(result.failures, {
     onEmpty: A.empty<string>,
     onNonEmpty: (failures) => [
       "[coverage-ratchet] coverage regression(s) detected:",
-      ...renderCoverageFailuresForTesting(failures),
+      ...renderLocatedCoverageFailures(failures, uncovered),
     ],
   }),
   ...A.match(result.raisedRowFailures, {
     onEmpty: A.empty<string>,
     onNonEmpty: (failures) => [
       "[coverage-ratchet] baseline row(s) raised beyond hosted reach (judged against this pull request's own rows, not the base floors):",
-      ...renderCoverageFailuresForTesting(failures),
+      ...renderLocatedCoverageFailures(failures, uncovered),
     ],
   }),
   ...renderPackageRowRemovals(result.packageRowRemovals),
@@ -4149,7 +4267,7 @@ const regressionLines = (
     onEmpty: A.empty<string>,
     onNonEmpty: (failures) => [
       "[coverage-minimum] coverage is below the repository tiered minimum:",
-      ...renderCoverageFailuresForTesting(failures),
+      ...renderLocatedCoverageFailures(failures, uncovered),
     ],
   }),
   ...A.match(result.missingActuals, {
@@ -4168,6 +4286,12 @@ const regressionLines = (
   }),
   ...renderCoverageRemediation(result),
 ];
+
+const uncoveredLinesByFile = (
+  measured: ReadonlyArray<CoverageSnapshotEntry>
+): Readonly<Record<string, CoverageUncoveredLines>> =>
+  R.fromEntries(A.flatMap(measured, ({ uncoveredLines = {} }) => R.toEntries(uncoveredLines)));
+
 const failurePackageNames = (failures: ReadonlyArray<CoverageComparisonFailure>): ReadonlyArray<string> =>
   pipe(
     A.map(failures, (failure) => failure.packageName),
@@ -4394,7 +4518,7 @@ export const compareCoverageRegressionBaseline = Effect.fn("CoverageRegression.c
             A.isReadonlyArrayNonEmpty(result.minimumFailures) ||
             A.isReadonlyArrayNonEmpty(result.missingActuals) ||
             A.isReadonlyArrayNonEmpty(dispositionGaps),
-          lines: regressionLines(result, dispositionGaps),
+          lines: regressionLines(result, dispositionGaps, uncoveredLinesByFile(measured)),
           error: QualityTaskFailed.new(1, "coverage:ratchet", "beep-cli coverage"),
         },
       ],

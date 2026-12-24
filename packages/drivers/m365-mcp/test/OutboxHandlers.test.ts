@@ -3,6 +3,7 @@ import {
   GraphEmailAddress,
   GraphEvent,
   GraphEventAttendee,
+  GraphItemBody,
   GraphMessage,
   GraphRecipient,
   M365Error,
@@ -60,6 +61,7 @@ const head = <A, E, R>(stream: Stream.Stream<A, E, R>): Effect.Effect<A, E, R> =
     )
   );
 
+const jsonText = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 const isSendResult = S.is(OutboxSendResult);
 const isToolError = S.is(OutboxToolError);
 const isDraftCreated = S.is(OutboxDraftCreated);
@@ -307,9 +309,56 @@ describe("@beep/m365-mcp outbox handlers", () => {
     );
   });
 
+  it.layer(HandlersLayer, { timeout: "10 seconds" })("get_draft of a sparse or missing draft", (it) => {
+    it.effect(
+      "reports the body by length only, a missing subject as empty text and an unnamed attachment as unverified",
+      Effect.fnUntraced(function* () {
+        const world = yield* OutboxWorld;
+        const toolkit = yield* OutboxToolkit;
+        const body = "Synthetic body for a fixture.";
+        yield* world.script({
+          draft: GraphMessage.make({
+            ...storedDraft,
+            body: GraphItemBody.makeOption({ content: O.some(body), contentType: O.some("text") }),
+            subject: O.none(),
+          }),
+          files: [storedFile({ content: FIXTURE_CONTENT, id: "stored-unnamed", name: "" })],
+        });
+
+        const output = yield* toolkit.handle("m365_outbox_get_draft", { draftId: DRAFT_ID }).pipe(Effect.flatMap(head));
+
+        assert.isTrue(isDraftView(output.result));
+        if (isDraftView(output.result)) {
+          assert.strictEqual(output.result.bodyLength, body.length);
+          assert.strictEqual(output.result.subject, "");
+          assert.deepStrictEqual([output.result.attachments, output.result.unverifiedAttachmentCount], [[], 1]);
+        }
+        const text = yield* jsonText(output.encodedResult);
+        assert.notInclude(text, body);
+      })
+    );
+
+    it.effect(
+      "says a draft that is no longer in the mailbox was sent or deleted",
+      Effect.fnUntraced(function* () {
+        const world = yield* OutboxWorld;
+        const toolkit = yield* OutboxToolkit;
+        yield* world.script({ missingMessageIds: [DRAFT_ID] });
+
+        const output = yield* toolkit.handle("m365_outbox_get_draft", { draftId: DRAFT_ID }).pipe(Effect.flatMap(head));
+
+        assert.isTrue(output.isFailure);
+        assert.isTrue(isToolError(output.result));
+        if (isToolError(output.result)) {
+          assert.include(output.result.message, "no such item in the mailbox");
+        }
+      })
+    );
+  });
+
   it.layer(HandlersLayer, { timeout: "10 seconds" })("get_draft", (it) => {
     it.effect(
-      "returns recipients, subject and the stored attachments by content length and digest, and no body",
+      "returns recipients, subject and the stored attachments by content length and digest, and no body, and counts a file it cannot hash",
       Effect.fnUntraced(function* () {
         const world = yield* OutboxWorld;
         const toolkit = yield* OutboxToolkit;
@@ -325,7 +374,7 @@ describe("@beep/m365-mcp outbox handlers", () => {
             },
           ],
         });
-        const unsupported = yield* getDraft;
+        const unverified = yield* getDraft;
 
         assert.isTrue(isDraftView(output.result));
         if (isDraftView(output.result)) {
@@ -333,18 +382,24 @@ describe("@beep/m365-mcp outbox handlers", () => {
           assert.deepStrictEqual(output.result.to, ["first@example.test"]);
           assert.deepStrictEqual(output.result.cc, ["copy@example.test"]);
           assert.strictEqual(output.result.subject, "Fixture subject");
+          assert.strictEqual(output.result.unverifiedAttachmentCount, 0);
           assert.deepStrictEqual(
             A.map(output.result.attachments, (attachment) => [attachment.name, attachment.size, attachment.sha256]),
             [["fixture.pdf", 16, yield* sha256Of(FIXTURE_CONTENT)]]
           );
         }
         assert.notProperty(output.encodedResult, "body");
-        assert.isTrue(unsupported.isFailure);
-        if (isToolError(unsupported.result)) {
-          assertSome(unsupported.result.reason, "unsupported");
-          assert.include(unsupported.result.message, "1 attachment(s)");
-          assert.notInclude(unsupported.result.message, "item.msg");
+        assert.isFalse(unverified.isFailure);
+        assert.isTrue(isDraftView(unverified.result));
+        if (isDraftView(unverified.result)) {
+          assert.strictEqual(unverified.result.unverifiedAttachmentCount, 1);
+          assert.deepStrictEqual(
+            A.map(unverified.result.attachments, (attachment) => attachment.name),
+            ["fixture.pdf"]
+          );
         }
+        const unverifiedText = yield* jsonText(unverified.encodedResult);
+        assert.notInclude(unverifiedText, "item.msg");
       })
     );
   });
@@ -623,6 +678,7 @@ describe("@beep/m365-mcp outbox handlers", () => {
       "is not reached by any tool while unbound sending is disabled",
       Effect.fnUntraced(function* () {
         const world = yield* seedRecordedDraft;
+        yield* world.script({ draft: GraphMessage.make({ ...storedDraft, changeKey: O.some("draft-key-1") }) });
         const toolkit = yield* OutboxToolkit;
         const sendCalls = world.calls.pipe(Effect.map((calls) => A.length(sends(calls))));
         const failed = <A extends { readonly isFailure: boolean }, E, R>(
@@ -640,6 +696,20 @@ describe("@beep/m365-mcp outbox handlers", () => {
           ["m365_outbox_create_event", failed(toolkit.handle("m365_outbox_create_event", eventParams))],
           ["m365_outbox_update_event", failed(toolkit.handle("m365_outbox_update_event", { eventId: EVENT_ID }))],
           ["m365_outbox_create_draft", failed(toolkit.handle("m365_outbox_create_draft", createDraftParams))],
+          [
+            "m365_outbox_create_reply_draft",
+            failed(
+              toolkit.handle("m365_outbox_create_reply_draft", {
+                comment: "Synthetic comment for a fixture.",
+                kind: "reply",
+                messageId: "request",
+              })
+            ),
+          ],
+          [
+            "m365_outbox_update_draft",
+            failed(toolkit.handle("m365_outbox_update_draft", { draftId: DRAFT_ID, subject: "Fixture subject" })),
+          ],
           ["m365_outbox_check_drafts", failed(toolkit.handle("m365_outbox_check_drafts", {}))],
           ["m365_outbox_delete_draft", failed(toolkit.handle("m365_outbox_delete_draft", { draftId: DRAFT_ID }))],
         ] as const;

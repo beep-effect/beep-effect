@@ -878,7 +878,6 @@ const RegenerableDirectoryName = LiteralKit([
   "docs",
   ".fallow",
   ".repos",
-  ".direnv",
   ".venv",
   "__pycache__",
   ".pytest_cache",

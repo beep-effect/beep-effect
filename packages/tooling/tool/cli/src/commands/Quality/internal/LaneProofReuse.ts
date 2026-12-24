@@ -320,8 +320,7 @@ const loadStore = Effect.fn("LaneProofReuse.loadStore")(function* (storePath: st
  *
  * **Details**
  *
- * Every local lane reads its base from `origin/main` (changeset-status
- * `--since`, the `ci lane` affected shape, the Fallow base snapshot). With a
+ * Every local lane reads its base from `origin/main` (the `ci lane` affected shape, the Fallow base snapshot). With a
  * pinned base, reuse is disabled when another fetch in the shared clone moved
  * `origin/main` away from it, since the lanes would prove against a base the
  * identity does not name. The identity leaves out the bookkeeping variables a

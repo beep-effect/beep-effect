@@ -137,9 +137,6 @@ extend-exclude = [
   "explorations/*/CAPTURE.md",
   # Public USPTO claims and semantic reference receipts preserve source spelling
   # and exact offsets. Correcting their typos would invalidate provenance/anchors.
-  # Semantica gold labels quote source papers verbatim (anchors verify
-  # byte-exact against the corpus text) — their spelling is not ours to fix.
-  "apps/labs/semantica/fixtures/gold/**",
   # Dependency patches: unified-diff context lines truncate mid-word by
   # format design, which reads as a typo to the checker.
   "patches/*.patch",
@@ -148,6 +145,10 @@ extend-exclude = [
   "bun.lock",
   "*.snap",
   ".repos/**",
+  # The host-installed graft CLI writes these caches and a root .ignore that
+  # re-admits graft/, so .gitignore alone does not keep typos out of them.
+  "graft/**",
+  ".graft/**",
   "node_modules/**",
   "build/**",
   "tmp/**",
@@ -156,7 +157,6 @@ extend-exclude = [
   ".next/**",
   "**/storybook-static/**",
   ".beep/**",
-  "scratchpad/**",
   "explorations/**",
   "outputs/agent-reliability/**",
   "goals/**",

@@ -119,7 +119,7 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
   "cheap-gates": hostedOnlyOnWorker,
   "lint-policy": hostedOnlyOnWorker,
   lint: everywhereLocal,
-  "repo-sanity": everywhereLocal,
+  "repo-sanity": hostedOnlyOnWorker,
   check: hostedOnlyOnWorker,
   docgen: hostedOnlyOnWorker,
   doctest: hostedOnlyOnWorker,
@@ -135,9 +135,9 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
  *
  * **Details**
  *
- * On `worker`, `expectation-rewrite`, package-scoped `lint`, `repo-sanity`
+ * On `worker`, `expectation-rewrite`, package-scoped `lint`
  * and `effect-vitest-files` stay local; `cheap-gates`, `lint-policy`, `check`, `docgen`, `fallow`,
- * and `coverage` are hosted-only. On `workstation` every
+ * `repo-sanity` and `coverage` are hosted-only. On `workstation` every
  * gate is local. The table is built from a total record, so a new
  * {@link GateRouteId} without a row fails to compile.
  *
@@ -240,8 +240,7 @@ const testTypeCheckReason = `the @beep/repo-cli test type-check's tsc held 2.59 
 const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForcedRoute]> = [
   ["cheap-gates", forcedRefused(NO_MEASURED_BUDGET)],
   ["lint-policy", forcedRefused(`it owns the test-file type check: ${testTypeCheckReason}`)],
-  // Local on worker as its changeset status check; --force-local does not restore the full lane.
-  ["repo-sanity", forcedRefused(`only its changeset status check runs here; ${NO_MEASURED_BUDGET}`)],
+  ["repo-sanity", forcedRefused(NO_MEASURED_BUDGET)],
   ["check", forcedRefused(testTypeCheckReason)],
   ["docgen", forcedRefused(NO_MEASURED_BUDGET)],
   ["doctest", forcedRefused(NO_MEASURED_BUDGET)],
@@ -345,6 +344,7 @@ export const COMPUTE_PROFILE_WORKER_LABEL = "compute-profile-worker" as const;
 // against the check runs of origin/main 0c1b780e564 and merged PR heads).
 const gateHostedContextEntries: ReadonlyArray<readonly [GateRouteId, string]> = [
   ["cheap-gates", "Repo Sanity"],
+  ["repo-sanity", "Repo Sanity"],
   ["lint-policy", "Heavy / Lint Policy"],
   ["check", "Heavy / Check"],
   ["docgen", "Heavy / Docgen"],

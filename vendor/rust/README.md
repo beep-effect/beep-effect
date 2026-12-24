@@ -1,12 +1,10 @@
 # Rust security backports
 
 `glib-0.18.5/` is one shared, source-patched copy of the published MIT-licensed
-GTK-rs GLib crate. Both desktop Cargo roots use it through `[patch.crates-io]`:
+GTK-rs GLib crate. Professional Desktop uses it through `[patch.crates-io]`:
 
 - `apps/professional-desktop/src-tauri/Cargo.toml`:
-  `../../../vendor/rust/glib-0.18.5`;
-- `apps/labs/semantica/src-tauri/Cargo.toml`:
-  `../../../../vendor/rust/glib-0.18.5`.
+  `../../../vendor/rust/glib-0.18.5`.
 
 The patch fixes [GHSA-wrw7-89jp-8q8g](https://github.com/advisories/GHSA-wrw7-89jp-8q8g)
 without changing the 0.18 crate version, public API, features, or GTK ABI. See

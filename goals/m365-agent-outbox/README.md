@@ -2,9 +2,11 @@
 
 ## Status
 
-Lifecycle: `paused`
+Lifecycle: `active`
 
-**Paused by operator ruling (finish board, 2026-11-13).** Progress is blocked on the tenant mail proof, so it should be paused rather than shown as active. No lane is working on it; resume with `bun run beep goals set-status m365-agent-outbox active` when it is picked up. Decision: [`decisions/2026-11-13-finish-board-ruling-pause.md`](./decisions/2026-11-13-finish-board-ruling-pause.md).
+Resumed on 2026-12-24 by operator approval; it is one of the five law goals that
+survive the great deletion. Decision:
+[`decisions/2026-12-24-resumed-tenant-mail-proof-done.md`](./decisions/2026-12-24-resumed-tenant-mail-proof-done.md).
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
 
@@ -34,15 +36,16 @@ Use this command for execution-capable sessions:
 ## Current Phase
 
 P1 Implement. Slices 0, 1 and 2 are merged (#1454, #1471 as `fa90e642f1`) and
-the live smoke passed on the firm tenant. The next PR is slice 3: reply,
-reply-all and forward drafts plus draft update, and tests that raise the
-`@beep/m365-mcp` coverage rows #1471 recorded as a baseline (see #1471's
-"Coverage rows"). After slice 3: the closeout reflection and the flip to
-`completed-retained`.
+the live smoke passed on the firm tenant. Slice 3 lands in two PRs: the driver
+verbs for reply, reply-all and forward drafts and for draft update, then the two
+outbox tools built on them. After slice 3: the read-only server's removal once
+the practice gateway is deleted, outbox coverage, the closeout reflection and
+the flip to `completed-retained`.
 
-The research D-28 reconciliation and versioned audit follow-up remain
-unimplemented. Its attachment does not change the owner's slice 3 or closeout
-sequence.
+Agent sending stays closed and the D-28 reconciliation is retired (D-29,
+[`decisions/2026-12-24-send-stays-closed-d28-retired.md`](./decisions/2026-12-24-send-stays-closed-d28-retired.md)).
+Since #1728 `m365_outbox_send_draft` runs every check and then refuses; the
+attorney sends prepared drafts in Outlook.
 
 ## Latest Evidence
 

@@ -2011,6 +2011,7 @@ const CI_LANE_TIMING_RATIFIED_POPULATIONS: ReadonlyArray<CiLaneTimingRatifiedPop
   CiLaneTimingRatifiedPopulation.make({ contextCount: 17, ratifiedOn: "2026-09-22", versionId: 49_479_116 }),
   CiLaneTimingRatifiedPopulation.make({ contextCount: 16, ratifiedOn: "2026-10-01", versionId: 50_918_272 }),
   CiLaneTimingRatifiedPopulation.make({ contextCount: 15, ratifiedOn: "2026-11-02", versionId: 54_940_515 }),
+  CiLaneTimingRatifiedPopulation.make({ contextCount: 13, ratifiedOn: "2026-12-24", versionId: 64_457_577 }),
 ];
 
 const CI_LANE_TIMING_RATIFIED_CONTEXT_COUNTS = HashSet.fromIterable(

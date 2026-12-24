@@ -734,10 +734,10 @@ const decodeAssertedBy = S.decodeUnknownEffect(AssertedByJson);
  * ```ts
  * import { makeClaimCore } from "@beep/epistemics/ClaimCore.schema"
  * import { makeNanopubCodec } from "@beep/epistemics/rdf/NanopubCodec"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const binding = makeClaimCore({ $I: $ScratchpadId.create("Claims"), proposition: S.NonEmptyString,
+ * const binding = makeClaimCore({ $I: $EpistemicsId.create("Claims"), proposition: S.NonEmptyString,
  *   ids: { logicalKey: (p) => p, scope: S.NonEmptyString, principal: S.NonEmptyString,
  *     action: S.NonEmptyString, revision: S.NonEmptyString } })
  * console.log(typeof makeNanopubCodec({ binding }).decode)

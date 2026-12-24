@@ -9,6 +9,7 @@ import {
   OutboxDraftCreatedRecord,
   OutboxDraftDeletedRecord,
   OutboxDraftIdentifiedRecord,
+  OutboxDraftUpdatedRecord,
   OutboxEventCreatedRecord,
   OutboxSendIntentRecord,
   OutboxSendOutcomeRecord,
@@ -17,6 +18,7 @@ import {
 } from "@beep/m365-mcp";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe } from "@effect/vitest";
@@ -107,8 +109,25 @@ describe("@beep/m365-mcp outbox audit log", () => {
     if (S.is(OutboxDraftCreatedRecord)(record)) {
       assert.deepStrictEqual(record.basis, []);
       assertNone(record.internetMessageId);
+      assertNone(record.responseTo);
       assert.strictEqual(record.draftId, DRAFT_ID);
     }
+  });
+
+  it("decodes a draft-updated line that names only the fields that changed", () => {
+    const subjectOnly =
+      '{"_tag":"draft-updated","at":"2030-01-15T12:00:00.000Z","auditId":"audit-1","bodyChanged":false,"draftId":"draft-1","subject":"Fixture subject, corrected","version":1}';
+    const record = Result.getOrThrow(decodeLine(subjectOnly));
+
+    assert.isTrue(S.is(OutboxDraftUpdatedRecord)(record));
+    if (S.is(OutboxDraftUpdatedRecord)(record)) {
+      assertSome(record.subject, "Fixture subject, corrected");
+      assertNone(record.to);
+      assertNone(record.cc);
+      assertNone(record.bcc);
+      assert.isFalse(record.bodyChanged);
+    }
+    assert.deepStrictEqual(openOutboxDrafts([draftCreated(january, []), record]).length, 1);
   });
 
   it("keeps a draft open until it is deleted, sent or closed, with its latest mark state", () => {
@@ -179,6 +198,23 @@ describe("@beep/m365-mcp outbox audit log", () => {
       ]
     );
   });
+
+  it.layer(OutboxAuditIds.layer.pipe(Layer.provide(NodeCrypto.layer)), { timeout: "10 seconds" })(
+    "with the live id source",
+    (it) => {
+      it.effect(
+        "draws a fresh 128-bit hex id for each record",
+        Effect.fnUntraced(function* () {
+          const ids = yield* OutboxAuditIds;
+
+          const drawn = yield* Effect.all([ids.next, ids.next], { concurrency: 1 });
+
+          assert.isTrue(A.every(drawn, (id) => /^[0-9a-f]{32}$/.test(id)));
+          assert.notStrictEqual(drawn[0], drawn[1]);
+        })
+      );
+    }
+  );
 
   it.layer(PlatformLayer, { timeout: "10 seconds" })("on disk", (it) => {
     it.effect(

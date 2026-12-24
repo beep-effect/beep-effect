@@ -142,7 +142,7 @@ the hosted phase call the same function the replay proves; tests and
 mutation fixtures use repo-cli's existing test kit.
 
 **Rationale:** The C3 and ciops lesson is that the one function that matters
-must be the one that runs; the lab projection in `apps/labs/ciops` never
+must be the one that runs; the lab projection in apps/labs/ciops never
 shipped into yeet. The route has no runtime dependency a lab would isolate.
 A Python replay beside `economics.py` would be a second implementation of
 `Required` that has to agree with the first. Rejected: lab via

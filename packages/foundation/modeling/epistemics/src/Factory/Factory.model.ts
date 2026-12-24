@@ -50,9 +50,9 @@ export type IdCodec = S.Top & { readonly Type: string | number };
  *
  * ```ts
  * import type { SchemaIdentity } from "@beep/epistemics/Factory"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
- * const $I: SchemaIdentity = $ScratchpadId.create("party/Claim")
+ * const $I: SchemaIdentity = $EpistemicsId.create("party/Claim")
  * console.log($I.make("Claim"))
  * ```
  *
@@ -130,9 +130,9 @@ export type KeyedFieldSchema<T, E = T, MakeIn = T> = FieldSchema<T, E, MakeIn, F
  *
  * ```ts
  * import type { IdentityConfig } from "@beep/epistemics/Factory"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  *
- * const config: IdentityConfig = { $I: $ScratchpadId.create("party/Contradiction") }
+ * const config: IdentityConfig = { $I: $EpistemicsId.create("party/Contradiction") }
  * console.log(config.$I.make("Contradiction"))
  * ```
  *

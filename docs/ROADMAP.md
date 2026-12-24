@@ -18,9 +18,6 @@ advisories are cleared in the same PR). Prior freshness: 2026-09-12
 (machinery-first with an expiry); 2026-08-17 (exploration-portfolio
 closeout); 2026-07-27 (first-user delivery decision); 2026-07-14 (portfolio
 consolidation, PR #401).
-This file supersedes the *frame* of
-[`docs/mirror/2026-07-08-roadmap.md`](./mirror/2026-07-08-roadmap.md) (which
-remains a dated personal snapshot). Where the two disagree, this file wins.
 
 ## What this file is (and is not)
 

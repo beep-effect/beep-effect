@@ -79,7 +79,7 @@ lane; see `browser-qa-loop` and the `recorded-qa-acceptance` packet.
 
 Portless names are machine-global and duplicate registration fails loudly.
 Concurrent lanes use lane-suffixed names
-(`portless storybook-<lane>.beep sh -c '...'`); never `--force` over another
+(`portless oip-web-<lane>.beep sh -c '...'`); never `--force` over another
 lane's route. One recording session per checkout at a time (pid-checked
 `current.json`).
 

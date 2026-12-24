@@ -246,9 +246,9 @@ update as an enforced writer fence or infer that a Desktop session is dead.
 Route full checks, long test suites and pre-push gates to `beep-worker` or
 `tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
 checks its worker profile allows. Run only the gates the host’s compute
-profile allows. On `worker`, these include `expectation-rewrite`,
-package-scoped lint and `repo-sanity`. Use `bun run beep yeet open` for
-hosted CI to prove the hosted-only gates. Check `orchestrator_capabilities`
+profile allows. On `worker`, these include `expectation-rewrite` and
+package-scoped lint. Use `bun run beep yeet open` for hosted CI to prove the
+hosted-only gates. Check `orchestrator_capabilities`
 for that environment, then use `delegate_task` with `gpt-6.3-astra` on a subscription
 Codex instance (never `credits_*` or `openai_credits_*`). This guides routing only.
 

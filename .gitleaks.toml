@@ -434,23 +434,3 @@ paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/history/integ
 regexes = [
   '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
 ]
-
-
-[[allowlists]]
-description = "Frozen P3 hosted and P4 ledger semantica baselines carry these six public provider-cache request digests. They are content addresses, not credentials. Only cacheKey, these exact values, these three immutable fixtures and this detector are excepted."
-targetRules = ["generic-api-key"]
-condition = "AND"
-regexTarget = "match"
-paths = [
-  '''^(?:/repo/)?apps/labs/semantica/test/fixtures/hosted\-batch\-v1\.json$''',
-  '''^(?:/repo/)?apps/labs/semantica/test/fixtures/ledger\-evidence\-v1\.json$''',
-  '''^(?:/repo/)?apps/labs/semantica/test/fixtures/relation\-preview\-report\-v1\.json$''',
-]
-regexes = [
-  '''^cacheKey"\s*:\s*"4b59be808b1bc422a3828d2d4949cfe5035c09d509673177ec19f04626a9db72"$''',
-  '''^cacheKey"\s*:\s*"6d8f749c57a82ca554be9ced96f5ee8c24fd29fe7d1d15f48390de8c3761bb63"$''',
-  '''^cacheKey"\s*:\s*"fe86b0c598f8a5a8dd3cd213979820116cdc95e343de17959a4afe223b2e1d2e"$''',
-  '''^cacheKey"\s*:\s*"0ac6007d473c64776b6cc3dbba277dd11096fa387b857381a9c98b2ba8c827e9"$''',
-  '''^cacheKey"\s*:\s*"5737b31d6d5095afeb0123f9feb8d6e3197f8a284b94096928abce354a0c2955"$''',
-  '''^cacheKey"\s*:\s*"6bbc2bb81a00c859ba81547fc2b04003671a0e6fd731fa9e4c9dbc6e624d3447"$''',
-]

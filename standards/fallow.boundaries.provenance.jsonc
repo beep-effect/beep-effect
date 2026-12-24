@@ -286,20 +286,6 @@
       "enforcementScope": "declared-dependency-consistency"
     },
     {
-      "ruleId": "@beep/drizzle",
-      "generatedRuleFrom": "@beep/drizzle",
-      "sourceClass": "manifest-derived",
-      "sourceRefs": [
-        "package.json",
-        "packages/drivers/drizzle/package.json",
-        "standards/fallow.boundaries.generated.jsonc"
-      ],
-      "doctrineRefs": ["standards/ARCHITECTURE.md#package-dependency-graph"],
-      "catalogRefs": [],
-      "promotionEligible": true,
-      "enforcementScope": "declared-dependency-consistency"
-    },
-    {
       "ruleId": "@beep/duckdb",
       "generatedRuleFrom": "@beep/duckdb",
       "sourceClass": "manifest-derived",
@@ -748,20 +734,6 @@
       "enforcementScope": "declared-dependency-consistency"
     },
     {
-      "ruleId": "@beep/storybook",
-      "generatedRuleFrom": "@beep/storybook",
-      "sourceClass": "manifest-derived",
-      "sourceRefs": [
-        "package.json",
-        "apps/storybook/package.json",
-        "standards/fallow.boundaries.generated.jsonc"
-      ],
-      "doctrineRefs": ["standards/ARCHITECTURE.md#package-dependency-graph"],
-      "catalogRefs": [],
-      "promotionEligible": true,
-      "enforcementScope": "declared-dependency-consistency"
-    },
-    {
       "ruleId": "@beep/test-utils",
       "generatedRuleFrom": "@beep/test-utils",
       "sourceClass": "manifest-derived",
@@ -1146,20 +1118,6 @@
       "sourceRefs": [
         "package.json",
         "packages/foundation/modeling/text/package.json",
-        "standards/fallow.boundaries.generated.jsonc"
-      ],
-      "doctrineRefs": ["standards/ARCHITECTURE.md#package-dependency-graph"],
-      "catalogRefs": [],
-      "promotionEligible": true,
-      "enforcementScope": "declared-dependency-consistency"
-    },
-    {
-      "ruleId": "@beep/scratchpad",
-      "generatedRuleFrom": "@beep/scratchpad",
-      "sourceClass": "manifest-derived",
-      "sourceRefs": [
-        "package.json",
-        "scratchpad/package.json",
         "standards/fallow.boundaries.generated.jsonc"
       ],
       "doctrineRefs": ["standards/ARCHITECTURE.md#package-dependency-graph"],

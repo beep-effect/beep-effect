@@ -3,10 +3,13 @@ import { Git } from "@beep/git/Git";
 import { QueryWhere, runCheckGate, showRunLines } from "@beep/repo-cli/commands/Gate";
 import { requirePinnedCompiler } from "@beep/repo-cli/commands/Toolchain";
 import { runPackageVerifyAtRootForTesting } from "@beep/repo-cli/test/Quality";
+import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -94,6 +97,39 @@ it.layer(TestLayer, { timeout: "30 seconds" })("typecheck compiler identity", (i
       yield* runCheckGate(patched.packageRoot, flags);
       const ranWithPatched = yield* patched.compilerRan;
       expect(ranWithPatched).toBe(true);
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  );
+
+  it.effect("names the compiler repair and then the upstream build when a fresh worktree needs both", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const flags = { audience: [], human: [], agent: [true], ci: [] };
+      const stock = yield* tempRepo(O.some(STOCK));
+      const upstream = path.join(stock.repoRoot, "packages/upstream");
+      yield* fs.makeDirectory(upstream, { recursive: true });
+      yield* fs.writeFileString(path.join(upstream, "tsconfig.json"), "{}");
+      yield* fs.writeFileString(
+        path.join(stock.packageRoot, "tsconfig.json"),
+        '{"references":[{"path":"../upstream"}]}'
+      );
+      yield* Effect.flip(runCheckGate(stock.packageRoot, flags));
+      const printed = yield* TestConsole.logLines;
+      expect(printed).toContainEqual(
+        expect.stringContaining(
+          `${REPAIR}\` at the repository root, then \`bun x turbo run build --filter=@beep/demo^...\``
+        )
+      );
+      const store = yield* GateRecordStore.make(stock.repoRoot);
+      const record = yield* store.readRecord(
+        RecordTarget.cases.PackageTarget.make({ packageDir: "packages/demo", gate: "check" })
+      );
+      expect(A.map(record.report.items, (item) => O.getOrElse(item.code, () => item.name))).toStrictEqual([
+        "TS6305",
+        "wrong compiler",
+      ]);
+      const ran = yield* stock.compilerRan;
+      expect(ran).toBe(false);
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 

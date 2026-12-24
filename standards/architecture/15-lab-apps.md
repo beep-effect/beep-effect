@@ -21,8 +21,8 @@ Lab apps obey the full code law:
 - secret scanning, SAST, and dependency security
 - portless dev-server naming
 
-Labs are exempt from publishing docgen surfaces, the JSDoc ratchet, changesets,
-and Storybook registration. They participate in root `lint`, `check`, `test`,
+Labs are exempt from publishing docgen surfaces and the JSDoc ratchet.
+They participate in root `lint`, `check`, `test`,
 and `coverage`, including coverage disposition, minimums, and per-file ratchets.
 Generated lab manifests require a coverage script. This posture was amended by
 the operator on 2026-10-20 (lab-apps-lifecycle D15).
@@ -32,17 +32,15 @@ labs lane; that lane must pass for a new or changed lab and remains non-required
 for unrelated product work. This partition does not exclude labs from the root
 commands or the repository-wide coverage judge.
 
-The Scratchpad Lane remains the home for throwaway, law-relaxed exploration. A
-lab is the next step: production-shaped enough to test architecture and
-integration claims honestly, with deletion cheap enough that compliance does
-not turn an experiment into permanent topology.
+Use `explorations/` for early research. A lab tests architecture and integration
+claims in a working app that can be discarded after the experiment.
 
 ## Registration Without Per-Lab Root Churn
 
 The repository carries one workspace glob and one set of path-scoped gate
 rules for the labs root. Creating or deleting a lab MUST NOT add or remove a
-manually authored lab-specific row in root workspace, changeset, docgen,
-Storybook, or CI configuration. Coverage rows are measured artifacts generated
+manually authored lab-specific row in root workspace, docgen,
+or CI configuration. Coverage rows are measured artifacts generated
 by the coverage writer; creation enrolls the lab and deletion prunes its rows.
 
 Registration is declared as geometry shared by create-package,
@@ -57,9 +55,6 @@ Derived configuration is rebuilt by its owning writer. A lab is not added to
 the root TypeScript solution reference list; its package-local check and the
 labs lane own typechecking. Identity composers remain real package composers
 and live in a mechanically generated labs segment of the identity registry.
-Changeset status exempts private workspaces by manifest and lab-owned diffs by
-resolved workspace path. Promotion to a private destination needs no note;
-publish-enabled destinations follow the release gate.
 
 No lab publishes a public `@beep/*` API. Framework-local imports use the app's
 local alias. A component that earns reusable consumers must promote into its

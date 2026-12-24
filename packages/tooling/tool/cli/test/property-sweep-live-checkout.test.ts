@@ -18,9 +18,7 @@ import * as R from "effect/Record";
 import * as Str from "effect/String";
 
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
-const CAPPED_SITES_WITH_MS_PER_RUN = [
-  ["apps/labs/ciops/test/backfill-fairness.test.ts 64", "about 40 ms a run: simulates a train of up to 80 arrivals"],
-] as const;
+const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = [];
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
 const SEED_LITERAL = /\bseed: (\d+)/gu;
 
@@ -68,8 +66,8 @@ describe("property sweep over the live checkout", () => {
               A.map(([name]) => name),
               A.filter((name) => !A.contains(first, name) && !A.contains(second, name))
             ),
-            ["@beep/scratchpad"],
-            "only @beep/scratchpad, which has no test script and so no hosted lane, holds property files outside both steps"
+            [],
+            "all packages with property files belong to a hosted step"
           );
         })
       );
@@ -81,7 +79,7 @@ describe("property sweep over the live checkout", () => {
             const fs = yield* FileSystem.FileSystem;
             const path = yield* Path.Path;
             const root = yield* findRepoRoot();
-            const tracked = A.filter(testFilesInGit(root), (file) => !Str.startsWith("scratchpad/")(file));
+            const tracked = testFilesInGit(root);
             const drawing = yield* Effect.filter(
               tracked,
               (file) =>
@@ -117,7 +115,7 @@ describe("property sweep over the live checkout", () => {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const root = yield* findRepoRoot();
-          const tracked = A.filter(testFilesInGit(root), (file) => !Str.startsWith("scratchpad/")(file));
+          const tracked = testFilesInGit(root);
           const capped = yield* Effect.forEach(
             tracked,
             (file) =>

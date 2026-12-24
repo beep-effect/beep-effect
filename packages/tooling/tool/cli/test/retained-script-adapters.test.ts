@@ -84,6 +84,19 @@ const cloudDownloadScenarios = [
   { signal: "INT", phase: "cleanup", worker: "node", exitCode: 130, name: "repeated INT at cleanup entry" },
 ];
 
+const gnuTimeoutStub = `#!/bin/sh
+real=/usr/bin/gnutimeout
+[ -x "$real" ] || real=/usr/bin/timeout
+if [ "$1" = --kill-after=5s ]; then
+  [ "$2" = 240s ] || exit 86
+  if [ "$BEEP_BOOTSTRAP_PHASE" = deadline ]; then
+    shift 2
+    exec "$real" --kill-after=0.1s 240s "$@"
+  fi
+fi
+exec "$real" "$@"
+`;
+
 const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepareCloudDownloadFixture")(function* (
   scenario: (typeof cloudDownloadScenarios)[number]
 ) {
@@ -96,7 +109,7 @@ const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepar
   yield* fs.makeDirectory(path.join(root, "scripts/cloud"), { recursive: true });
   yield* fs.makeDirectory(bin);
   yield* fs.makeDirectory(home);
-  for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256"]) {
+  for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256", "mise.toml"]) {
     yield* fs.copyFile(path.join(repoRoot, file), path.join(root, file));
   }
   const coveragePin = path.join(root, "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts");
@@ -181,19 +194,8 @@ cat >/dev/null
 exit 0
 `,
     ],
-    [
-      "timeout",
-      `#!/bin/sh
-if [ "$1" = --kill-after=5s ]; then
-  [ "$2" = 240s ] || exit 86
-  if [ "$BEEP_BOOTSTRAP_PHASE" = deadline ]; then
-    shift 2
-    exec /usr/bin/timeout --kill-after=0.1s 240s "$@"
-  fi
-fi
-exec /usr/bin/timeout "$@"
-`,
-    ],
+    ["timeout", "#!/bin/sh\necho 'bootstrap ran timeout although gnutimeout is present' >&2\nexit 86\n"],
+    ["gnutimeout", gnuTimeoutStub],
     [
       "unzip",
       `#!/bin/sh
@@ -393,6 +395,35 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("retained install and pr
         expect(exists5).toBe(false);
         const exists6 = yield* fs.exists(path.join(root, "node_modules"));
         expect(exists6).toBe(false);
+      })
+    );
+  }
+
+  for (const [names, chosen] of [
+    [["timeout", "gnutimeout"], "gnutimeout"],
+    [["timeout"], "timeout"],
+  ] as const) {
+    it.effect(`bounds cloud workers with ${chosen} where the host has ${A.join(names, " and ")}`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "timeout-choice-fixture-" });
+        for (const name of names) {
+          yield* fs.writeFileString(path.join(root, name), "#!/bin/sh\n", { mode: 0o755 });
+        }
+        const bootstrapPath = yield* path.fromFileUrl(
+          new URL("../../../../../scripts/cloud/bootstrap.sh", import.meta.url)
+        );
+        const bootstrap = yield* fs.readFileString(bootstrapPath);
+        const selection = A.filter(Str.split("\n")(bootstrap), Str.startsWith("gnu_timeout="));
+        expect(selection).toHaveLength(1);
+        const handle = yield* ChildProcess.make(
+          "/bin/bash",
+          ["-c", `${A.join(selection, "\n")}\nprintf '%s' "${"$"}{gnu_timeout}"`],
+          { env: { PATH: root }, extendEnv: false, stdin: "ignore", stdout: "pipe", stderr: "ignore" }
+        );
+        const picked = yield* handle.stdout.pipe(Stream.decodeText, Stream.mkString);
+        expect(picked).toBe(path.join(root, chosen));
       })
     );
   }

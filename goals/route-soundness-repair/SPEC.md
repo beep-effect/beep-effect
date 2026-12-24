@@ -106,7 +106,7 @@ Higher sources outrank lower sources when they conflict.
     created under the same directory.
 - Per-package `turbo.json` test inputs for the goal-data consumers: `packages/tooling/tool/cli/turbo.json` (already
   declares two time-to-certainty research JSON files and two `.py` research inputs), packages/drivers/eyecite/turbo.json,
-  `apps/labs/semantica/turbo.json` and `apps/labs/ciops/turbo.json` (both declare only a build task today; add a
+  apps/labs/semantica/turbo.json and apps/labs/ciops/turbo.json (both declare only a build task today; add a
   test task), and a new turbo.json in the `packages/law-practice/server` directory, which has none. The same slice
   registers the cross-package fixture read the ROUT-09 audit found (`packages/law-practice/use-cases/test/fixtures`).
 - Root `turbo.json` (`test`, `test:property`, `doctest` `dependsOn`) standards/cache-baseline/
@@ -115,7 +115,7 @@ Higher sources outrank lower sources when they conflict.
   (COVE-08), every `beep ci change-profile` call site (PERIH-10): in check.yml the
   change-profile job step (line 53), the Test Plan classification step (line 769) and the lane-gate evals (lines 267,
   1197, 1333, 1747), plus `.github/workflows/heavy.yml`, `.github/workflows/heavy-admit.yml` and
-  `.github/workflows/storybook.yml`; the binary smoke call in `.github/workflows/beep-ci-binary.yml` is listed as
+  .github/workflows/storybook.yml; the binary smoke call in `.github/workflows/beep-ci-binary.yml` is listed as
   excluded. Re-inventory with grep when the slice starts, and the coverage Node pins (COVE-03 drift test).
 - `scripts/cloud/bootstrap.sh`: provision the pinned coverage runtime (COVE-03).
 - `AGENTS.md` (Quality Operator "Final" paragraph) and `.claude/skills/yeet/SKILL.md`: exact final-check gate names
@@ -378,9 +378,9 @@ Reverse: Revert this PR's squash commit: the cross-package census, the nine turb
 
 Corpus admission SHA-256: `bc4ad45af532e24611377ba0f79c8a5950f44cb6132cf369c950813c8bce673f`
 
-Admit the 65 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
+Admit the 64 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
 
-- **Codegen, Ecosystem, Nix, desktop IPC, Labs, SAST and Security.** Route footprints conservatively retain obligations that the existing hosted path gates narrow through their explicit inputs. The gates and their existing proofs stay authoritative for the hosted jobs, including Security's external route semantics.
+- **Codegen, Ecosystem, desktop IPC, Labs, SAST and Security.** Route footprints conservatively retain obligations that the existing hosted path gates narrow through their explicit inputs. The gates and their existing proofs stay authoritative for the hosted jobs, including Security's external route semantics.
 - **Docs Policy.** The footprint treats Docs Policy as a generic obligation. The hosted job owns the docs-only route, with policy tasks on the code route supplied separately by Heavy / Lint Policy and Repo Sanity.
 - **Coverage.** The route declares the lane, while affected coverage returns no-op when a diff reaches no measurable owner or coverage-global input. The existing goal and cross-package reader registry remains the authority for those inputs.
 - **Docgen.** The footprint retains the lane where the shell and local mode can both decline it. The heavy goals-only skip also takes precedence over the local docgen Markdown mode, which can conservatively select packet prose. This is the existing hosted Docs Policy split.

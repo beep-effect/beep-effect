@@ -72,12 +72,8 @@
       "!**/fixtures/f1/documents",
       // Retained archive inputs and generator-owned KPI bytes keep their original
       // serialization; consumer regression/digest checks own these exact files.
-      "!apps/labs/ciops/test/fixtures/retained-evidence/kpi-reading.json",
       // Captured certainty corpora replayed byte-for-byte by ci-certainty.test.ts.
       "!packages/tooling/tool/cli/test/fixtures/ci-certainty/*.json",
-      "!scratchpad",
-      // ciops lab: the gate-order handoff fixture is pinned by sha256 (goal ciops-ontology-pipeline P2 Ruling 2).
-      "!apps/labs/ciops/test/fixtures",
       "!**/modeling/html/data",
       // @beep/sbom: the CycloneDX JSON schema is an upstream byte copy pinned by
       // sha256 in test/fixtures/VENDORED.md; reformatting it breaks that pin.

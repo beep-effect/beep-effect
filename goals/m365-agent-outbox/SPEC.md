@@ -406,6 +406,73 @@ Lane chore/finish-board-pause-b2
 
 Reverse: goals set-status m365-agent-outbox active when it is picked up
 
+### Resumed: the tenant mail proof that paused the packet has run, 2026-12-24
+
+Operator approval on 2026-12-24 to finish this packet; it is one of the five law goals the great deletion keeps (`goals/great-deletion/decisions/2026-12-24-five-law-goals-survive.md`).
+
+The 2026-11-13 pause named the tenant mail proof. That proof ran on 2026-11-13 and is recorded in the completed `outbox-draft-basis` packet (#3137, #3172). The pause reason is gone, so the packet is `active` again and `PLAN.md` and the manifest agree.
+
+Lane feat/m365-agent-outbox-finish
+
+Reverse: goals set-status m365-agent-outbox paused
+
+### D-29: agent sending stays closed and the D-28 reconciliation is retired (operator ruling), 2026-12-24
+
+Operator ruling on 2026-12-24, asked with the ask tool in the finishing session.
+
+Fact the packet did not record: since #1728 (2026-10-14) `m365_outbox_send_draft` runs every check and then refuses with `version-unbound`. It never calls Graph's send action, because that action takes only a mutable message id and the checked draft can change between the last read and the send. The attorney sends prepared drafts in Outlook. `outbox-draft-basis` (#3137, #3172) built on that: the release point is Outlook's Send.
+
+Ruling: sending stays closed, and D-28's reconciliation is retired. The server issues no send, so no unknown send outcome can arise and there is nothing to reconcile.
+
+What changes in this SPEC:
+
+- The Objective's item 2, the Tools row for `send_draft`, and the Audit log section are read through this ruling: a call to `send_draft` writes one `send-outcome` record of `refused` and no `send-intent`.
+- Acceptance criterion "Recovery fixtures distinguish accepted request, positively observed sent copy and delivery ..." is retired, not met.
+- Acceptance criterion "Journal evolution preserves the v1 sent interpretation ..." is kept in its narrow form: the record schema stays at version 1, a historical v1 `sent` record still decodes, and its documented meaning is that Graph accepted the send request, not that a sent copy was observed or that mail was delivered. A test pins this.
+- "No send happens when the intent record cannot be written; every send attempt leaves an intent and an outcome record" holds trivially: no send happens. The driver's `sendDraftMessage` verb and its ambiguous-write proof stay; a test proves no outbox tool reaches it.
+
+The audit log on the workstation holds one v1 `sent` record, from the live smoke of 2026-10-06. It is left as written.
+
+If agent sending returns, it returns as a new design (one immutable request built from the checked draft and the rechecked basis), and D-28's contract applies to that design from its first slice.
+
+Lane feat/m365-agent-outbox-finish
+
+Reverse: Reopen agent sending as one version-bound request by operator decision, then restore the two D-28 acceptance criteria from this file's parent commit
+
+### Slice 3 driver verbs: one response-draft verb and a partial draft patch, 2026-12-24
+
+The driver gains two mail verbs for slice 3.
+
+`createResponseDraft` covers reply, reply-all and forward with one request whose `kind` is a literal. The three Graph actions share one body shape and one result, so three verbs would triple every stub and test for no difference in behaviour. The request schema refuses recipients on the two reply kinds and requires them on forward, which is the rule Graph applies with a 400; the refusal now happens before any request.
+
+`updateDraftMessage` sends a PATCH that carries only the fields the caller named. An empty patch does not construct. The change key is optional at the driver and goes out as `If-Match`; a stale key surfaces as response status 412. The outbox tool will always pass one.
+
+Neither verb replays after a transport failure or a 503, the same as the other mail writes, because a replay could leave a second draft.
+
+The outbox tools built on these verbs come in the next PR.
+
+Lane feat/m365-agent-outbox-finish
+
+Reverse: Delete createResponseDraft and updateDraftMessage with their request schemas from M365.service.ts and the stub entries in the test fixtures
+
+### Slice 3 outbox tools: reply drafts and draft updates, 2026-12-24
+
+The outbox server gains `m365_outbox_create_reply_draft` and `m365_outbox_update_draft`, taking the toolkit to nine tools. Neither sends mail, and `m365_outbox_send_draft` still ends in `version-unbound`.
+
+**Reply drafts.** One tool covers reply, reply-all and forward through `kind`, matching the driver verb. The tool refuses a forward without recipients and a reply with them before any Graph call, so the caller gets a named reason instead of a schema failure. Microsoft 365 writes the subject, recipients and quoted original; the tool returns what the mailbox stored.
+
+**Attachments a forward inherits.** A forward draft holds the original's attachments, which the server did not upload. Creation checks that every file it uploaded reads back byte for byte among the stored files (`holdsAttachments`, a multiset containment by size, name and sha256) and deletes the draft otherwise. Stored attachments that are not plain files cannot be hashed; `create_reply_draft` and `get_draft` report them as `unverifiedAttachmentCount` instead of failing, because a forward of a message that carries an attached message or an inline image is ordinary. The send guard is unchanged: it reads strictly and refuses a draft that holds any attachment it cannot hash.
+
+**Draft updates.** `update_draft` is limited to drafts the audit log records, like delete. It reads the draft first and sends the change with that read's change key, so an edit made in Outlook in between surfaces as `changed-since-read` and is never overwritten; a draft with no change key is refused. Replacing the body of a reply or forward would erase the quoted original, so that is refused with `reply-body`. Attachments are out of scope for update: delete and recreate.
+
+**Audit journal.** Both changes are additive to version 1. `draft-created` gains an optional `responseTo` (kind and source message id), and a new `draft-updated` record names the fields that changed, the new recipients and subject, and whether the body changed, without the body. Lines written before this change decode unchanged. Nothing reads the recipients or subject of `draft-created` back, so `draft-updated` is a record of what happened and no fold over it is needed.
+
+**Ambiguous outcomes.** A response-draft create that Microsoft 365 does not confirm fails the call and records nothing, because no identity ties a draft in the folder to the call. An unconfirmed update is reported as not retryable; the caller reads the draft.
+
+Lane feat/m365-agent-outbox-finish
+
+Reverse: Remove OutboxCreateReplyDraftTool and OutboxUpdateDraftTool with their handlers, schemas and tests; the audit schema keeps decoding responseTo and draft-updated lines already written
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger
