@@ -71,8 +71,8 @@ import {
   UsageReading,
   UsageWindow,
   UsageWindowKind,
-  withKnownAccountId,
   withLastAccountId,
+  withLikelyAccountId,
 } from "./Accounts.schemas.ts";
 import {
   AntigravityLoginFileJson,
@@ -1132,13 +1132,15 @@ const isOk = (usage: AccountUsage): usage is ReadableUsage => usage.outcome._tag
 
 const accountOf = (usage: AccountUsage): AccountRef => usage.account;
 
+const idOf = ({ accountId, likelyAccountId }: AccountRef): string | undefined => accountId ?? likelyAccountId;
+
 const nameAsBefore = (
   usages: ReadonlyArray<AccountUsage>,
   previous: ReadonlyArray<AccountUsage>
 ): ReadonlyArray<AccountUsage> => {
   const named = withLastAccountId(A.map(previous, accountOf));
   return A.map(usages, (usage) => {
-    const account = isOk(usage) ? usage.account : named(usage.account);
+    const account = named(usage.account);
     return account === usage.account ? usage : AccountUsage.make({ ...usage, account });
   });
 };
@@ -1419,6 +1421,16 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
       )
     : O.none();
 
+const withOtherSources = (account: AccountRef, twins: ReadonlyArray<AccountUsage>): AccountRef => {
+  const id = idOf(account);
+  const otherSources = A.dedupe(
+    A.flatMap(twins, ({ account: twin }) =>
+      id !== undefined && twin.accountId === id && twin.source !== account.source ? [twin.source] : []
+    )
+  );
+  return A.isReadonlyArrayEmpty(otherSources) ? account : AccountRef.make({ ...account, otherSources });
+};
+
 /**
  * Keep one readable login per account: the newest observation. Claude fills
  * missing details from recent readings in the same weekly cycle.
@@ -1435,10 +1447,10 @@ const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<Accou
  * report still counts as current.
  *
  * Two Codex logins with one email are separate accounts when their account ids
- * differ. A login without an id joins the only id known for its email, and the row
- * that stays carries that id; when there are several, it keeps a row of its own.
- * An id counts as known when this poll or the last report has it, so an account
- * whose own file just disappeared does not hand its quota to the other one.
+ * differ. An id counts as known when this poll or the last report has it, so an
+ * account whose own file just disappeared does not hand its quota to the other one.
+ * A login without an id joins the only id known for its email. If its row stays, the
+ * row notes that id as a likely one. When several are known, it keeps a row of its own.
  * See {@link isSameAccountAmong}.
  *
  * **Example** (Drop nothing from an empty poll)
@@ -1476,7 +1488,9 @@ export const dedupeAccountUsages: {
   ): ReadonlyArray<AccountUsage> => {
     const named = nameAsBefore(input, previous);
     const usages = now === undefined ? named : A.map(named, expireClaudeDetails(now));
-    const isSameAccount = isSameAccountAmong(A.map(A.appendAll(usages, previous), accountOf));
+    const accounts = A.map(A.appendAll(usages, previous), accountOf);
+    const isSameAccount = isSameAccountAmong(accounts);
+    const withLikelyId = withLikelyAccountId(accounts);
     return A.flatMap(usages, (usage, index) => {
       const twins = A.filter(usages, (other) => other === usage || isSameAccount(usage.account, other.account));
       const readable = A.filter(twins, isOk);
@@ -1490,7 +1504,7 @@ export const dedupeAccountUsages: {
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
       const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
-      const account = withKnownAccountId(A.map(twins, accountOf))(usage.account);
+      const account = withOtherSources(withLikelyId(usage.account), twins);
       return [AccountUsage.make({ ...usage, account, outcome, polledAt })];
     });
   }
@@ -2197,7 +2211,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
       }),
     { concurrency: POLL_CONCURRENCY }
   );
-  return dedupeAccountUsages(A.appendAll(polled, snapshots), now, previous);
+  return A.appendAll(polled, snapshots);
 });
 
 /**
@@ -2220,7 +2234,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
  * @category commands
  * @since 0.0.0
  */
-export const pollAccounts = pollDue([]);
+export const pollAccounts = pollDue([]).pipe(Effect.zipWith(DateTime.now, dedupeAccountUsages));
 
 const T3_RETENTION = Duration.weeks(1);
 
@@ -2237,8 +2251,13 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
     }),
   });
 
-const hasOnlyKeptId = (usage: AccountUsage, kept: ReadableUsage): boolean =>
-  usage.account.accountId === undefined && kept.account.accountId !== undefined;
+const areOneAccount = (kept: AccountRef, attempt: AccountRef): boolean =>
+  kept.source === attempt.source ||
+  (kept.accountId !== undefined && kept.accountId === attempt.accountId) ||
+  A.every([kept, attempt], (account) => idOf(account) === undefined);
+
+const accountOfReading = (kept: AccountRef, attempt: AccountRef): AccountRef =>
+  areOneAccount(kept, attempt) ? attempt : withLikelyAccountId([attempt])(kept);
 
 const isOlderThan = (usage: AccountUsage, kept: ReadableUsage, previousAt: DateTime.Utc): boolean =>
   isOk(usage) &&
@@ -2271,8 +2290,10 @@ const isMissingFromT3 =
  * definite answer too. An account only T3 Code knows keeps its last good reading
  * until that reading is seven days old at `now`, after its usage file stops
  * yielding a row; by then every window in that reading is over. An unreadable row
- * without an account id takes the one its file had before. If it had none, it gets
- * no reading back while several accounts share its email.
+ * without an account id takes the one its file named before. If it named none, it
+ * gets no reading back while several accounts share its email. A row that shows the
+ * kept reading of another file also keeps that file's account, so a reading without
+ * an id is never recorded as a named account's own.
  *
  * **Example** (Nothing to keep)
  *
@@ -2328,7 +2349,7 @@ export const retainLastGood: {
             onSome: (kept) =>
               asLastGood(
                 kept,
-                AccountUsage.make({ ...usage, account: hasOnlyKeptId(usage, kept) ? kept.account : usage.account }),
+                AccountUsage.make({ ...usage, account: accountOfReading(kept.account, usage.account) }),
                 previousAt
               ),
           }
@@ -2349,7 +2370,9 @@ export const retainLastGood: {
  * account's last good figures; see {@link retainLastGood}. Its rows also stand
  * in for accounts still inside their provider's poll floor; see
  * {@link recentReading}. Pass the staged headroom snapshot on a fresh start so
- * the floor holds across processes.
+ * the floor holds across processes. Merging, retention and ranking all use one
+ * instant, read after the poll. A reading that expires during the poll therefore
+ * cannot hide a rejected login and then show as unknown itself.
  *
  * **Example** (Build the report effect)
  *
@@ -2377,9 +2400,10 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
   const polled = yield* pollDue(previousRows);
   const signedIn = yield* usage.signedIn;
   const now = yield* DateTime.now;
+  const merged = dedupeAccountUsages(polled, now, previousRows);
   const usages = O.match(previous, {
-    onNone: () => polled,
-    onSome: (report) => retainLastGood(polled, previousRows, report.generatedAt, now),
+    onNone: () => merged,
+    onSome: (report) => retainLastGood(merged, previousRows, report.generatedAt, now),
   });
   return AccountsStatusReport.make({
     schemaVersion: "accounts-status/v3",

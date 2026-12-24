@@ -31,6 +31,7 @@ import type {
   CreditBalance,
   UsageWindow,
 } from "./Accounts.schemas.ts";
+import type { AccountPlan } from "./AccountsPlan.logic.ts";
 
 const $I = $RepoCliId.create("commands/Accounts/Accounts.view");
 
@@ -188,28 +189,42 @@ const identityOf = (row: AccountRanking): O.Option<string> =>
     Failed: O.none<string>,
   });
 
-const planNameOf = (row: AccountRanking): O.Option<string> =>
+const planOf = (row: AccountRanking): O.Option<AccountPlan> =>
   AccountUsageOutcome.match(row.usage.outcome, {
-    Ok: ({ plan }) => O.map(plan, (value) => accountPlan(row.usage.account.provider, value).name),
-    NeedsLogin: O.none<string>,
-    Failed: O.none<string>,
+    Ok: ({ plan }) => O.map(plan, (value) => accountPlan(row.usage.account.provider, value)),
+    NeedsLogin: O.none<AccountPlan>,
+    Failed: O.none<AccountPlan>,
   });
 
 const shortAccountId = ({ accountId }: AccountRef): ReadonlyArray<string> =>
   accountId === undefined ? [] : [`${Str.slice(0, 6)(accountId)}…`];
 
-const isSamePlanName = O.makeEquivalence(Str.Equivalence);
+const isClearlyAnotherPlan = (left: O.Option<AccountPlan>, right: O.Option<AccountPlan>): boolean =>
+  O.exists(left, (one) =>
+    O.exists(right, (other) => one.name !== other.name && (O.isSome(one.weeklySize) || O.isSome(other.weeklySize)))
+  );
 
-const unambiguousLabel = (group: AccountGroup, row: AccountRanking): string => {
-  const { account } = row.usage;
-  const plan = planNameOf(row);
-  const sharing = A.filter(group.rows, (other) => other.usage.account.label === account.label);
-  const samePlan = A.filter(sharing, (other) => isSamePlanName(planNameOf(other), plan));
-  const details = [
-    ...(sharing.length > 1 ? O.toArray(plan) : []),
-    ...(samePlan.length > 1 ? shortAccountId(account) : []),
+const detailsIfLabelIsShared = (group: AccountGroup, row: AccountRanking): ReadonlyArray<string> => {
+  const plan = planOf(row);
+  const sharing = A.filter(group.rows, (other) => other !== row && labelOf(group, other) === labelOf(group, row));
+  if (A.isReadonlyArrayEmpty(sharing)) return [];
+  const planTellsThemApart = A.every(sharing, (other) => isClearlyAnotherPlan(plan, planOf(other)));
+  return [
+    ...O.toArray(O.map(plan, ({ name }) => name)),
+    ...(planTellsThemApart ? [] : shortAccountId(row.usage.account)),
   ];
-  return A.isReadonlyArrayEmpty(details) ? account.label : `${account.label} (${A.join(details, ", ")})`;
+};
+
+const inParentheses = (details: ReadonlyArray<string>): string =>
+  A.isReadonlyArrayEmpty(details) ? "" : ` (${A.join(details, ", ")})`;
+
+const recommendation = (verb: string, group: AccountGroup, row: AccountRanking, room: number): string => {
+  const start = `${verb} ${labelOf(group, row)}`;
+  const details = detailsIfLabelIsShared(group, row);
+  const whole = `${start}${inParentheses(details)}`;
+  if (Fmt.width(whole) <= room) return whole;
+  const mostSpecific = inParentheses(A.takeRight(details, 1));
+  return Fmt.truncate(`${Fmt.truncate(start, room - Fmt.width(mostSpecific))}${mostSpecific}`, room);
 };
 
 const productLabel = (group: AccountGroup, { provider, label }: AccountRef): string => {
@@ -219,7 +234,7 @@ const productLabel = (group: AccountGroup, { provider, label }: AccountRef): str
 };
 
 const labelOf = (group: AccountGroup, row: AccountRanking): string =>
-  group.section === "supergrok"
+  group.section === "supergrok" || group.section === "other"
     ? productLabel(group, row.usage.account)
     : group.section === "kimi"
       ? O.getOrElse(identityOf(row), () => row.usage.account.label)
@@ -572,13 +587,9 @@ const panelHint = (
   if (!isRanked(group.section)) return O.none();
   return O.getOrElse(
     O.map(firstReady, (row) => {
-      const label = unambiguousLabel(group, row);
-      if (row.signedIn) return O.some(palette.good(Fmt.truncate(`stay on ${label}`, room)));
-      return O.some(
-        A.some(group.rows, (other) => other.signedIn)
-          ? palette.accent(Fmt.truncate(`switch to ${label}`, room))
-          : palette.accent(Fmt.truncate(`use ${label}`, room))
-      );
+      if (row.signedIn) return O.some(palette.good(recommendation("stay on", group, row, room)));
+      const verb = A.some(group.rows, (other) => other.signedIn) ? "switch to" : "use";
+      return O.some(palette.accent(recommendation(verb, group, row, room)));
     }),
     () => {
       const soonest = A.reduce(

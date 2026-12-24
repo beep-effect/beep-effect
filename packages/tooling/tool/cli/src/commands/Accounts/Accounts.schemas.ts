@@ -16,6 +16,7 @@ import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
+import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { accountPlan } from "./AccountsPlan.logic.ts";
 
@@ -170,10 +171,17 @@ export class AccountRef extends S.Opaque<AccountRef, { readonly brand: unique sy
     accountId: S.String.annotateKey({
       description: "The ChatGPT account a Codex login reads its quota from, when its file names one.",
     }).pipe(S.optionalKey),
+    likelyAccountId: S.String.annotateKey({
+      description:
+        "The only ChatGPT account known for this email, when the file names none. It is evidence that the account exists, not proof that this usage is its own.",
+    }).pipe(S.optionalKey),
+    otherSources: S.Array(S.String)
+      .annotateKey({ description: "Other files that named the same ChatGPT account and were merged into this row." })
+      .pipe(S.optionalKey),
   }).pipe($I.annoteSchema("AccountRef", { description: "An account and the file its usage comes from." }))
 ) {}
 
-type AccountIdentity = Pick<AccountRef, "provider" | "label" | "accountId">;
+type AccountIdentity = Pick<AccountRef, "provider" | "label" | "accountId" | "likelyAccountId">;
 
 const isSameLogin = (left: AccountIdentity, right: AccountIdentity): boolean =>
   left.provider === right.provider && left.label === right.label;
@@ -184,9 +192,18 @@ const hasSameId = (left: AccountIdentity, right: AccountIdentity): boolean =>
 const knownAccountIds = (accounts: ReadonlyArray<AccountIdentity>, account: AccountIdentity): ReadonlyArray<string> =>
   A.dedupe(
     A.flatMap(accounts, (other) =>
-      isSameLogin(account, other) && other.accountId !== undefined ? [other.accountId] : []
+      isSameLogin(account, other) ? A.filter([other.accountId, other.likelyAccountId], P.isNotUndefined) : []
     )
   );
+
+const onlyId = (ids: ReadonlyArray<string>): O.Option<string> => (ids.length === 1 ? A.head(ids) : O.none());
+
+const idReadFrom = (last: AccountRef, source: string): string | undefined =>
+  A.contains(last.otherSources ?? [], source)
+    ? (last.accountId ?? last.likelyAccountId)
+    : last.source === source
+      ? last.accountId
+      : undefined;
 
 /**
  * Tell whether two rows or logins are one account, judged among every account in view.
@@ -195,6 +212,7 @@ const knownAccountIds = (accounts: ReadonlyArray<AccountIdentity>, account: Acco
  *
  * A provider and label settle it while at most one account id is known for them. Once
  * several are known, only two equal ids match, so an account without an id matches none.
+ * A likely id counts as known, but never makes two accounts equal.
  *
  * **Example** (One email, two accounts)
  *
@@ -219,12 +237,14 @@ export const isSameAccountAmong =
     hasSameId(left, right) || (isSameLogin(left, right) && A.length(knownAccountIds(accounts, left)) < 2);
 
 /**
- * Give an account without an id the one its own file had in the last report.
+ * Give an account without an id the one its own file named in the last report.
  *
  * **Details**
  *
  * T3 Code leaves the id out of a usage file when it cannot read the usage. Without this, two
- * failed reads would make two accounts that share an email look like one.
+ * failed reads would make two accounts that share an email look like one. The file may have
+ * been merged into another file's row then. A likely id of the file's own row does not
+ * count, because the file never named it.
  *
  * **Example** (Remember the id of a file)
  *
@@ -237,43 +257,53 @@ export const isSameAccountAmong =
  * ```
  *
  * @param previous - The accounts of the last report.
- * @returns A function that names an account, or returns it as it is when its file had no id.
+ * @returns A function that names an account, or returns it as it is when its file named no id.
  * @category utilities
  * @since 0.0.0
  */
 export const withLastAccountId =
   (previous: ReadonlyArray<AccountRef>) =>
-  (account: AccountRef): AccountRef =>
-    account.accountId === undefined
-      ? withKnownAccountId(A.filter(previous, (last) => last.source === account.source))(account)
-      : account;
+  (account: AccountRef): AccountRef => {
+    if (account.accountId !== undefined) return account;
+    const ids = A.flatMap(previous, (last) =>
+      isSameLogin(last, account) ? A.filter([idReadFrom(last, account.source)], P.isNotUndefined) : []
+    );
+    return O.match(onlyId(A.dedupe(ids)), {
+      onNone: () => account,
+      onSome: (accountId) => AccountRef.make({ ...account, accountId }),
+    });
+  };
 
 /**
- * Give an account without an id the only id known for its provider and label.
+ * Note the only id known for an account's provider and label when its own file names none.
  *
- * **Example** (Take over the one known id)
+ * **Details**
+ *
+ * The id is kept as a likely one. It lets a later poll see that a second account appeared,
+ * and it never gives the account the usage of the row that names the id.
+ *
+ * **Example** (Note the one known id)
  *
  * ```ts
- * import { AccountRef, withKnownAccountId } from "@beep/repo-cli/test/Accounts"
+ * import { AccountRef, withLikelyAccountId } from "@beep/repo-cli/test/Accounts"
  *
  * const unnamed = AccountRef.make({ provider: "codex", label: "me@example.com", source: "/t3/codex.json" })
  * const named = AccountRef.make({ ...unnamed, source: "/auth/codex.json", accountId: "acct-1" })
- * console.log(withKnownAccountId([unnamed, named])(unnamed).accountId) // "acct-1"
+ * console.log(withLikelyAccountId([unnamed, named])(unnamed).likelyAccountId) // "acct-1"
  * ```
  *
  * @param accounts - Every account in view.
- * @returns A function that names an account, or returns it as it is when no id or several are known.
+ * @returns A function that notes the id, or returns the account as it is when no id or several are known.
  * @category utilities
  * @since 0.0.0
  */
-export const withKnownAccountId =
+export const withLikelyAccountId =
   (accounts: ReadonlyArray<AccountIdentity>) =>
-  (account: AccountRef): AccountRef => {
-    const [only, ...others] = knownAccountIds(accounts, account);
-    return account.accountId !== undefined || only === undefined || A.isReadonlyArrayNonEmpty(others)
-      ? account
-      : AccountRef.make({ ...account, accountId: only });
-  };
+  (account: AccountRef): AccountRef =>
+    O.match(account.accountId === undefined ? onlyId(knownAccountIds(accounts, account)) : O.none(), {
+      onNone: () => account,
+      onSome: (likelyAccountId) => AccountRef.make({ ...account, likelyAccountId }),
+    });
 
 /**
  * **Example** (Narrow a kind)
@@ -1160,9 +1190,12 @@ const isSignedIn = (rows: ReadonlyArray<AccountRanking>, signedIn: ReadonlyArray
   const accounts = A.map(rows, (row) => row.usage.account);
   const isSameAccount = isSameAccountAmong([...signedIn, ...accounts]);
   return ({ usage: { account } }: AccountRanking): boolean =>
-    A.some(signedIn, (login) =>
-      A.some(accounts, (other) => hasSameId(login, other)) ? hasSameId(login, account) : isSameAccount(login, account)
-    );
+    A.some(signedIn, (login) => {
+      const candidates = A.filter(accounts, (other) => isSameLogin(login, other));
+      return A.some(candidates, (other) => hasSameId(login, other))
+        ? hasSameId(login, account)
+        : candidates.length === 1 && isSameAccount(login, account);
+    });
 };
 
 /**

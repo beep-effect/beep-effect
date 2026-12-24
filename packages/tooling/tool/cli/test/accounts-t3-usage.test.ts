@@ -118,6 +118,12 @@ const shownBy = (usage: AccountUsage) =>
     Failed: ({ detail }) => detail,
   });
 
+const rowsOf = (report: AccountsStatusReport) =>
+  R.fromIterableWith(
+    A.flatMap(report.groups, (group) => group.rows),
+    ({ usage }) => [usage.account.accountId ?? "no id", { source: usage.account.source, shown: shownBy(usage) }]
+  );
+
 const shownAfter = Effect.fnUntraced(function* (
   before: Readonly<Record<string, string>>,
   after: Readonly<Record<string, string>>,
@@ -312,11 +318,6 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const unread = t3File("codex", mailbox, "", `,"unavailable":{"reason":"error","message":"Demo"}`);
-      const rowsOf = (report: AccountsStatusReport) =>
-        R.fromIterableWith(
-          A.flatMap(report.groups, (group) => group.rows),
-          ({ usage }) => [usage.account.accountId ?? "no id", { source: usage.account.source, shown: shownBy(usage) }]
-        );
       const polls = yield* withFiles(
         { "t3/a.json": readBy("acct-1", "10"), "t3/b.json": readBy("acct-2", "90") },
         Effect.gen(function* () {
@@ -343,11 +344,6 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const snapshot = Str.replace("cursor", "codex")(cursorSnapshot("2026-01-04T23:59:30Z"));
-      const rowsOf = (report: AccountsStatusReport) =>
-        R.fromIterableWith(
-          A.flatMap(report.groups, (group) => group.rows),
-          ({ usage }) => [usage.account.accountId ?? "no id", { source: usage.account.source, shown: shownBy(usage) }]
-        );
       const polls = yield* withFiles(
         { "t3/a.json": readBy("acct-1", "10"), "t3/b.json": readBy("acct-2", "90") },
         Effect.gen(function* () {
@@ -365,6 +361,20 @@ it.layer(platform, { timeout: "30 seconds" })("T3 usage files", (it) => {
       const [first, ...later] = polls;
       expect(first).toEqual({ "acct-1": [10, 10], "acct-2": [90, 10] });
       expect(later).toEqual(A.makeBy(2, () => ({ ...first, "no id": [50] })));
+    })
+  );
+
+  it.effect("still asks for a rejected account's sign-in when a new T3 file without an id shares its email", () =>
+    Effect.gen(function* () {
+      const login = { "auth/codex.json": codexLogin };
+      const first = yield* withFiles({ ...login, "t3/b.json": readBy("acct-2", "90") }, loadAccountsReport(O.none()));
+      const second = yield* withFiles({ ...login, "t3/new.json": codexFile }, loadAccountsReport(O.some(first)), 401);
+      expect(R.map(rowsOf(first), ({ shown }) => shown)).toEqual({ "acct-1": [20], "acct-2": [90, 10] });
+      expect(R.map(rowsOf(second), ({ shown }) => shown)).toEqual({
+        "acct-1": "needs login",
+        "acct-2": [90, 10],
+        "no id": [71, 10],
+      });
     })
   );
 

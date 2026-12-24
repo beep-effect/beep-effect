@@ -38,8 +38,8 @@ reached within the 10 s ssh connect timeout prints `[host] unreachable:
 other hosts are still checked. Choose the account the board recommends for that
 provider (`use`, `switch to` or `stay on`), and name it by its label, not by a
 Palantiri number such as `codex #4`. When two accounts share an email the board
-adds the plan, and when they share the plan too, the first six characters of the
-account id, as `status --provider codex` prints them. For Codex, section 4 says
+adds the plan, and when the plan may be the same too, the first six characters of
+the account id, as `status --provider codex` prints them. For Codex, section 4 says
 what to do when the recommended account is not the workstation's. Do not pick by
 the highest percentage: the board weighs each
 plan's size, so 30% of a large plan can rank ahead of 91% of a small one. If
@@ -142,17 +142,21 @@ workstation CLI's own account only. Say the board recommends B while the
 workstation and a host are on A. A plain `login` leaves that host on A and
 prints `unchanged`. So move the hosts like this:
 
-1. Run `status --provider codex` and note the account prefix of each host and of
-   the workstation. A host without the `(not this workstation's)` mark is on A
-   and has to move.
-2. Tell the operator that the browser must hold B, then run `login --provider
+1. Get B's prefix: the first six characters of `usage.account.accountId` in B's
+   row of `bun run beep accounts status --json`. If the row has no `accountId`,
+   ask the operator which prefix is B's.
+2. Run `status --provider codex`. Every host that does not show B's prefix has to
+   move: a host on A, on a third account, or signed out. A line without a prefix
+   cannot be compared, so move that host too.
+3. Tell the operator that the browser must hold B, then run `login --provider
    codex --force <host> ...` with those hosts.
-3. Expect `<-- expected account <A's prefix>…` for each of them, and exit
-   code 1. That only compares the host with the workstation: the login worked
-   and nothing is undone. `<-- login failed` is a real failure.
-4. Check that every moved host shows one and the same prefix. When the board
-   prints B's id prefix, it must match.
-5. Until the workstation is on B too, leave the hosts on B out of every later
+4. Expect `<-- expected account <A's prefix>…` for each of them, and exit
+   code 1. The flag only says that the host is not on the workstation's account.
+   It looks the same for B and for a wrong account, and nothing is undone.
+   `<-- login failed` is a real failure.
+5. Check that every moved host now shows B's prefix. Another prefix means the
+   browser held another account: switch it and rerun with `--force <host>`.
+6. Until the workstation is on B too, leave the hosts on B out of every later
    `login`. Even without `--force` it signs them in again, with whatever
    account the browser then holds.
 

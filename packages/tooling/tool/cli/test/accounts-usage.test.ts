@@ -795,8 +795,8 @@ describe("Codex accounts that share an email", () => {
   const inT3 = (usage: AccountUsage) =>
     AccountUsage.make({ ...usage, account: AccountRef.make({ ...usage.account, origin: "t3" }) });
   const shown = (rows: ReadonlyArray<AccountUsage>) =>
-    A.map(rows, ({ account: { accountId }, outcome }) => [
-      accountId,
+    A.map(rows, ({ account: { accountId, likelyAccountId }, outcome }) => [
+      accountId ?? (likelyAccountId === undefined ? undefined : `${likelyAccountId}?`),
       outcome._tag === "Ok" ? A.map(outcome.windows, (window) => window.usedPercent) : outcome._tag,
     ]);
   const signedInTo = (accountId?: string) => [
@@ -825,9 +825,10 @@ describe("Codex accounts that share an email", () => {
     ]);
   });
 
-  it("carries the only known account id on the row it keeps", () => {
+  it("notes the only known account id on the row it keeps, as a likely one", () => {
     const newer = from(read(15, 1), "/t3/1.json");
-    expect(shown(dedupeAccountUsages([newer, first], now))).toEqual([["acct-1", [15]]]);
+    expect(shown(dedupeAccountUsages([newer, first], now))).toEqual([["acct-1?", [15]]]);
+    expect(shown(dedupeAccountUsages([newer], now, [first]))).toEqual([["acct-1?", [15]]]);
     const kept = retainLastGood([broken], [first], previousAt, now);
     expect(shown(kept)).toEqual([["acct-1", [10]]]);
     const next = [from(failed(email, "codex"), "/auth/2.json", "acct-2"), broken];
@@ -852,12 +853,33 @@ describe("Codex accounts that share an email", () => {
     ]);
   });
 
-  it("does not take an inferred account id for one the file has itself", () => {
+  it("takes a reading without an id back from the only account once a second one appears", () => {
     const snapshot = from(read(90, 0), "/collector/codex.json");
     const inferred = dedupeAccountUsages([inT3(first), snapshot], now);
-    expect(shown(inferred)).toEqual([["acct-1", [90]]]);
-    const next = dedupeAccountUsages([inT3(first), inT3(second), snapshot], now, inferred);
-    expect(shown(next)).toEqual(shown([first, second, snapshot]));
+    expect(shown(inferred)).toEqual([["acct-1?", [90]]]);
+    const polled = (rows: ReadonlyArray<AccountUsage>, last: ReadonlyArray<AccountUsage>) =>
+      retainLastGood(dedupeAccountUsages(rows, now, last), last, previousAt, now);
+    const named = [inT3(first), inT3(second)];
+    expect(shown(polled([...named, snapshot], inferred))).toEqual(shown([first, second, snapshot]));
+    expect(shown(polled(named, inferred)), "the snapshot is gone").toEqual(shown([first, second]));
+    const unread = inT3(from(failed(email, "codex"), "/auth/1.json"));
+    const guessed = polled([unread], inferred);
+    expect(shown(guessed)).toEqual([["acct-1?", [90]]]);
+    for (const last of [inferred, guessed]) {
+      expect(shown(polled([unread, inT3(second)], last)), "the file named its account before").toEqual([
+        ["acct-1", "Failed"],
+        ["acct-2", [20]],
+      ]);
+    }
+  });
+
+  it("remembers which account a T3 file named although the proxy's reading was newer", () => {
+    const inFiles = A.map([first, second], (usage, index) => inT3(from(usage, `/t3/${index}.json`)));
+    const proxied = [from(read(11, 0), "/auth/1.json", "acct-1"), from(read(21, 0), "/auth/2.json", "acct-2")];
+    const both = dedupeAccountUsages([...proxied, ...inFiles], now);
+    expect(shown(both)).toEqual(shown(proxied));
+    const unread = A.map(inFiles, ({ account: { source } }) => inT3(from(failed(email, "codex"), source)));
+    expect(shown(dedupeAccountUsages([...proxied, ...unread], now, both))).toEqual(shown(proxied));
   });
 
   it("keeps an account whose file goes missing while another file fails before it was ever read", () => {
@@ -926,13 +948,34 @@ describe("Codex accounts that share an email", () => {
     expect(marked(reportOf([used], signedInTo()))).toEqual(["acct-1"]);
     expect(marked(reportOf([broken], signedInTo("acct-1")))).toEqual(["no id"]);
     expect(marked(reportOf([broken, second], signedInTo("acct-2")))).toEqual(["acct-2"]);
+    expect(marked(reportOf([broken, second], signedInTo())), "two rows are two accounts").toEqual([]);
+  });
+
+  const planned = (usage: AccountUsage, plan: string) =>
+    usage.outcome._tag === "Ok"
+      ? AccountUsage.make({ ...usage, outcome: { ...usage.outcome, plan: O.some(plan) } })
+      : usage;
+
+  it("shortens the email, never what tells two accounts with that email apart, when the title is too long", () => {
+    const titleOf = (label: string, plans: readonly [string, string], width: number) => {
+      const under = (usage: AccountUsage) =>
+        AccountUsage.make({ ...usage, account: AccountRef.make({ ...usage.account, label }) });
+      const used = from(ok(label, [weekly(100, inHours(50))], "codex"), "/auth/1.json", "acct-1");
+      const free = under(from(read(20, 2), "/auth/2.json", "e3541b00-0000-4000-8000-000000000000"));
+      const signedIn = [SignedInLogin.make({ provider: "codex", label, accountId: "acct-1" })];
+      const board = plainBoard(reportOf([planned(used, plans[0]), planned(free, plans[1])], signedIn), width);
+      expect(A.every(linesOf(board), (line) => Fmt.width(line) <= width)).toBe(true);
+      return O.getOrElse(A.findFirst(linesOf(board), Str.includes("switch to")), () => "");
+    };
+    const long = "developer.team@example.com";
+    const longer = `a.very.long.mailbox.name.${long}`;
+    expect(titleOf(long, ["pro", "pro"], 80)).toContain(`switch to ${long} (Pro 200, e3541b…) ─`);
+    expect(titleOf(long, ["pro", "pro"], 64)).toContain(`switch to ${long} (e3541b…) ─`);
+    expect(titleOf(longer, ["pro", "pro"], 64)).toMatch(/ switch to a\.very\.long\.mailbox\.\S*… \(e3541b…\) ─/);
+    expect(titleOf(longer, ["plus", "pro"], 64)).toMatch(/ switch to a\.very\.long\.mailbox\.\S*… \(Pro 200\) ─/);
   });
 
   it("names the plan beside an email that several accounts share", () => {
-    const planned = (usage: AccountUsage, plan: string) =>
-      usage.outcome._tag === "Ok"
-        ? AccountUsage.make({ ...usage, outcome: { ...usage.outcome, plan: O.some(plan) } })
-        : usage;
     const used = planned(from(ok(email, [weekly(100, inHours(50))], "codex"), "/auth/1.json", "acct-1"), "plus");
     const ready = planned(second, "pro");
     expect(plainBoard(reportOf([used, ready], signedInTo("acct-1")))).toContain(`switch to ${email} (Pro 200)`);
@@ -950,6 +993,27 @@ describe("Codex accounts that share an email", () => {
       from(read(20, 2), "/auth/3.json", id),
     ];
     expect(plainBoard(reportOf(noPlan, signedInTo("acct-1")))).toContain(`switch to ${email} (e3541b…) ─`);
+  });
+
+  it("adds the account id whenever the plans may be the same", () => {
+    const free = from(read(20, 2), "/auth/3.json", "e3541b00-0000-4000-8000-000000000000");
+    const used = from(ok(email, [weekly(100, inHours(50))], "codex"), "/auth/1.json", "acct-1");
+    const rejected = AccountUsage.make({
+      ...used,
+      outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: "rejected" }),
+    });
+    const titled = (rows: ReadonlyArray<AccountUsage>) => plainBoard(reportOf(rows, signedInTo("acct-1")));
+    expect(titled([rejected, planned(free, "pro")])).toContain(`switch to ${email} (Pro 200, e3541b…) ─`);
+    expect(titled([planned(used, "pro"), free])).toContain(`switch to ${email} (e3541b…) ─`);
+    const business = planned(free, "ChatGPT Business Subscription");
+    expect(titled([planned(used, "team"), business])).toContain(`switch to ${email} (Business, e3541b…) ─`);
+    expect(titled([planned(used, "plus"), business])).toContain(`switch to ${email} (Business) ─`);
+  });
+
+  it("names the provider in the panel for providers without one of their own", () => {
+    const board = plainBoard(reportOf([ok(email, [weekly(5, inHours(9))], "foo"), ok(email, [], "bar")]));
+    expect(board).toMatch(/Other[^\n]* use foo ─/);
+    expect(board).toMatch(/foo +ready/);
   });
 });
 
@@ -1002,6 +1066,45 @@ describe("details of accounts whose quota is unknown", () => {
     expect(at(4)).toEqual(["ready"]);
     expect(at(8)).toEqual(["unknown"]);
   });
+});
+
+describe("a rejected Codex login beside a T3 Code reading", () => {
+  const reading = fromT3(
+    ok("me", [weekly(20, inHours(5))], "codex", O.some(DateTime.subtract(now, { minutes: 6, seconds: 59 })))
+  );
+  const shownWhen = Effect.fnUntraced(function* (pollSeconds: number, signInSeconds: number) {
+    yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+    const service = AccountsUsage.of({
+      accounts: Effect.succeed([account("me", "codex")]),
+      poll: Effect.fn("AccountsUsage.poll")((login) =>
+        TestClock.adjust(Duration.seconds(pollSeconds)).pipe(
+          Effect.as(
+            AccountUsage.make({
+              account: login,
+              outcome: AccountUsageOutcome.cases.NeedsLogin.make({ detail: "rejected" }),
+            })
+          )
+        )
+      ),
+      snapshots: Effect.succeed([reading]),
+      signedIn: TestClock.adjust(Duration.seconds(signInSeconds)).pipe(Effect.as([])),
+    });
+    const report = yield* loadAccountsReport(O.none()).pipe(Effect.provideService(AccountsUsage, service));
+    return A.flatMap(report.groups, (group) =>
+      A.map(group.rows, (row) => [row.usage.outcome._tag, row.availability] as const)
+    );
+  });
+
+  it.effect("asks for the sign-in when the reading expires before the report is ready", () =>
+    Effect.gen(function* () {
+      const inTime = yield* shownWhen(0, 0);
+      expect(inTime).toEqual([["Ok", "ready"]]);
+      const slowPoll = yield* shownWhen(2, 0);
+      expect(slowPoll).toEqual([["NeedsLogin", "unavailable"]]);
+      const slowSignInLookup = yield* shownWhen(0, 2);
+      expect(slowSignInLookup).toEqual([["NeedsLogin", "unavailable"]]);
+    })
+  );
 });
 
 describe("accounts only T3 Code knows", () => {
