@@ -45,6 +45,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError, patientGit, readGitRenames } from "../../../internal/repo-run/index.ts";
+import { localQualityConcurrencyPlan } from "../../Quality/Quality.plan.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { ExpectationRewrite, ExpectationRewriteVerdict } from "./FinalCheck.schemas.ts";
 import { captureGitKitExit, changedYeetPaths, YeetChangedPathsQuery } from "./GitExec.ts";
@@ -490,12 +491,23 @@ const runInherited = Effect.fn("Yeet.ExpectationRewrite.runInherited")(function*
 
 const buildWorkspaceDependencies = Effect.fn("Yeet.ExpectationRewrite.buildWorkspaceDependencies")(function* (
   baseRoot: string,
-  manifest: LenientManifest
+  manifest: LenientManifest,
+  rootTurbo: number
 ) {
   if (manifest.name === undefined) {
-    return 0;
+    return O.none<string>();
   }
-  return yield* runInherited("bun", ["x", "turbo", "run", "build", `--filter=${manifest.name}^...`], baseRoot);
+  const subject = "building the owning package's workspace dependencies on the merge base";
+  return yield* runInherited(
+    "bun",
+    ["x", "turbo", "run", "build", `--filter=${manifest.name}^...`, `--concurrency=${rootTurbo}`],
+    baseRoot
+  ).pipe(
+    Effect.match({
+      onFailure: (cause) => O.some(`${subject} could not run: ${cause.message}`),
+      onSuccess: (exitCode) => (exitCode === 0 ? O.none<string>() : O.some(`${subject} exited ${exitCode}`)),
+    })
+  );
 });
 
 const packageDirFor = Effect.fn("Yeet.ExpectationRewrite.packageDirFor")(function* (root: string, testFile: string) {
@@ -517,7 +529,8 @@ const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(funct
   baseRoot: string,
   testFile: string,
   baseFile: string,
-  rewrites: number
+  rewrites: number,
+  rootTurbo: number
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -536,12 +549,9 @@ const classifyOnBase = Effect.fn("Yeet.ExpectationRewrite.classifyOnBase")(funct
   if (O.isNone(manifest)) {
     return verdict("unverified", "the owning package.json on the merge base could not be read or decoded");
   }
-  const buildExit = yield* buildWorkspaceDependencies(baseRoot, manifest.value);
-  if (buildExit !== 0) {
-    return verdict(
-      "unverified",
-      `building the owning package's workspace dependencies on the merge base exited ${buildExit}`
-    );
+  const buildFailure = yield* buildWorkspaceDependencies(baseRoot, manifest.value, rootTurbo);
+  if (O.isSome(buildFailure)) {
+    return verdict("unverified", buildFailure.value);
   }
   yield* Console.log(`[yeet] final-check: replaying the merge-base version of ${baseFile} on the merge base`);
   const replayPath = path.relative(packageDir.value, path.join(baseRoot, baseFile));
@@ -755,6 +765,7 @@ export const collectExpectationRewrites = Effect.fn("Yeet.collectExpectationRewr
  * @param repoRoot - Checkout whose diff was scanned.
  * @param mergeBase - Merge-base commit to replay on.
  * @param rewrites - Rewrites found by {@link findExpectationRewrites}.
+ * @param rootTurbo - Turbo task width for the dependency builds; the host's local plan when omitted.
  * @returns One verdict per rewritten test file.
  * @category workflows
  * @since 0.0.0
@@ -762,7 +773,8 @@ export const collectExpectationRewrites = Effect.fn("Yeet.collectExpectationRewr
 export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrites")(function* (
   repoRoot: string,
   mergeBase: string,
-  rewrites: ReadonlyArray<ExpectationRewrite>
+  rewrites: ReadonlyArray<ExpectationRewrite>,
+  rootTurbo: number = localQualityConcurrencyPlan().rootTurbo
 ): Effect.fn.Return<
   ReadonlyArray<ExpectationRewriteVerdict>,
   YeetCommandError,
@@ -800,7 +812,7 @@ export const verifyExpectationRewrites = Effect.fn("Yeet.verifyExpectationRewrit
       }
       return yield* Effect.forEach(
         files,
-        ([testFile, count]) => classifyOnBase(baseRoot, testFile, baseFileFor(rewrites, testFile), count),
+        ([testFile, count]) => classifyOnBase(baseRoot, testFile, baseFileFor(rewrites, testFile), count, rootTurbo),
         { concurrency: 1 }
       );
     }),

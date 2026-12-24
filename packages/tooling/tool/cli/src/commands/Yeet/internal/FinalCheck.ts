@@ -1299,15 +1299,16 @@ export const runFinalCheckStep = Effect.fn("Yeet.runFinalCheckStepWithProof")(fu
   return yield* makeFinalCheckStepRunner([planned], resume).execute(planned);
 });
 
-const runExpectationRewriteGate = Effect.fn("Yeet.runExpectationRewriteGate")(function* (
-  repoRoot: string,
-  mergeBase: string
-) {
+const runExpectationRewriteGate = Effect.fn("Yeet.runExpectationRewriteGate")(function* ({
+  mergeBase,
+  repoRoot,
+  rootTurbo,
+}: Pick<FinalCheckRun, "mergeBase" | "repoRoot" | "rootTurbo">) {
   const started = yield* Clock.currentTimeMillis;
   const command = `git diff --unified=0 ${Str.slice(0, 12)(mergeBase)} HEAD -- <each modified or renamed test file>; replay rewritten tests on the merge base`;
   const rewrites = yield* collectExpectationRewrites(repoRoot, mergeBase);
   yield* Console.log(`[yeet] final-check expectation-rewrite: ${A.length(rewrites)} rewritten expectation(s)`);
-  const verdicts = yield* verifyExpectationRewrites(repoRoot, mergeBase, rewrites);
+  const verdicts = yield* verifyExpectationRewrites(repoRoot, mergeBase, rewrites, rootTurbo);
   const blocking = A.filter(verdicts, (verdict) => verdict.classification !== "follows-diff");
   yield* Effect.forEach(
     verdicts,
@@ -1372,6 +1373,7 @@ type FinalCheckRun = {
   readonly route?: FinalCheckRoute;
   readonly headSha?: string;
   readonly coverageScope?: CoverageAffectedScope;
+  readonly rootTurbo?: number;
 };
 
 type GateOutcome = {
@@ -1447,7 +1449,7 @@ const runGate = (run: FinalCheckRun, gate: FinalCheckGate, runner: ReturnType<ty
       Match.value(gate).pipe(
         Match.when("expectation-rewrite", () =>
           Effect.map(
-            runner.invalidate.pipe(Effect.andThen(runExpectationRewriteGate(run.repoRoot, run.mergeBase))),
+            runner.invalidate.pipe(Effect.andThen(runExpectationRewriteGate(run))),
             (result): GateOutcome => ({
               steps: [result.step],
               verdicts: result.verdicts,
@@ -2032,6 +2034,7 @@ export const runYeetFinalCheck = Effect.fn("Yeet.runYeetFinalCheck")(function* (
     resume: options.resume,
     route,
     headSha,
+    rootTurbo: concurrencyPlan.rootTurbo,
   };
   // The probe runs before `--dry-run` returns, so the plan matches.
   const {

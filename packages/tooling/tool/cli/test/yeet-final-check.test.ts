@@ -1229,13 +1229,13 @@ it.layer(platformWith(["install --frozen-lockfile"]), { timeout: "30 seconds" })
   }
 );
 
-const DEPENDENCY_BUILD = "bun x turbo run build --filter=@beep/pkg^...";
+const DEPENDENCY_BUILD = "bun x turbo run build --filter=@beep/pkg^... --concurrency=2";
 const replayNamedPackage = Effect.fnUntraced(function* (spawner: ScriptedSpawner) {
   return yield* Effect.gen(function* () {
     yield* seedBaseWorktree(["pkg/package.json", "pkg/test/a.test.ts"], {
       "pkg/package.json": '{"name":"@beep/pkg","scripts":{"beep:test":"bunx --bun vitest run"}}',
     });
-    const verdicts = yield* verifyExpectationRewrites("/repo", BASE, [rewriteIn("pkg/test/a.test.ts")]);
+    const verdicts = yield* verifyExpectationRewrites("/repo", BASE, [rewriteIn("pkg/test/a.test.ts")], 2);
     const ran = A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
     return { verdicts, ran };
   }).pipe(Effect.provideServiceEffect(Git, Git.make), provideSpawner(spawner));
@@ -1244,7 +1244,7 @@ const replayNamedPackage = Effect.fnUntraced(function* (spawner: ScriptedSpawner
 it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, BunCrypto.layer), { timeout: "30 seconds" })(
   "merge-base replay of a package with workspace dependencies",
   (it) => {
-    it.effect("builds the owning package's dependencies between the install and the replay", () =>
+    it.effect("builds the owning package's dependencies at the given width between the install and the replay", () =>
       Effect.gen(function* () {
         const { ran, verdicts } = yield* replayNamedPackage(scriptedSpawner());
         expect(verdicts).toMatchObject([{ classification: "follows-diff" }]);
@@ -1265,6 +1265,19 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer, BunCrypto.layer), { 
             detail: "building the owning package's workspace dependencies on the merge base exited 1",
           },
         ]);
+        expect(A.some(ran, Str.includes("vitest"))).toBe(false);
+      })
+    );
+
+    it.effect("reports a dependency build that cannot start as unverified instead of failing the check", () =>
+      Effect.gen(function* () {
+        const { ran, verdicts } = yield* replayNamedPackage(
+          ScriptedSpawner.make((command, args) =>
+            A.join([command, ...args], " ") === DEPENDENCY_BUILD ? spawnFailure : { exit: 0 }
+          )
+        );
+        expect(verdicts).toMatchObject([{ classification: "unverified" }]);
+        expect(verdicts[0]?.detail).toContain("could not run");
         expect(A.some(ran, Str.includes("vitest"))).toBe(false);
       })
     );
