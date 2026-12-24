@@ -4493,6 +4493,7 @@
     {"name":"Yeet.settleMerge","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.settleOpenedPullRequest","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.shouldSkipCommitForReusablePublish","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Yeet.skippingProvedHook","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.stageAndCommitPublishIntent","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.stageReviewedPublishIntent","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.stagedOnlyPublishIntent","owner":"@beep/repo-cli","family":"tooling","conforms":true},
