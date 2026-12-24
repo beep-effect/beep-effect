@@ -1,9 +1,12 @@
 import {
   ApplicationNumber,
+  CandorDisposition,
   CitingApplicationIdentity,
+  IdsSubmissionFact,
   KindCode,
   LawPracticeText,
   OfficeCode,
+  PatentCitationEvent,
   PatentNumber,
   WipoSt13OfficeCode,
 } from "@beep/law-practice-domain";
@@ -122,6 +125,22 @@ describe("@beep/law-practice-domain", () => {
         yield* assertSchemaDecodesToSelf(LawPracticeText, values.LawPracticeTextSelf, "LawPracticeText decode to self");
       }),
     { arbitrary: fcRuns(10) }
+  );
+
+  it.effect.prop(
+    "round-trips law-practice entity schemas through encoded form",
+    {
+      PatentCitationEvent: Arbitrary.schema(PatentCitationEvent),
+      CandorDisposition: Arbitrary.schema(CandorDisposition),
+      IdsSubmissionFact: Arbitrary.schema(IdsSubmissionFact),
+    },
+    (values) =>
+      Effect.gen(function* () {
+        yield* assertSchemaEncodedRoundTrip(PatentCitationEvent, values.PatentCitationEvent, "PatentCitationEvent");
+        yield* assertSchemaEncodedRoundTrip(CandorDisposition, values.CandorDisposition, "CandorDisposition");
+        yield* assertSchemaEncodedRoundTrip(IdsSubmissionFact, values.IdsSubmissionFact, "IdsSubmissionFact");
+      }),
+    { arbitrary: fcRuns(3) }
   );
 
   it("keeps the WIPO ST.13 office set equal to every ST.3 office except US and XX", () => {

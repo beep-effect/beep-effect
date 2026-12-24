@@ -171,6 +171,7 @@ const initialState: WorldState = {
 type OutboxWorldShape = {
   readonly calls: Effect.Effect<ReadonlyArray<string>>;
   readonly records: Effect.Effect<ReadonlyArray<OutboxAuditRecord>>;
+  readonly reset: Effect.Effect<void>;
   readonly script: (patch: Partial<WorldState>) => Effect.Effect<void>;
   readonly state: Ref.Ref<WorldState>;
   readonly userIds: Effect.Effect<ReadonlyArray<O.Option<string>>>;
@@ -187,6 +188,7 @@ const OutboxWorldLayer = Layer.effect(
     return OutboxWorld.of({
       calls: Ref.get(state).pipe(Effect.map((current) => current.calls)),
       records: Ref.get(state).pipe(Effect.map((current) => current.records)),
+      reset: Ref.set(state, initialState),
       script: Effect.fn("OutboxWorld.script")(function* (patch) {
         yield* Ref.update(state, (current) => ({ ...current, ...patch }));
       }),

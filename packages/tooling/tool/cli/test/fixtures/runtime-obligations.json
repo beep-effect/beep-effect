@@ -1,5 +1,10 @@
 {
-  "bun": ["@beep/agent-memory-store", "@beep/law-practice-server", "@beep/repo-gate-run", "@beep/sqlite"],
+  "bun": [
+    "@beep/agent-memory-store",
+    "@beep/law-practice-server",
+    "@beep/repo-gate-run",
+    "@beep/sqlite"
+  ],
   "bun and node": [
     "@beep/acp",
     "@beep/agents-client",
