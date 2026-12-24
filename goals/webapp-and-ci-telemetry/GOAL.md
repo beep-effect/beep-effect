@@ -20,7 +20,7 @@ prose when they conflict.
 
 Scope:
 
-- In: `apps/oip-web` and `apps/todox` instrumentation (`instrumentation.ts`, `@vercel/otel`, Effect bridge), Turborepo summary→span conversion in the `beep` CLI, local `docker-otel-lgtm` dev sink, a WebStorm research note.
+- In: `apps/oip-web` and apps/todox instrumentation (`instrumentation.ts`, `@vercel/otel`, Effect bridge), Turborepo summary→span conversion in the `beep` CLI, local `docker-otel-lgtm` dev sink, a WebStorm research note.
 - Out: Vercel drains, any public ingress, session replay, form capture, user identifiers on oip.law, cache policy (owned by the cache-trust goal). See SPEC non-goals.
 
 Workflow:
@@ -54,8 +54,7 @@ behavior, dependencies, lockfiles, generated files, or destructive state
 yourself when the goal needs them: record each in SPEC.md's Decision Log with
 its reason and how to reverse it, then continue. Land the reversal path for an
 irreversible change (a tested down-migration, a backup of deleted state) before
-the change merges, and ship a breaking public API or schema change with a major
-changeset. Escalate only what AGENTS.md "Autonomy" lists.
+the change merges. Escalate only what AGENTS.md "Autonomy" lists.
 
 The final PR carries the reflection and writes `closeout` naming itself. Done
 only when this passes and `goals completion refresh --slug webapp-and-ci-telemetry` prints

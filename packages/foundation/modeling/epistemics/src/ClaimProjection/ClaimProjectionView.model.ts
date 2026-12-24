@@ -19,10 +19,10 @@ import type { IdentityConfig, SchemaIdentity } from "../Factory/index.ts";
  *
  * ```ts
  * import { makeClaimStateCounts } from "@beep/epistemics/ClaimProjection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const { ClaimStateCountsSchema } = makeClaimStateCounts({ $I: $ScratchpadId.create("party/ClaimProjection") })
+ * const { ClaimStateCountsSchema } = makeClaimStateCounts({ $I: $EpistemicsId.create("party/ClaimProjection") })
  * const counts = S.decodeUnknownSync(ClaimStateCountsSchema)({
  *   admitted: 1,
  *   candidate: 2,
@@ -65,10 +65,10 @@ export const makeClaimStateCounts = (config: IdentityConfig) => {
  *
  * ```ts
  * import { makeClaimProjectionView, makeClaimStateCounts } from "@beep/epistemics/ClaimProjection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ClaimProjection")
+ * const $I = $EpistemicsId.create("party/ClaimProjection")
  * const { ClaimStateCountsSchema } = makeClaimStateCounts({ $I })
  * const { ClaimProjectionViewSchema } = makeClaimProjectionView({
  *   $I,

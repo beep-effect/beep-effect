@@ -39,13 +39,11 @@ export const CI_LANE_ID_VALUES = [
   "labs",
   "lint",
   "lint-policy",
-  "nix",
   "property",
   "repo-sanity",
   "sast",
   "secrets",
   "security",
-  "storybook",
   "test-integration",
   "test-unit",
 ] as const;

@@ -1,24 +1,3 @@
-// Goal canonical-digest-owner: the encoder differential as a tracked test.
-//
-// Slice A held the hand-rolled canonical-JSON encoders byte-equal to the
-// owner, `JsoncFingerprint.canonicalizeResult` (RFC 8785), on generated plain
-// JSON: the epistemics encoder behind `canonicalDetectionJson`, PacketCore's
-// `canonicalJsonText`, and the JSON frontmatter encoder inside `@beep/md`,
-// which the census found and which is reachable only through a rendered
-// document. The semantica lab encoder has the same two tests in
-// `apps/labs/semantica/test/CanonicalDifferential.test.ts`, because a package
-// cannot import an app.
-//
-// Slice C replaces each body with the owner, one encoder per commit. A swapped
-// export is the owner by construction, so its byte-equality property would
-// compare the owner with itself and is dropped. What still carries
-// information is the table below: for each value outside plain JSON, what the
-// legacy encoder did (recorded from slice A, since that code is gone) and what
-// the export does now, which is each behaviour change of the swap.
-//
-// This file lives in `@beep/repo-cli` because that package already depends on
-// `@beep/epistemics`, `@beep/jsonc` and the test kits, so it adds no
-// dependency edge (decision `2026-11-12-differential-test-placement`).
 import { canonicalDetectionJson } from "@beep/epistemics/ContradictionDetection";
 import { JsoncCanonicalizeError, JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
 import { Md } from "@beep/md";

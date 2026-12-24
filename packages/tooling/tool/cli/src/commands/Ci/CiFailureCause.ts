@@ -8,11 +8,15 @@
  * findings with the output of every green one, so neither the first error
  * lines nor the last lines of the region name the cause. The log itself says
  * which part failed in four shapes, read here in order: Turbo's `Failed:`
- * list over task-prefixed lines, the `[beep-cli] <step> output:` block of a
+ * list over task-prefixed lines or a block under the task's own name, the `[beep-cli] <step> output:` block of a
  * step its group's summary lists with a failing exit, the repo CLI's
  * `[beep-cli] <step>: failed in` line closing a streamed step (or one whose
  * group held its output back and printed it under `[beep-cli] <step> output:`),
  * and a `[tag] <heading>:` line over `  - ` findings.
+ *
+ * A test may print any of those shapes and still pass, so a Vitest run is
+ * folded into one line first: only its failed tests, suites and unhandled
+ * errors are read, never what its tests printed.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -26,6 +30,7 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "../../internal/github/FlakeClass.ts";
+import { replaceTestRuns } from "../../internal/github/TestRunLog.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiFailureCause");
 
@@ -58,6 +63,7 @@ export class CiFailureCause extends S.Opaque<CiFailureCause, { readonly brand: u
 ) {}
 
 const TURBO_FAILED_PATTERN = /^\s*Failed:\s+(\S*#\S.*)$/u;
+const TURBO_BLOCK_END_PATTERN = /^(?:##\[error\])?command \(.*\) .* exited \(\d+\)$|^\s*Tasks:\s+\d/u;
 const TURBO_TASK_PATTERN = /^(.+)#([^#]+)$/u;
 const STEP_FAILED_PATTERN = /^\[beep-cli\] (\S+): failed in [\d.]+ms$/u;
 const STEP_FINISHED_PATTERN = /^\[beep-cli\] (\S+): (?:ok|failed) in [\d.]+ms$/u;
@@ -73,6 +79,7 @@ const VITEST_FAIL_PATTERN = /^\s*FAIL\s+\S/u;
 const SETUP_ERROR_PATTERN = /\berror TS\d+\b|^\s*(?:[A-Za-z]*Error|error): /u;
 const FINDING_PATTERN =
   /\berror TS\d+\b|\bERROR\b|\b[A-Za-z]*(?:Error|error): |::error\b|^\s*(?:[✗×]|FAIL\b)|[\w@-]\.[a-z]+:\d+|^\s+- |^- \S+\//u;
+const RUN_FAILURES_PATTERN = /^\s*⎯+ (?:Failed (?:Suites|Tests) \d+|Unhandled [A-Za-z ]+) ⎯+$/u;
 const NOISE_PATTERNS: ReadonlyArray<RegExp> = [
   /^\s*$/u,
   /^\$ /u,
@@ -107,9 +114,66 @@ const fromFirstTestFailure = (lines: ReadonlyArray<string>): ReadonlyArray<strin
     }
   );
 
+const FOLDED_RUN_MARK = "\u0000";
+
+const foldTestRuns = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
+  replaceTestRuns(lines, ({ failures }) =>
+    A.isReadonlyArrayNonEmpty(failures) ? [`${FOLDED_RUN_MARK}${A.join(failures, "\n")}`] : A.empty<string>()
+  );
+
+const foldedRun = (line: string) =>
+  O.map(Str.indexOf(FOLDED_RUN_MARK)(line), (mark) => ({
+    task: Str.slice(0, mark)(line),
+    failures: Str.split(Str.slice(mark + FOLDED_RUN_MARK.length)(line), "\n"),
+  }));
+
+const unfolded = (line: string): ReadonlyArray<string> =>
+  O.match(foldedRun(line), { onNone: () => [line], onSome: ({ failures }) => failures });
+
+const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
+  pipe(
+    A.getSomes(A.map(lines, foldedRun)),
+    A.filter(({ failures }) => A.some(failures, (line) => RUN_FAILURES_PATTERN.test(line))),
+    A.map(({ task, failures }) => causeOf(Str.isEmpty(task) ? "vitest" : Str.replace(/: $/u, "")(task), failures)),
+    A.getSomes
+  );
+
+/**
+ * A region without what its finished Vitest runs printed.
+ *
+ * **Details**
+ *
+ * Each run leaves one line that counts what it printed. A run without a
+ * summary was cut short, so its lines stay: they may be all there is to read.
+ *
+ * **Example** (A green run before a red step)
+ *
+ * ```ts import.meta.vitest name="A green run before a red step"
+ * import { outsideTestRuns } from "@beep/repo-cli/commands/Ci"
+ *
+ * const log = [" RUN  v5.1.0 /repo", "error TS2589: a fixture", "   Duration  2s", "the real red"].join("\n")
+ * outsideTestRuns(log) // => "... 3 lines of a finished test run not shown\nthe real red"
+ * ```
+ *
+ * @param region - The failing lines isolated from a job log, oldest first.
+ * @returns The region's other lines, without terminal escapes.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const outsideTestRuns = (region: string): string =>
+  A.join(
+    replaceTestRuns(linesOf(region), ({ finished, printed }) =>
+      finished ? [`... ${printed.length} lines of a finished test run not shown`] : printed
+    ),
+    "\n"
+  );
+
+const linesOf = (region: string): ReadonlyArray<string> =>
+  A.map(Str.split(stripGithubLogEscapes(region), /\r?\n/u), Str.trimEnd);
+
 const causeOf = (source: string, printed: ReadonlyArray<string>): O.Option<CiFailureCause> =>
   pipe(
-    fromFirstTestFailure(A.filter(printed, (line) => !isNoise(line))),
+    fromFirstTestFailure(A.filter(A.flatMap(printed, unfolded), (line) => !isNoise(line))),
     A.map(readableAnnotation),
     A.match({
       onEmpty: O.none<CiFailureCause>,
@@ -139,13 +203,24 @@ const turboFailedTasks: (lines: ReadonlyArray<string>) => ReadonlyArray<string> 
   A.dedupe
 );
 
-const turboPrefix = (task: string): string => `${Str.replace(TURBO_TASK_PATTERN, "$1:$2")(task)}: `;
+const turboLabel: (task: string) => string = Str.replace(TURBO_TASK_PATTERN, "$1:$2");
+
+const turboBlock = (lines: ReadonlyArray<string>, label: string): ReadonlyArray<string> =>
+  O.match(
+    A.findLastIndex(lines, (line) => line === label),
+    {
+      onNone: A.empty<string>,
+      onSome: (header) => A.takeWhile(A.drop(lines, header + 1), (line) => !TURBO_BLOCK_END_PATTERN.test(line)),
+    }
+  );
 
 const turboCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCause> =>
   A.getSomes(
     A.map(turboFailedTasks(lines), (task) => {
-      const prefix = turboPrefix(task);
-      return causeOrSilence(task, A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length)));
+      const label = turboLabel(task);
+      const prefix = `${label}: `;
+      const streamed = A.map(A.filter(lines, Str.startsWith(prefix)), Str.slice(prefix.length));
+      return causeOrSilence(task, [...streamed, ...turboBlock(lines, label)]);
     })
   );
 
@@ -290,7 +365,9 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * left out, because the inner one names the cause. Steps a group launched
  * together each keep their own output. A failing task or step that printed no
  * line of its own is named as silent. A finding list a step already printed is
- * not repeated, and one its heading calls advisory is not a cause.
+ * not repeated, and one its heading calls advisory is not a cause. What the
+ * tests of a Vitest run printed is never a cause; a failed run outside every
+ * named step or task is one of its own.
  *
  * **Example** (A failing Turbo task among green ones)
  *
@@ -309,7 +386,7 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * @since 0.0.0
  */
 export const ciFailureCauses = (region: string): ReadonlyArray<CiFailureCause> => {
-  const lines = A.map(Str.split(stripGithubLogEscapes(region), /\r?\n/u), Str.trimEnd);
+  const lines = foldTestRuns(linesOf(region));
   const groupedSteps = namesFrom(STEP_DONE_PATTERN)(lines);
   const running = [
     ...turboCauses(lines),
@@ -319,7 +396,10 @@ export const ciFailureCauses = (region: string): ReadonlyArray<CiFailureCause> =
   const printed = HashSet.fromIterable(A.flatMap(running, (cause) => cause.lines));
   return [
     ...running,
-    ...A.filter(listedCauses(lines), (cause) => !A.every(cause.lines, (line) => HashSet.has(printed, line))),
+    ...A.filter(
+      [...testRunCauses(lines), ...listedCauses(lines)],
+      (cause) => !A.every(cause.lines, (line) => HashSet.has(printed, line))
+    ),
   ];
 };
 

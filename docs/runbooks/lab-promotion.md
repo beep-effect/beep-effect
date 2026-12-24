@@ -36,8 +36,7 @@ Standard" routing table in
 - New package: `bun run beep create-package` (never `mkdir` — see the
   Touch table in the repo agent guide). Existing home: add role files per the
   `bun run beep architecture` grammar.
-- Full registration applies at the destination: changeset for publish-enabled
-  packages, docgen surface, JSDoc and coverage ratchets, Storybook if UI,
+- Full registration applies at the destination: docgen surface, JSDoc and coverage ratchets,
   tsconfig-sync — everything the
   lab was path-exempted from.
 
@@ -82,8 +81,6 @@ bun run beep delete-package <lab> --check     # doctor: zero residue
 ## 6. Gates (every promotion)
 
 - `bun run docgen:local` when the destination gained exported surface.
-- Changeset for a versioned, publish-enabled destination package; private
-  destinations are exempt and must not accumulate pending notes.
 - Shared-kernel promotion record when the home is `shared/*`.
 - DECISIONS entry when the promotion creates or changes a shared export
   ([DECISIONS.md](../../standards/architecture/DECISIONS.md)).

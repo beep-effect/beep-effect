@@ -95,7 +95,6 @@ import {
   currentCiLaneProcess,
   recordCiLaneStep,
 } from "./CiLaneRecording.ts";
-import { ciNixSteps } from "./CiNix.ts";
 import {
   clearPropertySweepReceipts,
   judgePropertySweep,
@@ -134,10 +133,6 @@ type CiLaneEnvironment =
   | Git;
 
 const JSDOC_CI_INVENTORY_JSON_PATH = ".beep/ci/jsdoc-documentation.inventory.jsonc";
-const STORYBOOK_PACKAGE_NAME = "@beep/storybook";
-const STORYBOOK_BUILD_TASK = "storybook:build";
-const STORYBOOK_TURBO_SELECT_FILTER = `--filter=${STORYBOOK_PACKAGE_NAME}`;
-const STORYBOOK_STATIC_INDEX_PATH = "apps/storybook/storybook-static/index.html";
 const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value);
 
 /**
@@ -291,7 +286,7 @@ export const DocgenLaneMode = LiteralKit(DOCGEN_LANE_MODE_VALUES).pipe(
  */
 export type DocgenLaneMode = typeof DocgenLaneMode.Type;
 
-const CiWorkflow = LiteralKit(["check", "heavy", "storybook"]).pipe(
+const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
   $I.annoteSchema("CiWorkflow", { description: "The workflow that produces a declared CI lane context." })
 );
 
@@ -356,7 +351,7 @@ const TURBO_SHAPE_FLAGS = ["--affected", "--base", "--summarize"] as const;
 const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as const;
 
 /**
- * Hosted lane inventory for check, heavy and storybook workflows.
+ * Hosted lane inventory for check and heavy workflows.
  *
  * Order mirrors the packet parity table
  * (`goals/one-round-loop/research/ci-lane-parity.md`).
@@ -388,7 +383,6 @@ const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as co
  * @since 0.0.0
  */
 // decision: ci-lane-context-promotion
-// decision: storybook-affected-probe
 export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "pr-size",
@@ -424,9 +418,9 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: ["--changeset-status", "--docs-only", "--skip-skills-lock"],
+    flags: ["--docs-only", "--skip-skills-lock"],
     notes:
-      "Always validates the changeset graph and runs the private home path law; CI also passes --changeset-status on pull requests. A docs_only pull request runs --docs-only: the law, the changeset graph and the changeset status, and nothing that reads code-route paths. Both shapes run `beep skills update --check --offline` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
+      "Runs the private home path law. Both shapes run `beep skills update --check --offline` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
   }),
   CiLaneDescriptor.make({
     id: "docs-policy",
@@ -604,14 +598,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     notes: "Requires the GitHub dependency-graph API; permanently CI-only.",
   }),
   CiLaneDescriptor.make({
-    id: "nix",
-    contextName: "Nix Shell",
-    required: false,
-    laneClass: "cli-runnable",
-    replay: "exact",
-    flags: [],
-  }),
-  CiLaneDescriptor.make({
     id: "sast",
     contextName: "SAST",
     required: true,
@@ -639,17 +625,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     notes:
       "Path-gated in the workflow to direct apps/labs/** changes on PRs; push and local replays run the full labs glob. Zero labs => zero tasks (green).",
   }),
-  CiLaneDescriptor.make({
-    id: "storybook",
-    workflow: "storybook",
-    contextName: "Storybook",
-    required: false,
-    laneClass: "workflow-gated",
-    replay: "exact",
-    flags: [...TURBO_SHAPE_FLAGS],
-    notes:
-      "Builds and browser-tests @beep/storybook through one positive Turbo filter. --affected --base first probes `turbo run storybook:build --filter=@beep/storybook --affected --dry-run=json` (Turbo intersects the filter with its dependency-aware affected set) and skips the lane when the plan selects no @beep/storybook task, so local and PR replays run for transitive workspace changes and skip docs-only change sets; storybook.yml keeps only the goals_only gate and lets the lane decide. Requires Playwright Chromium (bunx playwright install chromium).",
-  }),
 ];
 
 /**
@@ -671,7 +646,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
  *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
- *   changesetStatus: false,
  *   validateEnvelopes: false,
  *   dryRun: false,
  *   force: false
@@ -693,7 +667,6 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     from: S.optionalKey(S.String),
     to: S.String,
     last: S.Boolean,
-    changesetStatus: S.Boolean,
     validateEnvelopes: S.Boolean,
     runs: S.optionalKey(S.String),
     seed: S.optionalKey(S.String),
@@ -1372,7 +1345,7 @@ const partitionExecutionStep = (
  *
  * const options = CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: true, mode: "auto",
- *   to: "HEAD", last: false, changesetStatus: false, validateEnvelopes: false
+ *   to: "HEAD", last: false, validateEnvelopes: false
  * })
  * const request = CiLanePartitionStepRequest.make({
  *   repoRoot: "/repo", laneId: "test-integration", partition: "int-rest", packages: [], options
@@ -1411,7 +1384,7 @@ export class CiLanePartitionStepRequest extends S.Opaque<
  *
  * const options = CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: true, mode: "auto",
- *   to: "HEAD", last: false, changesetStatus: false, validateEnvelopes: false
+ *   to: "HEAD", last: false, validateEnvelopes: false
  * })
  * const step = ciLanePartitionStepForTesting(
  *   CiLanePartitionStepRequest.make({
@@ -1515,7 +1488,7 @@ export const ciLaneDefaultPlacementLinesForTesting: {
  *
  * const options = CiLaneRunOptions.make({
  *   affected: false, base: "origin/main", head: "HEAD", summarize: false,
- *   mode: "auto", to: "HEAD", last: false, changesetStatus: false,
+ *   mode: "auto", to: "HEAD", last: false,
  *   validateEnvelopes: false
  * })
  * console.log(ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli"], options))
@@ -1570,8 +1543,7 @@ class TurboDryRunTask extends S.Opaque<TurboDryRunTask, { readonly brand: unique
 class TurboDryRun extends S.Opaque<TurboDryRun, { readonly brand: unique symbol }>()(
   S.Struct({ tasks: S.Array(TurboDryRunTask) }).pipe(
     $I.annoteSchema("TurboDryRun", {
-      description:
-        "Turbo JSON dry-run document read by the partition proof and the Storybook affected probe to learn which tasks Turbo selected.",
+      description: "Turbo JSON dry-run document read by the partition proof to learn which tasks Turbo selected.",
     })
   )
 ) {}
@@ -1734,7 +1706,6 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
- *   changesetStatus: false,
  *   validateEnvelopes: false
  * }))
  * console.log(A.map(steps, (step) => step.label))
@@ -1753,7 +1724,6 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
 // decision: docs-policy-lane
 // decision: repo-sanity-lane-body
 // decision: repo-sanity-documentation-path
-// decision: storybook-affected-probe
 export const ciLaneStepsForTesting: {
   (repoRoot: string, laneId: CiLaneId, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep>;
   (laneId: CiLaneId, options: CiLaneRunOptions): (repoRoot: string) => ReadonlyArray<QualityTaskStep>;
@@ -1861,7 +1831,6 @@ export const ciLaneStepsForTesting: {
           ...(options.affected ? ["--affected", "--base", options.base] : ["--full"]),
         ]),
       ],
-      nix: () => ciNixSteps(repoRoot),
       property: () => [
         QualityTaskStep.make({
           label: "ci:property",
@@ -1911,13 +1880,6 @@ export const ciLaneStepsForTesting: {
           "private-home-paths",
           "--check",
         ]);
-        const changesetStatus = bunRunStep(repoRoot, "ci:repo-sanity:changeset-status", [
-          "beep",
-          "quality",
-          "changeset-status",
-          "--since",
-          "origin/main",
-        ]);
         const skillsLock = options.skipSkillsLock
           ? A.empty<QualityTaskStep>()
           : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "update", "--check", "--offline"])];
@@ -1930,14 +1892,7 @@ export const ciLaneStepsForTesting: {
           "vitest.repo-scans.config.ts",
         ]);
         if (options.docsOnly) {
-          return [
-            homePaths,
-            modelFirst,
-            bunRunStep(repoRoot, "ci:repo-sanity:changeset-graph", ["beep", "quality", "changeset-graph"]),
-            changesetStatus,
-            repoScans,
-            ...skillsLock,
-          ];
+          return [homePaths, modelFirst, repoScans, ...skillsLock];
         }
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
@@ -1956,8 +1911,6 @@ export const ciLaneStepsForTesting: {
             "check-census",
             "--stamp-only",
           ]),
-          // Required on every head: Heavy / Lint Policy also runs the law on
-          // code PRs, but it is not a required context.
           homePaths,
           bunRunStep(repoRoot, "lint:comment-law", [
             "beep",
@@ -1970,36 +1923,12 @@ export const ciLaneStepsForTesting: {
           ]),
           bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
           rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
-          ...(options.changesetStatus ? [changesetStatus] : A.empty<QualityTaskStep>()),
           ...skillsLock,
         ];
       },
       sast: () => [bunRunStep(repoRoot, "ci:sast", ["beep", "quality", "github-checks", "sast"])],
       secrets: () => [bunRunStep(repoRoot, "ci:secrets", ["beep", "quality", "github-checks", "secrets"])],
       security: () => [bunRunStep(repoRoot, "ci:security", ["beep", "quality", "github-checks", "security"])],
-      storybook: () => [
-        QualityTaskStep.make({
-          label: "ci:storybook:build",
-          command: "bunx",
-          args: directTurboArgs(
-            ["storybook:build"],
-            [STORYBOOK_TURBO_SELECT_FILTER, ...(options.summarize ? ["--summarize"] : A.empty<string>())]
-          ),
-          cwd: repoRoot,
-        }),
-        QualityTaskStep.make({
-          label: "ci:storybook:test",
-          command: "bunx",
-          args: directTurboArgs(["test:storybook"], [STORYBOOK_TURBO_SELECT_FILTER]),
-          cwd: repoRoot,
-        }),
-        QualityTaskStep.make({
-          label: "ci:storybook:artifact",
-          command: "test",
-          args: ["-f", STORYBOOK_STATIC_INDEX_PATH],
-          cwd: repoRoot,
-        }),
-      ],
       "test-integration": () => [turboRootLaneStep(repoRoot, "test-integration", "test", ["--integration"], options)],
       "test-unit": () => [
         turboRootLaneStep(repoRoot, "test-unit", "test", ["--unit", HOSTED_16GB_TURBO_CONCURRENCY_ARG], options),
@@ -2170,15 +2099,6 @@ const resolveAutoDocgenLaneMode = Effect.fn("CiLane.resolveAutoDocgenLaneMode")(
   return mode;
 });
 
-// decision: storybook-affected-probe
-const storybookAffectedProbeArgs = (): ReadonlyArray<string> =>
-  directTurboArgs([STORYBOOK_BUILD_TASK], [STORYBOOK_TURBO_SELECT_FILTER, "--affected", "--dry-run=json"]);
-
-const isStorybookBuildTask = (entry: TurboDryRunTask): boolean =>
-  entry.package === STORYBOOK_PACKAGE_NAME &&
-  entry.task === STORYBOOK_BUILD_TASK &&
-  entry.command !== TURBO_NONEXISTENT_TASK_COMMAND;
-
 const runTurboSelectionDryRun = Effect.fn("CiLane.runTurboSelectionDryRun")(function* (
   probe: QualityTaskStep,
   logLabel: string,
@@ -2209,28 +2129,6 @@ const runTurboSelectionDryRun = Effect.fn("CiLane.runTurboSelectionDryRun")(func
   return yield* decodeTurboDryRun(result.output).pipe(
     CiCommandError.mapError(`Turbo emitted invalid JSON for the ${subject} dry run.`)
   );
-});
-
-const resolveStorybookLaneAffected = Effect.fn("CiLane.resolveStorybookLaneAffected")(function* (
-  repoRoot: string,
-  base: string
-): Effect.fn.Return<boolean, CiCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const dryRun = yield* runTurboSelectionDryRun(
-    QualityTaskStep.make({
-      label: "ci:storybook:selection",
-      command: "bunx",
-      args: storybookAffectedProbeArgs(),
-      cwd: repoRoot,
-      env: { TURBO_SCM_BASE: base },
-    }),
-    "ci:storybook",
-    "Storybook affected"
-  );
-  const affected = A.some(dryRun.tasks, isStorybookBuildTask);
-  yield* Console.log(
-    `[ci] storybook: Turbo's affected plan (${base}...HEAD) ${affected ? "selects" : "does not select"} ${STORYBOOK_PACKAGE_NAME}#${STORYBOOK_BUILD_TASK} (${A.length(dryRun.tasks)} task(s) selected)`
-  );
-  return affected;
 });
 
 // The check lane's census step: the single-checker gate after the lane's Turbo
@@ -2409,7 +2307,6 @@ export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
 // decision: repo-sanity-steps-abreast
 const runsOnGithubActions = configStringOption("GITHUB_ACTIONS").pipe(Effect.map(O.contains("true")));
 
-// decision: storybook-affected-probe
 const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
   repoRoot: string,
   laneId: CiLaneId,
@@ -2422,10 +2319,6 @@ const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
           mode: yield* resolveAutoDocgenLaneMode(repoRoot, options.base, options.head),
         })
       : options;
-  if (laneId === "storybook" && options.affected && !(yield* resolveStorybookLaneAffected(repoRoot, options.base))) {
-    yield* Console.log("[ci] storybook: @beep/storybook is outside Turbo's affected set for this change set (skipped)");
-    return;
-  }
   const steps = ciLaneStepsForTesting(repoRoot, laneId, resolvedOptions);
   if (A.isReadonlyArrayEmpty(steps)) {
     yield* Console.log(`[ci] ${laneId}: no steps for this configuration (skipped)`);
@@ -2881,7 +2774,7 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
  *
  * const program = planCiLanePartitions("test-integration", CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: false,
- *   mode: "auto", to: "HEAD", last: false, changesetStatus: false,
+ *   mode: "auto", to: "HEAD", last: false,
  *   validateEnvelopes: false
  * }))
  * console.log(Effect.isEffect(program)) // true
@@ -2969,7 +2862,6 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
  *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
- *   changesetStatus: false,
  *   validateEnvelopes: false
  * }))
  * console.log(Effect.isEffect(program)) // true
@@ -3071,10 +2963,6 @@ export const ciLaneCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Run the turbo-backed lane in CI's --affected pull-request shape")
     ),
-    selectionOnly: Flag.Boolean("selection-only").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Storybook only: write should_run to GITHUB_OUTPUT without building or testing")
-    ),
     base: Flag.String("base").pipe(
       Flag.withDescription(
         `Base git ref for affected/docgen/fallow/commitlint shapes (default ${CI_LANE_DEFAULT_BASE})`
@@ -3102,14 +2990,10 @@ export const ciLaneCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Lint only the last commit (commitlint --last)")
     ),
-    changesetStatus: Flag.Boolean("changeset-status").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Also run the changeset status check (CI passes this on pull requests)")
-    ),
     docsOnly: Flag.Boolean("docs-only").pipe(
       Flag.withDefault(false),
       Flag.withDescription(
-        "repo-sanity: run only the checks a documentation-only diff can fail (home path law, changeset graph and status)"
+        "repo-sanity: run only the checks a documentation-only diff can fail (home path law and repository scans)"
       )
     ),
     skipSkillsLock: Flag.Boolean("skip-skills-lock").pipe(
@@ -3202,7 +3086,6 @@ export const ciLaneCommand = Command.make(
   Effect.fnUntraced(function* ({
     affected,
     base: baseFlag,
-    changesetStatus,
     docsOnly,
     skipSkillsLock,
     eventBase,
@@ -3225,7 +3108,6 @@ export const ciLaneCommand = Command.make(
     plannedPartitions,
     runs,
     seed,
-    selectionOnly,
     shard,
     summarize,
     to,
@@ -3287,7 +3169,6 @@ export const ciLaneCommand = Command.make(
       coverageOnly,
       to,
       last,
-      changesetStatus,
       validateEnvelopes,
       runs,
       seed,
@@ -3300,20 +3181,6 @@ export const ciLaneCommand = Command.make(
 
     if (list) {
       return yield* printCiLaneList().pipe(Effect.catchTag("CiCommandError", reportCiCommandError));
-    }
-
-    if (selectionOnly) {
-      return yield* Effect.gen(function* () {
-        if (!O.contains(lane, "storybook")) {
-          return yield* CiCommandError.make({ message: "--selection-only is supported only for the Storybook lane." });
-        }
-        const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
-        const selected = affected ? yield* resolveStorybookLaneAffected(repoRoot, base) : true;
-        const outputs = yield* ActionOutputs;
-        yield* outputs
-          .set("should_run", selected ? "true" : "false")
-          .pipe(CiCommandError.mapError("Failed to write Storybook selection to GITHUB_OUTPUT."));
-      }).pipe(Effect.catchTag("CiCommandError", reportCiCommandError));
     }
 
     if (planPartitions) {
@@ -3389,7 +3256,6 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "test-unit",
   "ecosystem",
   "labs",
-  "storybook",
   "test-integration",
   "property",
   "docgen",
@@ -3397,10 +3263,9 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "coverage",
   "desktop-ipc",
   "fallow",
-  "nix",
 ];
 
-const CI_LOCAL_FAST_SKIPS: ReadonlyArray<CiLaneId> = ["coverage", "storybook", "test-integration", "nix"];
+const CI_LOCAL_FAST_SKIPS: ReadonlyArray<CiLaneId> = ["coverage", "test-integration"];
 
 type CiLocalOptions = {
   readonly affected: boolean;
@@ -3430,23 +3295,6 @@ const parseCiLocalLaneSelection = Effect.fn("CiLane.parseCiLocalLaneSelection")(
   return options.fast ? A.filter(requested, (laneId) => !A.contains(CI_LOCAL_FAST_SKIPS, laneId)) : requested;
 });
 
-const currentGitBranch = Effect.fn("CiLane.currentGitBranch")(function* (
-  repoRoot: string
-): Effect.fn.Return<string, CiCommandError, Git> {
-  const git = yield* Git;
-  return yield* git.currentBranch(repoRoot, { mode: "show-current" }).pipe(
-    Effect.mapBoth({
-      onFailure: adaptGitKitError(GitCommand.currentBranch("show-current"), {
-        onSpawnFailure: () => CiCommandError.new("Failed to resolve the current git branch."),
-        onNonZeroExit: ({ exitCode }) =>
-          CiCommandError.make({ message: `git branch --show-current failed with exit code ${exitCode}.` }),
-        onTruncated: O.none(),
-      }),
-      onSuccess: O.getOrElse(() => ""),
-    })
-  );
-});
-
 /**
  * **Example** (Configure a CI lane)
  *
@@ -3456,7 +3304,6 @@ const currentGitBranch = Effect.fn("CiLane.currentGitBranch")(function* (
  * const plan = CiLocalStepPlan.make({
  *   affected: false,
  *   base: "origin/main",
- *   onMainBranch: false
  * })
  * console.log(plan.base)
  * ```
@@ -3468,7 +3315,6 @@ export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand:
   S.Struct({
     affected: S.Boolean,
     base: S.String,
-    onMainBranch: S.Boolean,
   }).pipe(
     $I.annoteSchema("CiLocalStepPlan", {
       description: "Resolved shape for planning the local battery's lane dispatch steps.",
@@ -3477,7 +3323,6 @@ export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand:
 ) {}
 
 // decision: labs-full-glob
-// decision: storybook-affected-probe
 const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArray<string> => {
   const affectedFlags = plan.affected ? ["--affected", "--base", plan.base] : A.empty<string>();
   const turboShapeFlags = [...affectedFlags, "--summarize"];
@@ -3498,13 +3343,11 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     labs: () => ["--summarize"],
     lint: () => turboShapeFlags,
     "lint-policy": () => turboShapeFlags,
-    nix: A.empty<string>,
     property: () => turboShapeFlags,
-    "repo-sanity": () => (plan.onMainBranch ? A.empty<string>() : ["--changeset-status"]),
+    "repo-sanity": A.empty<string>,
     sast: A.empty<string>,
     secrets: A.empty<string>,
     security: A.empty<string>,
-    storybook: () => turboShapeFlags,
     "test-integration": () => turboShapeFlags,
     "test-unit": () => turboShapeFlags,
   });
@@ -3526,7 +3369,7 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
  * ```ts
  * import { CiLocalStepPlan, ciLaneDispatchStep } from "@beep/repo-cli/commands/Ci"
  *
- * const plan = CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false })
+ * const plan = CiLocalStepPlan.make({ affected: true, base: "origin/main" })
  * console.log(ciLaneDispatchStep("/repo", "quality:check", "check", plan).args)
  * ```
  *
@@ -3564,7 +3407,7 @@ export const ciLaneDispatchStep: {
  * const steps = ciLocalStepsForTesting(
  *   "/repo",
  *   ["fallow"],
- *   CiLocalStepPlan.make({ affected: false, base: "origin/main", onMainBranch: false })
+ *   CiLocalStepPlan.make({ affected: false, base: "origin/main" })
  * )
  * console.log(A.map(steps, (step) => step.label))
  * ```
@@ -3601,7 +3444,7 @@ export const ciLocalStepsForTesting: {
  * import type { CiLaneId } from "@beep/repo-cli/commands/Ci"
  *
  * const selection: ReadonlyArray<CiLaneId> = ["check"]
- * const plan = CiLocalStepPlan.make({ affected: false, base: "origin/main", onMainBranch: false })
+ * const plan = CiLocalStepPlan.make({ affected: false, base: "origin/main" })
  * const inputs = ciLocalLaneInputsForTesting(selection, ciLocalStepsForTesting("/repo", selection, plan))
  * console.log(inputs[0]?.[0]) // "check"
  * ```
@@ -3623,9 +3466,6 @@ export const ciLocalLaneInputsForTesting: {
  * Run the faithful local CI battery: every locally-runnable check.yml lane.
  *
  * **Details**
- *
- * The current branch is read with `Git.currentBranch` in `show-current` mode, so a detached HEAD
- * reads as an empty branch name.
  *
  * Every Turbo-backed lane replays with `--summarize`, as check.yml dispatches it, so the local argv
  * stays identical to the hosted one; it writes only gitignored `.turbo/runs/*.json` receipts.
@@ -3656,11 +3496,10 @@ export const runCiLocal = Effect.fn("CiLane.runCiLocal")(function* (
 ): Effect.fn.Return<void, CiCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed, CiLaneEnvironment> {
   const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
   const selection = yield* parseCiLocalLaneSelection(options);
-  const branch = yield* currentGitBranch(repoRoot);
   const steps = ciLocalStepsForTesting(
     repoRoot,
     selection,
-    CiLocalStepPlan.make({ affected: options.affected, base: options.base, onMainBranch: branch === "main" })
+    CiLocalStepPlan.make({ affected: options.affected, base: options.base })
   );
 
   yield* Console.log(`[ci] local battery: ${A.join(selection, ", ")}`);
@@ -3700,7 +3539,7 @@ export const ciLocalCommand = Command.make(
     ),
     fast: Flag.Boolean("fast").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Skip the slow lanes: coverage, test-integration, nix")
+      Flag.withDescription("Skip the slow lanes: coverage, test-integration")
     ),
     lanes: Flag.String("lanes").pipe(
       Flag.withDescription("Comma-separated lane ids to run (default: the full battery)"),

@@ -60,10 +60,7 @@ on the last two.
   `DECISIONS.md` park entry on every surface (fourth trigger: the
   training-data-flywheel coda as a docs-surface goal); ATLAS now links the
   authoritative list instead of copying it. Next Open Question unchanged.
-- 2026-08-25: the closing reflection from this conversation was enshrined at
-  the repo root as
-  [`A_LETTER_FROM_THE_OTHER_SIDE_OF_THE_LOOP.md`](../../A_LETTER_FROM_THE_OTHER_SIDE_OF_THE_LOOP.md),
-  sibling to the schema-is-truth fever dream.
+- 2026-08-25: The closing reflection became the essay *A Letter From the Other Side of the Loop*.
 - 2026-08-25: packet opened as a preservation capture of the
   knowledge-endgame conversation (four-part synthesis + training-data
   flywheel); parked same day by operator intent — no pivot, don't lose it.

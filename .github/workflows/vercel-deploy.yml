@@ -2,7 +2,7 @@ name: Vercel Deploy
 
 # Deploys the Vercel apps that a change actually affects. Git-triggered
 # Vercel deployments are off (`git.deploymentEnabled: false` in
-# apps/todox/vercel.json and apps/oip-web/vercel.json): with three projects
+# apps/oip-web/vercel.json): with multiple projects
 # connected to one high-velocity repository, every push to every branch built
 # all of them and the Hobby team ran out of its 100 deployments a day, so
 # almost every PR head carried "Deployment rate limited" statuses. Vercel's
@@ -33,7 +33,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - apps/todox/**
       - apps/oip-web/**
       - .github/workflows/vercel-deploy.yml
   workflow_dispatch:
@@ -41,7 +40,7 @@ on:
       project:
         description: Vercel project to deploy from the selected ref.
         type: choice
-        options: [oip-web, oip-web-staging, todox]
+        options: [oip-web, oip-web-staging]
         default: oip-web
       production:
         description: Deploy to the project's production target (oip-web-staging production is staging.oip.law).
@@ -63,7 +62,6 @@ env:
   # Project ids are not secret; the token is.
   VERCEL_APPS: >-
     [
-      {"project": "todox", "package": "@beep/todox", "root": "apps/todox", "projectId": "prj_eoEEF4dQsjyQM809EwAcVKtwQBNr", "auto": true},
       {"project": "oip-web", "package": "@beep/oip-web", "root": "apps/oip-web", "projectId": "prj_J5xqp5jg7POGvoIwOj7e1axpoPxb", "auto": true},
       {"project": "oip-web-staging", "package": "@beep/oip-web", "root": "apps/oip-web", "projectId": "prj_orJn2nvxflBiJqPF0VWLOD0RFAzE", "auto": false}
     ]

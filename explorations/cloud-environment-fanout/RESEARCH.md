@@ -90,7 +90,7 @@ repo PRs #885 and #887.
 | Cursor Cloud Agent bootstrap | `.cursor/install.sh`, `.cursor/environment.json` | **extend** → generalized into `scripts/cloud/bootstrap.sh`; `.cursor/install.sh` becomes a thin caller |
 | Pinned toolchain inputs | `.bun-version`, `.bun-linux-x64.sha256`, `.nvmrc`, `mise.toml` | reuse |
 | CI install recipe (retry loop, `--frozen-lockfile`) | `.github/actions/setup-monorepo-ci/action.yml` | reuse the pattern |
-| Turbo remote-cache read-only quad | `scripts/enable-turbo-remote-reads.sh`, `standards/turbo-remote-cache.md` | reuse as environment variables |
+| Turbo remote-cache read-only quad | `scripts/enable-turbo-remote-reads.sh`, standards/turbo-remote-cache.md | reuse as environment variables |
 | Repo hooks that must survive a fresh VM | `.claude/settings.json` SessionStart (`packet-projections.sh`, `yeet-inbox.sh`, graft loader, `hook-pulse.sh`) | reuse; all already fail open (`\|\| true`, `exit 0`), so an unprovisioned VM degrades to no projections rather than a blocked session |
 | Pool doctrine and lane recipes | `goals/agent-pool-doctrine`, `docs/runbooks/agent-pools.md` | reuse; cloud lanes are the cloud sibling of the Cursor lane |
 | 1Password agent shim doctrine | `AGENTS.md` § 1Password, `docs/runbooks/onepassword-beep-secrets-layout.md` | reuse; Codex cannot hold the service-account token at agent phase |

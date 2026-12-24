@@ -39,17 +39,6 @@ Notes:
   `Array`/`String`/`Object` methods, strict boolean expressions, and house
   `@category`/`@since` JSDoc on exports.
 
-## Storybook stories
-
-Stories live in `stories/` (NOT under `src/`), mirroring `src/components/`
-(`stories/components/<name>.stories.tsx`). They import components via the
-`@beep/ui/components/<name>` alias.
-
-The story files stay package-local, but the Storybook runtime and validation
-live in `@beep/storybook` (`apps/storybook`). Run the root Storybook commands to
-serve, build, lint, type-check, and browser-test stories across foundation
-UI-system packages.
-
 ## Development
 
 ```bash
@@ -64,12 +53,6 @@ bun run test
 
 # Lint / autofix
 bun run lint:fix
-
-# Storybook dev server for package-local stories
-bun run --cwd ../../../.. storybook
-
-# Run stories as browser tests (Playwright Chromium)
-bun run --cwd ../../../.. test:storybook
 ```
 
 ## License

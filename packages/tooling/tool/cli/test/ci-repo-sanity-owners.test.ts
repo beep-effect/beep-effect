@@ -6,7 +6,6 @@ import {
   runCiLaneSteps,
 } from "@beep/repo-cli/commands/Ci";
 import {
-  githubCheckRepoSanityLanesForTesting,
   LintPolicyAffectedTargets,
   PREBUILT_DOCS_OXLINT_CONFIG,
   QualityTaskGroupFailed,
@@ -34,15 +33,14 @@ import { NodeTestLayer } from "./support/CommandTest.ts";
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 import type { CiLaneId } from "@beep/repo-cli/commands/Ci";
 
-// hosted-setup-tax slice 2 (PERIH-02, PERIL-04): Repo Sanity is the one hosted
-// owner of `lint:shadcn`, and the changeset graph check runs once in it. It is
-// also the one hosted owner of the check-census compiler stamp check.
-
 const REPO_ROOT = "/repo";
 const SHADCN_TASK = "lint:shadcn";
 const SHADCN_STEP = "ci:repo-sanity:shadcn";
 const STAMP_FLAG = "--stamp-only";
 const STAMP_STEP = "ci:repo-sanity:check-census-stamp";
+const HOME_PATHS_LAW = "private-home-paths";
+const HOME_PATHS_TASK = "lint:private-home-paths";
+const COMMENT_LAW_TASK = "lint:comment-law";
 const MARKER_FILE = "target-ran.txt";
 const isQualityTaskGroupFailed = S.is(QualityTaskGroupFailed);
 
@@ -57,9 +55,7 @@ const readCheckWorkflow = (): unknown => pipe(R.values(checkWorkflowText), A.hea
 const isText = S.is(S.String);
 const isLaneId = (value: unknown): value is CiLaneId => isText(value) && A.contains(CI_LANE_ID_VALUES, value);
 
-// The hosted shapes check.yml passes `ci lane repo-sanity`: `--changeset-status`
-// on pull requests, no flags on pushes to main.
-const pushOptions = CiLaneRunOptions.make({
+const repoSanityOptions = CiLaneRunOptions.make({
   affected: false,
   base: "origin/main",
   head: "HEAD",
@@ -67,10 +63,8 @@ const pushOptions = CiLaneRunOptions.make({
   mode: "affected",
   to: "HEAD",
   last: false,
-  changesetStatus: false,
   validateEnvelopes: false,
 });
-const pullRequestOptions = CiLaneRunOptions.make({ ...pushOptions, changesetStatus: true });
 
 const runsShadcn = (step: QualityTaskStep): boolean => A.contains(step.args, SHADCN_TASK);
 const runsCensusStamp = (step: QualityTaskStep): boolean =>
@@ -93,8 +87,8 @@ const checkWorkflowOwners = (
     const laneOwners = isLaneId(laneId)
       ? A.flatMap(
           [
-            ["pull_request", pullRequestOptions],
-            ["push", pushOptions],
+            ["pull_request", repoSanityOptions],
+            ["push", repoSanityOptions],
           ] as const,
           ([event, options]) =>
             A.some(ciLaneStepsForTesting(REPO_ROOT, laneId, options), runs)
@@ -120,20 +114,34 @@ const shadcnInLintPolicy = (step: QualityTaskStep): boolean =>
   A.contains(turboTaskNames(step), SHADCN_TASK) || runsShadcn(step);
 
 // The hosted Lint Policy plan in both scopes: full (no targets) and changed.
-const lintPolicyOwners = (runs: (step: QualityTaskStep) => boolean): ReadonlyArray<HostedOwner> =>
+const lintPolicyOwners = (
+  runs: (step: QualityTaskStep) => boolean,
+  requiredContexts: ReadonlyArray<string> = []
+): ReadonlyArray<HostedOwner> =>
   A.flatMap(
     [
-      ["full", undefined],
-      ["changed", LintPolicyAffectedTargets.make({ jsdoc: ["packages/a"], deprecatedApis: ["packages/a"] })],
+      ["full", {}],
+      ["unprobed", { base: "origin/main" }],
+      [
+        "changed",
+        {
+          base: "origin/main",
+          targets: LintPolicyAffectedTargets.make({
+            jsdoc: ["packages/a"],
+            deprecatedApis: ["packages/a"],
+            laws: ["packages/a"],
+          }),
+        },
+      ],
     ] as const,
-    ([scope, targets]) =>
+    ([scope, options]) =>
       A.some(
         A.flatten(
           rootLintPolicyStagesForTesting(REPO_ROOT, {
-            base: "origin/main",
             hosted: true,
             docsConfig: PREBUILT_DOCS_OXLINT_CONFIG,
-            ...(targets === undefined ? {} : { targets }),
+            requiredContexts,
+            ...options,
           })
         ),
         runs
@@ -177,44 +185,17 @@ describe("one hosted lint:shadcn owner (PERIH-02)", () => {
       isText
     );
     expect(A.some(scripts, Str.includes("ci workflow-lint"))).toBe(false);
-    A.forEach([pullRequestOptions, pushOptions], (options) => {
-      const labels = A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), (step) => step.label);
-      assertSome(
-        A.findFirstIndex(labels, (label) => label === "ci:repo-sanity:workflow-lint"),
-        0
-      );
-      expect(A.contains(labels, SHADCN_STEP)).toBe(true);
-    });
+    const labels = A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions), (step) => step.label);
+    assertSome(
+      A.findFirstIndex(labels, (label) => label === "ci:repo-sanity:workflow-lint"),
+      0
+    );
+    expect(A.contains(labels, SHADCN_STEP)).toBe(true);
   });
 
   it("runs the Repo Sanity body under the collecting policy", () => {
     expect(ciLaneFailurePolicy("repo-sanity")).toBe("collect-all");
     expect(ciLaneFailurePolicy("jsdoc-ratchet")).toBe("fail-fast");
-  });
-});
-
-describe("one changeset-graph execution in Repo Sanity (PERIL-04)", () => {
-  it("plans the changeset graph check once, as a lane of the collect-all repo-sanity group the body runs once", () => {
-    const groupCommand = "run beep quality github-checks repo-sanity --collect-all";
-    A.forEach([pullRequestOptions, pushOptions], (options) => {
-      const body = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options);
-      expect(A.filter(body, (step) => A.join(step.args, " ") === groupCommand)).toHaveLength(1);
-      const labels = [
-        ...A.map(body, (step) => step.label),
-        ...A.map(githubCheckRepoSanityLanesForTesting(REPO_ROOT), (lane) => lane.id),
-      ];
-      expect(A.filter(labels, Str.includes("changeset-graph"))).toEqual(["repo-sanity:changeset-graph"]);
-      expect(A.some(body, (step) => A.contains(step.args, "changeset-graph"))).toBe(false);
-    });
-    const lane = O.getOrThrow(
-      A.findFirst(
-        githubCheckRepoSanityLanesForTesting(REPO_ROOT),
-        (entry) => entry.id === "repo-sanity:changeset-graph"
-      )
-    );
-    // The remaining lane runs the same command whose corrupt-fixture cases
-    // stay red in changeset-graph.test.ts.
-    expect([...lane.step.args]).toEqual(["run", "beep", "quality", "changeset-graph"]);
   });
 });
 
@@ -230,13 +211,11 @@ describe("one hosted check-census stamp owner", () => {
       { owner: "check.yml#verify", event: "push" },
     ]);
     // One step per body, under its own label, running the stamp check alone.
-    A.forEach([pullRequestOptions, pushOptions], (options) => {
-      const stampSteps = A.filter(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), runsCensusStamp);
-      expect(A.map(stampSteps, (step) => step.label)).toEqual([STAMP_STEP]);
-      expect(A.map(stampSteps, (step) => [...step.args])).toEqual([
-        ["run", "beep", "quality", "check-census", STAMP_FLAG],
-      ]);
-    });
+    const stampSteps = A.filter(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions), runsCensusStamp);
+    expect(A.map(stampSteps, (step) => step.label)).toEqual([STAMP_STEP]);
+    expect(A.map(stampSteps, (step) => [...step.args])).toEqual([
+      ["run", "beep", "quality", "check-census", STAMP_FLAG],
+    ]);
   });
 
   // A documentation-only diff can move neither the baseline nor the compiler.
@@ -244,9 +223,54 @@ describe("one hosted check-census stamp owner", () => {
     const docsBody = ciLaneStepsForTesting(
       REPO_ROOT,
       "repo-sanity",
-      CiLaneRunOptions.make({ ...pullRequestOptions, docsOnly: true })
+      CiLaneRunOptions.make({ ...repoSanityOptions, docsOnly: true })
     );
     expect(A.some(docsBody, runsCensusStamp)).toBe(false);
+  });
+});
+
+describe("one hosted home path law owner", () => {
+  const runsHomePaths = (step: QualityTaskStep): boolean =>
+    A.contains(step.args, HOME_PATHS_LAW) || A.contains(turboTaskNames(step), HOME_PATHS_TASK);
+  const runsCommentLaw = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), COMMENT_LAW_TASK);
+  const everyPolicyScope = [
+    { owner: "lint-policy:full", event: "any" },
+    { owner: "lint-policy:unprobed", event: "any" },
+    { owner: "lint-policy:changed", event: "any" },
+  ];
+  const docsOnlyBody = ciLaneStepsForTesting(
+    REPO_ROOT,
+    "repo-sanity",
+    CiLaneRunOptions.make({ ...repoSanityOptions, docsOnly: true })
+  );
+
+  it("runs the law in Repo Sanity alone while the ruleset requires that lane", () => {
+    expect([
+      ...checkWorkflowOwners(readCheckWorkflow(), runsHomePaths, HOME_PATHS_LAW),
+      ...lintPolicyOwners(runsHomePaths, ["Repo Sanity"]),
+    ]).toEqual([
+      { owner: "check.yml#verify", event: "pull_request" },
+      { owner: "check.yml#verify", event: "push" },
+    ]);
+  });
+
+  it("scans the whole tracked tree in the full body and in the documentation body", () => {
+    const bodies = [ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions), docsOnlyBody];
+    A.forEach(bodies, (body) => {
+      expect(A.map(A.filter(body, runsHomePaths), (step) => [...step.args])).toEqual([
+        ["run", "beep", "laws", HOME_PATHS_LAW, "--check"],
+      ]);
+    });
+  });
+
+  it("keeps the law in every hosted Lint Policy scope when the ruleset does not require Repo Sanity", () => {
+    expect(lintPolicyOwners(runsHomePaths)).toEqual(everyPolicyScope);
+    expect(lintPolicyOwners(runsHomePaths, ["Lint", "JSDoc Ratchet"])).toEqual(everyPolicyScope);
+  });
+
+  it("keeps the comment law in Lint Policy, because the documentation body of Repo Sanity does not run it", () => {
+    expect(A.some(docsOnlyBody, (step) => step.label === COMMENT_LAW_TASK)).toBe(false);
+    expect(lintPolicyOwners(runsCommentLaw, ["Repo Sanity"])).toEqual(everyPolicyScope);
   });
 });
 
@@ -260,7 +284,7 @@ const replayWithEarlierReds = Effect.fn("RepoSanityOwnersTest.replayWithEarlierR
   const path = yield* Path.Path;
   const dir = yield* fs.makeTempDirectoryScoped({ prefix: "repo-sanity-mask-" });
   const marker = path.join(dir, MARKER_FILE);
-  const body = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pullRequestOptions);
+  const body = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions);
   const targetIndex = O.getOrThrow(A.findFirstIndex(body, (step) => step.label === label));
   expect(targetIndex).toBeGreaterThan(0);
   const replay = A.map(A.take(body, targetIndex + 1), (step, index) =>

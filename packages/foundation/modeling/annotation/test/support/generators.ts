@@ -107,13 +107,13 @@ export const generationOf = (pair: GenerationPair): Generation => Generation.mak
 const mentionClasses: A.NonEmptyReadonlyArray<TermIri> = [
   TermIri.make(iri("office-action:claim")),
   TermIri.make(iri("office-action:distinction")),
-  TermIri.make(iri("semantica:person")),
-  TermIri.make(iri("semantica:organization")),
+  TermIri.make(iri("schema:Person")),
+  TermIri.make(iri("schema:Organization")),
 ];
 
 const predicates: A.NonEmptyReadonlyArray<TermIri> = [
-  TermIri.make(iri("semantica:affiliatedWith")),
-  TermIri.make(iri("semantica:authoredBy")),
+  TermIri.make(iri("schema:memberOf")),
+  TermIri.make(iri("dcterms:creator")),
 ];
 
 const dateTimeMinimum = -8_640_000_000_000_000;

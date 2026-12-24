@@ -132,8 +132,9 @@ Claude, Codex, Cursor and Antigravity usage also comes from T3's `t3-usage-snaps
 `usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). T3 rewrites them
 about every five minutes, but only while one of its windows is in use. When one of its readings is over
 five minutes old, the board, `accounts status` and a live Palantiri headroom read therefore run
-`t3 usage limits --refresh` on the default directory; T3 keeps its own five-minute limit on Claude. A T3 build without that flag, or a server that is
-not running, leaves the readings as they are, and the board says so once one is too old to rank. Set each
+`t3 usage limits --refresh` on the default directory. They ask again after five minutes, or at once when another reading has come due since.
+A T3 build without that flag, or a server that is not running, leaves the readings as they are, and the board says so
+and names the accounts once one is too old to rank. Set each
 `claudePlans[].email` to match the statusline label when T3 omits the email. A Claude instance on a
 custom API endpoint gets no row, because the proxy's accounts have their own.
 The freshest reading wins. Fable has its own weekly limit alongside the all-models limit.
@@ -377,7 +378,7 @@ is the truth; this copy is rendered by hand from it.
 | `cheap-gates` | local | hosted-only | `Repo Sanity` |
 | `lint-policy` | local | hosted-only | `Heavy / Lint Policy` |
 | `lint` | local | local | — |
-| `repo-sanity` | local | local | — |
+| `repo-sanity` | local | hosted-only | `Repo Sanity` |
 | `check` | local | hosted-only | `Heavy / Check` |
 | `docgen` | local | hosted-only | `Heavy / Docgen` |
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
@@ -412,7 +413,7 @@ come only from `goals/compute-profile-gate-routing/research/2026-11-13-worker-ho
 | `check` | refused | first run: the `@beep/repo-cli` test type-check's `tsc` held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap |
 | `lint-policy` | refused | owns that test-file type check (2.59 GB, above); the full `lint effect-vitest` scan reached 2.24 GB before a pressure watchdog stopped it |
 | `cheap-gates` | refused | No measured worker budget |
-| `repo-sanity` | changeset status only; the full lane is refused | the narrowed worker final-check peaked at 600–609 MB |
+| `repo-sanity` | refused | No measured worker budget |
 | `docgen` | refused | no measured worker budget |
 
 Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget

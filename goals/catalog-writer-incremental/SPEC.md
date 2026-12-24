@@ -2,7 +2,7 @@
 
 ## Objective
 
-Make the lefthook catalog writers (`beep lint schema-catalog --write --stage`, and the
+Make the lefthook catalog writers (beep lint schema-catalog --write --stage, and the
 instrumentation-catalog twin) parse only the staged files and splice their entries into the existing
 per-package shards, so a commit costs the ~1 GB bun + ts-morph floor on every host instead of
 1 GB + ~1.7 GB per 1000 files of each owning package (a `@beep/repo-cli` touch is 5.3 GB today).
@@ -29,7 +29,7 @@ Higher sources outrank lower sources when they conflict.
 
 ## Target Surfaces
 
-- `packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts` and the instrumentation-catalog command.
+- packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts and the instrumentation-catalog command.
 - `packages/tooling/library/repo-cli-kit/**` `ShardScope` (per-file scope in addition to per-package scope).
 - The `lefthook.yml` comment describing the hook's cost.
 
@@ -42,7 +42,7 @@ Higher sources outrank lower sources when they conflict.
 
 ## Acceptance Criteria
 
-- [ ] Scoped run over the five exploration fixture files (`packages/epistemic/server/test/RetentionCalibrationCLI.test.ts`, `packages/foundation/ui-system/editor/test/capability-catalog.test.ts`, `packages/tooling/tool/cli/src/commands/Goals/ArchiveExecution.service.ts`, `packages/tooling/tool/cli/src/commands/Lint/EffectSchemaInventory.schemas.ts`, `packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts`) ≤ 1.5 GB max RSS (`/usr/bin/time -v`), 5.31 GB today, with byte-identical shards.
+- [ ] Scoped run over the five exploration fixture files (`packages/epistemic/server/test/RetentionCalibrationCLI.test.ts`, `packages/foundation/ui-system/editor/test/capability-catalog.test.ts`, `packages/tooling/tool/cli/src/commands/Goals/ArchiveExecution.service.ts`, packages/tooling/tool/cli/src/commands/Lint/EffectSchemaInventory.schemas.ts, packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts) ≤ 1.5 GB max RSS (`/usr/bin/time -v`), 5.31 GB today, with byte-identical shards.
 - [ ] Deleting a schema module and running the hook path drops its entries; full run then reports `is current`.
 - [ ] Tests cover add, modify, delete and move for both writers.
 - [ ] No unrelated refactors or formatting churn.
@@ -54,8 +54,8 @@ Higher sources outrank lower sources when they conflict.
 | Packet launcher size | `test "$(wc -m < goals/catalog-writer-incremental/GOAL.md)" -le 4000` | Passes |
 | Manifest JSON | `jq . goals/catalog-writer-incremental/ops/manifest.json` | Passes |
 | Whitespace | `git diff --check -- goals/catalog-writer-incremental` | Passes |
-| RSS budget | `/usr/bin/time -v bun run beep lint schema-catalog <five fixture files>` | Max RSS ≤ 1.5 GB |
-| Parity | `bun run beep lint schema-catalog` after the incremental write | `is current` |
+| RSS budget | /usr/bin/time -v bun run beep lint schema-catalog &lt;five fixture files> | Max RSS ≤ 1.5 GB |
+| Parity | bun run beep lint schema-catalog after the incremental write | `is current` |
 | Package verify | `bun run beep quality package-verify @beep/repo-cli` | Passes |
 
 ## Stop Conditions

@@ -163,7 +163,6 @@ export const productionConfig: StackConfig = StackConfig.make({
   }),
   environments: [
     mainOnly("beep-effect-web-prod", [stateRoleVariable]),
-    mainOnly("storybook-prod", [stateRoleVariable]),
     mainOnly("turbo-cache-prod", [stateRoleVariable]),
     mainOnly("turbo-cache-write", []),
     mainOnly("fleet-watch", [VariableSpec.make({ name: "FLEET_WATCH_APP_CLIENT_ID", value: "Iv23libfygPGvZKKcDb4" })]),
@@ -238,6 +237,10 @@ export const productionConfig: StackConfig = StackConfig.make({
       "environment",
       "Its deployment policy is a tag pattern; GitHub.Environment recreates missing custom policies as branch policies only."
     )("professional-desktop-release"),
+    unmanaged(
+      "environment",
+      "Left by the destroyed Storybook stack, with its ALCHEMY_STATE_ROLE_ARN variable; deleting it is an attended act (docs/runbooks/alchemy-infra.md)."
+    )("storybook-prod"),
     ...A.map(
       [
         "Preview",
@@ -304,11 +307,15 @@ export const productionConfig: StackConfig = StackConfig.make({
       ],
       unmanaged("secret", "Produced by the turbo cache stack; not duplicated here.")
     ),
-    ...A.flatMap(["beep-effect-web-prod", "storybook-prod", "turbo-cache-prod"], (environment) =>
+    ...A.flatMap(["beep-effect-web-prod", "turbo-cache-prod"], (environment) =>
       A.map(
         [`${environment}/CLOUDFLARE_API_TOKEN`, `${environment}/CLOUDFLARE_ACCOUNT_ID`],
         unmanaged("secret", "Cloudflare deploy credentials for that stack; not duplicated here.")
       )
+    ),
+    ...A.map(
+      ["storybook-prod/CLOUDFLARE_API_TOKEN", "storybook-prod/CLOUDFLARE_ACCOUNT_ID"],
+      unmanaged("secret", "Copies left on the destroyed Storybook stack's environment; no workflow reads them.")
     ),
     ...A.map(
       ["hook-714397446"],
@@ -349,8 +356,6 @@ export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
     "Repository",
     "Environment-beep-effect-web-prod",
     "EnvironmentVariable-beep-effect-web-prod-ALCHEMY_STATE_ROLE_ARN",
-    "Environment-storybook-prod",
-    "EnvironmentVariable-storybook-prod-ALCHEMY_STATE_ROLE_ARN",
     "Environment-turbo-cache-prod",
     "EnvironmentVariable-turbo-cache-prod-ALCHEMY_STATE_ROLE_ARN",
     "Environment-turbo-cache-write",

@@ -128,7 +128,7 @@ embeddings. The feature stays; the Python venv and its supply chain go.
 **Question:** Where do Alchemy stacks live?
 
 **Answer:** App deploys sit beside the app (an `alchemy.run.ts` beside `apps/oip-web`,
-an `alchemy.run.ts` beside `apps/storybook`, as `apps/beep-effect-web` already does). Repo-platform stacks
+an `alchemy.run.ts` beside apps/storybook, as `apps/beep-effect-web` already does). Repo-platform stacks
 become `@beep/infra-<name>` packages (tooling kind `infra`) (a new tooling kind: `@beep/infra-ci-runners`,
 `@beep/infra-turbo-cache`, `@beep/infra-github`, `@beep/infra-cost-controls`,
 `@beep/infra-hosts`), each created with `beep create-package`. Repo-owned Alchemy resources

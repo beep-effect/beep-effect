@@ -139,9 +139,6 @@ extend-exclude = [
   # and exact offsets. Correcting their typos would invalidate provenance/anchors.
   "packages/law-practice/domain/test/fixtures/claim-element/**",
   "packages/law-practice/server/test/fixtures/claim-element/**",
-  # Semantica gold labels quote source papers verbatim (anchors verify
-  # byte-exact against the corpus text) — their spelling is not ours to fix.
-  "apps/labs/semantica/fixtures/gold/**",
   # Dependency patches: unified-diff context lines truncate mid-word by
   # format design, which reads as a typo to the checker.
   "patches/*.patch",
@@ -162,7 +159,6 @@ extend-exclude = [
   ".next/**",
   "**/storybook-static/**",
   ".beep/**",
-  "scratchpad/**",
   "explorations/**",
   "outputs/agent-reliability/**",
   "goals/**",
