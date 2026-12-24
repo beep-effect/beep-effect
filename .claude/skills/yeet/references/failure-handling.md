@@ -88,7 +88,7 @@ Read when a publish, proof, or hosted check fails and the summary line is not en
   stale-base refusals. Intent refusals print a summarized path list on stderr;
   the full list lives in the packet. Known sub-lane hints cover typos,
   terse-effect, every cheap gate, docgen, changeset status, secrets, SAST,
-  security, and Nix. Hint selection follows the lane-run record: a tier lane's
+  and security. Hint selection follows the lane-run record: a tier lane's
   `repairCommand` in `verdict.json` is its first red inner lane's repair
   command, and each red inner lane carries its own (the catalog hint for its
   exact lane id, else a known marker inside that lane's own output segment,

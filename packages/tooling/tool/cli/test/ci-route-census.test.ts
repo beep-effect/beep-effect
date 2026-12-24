@@ -483,7 +483,6 @@ const LANE_WORK_ENTRY_STEPS: ReadonlyArray<string> = [
   "Run Fallow envelopes",
   "Run Labs lane",
   "Run Lint shard",
-  "Run Nix checks",
   "Run SAST",
   "Run Test Integration partition",
   "Run Test Unit shard",

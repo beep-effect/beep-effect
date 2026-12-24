@@ -482,7 +482,7 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
  * ```
  *
  * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered pre-push lane specifications for secrets, security, SAST, and Nix.
+ * @returns Ordered pre-push lane specifications for secrets, security, and SAST.
  * @category utilities
  * @since 0.0.0
  */
@@ -508,7 +508,6 @@ export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray
     "preflight",
     ciLaneStep(repoRoot, "quality:sast", "sast")
   ),
-  githubCheckLane("quality:nix", "pre-push", "environment", "preflight", ciLaneStep(repoRoot, "quality:nix", "nix")),
 ];
 
 /**
@@ -933,7 +932,6 @@ export const githubCheckLanesForModeForTesting: {
     Match.when("secrets", () => externalLane("quality:secrets")),
     Match.when("security", () => externalLane("quality:security")),
     Match.when("sast", () => externalLane("quality:sast")),
-    Match.when("nix", () => externalLane("quality:nix")),
     Match.when("pre-push", () => [
       ...githubCheckQualityLanes(repoRoot),
       ...githubCheckFallowLanes(repoRoot),
@@ -1036,7 +1034,6 @@ export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes;
  * ```
  *
  * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered pre-push lane specifications for secrets, security, SAST, and Nix.
  * @category testing
  * @since 0.0.0
  */

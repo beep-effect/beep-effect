@@ -32,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "nix", "desktop_ipc", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "ecosystem", "desktop_ipc", "sast", "security"] as const;
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -82,8 +82,8 @@ const relevancePattern = (lane: CiRelevanceLane) =>
  * ```ts
  * import { CiLaneRelevancePatterns } from "@beep/repo-cli/commands/Ci"
  *
- * const lanes = CiLaneRelevancePatterns.make({ nix: "^flake\\.(nix|lock)$" })
- * console.log(lanes.nix) // "^flake\\.(nix|lock)$"
+ * const lanes = CiLaneRelevancePatterns.make({ codegen: "^schema/" })
+ * console.log(lanes.codegen) // "^schema/"
  * ```
  *
  * @category models
@@ -93,7 +93,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
   S.Struct({
     codegen: relevancePattern("codegen"),
     ecosystem: relevancePattern("ecosystem"),
-    nix: relevancePattern("nix"),
     desktop_ipc: relevancePattern("desktop_ipc"),
     sast: relevancePattern("sast"),
     security: relevancePattern("security"),
@@ -491,7 +490,7 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
  * **Details**
  *
  * `lanes` carries each relevance lane's inputs. The rows for Codegen Drift, Ecosystem Contracts,
- * Nix Shell and Professional Desktop IPC Stdio are the path gates those jobs applied after
+ * and Professional Desktop IPC Stdio are the path gates those jobs applied after
  * checkout. SAST reads changed JavaScript and TypeScript, its Semgrep rules and the
  * `@beep/repo-cli` workspace closure that dispatches it. Security reads every dependency-graph
  * manifest, the OSV configuration, the workflows and the same closure, which implements its GitHub
@@ -561,7 +560,6 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // The ecosystem family imports no workspace package: its inputs are the family, the resolved
     // toolchain and the lane body.
     ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),
-    nix: relevance("^flake\\.(nix|lock)$"),
     desktop_ipc: relevance(
       "^apps/professional-desktop/",
       "^packages/(foundation/|(agents|workspace|shared|epistemic)(/|-)|drivers/(pglite|postgres)/)",
@@ -746,7 +744,7 @@ export type CiResourceLane = typeof CiResourceLane.Type;
  * import { CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
  * const all = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, nix: true, desktop_ipc: true, sast: true, security: true,
+ *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
  * })
  * console.log(all.sast) // true
  * ```
@@ -758,7 +756,6 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
   S.Struct({
     codegen: S.Boolean,
     ecosystem: S.Boolean,
-    nix: S.Boolean,
     desktop_ipc: S.Boolean,
     sast: S.Boolean,
     security: S.Boolean,
@@ -774,7 +771,7 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * import { CiChangeProfile, CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
  * const lanes = CiLaneRelevance.make({
- *   codegen: true, ecosystem: true, nix: true, desktop_ipc: true, sast: true, security: true,
+ *   codegen: true, ecosystem: true, desktop_ipc: true, sast: true, security: true,
  * })
  * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, desktopRustRelevant: true, lanes }).goalsOnly)
  * ```

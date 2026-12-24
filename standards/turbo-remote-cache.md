@@ -327,11 +327,7 @@ bodies, local docgen) resolves its cache plan through
 whenever `TURBO_CACHE_DIR` is unset and the arguments carry no `--cache-dir`.
 Cache mode and cache directory are independent, so a caller-supplied `--cache=`
 or `--force` keeps the shared directory. CI stays caller-controlled and keeps
-the hosted runner's own directory. The
-repository `.envrc` exports the same value under direnv for bare `turbo` and
-package-script runs outside the CLI; it needs the direnv binary and a
-whitelisted or allowed checkout, which agent shells and detached proofs do not
-have, so the CLI default is the one that reaches them. The remote-read quad and
+the hosted runner's own directory. The remote-read quad and
 the `TURBO_FORCE` control above are unaffected.
 
 Two things defeat cross-checkout hits:

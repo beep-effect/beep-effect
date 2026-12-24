@@ -47,7 +47,7 @@ and Test Unit intersect that selected set with their deterministic package
 partitions; the bare commands retain the complete local proof contract. The
 full proof also runs the root build and bounded docgen (which compiles the
 fenced code in every titled `**Example** (Title)` section), the repo-wide tsgo
-test/smoke extras, and the secrets/security/SAST/Nix lanes. The command is
+test/smoke extras, and the secrets/security/SAST lanes. The command is
 literally the one CI runs, so a green `yeet verify` should predict green CI on
 the first push. What it does not
 yet replay is CI's *environment* (`CI=true`, blank PR secrets, PR cache posture)

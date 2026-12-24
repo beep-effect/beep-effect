@@ -24,7 +24,6 @@ import * as Str from "effect/String";
 import { CiCommandError } from "./Ci.errors.ts";
 import { cacheNativeSandboxDefaults, cleanupCachePilot, ensureCacheNativeSandbox } from "./CiCachePilotHost.ts";
 import { ciAppendGateReportsCommand } from "./CiGateProjection.ts";
-import { ciNixCommand } from "./CiNix.ts";
 import { CiResourceLane } from "./CiOperational.schemas.ts";
 import { CiOperational, CiOperationalLive } from "./CiOperational.service.ts";
 import { ciShardOverflowCommand } from "./CiShardOverflow.ts";
@@ -151,7 +150,6 @@ export const ciBootstrapCommands = [
   cacheSandboxCommand,
   cachePilotCleanupCommand,
   ciShardOverflowCommand,
-  ciNixCommand,
   ciAppendGateReportsCommand,
   ciTaskOutcomesCommand,
 ] as const;

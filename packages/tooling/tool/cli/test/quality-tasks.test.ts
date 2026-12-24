@@ -1826,18 +1826,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           A.map(steps, (step) => step.label),
           (label) =>
             A.some(
-              [
-                "build",
-                "integration",
-                "docgen",
-                "repo-sanity",
-                "audit",
-                "nix",
-                "sast",
-                "coverage",
-                "storybook",
-                "fallow",
-              ],
+              ["build", "integration", "docgen", "repo-sanity", "audit", "sast", "coverage", "storybook", "fallow"],
               (fragment) => Str.includes(fragment)(label)
             )
         )
@@ -2361,18 +2350,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("maps pre-push external gates after repo diagnostics", () => {
       const lanes = githubCheckPrePushExternalLanesForTesting("/repo");
 
-      expect(A.map(lanes, (lane) => lane.id)).toEqual([
-        "quality:secrets",
-        "quality:security",
-        "quality:sast",
-        "quality:nix",
-      ]);
-      expect(A.map(lanes, (lane) => lane.stage)).toEqual([
-        "diff-security",
-        "diff-security",
-        "diff-security",
-        "environment",
-      ]);
+      expect(A.map(lanes, (lane) => lane.id)).toEqual(["quality:secrets", "quality:security", "quality:sast"]);
+      expect(A.map(lanes, (lane) => lane.stage)).toEqual(["diff-security", "diff-security", "diff-security"]);
       expect(A.every(lanes, (lane) => lane.blockedBy.length === 0)).toBe(true);
     });
 
@@ -2436,7 +2415,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "ci:local",
         [
           ["check", bunScriptStep("ci:check", "process.exit(0)"), O.some("turbo-task-hash")],
-          ["nix", bunScriptStep("ci:nix", "process.exit(7)"), O.none()],
+          ["sast", bunScriptStep("ci:sast", "process.exit(7)"), O.none()],
         ],
         2
       ).pipe(
@@ -4925,7 +4904,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               githubCheckTestLane("quality:secrets", "preflight", "process.exit(1)"),
               githubCheckTestLane("quality:security", "preflight", "await Bun.sleep(1500)"),
               githubCheckTestLane("quality:sast", "preflight", "process.exit(0)"),
-              githubCheckTestLane("quality:nix", "preflight", "process.exit(0)"),
+              githubCheckTestLane("quality:lint", "preflight", "process.exit(0)"),
               githubCheckTestLane("quality:commitlint", "preflight", "process.exit(0)"),
             ],
           }),

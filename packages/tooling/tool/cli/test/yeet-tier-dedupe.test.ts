@@ -279,7 +279,7 @@ describe("same-attempt CI parity reuse (M12)", () => {
         const [twin, lonely] = yield* decideParityLaneReuse(
           [
             ParityLaneCandidate.make({ laneId: "lint", commandText }),
-            ParityLaneCandidate.make({ laneId: "nix", commandText: "bun run beep ci lane nix" }),
+            ParityLaneCandidate.make({ laneId: "sast", commandText: "bun run beep ci lane sast" }),
           ],
           [ProvenLane.make({ laneId: "quality:lint", commandText, environment: proven })],
           parity

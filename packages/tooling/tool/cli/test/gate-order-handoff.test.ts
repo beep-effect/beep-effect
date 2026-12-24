@@ -538,7 +538,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             ),
             Order.String
           )
-        ).toEqual(["quality:coverage", "quality:nix", "quality:sast", "quality:security"]);
+        ).toEqual(["quality:coverage", "quality:sast", "quality:security"]);
         expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(27);
         expect(
           A.every(handoff.lanes, (lane) =>

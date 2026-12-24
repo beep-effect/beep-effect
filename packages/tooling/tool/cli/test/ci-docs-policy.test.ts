@@ -316,7 +316,6 @@ const readCheckWorkflow = Effect.fnUntraced(function* () {
 const RELEVANCE_JOBS = {
   codegen: "codegen",
   ecosystem: "ecosystem",
-  nix: "nix",
   desktop_ipc: "professional-desktop-ipc-stdio",
   sast: "sast",
   security: "security",
@@ -398,7 +397,6 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
   [".gitattributes", ["codegen"]],
   ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],
-  ["flake.nix", ["nix"]],
   ["apps/professional-desktop/src-tauri/src/lib.rs", ["desktop_ipc"]],
   ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "desktop_ipc", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],

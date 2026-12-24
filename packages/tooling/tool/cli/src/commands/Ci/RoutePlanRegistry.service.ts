@@ -73,7 +73,6 @@ const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<str
     lanes: CiLaneRelevance.make({
       codegen: relevant("codegen"),
       ecosystem: relevant("ecosystem"),
-      nix: relevant("nix"),
       desktop_ipc: relevant("desktop_ipc"),
       sast: relevant("sast"),
       security: relevant("security"),

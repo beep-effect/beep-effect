@@ -166,7 +166,6 @@
       <excludeFolder url="file://$MODULE_DIR$/.claude/worktrees" />
       <excludeFolder url="file://$MODULE_DIR$/.codex" />
       <excludeFolder url="file://$MODULE_DIR$/.cursor" />
-      <excludeFolder url="file://$MODULE_DIR$/.direnv" />
       <excludeFolder url="file://$MODULE_DIR$/.fallow" />
       <excludeFolder url="file://$MODULE_DIR$/.impeccable" />
       <excludeFolder url="file://$MODULE_DIR$/.grok" />

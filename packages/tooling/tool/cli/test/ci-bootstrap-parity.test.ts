@@ -53,16 +53,15 @@ const UNAVAILABLE = "ci-change-profile: pinned PR diff unavailable; keeping ever
 it("keeps undescribed lanes relevant for a legacy partial pattern file", () => {
   const patterns = CiOperationalPatterns.make({
     ...ciOperationalPatterns,
-    lanes: CiLaneRelevancePatterns.make({ nix: "^flake\\.(nix|lock)$" }),
+    lanes: CiLaneRelevancePatterns.make({ codegen: "^schema/" }),
   });
 
   const profile = classifyChangeProfile(patterns, ["packages/example/index.ts"]);
   assert.deepStrictEqual(
     profile.lanes,
     CiLaneRelevance.make({
-      codegen: true,
+      codegen: false,
       ecosystem: true,
-      nix: false,
       desktop_ipc: true,
       sast: true,
       security: true,

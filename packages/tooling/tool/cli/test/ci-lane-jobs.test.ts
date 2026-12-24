@@ -106,7 +106,6 @@ const REQUIRED_CONTEXTS = pipe(
   CI_LANE_DESCRIPTORS,
   A.filter((descriptor) => descriptor.required),
   A.map((descriptor) => descriptor.contextName),
-  A.append(ciLaneDescriptor("nix").contextName),
   A.append(ciLaneDescriptor("desktop-ipc").contextName),
   A.dedupe
 );

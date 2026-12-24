@@ -858,7 +858,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "quality:commitlint",
         "quality:sast",
         "quality:changeset-status",
-        "quality:nix",
         "quality:codegen",
         "repo-sanity:fallow-boundaries-config",
         "repo-sanity:bun-audit",
@@ -2780,7 +2779,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         context,
         "test-utils test/integration/SqlTest.pglite.test.ts timed out after 60000ms\n" +
           "full:pre-push failed with exit code 1.\n" +
-          "security:nix completed successfully"
+          "security:sast completed successfully"
       );
 
       expect(issues).toHaveLength(1);
@@ -2788,7 +2787,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         category: "command-failure",
         message: "full:pre-push failed with exit code 1.",
       });
-      expect(issues[0]?.subCategory).not.toBe("nix");
+      expect(issues[0]?.subCategory).not.toBe("sast");
       expect(issues[0]?.remediation).toBeUndefined();
     });
 
@@ -2799,7 +2798,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
             A.makeBy(16, (index) => `context line ${index}`),
             A.join("\n")
           ) +
-          "\nfull:pre-push failed with exit code 1.\nsecurity:nix completed successfully"
+          "\nfull:pre-push failed with exit code 1.\nsecurity:sast completed successfully"
       );
 
       remediation.pipe(O.isSome, assertTrue);

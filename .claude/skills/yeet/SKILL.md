@@ -516,7 +516,7 @@ comments exist). Deep review is on-demand:
   put the full proof on the publish path; `--push-only` pushes an
   already-proven commit. Both share the default's open, label and monitor tail.
 - `bun run audit:github pre-push` remains the named full local fallback for
-  secrets, security, SAST, Nix, and any lane that must be proven outside Yeet.
+  secrets, security, SAST, and any lane that must be proven outside Yeet.
 
 ## Ready
 

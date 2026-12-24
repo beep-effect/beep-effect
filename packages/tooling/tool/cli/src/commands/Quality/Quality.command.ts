@@ -1710,35 +1710,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
   );
 });
 
-const runNixChecks = Effect.fn("QualityScriptCommands.runNixChecks")(function* (
-  repoRoot: string
-): Effect.fn.Return<
-  void,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
-  yield* Console.log("[github-checks] nix: flake check");
-  yield* runFixedStep(repoRoot, "nix:flake-check", "nix", [
-    "--option",
-    "warn-dirty",
-    "false",
-    "flake",
-    "check",
-    "--all-systems",
-  ]);
-
-  yield* Console.log("[github-checks] nix: dev shell");
-  yield* runFixedStep(repoRoot, "nix:dev-shell", "nix", [
-    "--option",
-    "warn-dirty",
-    "false",
-    "develop",
-    "--command",
-    "echo",
-    "Dev shell OK",
-  ]);
-});
-
 /**
  * Run a GitHub checks mode from the repository root.
  *
@@ -1778,7 +1749,6 @@ export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks"
       secrets: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSecretScan(repoRoot))),
       security: () => runSecurityScan(repoRoot),
       sast: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSastScan(repoRoot))),
-      nix: () => runNixChecks(repoRoot),
       "pre-push": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runPrePushChecks(repoRoot, failurePolicy))),
     })
   );

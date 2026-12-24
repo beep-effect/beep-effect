@@ -10,7 +10,6 @@ dist/
 # caches never archive bundles.
 .mcpb/
 build/
-.direnv/
 .envrc.local
 .playwright-mcp
 # Nested IDE dirs stay machine-local; the root .idea is tracked and curates

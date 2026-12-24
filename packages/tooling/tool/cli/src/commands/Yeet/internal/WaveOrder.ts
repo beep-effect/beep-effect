@@ -366,15 +366,6 @@ export const DEFAULT_GATE_ORDER_SEED = GateOrderSeed.make({
       "imprecise",
       "A4 environment-only attribution: Docker daemon and image-pull failures share this lane's exit."
     ),
-    policyHostedRow(
-      "quality:nix",
-      102,
-      14,
-      0,
-      O.none(),
-      "imprecise",
-      "A4 environment-only attribution: the Nix gate depends on the host execution environment."
-    ),
   ],
 });
 
@@ -467,7 +458,6 @@ export const DEFAULT_GATE_ORDER_COST_SOURCES: ReadonlyArray<GateOrderCostSource>
   laneRowCost("quality:secrets", "Secret Scanning"),
   laneRowCost("quality:security", "Security"),
   laneRowCost("quality:sast", "SAST"),
-  laneRowCost("quality:nix", "Nix Shell"),
 ];
 
 type IndexedLane = readonly [declarationIndex: number, lane: GithubCheckLaneSpec];

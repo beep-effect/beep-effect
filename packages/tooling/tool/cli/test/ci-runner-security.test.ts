@@ -1056,7 +1056,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         desktop_rust_relevant: "true",
         codegen_relevant: "true",
         ecosystem_relevant: "true",
-        nix_relevant: "true",
         desktop_ipc_relevant: "true",
         sast_relevant: "true",
         security_relevant: "true",
@@ -1540,8 +1539,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   );
 
   // Audit M15: tier-1 lanes decide before installing. Docs-only diffs (Heavy
-  // admission's path rule) skip every lane that reads no documentation, Nix
-  // and Ecosystem Contracts are path-gated on their real inputs, and SAST
+  // admission's path rule) skip every lane that reads no documentation.
+  // Ecosystem Contracts is path-gated on their real inputs, and SAST
   // dispatches without the monorepo setup. Audit M14: aggregators never start
   // inside a cancelled run. Pushes keep every lane.
   it.effect(
@@ -1549,7 +1548,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     Effect.fnUntraced(function* () {
       const policy = yield* readCredentialPolicySources();
       const jobs = yield* workflowJobs(policy.workflow);
-      const gated = LANE_GATED;
       for (const jobId of [
         "verify",
         "labs",
@@ -1558,7 +1556,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "property-laws-shard",
         "fallow-advisory",
         "jsdoc-ratchet",
-        "nix",
       ]) {
         const steps = jobSteps(jobs, jobId);
         const setupIndex = O.getOrThrow(A.findFirstIndex(steps, (step) => step.uses === SETUP_MONOREPO_ACTION));
@@ -1627,13 +1624,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         stepRun(jobSteps(jobs, "coverage-regression"), "Determine comparison execution"),
         '[[ "$docs_only" == "true" ]]'
       );
-
-      const nix = jobSteps(jobs, "nix");
-      assert.include(stepRun(nix, "Determine lane execution"), "'.lanes.nix // empty'");
-      assert.include(laneRow("nix"), "^flake\\.(nix|lock)$");
-      for (const name of ["Install Nix", "Setup Cachix (read-only)", "Run Nix checks"]) {
-        assert.strictEqual(stepByName(nix, name).if, gated, name);
-      }
 
       const sast = jobSteps(jobs, "sast");
       assertNone(A.findFirst(sast, (step) => step.uses === SETUP_MONOREPO_ACTION));

@@ -95,7 +95,6 @@ import {
   currentCiLaneProcess,
   recordCiLaneStep,
 } from "./CiLaneRecording.ts";
-import { ciNixSteps } from "./CiNix.ts";
 import {
   clearPropertySweepReceipts,
   judgePropertySweep,
@@ -601,14 +600,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "none",
     flags: [],
     notes: "Requires the GitHub dependency-graph API; permanently CI-only.",
-  }),
-  CiLaneDescriptor.make({
-    id: "nix",
-    contextName: "Nix Shell",
-    required: false,
-    laneClass: "cli-runnable",
-    replay: "exact",
-    flags: [],
   }),
   CiLaneDescriptor.make({
     id: "sast",
@@ -1850,7 +1841,6 @@ export const ciLaneStepsForTesting: {
           ...(options.affected ? ["--affected", "--base", options.base] : ["--full"]),
         ]),
       ],
-      nix: () => ciNixSteps(repoRoot),
       property: () => [
         QualityTaskStep.make({
           label: "ci:property",
@@ -3374,10 +3364,9 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "coverage",
   "desktop-ipc",
   "fallow",
-  "nix",
 ];
 
-const CI_LOCAL_FAST_SKIPS: ReadonlyArray<CiLaneId> = ["coverage", "storybook", "test-integration", "nix"];
+const CI_LOCAL_FAST_SKIPS: ReadonlyArray<CiLaneId> = ["coverage", "storybook", "test-integration"];
 
 type CiLocalOptions = {
   readonly affected: boolean;
@@ -3475,7 +3464,6 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     labs: () => ["--summarize"],
     lint: () => turboShapeFlags,
     "lint-policy": () => turboShapeFlags,
-    nix: A.empty<string>,
     property: () => turboShapeFlags,
     "repo-sanity": () => (plan.onMainBranch ? A.empty<string>() : ["--changeset-status"]),
     sast: A.empty<string>,
@@ -3677,7 +3665,7 @@ export const ciLocalCommand = Command.make(
     ),
     fast: Flag.Boolean("fast").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Skip the slow lanes: coverage, test-integration, nix")
+      Flag.withDescription("Skip the slow lanes: coverage, storybook, test-integration")
     ),
     lanes: Flag.String("lanes").pipe(
       Flag.withDescription("Comma-separated lane ids to run (default: the full battery)"),

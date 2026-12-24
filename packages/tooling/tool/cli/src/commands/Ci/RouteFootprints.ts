@@ -141,7 +141,6 @@ export const ROUTE_FOOTPRINTS = {
   labs: unrefined("labs", "reverse-deps", BUILD_CLASS),
   lint: unrefined("lint", "none", LOCAL_CLASS),
   "lint-policy": unrefined("lint-policy", "none", LOCAL_CLASS),
-  nix: unrefined("nix", "none", LOCAL_CLASS),
   property: unrefined("property", "reverse-deps", BUILD_CLASS),
   "repo-sanity": unrefined("repo-sanity", "none", LOCAL_CLASS),
   sast: unrefined("sast", "none", LOCAL_CLASS),

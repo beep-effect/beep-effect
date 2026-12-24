@@ -315,12 +315,6 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
     remediation: "Inspect the OSV finding and rerun `bun run beep quality github-checks security`.",
   },
   {
-    needle: "nix",
-    subCategory: "nix",
-    category: "security-audit",
-    remediation: "Rerun `bun run beep quality github-checks nix` and inspect the Nix error.",
-  },
-  {
     needle: "changeset",
     subCategory: "changeset-status",
     category: "changeset-policy",

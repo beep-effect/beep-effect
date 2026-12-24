@@ -52,13 +52,13 @@ const hostedProcess = (overrides: Partial<Parameters<typeof CiLaneProcess.make>[
     githubActions: O.some("true"),
     recorded: O.none(),
     execPath: "/usr/bin/bun",
-    argv: ["/usr/bin/bun", ENTRY, "ci", "lane", "nix"],
+    argv: ["/usr/bin/bun", ENTRY, "ci", "lane", "sast"],
     ...overrides,
   });
 
 const laneRun = (exitCode: number) =>
   CiLaneRun.make({
-    lane: "nix",
+    lane: "sast",
     runId: "20261122T100000000Z-0001",
     startedAt: DateTime.makeUnsafe(0),
     durationMs: 1200,
@@ -70,7 +70,7 @@ describe("which ci lane process records its lane", () => {
   it("the CLI entry on a runner records through itself, run again with the same arguments", () => {
     assertSome(
       ciLaneSelfCommand(hostedProcess()),
-      CiLaneSelfCommand.make({ command: "/usr/bin/bun", args: [ENTRY, "ci", "lane", "nix"] })
+      CiLaneSelfCommand.make({ command: "/usr/bin/bun", args: [ENTRY, "ci", "lane", "sast"] })
     );
   });
 
@@ -102,11 +102,11 @@ describe("the lane run's report", () => {
     const report = Result.getOrThrow(reduceEvents(laneRunEvents(laneRun(0))));
     deepStrictEqual(
       [report.gate, report.subject, report.itemKind, report.reason, report.outcome],
-      [CI_LANE_GATE, "nix", "step", "passed", "all-pass"]
+      [CI_LANE_GATE, "sast", "step", "passed", "all-pass"]
     );
     deepStrictEqual(
       A.map(report.items, (item) => [item.name, item.outcome]),
-      [["ci lane nix", "passed"]]
+      [["ci lane sast", "passed"]]
     );
   });
 

@@ -261,7 +261,6 @@ describe("B7 settle contracts", () => {
         "Fallow Advisory",
         "Lint",
         "Heavy / Lint Policy",
-        "Nix Shell",
         "Professional Desktop IPC Stdio",
         "Repo Sanity",
         "SAST",
