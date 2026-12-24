@@ -161,16 +161,21 @@ const OSC_SEQUENCE = /\u001B\][\s\S]*?(?:\u0007|\u001B\\)/gu;
 const CSI_SEQUENCE = /\u001B\[[0-?]*[ -/]*[@-~]/gu;
 const ESC_PAIR = /\u001B[@-Z\\-_]/gu;
 const ANY_CONTROL = /[\u0000-\u001F\u007F-\u009F]/gu;
+const INVISIBLE_FORMAT = /[\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/gu;
 
 /**
  * Text made safe to interpolate into one line of output: OSC, CSI and two-byte ESC sequences removed, then every
- * remaining C0 control, DEL and C1 control removed, line feed, carriage return and tab included.
+ * remaining C0 control, DEL and C1 control removed, line feed, carriage return and tab included, then the direction
+ * marks, line separators and zero-width characters that can disguise a name.
  *
  * **Details**
  *
  * The strict sibling of {@link sanitize}, for a single-line field built from data an attacker controls (a comment's
  * author, a path, a URL, a policy code). `sanitize` keeps line breaks for documents, and a kept CR or LF there would
  * let the data start a new line of its own or overwrite the current one. A tab is removed, not turned into a space.
+ *
+ * Direction marks and overrides can reorder a line, and a zero-width space or soft hyphen makes two different names
+ * look the same. The joiners, variation selectors and tag characters stay, because emoji and several scripts need them.
  *
  * **Example** (Strip a hyperlink and a line break)
  *
@@ -190,7 +195,8 @@ export const stripControls = (input: string): string =>
     Str.replace(OSC_SEQUENCE, ""),
     Str.replace(CSI_SEQUENCE, ""),
     Str.replace(ESC_PAIR, ""),
-    Str.replace(ANY_CONTROL, "")
+    Str.replace(ANY_CONTROL, ""),
+    Str.replace(INVISIBLE_FORMAT, "")
   );
 
 /**
