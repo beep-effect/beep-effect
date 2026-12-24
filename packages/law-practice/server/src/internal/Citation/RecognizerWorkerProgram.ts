@@ -6,6 +6,7 @@ import { EyeciteRpcs } from "@beep/eyecite/protocol";
 import { recognizeEyecite } from "@beep/eyecite/recognize";
 import { $LawPracticeServerId } from "@beep/identity/packages";
 import { CitationEngineLimits } from "@beep/law-practice-use-cases/server";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
@@ -24,6 +25,22 @@ const Startup = S.Tuple([S.FiniteFromString.pipe(S.decodeTo(CitationEngineLimits
   })
 );
 const encoder = new TextEncoder();
+const envelope = (maxFrameSize: number | "unbounded") =>
+  Layer.build(RpcSerialization.layerSchemaBinary({ maxFrameSize, fingerprintPayloads: true })).pipe(
+    Effect.map(Context.get(RpcSerialization.RpcSerialization))
+  );
+// decision: recognizer-stdout-guard-owns-the-outbound-ceiling
+const inboundBoundedSerialization = Effect.fnUntraced(function* (maximum: number) {
+  const inbound = yield* envelope(maximum);
+  const outbound = yield* envelope("unbounded");
+  return RpcSerialization.RpcSerialization.of({
+    ...inbound,
+    makeUnsafe: (options) => ({
+      decode: inbound.makeUnsafe(options).decode,
+      encode: outbound.makeUnsafe(options).encode,
+    }),
+  });
+});
 /** Run the pinned recognizer in a dedicated runtime. An outbound oversized frame
  * emits a fixed source-free diagnostic and is refused before writing bytes.
  * Parent supervision must reject any diagnostic and independently confirm exit.
@@ -49,12 +66,10 @@ export const citationRecognizerWorkerProgram = Effect.gen(function* () {
         })
       ),
   });
-  const serialization = yield* Layer.build(
-    RpcSerialization.layerSchemaBinary({ maxFrameSize: maximum, fingerprintPayloads: true })
-  );
+  const serialization = yield* inboundBoundedSerialization(maximum);
   const protocolOnLiveFiberWhoseEofFinalizerEndsProcess = yield* RpcServer.makeProtocolStdio().pipe(
     Effect.provideService(Stdio.Stdio, guarded),
-    Effect.provideContext(serialization)
+    Effect.provideService(RpcSerialization.RpcSerialization, serialization)
   );
   const handlers = yield* Layer.build(EyeciteRpcs.toLayer({ Recognize: recognizeEyecite }));
   return yield* RpcServer.make(EyeciteRpcs).pipe(

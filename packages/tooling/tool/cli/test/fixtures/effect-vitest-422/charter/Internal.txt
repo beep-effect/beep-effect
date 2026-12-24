@@ -1,28 +1,36 @@
 // Exact declaration excerpts from packages/vitest/src/internal/internal.ts at
-// @effect/vitest@4.2.1 (MIT; see ../LICENSE).
-// Pinned full-file SHA-256: 39899d493d99bd0984304c7e9a619a84c155139c5bd09f49d39748797d42d089
+// @effect/vitest@4.2.2 (MIT; see ../LICENSE).
+// Pinned full-file SHA-256: 3b0da106dfaeaeb49b925219b34c35f7018b6f9b9b7c750502b92aee4ec39aa3
 
-// @effect-vitest-anchor internal.runTest.abort-finalizers 46 63
-const settleOnAbort = <A>(ctx: Vitest.TestContext, promise: Promise<A>) => {
-  // Vitest stops awaiting the promise once the signal aborts (timeout or
-  // cancellation), so only then add a hook that waits for the finalizers.
-  // Registering it unconditionally would change the teardown of every test.
-  const onAbort = () => ctx.onTestFinished(() => promise.then(constVoid, constVoid))
-  ctx.signal.addEventListener("abort", onAbort, { once: true })
-  const cleanup = () => ctx.signal.removeEventListener("abort", onAbort)
-  promise.then(cleanup, cleanup)
-  // Before Vitest 5.1.1, timeout retries reused an aborted signal without firing another abort event.
-  if (ctx.signal.aborted) onAbort()
-  return promise
+// @effect-vitest-anchor internal.runTest.abort-finalizers 146 171
+const settle = <A, E>(ctx: Vitest.TestContext, exit: Promise<Exit.Exit<A, E>>): Promise<A> => {
+  const signal = ctx.signal
+  let detached = false
+  const settled = exit.then((exit) => ({ exit, detached }))
+  const abort = () => {
+    detached = true
+    const errors = exit.then((exit) => exitErrors(exit, false))
+    reportOnTestFinished(ctx, () => errors)
+  }
+  if (signal.aborted) {
+    // Before Vitest 5.1.1, a timeout retry reused the aborted signal.
+    abort()
+  } else {
+    signal.addEventListener("abort", abort, { once: true })
+    exit.then(() => signal.removeEventListener("abort", abort))
+  }
+  return settled.then(({ detached, exit }) => {
+    if (detached && Exit.isFailure(exit)) throw signal.reason
+    return getOrThrow(exit)
+  })
 }
 
+// Tests report their failures only to Vitest, so they are not logged as well.
 /** @internal */
-const runTest = (ctx?: Vitest.TestContext) => <E, A>(effect: Effect.Effect<A, E>) => {
-  const promise = runPromise(effect, ctx)
-  return ctx ? settleOnAbort(ctx, promise) : promise
-}
+const runTest = (ctx: Vitest.TestContext) => <E, A>(effect: Effect.Effect<A, E>): Promise<A> =>
+  settle(ctx, runPromiseExit(effect, ctx))
 
-// @effect-vitest-anchor internal.layer.fixture-hooks 314 485
+// @effect-vitest-anchor internal.layer.fixture-hooks 433 604
 const makeLayer = <ExtraContext>(it: V.TestAPI<ExtraContext>) =>
 <R, E>(
   layer_: Layer.Layer<R, E>,
@@ -145,7 +153,7 @@ const makeLayer = <ExtraContext>(it: V.TestAPI<ExtraContext>) =>
     )
 
   if (args.length === 1) {
-    const currentSuite = getCurrentSuite()
+    const currentSuite = V.TestRunner.getCurrentSuite()
     const previousTasks = new Set(currentSuite.tasks)
     let blockTasks = new Set<unknown>()
     let releaseAfterLastTest = false
@@ -196,7 +204,7 @@ const makeLayer = <ExtraContext>(it: V.TestAPI<ExtraContext>) =>
   })
 }
 
-// @effect-vitest-anchor internal.hooks.scoped 143 197
+// @effect-vitest-anchor internal.hooks.scoped 251 315
 const runHook = <Args extends Array<any>, R>(
   fn: (...args: Args) => unknown,
   run: (args: Args, effect: Effect.Effect<void, unknown>, scope: Scope.Closeable) => R
@@ -222,7 +230,7 @@ const runHook = <Args extends Array<any>, R>(
   })
 
 // Closing must outlive an already-aborted signal, so it runs without one.
-const closeHookScope = (scope: Scope.Closeable) => runPromise(Scope.close(scope, Exit.void))
+const closeHookScope = (scope: Scope.Closeable) => runPromiseExit(Scope.close(scope, Exit.void))
 
 /** @internal */
 export const beforeAll: typeof V.beforeAll = (fn, timeout) => {
@@ -247,13 +255,23 @@ export const beforeAll: typeof V.beforeAll = (fn, timeout) => {
 export const beforeEach: typeof V.beforeEach = (fn, timeout) =>
   V.beforeEach(
     runHook(fn, ([ctx], effect, scope) =>
-      // The scope closes when Vitest runs the hook's cleanup after the test,
-      // and the next test waits for it even if that cleanup times out.
-      runTest(ctx)(effect).then(() => () => settleOnAbort(ctx, closeHookScope(scope)))),
+      runTest(ctx)(effect).then(() => {
+        // The scope closes when Vitest runs the hook's cleanup after the test.
+        // Vitest stops awaiting the cleanups once one fails or times out, so
+        // the failures are reported by an `onTestFinished` hook instead, which
+        // the next test waits for. The hook is registered now: a cleanup can
+        // start after Vitest has begun running these hooks, when it no longer
+        // accepts new ones, or not at all, after an earlier one failed in
+        // sequence. The hook then closes the scope itself.
+        let closed: Promise<Exit.Exit<void>> | undefined
+        const close = () => closed ??= closeHookScope(scope)
+        reportOnTestFinished(ctx, () => close().then((exit) => exitErrors(exit)))
+        return () => close().then(constVoid)
+      })),
     timeout
   )
 
-// @effect-vitest-anchor internal.prop.return-validation 304 313
+// @effect-vitest-anchor internal.prop.return-validation 423 432
 const makeProp =
   <ExtraContext>(it: V.TestAPI<ExtraContext>): Vitest.Vitest.Methods["prop"] => (name, arbitraries, self, timeout) =>
     registerProp(it, name, arbitraries, (values, ctx) => {

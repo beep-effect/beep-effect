@@ -1,6 +1,6 @@
 # Effect module index: mutable state & transactions (Ref, Tx*)
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |

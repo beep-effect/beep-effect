@@ -28,7 +28,6 @@ import * as SqlSchema from "effect/sql/SqlSchema";
 import { runPrefixedMigrations } from "./internal/storage.ts";
 import type * as Scope from "effect/Scope";
 import type { SqlError } from "effect/sql/SqlError";
-import type * as Statement from "effect/sql/Statement";
 
 const withTracerDisabled = Effect.withTracerEnabled(false);
 
@@ -109,8 +108,6 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
       `,
   });
 
-  const execWithLockConn = <A>(effect: Statement.Statement<A>) => effect;
-
   const acquireLock = (address: string, shardIds: ReadonlyArray<string>) => {
     const values = A.map(shardIds, (shardId) => sql`(${stringLiteral(shardId)}, ${stringLiteral(address)}, ${sqlNow})`);
     return sql`
@@ -148,7 +145,8 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
 
   const wrapString = quotedString;
   const stringLiteral = (s: string) => sql.literal(wrapString(s));
-  const stringLiteralArr = (arr: ReadonlyArray<string>) => sql.literal(`(${A.join(A.map(arr, wrapString), ",")})`);
+  const stringLiteralArr = (arr: ReadonlyArray<string>) =>
+    sql.literal(A.isReadonlyArrayNonEmpty(arr) ? `(${A.join(A.map(arr, wrapString), ",")})` : "(NULL)");
 
   const refreshLocks = SqlSchema.findAll({
     Request: ShardLeaseRequest,
@@ -207,15 +205,14 @@ const makeStorage = Effect.fnUntraced(function* (options: { readonly prefix?: st
     acquire: (address, shardIds) =>
       withLockOperationDeadline(acquireLock(address, shardIds)).pipe(PersistenceError.refail, withTracerDisabled),
 
-    refresh: (address, shardIds) => {
+    refresh: (address, shardIds, options) => {
       const heartbeat = sql`UPDATE ${runnersTableSql} SET last_heartbeat = ${sqlNow} WHERE address = ${address}`;
-      const isLivenessProbe = shardIds.length === 0;
-      if (isLivenessProbe) {
-        return withDeadline(heartbeat).pipe(Effect.as([]), PersistenceError.refail, withTracerDisabled);
-      }
-      return withLockOperationDeadline(
-        heartbeat.pipe(execWithLockConn, Effect.andThen(refreshShards(address, shardIds)))
-      ).pipe(PersistenceError.refail, withTracerDisabled);
+      const locks = refreshShards(address, shardIds);
+      const isLockCheckOnly = options?.heartbeat === false;
+      return withLockOperationDeadline(isLockCheckOnly ? locks : Effect.andThen(heartbeat, locks)).pipe(
+        PersistenceError.refail,
+        withTracerDisabled
+      );
     },
 
     release: (address, shardId) =>

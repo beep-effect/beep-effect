@@ -196,7 +196,14 @@ and describes code that does not exist until that issue closes.
    took only the 4.2.0 `concurrent: false` (its MySQL lock-wait query does
    not apply) and still lacks the 4.0.6 → 4.1.x compaction cases;
    `PersistedQueueTest.ts` keeps its 4.1.4 tag (4.1.7 only tuned waits,
-   defaults unchanged).
+   defaults unchanged). Done at 4.2.2: `SqlRunnerStorage.refresh` takes
+   `{ heartbeat: false }` (Effect #11756), ported to `DuckDbRunnerStorage`.
+   Its lock-check batching, recovery flag and connection permit serve the
+   reserved advisory-lock connection that D65 drops; here an empty refresh
+   always touches the lock table too, so it never reports lock storage healthy
+   from the heartbeat alone. `SqlMessageStorage` changed only SQL Server hints
+   and `PersistedQueue` only its docs; `SqlEventJournal`,
+   `SqlEventLogServerEncrypted` and `Persistence` did not change.
 6. Tests read `reason.isRetryable`, the 4.0.5 getter name. Check it on the bump.
 7. `@duckdb/node-api` bumps: re-run the prepared-statement probe behind D44
    (stale result of a cached parameterless statement) and the classifier

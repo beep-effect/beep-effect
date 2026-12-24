@@ -3929,6 +3929,7 @@ const policyTrackedDiscoveryTasks = [
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
+  "lint:decisions",
   "lint:opaque-roundtrips",
   "lint:schema-tag-idioms",
   "lint:jsdoc-module-tags",
