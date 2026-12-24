@@ -8,11 +8,11 @@
     "@beep/types#lint"
   ],
   "review": {
-    "reviewer": "Codex coordinator, monitor policy cache review",
-    "reason": "Record only the turbo.json source digest from the three FlakeClass.ts seal input additions, on the verified reviewed root relay. Preserve all executable nodes, TEST-10 edges, six CiLaneId/CiNix inputs, scope, profile, epoch, cache flags and qualification state. Grant no qualification.",
+    "reviewer": "Independent T3 review delegate, gpt-6.3-astra",
+    "reason": "Record the turbo.json source digest from the four Toolchain.identity.ts seal inputs, and the root scripts digest from the prepare change on all 59 root nodes. Preserve every node command, dependency and configuration, plus scope, profile, epoch, cache flags and qualification state. Grant no qualification.",
     "basis": {
-      "path": "goals/yeet-monitor-app-identity/history/2026-12-21-flake-policy-cache-review.md",
-      "sha256": "4ae3602603d22e49208b3d022f6b3fefcf0a311e84474ad11a38a6e91b375b85"
+      "path": "docs/reports/session-install-guard-cache-review-2026-12-23.md",
+      "sha256": "601204fdd7fce76cd2f9a7ed0c006fe1dd7c4272158af05ac8eb2b49bdfecf3a"
     }
   },
   "globalConfiguration": {
@@ -236,14 +236,14 @@
     },
     {
       "path": "turbo.json",
-      "sha256": "43cbd9e1b17d32b73fc9bffa9e2cf58645a541fcc7f0913e318e72b26809ffb6"
+      "sha256": "2dc0bd9b2f93517fca8b7f3b65ac362c77998e2cbc1165f7c93f3f293f0a8432"
     }
   ],
   "nodes": [
     {
       "computation": "//#changeset:status",
       "command": "bun run beep quality changeset-status",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-changeset-status"
       ],
@@ -276,7 +276,7 @@
     {
       "computation": "//#check:model-first-slices",
       "command": "bun run install:model-first-slices && bun run --cwd scratchpad/model-first-slices check && bun run --cwd scratchpad/model-first-slices/shared/tooling test",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -324,7 +324,7 @@
     {
       "computation": "//#config-sync:check",
       "command": "bun run beep tsconfig-sync --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:tsconfig-sync"
       ],
@@ -377,7 +377,7 @@
     {
       "computation": "//#fallow:audit:check",
       "command": "bun run beep quality fallow audit --check --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/audit.check.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -439,7 +439,7 @@
     {
       "computation": "//#fallow:boundaries:advisory",
       "command": "bun run beep quality fallow boundaries --advisory --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/boundaries.advisory.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -502,7 +502,7 @@
     {
       "computation": "//#fallow:boundaries:config-check",
       "command": "bun run beep quality fallow boundaries config-check --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -560,7 +560,7 @@
     {
       "computation": "//#fallow:dead-code:check",
       "command": "bun run beep quality fallow dead-code --check --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/dead-code.check.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -623,7 +623,7 @@
     {
       "computation": "//#fallow:fix-preview:advisory",
       "command": "bun run beep quality fallow fix-preview --advisory --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/fix-preview.advisory.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -686,7 +686,7 @@
     {
       "computation": "//#fallow:flags:advisory",
       "command": "bun run beep quality fallow flags --advisory --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/flags.advisory.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -749,7 +749,7 @@
     {
       "computation": "//#fallow:health:advisory",
       "command": "bun run beep quality fallow health --advisory --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/health.advisory.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -812,7 +812,7 @@
     {
       "computation": "//#fallow:health:check",
       "command": "bun run beep quality fallow health --check --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/health.check.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -875,7 +875,7 @@
     {
       "computation": "//#fallow:security:advisory",
       "command": "bun run beep quality fallow security --advisory --base \"$BEEP_PROOF_BASE\" --out .beep/fallow/security.advisory.json --quiet",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-fallow"
       ],
@@ -938,7 +938,7 @@
     {
       "computation": "//#goals:doctor",
       "command": "bun run beep goals doctor",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:goals-doctor"
       ],
@@ -971,7 +971,7 @@
     {
       "computation": "//#goals:index-check",
       "command": "bun run beep goals index --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:goals-index"
       ],
@@ -1005,7 +1005,7 @@
     {
       "computation": "//#jsdoc:inventory:check",
       "command": "bun run beep quality jsdoc-inventory --output-json .beep/ci/jsdoc-documentation.inventory.jsonc --output-markdown .beep/ci/jsdoc-documentation.inventory.md",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-jsdoc-inventory"
       ],
@@ -1055,7 +1055,7 @@
     {
       "computation": "//#jsdoc:ratchet:check",
       "command": "bun run beep quality jsdoc-ratchet --inventory .beep/ci/jsdoc-documentation.inventory.jsonc",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "//#jsdoc:inventory:check",
         "@beep/repo-cli#lint:policy-fingerprint:quality-jsdoc-ratchet"
@@ -1090,7 +1090,7 @@
     {
       "computation": "//#knowledge:refs-check",
       "command": "bun run beep knowledge refs --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:knowledge"
       ],
@@ -1134,7 +1134,7 @@
     {
       "computation": "//#knowledge:semantic-delta",
       "command": "bun run beep knowledge semantic-delta",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:knowledge"
       ],
@@ -1180,7 +1180,7 @@
     {
       "computation": "//#lint:allowlist",
       "command": "bun run beep laws allowlist-check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1215,7 +1215,7 @@
     {
       "computation": "//#lint:circular",
       "command": "bun run beep lint circular",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-circular"
       ],
@@ -1250,7 +1250,7 @@
     {
       "computation": "//#lint:comment-law",
       "command": "bun run beep laws comments --check --base \"$BEEP_PROOF_BASE\"",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1292,7 +1292,7 @@
     {
       "computation": "//#lint:deprecated-imports",
       "command": "biome lint apps packages --only=suspicious/noDeprecatedImports --error-on-warnings --reporter=summary",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -1333,7 +1333,7 @@
     {
       "computation": "//#lint:ecosystem-polarity",
       "command": "bun run beep lint ecosystem-polarity",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-ecosystem-polarity"
       ],
@@ -1365,7 +1365,7 @@
     {
       "computation": "//#lint:effect-imports",
       "command": "bun run beep laws effect-imports --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1423,7 +1423,7 @@
     {
       "computation": "//#lint:effect-imports-markdown",
       "command": "bun run beep laws effect-imports --mode markdown --check --enforce-documentation",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1474,7 +1474,7 @@
     {
       "computation": "//#lint:effect-vitest",
       "command": "bun run beep lint effect-vitest",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-effect-vitest"
       ],
@@ -1512,7 +1512,7 @@
     {
       "computation": "//#lint:entity-kit-freeze",
       "command": "bun run beep laws entity-kit-freeze --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1557,7 +1557,7 @@
     {
       "computation": "//#lint:holds",
       "command": "bun run beep holds lint",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:holds"
       ],
@@ -1602,7 +1602,7 @@
     {
       "computation": "//#lint:identity-registry",
       "command": "bun run beep lint identity-registry",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-identity-registry"
       ],
@@ -1647,7 +1647,7 @@
     {
       "computation": "//#lint:jsdoc-module-tags",
       "command": "bun run beep quality jsdoc-module-tags",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-jsdoc-module-tags"
       ],
@@ -1690,7 +1690,7 @@
     {
       "computation": "//#lint:jsdoc:root",
       "command": "beep-cli lint jsdoc --root-only",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-jsdoc"
       ],
@@ -1743,7 +1743,7 @@
     {
       "computation": "//#lint:judge-rubric",
       "command": "bun run beep lint judge-rubric",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-judge-rubric"
       ],
@@ -1774,7 +1774,7 @@
     {
       "computation": "//#lint:markdown-fences",
       "command": "bun run beep laws markdown-fences --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1821,7 +1821,7 @@
     {
       "computation": "//#lint:native-runtime:roots",
       "command": "beep-cli laws native-runtime --check --include-prefix scratchpad,packages/_internal/db-admin/effect-ontology",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1865,7 +1865,7 @@
     {
       "computation": "//#lint:no-tracked-python",
       "command": "bun run beep laws no-tracked-python --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -1910,7 +1910,7 @@
     {
       "computation": "//#lint:opaque-roundtrips",
       "command": "bun run beep lint opaque-roundtrips",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-opaque-roundtrips"
       ],
@@ -1952,7 +1952,7 @@
     {
       "computation": "//#lint:oxlint",
       "command": "oxlint --quiet --disable-nested-config",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -1989,7 +1989,7 @@
     {
       "computation": "//#lint:package-scripts",
       "command": "bun run beep lint package-scripts --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-package-scripts"
       ],
@@ -2034,7 +2034,7 @@
     {
       "computation": "//#lint:package-test-typecheck",
       "command": "bun run beep lint package-test-typecheck",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-package-test-typecheck"
       ],
@@ -2077,7 +2077,7 @@
     {
       "computation": "//#lint:policy-fingerprint",
       "command": "beep-cli lint policy-fingerprint --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -2398,7 +2398,7 @@
     {
       "computation": "//#lint:private-home-paths",
       "command": "bun run beep laws private-home-paths --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -2443,7 +2443,7 @@
     {
       "computation": "//#lint:reflection-artifacts",
       "command": "bun run beep lint reflection-artifacts",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-reflection-artifacts"
       ],
@@ -2475,7 +2475,7 @@
     {
       "computation": "//#lint:retired-effect-paths",
       "command": "bun run beep laws retired-effect-paths --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -2520,7 +2520,7 @@
     {
       "computation": "//#lint:retired-iri-authorities",
       "command": "bun run beep laws retired-iri-authorities --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -2565,7 +2565,7 @@
     {
       "computation": "//#lint:roadmap-refs",
       "command": "bun run beep lint roadmap-refs",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-roadmap-refs"
       ],
@@ -2598,7 +2598,7 @@
     {
       "computation": "//#lint:schema-catalog",
       "command": "bun run beep lint schema-catalog",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-schema-catalog"
       ],
@@ -2638,7 +2638,7 @@
     {
       "computation": "//#lint:schema-first",
       "command": "bun run beep lint schema-first",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-schema-first"
       ],
@@ -2678,7 +2678,7 @@
     {
       "computation": "//#lint:schema-tag-idioms",
       "command": "bun run beep laws schema-tag-idioms --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -2725,7 +2725,7 @@
     {
       "computation": "//#lint:shadcn",
       "command": "oxlint --disable-nested-config --deny-warnings -c .oxlintrc.shadcn.json apps packages",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -2763,7 +2763,7 @@
     {
       "computation": "//#lint:tracked-shell-allowlist",
       "command": "bun run beep laws tracked-shell-allowlist --check",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:laws"
       ],
@@ -2808,7 +2808,7 @@
     {
       "computation": "//#lint:tsconfig-overlay",
       "command": "bun run beep lint tsconfig-overlay",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:lint-tsconfig-overlay"
       ],
@@ -2848,7 +2848,7 @@
     {
       "computation": "//#lint:tsgo-rules",
       "command": "bun run beep quality tsgo-rules",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-tsgo-rules"
       ],
@@ -2890,7 +2890,7 @@
     {
       "computation": "//#lint:typos",
       "command": "typos",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": false,
@@ -2958,7 +2958,7 @@
     {
       "computation": "//#repo-sanity:bun-audit",
       "command": "bun run beep quality bun-audit",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-bun-audit"
       ],
@@ -2990,7 +2990,7 @@
     {
       "computation": "//#repo-sanity:changeset-graph",
       "command": "bun run beep quality changeset-graph",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:quality-changeset-graph"
       ],
@@ -3039,7 +3039,7 @@
     {
       "computation": "//#repo-sanity:sherif",
       "command": "bunx sherif@1.10.0 -r non-existent-packages",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -3082,7 +3082,7 @@
     {
       "computation": "//#repo-sanity:syncpack",
       "command": "bunx syncpack lint",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [],
       "configuration": {
         "cache": true,
@@ -3126,7 +3126,7 @@
     {
       "computation": "//#repo-sanity:versions",
       "command": "bun run version-sync --skip-network",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:version-sync"
       ],
@@ -3175,7 +3175,7 @@
     {
       "computation": "//#topo-sort",
       "command": "bun run beep topo-sort",
-      "commandDigest": "794ee120e513665cd2ad16079d96042dccba16c112fb9ef4447de4b69dccb58e",
+      "commandDigest": "d60603ac2f1147c5c3f808d13881da869e5581d7d9c951eea6f8b244adfd682b",
       "dependencies": [
         "@beep/repo-cli#lint:policy-fingerprint:topo-sort"
       ],
