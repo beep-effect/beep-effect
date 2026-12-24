@@ -882,6 +882,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           // Native signed addition gives [3,-1]. Clamping before merge would falsely cover both branches.
           expect(row?.branches).toBe(50);
           expect(row?.uncovered.branches).toBe(1);
+          expect(snapshots[0]?.uncoveredLines).toEqual({
+            [`${f.packagePath}/src/choose.ts`]: { lines: [], statements: [], functions: [], branches: [1] },
+          });
+        })
+      );
+
+      it.effect("locates the statements and functions no invocation ran", () =>
+        Effect.gen(function* () {
+          const f = yield* signedV8Fixture();
+          const unrun = (raw: CoverageRawFile) => ({
+            ...raw,
+            s: R.map(raw.s, () => 0),
+            f: R.map(raw.f, () => 0),
+          });
+          yield* f.write(1, unrun(f.first));
+          yield* f.write(2, unrun(f.second));
+          const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options);
+          expect(snapshots[0]?.uncoveredLines).toEqual({
+            [`${f.packagePath}/src/choose.ts`]: { lines: [1], statements: [1], functions: [1], branches: [1] },
+          });
         })
       );
 

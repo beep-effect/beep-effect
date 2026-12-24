@@ -719,6 +719,21 @@ it.layer(BunCrypto.layer)("collectYeetMonitorFailedJobs", (it) => {
   );
 });
 
+const truncatedPrimary = {
+  exitCode: 0,
+  output: ghLog("Check", "Run bun run check", [Str.repeat(600 * 1024)("x"), "Error: Test timed out in 30000ms."]),
+};
+
+const typeErrorThenTimedOutLog = stampedLog([
+  "##[group]Run bun run check",
+  "@beep/ui:check: src/Panel.tsx(3,5): error TS2322: Type 'string' is not assignable to type 'number'.",
+  "##[error]Process completed with exit code 2.",
+  "##[group]Run bun run test",
+  "Error: Test timed out in 30000ms.",
+  "##[error]Process completed with exit code 1.",
+  "Post job cleanup.",
+]);
+
 type ScriptedGhAnswer = { readonly exitCode: number; readonly output: string } | "spawn-fails";
 
 interface JobLogFallbackScenario {
@@ -791,6 +806,30 @@ const jobLogFallbackScenarioList: ReadonlyArray<readonly [number, JobLogFallback
       name: "Mid-run unbounded",
       primary: ghRunInProgress,
       endpoint: { exitCode: 0, output: stampedLog(["timed out after 5 seconds", "##[error]boom"]) },
+    },
+  ],
+  [
+    991,
+    {
+      name: "Truncated primary",
+      primary: truncatedPrimary,
+      endpoint: { exitCode: 0, output: annotatedThenTimedOutLog },
+    },
+  ],
+  [
+    992,
+    {
+      name: "Truncated primary, two failed steps",
+      primary: truncatedPrimary,
+      endpoint: { exitCode: 0, output: typeErrorThenTimedOutLog },
+    },
+  ],
+  [
+    993,
+    {
+      name: "Unsliced primary, two failed steps",
+      primary: { exitCode: 0, output: ghLog("Check", "UNKNOWN STEP", ["Error: Test timed out in 30000ms."]) },
+      endpoint: { exitCode: 0, output: typeErrorThenTimedOutLog },
     },
   ],
 ];
@@ -873,6 +912,9 @@ it.layer(jobLogFallbackSpawnerLayer, { timeout: "30 seconds" })("per-job log end
           [988, "ci-timeout", false],
           [989, null, false],
           [990, null, true],
+          [991, "ci-timeout", false],
+          [992, null, false],
+          [993, null, false],
         ]
       );
       const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
@@ -889,6 +931,9 @@ it.layer(jobLogFallbackSpawnerLayer, { timeout: "30 seconds" })("per-job log end
           "awaiting-run",
           "needs-code-fix",
           "awaiting-log",
+          "awaiting-run",
+          "needs-code-fix",
+          "needs-code-fix",
         ]
       );
       expect(A.filter(spawnLines(jobLogFallbackSpawner), readsUnreachableEndpoint)).toStrictEqual([]);
