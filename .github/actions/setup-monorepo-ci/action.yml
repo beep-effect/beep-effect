@@ -139,10 +139,6 @@ runs:
       run: |
         echo "BEEP_SETUP_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
 
-    - name: Fetch beep CI binary
-      if: inputs.native-pdf-tools == 'true'
-      uses: ./.github/actions/fetch-beep-ci
-
     - name: Probe native PDF text extraction
       id: pdf-tools
       if: inputs.native-pdf-tools == 'true'
@@ -161,8 +157,76 @@ runs:
         fi
         echo "installer=$installer" >> "$GITHUB_OUTPUT"
 
-    - name: Install native PDF text extraction (apt)
+    # `apt-get update` downloads 12.9 MB of indexes to install 1.3 MB of poppler,
+    # and took from 8 s to 115 s depending on the mirror. These are the two
+    # packages it picked for ubuntu-24.04, pinned by sha256: the regional mirror
+    # first, then the dated Ubuntu snapshot, which keeps this version after the
+    # mirror drops it. They are unpacked without apt, which would download both
+    # again, re-read the package database and scan for services to restart: up to
+    # 14 s on a slow disk. `pdftotext -v` proves the result. Any failure, such as
+    # an image whose libraries no longer fit, falls through to the ordinary apt
+    # install below, which overwrites these files. That holds only while apt has
+    # neither package on record, so an image that ships one goes straight to apt.
+    - name: Install native PDF text extraction (pinned)
+      id: pinned-pdf-tools
       if: inputs.native-pdf-tools == 'true' && steps.pdf-tools.outputs.installer == 'apt'
+      shell: bash
+      env:
+        POPPLER_VERSION: 24.02.0-1ubuntu9.11
+        LIBPOPPLER_SHA256: fb25ad9d2bf31bf67840b8516bedc1a9bfc8f70d319c3eb9d341f722668e0151
+        POPPLER_UTILS_SHA256: babf881b89893f843701116f9f32917d19fa94dec337940b6dbeb27fe1a26fc8
+      run: |
+        set -euo pipefail
+        fall_back() {
+          echo "::warning::setup-monorepo-ci: $1; installing poppler-utils through apt."
+          echo "installed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        }
+        if [[ "${ImageOS:-}/$RUNNER_ARCH" != "ubuntu24/X64" ]]; then
+          fall_back "the pinned poppler packages are for ubuntu-24.04/X64"
+        fi
+        for package in libpoppler134 poppler-utils; do
+          if dpkg-query --status "$package" 2>/dev/null | grep ' ok installed$' >/dev/null; then
+            fall_back "apt already manages $package on this image"
+          fi
+        done
+        directory="${RUNNER_TEMP}/pinned-poppler"
+        mkdir -p "$directory"
+        fetch() {
+          local file="$1" sha256="$2" mirror
+          for mirror in \
+            http://azure.archive.ubuntu.com/ubuntu \
+            https://snapshot.ubuntu.com/ubuntu/20261224T000000Z; do
+            if curl --fail --silent --show-error --location --max-time 10 \
+              --output "$directory/$file" "$mirror/pool/main/p/poppler/$file" \
+              && printf '%s  %s\n' "$sha256" "$directory/$file" | sha256sum --check --strict --quiet; then
+              return 0
+            fi
+          done
+          return 1
+        }
+        library="libpoppler134_${POPPLER_VERSION}_amd64.deb"
+        tools="poppler-utils_${POPPLER_VERSION}_amd64.deb"
+        fetch "$library" "$LIBPOPPLER_SHA256" || fall_back "could not download the pinned $library"
+        fetch "$tools" "$POPPLER_UTILS_SHA256" || fall_back "could not download the pinned $tools"
+        privilege=()
+        if [[ "$EUID" -ne 0 ]]; then
+          privilege=(sudo -n)
+        fi
+        for package in "$library" "$tools"; do
+          "${privilege[@]}" dpkg-deb --extract "$directory/$package" / \
+            || fall_back "could not unpack the pinned $package"
+        done
+        "${privilege[@]}" ldconfig || fall_back "could not refresh the library cache"
+        pdftotext -v || fall_back "the pinned pdftotext does not run on this image"
+        echo "installed=true" >> "$GITHUB_OUTPUT"
+
+    - name: Fetch beep CI binary
+      if: inputs.native-pdf-tools == 'true' && steps.pinned-pdf-tools.outputs.installed == 'false'
+      uses: ./.github/actions/fetch-beep-ci
+
+    - name: Install native PDF text extraction (apt)
+      if: inputs.native-pdf-tools == 'true' && steps.pinned-pdf-tools.outputs.installed == 'false'
       uses: ./.github/actions/apt-install
       with:
         packages: poppler-utils
