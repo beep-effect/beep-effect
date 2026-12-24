@@ -133,8 +133,9 @@ bun run beep ci failures --run <id>    # one workflow run
 ```
 
 For each failed job it prints the uploaded gate report's agent console when
-the job carried one (no log is fetched), otherwise the failing region of the
-log within core's agent budget, verdict first and last. The full log and the
+that report names a failure (no log is fetched), otherwise the causes the log
+names, or its failing region, within core's agent budget, verdict first and
+last. The full log and the
 run's record are saved under `.beep/gates/run/<run>-<attempt>`, named by path
 and size; dig there instead of fetching again. `gh run view --log-failed`
 refuses while the run is in progress, so the command falls back to the per-job
@@ -145,6 +146,11 @@ REST (`references/gh-rest.md`).
 # Annotations (error lines with file/line), also readable mid-run.
 gh api "repos/<owner>/<repo>/check-runs/<job_id>/annotations"
 ```
+
+- Current `gh` refuses to print a job log through `gh api` ("the response
+  contains terminal escape sequences") unless given
+  `--allow-escape-sequences`. `ci failures` reads the endpoint without `gh api`,
+  so it needs no flag.
 
 - A job that is itself still running has no downloadable log through the API;
   only the web UI streams it. Wait for that job, not for the run.

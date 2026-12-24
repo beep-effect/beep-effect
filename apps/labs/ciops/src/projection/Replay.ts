@@ -7,9 +7,7 @@
 
 import { $CiopsId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
-import { Sha256Hex } from "@beep/schema/Sha256";
 import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import { dual, pipe } from "effect/Function";
@@ -73,12 +71,7 @@ export type ReplayEventOutcome = typeof ReplayEventOutcome.Type;
  *
  * **Details**
  *
- * `ledgerCensored` defaults to `false`. A windowed replay sets it on every
- * verdict before the last terminal row it skipped: until that row, the
- * deployed ledger held a grant admitted before the retained window, which the
- * replayed ledger cannot see (P2 Ruling 9). `activeGrantNonces` defaults to
- * empty; replay fills it with the grants active in the replayed ledger at the
- * grant instant, sorted, before this grant joins it.
+ * Replay records the sorted active grant nonces before each new grant.
  *
  * **Example** (Construct a passing event verdict)
  *
@@ -110,7 +103,6 @@ export class ReplayEventVerdict extends S.Opaque<ReplayEventVerdict, { readonly 
     pendingCount: S.Natural,
     activeTokenTotal: S.Natural,
     outcome: ReplayEventOutcome,
-    ledgerCensored: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     activeGrantNonces: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed([]))),
   }).pipe(
     $I.annoteSchema("ReplayEventVerdict", {
@@ -163,34 +155,8 @@ export class InferredLeaseEviction extends S.Opaque<InferredLeaseEviction, { rea
   )
 ) {}
 
-const ReplayTerminalTag = LiteralKit(["admission-released", "admission-lease-evicted"]).pipe(
-  $I.annoteSchema("ReplayTerminalTag", {
-    description: "Journal tags that release an active admission charge during replay.",
-  })
-);
-
-type ReplayTerminalTag = typeof ReplayTerminalTag.Type;
-
-class ReplaySkippedRow extends S.Opaque<ReplaySkippedRow, { readonly brand: unique symbol }>()(
-  S.Struct({
-    eventIndex: S.Natural,
-    nonce: S.String,
-    tag: ReplayTerminalTag,
-    terminalAtMillis: S.Natural,
-  }).pipe(
-    $I.annoteSchema("ReplaySkippedRow", {
-      description: "Release or lease eviction whose admission lies before the retained journal window.",
-    })
-  )
-) {}
-
 /**
  * Complete deterministic outcome of replaying one admission journal.
- *
- * **Details**
- *
- * `skippedRows` defaults to empty; only a windowed replay fills it. Skipped
- * rows count in `eventCount` but not in `releasedCount`.
  *
  * **Example** (Construct an empty replay report)
  *
@@ -222,83 +188,12 @@ export class ReplayReport extends S.Opaque<ReplayReport, { readonly brand: uniqu
     mismatches: S.Array(ProjectionMismatch),
     evictions: S.Array(InferredLeaseEviction),
     passed: S.Boolean,
-    skippedRows: S.Array(ReplaySkippedRow).pipe(S.withConstructorDefault(Effect.succeed([]))),
   }).pipe(
     $I.annoteSchema("ReplayReport", {
       description: "Event counts and first-choice verdicts from deterministic differential replay.",
     })
   )
 ) {}
-
-const isOrderedWindow = (window: {
-  readonly firstRetainedInstant: DateTime.Utc;
-  readonly lastRetainedInstant: DateTime.Utc;
-}): boolean =>
-  DateTime.toEpochMillis(window.firstRetainedInstant) <= DateTime.toEpochMillis(window.lastRetainedInstant);
-
-class ReplayWindow extends S.Opaque<ReplayWindow, { readonly brand: unique symbol }>()(
-  S.Struct({
-    firstRetainedInstant: S.DateTimeUtcFromString,
-    lastRetainedInstant: S.DateTimeUtcFromString,
-    preV3Chains: S.Natural,
-    journalSha256: Sha256Hex,
-    manifestSha256: Sha256Hex,
-  })
-    .check(S.makeFilter(isOrderedWindow, { message: "The first retained instant must not follow the last" }))
-    .pipe(
-      $I.annoteSchema("ReplayWindow", {
-        description: "Retained instants, pre-v3 chain count and pinned digests of one ring-trimmed journal.",
-      })
-    )
-) {}
-
-class ReplayOptions extends S.Opaque<ReplayOptions, { readonly brand: unique symbol }>()(
-  S.Struct({ window: ReplayWindow.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)) }).pipe(
-    $I.annoteSchema("ReplayOptions", {
-      description: "Optional retained window for replaying a ring-trimmed live journal.",
-    })
-  )
-) {}
-
-/**
- * Typed failure for a replay window or pin fact that disagrees with the bytes.
- *
- * **Example** (Describe a pre-v3 count disagreement)
- *
- * ```ts
- * import { ReplayWindowError } from "@/projection/Replay"
- *
- * const error = ReplayWindowError.make({
- *   message: "Replay window member preV3Chains expected 3, found 2.",
- *   member: "preV3Chains",
- *   expected: "3",
- *   actual: "2"
- * })
- * console.log(error._tag) // "ReplayWindowError"
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class ReplayWindowError extends S.TaggedError<ReplayWindowError, { readonly brand: unique symbol }>(
-  $I`ReplayWindowError`
-)(
-  "ReplayWindowError",
-  { message: S.String, member: S.String, expected: S.String, actual: S.String },
-  $I.annoteError<ReplayWindowError>("ReplayWindowError", {
-    description: "A supplied replay window or pinned digest disagrees with the replayed bytes.",
-  })
-) {}
-
-const windowDisagreement = (member: string, expected: string, actual: string) =>
-  ReplayWindowError.make({
-    message: `Replay window member ${member} expected ${expected}, found ${actual}.`,
-    member,
-    expected,
-    actual,
-  });
-
-const defaultReplayOptions = ReplayOptions.make({});
 
 const replayInputFailure = (message: string) => PolicyDecodeError.make({ message });
 
@@ -370,9 +265,7 @@ const phantomGrantNonces = (events: ReadonlyArray<AdmissionJournalEvent>): HashS
                   Match.tag("admission-admitted", () => false),
                   Match.tag("admission-released", (released) => Eq.equals(released.nonce, admitted.nonce)),
                   Match.tag("admission-lease-evicted", (evicted) => Eq.equals(evicted.nonce, admitted.nonce)),
-                  Match.tag("admission-ticket-evicted", () => false),
-                  Match.tag("admission-enqueued", () => false),
-                  Match.tag("admission-withdrawn", () => false),
+                  Match.tag("admission-ticket-evicted", "admission-enqueued", "admission-withdrawn", () => false),
                   Match.exhaustive
                 )
               )
@@ -421,155 +314,10 @@ const releaseFromLedger = Effect.fnUntraced(function* (
   });
 });
 
-const noncesTagged = (
-  events: ReadonlyArray<AdmissionJournalEvent>,
-  tag: AdmissionJournalEvent["_tag"]
-): HashSet.HashSet<string> =>
-  HashSet.fromIterable(
-    A.map(
-      A.filter(events, (event) => Eq.equals(event._tag, tag)),
-      (event) => event.nonce
-    )
-  );
-
-type JournalTag = AdmissionJournalEvent["_tag"];
-
 const admittedRows = (events: ReadonlyArray<AdmissionJournalEvent>): ReadonlyArray<AdmissionJournalAdmitted> =>
   A.getSomes(
     A.map(events, (event) => (event._tag === "admission-admitted" ? O.some(event) : O.none<AdmissionJournalAdmitted>()))
   );
-
-const retainedChainNonces = (events: ReadonlyArray<AdmissionJournalEvent>): HashSet.HashSet<string> =>
-  HashSet.union(noncesTagged(events, "admission-admitted"), noncesTagged(events, "admission-enqueued"));
-
-const isTrimmedTerminal = (options: ReplayOptions, retainedChains: HashSet.HashSet<string>, nonce: string): boolean =>
-  O.isSome(options.window) && !HashSet.has(retainedChains, nonce);
-
-const chainTerminalTags = HashSet.fromIterable<JournalTag>([
-  "admission-released",
-  "admission-withdrawn",
-  "admission-lease-evicted",
-  "admission-ticket-evicted",
-]);
-
-const preV3ExcludedTags = HashSet.fromIterable<JournalTag>([
-  "admission-enqueued",
-  "admission-lease-evicted",
-  "admission-ticket-evicted",
-]);
-
-const chainTagsByNonce = (
-  events: ReadonlyArray<AdmissionJournalEvent>
-): HashMap.HashMap<string, ReadonlyArray<JournalTag>> =>
-  A.reduce(events, HashMap.empty<string, ReadonlyArray<JournalTag>>(), (chains, event) =>
-    HashMap.set(chains, event.nonce, A.append(O.getOrElse(HashMap.get(chains, event.nonce), A.empty), event._tag))
-  );
-
-const isPreV3Chain = (tags: ReadonlyArray<JournalTag>): boolean =>
-  A.countBy(tags, (tag) => HashSet.has(chainTerminalTags, tag)) <= 1 &&
-  !A.some(tags, (tag) => HashSet.has(preV3ExcludedTags, tag)) &&
-  (A.contains(tags, "admission-admitted") || A.contains(tags, "admission-released"));
-
-const preV3ChainNonces = (events: ReadonlyArray<AdmissionJournalEvent>): HashSet.HashSet<string> => {
-  const chains = chainTagsByNonce(events);
-  const retained = HashMap.filter(chains, isPreV3Chain);
-  const nonces = HashMap.keys(retained);
-  return HashSet.fromIterable(nonces);
-};
-
-const chainInstantsMillis = (event: AdmissionJournalEvent): ReadonlyArray<number> =>
-  Match.value(event).pipe(
-    Match.tag("admission-admitted", (admitted) => [admitted.enqueuedAtMillis, admitted.admittedAtMillis]),
-    Match.tag("admission-released", (released) => [released.releasedAtMillis]),
-    Match.tag("admission-lease-evicted", (evicted) => [evicted.evictedAtMillis]),
-    Match.tag("admission-ticket-evicted", (evicted) => [evicted.evictedAtMillis]),
-    Match.tag("admission-enqueued", (enqueued) => [enqueued.enqueuedAtMillis]),
-    Match.tag("admission-withdrawn", (withdrawn) => [withdrawn.enqueuedAtMillis, withdrawn.withdrawnAtMillis]),
-    Match.exhaustive
-  );
-
-const instantText = (millis: number): string => DateTime.formatIso(DateTime.makeUnsafe(millis));
-
-const checkWindowBound = (member: string, expected: DateTime.Utc, actual: O.Option<number>) =>
-  O.exists(actual, (millis) => millis === DateTime.toEpochMillis(expected))
-    ? Effect.void
-    : Effect.fail(
-        windowDisagreement(
-          member,
-          DateTime.formatIso(expected),
-          O.match(actual, { onNone: () => "an empty journal", onSome: instantText })
-        )
-      );
-
-const unclassifiedSkips = (
-  preV3: HashSet.HashSet<string>,
-  skippedRows: ReadonlyArray<ReplaySkippedRow>
-): ReadonlyArray<string> =>
-  A.dedupe(
-    A.map(
-      A.filter(
-        skippedRows,
-        (row) => ReplayTerminalTag.is["admission-released"](row.tag) && !HashSet.has(preV3, row.nonce)
-      ),
-      (row) => row.nonce
-    )
-  );
-
-const checkPreV3Chains = Effect.fnUntraced(function* (
-  window: ReplayWindow,
-  events: ReadonlyArray<AdmissionJournalEvent>,
-  skippedRows: ReadonlyArray<ReplaySkippedRow>
-): Effect.fn.Return<void, ReplayWindowError> {
-  const preV3 = preV3ChainNonces(events);
-  if (HashSet.size(preV3) !== window.preV3Chains) {
-    return yield* windowDisagreement("preV3Chains", `${window.preV3Chains}`, `${HashSet.size(preV3)}`);
-  }
-  const unclassified = unclassifiedSkips(preV3, skippedRows);
-  if (A.length(unclassified) > 0) {
-    return yield* windowDisagreement(
-      "skippedRows",
-      "every skipped release closes a pre-v3 chain",
-      `unclassified chain(s) ${A.join(unclassified, ", ")}`
-    );
-  }
-});
-
-const checkReplayWindow = Effect.fnUntraced(function* (
-  window: ReplayWindow,
-  events: ReadonlyArray<AdmissionJournalEvent>,
-  journalDigest: string,
-  skippedRows: ReadonlyArray<ReplaySkippedRow>
-): Effect.fn.Return<void, ReplayWindowError> {
-  if (!Eq.equals(window.journalSha256, journalDigest)) {
-    return yield* windowDisagreement("journalSha256", window.journalSha256, journalDigest);
-  }
-  yield* checkPreV3Chains(window, events, skippedRows);
-  const instants = A.flatMap(events, chainInstantsMillis);
-  yield* checkWindowBound(
-    "firstRetainedInstant",
-    window.firstRetainedInstant,
-    A.match(instants, { onEmpty: O.none, onNonEmpty: (all) => O.some(A.min(all, Order.Number)) })
-  );
-  yield* checkWindowBound(
-    "lastRetainedInstant",
-    window.lastRetainedInstant,
-    A.match(instants, { onEmpty: O.none, onNonEmpty: (all) => O.some(A.max(all, Order.Number)) })
-  );
-});
-
-const censorVerdicts = (
-  verdicts: ReadonlyArray<ReplayEventVerdict>,
-  skippedRows: ReadonlyArray<ReplaySkippedRow>
-): ReadonlyArray<ReplayEventVerdict> =>
-  O.match(A.last(skippedRows), {
-    onNone: () => verdicts,
-    onSome: (lastSkipped) =>
-      A.map(verdicts, (verdict) =>
-        verdict.eventIndex < lastSkipped.eventIndex
-          ? ReplayEventVerdict.make({ ...verdict, ledgerCensored: true })
-          : verdict
-      ),
-  });
 
 /**
  * Replays every grant instant against the projection's first prescribed step.
@@ -584,23 +332,6 @@ const censorVerdicts = (
  * Each grant verification is a bounded episode identified by
  * `replay-${journalDigest}-${eventIndex}` (zero-based source event index).
  * Replaying the same pinned journal preserves that occurrence identity.
- *
- * With `options.window` (P2 Ruling 9), a release or lease eviction whose
- * chain has neither an admitted nor an enqueued row in the journal is skipped
- * in place and recorded in `skippedRows`; any other unpaired terminal row
- * still fails typed, and enqueue-less admitted→released pairs replay
- * normally. After the fold the window guard requires the journal digest, the
- * pre-v3 chain count (classified as the pin manifest's `classify_chain`
- * does: no retained enqueue, an admitted or released row, at most one
- * terminal row and no eviction row), every skipped release to close such a
- * chain, and the first and last row instants to equal the window, failing
- * `ReplayWindowError` otherwise. Verdicts before the last skipped row are
- * marked `ledgerCensored`.
- *
- * **Gotchas**
- *
- * Verdicts before the last skipped terminal row ran on a ledger missing a
- * pre-window grant, so their ledgerCensored flag must be preserved.
  *
  * **Example** (Replay an empty event stream)
  *
@@ -638,12 +369,10 @@ export const replayAdmissionJournal = Effect.fn("Replay.replayAdmissionJournal")
   policy: AdmissionPolicyParams,
   events: ReadonlyArray<AdmissionJournalEvent>,
   policyDigest: string,
-  journalDigest: string,
-  options: ReplayOptions = defaultReplayOptions
-): Effect.fn.Return<ReplayReport, PolicyDecodeError | ReplayWindowError> {
+  journalDigest: string
+): Effect.fn.Return<ReplayReport, PolicyDecodeError> {
   const admittedEvents = admittedRows(events);
   const phantomNonces = phantomGrantNonces(events);
-  const retainedChains = retainedChainNonces(events);
   let ledger = emptyTokenLedger;
   let admittedCount = 0;
   let releasedCount = 0;
@@ -651,7 +380,6 @@ export const replayAdmissionJournal = Effect.fn("Replay.replayAdmissionJournal")
   let verdicts = A.empty<ReplayEventVerdict>();
   let mismatches = A.empty<ProjectionMismatch>();
   let evictions = A.empty<InferredLeaseEviction>();
-  let skippedRows = A.empty<ReplaySkippedRow>();
 
   const replayAdmitted = Effect.fn("Replay.admitted")(function* (
     admitted: AdmissionJournalAdmitted
@@ -661,25 +389,21 @@ export const replayAdmissionJournal = Effect.fn("Replay.replayAdmissionJournal")
         admittedEvents,
         (candidate) => HashSet.has(phantomNonces, candidate.nonce) && HashMap.has(ledger.activeGrants, candidate.nonce)
       );
-      const candidateCount = A.length(activePhantomAdmissions);
-      if (candidateCount === 0) {
+
+      if (!A.isReadonlyArrayNonEmpty(activePhantomAdmissions)) {
         break;
       }
 
-      if (candidateCount > 1) {
+      if (A.length(activePhantomAdmissions) > 1) {
         return yield* replayInputFailure(
-          `Ambiguous dead-lease censorship at event ${eventIndex}: ${candidateCount} active never-released grants (${A.join(
+          `Ambiguous dead-lease censorship at event ${eventIndex}: ${A.length(activePhantomAdmissions)} active never-released grants (${A.join(
             A.map(activePhantomAdmissions, (candidate) => candidate.nonce),
             ", "
           )}); refusing to attribute the eviction.`
         );
       }
-      const phantom = yield* A.head(activePhantomAdmissions).pipe(
-        Effect.fromOption(() => replayInputFailure("Phantom candidate set became empty mid-eviction."))
-      );
-      const weightTokens = yield* HashMap.get(ledger.activeGrants, phantom.nonce).pipe(
-        Effect.fromOption(() => replayInputFailure(`Phantom admission nonce "${phantom.nonce}" was not active.`))
-      );
+      const phantom = A.headNonEmpty(activePhantomAdmissions);
+      const weightTokens = phantom.weightTokens;
       const activeTokenTotalBefore = ledger.activeTokenTotal;
       const activeTokenTotalAfter = S.Natural.make(activeTokenTotalBefore - weightTokens);
       ledger = TokenLedgerState.make({
@@ -752,17 +476,8 @@ export const replayAdmissionJournal = Effect.fn("Replay.replayAdmissionJournal")
   });
 
   const replayTerminal = Effect.fn("Replay.terminal")(function* (
-    nonce: string,
-    tag: ReplayTerminalTag,
-    terminalAtMillis: number
+    nonce: string
   ): Effect.fn.Return<void, PolicyDecodeError> {
-    if (isTrimmedTerminal(options, retainedChains, nonce)) {
-      skippedRows = A.append(
-        skippedRows,
-        ReplaySkippedRow.make({ eventIndex: S.Natural.make(eventIndex), nonce, tag, terminalAtMillis })
-      );
-      return;
-    }
     ledger = yield* releaseFromLedger(ledger, nonce);
     releasedCount += 1;
   });
@@ -770,12 +485,7 @@ export const replayAdmissionJournal = Effect.fn("Replay.replayAdmissionJournal")
   for (const event of events) {
     yield* Match.value(event).pipe(
       Match.tag("admission-admitted", replayAdmitted),
-      Match.tag("admission-released", (released) =>
-        replayTerminal(released.nonce, ReplayTerminalTag.Enum["admission-released"], released.releasedAtMillis)
-      ),
-      Match.tag("admission-lease-evicted", (evicted) =>
-        replayTerminal(evicted.nonce, ReplayTerminalTag.Enum["admission-lease-evicted"], evicted.evictedAtMillis)
-      ),
+      Match.tag("admission-released", "admission-lease-evicted", (terminal) => replayTerminal(terminal.nonce)),
       Match.tag("admission-ticket-evicted", () => Effect.void),
       Match.tag("admission-enqueued", () => Effect.void),
       Match.tag("admission-withdrawn", () => Effect.void),
@@ -785,19 +495,14 @@ export const replayAdmissionJournal = Effect.fn("Replay.replayAdmissionJournal")
     eventIndex += 1;
   }
 
-  if (O.isSome(options.window)) {
-    yield* checkReplayWindow(options.window.value, events, journalDigest, skippedRows);
-  }
-
   return ReplayReport.make({
     eventCount: S.Natural.make(A.length(events)),
     admittedCount: S.Natural.make(admittedCount),
     releasedCount: S.Natural.make(releasedCount),
-    verdicts: censorVerdicts(verdicts, skippedRows),
+    verdicts,
     mismatches,
     evictions,
     passed: A.length(mismatches) === 0,
-    skippedRows,
   });
 });
 
