@@ -34,7 +34,12 @@
     "goals/oppold-corpus-salvage-restoration/GOAL.md",
     "goals/oppold-corpus-salvage-restoration/research/SOURCES.md"
   ],
-  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/SOURCES.md",
+    "research/oppold-corpus-overhaul/BRIEF.md",
+    "research/oppold-corpus-overhaul/DECISIONS.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",

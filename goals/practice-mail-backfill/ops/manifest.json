@@ -36,7 +36,10 @@
     "goals/practice-mail-backfill/GOAL.md",
     "goals/practice-mail-backfill/research/SOURCES.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": [
+    "research/SOURCES.md",
+    "research/practice-office-provisioning/DECISIONS.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",

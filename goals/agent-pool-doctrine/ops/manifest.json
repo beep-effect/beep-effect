@@ -46,7 +46,12 @@
     "goals/agent-pool-doctrine/research/cursor-agent-pool/BRIEF.md",
     "goals/agent-pool-doctrine/research/cursor-agent-pool/DECISIONS.md"
   ],
-  "researchReports": ["research/OPPORTUNITIES.md", "research/SOURCES.md"],
+  "researchReports": [
+    "research/OPPORTUNITIES.md",
+    "research/SOURCES.md",
+    "research/cursor-agent-pool/BRIEF.md",
+    "research/cursor-agent-pool/DECISIONS.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",

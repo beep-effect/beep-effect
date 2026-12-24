@@ -38,7 +38,11 @@
     "goals/law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md",
     "goals/law-docketing-patent-spine/research/solo-firm-docketing/DECISIONS.md"
   ],
-  "researchReports": ["research/SOURCES.md"],
+  "researchReports": [
+    "research/SOURCES.md",
+    "research/solo-firm-docketing/BRIEF.md",
+    "research/solo-firm-docketing/DECISIONS.md"
+  ],
   "agentLaunchers": [
     {
       "kind": "codex-goal",
