@@ -101,6 +101,7 @@ import { runCheckGate } from "../Gate/GateCheck.ts";
 import { recordRootRun } from "../Gate/GateRoot.ts";
 import { CapturedRun, captureRun, GateToolExit, splitAudienceArgs } from "../Gate/GateRuntime.ts";
 import { runTestGate } from "../Gate/GateTest.ts";
+import { requirePinnedCompiler } from "../Toolchain/Toolchain.identity.ts";
 import { CoverageProducerIdentity, resolveCoverageProducerIdentity } from "./internal/CoverageArtifacts.ts";
 import {
   cleanCoverageRegressionOutputs,
@@ -200,6 +201,7 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as Scope from "effect/Scope";
 import type { PackageGateError } from "../Gate/GateTest.ts";
+import type { CompilerIdentityMismatch } from "../Toolchain/Toolchain.identity.ts";
 import type { CheckProbeReadError, UnbuiltReferenceOutputs } from "./CheckProbe.ts";
 import type { CoverageSnapshotEntry } from "./internal/CoverageRegression.ts";
 import type { CoverageAffectedScope, CoverageBaselineRowDelta, CoverageScopeMode } from "./internal/CoverageScope.ts";
@@ -5404,6 +5406,7 @@ const runRootCheckTask = Effect.fn("QualityTasks.runRootCheckTask")(function* (
   repoRoot: string,
   args: ReadonlyArray<string>
 ) {
+  yield* requirePinnedCompiler(repoRoot);
   const { flags, rest } = splitAudienceArgs(args);
   const plan = yield* qualityConcurrencyPlan;
   const [gateStep, ...others] = rootCheckSteps(repoRoot, rest, plan);
@@ -5496,6 +5499,7 @@ const runRootTask = Effect.fn("QualityTasks.runRootTask")(function* (
 });
 
 type QualityTaskError =
+  | CompilerIdentityMismatch
   | DomainError
   | NoSuchFileError
   | PackageGateError

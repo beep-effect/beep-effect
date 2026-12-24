@@ -14,7 +14,9 @@ binary; the Effect-patched tsrs is the build/check gate.
 | `@effect/tsgo` (pins its seven `@effect/tsgo-<platform>` packages exactly) | `0.74.4` | The Effect language service build of TypeScript 7. Editors and the tsgo-only quality lanes use this reviewed pin. Since 0.59.0 the platform packages also ship Effect builds for specific `tsrs` versions, so the `tsrs` pin moves with this one. |
 | `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0-beta.tsrs8` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); the version tag names the TypeScript it ports (`7.1.0-beta`). `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.74.4 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, and infra's `-b` check. Framework apps retain their own build commands. |
 
-The root `prepare` script (`effect-tsgo unpatch --tsrs && bun run beep toolchain prune-tsgo-backups && effect-tsgo patch --tsrs`)
+The root `prepare` script runs `effect-tsgo unpatch --tsrs`, then
+`bun run beep toolchain prune-tsgo-backups`, then `effect-tsgo patch --tsrs`.
+Only the prune may fail: it prints a warning and the patch still runs. The patch
 copies the Effect binaries over the native package's Go binary and over the
 `@tsrs/<platform>` binary, keeping the stock ones beside them as `tsc.original`
 and `tsrs.original`. After install, both of these print
@@ -66,7 +68,10 @@ compiler (3.7× faster at half the RSS) is in `goals/tsc-rs-gates`. Rules of the
   diagnostic text, so the code does not matter to the gates.
 - `tsrs --version` prints the `+effect-tsgo.<version>` suffix and the installed
   tsrs version; a stock `Version 7.1.0-beta (tsrs …)` means the patcher found no
-  Effect build for that tsrs version. The `.bin/tsc` ↔ `.bin/tsgo` version
+  Effect build for that tsrs version, or that `prepare` never ran, as after an
+  `--ignore-scripts` install. `bun run check` and `beep quality package-verify`
+  refuse on that mismatch and name the repair, and
+  `.claude/hooks/install-guard.sh` detects it. The `.bin/tsc` ↔ `.bin/tsgo` version
   equality test covers the Go binary; `EffectTsgoEffectFnPolicy.test.ts`
   verifies that the tsrs identity matches both catalog pins, that both an Effect-only
   finding and a TypeScript error fail tsrs.

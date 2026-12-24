@@ -8,7 +8,9 @@
  * The unbuilt-reference probe runs first. When referenced projects have no
  * declaration index, the gate records one TS6305 item per missing index
  * (the console folds them to one cause line with the build command) and
- * exits 1 without starting a compiler. Otherwise it runs the package's
+ * exits 1 without starting a compiler. A compiler other than the pinned Effect
+ * build is refused the same way: the gate records a failed run whose log is the
+ * refusal. Otherwise it runs the package's
  * `beep:check`, keeps its whole output for the raw log, turns the compiler
  * output into gate events, writes the record, prints the console for the
  * audience and exits with the compiler's code.
@@ -34,6 +36,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import { makeDeclarationIndexCache, missingReferenceOutputs, unbuiltReferenceLine } from "../Quality/CheckProbe.ts";
+import { requirePinnedCompiler } from "../Toolchain/Toolchain.identity.ts";
 import {
   captureRun,
   consoleSettings,
@@ -74,21 +77,28 @@ const probeOutcome = (
     ),
 });
 
-const compilerOutcome = Effect.fnUntraced(function* (dir: string) {
+const compilerOutcome = (exitCode: number, log: Uint8Array): ToolOutcome => ({
+  exitCode,
+  log,
+  events: (run) => compilerEvents(CompilerRun.make({ run, exitCode, output: new TextDecoder().decode(log) })),
+});
+
+const runCompiler = Effect.fnUntraced(function* (dir: string, repoRoot: string) {
+  yield* requirePinnedCompiler(repoRoot);
   const captured = yield* captureRun({ command: "bun", args: ["run", PACKAGE_CHECK_GATE_SCRIPT], cwd: dir });
-  const output = new TextDecoder().decode(captured.output);
-  return {
-    exitCode: captured.exitCode,
-    log: captured.output,
-    events: (run: CheckRun) => compilerEvents(CompilerRun.make({ run, exitCode: captured.exitCode, output })),
-  } satisfies ToolOutcome;
+  return compilerOutcome(captured.exitCode, captured.output);
 });
 
 const runTool = Effect.fnUntraced(function* (dir: string, location: PackageLocation) {
   const cache = yield* makeDeclarationIndexCache;
   const missing = yield* missingReferenceOutputs(dir, { name: location.subject, dir }, cache);
   return yield* A.match(missing, {
-    onEmpty: () => compilerOutcome(dir),
+    onEmpty: () =>
+      runCompiler(dir, location.repoRoot).pipe(
+        Effect.catchTag("CompilerIdentityMismatch", ({ message }) =>
+          Effect.succeed(compilerOutcome(1, encoder.encode(`${message}\n`)))
+        )
+      ),
     onNonEmpty: (entries) => Effect.succeed(probeOutcome(location, entries)),
   });
 });
