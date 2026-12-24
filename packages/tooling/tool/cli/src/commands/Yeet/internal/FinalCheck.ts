@@ -1269,6 +1269,20 @@ const finalCheckProofLanes = (planned: ReadonlyArray<FinalCheckPlannedStep>) =>
     A.map(finalCheckProofLane)
   );
 
+const reuseFinalCheckStep = Effect.fnUntraced(function* (entry: FinalCheckPlannedStep) {
+  const reason = FINAL_CHECK_REUSED_STEP_REASON;
+  yield* Console.log(`[yeet] final-check ${entry.gate}: ${reason}`);
+  return FinalCheckStepResult.make({
+    gate: entry.gate,
+    label: entry.step.label,
+    hostedContext: entry.hostedContext,
+    command: renderCommand(entry.step),
+    status: "passed",
+    durationMs: 0,
+    reason,
+  });
+});
+
 // This runner belongs to one sequential final-check invocation. A post-command
 // session fences that command and identifies the following command's start.
 const makeFinalCheckStepRunner = (
@@ -1294,6 +1308,24 @@ const makeFinalCheckStepRunner = (
   const invalidate = Effect.sync(() => {
     session = O.none();
   });
+  const atProvenSlotWidths = Effect.fnUntraced(function* (entry: FinalCheckPlannedStep) {
+    const ready = yield* atSlotWidths(entry);
+    if (ready === entry) return entry;
+    lanes = A.map(lanes, (lane) => (lane.id === ready.step.label ? finalCheckProofLane(ready) : lane));
+    session = yield* prepare();
+    return ready;
+  });
+  const saveProof = Effect.fnUntraced(function* (
+    ready: FinalCheckPlannedStep,
+    started: LaneProofSession,
+    durationMs: number
+  ) {
+    session = yield* prepare();
+    if (O.isNone(session)) return;
+    yield* persistLaneProofs(started, [[finalCheckProofLane(ready), durationMs]], session.value).pipe(
+      Effect.ignore({ log: "Warn", message: "[yeet] final-check completed step could not be saved for resume" })
+    );
+  });
   const execute = Effect.fn("Yeet.runFinalCheckStepWithProof")(function* (entry: FinalCheckPlannedStep) {
     if (!S.is(reusableFinalCheckGate)(entry.gate)) {
       yield* invalidate;
@@ -1304,36 +1336,15 @@ const makeFinalCheckStepRunner = (
     if (O.isSome(session) && resume && hasReusableLaneProof(session.value, entry.step.label)) {
       // A reused step executes no command, so there is no intervening command
       // boundary to re-identify before the next reuse decision.
-      const reason = FINAL_CHECK_REUSED_STEP_REASON;
-      yield* Console.log(`[yeet] final-check ${entry.gate}: ${reason}`);
-      return FinalCheckStepResult.make({
-        gate: entry.gate,
-        label: entry.step.label,
-        hostedContext: entry.hostedContext,
-        command: renderCommand(entry.step),
-        status: "passed",
-        durationMs: 0,
-        reason,
-      });
+      return yield* reuseFinalCheckStep(entry);
     }
-    const ready = yield* atSlotWidths(entry);
-    if (ready !== entry) {
-      lanes = A.map(lanes, (lane) => (lane.id === ready.step.label ? finalCheckProofLane(ready) : lane));
-      session = yield* prepare();
-    }
+    const ready = yield* atProvenSlotWidths(entry);
     const started = session;
     const result = yield* runStep(ready);
     // A failed command can also move the tree or environment. Discard its
     // start snapshot; a subsequent step must prepare a fresh boundary.
     yield* invalidate;
-    if (O.isSome(started) && result.status === "passed") {
-      session = yield* prepare();
-      if (O.isSome(session)) {
-        yield* persistLaneProofs(started.value, [[finalCheckProofLane(ready), result.durationMs]], session.value).pipe(
-          Effect.ignore({ log: "Warn", message: "[yeet] final-check completed step could not be saved for resume" })
-        );
-      }
-    }
+    if (O.isSome(started) && result.status === "passed") yield* saveProof(ready, started.value, result.durationMs);
     return result;
   });
   return { execute, invalidate };
