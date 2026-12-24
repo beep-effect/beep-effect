@@ -4336,6 +4336,7 @@
     {"name":"Yeet.publishResult","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.pullRequestPaths","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.pushAndFinishPublish","owner":"@beep/repo-cli","family":"tooling","conforms":true},
+    {"name":"Yeet.pushDestinations","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.pushReviewerRequest","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.rawOutputPathForStep","owner":"@beep/repo-cli","family":"tooling","conforms":true},
     {"name":"Yeet.readAuthenticatedMergeGate","owner":"@beep/repo-cli","family":"tooling","conforms":true},
