@@ -21,6 +21,22 @@ const expectFencedCode = (
   expectedWarnings: ReadonlyArray<string>
 ) => expect(Core.extractFencedCode(markdown)).toEqual([expectedExamples, expectedWarnings]);
 
+const sectionFixtureWithOutDir = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const fixture = yield* fs.makeTempDirectoryScoped({
+    directory: path.resolve(fixturePath, ".."),
+    prefix: ".section-example-",
+  });
+  yield* Effect.forEach(
+    ["src", "package.json", "docgen.json", "tsc-wrapper.sh"],
+    (entry) => fs.copy(path.join(fixturePath, entry), path.join(fixture, entry)),
+    { concurrency: "unbounded" }
+  );
+  yield* fs.makeDirectory(path.join(fixture, ".tmp-docgen"), { recursive: true });
+  return fixture;
+});
+
 describe("Core", () =>
   void describe("[internal] extractFencedCode", () => {
     it("should extract fenced code blocks from markdown (backticks)", () =>
@@ -164,19 +180,10 @@ describe("Core", () =>
           const path = yield* Path.Path;
           const completed = yield* Effect.scoped(
             Effect.gen(function* () {
-              const fixture = yield* fs.makeTempDirectoryScoped({
-                directory: path.resolve(fixturePath, ".."),
-                prefix: ".section-example-",
-              });
-              yield* Effect.forEach(
-                ["src", "package.json", "docgen.json", "tsc-wrapper.sh"],
-                (entry) => fs.copy(path.join(fixturePath, entry), path.join(fixture, entry)),
-                { concurrency: "unbounded" }
-              );
+              const fixture = yield* sectionFixtureWithOutDir;
               const outDir = path.join(fixture, ".tmp-docgen");
               const markerPath = path.join(outDir, "tsc-ran");
               const exampleFilesPath = path.join(outDir, "example-files");
-              yield* fs.makeDirectory(outDir, { recursive: true });
               yield* Effect.forEach(
                 ["seed.ts.md", "seed.tsx.md", "seed.mts.md", "seed.cts.md"],
                 (file) => fs.writeFileString(path.join(outDir, file), ""),
@@ -223,6 +230,49 @@ describe("Core", () =>
           expect(exists1).toBe(false);
           const isRunning2 = yield* completed.child.isRunning;
           expect(isRunning2).toBe(false);
+        })
+      );
+
+      it.effect(
+        "fails the package that owns an example with a type error",
+        Effect.fnUntraced(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const failed = yield* Effect.scoped(
+            Effect.gen(function* () {
+              const fixture = yield* sectionFixtureWithOutDir;
+              const sourcePath = path.join(fixture, "src", "index.ts");
+              const source = yield* fs.readFileString(sourcePath);
+              yield* fs.writeFileString(
+                sourcePath,
+                Str.replace("const answer: number = 42", 'const answer: number = "forty-two"')(source)
+              );
+              const child = yield* ChildProcess.make("bun", [docgenBinPath], {
+                cwd: fixture,
+                stdin: "ignore",
+                stderr: "pipe",
+                stdout: "pipe",
+              });
+              const [exitCode, output] = yield* Effect.all(
+                [
+                  child.exitCode,
+                  child.all.pipe(
+                    Stream.decodeText(),
+                    Stream.runFold(
+                      () => "",
+                      (text, chunk) => text + chunk
+                    )
+                  ),
+                ],
+                { concurrency: "unbounded" }
+              );
+              return { exitCode, output };
+            })
+          );
+          expect(failed.exitCode, failed.output).not.toBe(0);
+          expect(failed.output).toContain("[@beep/docgen-section-example-fixture]");
+          expect(failed.output).toContain("constant-sectionExample-0.ts");
+          expect(failed.output).toContain("TS2322");
         })
       );
     });

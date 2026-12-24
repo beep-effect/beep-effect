@@ -91,6 +91,16 @@ const rowOwnerFiles = (
     ] as const,
   ]);
 
+const enterDirectory = (directory: string) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const previous = process.cwd();
+      process.chdir(directory);
+      return previous;
+    }),
+    (previous) => Effect.sync(() => process.chdir(previous))
+  );
+
 /** Error lines this run printed, after the lines earlier cases left in the shared TestConsole. */
 const runAndCollectErrors = Effect.fn("LintCoverageOwnersTest.runAndCollectErrors")(function* (root: string) {
   const priorErrorLines = yield* TestConsole.errorLines;
@@ -137,8 +147,17 @@ describe("coverage-owners lint command", { concurrent: false }, () => {
 
     it.effect("defaults to the enclosing checkout, whose rows equal its scan", () =>
       Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const root = yield* writeFixture([["bun.lock", ""], ...rowOwnerFiles()], true);
+        yield* enterDirectory(path.join(root, rowOwnerPackagePath(REPO_CLI), "test"));
+        const priorLogLines = yield* TestConsole.logLines;
         const exit = yield* Effect.exit(runLintCommand(["coverage-owners"]));
         exit.pipe(Exit.isSuccess, assertTrue);
+        const logLines = yield* TestConsole.logLines;
+        const lines = pipe(logLines, A.drop(A.length(priorLogLines)), A.filter(P.isString));
+        deepStrictEqual(A.filter(lines, Str.startsWith("[coverage-owners] ")), [
+          `[coverage-owners] sources=${A.length(rowOwnerNames(COVERAGE_SCANNED_OWNER_ROWS))} drift=0`,
+        ]);
       })
     );
 
