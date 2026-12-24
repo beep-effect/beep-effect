@@ -1,6 +1,4 @@
 import { CheckoutPruneDeclaration } from "@beep/repo-cli-kit/CheckoutPrune";
-import * as S from "effect/Schema";
-
 import {
   CheckoutInventory,
   loadCheckoutInventory,
@@ -19,6 +17,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as S from "effect/Schema";
 import { skipWhenCheckoutPathsPruned, skipWhenCheckoutPruned, skipWhenPruned } from "./support/CheckoutSkip.ts";
 import { NodeTestLayer, writeProjectFile } from "./support/CommandTest.ts";
 
