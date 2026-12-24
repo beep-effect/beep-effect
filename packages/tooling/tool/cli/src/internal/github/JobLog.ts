@@ -16,6 +16,27 @@ import type { GitHubError } from "@beep/github/GitHubError";
 
 const $I = $RepoCliId.create("internal/github/JobLog");
 
+/**
+ * The most characters of one job log a command reads.
+ *
+ * **Details**
+ *
+ * A unit shard log is one to three megabytes of reporter output, so a log past
+ * this limit is not a real one.
+ *
+ * **Example** (Compare a log with the limit)
+ *
+ * ```ts
+ * import { GITHUB_JOB_LOG_MAX_CHARS } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(3_000_000 < GITHUB_JOB_LOG_MAX_CHARS) // true
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const GITHUB_JOB_LOG_MAX_CHARS = 64 * 1024 * 1024;
+
 const GithubJobLogFailure = LiteralKit(["too-large", "interrupted"]).pipe(
   $I.annoteSchema("GithubJobLogFailure", {
     description: "Why a job log whose response had started was not returned.",

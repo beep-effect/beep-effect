@@ -22,7 +22,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS, GithubJobLogError, readGithubJobLog } from "../../internal/github/JobLog.ts";
 import { CiCommandError } from "./Ci.errors.ts";
 import { CiLanePartitionId, ciPushLegPartitionIds } from "./CiLanePartitions.ts";
 import {
@@ -188,8 +188,6 @@ const WorkflowJobsPage = S.Struct({ total_count: S.Finite, jobs: S.Array(Workflo
 const decodeRunHead = S.decodeUnknownEffect(WorkflowRunHead);
 const decodeJobsPage = S.decodeUnknownEffect(WorkflowJobsPage);
 const JOBS_PAGE_SIZE = 100;
-// A unit shard log is one to three megabytes of reporter output; keep the whole text.
-const JOB_LOG_MAX_CHARS = 64 * 1024 * 1024;
 
 const collectJobs = Effect.fn("CiPartitionTimingSource.collectJobs")(function* (runId: number) {
   let page = 1;
@@ -238,12 +236,12 @@ const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(fun
 });
 
 const readShardLog = Effect.fn("CiPartitionTimingSource.readShardLog")(function* (shard: TestUnitShardJob) {
-  const log = yield* readGithubJobLog(shard.id, JOB_LOG_MAX_CHARS).pipe(
+  const log = yield* readGithubJobLog(shard.id, GITHUB_JOB_LOG_MAX_CHARS).pipe(
     Effect.mapError((cause) =>
       CiCommandError.new(
         cause,
         S.is(GithubJobLogError)(cause) && cause.reason === "too-large"
-          ? `The log of job ${shard.id} (${shard.partitionId}) exceeds ${JOB_LOG_MAX_CHARS} characters.`
+          ? `The log of job ${shard.id} (${shard.partitionId}) exceeds ${GITHUB_JOB_LOG_MAX_CHARS} characters.`
           : `Cannot read the log of job ${shard.id} (${shard.partitionId}).`
       )
     )

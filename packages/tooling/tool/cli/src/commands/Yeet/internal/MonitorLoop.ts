@@ -49,7 +49,7 @@ import {
   githubConclusion,
   githubJobShapeEvidence,
 } from "../../../internal/github/index.ts";
-import { readGithubJobLog } from "../../../internal/github/JobLog.ts";
+import { GITHUB_JOB_LOG_MAX_CHARS, readGithubJobLog } from "../../../internal/github/JobLog.ts";
 import { runRepoCommandCaptureSplit } from "../../../internal/repo-run/index.ts";
 import { decideHeavyAdmission, HeavyAdmission, HeavyAdmissionEvent } from "../../Ci/HeavyAdmission.ts";
 
@@ -761,11 +761,6 @@ const runJobs = Effect.fn("YeetMonitorLoop.runJobs")(function* (
     );
 });
 
-// A whole-job log routinely runs to megabytes. The failing-step region is cut
-// out of the complete text afterwards, so the read must not stop where the
-// repo-run bound would; a log past this bound reads as unreadable.
-const jobEndpointLogMaxChars = 64 * 1024 * 1024;
-
 const unreadableJobLog = { exitCode: 1, output: Str.empty, truncated: false };
 
 /**
@@ -871,7 +866,7 @@ export const readYeetFailedJobLog = Effect.fn("YeetMonitorLoop.readFailedJobLog"
       raw: primary.output,
     });
   }
-  const fallback = yield* readGithubJobLog(jobDatabaseId, jobEndpointLogMaxChars).pipe(Effect.option);
+  const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
   if (O.isNone(fallback)) {
     return YeetJobLogRead.cases.Unreadable.make({});
   }

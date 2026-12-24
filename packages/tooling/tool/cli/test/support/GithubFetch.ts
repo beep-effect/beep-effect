@@ -1,6 +1,7 @@
 import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 
 const decodeBody = S.decodeUnknownResult(S.fromJsonString(S.Unknown));
 const encodeBody = S.encodeUnknownResult(S.fromJsonString(S.Unknown));
@@ -61,13 +62,15 @@ const responseOf = (url: URL, answered: unknown): Response => {
   const response =
     status === 204
       ? new Response(null, { status })
-      : new Response(
-          Result.getOrElse(encodeBody(body), () => "null"),
-          {
-            status,
-            headers: { "content-type": "application/json" },
-          }
-        );
+      : P.isString(body) && Str.endsWith("/logs")(url.pathname)
+        ? new Response(body, { status, headers: { "content-type": "text/plain" } })
+        : new Response(
+            Result.getOrElse(encodeBody(body), () => "null"),
+            {
+              status,
+              headers: { "content-type": "application/json" },
+            }
+          );
   // A network response carries its URL; octokit's paginator reads it back.
   return Object.defineProperty(response, "url", { value: url.href });
 };
