@@ -215,6 +215,12 @@
         "hooks": [
           {
             "type": "command",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/install-guard.sh\"",
+            "timeout": 5,
+            "statusMessage": "Checking the install"
+          },
+          {
+            "type": "command",
             "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -n \"$d\" ] && [ -d \"$d/.claude/hooks\" ] || exit 0; \"$CLAUDE_PROJECT_DIR/.claude/hooks/packet-projections.sh\"",
             "timeout": 30,
             "statusMessage": "Refreshing packet projections"
