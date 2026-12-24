@@ -18,6 +18,7 @@
  */
 
 import * as NodeOS from "node:os";
+import { Fmt } from "@beep/cli-kit/Fmt";
 import { $RepoCliId } from "@beep/identity/packages";
 import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
@@ -56,6 +57,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import { resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
+import { resolveT3Cli } from "../Session/RouteProbe.service.ts";
 import { AccountsError } from "./Accounts.errors.ts";
 import {
   AccountOrigin,
@@ -63,6 +65,7 @@ import {
   AccountRef,
   AccountSnapshotJson,
   AccountsPoll,
+  AccountsProgress,
   AccountsStatusReport,
   AccountUsage,
   AccountUsageOutcome,
@@ -644,7 +647,10 @@ const REQUEST_TIMEOUT = Duration.seconds(20);
 const POLL_CONCURRENCY = 4;
 const T3_REFRESH_TIMEOUT = Duration.seconds(35);
 
-const t3RefreshFailed = (message: string) => Effect.fail(AccountsError.make({ reason: "usage", message }));
+const T3_KILL_AFTER = Duration.seconds(2);
+
+const t3RefreshFailed = (message: string, cause?: PlatformError.PlatformError) =>
+  Effect.fail(AccountsError.make({ reason: "usage", message, ...(cause === undefined ? {} : { cause }) }));
 
 const t3RefreshRefusal = (output: string): string =>
   Str.includes("Unrecognized flag")(output)
@@ -682,7 +688,10 @@ const loginRejected = AccountUsageOutcome.cases.NeedsLogin.make({
   detail: "the provider rejected the proxy's stored login; sign this account in to the proxy again",
 });
 
-const failed = (detail: string) => AccountUsageOutcome.cases.Failed.make({ detail });
+const failed = (detail: string) =>
+  AccountUsageOutcome.cases.Failed.make({
+    detail: pipe(detail, Str.replace(/\s+/gu, " "), Fmt.stripControls, Str.trim),
+  });
 
 const antigravitySignedOut = AccountUsageOutcome.cases.NeedsLogin.make({
   detail: "the Antigravity CLI holds no login; run `agy` and sign in",
@@ -1402,6 +1411,24 @@ const borrowPlan = (
     }
   );
 
+const failureSince = (chosen: ReadableUsage, twins: ReadonlyArray<AccountUsage>): O.Option<string> => {
+  const millisOf = flow(
+    O.map(DateTime.toEpochMillis),
+    O.getOrElse(() => 0)
+  );
+  const readAt = millisOf(observationTime(chosen));
+  return pipe(
+    twins,
+    A.filter(({ polledAt }) => millisOf(polledAt) > readAt),
+    A.sort(Order.mapInput(Order.flip(Order.Number), ({ polledAt }: AccountUsage) => millisOf(polledAt))),
+    A.findFirst((row) =>
+      row.outcome._tag === "Failed" && isTransientFailure(row)
+        ? O.some(row.outcome.detail)
+        : O.fromUndefinedOr(row.lastFailure)
+    )
+  );
+};
+
 const withTwinDetails = (
   usage: ReadableUsage,
   ordered: ReadonlyArray<ReadableUsage>,
@@ -1537,7 +1564,9 @@ export const dedupeAccountUsages: {
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
       const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
       const account = withFilesNamingIt(withLikelyId(usage.account), A.map(twins, accountOf));
-      return [AccountUsage.make({ ...usage, account, outcome, polledAt })];
+      const { lastFailure: _outdated, ...current } = usage;
+      const lastFailure = isOk(usage) ? failureSince(usage, twins) : O.none<string>();
+      return [AccountUsage.make({ ...current, account, outcome, polledAt, ...getSomesStruct({ lastFailure }) })];
     });
   }
 );
@@ -2104,17 +2133,28 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
   const t3Home = path.join(String1, ".t3");
   const ownT3Dir = path.join(t3Home, "userdata/usage/instances");
   const t3Dir = yield* Config.String("BEEP_T3_USAGE_DIR").pipe(Config.withDefault(ownT3Dir));
+  const t3Cli = yield* resolveT3Cli;
+  const { command: t3Command, env: t3Env = {} } = O.getOrElse(t3Cli, () => ({
+    command: "t3",
+    env: undefined,
+  }));
   const refreshT3 = Effect.gen(function* () {
     const handle = yield* spawner.spawn(
-      ChildProcess.make("t3", ["usage", "limits", "--refresh", "--base-dir", t3Home], { stdin: "ignore" })
+      ChildProcess.make(t3Command, ["usage", "limits", "--refresh", "--base-dir", t3Home], {
+        env: t3Env,
+        extendEnv: true,
+        stdin: "ignore",
+        forceKillAfter: T3_KILL_AFTER,
+      })
     );
     const [code, output] = yield* Effect.all([handle.exitCode, handle.all.pipe(Stream.decodeText, Stream.mkString)], {
       concurrency: 2,
     });
+    yield* Effect.annotateCurrentSpan("t3.exitCode", code);
     if (code !== 0) return yield* t3RefreshFailed(t3RefreshRefusal(output));
   }).pipe(
     Effect.scoped,
-    Effect.catchTag("PlatformError", () => t3RefreshFailed("its `t3` command could not be run")),
+    Effect.catchTag("PlatformError", (cause) => t3RefreshFailed("its `t3` command could not be run", cause)),
     Effect.timeoutOrElse({
       duration: T3_REFRESH_TIMEOUT,
       orElse: () => t3RefreshFailed(`no answer within ${Duration.format(T3_REFRESH_TIMEOUT)}`),
@@ -2310,11 +2350,11 @@ const t3DueSince =
         )
       : O.none();
 
+const isT3Unread = (usage: AccountUsage): boolean => usage.account.origin === "t3" && isTransientFailure(usage);
+
 const isT3Due = (snapshots: ReadonlyArray<AccountUsage>, asked: O.Option<T3Refresh>, now: DateTime.Utc): boolean => {
   const due = A.getSomes(A.map(snapshots, t3DueSince(now)));
-  const isAnyDue =
-    A.isReadonlyArrayNonEmpty(due) ||
-    A.some(snapshots, (row) => row.account.origin === "t3" && isTransientFailure(row));
+  const isAnyDue = A.isReadonlyArrayNonEmpty(due) || A.some(snapshots, isT3Unread);
   return O.match(
     O.filter(
       O.map(asked, ({ askedAt }) => askedAt),
@@ -2335,19 +2375,23 @@ const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
 ) {
   const usage = yield* AccountsUsage;
   const askedAt = yield* DateTime.now;
-  const failure = yield* refresh.pipe(
+  const refusal = yield* refresh.pipe(
     Effect.as(O.none<string>()),
     Effect.catchTag("AccountsError", ({ message }) => Effect.succeedSome(message))
   );
-  const snapshots = O.isSome(failure)
+  const isStillDue = flow(t3DueSince(askedAt), O.isSome);
+  const snapshots = O.isSome(refusal)
     ? before
     : yield* usage.snapshots.pipe(
         Effect.repeat({
           schedule: Schedule.spaced("100 millis"),
           times: 10,
-          until: A.every(flow(t3DueSince(askedAt), O.isNone)),
+          until: A.every((row) => !isStillDue(row) && !isT3Unread(row)),
         })
       );
+  const failure = O.orElse(refusal, () =>
+    A.some(snapshots, isStillDue) ? O.some("it answered without a newer reading") : O.none()
+  );
   return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure }) }) };
 });
 
@@ -2378,7 +2422,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (
     const unanswered = A.map(waiting, ({ source }) => source);
     const kept = A.filter(previous, (row) => A.some(filesReadIn([row]), (file) => A.contains(unanswered, file)));
     yield* onProgress({
-      usages: [...HashMap.values(rows), ...snapshots, ...kept],
+      usages: [...snapshots, ...HashMap.values(rows), ...kept],
       waiting: [...A.map(waiting, ({ provider }) => provider), ...(areFinal ? [] : [AccountOrigin.Enum.t3])],
     });
   });
@@ -2418,7 +2462,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (
   );
   const rows = yield* Ref.get(answered);
   const polled = A.getSomes(A.map(accounts, ({ source }) => HashMap.get(rows, source)));
-  return { usages: A.appendAll(polled, t3.snapshots), t3Refresh: t3.t3Refresh };
+  return { usages: A.appendAll(t3.snapshots, polled), t3Refresh: t3.t3Refresh };
 });
 
 /**
@@ -2631,6 +2675,16 @@ const groupsAfter = (
   return groupAccounts(rankAccounts(rows, now), signedIn);
 };
 
+const byAskedAt = Order.mapInput(DateTime.Order, ({ askedAt }: T3Refresh) => askedAt);
+
+const lastAskOf = (reports: ReadonlyArray<AccountsStatusReport>, now: DateTime.Utc): O.Option<T3Refresh> =>
+  pipe(
+    A.flatMap(reports, ({ t3Refresh }) => O.toArray(O.fromUndefinedOr(t3Refresh))),
+    A.filter(({ askedAt }) => DateTime.isLessThanOrEqualTo(askedAt, now)),
+    A.sort(byAskedAt),
+    A.last
+  );
+
 const readTimeOf = ({ generatedAt, readAt = generatedAt }: AccountsStatusReport): DateTime.Utc => readAt;
 
 /**
@@ -2668,29 +2722,13 @@ export const reportAfter: {
 } = dual(2, (report: AccountsStatusReport, previous: AccountsStatusReport): AccountsStatusReport => {
   if (DateTime.isLessThan(readTimeOf(report), readTimeOf(previous))) return previous;
   const poll = report.poll ?? AccountsPoll.make({ usages: usagesIn(report), signedIn: signedInTo(report) });
-  const t3Refresh = report.t3Refresh ?? previous.t3Refresh;
+  const t3Refresh = lastAskOf([previous, report], report.generatedAt);
   return AccountsStatusReport.make({
     ...report,
-    ...(t3Refresh === undefined ? {} : { t3Refresh }),
+    ...getSomesStruct({ t3Refresh }),
     groups: groupsAfter(O.some(previous), poll, report.generatedAt),
   });
 });
-
-/**
- * How far a poll has come: the report so far, and who has not answered yet.
- *
- * **Details**
- *
- * `waiting` names the provider of each login that has not answered, once per login, and `t3`
- * while T3 Code reads its accounts again.
- *
- * @category models
- * @since 0.0.0
- */
-export interface AccountsProgress {
-  readonly report: AccountsStatusReport;
-  readonly waiting: ReadonlyArray<string>;
-}
 
 /**
  * Build the report: poll every account, rank each provider's accounts, and
@@ -2742,7 +2780,7 @@ export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function
       generatedAt: now,
       groups: groupsAfter(previous, poll, now),
     });
-    yield* onProgress({ report, waiting });
+    yield* onProgress(AccountsProgress.make({ report, waiting }));
   });
   const [{ usages, t3Refresh }, apiCredits] = yield* Effect.all(
     [

@@ -634,7 +634,7 @@ export class AccountUsage extends S.Opaque<AccountUsage, { readonly brand: uniqu
     }).pipe(S.optionalKey),
     collectorOnly: S.Boolean.annotateKey({
       description:
-        "True when only a local collector's file reports this account: the proxy holds no login for it and T3 Code writes no usage file.",
+        "True when only a local collector's file gives this account's usage: no proxy login or T3 Code usage file for it can be read.",
     }).pipe(S.optionalKey),
   }).pipe($I.annoteSchema("AccountUsage", { description: "One account and the outcome of polling its plan limits." }))
 ) {}
@@ -919,8 +919,6 @@ export class AccountsPoll extends S.Opaque<AccountsPoll, { readonly brand: uniqu
 ) {}
 
 /**
- * When T3 Code was last asked to read its accounts again, and why it did not, if it did not.
- *
  * **Example** (A refresh that worked)
  *
  * ```ts
@@ -987,6 +985,33 @@ export class AccountsStatusReport extends S.Opaque<AccountsStatusReport, { reado
   }).pipe(
     $I.annoteSchema("AccountsStatusReport", {
       description: "Every registered account, one panel per provider, each ranked most urgent first.",
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * `waiting` names the provider of each login that has not answered, once per login, and `t3`
+ * while T3 Code reads its accounts again.
+ *
+ * **Example** (One login still to answer)
+ *
+ * ```ts
+ * import { AccountsProgress, AccountsStatusReport } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ *
+ * const report = AccountsStatusReport.make({ generatedAt: DateTime.makeUnsafe(0), groups: [] })
+ * console.log(AccountsProgress.make({ report, waiting: ["claude"] }).waiting) // ["claude"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class AccountsProgress extends S.Opaque<AccountsProgress, { readonly brand: unique symbol }>()(
+  S.Struct({ report: AccountsStatusReport, waiting: S.Array(S.String) }).pipe(
+    $I.annoteSchema("AccountsProgress", {
+      description: "How far a poll has come: the report so far, and who has not answered yet.",
     })
   )
 ) {}

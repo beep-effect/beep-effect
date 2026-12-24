@@ -97,14 +97,15 @@ Pro 500 week outranks 91% of a Plus week. The sizes are in `AccountsPlan.logic.t
 provider changes a plan. Every percentage means
 quota left. Each account has one line: the week or billing cycle, the session, each model limit, the next
 reset, and when the figures were read. A second line marked `!` appears only for something to act on: a
-full session, a limit reset expiring within 48 hours, credits expiring within a week, a failed read, or
-an account without a live source. A used-up account also shows its spare limit resets and credits (Claude
+full session, a limit reset expiring within 48 hours, credits expiring within a week, no credits left, or,
+once a reading is too old to rank, why: a limit has reset since, the last read failed, or the account has
+no live source. A used-up account also shows its spare limit resets and credits (Claude
 cloud session credits, metered under Cloud below; ChatGPT credits). `--json` has the plan and every balance.
 A poll that fails keeps the account's last good reading, marked with its age. A reading over seven
 minutes old, or from before one of its windows reset, ranks as `unknown`; the board keeps its figures in
 place, dimmed, with the age in amber. Its unused limit
 resets are unknown once a window has reset since they were counted, or when T3 Code could not check
-them. A reading over a week old shows only its age and plan. A plan T3 Code runs on a
+them. A reading over a week old shows its age, its plan and any such reason, but no figures. A plan T3 Code runs on a
 sign-in that reports no usage, such as a Claude setup token or a ChatGPT connection, shows as
 `unreadable`, as does an Antigravity login T3 Code has not read; all can still take work. `bun run beep accounts
 status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per
@@ -130,8 +131,8 @@ running and report exhausted routes to the orchestrator.
 Claude, Codex, Cursor and Antigravity usage also comes from T3's `t3-usage-snapshot/v1` files in
 `usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). T3 rewrites them
 about every five minutes, but only while one of its windows is in use. When one of its readings is over
-five minutes old, the board and `accounts status` therefore run `t3 usage limits --refresh` on the default
-directory; T3 keeps its own five-minute limit on Claude. A T3 build without that flag, or a server that is
+five minutes old, the board, `accounts status` and a live Palantiri headroom read therefore run
+`t3 usage limits --refresh` on the default directory; T3 keeps its own five-minute limit on Claude. A T3 build without that flag, or a server that is
 not running, leaves the readings as they are, and the board says so once one is too old to rank. Set each
 `claudePlans[].email` to match the statusline label when T3 omits the email. A Claude instance on a
 custom API endpoint gets no row, because the proxy's accounts have their own.

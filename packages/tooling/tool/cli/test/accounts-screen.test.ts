@@ -4,6 +4,7 @@ import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   AccountRef,
   AccountsBoardLayout,
+  AccountsError,
   AccountsStatusReport,
   AccountsStatusReportJson,
   AccountsUsage,
@@ -47,7 +48,12 @@ const weekly = (usedPercent: number) =>
     resetsAt: O.some(DateTime.makeUnsafe(DateTime.toEpochMillis(now) + 5 * 3_600_000)),
   });
 
-const signedIn = (provider: string, label: string, windows: ReadonlyArray<UsageWindow>) =>
+const signedIn = (
+  provider: string,
+  label: string,
+  windows: ReadonlyArray<UsageWindow>,
+  asOf: O.Option<DateTime.Utc> = O.none()
+) =>
   AccountUsage.make({
     account: AccountRef.make({ provider, label, source: `/auth/${provider}-${label}.json` }),
     outcome: AccountUsageOutcome.cases.Ok.make({
@@ -56,7 +62,7 @@ const signedIn = (provider: string, label: string, windows: ReadonlyArray<UsageW
       windows,
       credits: [],
       limitResets: O.none(),
-      asOf: O.none(),
+      asOf,
     }),
   });
 
@@ -166,6 +172,63 @@ describe("accounts screen responsiveness", () => {
       const after = yield* polls.count;
       deepStrictEqual([before, after], [1, 2]);
       assertInclude(painted, "polling");
+    })
+  );
+
+  it.effect("polls again by itself once the interval is over", () =>
+    Effect.gen(function* () {
+      const polls = yield* pollCounter;
+      yield* openScreen([], { usage: { snapshots: polls.snapshots([me]) } });
+      yield* TestClock.adjust("28 seconds");
+      const before = yield* polls.count;
+      yield* TestClock.adjust("2 seconds");
+      const after = yield* polls.count;
+      deepStrictEqual([before, after], [1, 2]);
+    })
+  );
+
+  it.effect("keeps the last reading on screen when a later poll fails, and says so", () =>
+    Effect.gen(function* () {
+      const answers = yield* Ref.make(true);
+      const { pressAtOnce } = yield* openScreen([], {
+        columns: 120,
+        rows: 40,
+        usage: {
+          snapshots: Ref.getAndSet(answers, false).pipe(
+            Effect.flatMap((isFirst) =>
+              isFirst ? Effect.succeed([me]) : Effect.fail(AccountsError.make({ reason: "io", message: "disk gone" }))
+            )
+          ),
+        },
+      });
+      const painted = yield* pressAtOnce("r");
+      assertInclude(painted, "poll failed: disk gone (showing the last reading)");
+      assertInclude(painted, "me@example.com");
+    })
+  );
+
+  it.effect("counts whole minutes up to when Claude may be read again, never zero", () =>
+    Effect.gen(function* () {
+      yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+      const readBefore = (time: Duration.Input) => [
+        signedIn("claude", "me@example.com", [weekly(10)], O.some(DateTime.subtractDuration(now, time))),
+      ];
+      const early = yield* openScreen(readBefore("2 minutes"), { columns: 120, rows: 40 });
+      const inThree = yield* early.terminal.output;
+      assertInclude(inThree, "Claude again in 3m");
+      yield* now.pipe(DateTime.toEpochMillis, TestClock.setTime);
+      const late = yield* openScreen(readBefore("290 seconds"), { columns: 120, rows: 40 });
+      const inOne = yield* late.terminal.output;
+      assertInclude(inOne, "Claude again in 1m");
+    })
+  );
+
+  it.effect("clears each line before writing it, so a full line keeps its last column", () =>
+    Effect.gen(function* () {
+      const { terminal } = yield* openScreen([me], { rows: 40 });
+      const output = yield* terminal.output;
+      assertTrue(Str.includes("\u001b[K│")(output));
+      assertFalse(/[^\n]\u001b\[[KJ](?:\n|\u001b)/u.test(Str.replaceAll("\u001b[H", "\n")(output)));
     })
   );
 

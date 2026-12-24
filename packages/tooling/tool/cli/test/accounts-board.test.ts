@@ -90,6 +90,14 @@ const everyPanel = [
 ];
 
 describe("accounts table", () => {
+  it("keeps a name with line breaks and control codes on the account's own line", () => {
+    const lines = linesOf(reportOf([reading("claude", "ada\r\nlovelace\u001b[2J", [week(31)])]));
+    const named = A.filter(lines, Str.includes("ada lovelace "));
+    expect(A.filter(named, Str.includes("69%"))).toHaveLength(1);
+    for (const line of named) expect(line).toMatch(/^[│╭].*[│╮]$/);
+    expect(A.some(lines, Str.includes("\u001b"))).toBe(false);
+  });
+
   it.each([64, 80, 100, 120])("puts each figure in one column across every panel at %i columns", (width) => {
     const lines = linesOf(reportOf(everyPanel), width);
     const headers = A.filter(lines, Str.includes("ACCOUNT"));

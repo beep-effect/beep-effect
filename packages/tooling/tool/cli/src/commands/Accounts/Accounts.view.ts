@@ -16,7 +16,7 @@ import { Fmt } from "@beep/cli-kit/Fmt";
 import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import { dual, pipe } from "effect/Function";
+import { dual, flow, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
@@ -55,7 +55,9 @@ const $I = $RepoCliId.create("commands/Accounts/Accounts.view");
  */
 export class AccountsBoardLayout extends S.Opaque<AccountsBoardLayout, { readonly brand: unique symbol }>()(
   S.Struct({ width: S.Int, color: S.Boolean, status: S.String, keys: S.optionalKey(S.String) }).pipe(
-    $I.annoteSchema("AccountsBoardLayout", { description: "Width, coloring, and title status of the accounts board." })
+    $I.annoteSchema("AccountsBoardLayout", {
+      description: "Width, coloring, title status, and the keys named beside it, of the accounts board.",
+    })
   )
 ) {}
 
@@ -118,7 +120,7 @@ const SCREEN_BACKGROUND = "#101513";
 const makePalette = (color: boolean) => {
   const ink = color ? defaultChalk : new Chalk({ level: 0 });
   return {
-    color,
+    color: color && defaultChalk.level > 0,
     title: ink.bold.hex("#e8f0ea"),
     text: ink.hex("#e8f0ea"),
     border: ink.hex("#6f8278"),
@@ -236,12 +238,16 @@ const productLabel = (group: AccountGroup, { provider, label }: AccountRef): str
   return logins.length > 1 ? `${product} ${label}` : product;
 };
 
+const onOneLine = flow(Str.replace(/\s+/gu, " "), Fmt.stripControls);
+
 const labelOf = (group: AccountGroup, row: AccountRanking): string =>
-  group.section === "supergrok" || group.section === "other"
-    ? productLabel(group, row.usage.account)
-    : group.section === "kimi"
-      ? O.getOrElse(identityOf(row), () => row.usage.account.label)
-      : row.usage.account.label;
+  onOneLine(
+    group.section === "supergrok" || group.section === "other"
+      ? productLabel(group, row.usage.account)
+      : group.section === "kimi"
+        ? O.getOrElse(identityOf(row), () => row.usage.account.label)
+        : row.usage.account.label
+  );
 
 type Status = readonly [label: string, tone: Tone];
 
@@ -942,6 +948,12 @@ export const waitingForText = (waiting: ReadonlyArray<string>): string => {
   return A.isReadonlyArrayEmpty(names) ? "" : `waiting for ${A.join(names, ", ")}`;
 };
 
+interface ScreenInk {
+  readonly paint: string;
+  readonly text: Tone;
+  readonly unpaint: string;
+}
+
 /**
  * The live screen's own colors: a solid dark background behind every cell.
  *
@@ -962,11 +974,7 @@ export const waitingForText = (waiting: ReadonlyArray<string>): string => {
  * @category formatting
  * @since 0.0.0
  */
-export const accountsScreenInk = (): {
-  readonly paint: string;
-  readonly text: (text: string) => string;
-  readonly unpaint: string;
-} => {
+export const accountsScreenInk = (): ScreenInk => {
   const [paint = "", unpaint = ""] = Str.split("x")(defaultChalk.bgHex(SCREEN_BACKGROUND)("x"));
   return { paint, text: makePalette(true).text, unpaint };
 };

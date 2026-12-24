@@ -45,8 +45,7 @@ import {
   waitingForText,
 } from "./Accounts.view.ts";
 import { loadAccountsReport, nextClaudePollAt, rerankAccountsReport } from "./AccountsUsage.service.ts";
-import type { AccountsStatusReport } from "./Accounts.schemas.ts";
-import type { AccountsProgress } from "./AccountsUsage.service.ts";
+import type { AccountsProgress, AccountsStatusReport } from "./Accounts.schemas.ts";
 
 const ENTER_SCREEN = "\u001b[?1049h\u001b[?25l\u001b[?7l";
 const LEAVE_SCREEN = "\u001b[?7h\u001b[?25h\u001b[?1049l";
@@ -90,14 +89,19 @@ const claudeText = (state: WatchState, now: DateTime.Utc): ReadonlyArray<string>
   O.toArray(
     O.map(
       O.flatMap(state.report, (report) => nextClaudePollAt(report, now)),
-      (at) => `Claude again in ${now.pipe(DateTime.distance(at), Duration.toHours, renderHours)}`
+      (at) => `Claude again in ${renderHours(Math.ceil(secondsUntil(now, at) / 60) / 60)}`
     )
   );
 
 const statusLine = (state: WatchState, now: DateTime.Utc): string =>
   A.join(
     [
-      ...O.toArray(O.map(state.lastError, (message) => `poll failed: ${message} (showing the last reading)`)),
+      ...O.toArray(
+        O.map(
+          state.lastError,
+          (message) => `poll failed: ${message}${O.isSome(state.report) ? " (showing the last reading)" : ""}`
+        )
+      ),
       ...(state.polling ? [refreshText(state.waiting)] : []),
       ...O.toArray(O.map(state.report, (report) => updatedText(report.generatedAt, now))),
       ...(state.polling ? [] : [`next poll in ${secondsUntil(now, state.nextPollAt)}s`, ...claudeText(state, now)]),
@@ -158,10 +162,10 @@ export const accountsViewport: {
 const frameOf = (lines: ReadonlyArray<string>): string => {
   const { paint, unpaint } = accountsScreenInk();
   const painted = A.join(
-    A.map(lines, (line) => `${line}${CLEAR_LINE}`),
+    A.map(lines, (line, index) => `${index === lines.length - 1 ? CLEAR_BELOW : CLEAR_LINE}${line}`),
     "\n"
   );
-  return `${BEGIN_FRAME}${HOME}${paint}${painted}${CLEAR_BELOW}${unpaint}${END_FRAME}`;
+  return `${BEGIN_FRAME}${HOME}${paint}${painted}${unpaint}${END_FRAME}`;
 };
 
 const isQuit = (input: Terminal.UserInput): boolean =>
@@ -258,7 +262,8 @@ export const watchAccounts = Effect.fn("Accounts.watch")(function* (interval: Du
     const body = O.match(
       O.orElse(current.progress, () => current.report),
       {
-        onNone: () => `${text(` Accounts  ${layout.status} · ${KEYS}`)}\n\n${text(" polling every account…")}`,
+        onNone: () =>
+          `${text(` Accounts  ${layout.status} · ${KEYS}`)}\n\n${text(current.polling ? " polling every account…" : " no reading yet")}`,
         onSome: (report) => renderAccountsBoard(rerankAccountsReport(report, now), layout),
       }
     );

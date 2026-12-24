@@ -1,6 +1,7 @@
 import chalk from "@beep/chalk";
 import { Fmt } from "@beep/cli-kit/Fmt";
 import { TestTerminal } from "@beep/cli-kit/testing";
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { accountsCommand } from "@beep/repo-cli";
 import {
@@ -270,6 +271,13 @@ describe("account usage wire mapping", () => {
       claudeUsageOutcome({ identity, status: 200, body: `{"error":{"type":"overloaded_error","message":"slow down"}}` })
     ).toEqual(AccountUsageOutcome.cases.Failed.make({ detail: "slow down" }));
     expect(claudeUsageOutcome({ identity, status: 502, body: "<html>" })._tag).toBe("Failed");
+    expect(
+      claudeUsageOutcome({
+        identity,
+        status: 200,
+        body: '{"error":{"type":"overloaded_error","message":"slow\\r\\ndown\\u001b[2J"}}',
+      })
+    ).toEqual(AccountUsageOutcome.cases.Failed.make({ detail: "slow down" }));
     expect(codexUsageOutcome({ identity, status: 500, body: "{}" })._tag).toBe("Failed");
     expect(codexUsageOutcome({ identity, status: 200, body: "not json" })._tag).toBe("Failed");
   });
@@ -1827,11 +1835,19 @@ describe("accounts board rendering", () => {
 
   it("prints a hint when no account is registered, and colors on request", () => {
     expect(plainBoard(reportOf([]))).toMatch(/no accounts: .* add a snapshot file$/);
-    const colored = renderAccountsBoard(
-      reportOf([ok("me@example.com", [session(95), weekly(90, inHours(5))])]),
-      AccountsBoardLayout.make({ width: 40, color: true, status: "" })
-    );
+    const { level } = chalk;
+    const inColor = (chalkLevel: typeof level) => {
+      chalk.level = chalkLevel;
+      const board = renderAccountsBoard(
+        reportOf([ok("me@example.com", [session(95), weekly(90, inHours(5))])]),
+        AccountsBoardLayout.make({ width: 40, color: true, status: "" })
+      );
+      chalk.level = level;
+      return board;
+    };
+    const colored = inColor(3);
     expect(colored).toContain("━");
+    expect(inColor(0), "without color the empty part of a bar needs a shape of its own").toContain("░");
     expect(Fmt.stripControls(colored)).toMatch(/me@example\.com +━+ +10% +5% /);
   });
 });
@@ -1865,7 +1881,8 @@ const runLive = Effect.fn("runLive")(function* <A, E>(
         .pipe(Effect.andThen(fs.writeFileString(path.join(root, name), content, { mode: 0o600 }))),
     { concurrency: 1, discard: true }
   );
-  return yield* Layer.build(layerAccountsUsageLive).pipe(
+  const withoutT3 = ScriptedSpawner.make(() => ScriptedSpawner.notFound("t3")).layer;
+  return yield* Layer.build(layerAccountsUsageLive.pipe(Layer.provide(withoutT3))).pipe(
     Effect.flatMap((context) => Effect.provideContext(program, context)),
     Effect.provideService(HttpClient.HttpClient, client),
     Effect.provideService(
@@ -2607,9 +2624,10 @@ failover: {enabled: true, waitForReset: true, pools: []}
             for (const part of ["API credits", "$135.14 of $200.00", "configured $100.00", "$124.75 of $125.00"])
               expect(board).toContain(part);
             expect(board).toMatch(/60% +\S+ +80%/);
-            expect(report.groups[0]?.rows[0]?.usage.outcome).toMatchObject({
+            const outcome = report.groups[0]?.rows[0]?.usage.outcome;
+            assertSome(outcome?._tag === "Ok" ? outcome.limitResets : O.none<number>(), 2);
+            expect(outcome).toMatchObject({
               credits: [{ label: "prepaid", remaining: 50 }],
-              limitResets: O.some(2),
               resetDetails: { nextExpiresAt: DateTime.makeUnsafe("2026-01-08T00:00:00Z") },
             });
             expect(report.apiCredits?.[0]).toMatchObject({
@@ -2848,7 +2866,8 @@ describe("live accounts screen", () => {
         [{ name: "c", ctrl: true }]
       );
       expect(output).toContain("polling every account");
-      expect(output).toContain("poll failed: disk gone (showing the last reading)");
+      expect(output).toContain("poll failed: disk gone · next poll");
+      expect(output).toContain("no reading yet");
       expect(staged).toBe(0);
       assertNone(snapshot);
       expect(Str.endsWith("\u001b[?1049l")(output)).toBe(true);
@@ -3887,8 +3906,11 @@ describe("Claude poll floor", () => {
         ...snapshot,
         account: AccountRef.make({ ...snapshot.account, otherSources: [account.source] }),
         polledAt: polledAt(1).polledAt,
+        lastFailure: "rate limited",
       })
     );
+    const readSince = ok(account.label, [weekly(10, inHours(5))], "claude", O.some(now));
+    expect(dedupeAccountUsages([polledAt(1), readSince])[0]?.lastFailure).toBeUndefined();
   });
 
   it("reuses any Claude row polled inside five minutes, and nothing older", () => {

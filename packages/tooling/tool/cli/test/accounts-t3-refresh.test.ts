@@ -3,12 +3,15 @@ import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   AccountRef,
   AccountsError,
+  AccountsStatusReport,
   AccountsUsage,
   AccountUsage,
   AccountUsageOutcome,
   layerAccountsUsageLive,
   loadAccountsReport,
   nextClaudePollAt,
+  reportAfter,
+  T3Refresh,
   UsageWindow,
 } from "@beep/repo-cli/test/Accounts";
 import { describe, expect, it } from "@effect/vitest";
@@ -17,6 +20,7 @@ import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as HttpClient from "effect/http/HttpClient";
@@ -26,8 +30,7 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import type { SpawnScript } from "@beep/commands/ScriptedSpawner";
-import type { AccountsProgress, AccountsStatusReport } from "@beep/repo-cli/test/Accounts";
-import type * as Duration from "effect/Duration";
+import type { AccountsProgress } from "@beep/repo-cli/test/Accounts";
 
 const start = DateTime.makeUnsafe("2026-01-05T00:00:00.000Z");
 const minutesAgo = (minutes: number) => DateTime.subtract(start, { minutes });
@@ -79,13 +82,23 @@ const rowsOf = (report: AccountsStatusReport) =>
   );
 
 interface Fixture {
+  readonly answer?: (account: AccountRef) => AccountUsage;
   readonly files?: ReadonlyArray<AccountUsage>;
   readonly logins?: ReadonlyArray<AccountRef>;
   readonly pollTakes?: Duration.Input;
   readonly refresh?: (files: Ref.Ref<ReadonlyArray<AccountUsage>>) => Effect.Effect<void, AccountsError>;
 }
 
-const makeHost = Effect.fnUntraced(function* ({ files = [], logins = [], pollTakes = 0, refresh }: Fixture) {
+const writeAfterAnswering = (rows: ReadonlyArray<AccountUsage>) => (files: Ref.Ref<ReadonlyArray<AccountUsage>>) =>
+  Effect.sleep("350 millis").pipe(Effect.andThen(Ref.set(files, rows)), Effect.forkDetach, Effect.asVoid);
+
+const makeHost = Effect.fnUntraced(function* ({
+  answer = (account) => read(account, 50),
+  files = [],
+  logins = [],
+  pollTakes = 0,
+  refresh,
+}: Fixture) {
   yield* start.pipe(DateTime.toEpochMillis, TestClock.setTime);
   const written = yield* Ref.make(files);
   const log = yield* Ref.make(A.empty<string>());
@@ -95,7 +108,7 @@ const makeHost = Effect.fnUntraced(function* ({ files = [], logins = [], pollTak
     poll: Effect.fn("AccountsUsage.poll")(function* (account: AccountRef) {
       yield* note(`poll ${account.provider}`);
       yield* Effect.sleep(pollTakes);
-      return read(account, 50);
+      return answer(account);
     }),
     snapshots: Ref.get(written),
     signedIn: Effect.succeed([]),
@@ -160,17 +173,72 @@ describe("asking T3 Code to read its accounts again", () => {
     Effect.gen(function* () {
       const host = yield* makeHost({
         files: [t3Reading(10, minutesAgo(11))],
-        refresh: (files) =>
-          Effect.sleep("350 millis").pipe(
-            Effect.andThen(Ref.set(files, [t3Reading(35, start)])),
-            Effect.forkDetach,
-            Effect.asVoid
-          ),
+        refresh: writeAfterAnswering([t3Reading(35, start)]),
       });
       const report = yield* host.load(O.none());
       expect(rowsOf(report)).toEqual([{ provider: "claude", availability: "ready", used: 35 }]);
     })
   );
+
+  it.effect("waits for a file T3 Code could not read before, not only for an old one", () =>
+    Effect.gen(function* () {
+      const host = yield* makeHost({
+        files: [failed(t3Reading(0, start).account, "offline")],
+        refresh: writeAfterAnswering([t3Reading(35, start)]),
+      });
+      const report = yield* host.load(O.none());
+      expect(rowsOf(report)).toEqual([{ provider: "claude", availability: "ready", used: 35 }]);
+      expect(report.t3Refresh).toEqual({ askedAt: start });
+    })
+  );
+
+  it.effect("records an answer that brought no newer reading", () =>
+    Effect.gen(function* () {
+      const host = yield* makeHost({ files: [t3Reading(10, minutesAgo(11))], refresh: () => Effect.void });
+      const report = yield* host.load(O.none());
+      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it answered without a newer reading" });
+    })
+  );
+
+  it.effect("keeps saying why a reading is old while neither T3 Code nor the login answers", () =>
+    Effect.gen(function* () {
+      for (const provider of ["claude", "codex"]) {
+        const host = yield* makeHost({
+          files: [t3Reading(10, minutesAgo(11), provider)],
+          logins: [login(provider)],
+          answer: (account) => failed(account, "HTTP 429"),
+          refresh: () => offline,
+        });
+        const seen = yield* Ref.make(O.none<AccountsStatusReport>());
+        for (const poll of A.range(1, 7)) {
+          const report = yield* Ref.get(seen).pipe(Effect.flatMap((previous) => host.load(previous)));
+          const row = report.groups[0]?.rows[0];
+          expect(
+            [row?.availability, row?.usage.account.origin, row?.usage.lastFailure, report.t3Refresh?.failure],
+            `${provider}, poll ${poll}`
+          ).toEqual(["unknown", "t3", "HTTP 429", "it is not running"]);
+          yield* Ref.set(seen, O.some(report));
+          yield* TestClock.adjust("50 seconds");
+        }
+      }
+    })
+  );
+
+  it("keeps the last time T3 Code was asked when an older poll is stored over a newer one", () => {
+    const reportAt = (generatedAt: DateTime.Utc, askedAt?: DateTime.Utc) =>
+      AccountsStatusReport.make({
+        generatedAt,
+        groups: [],
+        ...(askedAt === undefined ? {} : { t3Refresh: T3Refresh.make({ askedAt }) }),
+      });
+    const askKept = (report: AccountsStatusReport, previous: AccountsStatusReport) =>
+      reportAfter(report, previous).t3Refresh?.askedAt;
+    const newer = reportAt(inMinutes(4), inMinutes(4));
+    expect(askKept(reportAt(inMinutes(5), start), newer)).toEqual(inMinutes(4));
+    expect(askKept(reportAt(inMinutes(5)), newer)).toEqual(inMinutes(4));
+    expect(askKept(reportAt(inMinutes(5), inMinutes(5)), newer)).toEqual(inMinutes(5));
+    expect(askKept(reportAt(inMinutes(5), start), reportAt(inMinutes(4), inMinutes(600)))).toEqual(start);
+  });
 
   it.effect("polls the Claude login itself when T3 Code refuses, and records why it did", () =>
     Effect.gen(function* () {
@@ -358,7 +426,7 @@ const platform = Layer.mergeAll(
   TestClock.layer()
 );
 
-it.layer(platform)("the t3 command", (it) => {
+it.layer(platform, { timeout: "30 seconds" })("the t3 command", (it) => {
   it.effect("asks the server that owns the usage files", () =>
     Effect.gen(function* () {
       const { refresh, spawner } = yield* refreshOn(() => ({ stdout: "{}" }));
@@ -366,6 +434,15 @@ it.layer(platform)("the t3 command", (it) => {
       expect(spawner.spawns).toMatchObject([
         { command: "t3", args: ["usage", "limits", "--refresh", "--base-dir", "/home/nobody/.t3"] },
       ]);
+    })
+  );
+
+  it.effect("runs the command this host names, and may kill one that will not stop", () =>
+    Effect.gen(function* () {
+      const { refresh, spawner } = yield* refreshOn(() => ({ stdout: "{}" }), { T3CODE_CLI_PATH: "/opt/t3" });
+      yield* O.getOrThrow(refresh);
+      expect(A.map(spawner.spawns, ({ command }) => command)).toEqual(["/opt/t3"]);
+      expect(spawner.spawns[0]?.options.forceKillAfter).toEqual(Duration.seconds(2));
     })
   );
 
