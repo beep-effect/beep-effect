@@ -8,7 +8,6 @@ import {
   getStatusFromKindCode,
   KindCode,
   LawPracticeFixtureKey,
-  LawPracticeText,
   OfficeCode,
   PatentNumber,
   parsePatentSections,
@@ -32,7 +31,6 @@ const decodeUnknownCitingApplicationIdentityOption = S.decodeUnknownOption(Citin
 const isApplicationNumber = S.is(ApplicationNumber);
 const isKindCode = S.is(KindCode);
 const isLawPracticeFixtureKey = S.is(LawPracticeFixtureKey);
-const isLawPracticeText = S.is(LawPracticeText);
 const isOfficeCode = S.is(OfficeCode);
 const isPatentNumber = S.is(PatentNumber);
 const isWipoSt13OfficeCode = S.is(WipoSt13OfficeCode);
@@ -80,8 +78,6 @@ describe("@beep/law-practice-domain", () => {
   it("validates law-practice entity field schemas", () => {
     expect(isLawPracticeFixtureKey("claim.1")).toBe(true);
     expect(isLawPracticeFixtureKey("")).toBe(false);
-    expect(isLawPracticeText("A widget comprising a hinge.")).toBe(true);
-    expect(isLawPracticeText("")).toBe(false);
   });
 
   it("validates WIPO patent application and publication identifiers", () => {
@@ -149,8 +145,6 @@ describe("@beep/law-practice-domain", () => {
     {
       LawPracticeFixtureKey: Arbitrary.schema(LawPracticeFixtureKey),
       LawPracticeFixtureKeySelf: Arbitrary.schema(LawPracticeFixtureKey),
-      LawPracticeText: Arbitrary.schema(LawPracticeText),
-      LawPracticeTextSelf: Arbitrary.schema(LawPracticeText),
     },
     (values) =>
       Effect.gen(function* () {
@@ -164,8 +158,6 @@ describe("@beep/law-practice-domain", () => {
           values.LawPracticeFixtureKeySelf,
           "LawPracticeFixtureKey decode to self"
         );
-        yield* assertSchemaEncodedRoundTrip(LawPracticeText, values.LawPracticeText, "LawPracticeText");
-        yield* assertSchemaDecodesToSelf(LawPracticeText, values.LawPracticeTextSelf, "LawPracticeText decode to self");
       }),
     { arbitrary: fcRuns(10) }
   );

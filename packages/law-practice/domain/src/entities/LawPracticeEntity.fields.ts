@@ -43,37 +43,3 @@ export const LawPracticeFixtureKey = S.NonEmptyString.pipe(
  * @since 0.0.0
  */
 export type LawPracticeFixtureKey = typeof LawPracticeFixtureKey.Type;
-
-/**
- * **Example** (Make non-empty legal text)
- *
- * ```ts
- * import { LawPracticeText } from "@beep/law-practice-domain"
- *
- * const text = LawPracticeText.make("A widget comprising a hinge.")
- * console.log(text)
- * ```
- *
- * @category value-objects
- * @since 0.0.0
- */
-export const LawPracticeText = S.NonEmptyString.pipe(
-  $I.annoteSchema("LawPracticeText", {
-    description: "Non-empty legal text stored on law-practice proof entities.",
-  })
-);
-
-/**
- * **Example** (Annotate typed legal text)
- *
- * ```ts
- * import { LawPracticeText, type LawPracticeText as LawPracticeTextType } from "@beep/law-practice-domain"
- *
- * const text: LawPracticeTextType = LawPracticeText.make("A widget comprising a hinge.")
- * console.log(text)
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type LawPracticeText = typeof LawPracticeText.Type;

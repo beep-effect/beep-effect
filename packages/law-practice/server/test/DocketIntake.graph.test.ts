@@ -7,7 +7,6 @@
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
 import {
   DocketGraphConfig,
-  docketQuestionEmailOf,
   makeDocketGraphLayer,
   makeDocketGraphReadOnlyLayer,
   withDocketCategory,
@@ -19,9 +18,6 @@ import {
   DocketMessage,
 } from "@beep/law-practice-use-cases/DocketIntake";
 import {
-  GraphEmailAddress,
-  GraphMessage,
-  GraphRecipient,
   M365,
   M365_IDEMPOTENCY_KEY_PROPERTY_ID,
   M365AppOnlyConfigInput,
@@ -815,43 +811,6 @@ describe("@beep/law-practice-server DocketIntake Graph adapters", () => {
         expect(A.map(calls7, (capture) => capture.method)).toStrictEqual(["GET", "GET"]);
       })
     );
-  });
-
-  it("names a message by its subject, sender, practice day and link, leaving out what it lacks", () => {
-    const LATE_ON_9_JANUARY_IN_CHICAGO = "2030-01-10T03:30:00Z";
-    const chicago = DateTime.zoneMakeNamedUnsafe("America/Chicago");
-    const email = docketQuestionEmailOf(chicago)(
-      GraphMessage.make({
-        from: GraphRecipient.makeOption({
-          emailAddress: GraphEmailAddress.makeOption({ address: O.some("sender@fixture.invalid") }),
-        }),
-        id: "message-1",
-        receivedDateTime: O.some(LATE_ON_9_JANUARY_IN_CHICAGO),
-        subject: O.some("Fixture notice"),
-        webLink: O.some("https://outlook.fixture.invalid/mail/message-1"),
-      })
-    );
-    const bare = docketQuestionEmailOf(
-      GraphMessage.make({
-        id: "message-2",
-        receivedDateTime: O.some("not a date"),
-        subject: O.some(""),
-        webLink: O.some(""),
-      }),
-      chicago
-    );
-
-    assertSome(email.subject, "Fixture notice");
-    assertSome(email.sender, "sender@fixture.invalid");
-    assertSome(email.messageLink, "https://outlook.fixture.invalid/mail/message-1");
-    assertSome(
-      O.map(email.receivedDate, (day) => day.toISOString()),
-      "2030-01-09"
-    );
-    for (const absent of [bare.subject, bare.sender, bare.messageLink]) {
-      assertNone(absent);
-    }
-    assertNone(bare.receivedDate);
   });
 
   it("cannot be configured with a time zone it cannot resolve", () => {

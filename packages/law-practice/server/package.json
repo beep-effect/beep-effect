@@ -1,7 +1,7 @@
 {
   "name": "@beep/law-practice-server",
   "version": "0.0.0",
-  "description": "Live adapters for docket intake, matter access, archive search, mail tagging and review files.",
+  "description": "Live adapters for docket intake, matter access, archive search and review files.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -37,8 +37,6 @@
     "./CandorRecord": "./src/CandorRecord/index.ts",
     "./DocketIntake": "./src/DocketIntake/index.ts",
     "./LegalPositionRecord": "./src/LegalPositionRecord/index.ts",
-    "./DocumentIdentification": "./src/DocumentIdentification/index.ts",
-    "./MailTagging": "./src/MailTagging/index.ts",
     "./MatterAuthority": "./src/MatterAuthority/index.ts",
     "./NoticeMailbox": "./src/NoticeMailbox/index.ts",
     "./internal/*": null,
@@ -55,7 +53,6 @@
   ],
   "sideEffects": [],
   "dependencies": {
-    "@beep/box": "workspace:^",
     "@beep/csv": "workspace:^",
     "@beep/duckdb": "workspace:^",
     "@beep/file-processing": "workspace:^",
@@ -72,7 +69,6 @@
     "@beep/schema": "workspace:^",
     "@beep/shared-use-cases": "workspace:^",
     "@beep/text": "workspace:^",
-    "@beep/uspto": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",

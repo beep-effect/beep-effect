@@ -28,7 +28,7 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { makeM365Stub, oneRun, Platform, serviceOf, temporaryDirectory } from "./MailTagging.adapters.fixture.ts";
+import { makeM365Stub, oneRun, Platform, serviceOf, temporaryDirectory } from "./ServerAdapters.fixture.ts";
 import type { M365CreateDraftMessageRequest, M365SendDraftMessageRequest } from "@beep/m365";
 
 const MAILBOX = "attorney@example.test";

@@ -119,8 +119,7 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
  * reason, so repeating a cycle adds nothing. A question whose id is held
  * behind an unresolved legacy review item is not written and is logged as a
  * warning until the item is repaired. A record pruned from the ledger
- * leaves its last stored question as it was; `backfill-questions` names the
- * email of such questions stored before they carried it.
+ * leaves its last stored question as it was.
  *
  * **Example** (Make the publisher layer)
  *
