@@ -46,7 +46,6 @@
     "@beep/documents-server",
     "@beep/documents-tables",
     "@beep/documents-use-cases",
-    "@beep/drizzle",
     "@beep/duckdb",
     "@beep/ecfr",
     "@beep/editor",
