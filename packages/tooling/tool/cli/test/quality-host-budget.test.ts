@@ -933,7 +933,10 @@ describe("quality host budget", () => {
           expect(admission).toEqual(holdsSlot);
           const own = yield* ownFile(fs);
           const record = yield* readRecord(fs, own);
-          expect(O.map(record.slot, (slot) => slot.holder)).toEqual(O.some("1-peer"));
+          assertSome(
+            O.map(record.slot, (slot) => slot.holder),
+            "1-peer"
+          );
         })
       );
     });
