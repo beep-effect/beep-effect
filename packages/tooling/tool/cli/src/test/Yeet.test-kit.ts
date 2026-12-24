@@ -78,6 +78,7 @@ export * from "../commands/Yeet/internal/LocalShardPoison.ts";
 export * from "../commands/Yeet/internal/Merge.ts";
 export * from "../commands/Yeet/internal/MergedPreview.ts";
 export * from "../commands/Yeet/internal/MergeGate.ts";
+export { authorOnlyThreads, onlyAuthorThreadsOutstanding } from "../commands/Yeet/internal/MergeReadiness.policy.ts";
 export * from "../commands/Yeet/internal/MonitorChecks.ts";
 export * from "../commands/Yeet/internal/MonitorComments.schemas.ts";
 export * from "../commands/Yeet/internal/MonitorComments.ts";

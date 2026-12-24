@@ -17,7 +17,7 @@ import {
   YeetMergeReadyCriterion,
 } from "./Verdict.ts";
 import { yeetCheckBlocksMerge } from "./WatchStream.ts";
-import type { YeetStatusArtifact, YeetStatusRemote } from "./Status.schemas.ts";
+import type { YeetStatusArtifact, YeetStatusRemote, YeetStatusReviewThread } from "./Status.schemas.ts";
 
 type ReadinessRemote = Pick<
   YeetStatusRemote,
@@ -42,6 +42,35 @@ type ReadinessRemote = Pick<
   | "mergeable"
   | "reviewWindow"
 >;
+type OutstandingThreads = Pick<
+  YeetStatusRemote,
+  "unresolvedReviewThreadCount" | "followUpThreadCount" | "unresolvedThreads"
+>;
+
+/**
+ * The open threads only the pull request's author has commented on.
+ *
+ * **Example** (A summary without thread rows)
+ *
+ * ```ts
+ * import { authorOnlyThreads, YeetStatusRemote } from "@beep/repo-cli/test/Yeet"
+ *
+ * console.log(authorOnlyThreads(YeetStatusRemote.make({ available: true, checked: true, detail: "PR #42" }))) // []
+ * ```
+ *
+ * @param remote - Live pull request summary with its open threads.
+ * @returns The author-only threads, in GitHub's order.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const authorOnlyThreads = (
+  remote: Pick<YeetStatusRemote, "unresolvedThreads">
+): ReadonlyArray<YeetStatusReviewThread> =>
+  A.filter(
+    O.getOrElse(remote.unresolvedThreads, A.empty<YeetStatusReviewThread>),
+    (thread) => thread.authorOnly === true
+  );
+
 type ReadinessCloseout = Pick<
   YeetStatusArtifact,
   "state" | "reviewedHeadSha" | "issueCount" | "gateIssues" | "greptileScore"
@@ -142,6 +171,39 @@ const closeoutThreadIssueCount = (closeout: ReadinessCloseout): number =>
 // score is not a review thread, and those gates are advisory.
 const threadsAreResolved = (closeout: ReadinessCloseout, remote: ReadinessRemote): boolean =>
   outstandingThreadCount(remote) === 0 && closeoutThreadIssueCount(closeout) <= 0;
+
+/**
+ * Whether every outstanding thread is one that only the pull request's author has commented on.
+ *
+ * **Details**
+ *
+ * Only `yeet ready` reads this. An owner's merge hold leaves
+ * `threads-resolved` failing, so the merge still blocks on it. Issues a
+ * closeout run recorded from the holds themselves do not count against them.
+ *
+ * **Example** (No outstanding thread is not a hold)
+ *
+ * ```ts
+ * import { onlyAuthorThreadsOutstanding, YeetStatusArtifact, YeetStatusRemote } from "@beep/repo-cli/test/Yeet"
+ *
+ * const closeout = YeetStatusArtifact.make({ detail: "none", path: "pr-closeout.json", state: "missing" })
+ * const remote = YeetStatusRemote.make({ available: true, checked: true, detail: "PR #42 OPEN" })
+ * console.log(onlyAuthorThreadsOutstanding(closeout, remote)) // false
+ * ```
+ *
+ * @param closeout - Closeout artifact summary for the branch.
+ * @param remote - Live pull request summary with its open threads.
+ * @returns True when at least one thread is outstanding and all of them are author-only.
+ * @category predicates
+ * @since 0.0.0
+ */
+export const onlyAuthorThreadsOutstanding: {
+  (remote: OutstandingThreads): (closeout: ReadinessCloseout) => boolean;
+  (closeout: ReadinessCloseout, remote: OutstandingThreads): boolean;
+} = dual(2, (closeout: ReadinessCloseout, remote: OutstandingThreads): boolean => {
+  const held = A.length(authorOnlyThreads(remote));
+  return held > 0 && outstandingThreadCount(remote) === held && closeoutThreadIssueCount(closeout) <= held;
+});
 
 // The closeout-run criterion binds to a specific revision: a closeout artifact
 // satisfies it only when the head it reviewed is the head the PR currently

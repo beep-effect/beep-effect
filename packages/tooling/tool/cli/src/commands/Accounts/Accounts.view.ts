@@ -30,6 +30,7 @@ import type {
   AccountSection,
   AccountsStatusReport,
   CreditBalance,
+  T3Refresh,
   UsageWindow,
 } from "./Accounts.schemas.ts";
 import type { AccountPlan } from "./AccountsPlan.logic.ts";
@@ -265,6 +266,7 @@ const statusOf = (row: AccountRanking, palette: Palette): Status =>
   });
 
 const LOW_PERCENT = 20;
+const MOST_NAMES = 3;
 const SEPARATOR = " · ";
 
 const isOverAWeekOld = (row: AccountRanking): boolean => O.exists(row.dataAgeHours, (hours) => hours > HOURS_PER_WEEK);
@@ -371,16 +373,18 @@ const readAtOf = (row: AccountRanking): O.Option<DateTime.Utc> =>
   });
 
 const readCell = (row: AccountRanking, now: DateTime.Utc, palette: Palette): string => {
-  const hours = O.match(readAtOf(row), { onNone: () => 0, onSome: (at) => hoursUntil(at, now) });
-  const text = isOld(row) ? `${hoursText(hours)} old` : hours * 60 < 1 ? "now" : `${hoursText(hours)} ago`;
+  const ageText = (hours: number) =>
+    isOld(row) ? `${hoursText(hours)} old` : hours * 60 < 1 ? "now" : `${hoursText(hours)} ago`;
+  const text = O.match(readAtOf(row), { onNone: () => "-", onSome: (at) => ageText(hoursUntil(at, now)) });
   return (isOld(row) ? palette.warn : palette.dim)(fitRight(text, CELL_WIDTH));
 };
 
 const barTone = (left: number, palette: Palette): Tone =>
   left >= 50 ? palette.good : left >= LOW_PERCENT ? palette.warn : palette.bad;
 
-const barOf = (left: number, width: number, tone: Tone, palette: Palette): string => {
-  const [full, empty] = palette.color ? ["━", "━"] : ["█", "░"];
+const barOf = (row: AccountRanking, left: number, width: number, palette: Palette): string => {
+  const tone = isOld(row) ? palette.dim : barTone(left, palette);
+  const [full, empty] = palette.color ? ["━", "━"] : [isOld(row) ? "▒" : "█", "░"];
   const filled = Math.min(Math.round((left / 100) * width), width);
   return `${tone(pipe(full, Str.repeat(filled)))}${palette.faint(pipe(empty, Str.repeat(width - filled)))}`;
 };
@@ -406,7 +410,7 @@ const weekCell = (row: AccountRanking, columns: Columns, palette: Palette): stri
   if (columns.bar === 0) return figure;
   const bar = O.match(O.map(headline, leftOf), {
     onNone: () => Str.repeat(columns.bar)(" "),
-    onSome: (left) => barOf(left, columns.bar, isOld(row) ? palette.dim : barTone(left, palette), palette),
+    onSome: (left) => barOf(row, left, columns.bar, palette),
   });
   return `${bar} ${figure}`;
 };
@@ -485,11 +489,18 @@ const limitResetNotes = (
 ): ReadonlyArray<string> => {
   const count = O.getOrElse(limitResets, () => 0);
   const expiry = O.fromUndefinedOr(resetDetails?.nextExpiresAt);
+  const isPast = DateTime.isLessThanOrEqualTo(now);
+  const isExpired = O.exists(expiry, isPast);
+  const expiredKinds = A.filter(
+    resetDetails?.options ?? [],
+    ({ availableCount, expiresAt }) => availableCount > 0 && expiresAt !== undefined && isPast(expiresAt)
+  );
   const isWorthUsing = O.exists(expiry, isWithin(now, EXPIRES_SOON_HOURS)) || isSpent(row);
-  if (count <= 0 || !isWorthUsing) return [];
+  if (count <= Math.max(A.length(expiredKinds), isExpired ? 1 : 0) || !isWorthUsing) return [];
   const until = O.map(
-    O.filter(expiry, DateTime.isGreaterThan(now)),
-    (at) => `${count > 1 ? "first reset" : "reset"} expires in ${renderHours(hoursUntil(now, at))}`
+    expiry,
+    (at) =>
+      `${count > 1 ? "first reset" : "reset"} ${isExpired ? "expired" : `expires in ${renderHours(hoursUntil(now, at))}`}`
   );
   return [`${count} limit reset${count === 1 ? "" : "s"} unused${limitResetKinds(resetDetails)}`, ...O.toArray(until)];
 };
@@ -784,7 +795,9 @@ const panelLines = (
   ];
 };
 
-const headingOf = ({ keys = "", status }: AccountsBoardLayout, width: number, palette: Palette): string => {
+const headingOf = (layout: AccountsBoardLayout, width: number, palette: Palette): string => {
+  const { keys = "" } = layout;
+  const status = onOneLine(layout.status);
   const title = " Accounts";
   const taken = title.length + (Str.isEmpty(keys) ? 0 : Fmt.width(keys) + GAP.length + 1);
   const room = Math.max(width - taken - GAP.length, 0);
@@ -804,21 +817,34 @@ const legendOf = (width: number, palette: Palette): string => {
     : ` ${next}   ${signedIn}${palette.dim(" signed in   % = quota left   ")}${palette.warn("old")}${palette.dim(" = not ranked")}`;
 };
 
-const awaitsT3 = (row: AccountRanking): boolean =>
-  isOld(row) &&
-  (row.usage.account.origin === "t3" ||
-    (HashSet.has(t3Providers, row.usage.account.provider) &&
-      row.usage.account.otherSources !== undefined &&
-      row.usage.collectorOnly !== true &&
-      row.usage.lastFailure === undefined));
+const isLeftOld =
+  ({ askedAt, leftOld = [] }: T3Refresh) =>
+  (row: AccountRanking): boolean => {
+    const { otherSources = [], source } = row.usage.account;
+    return (
+      isOld(row) &&
+      A.isReadonlyArrayNonEmpty(A.intersection([source, ...otherSources], leftOld)) &&
+      !O.exists(readAtOf(row), DateTime.isGreaterThanOrEqualTo(askedAt))
+    );
+  };
 
-const t3RefreshLines = (report: AccountsStatusReport, width: number, palette: Palette): ReadonlyArray<string> => {
-  const failure = report.t3Refresh?.failure;
-  return failure === undefined || !A.some(report.groups, (group) => A.some(group.rows, awaitsT3))
-    ? []
-    : A.map(wrapParts([`T3 Code did not refresh its readings: ${failure}`], width - 2), (line) =>
-        palette.warn(` ${line}`)
-      );
+const t3RefreshLines = (
+  { generatedAt, groups, t3Refresh }: AccountsStatusReport,
+  width: number,
+  palette: Palette
+): ReadonlyArray<string> => {
+  if (t3Refresh?.failure === undefined) return [];
+  const waiting = A.flatMap(groups, (group) =>
+    A.map(A.filter(group.rows, isLeftOld(t3Refresh)), (row) => `${sectionTitle[group.section]} ${nameOf(group, row)}`)
+  );
+  if (A.isReadonlyArrayEmpty(waiting)) return [];
+  const hours = hoursUntil(t3Refresh.askedAt, generatedAt);
+  const when = hours * 60 < 1 ? "" : ` ${hoursText(hours)} ago`;
+  const more = A.length(waiting) - MOST_NAMES;
+  const names = `${A.join(A.take(waiting, MOST_NAMES), ", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  return A.map(wrapParts([`Asked T3 Code${when} about ${names}: ${t3Refresh.failure}`], width - 2), (line) =>
+    palette.warn(` ${line}`)
+  );
 };
 
 /**

@@ -2,6 +2,7 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   AccountRef,
+  AccountsBoardLayout,
   AccountsError,
   AccountsStatusReport,
   AccountsUsage,
@@ -10,6 +11,7 @@ import {
   layerAccountsUsageLive,
   loadAccountsReport,
   nextClaudePollAt,
+  renderAccountsBoard,
   reportAfter,
   T3Refresh,
   UsageWindow,
@@ -27,7 +29,10 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import type { SpawnScript } from "@beep/commands/ScriptedSpawner";
 import type { AccountsProgress } from "@beep/repo-cli/test/Accounts";
@@ -201,7 +206,82 @@ describe("asking T3 Code to read its accounts again", () => {
     Effect.gen(function* () {
       const host = yield* makeHost({ files: [t3Reading(10, minutesAgo(11))], refresh: () => Effect.void });
       const report = yield* host.load(O.none());
-      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it answered without a newer reading" });
+      expect(report.t3Refresh).toEqual({
+        askedAt: start,
+        failure: "it answered without a newer reading",
+        leftOld: ["/t3/claude.json"],
+      });
+    })
+  );
+
+  it.effect("names on the board only accounts whose own usage file T3 Code left old", () =>
+    Effect.gen(function* () {
+      const saidBy = (report: AccountsStatusReport) =>
+        A.findFirst(
+          Str.split(
+            renderAccountsBoard(report, AccountsBoardLayout.make({ width: 120, color: false, status: "" })),
+            "\n"
+          ),
+          Str.includes("Asked T3 Code")
+        );
+      const codex = t3Reading(10, minutesAgo(20), "codex");
+      const claude = t3Reading(10, minutesAgo(60)).account;
+      const onlyCodex = " Asked T3 Code about Codex me@example.com: it is not running";
+      const both = " Asked T3 Code about Claude me@example.com, Codex me@example.com: it is not running";
+      const refresh = () => offline;
+      const isDown = (account: AccountRef) => Effect.succeed(failed(account, "HTTP 429"));
+
+      const removed = yield* makeHost({ files: [codex, t3Reading(10, minutesAgo(60))], refresh });
+      const before = yield* removed.load(O.none());
+      assertSome(saidBy(before), both);
+      yield* Ref.set(removed.written, [codex]);
+      yield* removed.expectAsks(1);
+      const after = yield* removed.load(O.some(before));
+      yield* removed.expectAsks(0);
+      expect(rowsOf(after)).toHaveLength(2);
+      assertSome(saidBy(after), onlyCodex);
+      yield* TestClock.adjust("5 minutes");
+      const askedAgain = yield* removed.load(O.some(after));
+      yield* removed.expectAsks(1);
+      expect(rowsOf(askedAgain)).toHaveLength(2);
+      assertSome(saidBy(askedAgain), onlyCodex);
+
+      const twins = [login("claude"), { ...login("claude"), source: "/auth/claude-twin.json" }];
+      const proxyOnly = yield* makeHost({ files: [codex], logins: twins, answer: isDown, refresh });
+      const setupToken = AccountUsage.make({
+        account: claude,
+        outcome: AccountUsageOutcome.cases.Failed.make({ reason: "unsupported", detail: "setup token" }),
+      });
+      const withToken = yield* makeHost({
+        files: [codex, setupToken],
+        logins: [login("claude")],
+        answer: isDown,
+        refresh,
+      });
+      for (const host of [proxyOnly, withToken]) {
+        const report = yield* host.load(O.none());
+        assertSome(saidBy(report), onlyCodex);
+      }
+
+      const collected = read(
+        AccountRef.make({ ...login("claude"), source: "/snapshots/claude.json" }),
+        5,
+        minutesAgo(30)
+      );
+      const unread = yield* makeHost({ files: [codex, collected, failed(claude, "offline")], refresh });
+      const report = yield* unread.load(O.none());
+      assertSome(saidBy(report), both);
+    })
+  );
+
+  it.effect("asks for a reading of any age, because an idle host has only old ones", () =>
+    Effect.gen(function* () {
+      const host = yield* makeHost({
+        files: [t3Reading(10, DateTime.subtract(start, { days: 30 }))],
+        refresh: (files) => Ref.set(files, [t3Reading(35, start)]),
+      });
+      const report = yield* host.load(O.none());
+      expect(rowsOf(report)).toEqual([{ provider: "claude", availability: "ready", used: 35 }]);
     })
   );
 
@@ -344,7 +424,11 @@ describe("asking T3 Code to read its accounts again", () => {
       const report = yield* host.load(O.none());
       yield* host.expectLog(["ask T3", "poll claude"]);
       expect(rowsOf(report)).toEqual([{ provider: "claude", availability: "ready", used: 50 }]);
-      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it is not running" });
+      expect(report.t3Refresh).toEqual({
+        askedAt: start,
+        failure: "it is not running",
+        leftOld: ["/t3/claude.json"],
+      });
     })
   );
 
@@ -489,9 +573,28 @@ describe("progress of a refresh", () => {
   );
 });
 
-const refreshOn = Effect.fnUntraced(function* (script: SpawnScript, env: Readonly<Record<string, string>> = {}) {
+const spawnerOf = ({ layer }: ScriptedSpawner) => layer;
+
+const keepingOutputOpen = ({ layer }: ScriptedSpawner) =>
+  Layer.effect(
+    ChildProcessSpawner.ChildProcessSpawner,
+    Effect.map(ChildProcessSpawner.ChildProcessSpawner, (spawner) =>
+      // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: ScriptCompletion cannot keep the output open after the exit.
+      ChildProcessSpawner.make((command) =>
+        Effect.map(spawner.spawn(command), (handle) =>
+          ChildProcessSpawner.makeHandle({ ...handle, all: Stream.concat(handle.all, Stream.never) })
+        )
+      )
+    )
+  ).pipe(Layer.provide(layer));
+
+const refreshOn = Effect.fnUntraced(function* (
+  script: SpawnScript,
+  env: Readonly<Record<string, string>> = {},
+  layerOf: typeof spawnerOf = spawnerOf
+) {
   const spawner = ScriptedSpawner.make(script);
-  const usage = yield* Layer.build(layerAccountsUsageLive.pipe(Layer.provide(spawner.layer))).pipe(
+  const usage = yield* Layer.build(layerAccountsUsageLive.pipe(Layer.provide(layerOf(spawner)))).pipe(
     Effect.flatMap((context) => Effect.provideContext(AccountsUsage, context)),
     Effect.provideService(
       HttpClient.HttpClient,
@@ -505,12 +608,14 @@ const refreshOn = Effect.fnUntraced(function* (script: SpawnScript, env: Readonl
   return { refresh: O.fromUndefinedOr(usage.refreshT3), spawner };
 });
 
-const refusalOf = Effect.fnUntraced(function* (script: SpawnScript) {
-  const { refresh } = yield* refreshOn(script);
-  const answer = yield* O.getOrThrow(refresh).pipe(Effect.flip, Effect.forkChild);
+const answerOf = Effect.fnUntraced(function* (script: SpawnScript, layerOf: typeof spawnerOf = spawnerOf) {
+  const { refresh } = yield* refreshOn(script, {}, layerOf);
+  const answer = yield* O.getOrThrow(refresh).pipe(
+    Effect.match({ onFailure: ({ message }) => message, onSuccess: () => "refreshed" }),
+    Effect.forkChild
+  );
   yield* TestClock.adjust("35 seconds");
-  const { message } = yield* Fiber.join(answer);
-  return message;
+  return yield* Fiber.join(answer);
 });
 
 const platform = Layer.mergeAll(
@@ -547,6 +652,19 @@ it.layer(platform, { timeout: "30 seconds" })("the t3 command", (it) => {
     })
   );
 
+  it.effect("believes the exit code when something the command started keeps its output open", () =>
+    Effect.gen(function* () {
+      const scripts: ReadonlyArray<SpawnScript> = [
+        () => ({ stdout: "{}" }),
+        () => ({ stderr: "This requires a running T3 Code server", exit: 1 }),
+      ];
+      const answers = yield* Effect.forEach(scripts, (script) => answerOf(script, keepingOutputOpen), {
+        concurrency: 1,
+      });
+      expect(answers).toEqual(["refreshed", "it is not running"]);
+    })
+  );
+
   it.effect("turns each refusal into words, without repeating the command's own output", () =>
     Effect.gen(function* () {
       const scripts: ReadonlyArray<SpawnScript> = [
@@ -556,7 +674,7 @@ it.layer(platform, { timeout: "30 seconds" })("the t3 command", (it) => {
         () => ScriptedSpawner.notFound("t3"),
         () => ({ hang: true }),
       ];
-      const messages = yield* Effect.forEach(scripts, refusalOf, { concurrency: 1 });
+      const messages = yield* Effect.forEach(scripts, (script) => answerOf(script), { concurrency: 1 });
       expect(messages).toEqual([
         "this build has no `t3 usage limits --refresh`; update it",
         "it is not running",

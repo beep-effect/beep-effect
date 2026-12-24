@@ -4,8 +4,10 @@ import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
+import { ts } from "ts-morph";
 
 // Process-wide state a suite can leak into the next file of a shared (`isolate: false`) worker.
 const leakPatterns = [
@@ -21,7 +23,50 @@ const leakPatterns = [
   /\bdelete\s+process\.env\b/,
 ];
 
-const selfPath = "test/vitest-isolation-census.test.ts";
+type TextRange = readonly [start: number, end: number];
+
+const isLiteralText = (node: ts.Node): boolean =>
+  ts.isStringLiteralLike(node) ||
+  ts.isTemplateHead(node) ||
+  ts.isTemplateMiddleOrTemplateTail(node) ||
+  ts.isRegularExpressionLiteral(node);
+
+const literalRanges = (tree: ts.SourceFile): ReadonlyArray<TextRange> => {
+  const ranges = A.empty<TextRange>();
+  const visit = (node: ts.Node): void => {
+    if (isLiteralText(node)) ranges.push([node.getStart(tree), node.end]);
+    else ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return ranges;
+};
+
+const withoutLiteralText = (file: string, source: string): string => {
+  const ranges = literalRanges(ts.createSourceFile(file, source, ts.ScriptTarget.Latest));
+  const [end, pieces] = A.mapAccum(ranges, 0, (previous, [start, stop]) => [
+    stop,
+    `${Str.slice(previous, start)(source)}${Str.repeat(stop - start)(" ")}`,
+  ]);
+  return `${A.join(pieces, "")}${Str.slice(end)(source)}`;
+};
+
+const matchesLeak = (text: string): boolean => A.some(leakPatterns, (pattern) => pattern.test(text));
+
+const cannotBeLiteralText = (source: string, index: number): boolean => {
+  const before = Str.slice(0, index)(source);
+  const lineStart = O.match(Str.lastIndexOf("\n")(before), { onNone: () => 0, onSome: (newline) => newline + 1 });
+  const line = Str.slice(lineStart)(before);
+  return !Str.includes("`")(before) && !/['"/]/.test(line);
+};
+
+const matchesLeakOutsideAnyQuote = (source: string): boolean =>
+  A.some(leakPatterns, (pattern) => {
+    const match = pattern.exec(source);
+    return match !== null && cannotBeLiteralText(source, match.index);
+  });
+
+const leaksProcessState = (file: string, source: string): boolean =>
+  matchesLeak(source) && (matchesLeakOutsideAnyQuote(source) || matchesLeak(withoutLiteralText(file, source)));
 
 const censusInputs = Effect.fn("VitestIsolationCensus.inputs")(function* (packageRoot: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -36,7 +81,7 @@ const censusInputs = Effect.fn("VitestIsolationCensus.inputs")(function* (packag
     testFiles,
     (entry) =>
       Effect.map(fs.readFileString(path.join(testRoot, entry)), (source) =>
-        A.some(leakPatterns, (pattern) => pattern.test(source)) ? [`test/${entry}`] : []
+        leaksProcessState(entry, source) ? [`test/${entry}`] : []
       ),
     { concurrency: 1 }
   );
@@ -47,12 +92,23 @@ const censusInputs = Effect.fn("VitestIsolationCensus.inputs")(function* (packag
     (match) => match[1] ?? ""
   );
   return {
-    leaking: A.sort(
-      A.filter(A.flatten(leaking), (file) => file !== selfPath),
-      Str.Order
-    ),
+    leaking: A.sort(A.flatten(leaking), Str.Order),
     declared,
   };
+});
+
+it.each([
+  ["process.chdir(root);", true],
+  ["process.cwd = () => root;", true],
+  ["globalThis.fetch = fake;", true],
+  ['const text = "process.cwd = a"; process.cwd = b;', true],
+  ['process.env["HOME"] = root;', true],
+  ["const label = `${process.chdir(root)}`;", true],
+  ['const html = "globalThis.pwned=true";', false],
+  ["const fixture = 'vi.mock(\"subject\")';", false],
+  ["const fixture = `process.env.HOME = ${home}; delete process.env.CI`;", false],
+] as const)("judges %s as a leak: %s", (source, leaks) => {
+  expect(leaksProcessState("sample.test.ts", source)).toBe(leaks);
 });
 
 it.layer(NodeServices.layer)("repo-cli vitest isolation census", (it) => {
