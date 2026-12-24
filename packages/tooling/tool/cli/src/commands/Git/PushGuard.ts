@@ -84,7 +84,7 @@ import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { commandDoubtOf, readsOnlyItsBody } from "./internal/InertCommand.ts";
+import { CommandMentions, commandDoubtOf, readsOnlyItsBody } from "./internal/InertCommand.ts";
 import { PushGuardInput } from "./PushGuard.schemas.ts";
 
 type Words = ReadonlyArray<string>;
@@ -754,7 +754,9 @@ const hiddenRefusal = (program: string): string =>
 const doubtOf = (command: string): O.Option<string> =>
   matches(escapeCode)(command)
     ? O.some("an escape code (`\\x70`, `\\160`, `\\1`), which can spell a word the guard does not see")
-    : commandDoubtOf({ callsPushOnly: onlyCallsPush(command), git: mentionsGit(command) })(command);
+    : commandDoubtOf(CommandMentions.make({ callsPushOnly: onlyCallsPush(command), git: mentionsGit(command) }))(
+        command
+      );
 
 const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput));
 
