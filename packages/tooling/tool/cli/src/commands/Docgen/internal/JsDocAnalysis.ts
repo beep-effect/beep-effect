@@ -47,8 +47,9 @@ const relativePathWithinPackage = (absolutePackagePath: string, absoluteFilePath
   normalizeSlashes(path.relative(absolutePackagePath, absoluteFilePath));
 
 const getJsDocs = (node: Node): ReadonlyArray<JSDoc> => {
-  if (Node.isJSDocable(node) || Node.isVariableDeclaration(node)) {
-    return getDeclaredJsDocs(node);
+  const declared = getDeclaredJsDocs(node);
+  if (A.isReadonlyArrayNonEmpty(declared)) {
+    return declared;
   }
 
   const parent = node.getParent();

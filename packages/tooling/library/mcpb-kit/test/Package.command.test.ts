@@ -52,7 +52,7 @@ const windowsInventory =
   "manifest.json\nbun.exe\nexample-mcp.js\nengine.wasm\nnode_modules/\nnode_modules/@duckdb/\nnode_modules/@duckdb/node-bindings-win32-x64/duckdb.dll\nnode_modules/@duckdb/node-bindings-win32-x64/duckdb.node\n";
 const cacheHome = "/xdg-cache";
 const cache = `${cacheHome}/beep/mcpb`;
-const bindingsCache = `${cache}/node-bindings-win32-x64-2.0.1-r.1`;
+const bindingsCache = `${cache}/node-bindings-win32-x64-2.0.1-r.2`;
 const runtimeCache = `${cache}/bun-windows-x64-${mcpbWindowsRuntime.version}`;
 const stagedRuntime = (suffix: string) =>
   new RegExp(`^${cache}/\\.bun-windows-x64-${mcpbWindowsRuntime.version}-[^/]+${suffix}`);
@@ -126,7 +126,7 @@ it.layer(commandEnvironment, { concurrent: false, timeout: "5 seconds" })("MCPB 
     yield* fs.makeDirectory(nativeDir, { recursive: true });
     yield* fs.writeFileString("/repo/.bun-version", `${options.bunVersion ?? mcpbWindowsRuntime.version}\n`);
     const argument = `${nativeDir}/package.json`;
-    const encodedBindings = yield* encodeBindings({ version: options.version ?? "2.0.1-r.1" });
+    const encodedBindings = yield* encodeBindings({ version: options.version ?? "2.0.1-r.2" });
     yield* fs.writeFileString(argument, encodedBindings);
     yield* fs.writeFileString(`${nativeDir}/duckdb.node`, "synthetic native sidecar");
     yield* fs.makeDirectory(output, { recursive: true });
@@ -574,7 +574,7 @@ it.layer(commandEnvironment, { concurrent: false, timeout: "5 seconds" })("MCPB 
       });
       expect(A.map(fixture.calls, (args) => args[0])).toEqual(["curl"]);
       expect(fixture.calls[0]).toContain(
-        "https://registry.npmjs.org/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-2.0.1-r.1.tgz"
+        "https://registry.npmjs.org/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-2.0.1-r.2.tgz"
       );
       const staged = yield* fixture.fs.readDirectory(cache);
       expect(staged).toEqual([]);
