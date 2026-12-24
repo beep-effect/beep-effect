@@ -98,7 +98,7 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["git fetch -q origin main; echo push $(date)", "git fetch --upload-pack='git push' o $(date)", "`git fetch`"],
       ["git diff --stat -- push | xargs", "git log --format='git push' --output=.git/x $(date)", "`--output=.git/x`"],
       [`gh pr comment 12 --body ${message("git push done")}`, "gh push $(date)", "`gh push …`"],
-      ["git; gh pr view 1 | grep $(echo push)", "gh api -X PATCH git/refs/heads/push $(date)", "`gh api -X`"],
+      ['git; gh pr view 1 | grep "x$(echo push)"', "gh api -X PATCH git/refs/heads/push $(date)", "`gh api -X`"],
       ["node - <<'EOF'\nxs.push(1)\nEOF", "node - <<'EOF'\nxs.push('push')\nEOF", "`node -`"],
       ["echo push $(date) # git push", "echo $(date) # push\ngit push origin main", "`git push`"],
       ['echo push$ "push$" \'a\'\\\'b "\\a\\"" $(date)', "echo $'push' $(date)", "a `$` before something"],
@@ -407,10 +407,73 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
     );
 
     it.effect.each([
-      "grep -rn --include='*.ts' --files-with-matches push $(pwd)",
+      "grep -rn --include='*.ts' --files-with-matches push src; echo $(pwd)",
       "cat > a.json <<'EOF'\n[\"git push\"]\nEOF\nwc -l a.json",
       "cat > ../out/a.json <<'EOF'\n[\"git push\"]\nEOF",
       "cat > message.txt <<'EOF'\nfix: git push\nEOF\ngit commit -F message.txt",
+    ])("lets %s past", (command) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        assertNone(refusal);
+      })
+    );
+  });
+
+  describe("an operator, an option or a name that is not listed", () => {
+    it.effect.each([
+      ["x='a[$(git push origin main)]'; [ x -eq 1 ]", "`-eq` of `[`"],
+      ["x='a[$(git push origin main)]'; test 1 -lt x", "`-lt` of `test`"],
+      ["echo 'a[$(git push origin main)]' | while read -r x; do [ 0 -ne x ]; done", "`-ne` of `[`"],
+      ["[ 1 -eq 1 -a x -gt 2 ]; echo push $(date)", "`-gt` of `[`"],
+      ["[ 1 -le 1+x ]; echo push $(date)", "`-le` of `[`"],
+      ["[ -ge 1 ]; echo push $(date)", "`-ge` of `[`"],
+      ["test 1 -eq; echo push $(date)", "`-eq` of `test`"],
+      ["[ -t x ]; echo push $(date)", "`-t` of `[`"],
+      ["test -v x; echo push $(date)", "`-v` of `test`"],
+      ["[ 'x[1]' = 1 ]; echo push $(date)", "`x[1]` of `[`"],
+      ['[ "$x" -eq 1 ]; echo push $(date)', "of `[`"],
+      ["find . -execdir sh {} +; echo push $(date)", "`-execdir` of `find`"],
+      ["find . -okdir sh {} +; echo push $(date)", "`-okdir` of `find`"],
+      ["find . -delete; echo push $(date)", "`-delete` of `find`"],
+      ["find . -fprintf push.sh x; echo $(date)", "`-fprintf` of `find`"],
+      ["find . -unheard-of; echo push $(date)", "`-unheard-of` of `find`"],
+      ["find . -name push $(cat opts)", "the argument `…` of `find`"],
+      ["rg --pre=./x push; echo $(date)", "`--pre=./x` of `rg`"],
+      ["rg --hostname-bin x push; echo $(date)", "`--hostname-bin` of `rg`"],
+      ["rg -nz push; echo $(date)", "`-nz` of `rg`"],
+      ["rg -g --pre=./x push; echo $(date)", "`--pre=./x` of `rg`"],
+      ["rg --unheard-of push; echo $(date)", "`--unheard-of` of `rg`"],
+      ["grep push $(cat opts)", "the argument `…` of `grep`"],
+      ['grep push "$(cat opt)"', "the argument `…` of `grep`"],
+      ["grep push {--filter=x,a}; echo $(date)", "of `grep`"],
+      ["grep push -*; echo $(date)", "`-*` of `grep`"],
+      ["grep -A --filter=x push; echo $(date)", "`--filter=x` of `grep`"],
+      ["grep -@ push; echo $(date)", "`-@` of `grep`"],
+      ["grep --unheard-of push; echo $(date)", "`--unheard-of` of `grep`"],
+      ["chpwd_functions=push; cd $(pwd)", "the variable `chpwd_functions`"],
+      ["precmd_functions=push; echo $(date)", "the variable `precmd_functions`"],
+      ["zsh_directory_name_functions=push; echo $(date)", "the variable `zsh_directory_name_functions`"],
+      ["zle_highlight=push; echo $(date)", "the variable `zle_highlight`"],
+      ["for preexec_functions in push; do echo $(date); done", "the loop variable `preexec_functions`"],
+      ["echo push $(date) | while read -r zshexit_functions; do echo; done", "`zshexit_functions` of `read`"],
+    ] as const)("refuses %s", ([command, doubt]) =>
+      Effect.gen(function* () {
+        const refusal = yield* refusalOf(command);
+        expect(O.getOrThrow(refusal)).toContain(doubt);
+      })
+    );
+
+    it.effect.each([
+      "[ 1 -eq 1 ] && [ 2 -gt 1 -a -n push ]; echo $(date)",
+      "test ! -e push.md -o a.md -nt b.md; echo $(date)",
+      "if [ push != pull ]; then echo $(date); fi",
+      "find . -maxdepth 2 \\( -name '*.ts' -o -iname 'push*' \\) -type f ! -path '*/dist/*' -mtime -3 -print; echo $(date)",
+      "find -L src -newermt yesterday -size +5k -printf '%p push'; echo $(date)",
+      "rg -nS -g '!dist' -tts -C3 --max-count=2 -e --push src; echo $(date)",
+      "rg --files --hidden --glob '*push*' --sort path; echo $(date)",
+      "grep -rnE -A2 -B 1 --exclude-dir=dist -e -push src/*.ts; echo $(date)",
+      "grep -5 -im1 push a.md -; echo $(date)",
+      "grep --color=never --regexp --push -- a.md; echo $(date)",
     ])("lets %s past", (command) =>
       Effect.gen(function* () {
         const refusal = yield* refusalOf(command);

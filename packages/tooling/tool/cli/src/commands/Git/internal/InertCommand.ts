@@ -47,8 +47,6 @@ const isLiteral = (word: ShellWord): boolean => !word.loose && !word.glob && !St
 
 const isOperand = (word: ShellWord): boolean => !word.loose && !/^[-*?[\uFFFC]/.test(word.text);
 
-const isSettled = (word: ShellWord): boolean => isLiteral(word) || isOperand(word);
-
 const streamPath = /^\/dev\/(?:null|stdout|stderr)$/;
 
 const textPath = /^(?!(?:.*\/)?\.git\/).*\.(?:csv|diff|log|md|out|patch|tsv|txt)$/;
@@ -67,8 +65,6 @@ const doubtUnless =
     );
 
 type Judge = (program: string, args: Words) => Doubt;
-
-const settledExcept = (refused: RegExp): Judge => doubtUnless((word) => isSettled(word) && !refused.test(word.text));
 
 const literalMatching = (allowed: RegExp): Judge => doubtUnless((word) => isLiteral(word) && allowed.test(word.text));
 
@@ -102,13 +98,15 @@ const shellVariables = Str.split(" ")(
     "dis_functions_source dis_galiases dis_patchars dis_reswords dis_saliases fignore fpath funcfiletrace " +
     "funcsourcetrace funcstack functions functions_source functrace galiases histchars history historywords " +
     "jobdirs jobstates jobtexts keymaps mailpath manpath module_path modules nameddirs options parameters patchars " +
-    "path pipestatus prompt psvar reswords saliases signals status termcap terminfo userdirs usergroups watch " +
-    "widgets zle_bracketed_paste zsh_eval_context zsh_scheduled_events"
+    "path pipestatus prompt psvar reswords saliases signals status termcap terminfo userdirs usergroups watch widgets"
 );
+
+const shellNamespace = /^(?:zle|zsh)|_functions$/;
 
 const ownVariable = /^(?:[a-z_][a-z0-9_]*|[A-Z]|IFS)$/;
 
-const isSafeVariable = (name: string): boolean => ownVariable.test(name) && !A.contains(shellVariables, name);
+const isSafeVariable = (name: string): boolean =>
+  ownVariable.test(name) && !shellNamespace.test(name) && !A.contains(shellVariables, name);
 
 const judgeRead: Judge = doubtUnless((word) => isLiteral(word) && (word.text === "-r" || isSafeVariable(word.text)));
 
@@ -329,9 +327,66 @@ const anyArguments = [
 
 const searchers = ["egrep", "fgrep", "grep"];
 
-const searcherRunsProgram = /^-(?:.*-)?(?:conf|filt|pag|save|view)|^---|^-@/;
+const searchGrammar = (short: string, takesValue: string, long: string): OptionGrammar => ({
+  attached: new RegExp(`^(?:-\\d+$|-[${short}]*[${takesValue}][\\s\\S]|--(?:${long})=)`),
+  flag: new RegExp(`^(?:--|-[${short}]*[${takesValue}]?|--(?:${long}))$`),
+  valued: new RegExp(`^(?:-[${short}]*e|--regexp)$`),
+});
 
-const judgeSearcher: Judge = doubtUnless((word) => !searcherRunsProgram.test(word.text));
+const judgeSearcher = judgeListed(
+  searchGrammar(
+    "EFGHILPRTZabchilnoqrsvwxy",
+    "ABCDdefm",
+    "after-context|basic-regexp|before-context|binary-files|byte-offset|color|colour|context|count|dereference-recursive|" +
+      "devices|directories|exclude|exclude-dir|exclude-from|extended-regexp|file|files-with-matches|files-without-match|" +
+      "fixed-strings|ignore-case|include|initial-tab|invert-match|label|line-buffered|line-number|line-regexp|max-count|" +
+      "no-filename|no-ignore-case|no-messages|null|only-matching|perl-regexp|quiet|recursive|regexp|silent|text|" +
+      "with-filename|word-regexp"
+  )
+);
+
+const judgeRipgrep = judgeListed(
+  searchGrammar(
+    "FHILNPSUabcilnopqsuvwx0.",
+    "ABCEMTdefgjmrt",
+    "after-context|before-context|byte-offset|case-sensitive|color|colors|column|context|count|count-matches|encoding|engine|" +
+      "file|files|files-with-matches|files-without-match|fixed-strings|follow|glob|heading|hidden|iglob|ignore-case|" +
+      "ignore-file|invert-match|json|line-number|line-regexp|max-columns|max-count|max-depth|max-filesize|multiline|" +
+      "multiline-dotall|no-config|no-filename|no-heading|no-ignore|no-ignore-vcs|no-line-number|no-messages|null|" +
+      "one-file-system|only-matching|pcre2|pretty|quiet|regexp|replace|smart-case|sort|sortr|stats|text|threads|trim|type|" +
+      "type-not|unrestricted|vimgrep|with-filename|word-regexp"
+  )
+);
+
+const judgeFind = judgeListed({
+  attached: /(?!)/,
+  flag: new RegExp(
+    "^-(?:[HLP]|\\d+\\w?|a|amin|and|atime|cmin|ctime|depth|empty|executable|false|follow|group|iname|ipath|iregex|links|" +
+      "maxdepth|mindepth|mmin|mount|mtime|name|newer(?:[aBcm][aBcmt])?|not|o|or|path|perm|print|print0|printf|prune|quit|" +
+      "readable|regex|regextype|samefile|size|true|type|user|wholename|writable|xdev|xtype)$"
+  ),
+  valued: /(?!)/,
+});
+
+const comparesNumbers = /^-(?:eq|ge|gt|le|lt|ne)$/;
+
+const testOperator = /^-(?:[LSabcdefghknoprsuwxz]|ef|[no]t)$/;
+
+const isDigits = (word: ShellWord): boolean => /^\d+$/.test(word.text);
+
+const isTestWord = (args: Words, word: ShellWord, at: number): boolean => {
+  if (!isLiteral(word)) return false;
+  if (comparesNumbers.test(word.text)) {
+    return O.exists(A.get(args, at - 1), isDigits) && O.exists(A.get(args, at + 1), isDigits);
+  }
+  return Str.startsWith("-")(word.text) ? testOperator.test(word.text) : !Str.includes("[")(word.text);
+};
+
+const judgeTest: Judge = (program, args) =>
+  doubtUnless(() => false)(
+    program,
+    A.filter(args, (word, at) => !isTestWord(args, word, at))
+  );
 
 const xargsPrograms = [...anyArguments, ...searchers];
 
@@ -360,17 +415,17 @@ const judgeXargs: Judge = (program, args) =>
 const judges: Readonly<Record<string, Judge>> = {
   ...R.fromIterableWith(anyArguments, (program) => [program, judgeAny]),
   ...R.fromIterableWith(searchers, (program) => [program, judgeSearcher]),
-  "[": literalMatching(/^(?!-v$)[^[]*$/),
-  find: settledExcept(/^-(?:delete|exec|fls|fprint|ok)/),
+  "[": judgeTest,
+  find: judgeFind,
   gh: judgeGh,
   git: judgeGit,
   printf: judgePrintf,
   read: judgeRead,
-  rg: settledExcept(/^--(?:hostname-bin|pre)/),
+  rg: judgeRipgrep,
   sed: judgeSed,
   sort: judgeSort,
   tee: judgeTee,
-  test: literalMatching(/^(?!-v$)[^[]*$/),
+  test: judgeTest,
   uniq: literalMatching(/^-[cdiu]+$/),
   xargs: judgeXargs,
 };
