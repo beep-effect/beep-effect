@@ -134,7 +134,7 @@ Graphiti transfers no operator-memory traffic onto
   documented procedure.
 - Operator-level cleanup (MCP config, `graphiti:*` proxy scripts, hooks)
   follows the drafted-cleanup list in
-  `docs/agent-memory-infra/00-recommendation.md` § "Drafted cleanup".
+  [00-recommendation](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/00-recommendation.md) § "Drafted cleanup".
 - Queued epistemic lanes (`epistemic-contradiction-triage`,
   `epistemic-memory-retention-projections`) build on the landed core; none
   reopen the operator/product boundary.
@@ -147,7 +147,7 @@ Graphiti transfers no operator-memory traffic onto
 Supermemory, Mem0) were evaluated at clone+docs depth across 12 codex research
 lanes plus a GPT-5.5 Pro adversarial oracle lane; synthesis with per-claim
 citations and spot-checks lives in
-[`docs/agent-memory-infra/`](../../docs/agent-memory-infra/00-recommendation.md).
+[agent-memory-infra](https://github.com/beep-effect/beep-effect/blob/0c57c1acf5087978eea91665af5abfd246961558/docs/agent-memory-infra/00-recommendation.md).
 That run corrected several claims in this standard (see 03/05 supersession
 annotations) and its drafted durable records were applied on 2026-07-11.
 
@@ -632,3 +632,19 @@ ontology kernels where they fit.
 reversal is deleting the projector and archiving the log; the memory files
 stay as they are. The spikes record the measurements that would have to
 change first.
+
+## 2026-12-24: The Agent Memory Store Is Retired (File Memory Stays the Memory Layer)
+
+**Context:** The store decided on 2026-11-09 was built as a tooling package
+with a kb command group in the repo CLI. No tracked hook, skill or harness
+setting calls it: each agent still keeps its own plain files.
+
+**Decision (operator, 2026-12-24):** Delete the store and its command group
+(decision D11 of the great-deletion goal). File memory is the memory layer:
+each agent's own durable files plus repo docs. This supersedes the 2026-11-09
+entry, which stays as history. Its measurements stay valid as evidence for a
+later design. Any successor starts as a fresh exploration with its own decision
+here first, as the 2026-08-29 entry requires.
+
+**Reversal:** restore the package and the command group from the parent of the
+commit that deleted them. The memory files of the agents are not changed.

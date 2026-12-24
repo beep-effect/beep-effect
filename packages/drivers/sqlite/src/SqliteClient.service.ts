@@ -6,9 +6,8 @@
  * `@effect/sql-sqlite-bun` opens a `bun:sqlite` database in-process and exposes
  * it as the generic Effect {@link SqlClient.SqlClient}. This module wraps it as
  * a `@beep/sqlite` driver layer, normalizes driver failures into
- * {@link SqliteError}, and adds the two capabilities the agent memory store
- * needs from the driver: loading native extensions (sqlite-vec) and probing for
- * the bundled FTS5 full-text engine.
+ * {@link SqliteError}, and adds two capabilities: loading native extensions
+ * (sqlite-vec) and probing for the bundled FTS5 full-text engine.
  *
  * **Gotchas**
  *

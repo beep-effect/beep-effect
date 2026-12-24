@@ -5,9 +5,9 @@
  *
  * **Details**
  *
- * A segment follows the `@beep/repo-ai-metrics` archive envelope: an
- * algorithm literal, a standard Base64 12-byte nonce, and standard Base64
- * ciphertext with its 16-byte authentication tag appended. Its header
+ * A segment is an envelope of an algorithm literal, a standard Base64 12-byte
+ * nonce, and standard Base64 ciphertext with its 16-byte authentication tag
+ * appended. Its header
  * (signal, tier, key epoch, seal time) is bound to the ciphertext as
  * additional authenticated data, so editing any header field fails the
  * authentication check.
