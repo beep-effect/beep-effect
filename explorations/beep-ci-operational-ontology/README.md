@@ -41,7 +41,7 @@ firing condition is in MAP.md:
   prior chain.
 - `ciops-yeet-projection`: promotion of proven projection pieces into a slice package that
   repo-cli or yeet consumes.
-  Until then `apps/labs/ciops` stays `active`, owned by the goal (graduation Ruling 5).
+  Until then apps/labs/ciops stays `active`, owned by the goal (graduation Ruling 5).
 
 Standing re-entry rule: when a MAP gate fires, reopen this packet at `decompose`; a fired
 gate never spawns a goal directly.
@@ -59,8 +59,7 @@ pools", graduation Ruling 4). Completed-stage history is in the Trail below.
 6. [`research/kpi-measurement-rules.md`](./research/kpi-measurement-rules.md) - the KPI ETL law (v1 + v1.1 amendment).
 7. [`ontology/docs/`](./ontology/docs/) - binding stage contracts (S4–S7), CQs, scope, ORSD.
 8. [`research/auditor-run4-intake.md`](./research/auditor-run4-intake.md) - run-4 pre-pin docket.
-9. [`../../apps/labs/ciops/`](../../apps/labs/ciops/) - `@beep/ciops`, the S7 projection lab.
-10. [`CAPTURE.md`](./CAPTURE.md) - raw dump (stage 0); [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger.
+9. [`CAPTURE.md`](./CAPTURE.md) - raw dump (stage 0); [`research/SOURCES.md`](./research/SOURCES.md) - provenance ledger.
 
 ## The Pipeline (grilled v2)
 
@@ -71,12 +70,12 @@ loop-closer) → S8 OWL 2 RL + SHACL formalization, rules compilation → S9 dog
 graduation. Full plan with locked decisions: [`DECISIONS.md`](./DECISIONS.md).
 
 > *2026-10-01 amendment (graduation sitting, Ruling 2).* S0–S7 v1 are complete. S7 is
-> `apps/labs/ciops`, bound by
+> apps/labs/ciops, bound by
 > [`ontology/docs/s7-projection-contract.md`](./ontology/docs/s7-projection-contract.md)
 > (2026-08-30), and auditor runs 1–3 are ratified. Graduation now follows S7 and hands
 > execution to [`goals/ciops-ontology-pipeline`](../../goals/ciops-ontology-pipeline/README.md):
 > the S7-v2 lane-DAG planner (`planEpisode` in
-> `apps/labs/ciops/src/projection/CiOpsProjection.ts` still fails with
+> apps/labs/ciops/src/projection/CiOpsProjection.ts still fails with
 > `PlannerNotImplementedError`; its seam widening is goal scope, design first, per graduation
 > Ruling 11), auditor run 4 and the S9 dogfood statement are goal phases. S8 (OWL 2 RL +
 > SHACL formalization, rules compilation, IRI scheme) is **DEFERRED** to the gated MAP
@@ -99,7 +98,7 @@ graduation. Full plan with locked decisions: [`DECISIONS.md`](./DECISIONS.md).
   gate for the issuance and custody legs, and the realization and copy legs wait for C4.2
   (Ruling 1); S8 DEFERRED to `ciops-iri-formalization` and pipeline v2 amended (Ruling 2);
   one goal with a stated-verdict done bar (Ruling 3); every auditor seat on Opus 5.5 under
-  the 2026-09-24 pool doctrine (Ruling 4); `apps/labs/ciops` stays `active`, owned by the
+  the 2026-09-24 pool doctrine (Ruling 4); apps/labs/ciops stays `active`, owned by the
   goal (Ruling 5); iv-929 and iv-1006 written to the change-event ledger (Ruling 6); the
   ontology tree stays in place (Ruling 7); CQ-009 errata now, re-scope at the run-4 pin
   (Ruling 9); merged preview is a TierLocalFullProof sub-partition in KPI law v1.1
@@ -302,7 +301,7 @@ graduation. Full plan with locked decisions: [`DECISIONS.md`](./DECISIONS.md).
   LOOP. Steward re-ordered the queue on merging #919: S7 now, auditor run 2
   after. Design-first: sitting 1 locked four rulings (layered scope with a
   typed lane-DAG planner seam, provisional `ciops-prov:` ordering vocabulary
-  queued for run 2, landing zone `apps/labs/ciops` via create-package,
+  queued for run 2, landing zone apps/labs/ciops via create-package,
   differential replay gating v1) into the binding
   `ontology/docs/s7-projection-contract.md`. Two codex lanes built
   `@beep/ciops`: schema-first policy/request/ledger/proposal models, strict

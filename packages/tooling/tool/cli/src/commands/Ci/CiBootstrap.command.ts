@@ -22,7 +22,6 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import { CiCommandError } from "./Ci.errors.ts";
 import { ciAppendGateReportsCommand } from "./CiGateProjection.ts";
-import { ciNixCommand } from "./CiNix.ts";
 import { CiResourceLane } from "./CiOperational.schemas.ts";
 import { CiOperational, CiOperationalLive } from "./CiOperational.service.ts";
 import { ciShardOverflowCommand } from "./CiShardOverflow.ts";
@@ -124,7 +123,6 @@ export const ciBootstrapCommands = [
   pruneAptCommand,
   runnerResourcesCommand,
   ciShardOverflowCommand,
-  ciNixCommand,
   ciAppendGateReportsCommand,
   ciTaskOutcomesCommand,
 ] as const;

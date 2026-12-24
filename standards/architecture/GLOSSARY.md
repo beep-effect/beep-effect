@@ -135,17 +135,6 @@ The unit of architecture: a boundary inside which every name has one meaning and
 one owner holds the data and the invariants. A slice is a bounded context. One
 `Domain.Model` per context is the default.
 
-## Brand Package
-
-A `foundation/ui-system` package that owns repo brand identity as schema-decoded
-data: color scales per appearance, typography stacks, and mark geometry, with the
-theme stylesheet and SVG assets generated from that data. Brand identity is a
-design-system role, not product-domain language, so it is neither a slice concern
-nor shared-kernel vocabulary. `@beep/brand` is the canonical instance; `@beep/ui`
-may depend on it, never the reverse, so a brand-neutral component library stays
-consumable by apps carrying another identity. Doctrine:
-[07-non-slice-families.md](./07-non-slice-families.md).
-
 ## Candidate
 
 An extractor's reading recorded as an annotation, such as a
@@ -308,7 +297,7 @@ A technical capability package under `packages/drivers/<name>`. Drivers wrap
 third-party or infrastructure concerns such as Drizzle, Postgres, SQLite,
 EventLog, workflow engines, queues, sharding, transactions, retries, browser
 APIs, and driver-local configuration. Driver packages use short public names
-such as `@beep/drizzle`. When a driver exposes browser-safe functionality, it
+such as `@beep/postgres`. When a driver exposes browser-safe functionality, it
 must do so from `@beep/<driver>/browser`; the package root is not browser-safe
 by default.
 
@@ -514,9 +503,8 @@ files and records it indexes stay canonical. A graph name never grants access:
 A private, law-abiding experimental application under `apps/labs/*`. A lab app
 is production-shaped and durable while useful, but path-scoped out of package
 ceremony so create and delete do not accumulate per-app shared configuration.
-It is not a doctrine-11 feature-flag experiment inside a product runtime, and it
-is not the law-relaxed, throwaway Scratchpad Lane. Product slices and public
-package surfaces must not import a lab app; promotion moves earned work into its
+Keep it separate from product feature flags and exploratory notes. Product
+slices and public package surfaces must not import a lab app. Promotion moves earned work into its
 lawful durable home. Doctrine: [15-lab-apps.md](./15-lab-apps.md).
 
 ## Layer (knowledge stack)
@@ -922,7 +910,7 @@ every read, and one view per kind of caller replaces caller filtering.
 ## Site Route
 
 A reserved first path segment of the [Public Origin](#public-origin), such as
-`ns`, `taxonomy`, `docs`, `api`, `storybook`, `llms.txt`, `mcp`, `labs`,
+`ns`, `taxonomy`, `docs`, `api`, `llms.txt`, `mcp`, `labs`,
 `goals`, `explorations`, `research`, `.well-known` or `sitemap.xml`, modeled
 as the `SiteRoute` `LiteralKit` in `@beep/public-site`. A route is reserved
 before it is deployed, and each deployment is its own goal. `labs` routes take
@@ -948,10 +936,10 @@ and runs on the workflow engine the Platform driver provides (`effect/cluster`
 on Postgres). Its activity results are a stored format: an incompatible change
 is a new saga version.
 
-## Scratchpad Lane
+## Temporary Experiments
 
-A temporary experiment home under `scratchpad/` or explicitly temporary
-`packages/_internal/*` packages. Scratchpad code may prove an idea, but product
+A temporary experiment in `explorations/` or an explicitly temporary
+`packages/_internal/*` package. Product
 slices and public package exports must not import it. Promotion re-enters
 through the smallest legal slice shape. The lawful next step for an experiment
 that outgrows the lane is a [Lab App](#lab-app).

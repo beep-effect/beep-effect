@@ -46,10 +46,6 @@ evidence. Equal canonical identifiers do not accept a person merge, and contact
 or pairing proposals require later review. There is no persistence, browser UI
 or private corpus reader in this package.
 
-The executable synthetic workflows and page compatibility adapter remain in
-[scratchpad/party](../../../scratchpad/party/README.md). The review page itself
-is outside this package.
-
 ## Development
 
 ```bash

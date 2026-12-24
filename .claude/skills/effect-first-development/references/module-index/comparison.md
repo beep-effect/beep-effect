@@ -1,6 +1,6 @@
 # Effect module index: comparison, hashing & identity
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -19,4 +19,5 @@ Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do no
 | `effect/TextDiff` | The `TextDiff` module computes edit scripts for arrays and text, applies and inverts them, groups line differences into hunks, and formats them as unified diffs. |  |
 | `effect/cluster/Snowflake` | Creates compact, sortable identifiers for cluster messages and runtime events. |  |
 | `effect/crypto/Digest` | Message digests: MD5, SHA-1, SHA-256, SHA-384, and SHA-512. |  |
-| `effect/crypto/SecureRandom` | Cryptographically secure randomness: random bytes, uniform integers, shuffles, UUIDv4, UUIDv7, and ULIDs. |  |
+| `effect/crypto/SecureRandom` | Cryptographically secure randomness: random bytes, hexadecimal strings, uniform integers, shuffles, UUIDv4, UUIDv7, and ULIDs. |  |
+| `effect/encoding/Fnv1a` | Stable 32-bit and 64-bit FNV-1a hashes for strings and bytes. |  |

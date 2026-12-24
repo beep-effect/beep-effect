@@ -461,7 +461,7 @@ export const planFinalCheckSteps: {
       onNone: () => ({}),
       onSome: (workers) => ({ [VITEST_MAX_WORKERS_ENV]: `${workers}` }),
     });
-    const plan = CiLocalStepPlan.make({ affected: true, base: mergeBase, onMainBranch: false });
+    const plan = CiLocalStepPlan.make({ affected: true, base: mergeBase });
     const lane = (gate: FinalCheckGate, hostedContext: string, laneId: CiLaneId) =>
       FinalCheckPlannedStep.make({
         gate,
@@ -817,7 +817,7 @@ const isSelectedCoverageScope = S.is(CoverageSelectedScope);
  * whose measured run did not fit the worker slice, or that has no measured
  * budget, is refused and stays with hosted CI: the line names the
  * measurement and tells the operator to push and let hosted CI prove it.
- * `repo-sanity` keeps its changeset status narrowing. Nothing is printed
+ * Nothing is printed
  * without `--force-local` or off `worker`.
  *
  * **Example** (Force coverage and check on a worker)
@@ -886,23 +886,12 @@ const appendStepArgs = (entry: FinalCheckPlannedStep, args: ReadonlyArray<string
 const workerStep =
   (forceLocal: boolean) =>
   (entry: FinalCheckPlannedStep): FinalCheckPlannedStep =>
-    entry.gate === "repo-sanity"
-      ? FinalCheckPlannedStep.make({
-          ...entry,
-          takesHostSlot: false,
-          step: QualityTaskStep.make({
-            label: entry.step.label,
-            command: "bun",
-            args: ["run", "beep", "quality", "changeset-status", "--since", "origin/main"],
-            cwd: entry.step.cwd,
-          }),
+    forceLocal
+      ? O.match(HashMap.get(FORCED_WORKER_SERIAL_ARGS, entry.gate), {
+          onNone: () => entry,
+          onSome: (args) => appendStepArgs(entry, args),
         })
-      : forceLocal
-        ? O.match(HashMap.get(FORCED_WORKER_SERIAL_ARGS, entry.gate), {
-            onNone: () => entry,
-            onSome: (args) => appendStepArgs(entry, args),
-          })
-        : entry;
+      : entry;
 
 const FINAL_CHECK_EFFECT_VITEST_FILES_CONTEXT =
   "Heavy / Lint Policy (lint:effect-vitest over the diff's test files; the rest of Lint Policy is hosted-only on worker)";
@@ -925,9 +914,7 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
  *
  * **Details**
  *
- * On `worker`
- * the `repo-sanity` gate runs only its changeset status check (D6), with or
- * without `--force-local`, and hosted Repo Sanity proves the rest. The
+ * On `worker` hosted CI runs the entire `repo-sanity` gate. The
  * decision lives here rather than in `beep ci lane` because hosted runners
  * execute that same lane and must keep the full scan. With `--force-local` on
  * `worker`, coverage runs its prebuild, shards and Turbo graph one task at a
@@ -936,7 +923,7 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
  * the diff's files in the effect-vitest scope: the part of Lint Policy that
  * costs one syntax parse per file. `workstation` keeps the plan unchanged.
  *
- * **Example** (Narrow repo-sanity on a worker)
+ * **Example** (Route repo-sanity to hosted CI)
  *
  * ```ts
  * import { planFinalCheckSteps, routeFinalCheckStepsForProfile } from "@beep/repo-cli/test/Yeet"
@@ -949,7 +936,7 @@ const effectVitestFilesStep = (cwd: string, files: A.NonEmptyReadonlyArray<strin
  *   forceLocal: false,
  * })
  * const step = A.findFirst(planned, (entry) => entry.gate === "repo-sanity")
- * console.log(O.map(step, (entry) => entry.step.args.join(" "))) // Some("run beep quality changeset-status --since origin/main")
+ * console.log(O.isNone(step)) // true
  * ```
  *
  * @param input - The planned steps, the resolved profile, whether
@@ -970,7 +957,10 @@ export const routeFinalCheckStepsForProfile = ({
   readonly changedFiles?: ReadonlyArray<string>;
 }): ReadonlyArray<FinalCheckPlannedStep> => {
   if (profile !== "worker") return planned;
-  const routed = A.map(planned, workerStep(forceLocal));
+  const routed = A.map(
+    A.filter(planned, (entry) => entry.gate !== "repo-sanity"),
+    workerStep(forceLocal)
+  );
   const lastLint = A.findLastIndex(routed, (entry) => entry.gate === "lint");
   return A.match(A.filter(changedFiles, isEffectVitestScopePath), {
     onEmpty: () => routed,

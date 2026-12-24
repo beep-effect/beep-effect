@@ -1,7 +1,0 @@
-/* Fontsource modules are loaded from the application entry point so Vite can resolve
-   their relative asset URLs. Here, @beep/ui brings Tailwind and the shadcn tokens,
-   brand.css declares the beep theme, and bridge.css points those tokens at the brand
-   scale (its var() references need brand.css first). */
-@import "@beep/ui/styles/globals.css";
-@import "@beep/brand/styles/brand.css";
-@import "@beep/brand/styles/bridge.css";

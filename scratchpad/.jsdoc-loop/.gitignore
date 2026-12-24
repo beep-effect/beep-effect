@@ -1,3 +1,0 @@
-# Local docgen output only (Docgen/internal/Workspace.ts reads .jsdoc-loop/generated-docs/modules).
-generated-docs/
-*.log

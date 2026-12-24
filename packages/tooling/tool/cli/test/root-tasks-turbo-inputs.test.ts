@@ -56,7 +56,7 @@ const Strings = S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([
 // input remain exact, including literal Markdown outside the accepted roots.
 const GeneratedSourceInput = S.String.check(
   S.isPattern(
-    /^\$TURBO_ROOT\$\/(?:apps|packages|scratchpad|tools|scripts|goals|explorations|research|\.claude|\.github)\/.*\.(?:[cm]?[jt]sx?)$/u
+    /^\$TURBO_ROOT\$\/(?:apps|packages|tools|scripts|goals|explorations|research|\.claude|\.github)\/.*\.(?:[cm]?[jt]sx?)$/u
   ),
   S.isTrimmed()
 ).pipe(
@@ -65,9 +65,7 @@ const GeneratedSourceInput = S.String.check(
   })
 );
 const GeneratedWorkspaceManifestInput = S.String.check(
-  S.isPattern(
-    /^\$TURBO_ROOT\$\/(?:apps|packages|scratchpad|tools)\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\/)*package\.json$/u
-  ),
+  S.isPattern(/^\$TURBO_ROOT\$\/(?:apps|packages|tools)\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\/)*package\.json$/u),
   S.isTrimmed()
 ).pipe(
   $I.annoteSchema("GeneratedWorkspaceManifestInput", {
@@ -75,7 +73,7 @@ const GeneratedWorkspaceManifestInput = S.String.check(
   })
 );
 const SupportedWorkspacePattern = S.String.check(
-  S.isPattern(/^!?(?:apps|packages|scratchpad|tools)(?:\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*|\*|\*\*))*$/u),
+  S.isPattern(/^!?(?:apps|packages|tools)(?:\/(?:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*|\*|\*\*))*$/u),
   S.isTrimmed()
 ).pipe(
   $I.annoteSchema("SupportedWorkspacePattern", {
@@ -198,6 +196,7 @@ const trackedDiscoveryTasks = LiteralKit([
   "lint:private-home-paths",
   "lint:tracked-shell-allowlist",
   "lint:no-tracked-python",
+  "lint:decisions",
   "lint:markdown-fences",
   "lint:schema-tag-idioms",
   "lint:jsdoc-module-tags",
@@ -214,15 +213,12 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "goals:doctor",
   "lint:typos",
   "fallow:audit:check",
-  "changeset:status",
   "repo-sanity:bun-audit",
 ];
 
 const directInputs: Readonly<Record<string, string>> = {
   "lint:policy-fingerprint": "standards/policy-tools.fingerprint.json",
   "lint:jsdoc:root": "apps/c3/src/c3-probe.ts",
-  "lint:native-runtime:roots": "scratchpad/c3-probe.ts",
-  "check:model-first-slices": "scratchpad/model-first-slices/c3-probe.ts",
   "lint:package-scripts": "packages/fixture/vitest.config.ts",
   "knowledge:semantic-delta": "docs/c3-probe.md",
   "knowledge:refs-check": "docs/c3-probe.md",
@@ -238,8 +234,9 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:private-home-paths": "apps/fixture/c3-probe.log",
   "lint:tracked-shell-allowlist": "tools/fixture/c3-probe.sh",
   "lint:no-tracked-python": "tools/fixture/c3-probe.py",
+  "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:comment-law": "packages/fixture/src/c3-comment-probe.ts",
-  "lint:schema-tag-idioms": "scratchpad/fixture/c3-probe.cts",
+  "lint:schema-tag-idioms": "packages/fixture/c3-probe.cts",
   "lint:holds": "hold-ledger/claims.jsonl",
   "lint:tsgo-rules": "tooling/c3-probe.cts",
   "lint:oxlint": "scripts/c3-probe.ts",
@@ -268,9 +265,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:effect-vitest": "standards/effect-vitest.inventory.jsonc",
   "lint:opaque-roundtrips": "packages/fixture/test/opaque.test.ts",
   "jsdoc:ratchet:check": "standards/jsdoc-totals.regression-baseline.jsonc",
-  "changeset:status": ".changeset/c3-probe.md",
   "config-sync:check": "packages/fixture/docgen.json",
-  "repo-sanity:changeset-graph": ".changeset/c3-probe.md",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
@@ -548,7 +543,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "f9095e454a2c2b9ce2ae40e097211324956aab1d73d633571c4f24fd8ee7398c"
+            "fd44bfec4c209211a78c12995eb7c336c4659df466c5f461a2f52ba69a68e07b"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",
@@ -707,7 +702,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         });
         const digest = yield* Digest.Digest;
         const bytes = yield* digest.digest(Digest.sha256, new TextEncoder().encode(encoded));
-        expect(Hex.encode(bytes)).toBe("6416b8051e15449fe5522a3a1bc642042ce8b1a65eae521a8d3c4bdb8bcafe9f");
+        expect(Hex.encode(bytes)).toBe("e90ffb4f20c897be2a8f1b91b2b2f875d67f784ccfacfb0dac0f8c3ed35b0103");
       })
     );
   });
@@ -814,7 +809,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         // `.git` is left out of the plant: a nested `.git` directory turns the fixture into a submodule.
         const pruned = A.flatMap(
           A.filter(EffectImportsPrunedDirectoryNames, (name) => name !== ".git"),
-          (name) => [`packages/fixture/${name}/c3-pruned.ts`, `scratchpad/${name}/c3-pruned.md`]
+          (name) => [`packages/fixture/${name}/c3-pruned.ts`, `apps/${name}/c3-pruned.md`]
         );
         yield* Effect.forEach(pruned, (file) => writeFile(root, file, "export const pruned = 1;\n"), {
           concurrency: 1,
@@ -968,7 +963,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const excludedSources = [
           "scripts/check.ts",
           "tools/check.ts",
-          "scratchpad/check.ts",
           "apps/labs/probe/check.ts",
           "packages/probe/.context/check.ts",
           "infra/standalone/check.tsx",
@@ -1011,12 +1005,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           Tuple.make("//#lint:ecosystem-polarity", "packages/ecosystem/fixture/src/docs/consumer.ts"),
           // `docs/_internal` is gitignored and excluded by the Markdown walk; nested authored docs are read.
           Tuple.make("//#lint:effect-imports-markdown", "docs/runbooks/nested/cache-contract.md"),
-          // The zero-legacy gate reads every tracked `packages|apps/**/src/**` file, fixtures
-          // included; the inventory analyzes every workspace, scratchpad and tools included;
-          // the D9 scan reads fixture tests.
           Tuple.make("//#jsdoc:ratchet:check", "packages/tooling/fixture/test/fixtures/pkg/src/index.ts"),
-          Tuple.make("//#jsdoc:inventory:check", "scratchpad/c3-probe.ts"),
-          Tuple.make("//#jsdoc:inventory:check", "scratchpad/c3-probe.tsx"),
           // Both scans admit every git-visible source file: a fixture tree under a source
           // root is not gitignored, and the zero-legacy listing applies no directory filter.
           Tuple.make("//#jsdoc:inventory:check", "packages/fixture/src/test/fixtures/New.ts"),
@@ -1031,7 +1020,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           Tuple.make("//#lint:opaque-roundtrips", "apps/fixture/tsconfig.test.json"),
           Tuple.make("//#lint:opaque-roundtrips", "apps/fixture/test/opaque.test.tsx"),
           Tuple.make("//#lint:opaque-roundtrips", "tsconfig.base.json"),
-          Tuple.make("//#lint:opaque-roundtrips", "scratchpad/fixture/opaque.test.ts"),
           Tuple.make("//#lint:opaque-roundtrips", "goals/fixture/ops/opaque.test.ts"),
         ];
         for (const [taskId, input] of probes) {

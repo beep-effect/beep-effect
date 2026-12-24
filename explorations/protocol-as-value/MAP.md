@@ -31,7 +31,7 @@ Components of `canonical-digest-owner`:
 | P1 | one `sha256:` grammar | `Sha256Hex` in `packages/foundation/modeling/schema/src/Sha256.ts`; `ContentDigest`; `SourceTextDigest` | extend; the two derive from it |
 | P2 | epistemics swap | `packages/foundation/modeling/epistemics/src/internal/CanonicalJson.ts` and its `canonicalDetectionJson` export | replace body, keep export |
 | P2 | PacketCore swap | `canonicalJsonText` in `PacketDigest.ts` (`@beep/repo-cli` already depends on `@beep/jsonc`) | replace body, keep export |
-| P2 | semantica swap | `apps/labs/semantica/src/corpus/Canonical.ts` | replace |
+| P2 | semantica swap | apps/labs/semantica/src/corpus/Canonical.ts | replace |
 | P2 | PartyKey v1 ruling | `packages/party/domain/src/values/PartyKey/PartyKey.behavior.ts` | prove parity or record as pinned; bytes unchanged |
 | P3 | guard against a new encoder | the GritQL rules under `packages/tooling/policy-pack/lint-rules/rules/` | rule NET-NEW |
 

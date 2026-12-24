@@ -291,7 +291,7 @@ export class RepoRunContext extends S.Opaque<RepoRunContext, { readonly brand: u
  * ```ts
  * import { RepoPlanWave } from "@beep/repo-cli/test/RepoRun"
  *
- * const wave = RepoPlanWave.make({ id: "preflight", laneIds: ["quality:changeset-status"] })
+ * const wave = RepoPlanWave.make({ id: "preflight", laneIds: ["quality:lint"] })
  * console.log(wave.laneIds.length)
  * ```
  *

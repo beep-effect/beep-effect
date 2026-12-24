@@ -4,7 +4,6 @@ import {
   $I as $BeepId,
   $EpistemicId,
   $QaId,
-  $SemanticaId,
   $SemanticFoundationId,
   $SemanticWebId,
   $SkillContractId,
@@ -112,7 +111,7 @@ describe("kept internal values preserve stored composer bytes and stable instanc
     }
   });
 
-  it("declares the instance namespaces of the ontology seeds and the labs", () => {
+  it("declares the instance namespaces of the ontology seeds and registered vocabularies", () => {
     expect(
       namespace("semantic-foundation").iri,
       "packages/foundation/modeling/ontology/src/{Vocabulary,SemanticFoundation}.seed.ts and friends"
@@ -120,13 +119,8 @@ describe("kept internal values preserve stored composer bytes and stable instanc
     expect(mint("semantic-foundation", "taxonomy", "legal-intake")).toBe(
       $SemanticFoundationId.create("taxonomy/legal-intake").iri
     );
-    expect(namespace("semantica").iri, "apps/labs/semantica/src/layers/RdfProjectionLive.ts: BASE").toBe(
-      `${$SemanticaId.iri}/`
-    );
-    expect(
-      namespace("lejeune").iri,
-      "apps/labs/lejeune-bolt-workbench/src/runtime/Projections.ts: LEJEUNE_ONTOLOGY_NAMESPACE"
-    ).toBe(`${$BeepId.create("lejeune").create("ontology").iri}/`);
+    expect(namespace("semantica").iri).toBe(`${$BeepId.create("semantica").iri}/`);
+    expect(namespace("lejeune").iri).toBe(`${$BeepId.create("lejeune").create("ontology").iri}/`);
   });
 
   it("publishes every kept namespace IRI in the term snapshot", () => {

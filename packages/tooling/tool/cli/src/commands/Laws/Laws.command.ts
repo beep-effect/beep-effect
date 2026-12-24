@@ -266,7 +266,6 @@ const lawsEffectImportsCommand = Command.make(
           "scripts",
           "goals",
           "explorations",
-          "scratchpad",
           "tools",
           "research",
           ".claude",

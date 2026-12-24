@@ -122,21 +122,18 @@ const fullProofOutput = A.join(
   "\n"
 );
 
-// Concurrent cheap tier: changeset-status launches last, so its marker is the
-// latest needle inside the first failure-looking window (a benign "0 errors"
-// line), while goals:index-check is the lane that actually went red.
 const cheapGatesOutput = A.join(
   [
     "[beep-cli] cheap-gates: running lane goals:index-check",
     "[beep-cli] cheap-gates: running lane lint:effect-imports",
-    "[beep-cli] cheap-gates: running lane quality:changeset-status",
+    "[beep-cli] cheap-gates: running lane quality:cache-policy",
     "[beep-cli] goals:index-check: bun run beep goals index --check",
     "[beep-cli] lint:effect-imports: bun run beep laws effect-imports --check",
-    "[beep-cli] quality:changeset-status: bun run changeset:status:since-main",
+    "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
     "effect-imports: 0 errors in 412 files",
     "[beep-cli] lint:effect-imports: ok in 300ms",
-    "🦋  info Changesets cover every changed package.",
-    "[beep-cli] quality:changeset-status: ok in 900ms",
+    "Cache policy passed.",
+    "[beep-cli] quality:cache-policy: ok in 900ms",
     "local goals/INDEX.md drifts from goals/*/ops/manifest.json; run bun run beep goals index --write",
     "[beep-cli] goals:index-check: failed in 1200ms",
     "[beep-cli] cheap-gates: first red goals:index-check; skipped 0 lane(s) after red",
@@ -194,16 +191,16 @@ describe("yeet verdict lane repair commands", () => {
     expect(laneById(verdict, "quality:docgen").repairCommand).toBeUndefined();
   });
 
-  it("gives the cheap-gates tier lane the red goals index hint while changeset-status passed", () => {
+  it("gives the cheap-gates tier lane the red goals index hint while cache-policy passed", () => {
     const verdict = buildVerdict(cheapGatesStep, cheapGatesOutput, [
       laneRun("lint:effect-imports", "passed", O.some("bun run beep laws effect-imports --check")),
-      laneRun("quality:changeset-status", "passed", O.some("bun run changeset:status:since-main")),
+      laneRun("quality:cache-policy", "passed", O.some("bun run beep quality cache-policy")),
       laneRun("goals:index-check", "failed", O.some("bun run beep goals index --check")),
     ]);
 
     expect(laneById(verdict, cheapGatesStep.id).repairCommand).toBe(GOALS_INDEX_HINT);
     expect(laneById(verdict, "goals:index-check").repairCommand).toBe(GOALS_INDEX_HINT);
-    expect(laneById(verdict, "quality:changeset-status").repairCommand).toBeUndefined();
+    expect(laneById(verdict, "quality:cache-policy").repairCommand).toBeUndefined();
     expect(laneById(verdict, "lint:effect-imports").repairCommand).toBeUndefined();
   });
 
@@ -300,7 +297,7 @@ describe("lane-run hint helpers", () => {
     assertNone(knownSubLaneRemediationForLaneId("quality:shadcn-lint"));
     assertSome(knownSubLaneRemediationFromOutput("[beep-cli] lint:shadcn: failed in 12ms"), SHADCN_HINT);
     assertNone(knownSubLaneRemediationForLaneId("quality:coverage"));
-    assertNone(knownSubLaneRemediationForLaneId("repo-sanity:changeset-graph"));
+    assertNone(knownSubLaneRemediationForLaneId("repo-sanity:unknown"));
   });
 
   it("slices one lane's segment between its launch line and its outcome line", () => {
@@ -338,12 +335,12 @@ describe("lane-run hint helpers", () => {
       [
         "[beep-cli] goals:index-check: bun run beep goals index --check",
         "local goals/INDEX.md drifts from goals/*/ops/manifest.json",
-        "[beep-cli] quality:changeset-status: bun run changeset:status:since-main",
-        "🦋  info Changesets cover every changed package.",
+        "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
+        "Cache policy passed.",
       ],
       "\n"
     );
-    const siblings = HashSet.make("goals:index-check", "quality:changeset-status");
+    const siblings = HashSet.make("goals:index-check", "quality:cache-policy");
 
     assertSome(
       laneOutputSegment(output, "goals:index-check", siblings),

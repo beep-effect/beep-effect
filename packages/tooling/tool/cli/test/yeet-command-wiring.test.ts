@@ -81,7 +81,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { temporaryWorkingDirectory } from "./support/CommandTest.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
-import { githubCallLine, offlineGithubLayer, recordedGithub } from "./support/YeetGithub.ts";
+import { githubCallLine, offlineGithubLayer, recordedGithub, restPullRequest } from "./support/YeetGithub.ts";
 import type {
   YeetExecutedStep,
   YeetPrBodyRequest,
@@ -309,7 +309,7 @@ describe("yeet merge-loop command wiring", () => {
         yield* Effect.addFinalizer(() => Effect.sync(() => process.chdir(originalCwd)));
         yield* Effect.sync(() => process.chdir(root));
         yield* Effect.forEach(
-          [["monitor", "--until-ready"], ["ready"], ["merge"], ["reply"], ["final-check"]],
+          [["monitor", "--until-ready"], ["ready"], ["merge"], ["reply"], ["reply", "--init"], ["final-check"]],
           (args) =>
             runYeetCommand(args).pipe(
               Effect.result,
@@ -323,6 +323,36 @@ describe("yeet merge-loop command wiring", () => {
             ),
           { concurrency: 1, discard: true }
         );
+      })
+    );
+
+    it.effect(
+      "writes the drafts file for reply --init, and only reads it for reply",
+      Effect.fnUntraced(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* temporaryWorkingDirectory;
+        yield* runFixtureGit(root, ["init", "-q", "--initial-branch=feat/reply-init"]);
+        yield* runFixtureGit(root, ["commit", "-q", "--allow-empty", "-m", "test: head"]);
+        yield* runFixtureGit(root, ["remote", "add", "origin", "git@github.com:beep-effect/beep-effect.git"]);
+        const github = recordedGithub((call) =>
+          call.path === "{repo}/pulls"
+            ? { body: [restPullRequest({ number: 558, head: { ref: "feat/reply-init", sha: "abc1234def" } })] }
+            : undefined
+        );
+        const reply = (args: ReadonlyArray<string>) =>
+          runYeetCommand(["reply", ...args]).pipe(
+            Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
+            github.provide
+          );
+
+        const missing = yield* Effect.flip(reply([]));
+        yield* reply(["--init"]);
+        const written = yield* fs.readFileString(`${root}/.beep/yeet/reply-drafts.json`);
+
+        expect(missing).toMatchObject({ _tag: "YeetCommandError" });
+        assertInclude(missing.message, "No reply drafts at");
+        assertInclude(written, "yeet-reply-drafts/v1");
+        assertInclude(written, "558");
       })
     );
   });

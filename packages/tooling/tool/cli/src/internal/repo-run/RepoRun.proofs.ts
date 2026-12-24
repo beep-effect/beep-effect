@@ -33,7 +33,6 @@ export const GITHUB_CHECK_MODE_VALUES = [
   "secrets",
   "security",
   "sast",
-  "nix",
   "pre-push",
 ] as const;
 

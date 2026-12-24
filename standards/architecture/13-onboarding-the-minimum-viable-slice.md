@@ -2,21 +2,12 @@
 
 The fastest way into the architecture: the smallest legal model-first slice, the first fact another context reads, and a 60-second guide to reading any slice path. Decision numbers cite `explorations/model-first-slices/DECISIONS.md`.
 
-## 1. Before a legal slice: the scratchpad lane
+## 1. Before a legal slice
 
-Not every idea deserves slice packages on day one. Experiments may start in
-`scratchpad/` or, for repo-local internal tooling trials, under an explicitly
-temporary `packages/_internal/*` package.
-
-The scratchpad lane is not product architecture:
-
-- no product slice may import from `scratchpad/`
-- no public package export may point at `scratchpad/`
-- experiments carry a promotion/removal note before they become durable
-- promoted experiments must re-enter through the smallest legal slice shape
-  below, not by keeping scratchpad topology
-
-Use the scratchpad lane to learn. Use slice packages to commit.
+Record experiments in `explorations/`. Repo-local tooling trials may use a
+temporary `packages/_internal/*` package. Keep experimental code out of
+product imports and public exports. Record how to promote or discard the
+experiment, then use the smallest legal slice below for promotion.
 
 ## 2. The smallest legal slice
 

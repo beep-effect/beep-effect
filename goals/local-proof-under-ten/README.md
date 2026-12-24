@@ -117,7 +117,7 @@ until it grants admission or the caller cancels.
   definition and the yeet and orchestrate skills state the rule. Replay fixtures recorded from git 2.56.1
   (`test/support/YeetBaseMergeReplay.ts`) run the real classifier through `Git.layerTest` and a scripted spawner, on
   Node and Bun.
-- 2026-11-18: slice 11 (SCHE-06) models backfill and fairness in `apps/labs/ciops/src/backfill/`. Protected
+- 2026-11-18: slice 11 (SCHE-06) models backfill and fairness in apps/labs/ciops/src/backfill/. Protected
   units (120 s) lead in enqueue order; the rest follow by rank, then least windowed origin and checkout
   token-milliseconds. A non-head unit backfills only while the head is capacity-blocked, when its declared ETA
   ends by the head's projected start; a deadline stamped at protection disables backfill once breached. Property

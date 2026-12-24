@@ -88,7 +88,7 @@ DECISIONS entry amends it.
   `atlas-verdicts/v1` data file (catalog, row title, `Verdict` from the D3
   `LiteralKit`, `Beep counterpart` text, evidence = the dated `DECISIONS.md`
   entry plus the sheet section), and its schema beside it or in the lab.
-- `apps/labs/semantica/scripts/` — a small TypeScript render/diff script
+- apps/labs/semantica/scripts/ — a small TypeScript render/diff script
   beside `generate-*.ts`: reads the file, renders the intended atlas state,
   diffs it against a Notion read across the 33 catalogs, and prints the apply
   plan. Writes go through the Notion connection of the operating session, one
@@ -124,7 +124,7 @@ Each line cites the sub-decision or law it inherits.
 6. **Access is re-checked before the canary write.** Notion access was not
    live-verified on 2026-09-03; a one-catalog read precedes any write, and a
    failed read stops the lane (Close paragraph, 2026-09-03).
-7. **Homes.** Script: `apps/labs/semantica/scripts/`; data:
+7. **Homes.** Script: apps/labs/semantica/scripts/; data:
    the exploration's `research/atlas/` directory; schema: `atlas-verdicts/v1`
    with `Verdict` a `@beep/schema` `LiteralKit` (R3.e).
 8. **Verdict map.** Atlas rows take only `adopt | adapt | already-have | park

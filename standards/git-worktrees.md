@@ -111,9 +111,6 @@ Then restore any local-only files you need:
 
 By default these do **not** follow you into a fresh worktree, which is usually what we want.
 
-`.direnv/` is not on that list on purpose: it is a regenerable Nix profile cache with
-absolute symlinks, and direnv rebuilds it on first entry (the global whitelist covers
-every `beep-effect*` path, so no `direnv allow` is needed).
 
 `.idea/` needs no manual restore step: the curated project config (root
 `beep-effect.iml` with exclusions, `modules.xml`, inspection profile) is tracked in
@@ -481,7 +478,6 @@ Never create another `beep-effectN` clone; start a lane instead.
 
 ## Repo-Specific Gotchas
 
-- `flake.nix` now derives its Bun cache name from the active worktree root, so each worktree gets its own cache namespace.
 - `.turbo`, `.beep`, and `node_modules` are intentionally local to
   each worktree. `.idea` is tracked (whitelist `.idea/.gitignore`); only its
   ignored machine-local files (`compiler.xml`, `effect.intellij.xml`,
