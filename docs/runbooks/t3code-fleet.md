@@ -229,7 +229,11 @@ CPUs and memory; CI keeps its own constants.
 Local heavy checks and pushes share `~/.cache/beep/host-runs/` with inventory-import.
 When the budget supplies both CPU counts, the oldest runs start first, up to
 `max(1, floor(agent_pool_cpus / run_cpus))` at a time. Focused tests and
-`final-check --dry-run` never wait and hold no slot. Children inherit
+`final-check --dry-run` never wait and hold no slot. `final-check` takes its slot
+just before the first gate that needs one and gives it back after the last, so a
+run whose heavy gates are all skipped, routed away or reused never queues. A
+waiting run names the gate it waits for, the PID, command and folder that hold
+the slot, and for how long. Children inherit
 `BEEP_HOST_RUN`, and a slot stays taken until the run and every nested run have
 exited. After an hour, after twelve failed registry reads in a row, or without
 both counts, runs share the Turbo and Vitest widths with their live peers. Each
