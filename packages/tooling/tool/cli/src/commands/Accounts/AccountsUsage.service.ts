@@ -1402,7 +1402,7 @@ const rejectedLogin = (
   newest: ReadableUsage | undefined,
   now: DateTime.Utc | undefined
 ): O.Option<AccountUsage> => {
-  const logins = A.filter(twins, (row) => row.account.origin !== "t3" && !isOk(row));
+  const logins = A.filter(twins, (row) => row.account.origin !== "t3" && (O.isSome(row.polledAt) || !isOk(row)));
   const isStale = (row: ReadableUsage) =>
     now !== undefined && O.exists(rankAccount(row, now).reading, UsageReading.guards.Stale);
   return (newest === undefined || isStale(newest)) &&
@@ -1412,17 +1412,15 @@ const rejectedLogin = (
 };
 
 const preferredUnreadable = (twins: ReadonlyArray<AccountUsage>): O.Option<AccountUsage> =>
-  A.some(twins, (row) => row.account.origin === "t3")
-    ? A.head(
-        A.sort(
-          twins,
-          Order.combine(
-            Order.mapInput(Order.Number, unreadableRank),
-            Order.mapInput(Order.Boolean, ({ account }: AccountUsage) => account.accountId === undefined)
-          )
-        )
+  A.head(
+    A.sort(
+      twins,
+      Order.combine(
+        Order.mapInput(Order.Number, unreadableRank),
+        Order.mapInput(Order.Boolean, ({ account }: AccountUsage) => account.accountId === undefined)
       )
-    : O.none();
+    )
+  );
 
 const withFiles = (account: AccountRef, files: ReadonlyArray<string>): AccountRef => {
   const otherSources = A.filter(A.dedupe(files), (file) => file !== account.source);
@@ -1448,10 +1446,11 @@ const withFilesNamingIt = (account: AccountRef, twins: ReadonlyArray<AccountRef>
  * A plan does not age as a reading does, so it is borrowed however old the twin is.
  * A limit-reset count read before the newest reading's current window started
  * is not borrowed: a grant may have been spent on that reset, so the count is
- * unknown. An account T3 Code runs but nobody can read keeps one row, and a
- * rejected Claude proxy login does not stand for it: T3 Code can still use its own.
- * For the other providers a rejected login shows unless another source has a reading the
- * report still counts as current.
+ * unknown. An account nobody can read keeps one row too: a login that only failed to
+ * answer stands for it before a rejected one. A rejected Claude proxy login does not
+ * stand for an account T3 Code runs, because T3 Code can still use its own login.
+ * For the other providers a rejected login shows unless another login of the account was
+ * not rejected, or another source has a reading the report still counts as current.
  *
  * Two Codex logins with one email are separate accounts when their account ids
  * differ. An id counts as known when this poll or the last report has it, so an
@@ -1470,7 +1469,7 @@ const withFilesNamingIt = (account: AccountRef, twins: ReadonlyArray<AccountRef>
  *
  * @param usages - Every polled login.
  * @param now - Observation cutoff for the current poll. Offline callers use the newest reading as their clock.
- * @param previous - The rows of the last report. They only tell which account ids exist; none of them is returned.
+ * @param previous - The rows of the last report. They tell which account ids exist and which file named which; none of them is returned.
  * @returns One usage per provider, label and known account id.
  * @category utilities
  * @since 0.0.0
@@ -2212,7 +2211,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
     accounts,
     (account) =>
       O.match(recentReading(known, account, now), {
-        onSome: Effect.succeed,
+        onSome: (recent) => Effect.succeed(AccountUsage.make({ ...recent, account })),
         onNone: () =>
           usage.poll(account).pipe(Effect.map((row) => AccountUsage.make({ ...row, polledAt: O.some(now) }))),
       }),

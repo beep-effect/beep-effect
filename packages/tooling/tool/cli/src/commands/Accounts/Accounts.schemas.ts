@@ -204,7 +204,8 @@ const onlyId = (ids: ReadonlyArray<string>): O.Option<string> => (ids.length ===
  * **Details**
  *
  * The row's own file is left out when it named no account id and the row only has a
- * likely one. In one report a file is listed for at most one account.
+ * likely one. In one report a file is listed for at most one of the accounts that share
+ * an email.
  *
  * **Example** (A collector's reading beside the T3 file that named the account)
  *

@@ -554,23 +554,27 @@ const rowLines = (
     onSome: (value) => `${percent(value)} left`,
   });
   const start = `${marker}${(isNext ? palette.title : (text: string) => text)(name)}${signed} ${tone(fit(status, STATUS_WIDTH))}`;
-  const details = [...ifCut(label, columns.label - 2, palette), ...detailsOf(row, now, palette)];
+  const details = detailsOf(row, now, palette);
   const beside = O.isSome(row.weeklyRemainingPercent)
     ? O.none<string>()
     : besideStatus(details, columns.inner - Fmt.width(start) - 2);
-  if (O.isSome(beside)) return [framed(`${start}  ${beside.value}`, columns, palette)];
-  const head = A.join(
-    [
-      start,
-      ` ${barOf(row, columns.bar, palette)}`,
-      fitRight(left, PERCENT_WIDTH),
-      palette.dim(fitRight(resetOf(row), RESET_WIDTH)),
-    ],
-    " "
-  );
+  const head = O.match(beside, {
+    onNone: () =>
+      A.join(
+        [
+          start,
+          ` ${barOf(row, columns.bar, palette)}`,
+          fitRight(left, PERCENT_WIDTH),
+          palette.dim(fitRight(resetOf(row), RESET_WIDTH)),
+        ],
+        " "
+      ),
+    onSome: (text) => `${start}  ${text}`,
+  });
+  const below = [...ifCut(label, columns.label - 2, palette), ...(O.isSome(beside) ? [] : details)];
   return [
     framed(head, columns, palette),
-    ...A.map(wrapParts(details, columns.inner - DETAIL_INDENT.length), (line) =>
+    ...A.map(wrapParts(below, columns.inner - DETAIL_INDENT.length), (line) =>
       framed(`${DETAIL_INDENT}${line}`, columns, palette)
     ),
   ];

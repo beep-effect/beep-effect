@@ -949,6 +949,26 @@ describe("Codex accounts that share an email", () => {
       shown(dedupeAccountUsages([rejected, from(read(30, minutesAgo), "/collector/codex.json")], now));
     expect(beside(1)).toEqual([["acct-1?", [30]]]);
     expect(beside(60)).toEqual([["acct-1", "NeedsLogin"]]);
+    const asked = (usage: AccountUsage, minutesAgo: number) =>
+      AccountUsage.make({
+        ...from(usage, "/auth/1b.json", "acct-1"),
+        polledAt: O.some(DateTime.subtract(now, { minutes: minutesAgo })),
+      });
+    const justReset = asked(ok(email, [weekly(30, inHours(-1))], "codex"), 0);
+    expect(shown(dedupeAccountUsages([rejected, justReset], now)), "its other login answered").toEqual([
+      ["acct-1", [30]],
+    ]);
+    const kept = after([first], rejected, asked(failed(email, "codex"), 0));
+    expect(shown(kept), "its other login only failed").toEqual([["acct-1", [10]]]);
+    expect(shown(retainLastGood(kept, [first], previousAt, DateTime.add(now, { hours: 1 }))), "stored later").toEqual(
+      shown(kept)
+    );
+  });
+
+  it("shows one row for an account whose logins all fail to answer", () => {
+    const logins = A.map(["/auth/1.json", "/auth/1b.json"], (source) => from(failed(email, "codex"), source, "acct-1"));
+    expect(shown(after([], ...logins))).toEqual([["acct-1", "Failed"]]);
+    expect(shown(after([first], ...logins))).toEqual([["acct-1", [10]]]);
   });
 
   it("keeps an account whose file goes missing while another file fails before it was ever read", () => {
@@ -1094,6 +1114,10 @@ describe("Codex accounts that share an email", () => {
     expect(board).toMatch(/▶ openrouter-team-g\S*… +ready[^\n]*\n│ {4}openrouter-team-gateway alice@example\.com/);
     expect(board).toMatch(/2 openrouter-team-g\S*… +ready[^\n]*\n│ {4}openrouter-team-gateway bob@example\.com/);
     expect(plainBoard(reportOf([ok(email, [])]), 64)).not.toMatch(/│ {4}me@example\.com/);
+    const long = "somebody.with.name@example-company.com";
+    expect(plainBoard(reportOf([failed(long, "codex")]))).toMatch(
+      /1 somebody\.with\.name@\S*… +unreadable +offline +│\n│ {4}somebody\.with\.name@example-company\.com +│/
+    );
   });
 });
 
@@ -1219,6 +1243,49 @@ describe("accounts only T3 Code knows", () => {
     expect(A.map(merged, (usage) => usage.account.label)).toEqual(["renamed"]);
     expect(retainLastGood(merged, [known], previousAt, now), "the stored snapshot agrees").toEqual(merged);
   });
+
+  it.effect("keeps an account whose T3 file goes missing while another account's reading is reused", () =>
+    Effect.gen(function* () {
+      const inFile = (label: string, minutesAgo: number) =>
+        AccountUsage.make({
+          ...ok(label, [weekly(50, inHours(50))], "claude", O.some(DateTime.subtract(now, { minutes: minutesAgo }))),
+          account: AccountRef.make({ provider: "claude", label, source: "/t3/1.json", origin: "t3" }),
+        });
+      const pollAt = Effect.fnUntraced(function* (
+        minutes: number,
+        last: O.Option<AccountsStatusReport>,
+        snapshots: ReadonlyArray<AccountUsage>
+      ) {
+        yield* DateTime.add(now, { minutes }).pipe(DateTime.toEpochMillis, TestClock.setTime);
+        const service = AccountsUsage.of({
+          accounts: Effect.succeed([account("first")]),
+          poll: Effect.fn("AccountsUsage.poll")((login) =>
+            Effect.succeed(AccountUsage.make({ ...ok("first", [weekly(10, inHours(50))]), account: login }))
+          ),
+          snapshots: Effect.succeed(snapshots),
+          signedIn: Effect.succeed([]),
+        });
+        return yield* loadAccountsReport(last).pipe(Effect.provideService(AccountsUsage, service));
+      });
+      const shownIn = (report: AccountsStatusReport) =>
+        A.flatMap(report.groups, (group) =>
+          A.map(group.rows, ({ usage }) => [usage.account.label, filesNaming(usage.account)])
+        );
+      const login = account("first").source;
+      const both = yield* pollAt(0, O.none(), [inFile("first", 6)]);
+      expect(shownIn(both)).toEqual([["first", [login, "/t3/1.json"]]]);
+      const moved = yield* pollAt(1, O.some(both), [inFile("second", 0)]);
+      expect(A.sort(shownIn(moved), Order.mapInput(Order.String, String))).toEqual([
+        ["first", [login]],
+        ["second", ["/t3/1.json"]],
+      ]);
+      const gone = yield* pollAt(2, O.some(moved), []);
+      expect(A.sort(shownIn(gone), Order.mapInput(Order.String, String))).toEqual([
+        ["first", [login]],
+        ["second", ["/t3/1.json"]],
+      ]);
+    })
+  );
 
   it("keeps the last reading through a failed read but shows a sign-in that reports no usage at once", () => {
     const tagsOf = (next: AccountUsage) =>
