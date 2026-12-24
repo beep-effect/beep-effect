@@ -2192,7 +2192,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.notInclude(heavyWorkflowText, "beep ci change-profile");
       assert.notInclude(heavyWorkflowText, "should_run");
       // Ruleset parity ledger: every required `Heavy / *` context maps to one literal-named job,
-      // either a heavy.yml job called through check.yml's `Heavy` caller or a check.yml job
+      // either a heavy.yml lane job called through check.yml's `Heavy` caller or a check.yml job
       // that reports the full context itself.
       const heavyContexts = A.filter(contexts.requiredStatusChecks, Str.startsWith("Heavy / "));
       assert.isAbove(A.length(heavyContexts), 0);

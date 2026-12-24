@@ -2059,6 +2059,9 @@ const CI_TEST_PLAN_JOB_NAME = CiSupportJobName.Enum["Test Plan"];
 
 const CI_TEST_INTEGRATION_SHARDED_SINCE = DateTime.makeUnsafe("2026-11-09T17:15:26Z");
 
+// decision: docgen-splits-into-three-shards
+const CI_DOCGEN_SHARDED_BY = DateTime.makeUnsafe("2026-12-28T00:00:00Z");
+
 // The layout whose every shard has an attempt-one job in this run; the newest layout wins a tie (a layout
 // that is a superset of an older one always wins when complete).
 const completeShardLayout = (
@@ -2097,7 +2100,7 @@ const normalizeRequiredLaneName = (name: string): string =>
   Str.startsWith(HEAVY_CONTEXT_PREFIX)(name) ? Str.slice(Str.length(HEAVY_CONTEXT_PREFIX))(name) : name;
 
 const effectiveLaneSpec = (
-  lane: PartitionedCiLane,
+  lane: PartitionedCiLane | "docgen",
   partitionLayouts: A.NonEmptyReadonlyArray<A.NonEmptyReadonlyArray<string>>,
   history: Pick<CiEffectiveLaneSpec, "plannedBy" | "shardedSince"> = {}
 ): CiEffectiveLaneSpec => {
@@ -2112,6 +2115,7 @@ const effectiveLaneSpec = (
 
 const CI_EFFECTIVE_LANE_SPECS: ReadonlyArray<CiEffectiveLaneSpec> = [
   effectiveLaneSpec("lint", [["lint-a", "lint-b"]]),
+  effectiveLaneSpec("docgen", [["1", "2", "3"]], { shardedSince: CI_DOCGEN_SHARDED_BY }),
   effectiveLaneSpec(
     "test-unit",
     [

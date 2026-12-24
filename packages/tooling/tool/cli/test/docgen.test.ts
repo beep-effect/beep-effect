@@ -129,8 +129,7 @@ const localRunOptions = {
   plan: false,
 };
 
-// The packages a Turbo command line selects: its named packages, or the whole candidate set, minus its exclusions.
-const turboSelection = (line: string, candidates: ReadonlyArray<string>): ReadonlyArray<string> => {
+const packagesSelectedByTurboLine = (line: string, candidates: ReadonlyArray<string>): ReadonlyArray<string> => {
   const filters = A.map(A.filter(Str.split(line, " "), Str.startsWith("--filter=")), Str.replace("--filter=", ""));
   const excluded = A.map(A.filter(filters, Str.startsWith("!")), Str.replace("!", ""));
   const named = A.filter(filters, (filter) => !Str.startsWith("!")(filter) && !Str.startsWith("...")(filter));
@@ -1378,7 +1377,7 @@ export const ProofFixture = 1;
           const spawner = recordingSpawner();
           yield* runDocgenLocal({ ...localRunOptions, shard }).pipe(provideSpawner(spawner));
           expect(A.last(spawnedLines(spawner))).toEqual(O.some("bun run docs:aggregate"));
-          return A.flatMap(turboRunLines(spawner), (line) => turboSelection(line, candidates));
+          return A.flatMap(turboRunLines(spawner), (line) => packagesSelectedByTurboLine(line, candidates));
         }),
         { concurrency: 1 }
       );
@@ -1409,7 +1408,7 @@ export const ProofFixture = 1;
             packageSelector: O.some("@beep/alpha"),
             shard,
           }).pipe(provideSpawner(spawner));
-          return A.flatMap(turboRunLines(spawner), (line) => turboSelection(line, candidates));
+          return A.flatMap(turboRunLines(spawner), (line) => packagesSelectedByTurboLine(line, candidates));
         }),
         { concurrency: 1 }
       );
@@ -1437,7 +1436,7 @@ export const ProofFixture = 1;
         packageSelector: O.some("@beep/bravo"),
         shard: DocgenShard.make({ count: 3, index: 1 }),
       }).pipe(provideSpawner(spawner));
-      expect(A.flatMap(turboRunLines(spawner), (line) => turboSelection(line, candidates))).toEqual([
+      expect(A.flatMap(turboRunLines(spawner), (line) => packagesSelectedByTurboLine(line, candidates))).toEqual([
         UNCONFIGURED_PACKAGE,
       ]);
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))

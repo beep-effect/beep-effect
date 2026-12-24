@@ -1394,6 +1394,73 @@ describe("ci lane timing admission window", () => {
     );
   });
 
+  describe("Docgen shards", () => {
+    const docgenRun = (
+      run: CiWorkflowWindowRun,
+      jobs: ReadonlyArray<readonly [name: string, conclusion: string, startedAt: string, completedAt: string]>
+    ) =>
+      windowRunJobs(
+        run,
+        A.map(jobs, ([name, conclusion, startedAt, completedAt], index) =>
+          job({
+            completed_at: completedAt,
+            conclusion,
+            id: run.id * 10 + index,
+            name,
+            run_id: run.id,
+            started_at: startedAt,
+          })
+        )
+      );
+    const shards = (thirdConclusion: string) =>
+      [
+        ["Heavy / Docgen (1)", "success", "2026-12-29T00:01:00Z", "2026-12-29T00:04:00Z"],
+        ["Heavy / Docgen (2)", "success", "2026-12-29T00:01:30Z", "2026-12-29T00:04:10Z"],
+        ["Heavy / Docgen (3)", thirdConclusion, "2026-12-29T00:01:10Z", "2026-12-29T00:04:30Z"],
+      ] as const;
+    const aggregator = (conclusion: string) =>
+      ["Heavy / Docgen", conclusion, "2026-12-29T00:04:40Z", "2026-12-29T00:04:50Z"] as const;
+    const shardedRun = (id: number) => windowRun({ created_at: DateTime.makeUnsafe("2026-12-29T00:00:00Z"), id });
+
+    it.effect(
+      "measures three green shards from the first start to the last finish when the aggregator is skipped",
+      () =>
+        Effect.gen(function* () {
+          const report = yield* buildCiLaneTimingWindowReport(REQUIRED_CONTEXTS, [
+            docgenRun(shardedRun(610), [...shards("success"), aggregator("skipped")]),
+          ]);
+          expect(laneStat(report, "Docgen").n).toBe(1);
+          expect(durationRowFor(report, "Docgen").durationSeconds).toBe(210);
+          expect(attributionStat(report, "Docgen").failures).toBe(0);
+          expect(attributionStat(report, "Docgen").incompleteEffectiveSpans).toBe(0);
+        })
+    );
+
+    it.effect("counts one failure for a red shard and one incomplete span for a missing shard", () =>
+      Effect.gen(function* () {
+        const report = yield* buildCiLaneTimingWindowReport(REQUIRED_CONTEXTS, [
+          docgenRun(shardedRun(620), [...shards("failure"), aggregator("failure")]),
+          docgenRun(shardedRun(621), [...A.take(shards("success"), 2), aggregator("failure")]),
+        ]);
+        expect(laneStat(report, "Docgen").n).toBe(0);
+        expect(attributionStat(report, "Docgen").failures).toBe(1);
+        expect(attributionStat(report, "Docgen").incompleteEffectiveSpans).toBe(1);
+      })
+    );
+
+    it.effect("still measures a run from before the split as its single Docgen job", () =>
+      Effect.gen(function* () {
+        const report = yield* buildCiLaneTimingWindowReport(REQUIRED_CONTEXTS, [
+          docgenRun(windowRun({ id: 630 }), [
+            ["Heavy / Docgen", "success", "2026-09-04T00:01:00Z", "2026-09-04T00:08:22Z"],
+          ]),
+        ]);
+        expect(durationRowFor(report, "Docgen").durationSeconds).toBe(442);
+        expect(attributionStat(report, "Docgen").incompleteEffectiveSpans).toBe(0);
+      })
+    );
+  });
+
   // The default window run is created at 2026-09-04T00:00:00Z.
   describe("verdict wait", () => {
     it.effect("measures a single-job lane from run creation to the job's completion", () =>
