@@ -2949,6 +2949,13 @@ describe("Junie direct balance", () => {
       })
     );
   });
+  it("tells an unlicensed Junie account to sign in with the licensed one", () => {
+    expect(junieUsageOutcome({ identity: O.none(), status: 200, body: '{"active":false}' })).toEqual(
+      AccountUsageOutcome.cases.NeedsLogin.make({
+        detail: "no active JetBrains AI license on this account; run `junie` and sign in with the licensed one",
+      })
+    );
+  });
   it("retains last-good Junie balances for transient failures and clears inactive accounts", () => {
     const account = AccountRef.make({ provider: "junie", label: "synthetic", source: "synthetic" });
     const previous = [
