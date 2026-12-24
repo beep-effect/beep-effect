@@ -31,7 +31,7 @@ const program = Effect.gen(function* () {
 
 ### Cleanup on touch
 
-`@beep/repo-cli`, `@beep/repo-ai-metrics` and `@beep/test-utils` import `@effect/sql-sqlite-bun` directly today. When you next change their SQLite wiring, move them onto `@beep/sqlite`.
+`@beep/repo-cli` and `@beep/test-utils` import `@effect/sql-sqlite-bun` directly today. When you next change their SQLite wiring, move them onto `@beep/sqlite`.
 
 ## Development
 

@@ -199,16 +199,16 @@ describe("rule registry", () => {
           severity: "error",
           replaces: null,
           summary:
-            "Disallow hand-rolled git and gh spawns in repo-cli and ai-metrics source; use `@beep/git`, `@beep/github` or `@beep/commands`, or keep the spawn with a recorded `KEEP (D-nn)` biome-ignore.",
-          scope: "packages/tooling/tool/cli/src/**, packages/tooling/library/ai-metrics/src/**",
+            "Disallow hand-rolled git and gh spawns in repo-cli source; use `@beep/git`, `@beep/github` or `@beep/commands`, or keep the spawn with a recorded `KEEP (D-nn)` biome-ignore.",
+          scope: "packages/tooling/tool/cli/src/**",
         },
         "no-unrecorded-spawner-double": {
           name: "no-unrecorded-spawner-double",
           severity: "error",
           replaces: null,
           summary:
-            "Disallow hand-rolled `ChildProcessSpawner.make(...)` test doubles in repo-cli and ai-metrics tests; use `ScriptedSpawner`, or keep the double with a recorded `Own double` biome-ignore. Never-spawn `Effect.die` guards are exempt.",
-          scope: "packages/tooling/tool/cli/test/**, packages/tooling/library/ai-metrics/test/**",
+            "Disallow hand-rolled `ChildProcessSpawner.make(...)` test doubles in repo-cli tests; use `ScriptedSpawner`, or keep the double with a recorded `Own double` biome-ignore. Never-spawn `Effect.die` guards are exempt.",
+          scope: "packages/tooling/tool/cli/test/**",
         },
         "prefer-schema-make-option": {
           name: "prefer-schema-make-option",

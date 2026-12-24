@@ -5,10 +5,12 @@ import {
   AccountsReportInput,
   AccountsReportInputJson,
   AccountsWindowRemaining,
+  AgentProvider,
   checkFreshness,
   layerPalantiriClientInProcess,
   layerParcels,
   PalantiriClient,
+  PalantiriInstruments,
   ParcelEnvelope,
   Parcels,
   ParcelsReadSpan,
@@ -425,6 +427,16 @@ describe("in-process client", () => {
         const error = yield* client.parcels.read({ params: { id: "weather" }, query: {} }).pipe(Effect.flip);
         expect(error._tag).toBe("UnknownParcel");
       })
+    );
+  });
+});
+
+describe("instrument declarations", () => {
+  it("declares the provider key of the quota gauge with every provider spelling", () => {
+    const provider = A.findFirst(PalantiriInstruments.attributes, (attribute) => attribute.key === "beep.provider");
+    assertSome(
+      O.flatMap(provider, (attribute) => attribute.values),
+      AgentProvider.literals
     );
   });
 });

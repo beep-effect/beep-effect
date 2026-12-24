@@ -41,7 +41,6 @@ partial evidence instead of allowing silent, unbounded exploration.
 | Vitest per-file durations and coverage artifacts | Skew, repeated fixture/process startup, uncovered changed code | Preserve every file, assertion, corpus case and coverage floor |
 | Turbo run summaries under `.turbo/runs/` | Cache misses, expensive dependency chains, repeated tasks | Distinguish remote/local hits, cold/warm state and environment invalidation |
 | Yeet `.beep/yeet/` receipts, jobs, status and inbox | Duplicate proofs, repeated clean installs, overlapping monitors, stale results | Match head/base/inputs; only a fresh remote snapshot describes current readiness |
-| Sanitized AI metrics reports and derived aggregates | Tokens, repeated tools, elapsed time per completed outcome, context reloads | Missing measurements are unknown; raw conversations and credentials do not belong in reviewer packets |
 | Relevant `goals/*/research/OPPORTUNITIES.md` and reflections | Recurring friction, interrupted proofs, conflicts and abandoned verification | Historical proposals must be checked against current source and merged PRs |
 | Session ownership, PR history and merge-conflict receipts | Duplicate owners, long-lived branches, repeated base repairs | Preserve unrelated work; merge the base into published branches rather than rewriting them |
 | Current configuration and implementations | Overbroad selection, serialized independent work, unnecessary process boundaries | Source inspection suggests a mechanism; measurements establish its cost |
@@ -52,13 +51,7 @@ into each reviewer. Keep private paths, machine/session identifiers, credentials
 and raw transcripts out of public reports.
 
 Useful existing entrypoints include `beep session open --json`, Yeet job/status
-artifacts, and `beep ai-metrics inventory report --input <manifest.json> --json`.
-Check actual data coverage before using an AI scorecard. On 2026-11-06 the local
-weekly report for October 29 through November 6 had no tasks, labels or benchmark
-runs, and no scored cost, model-call or tool-invocation metrics. Its score list was
-empty. The current `ai-metrics benchmark compare --json` reports readiness for
-derived tables; it does not perform a measured comparison. Neither is evidence of
-an agent-efficiency gain. Hosted logs and direct command receipts remain usable.
+artifacts, hosted logs and direct command receipts.
 
 ## Validation principles
 

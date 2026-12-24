@@ -25,8 +25,8 @@ The root entrypoint is browser-safe and only exports shared schemas and helpers.
 
 ## Current Consumers
 
-- `@beep/repo-cli` uses phase profiling and AI metrics trace-only OTLP runtime wiring.
-- `@beep/repo-ai-metrics` is the P3 semantic producer consumed through CLI/runtime wiring; AI metrics semantics remain in the tooling package while this package owns the reusable runtime signal layer.
+- `@beep/repo-cli` uses phase profiling, sensitive-text sanitizing and the local LGTM server layer.
+- `@beep/palantiri`, `@beep/nlp-processing` and `@beep/documents-server` declare their instruments with the `/catalog` entrypoint.
 
 Example entrypoints live under [examples](./examples):
 

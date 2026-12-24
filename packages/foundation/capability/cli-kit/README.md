@@ -143,7 +143,7 @@ Every option bag and record is a branded `S.Opaque` schema with an `X.Encoded` c
 The capability gate for `foundation/capability` requires at least two importing packages:
 
 - `@beep/repo-cli`: `Yeet/internal/MonitorComments.ts` strips the attacker-controlled fields of every `[yeet]` comment line with `Fmt.stripControls`, and `Accounts/Accounts.view.ts` fits the accounts board by display width with `Fmt.truncate` and `Fmt.width`.
-- `@beep/repo-ai-metrics`: `src/agent-effectiveness.ts` strips untrusted worker-eval policy codes with `Fmt.stripControls` before they reach a doctor message.
+- `@beep/repo-gate-run`: `src/GateConsole.ts` maps gate events onto `Doc` and renders them with `Render`.
 
 The scratchpad `cli` `./ui` half (Ink screens and live views) imports it too, until it leaves the lab at the packet's close (SPEC W4-m).
 

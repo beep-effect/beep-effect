@@ -11,7 +11,7 @@ prevent reinvention and to design consolidations. You are read-only.
   and barrel scans over `packages/**/src/index.ts`.
 - Known substrate owners to check before proposing anything new:
   `@beep/schema` (schema concepts, LiteralKit, codecs), `@beep/utils`,
-  `@beep/repo-utils` (fs/workspace/repo analysis), `@beep/repo-ai-metrics`,
+  `@beep/repo-utils` (fs/workspace/repo analysis),
   package-local `src/internal/` areas.
 
 ## Method

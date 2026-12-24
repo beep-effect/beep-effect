@@ -1,58 +1,39 @@
-import * as NodeURL from "node:url";
-import {
-  agentEvidenceRoot,
-  CircuitBreakerEventV1,
-  circuitBreakerEventLedgerDir,
-  circuitBreakerOpenStateDir,
-  circuitBreakerRoot,
-  HookPulseV1,
-  hashPrivateIdentifier,
-  hookPulseDisarmSentinelPath,
-  hookPulseLedgerDir,
-  SequenceBreakDampingV1,
-  SequenceBreakNotificationV1,
-  sequenceBreakDampingDir,
-  sequenceBreakNotificationLedgerDir,
-  sequenceBreakRoot,
-} from "@beep/repo-ai-metrics";
+import { LiteralKit } from "@beep/schema/LiteralKit";
+import { Sha256Hex } from "@beep/schema/Sha256";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
-import { NodeServices } from "@effect/platform-node";
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
 import { assertFalse, assertTrue } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
+import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
-import type { SequenceBreakNotificationStage } from "@beep/repo-ai-metrics";
+import {
+  agentHookRepoRoot,
+  decodeCircuitBreakerEvent,
+  encodePermissionEventRow,
+  ndjsonRows,
+  PermissionAgentKind,
+  permissionSessionDigest,
+  runAgentHook,
+} from "./support/AgentHooks.ts";
 
 const fakeXdgOpen =
   '#!/usr/bin/env bash\nprintf "%s\\n" "$@" >"$HOME/opened.txt.tmp"\nmv "$HOME/opened.txt.tmp" "$HOME/opened.txt"\n';
 
-const decodeUnknownSequenceBreakDampingV1Result = S.decodeUnknownResult(SequenceBreakDampingV1);
-const decodeUnknownSequenceBreakNotificationV1Result = S.decodeUnknownResult(SequenceBreakNotificationV1);
-const encodeSequenceBreakDampingV1Result = S.encodeResult(SequenceBreakDampingV1);
-const encodeSequenceBreakNotificationV1Result = S.encodeResult(SequenceBreakNotificationV1);
-
-const repoRoot = NodeURL.fileURLToPath(new URL("../../../../../", import.meta.url));
-const notifierPath = `${repoRoot}.claude/hooks/sequence-break-notifier.sh`;
-const writerPath = `${repoRoot}.claude/hooks/hook-pulse.sh`;
+const notifierPath = `${agentHookRepoRoot}.claude/hooks/sequence-break-notifier.sh`;
+const writerPath = `${agentHookRepoRoot}.claude/hooks/permission-notice.sh`;
 
 const SESSION_ID = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const CWD_ID = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const TOOL_USE_ID = "toolu_sequence_break_1";
 const AMBIGUOUS_TOOL_USE_ID = "toolu_sequence_break_2";
 const PRE_TS = "2026-09-03T12:00:00.000Z";
@@ -62,100 +43,77 @@ const CANARY = "SEQUENCE-BREAK-CONTENT-CANARY";
 const NTFY_BASE_URL = "https://private.example";
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
 
-const canonicalNotificationKeys = [
-  "schemaVersion",
-  "ts",
-  "requestTs",
-  "sessionId",
-  "agentKind",
-  "notifierRev",
-  "target",
-  "waitReason",
-  "stage",
-  "ageMs",
-  "evidenceTier",
-  "transport",
-  "delivery",
-];
+const exactKeys = { onExcessProperty: "error" } as const;
+const SequenceBreakTarget = LiteralKit(["human-input", "plan-approval", "tool-permission"]);
+const SequenceBreakStage = LiteralKit(["initial", "reminder", "urgent"]);
+type SequenceBreakStage = typeof SequenceBreakStage.Type;
 
-const canonicalDampingKeys = [
-  "schemaVersion",
-  "sessionId",
-  "target",
-  "notifierRev",
-  "claimedEpochMs",
-  "expiresEpochMs",
-];
-
-const hookPulseLine = Effect.fnUntraced(function* (input: unknown) {
-  const decoded = yield* HookPulseV1.decodeEffect(input);
-  return yield* HookPulseV1.encodeJsonEffect(decoded);
+const SequenceBreakNotification = S.Struct({
+  schemaVersion: S.tag("sequence-break-notification/v1"),
+  ts: S.DateTimeUtcFromString,
+  requestTs: S.DateTimeUtcFromString,
+  sessionId: Sha256Hex,
+  agentKind: PermissionAgentKind,
+  notifierRev: S.NonEmptyString,
+  target: SequenceBreakTarget,
+  waitReason: S.Literals(["tool-permission", "plan-approval"]),
+  stage: SequenceBreakStage,
+  ageMs: S.Finite.check(S.isGreaterThanOrEqualTo(0)),
+  evidenceTier: S.tag("derived"),
+  transport: S.Literals(["desktop", "ntfy"]),
+  delivery: S.Union([
+    S.Struct({ status: S.tag("sent") }),
+    S.Struct({
+      status: S.tag("skipped"),
+      reason: S.Literals([
+        "transport-unconfigured",
+        "storm-damped",
+        "circuit-open",
+        "bracket-resolved",
+        "bracket-unattributed",
+        "coordination-unavailable",
+        "instrument-disarmed",
+      ]),
+    }),
+    S.Struct({
+      status: S.tag("failed"),
+      reason: S.Literals(["command-unavailable", "command-failed", "timeout", "unknown"]),
+    }),
+  ]).pipe(S.toTaggedUnion("status")),
 });
+const decodeNotification = S.decodeUnknownEffect(S.fromJsonString(SequenceBreakNotification), exactKeys);
 
-const preToolUseLine = (sessionId = SESSION_ID, cwd = CWD_ID, ts = PRE_TS, toolUseId = TOOL_USE_ID) =>
-  hookPulseLine({
-    schemaVersion: "hook-pulse/v1",
+const SequenceBreakDamping = S.Struct({
+  schemaVersion: S.tag("sequence-break-damping/v1"),
+  sessionId: Sha256Hex,
+  target: SequenceBreakTarget,
+  notifierRev: S.NonEmptyString,
+  claimedEpochMs: S.Natural,
+  expiresEpochMs: S.Natural,
+});
+const decodeDamping = S.decodeUnknownEffect(S.fromJsonString(SequenceBreakDamping), exactKeys);
+
+const hookLine = (hookEvent: string, ts: string, toolUseId: string, sessionId = SESSION_ID) =>
+  encodePermissionEventRow({
     ts,
-    sessionId,
     agentKind: "claude-code",
-    hookEvent: "PreToolUse",
-    cwd,
-    notifierRev: "desktop-ntfy-1",
-    instrumentClass: "production",
-    evidenceTier: "derived",
-    waitReason: "none",
+    sessionId,
+    hookEvent,
     toolName: "AskUserQuestion",
     toolUseId,
   });
 
-const permissionRequestLine = hookPulseLine({
-  schemaVersion: "hook-pulse/v1",
-  ts: REQUEST_TS,
-  sessionId: SESSION_ID,
-  agentKind: "claude-code",
-  hookEvent: "PermissionRequest",
-  cwd: CWD_ID,
-  notifierRev: "desktop-ntfy-1",
-  instrumentClass: "production",
-  evidenceTier: "derived",
-  waitReason: "tool-permission",
-  toolName: "AskUserQuestion",
-});
-
-const postToolUseLine = hookPulseLine({
-  schemaVersion: "hook-pulse/v1",
-  ts: POST_TS,
-  sessionId: SESSION_ID,
-  agentKind: "claude-code",
-  hookEvent: "PostToolUse",
-  cwd: CWD_ID,
-  notifierRev: "desktop-ntfy-1",
-  instrumentClass: "production",
-  evidenceTier: "derived",
-  waitReason: "none",
-  toolName: "AskUserQuestion",
-  toolUseId: TOOL_USE_ID,
-});
-
-const ambiguousPostToolUseLine = hookPulseLine({
-  schemaVersion: "hook-pulse/v1",
-  ts: POST_TS,
-  sessionId: SESSION_ID,
-  agentKind: "claude-code",
-  hookEvent: "PostToolUse",
-  cwd: CWD_ID,
-  notifierRev: "desktop-ntfy-1",
-  instrumentClass: "production",
-  evidenceTier: "derived",
-  waitReason: "none",
-  toolName: "AskUserQuestion",
-  toolUseId: AMBIGUOUS_TOOL_USE_ID,
-});
+const preToolUseLine = (sessionId = SESSION_ID, ts = PRE_TS, toolUseId = TOOL_USE_ID) =>
+  hookLine("PreToolUse", ts, toolUseId, sessionId);
+const permissionRequestLine = hookLine("PermissionRequest", REQUEST_TS, "");
+const postToolUseLine = hookLine("PostToolUse", POST_TS, TOOL_USE_ID);
+const ambiguousPostToolUseLine = hookLine("PostToolUse", POST_TS, AMBIGUOUS_TOOL_USE_ID);
 
 interface NotifierStore {
   readonly circuitEventDir: string;
   readonly circuitOpenPath: string;
   readonly dampingPath: string;
+  readonly disarmSentinelPath: string;
   readonly evidenceRoot: string;
   readonly fakeBin: string;
   readonly hookPath: string;
@@ -167,10 +125,8 @@ const makeNotifierStore = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const stateHome = yield* fs.makeTempDirectoryScoped({ prefix: "beep-sequence-break-" });
-  const evidenceRoot = agentEvidenceRoot(stateHome);
-  const hookDir = hookPulseLedgerDir(evidenceRoot);
-  const stateRoot = sequenceBreakRoot(evidenceRoot);
-  const breakerRoot = circuitBreakerRoot(evidenceRoot);
+  const evidenceRoot = path.join(stateHome, "beep", "agent-evidence");
+  const hookDir = path.join(evidenceRoot, "hook-events");
   const fakeBin = path.join(stateHome, "bin");
   const fakeCurl = path.join(fakeBin, "curl");
   const fakeNotifySend = path.join(fakeBin, "notify-send");
@@ -183,28 +139,29 @@ const makeNotifierStore = Effect.fnUntraced(function* () {
   yield* fs.chmod(fakeNotifySend, 0o755);
 
   return {
-    circuitEventDir: circuitBreakerEventLedgerDir(breakerRoot),
-    circuitOpenPath: path.join(circuitBreakerOpenStateDir(breakerRoot), "network.json"),
-    dampingPath: path.join(sequenceBreakDampingDir(stateRoot), `${SESSION_ID}-human-input.json`),
+    circuitEventDir: path.join(evidenceRoot, "circuit-breaker", "events"),
+    circuitOpenPath: path.join(evidenceRoot, "circuit-breaker", "open", "network.json"),
+    dampingPath: path.join(evidenceRoot, "sequence-break", "damping", `${SESSION_ID}-human-input.json`),
+    disarmSentinelPath: path.join(evidenceRoot, "hook-pulse.disarmed"),
     evidenceRoot,
     fakeBin,
-    hookPath: path.join(hookDir, `hook-pulse-2026-09-03-${SESSION_ID}.ndjson`),
-    notificationDir: sequenceBreakNotificationLedgerDir(stateRoot),
+    hookPath: path.join(hookDir, `permission-events-2026-09-03-${SESSION_ID}.ndjson`),
+    notificationDir: path.join(evidenceRoot, "sequence-break", "notification-events"),
     stateHome,
   } satisfies NotifierStore;
 });
 
-const runNotifier = Effect.fnUntraced(function* (
+const runNotifier = (
   store: NotifierStore,
   ntfyTopic = "",
   ntfyToken = "",
-  maxStage: SequenceBreakNotificationStage = "initial",
+  maxStage: SequenceBreakStage = "initial",
   originCwd = "",
   openUri = "",
   originTerminal = "",
   openRelation = "",
   extraEnv: Readonly<Record<string, string>> = {}
-) {
+) => {
   const command = Match.value(originTerminal).pipe(
     Match.when("ghostty", () => ({
       executable: "script",
@@ -233,78 +190,56 @@ const runNotifier = Effect.fnUntraced(function* (
       ],
     }))
   );
-  const handle = yield* ChildProcess.make(command.executable, command.args, {
-    cwd: repoRoot,
-    extendEnv: true,
-    env: {
-      HOME: store.stateHome,
-      PATH: `${store.fakeBin}:/usr/bin:/bin`,
-      XDG_STATE_HOME: store.stateHome,
-      DBUS_SESSION_BUS_ADDRESS: "stub:test-only",
-      BEEP_AGENT_EVIDENCE_ROOT: store.evidenceRoot,
-      BEEP_HOOK_PULSE_DISARM_SENTINEL: "",
-      BEEP_SEQUENCE_BREAK_DESKTOP_ENABLED: "1",
-      BEEP_SEQUENCE_BREAK_MAX_STAGE: maxStage,
-      BEEP_SEQUENCE_BREAK_NTFY_BASE_URL: NTFY_BASE_URL,
-      BEEP_SEQUENCE_BREAK_NTFY_TOPIC: ntfyTopic,
-      BEEP_SEQUENCE_BREAK_NTFY_TOKEN: ntfyToken,
-      BEEP_SEQUENCE_BREAK_REMINDER_SECONDS: "0",
-      BEEP_SEQUENCE_BREAK_URGENT_SECONDS: "0",
-      BEEP_SEQUENCE_BREAK_CLOSE_WATCH_SECONDS: "0",
-      BEEP_TEST_NOTIFIER: notifierPath,
-      BEEP_TEST_SESSION: SESSION_ID,
-      BEEP_TEST_TS: REQUEST_TS,
-      BEEP_TEST_ORIGIN: originCwd,
-      BEEP_TEST_URI: openUri,
-      BEEP_TEST_RELATION: openRelation,
-      ...extraEnv,
-    },
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
+  return runAgentHook(command.executable, command.args, {
+    HOME: store.stateHome,
+    PATH: `${store.fakeBin}:/usr/bin:/bin`,
+    XDG_STATE_HOME: store.stateHome,
+    DBUS_SESSION_BUS_ADDRESS: "stub:test-only",
+    BEEP_AGENT_EVIDENCE_ROOT: store.evidenceRoot,
+    BEEP_HOOK_PULSE_DISARM_SENTINEL: "",
+    BEEP_SEQUENCE_BREAK_DESKTOP_ENABLED: "1",
+    BEEP_SEQUENCE_BREAK_MAX_STAGE: maxStage,
+    BEEP_SEQUENCE_BREAK_NTFY_BASE_URL: NTFY_BASE_URL,
+    BEEP_SEQUENCE_BREAK_NTFY_TOPIC: ntfyTopic,
+    BEEP_SEQUENCE_BREAK_NTFY_TOKEN: ntfyToken,
+    BEEP_SEQUENCE_BREAK_REMINDER_SECONDS: "0",
+    BEEP_SEQUENCE_BREAK_URGENT_SECONDS: "0",
+    BEEP_SEQUENCE_BREAK_CLOSE_WATCH_SECONDS: "0",
+    BEEP_TEST_NOTIFIER: notifierPath,
+    BEEP_TEST_SESSION: SESSION_ID,
+    BEEP_TEST_TS: REQUEST_TS,
+    BEEP_TEST_ORIGIN: originCwd,
+    BEEP_TEST_URI: openUri,
+    BEEP_TEST_RELATION: openRelation,
+    ...extraEnv,
   });
+};
 
-  const [stdout, stderr, exitCode] = yield* Effect.all(
-    [
-      handle.stdout.pipe(Stream.decodeText, Stream.mkString),
-      handle.stderr.pipe(Stream.decodeText, Stream.mkString),
-      handle.exitCode,
-    ],
-    { concurrency: "unbounded" }
-  );
-
-  return { exitCode, stderr, stdout };
-});
-
-const foregroundLeavesHookPulseToDisableTheCloseWatch = "";
+const foregroundLeavesTheWriterToDisableTheCloseWatch = "";
 const nonCloudDesktopHostSoAnAmbientCloudHostCannotTripTheD3NotifierGuard = "";
 
-const runWriter = Effect.fnUntraced(function* (
+const runWriter = (
   store: NotifierStore,
   stdin: string,
   foreground?: boolean,
   hostEnv: Readonly<Record<string, string>> = {}
-) {
-  const handle = yield* ChildProcess.make(writerPath, [], {
-    cwd: repoRoot,
-    extendEnv: true,
-    env: {
+) =>
+  runAgentHook(
+    writerPath,
+    [],
+    {
       HOME: store.stateHome,
       PATH: `${store.fakeBin}:/usr/bin:/bin`,
-      PWD: repoRoot,
       XDG_STATE_HOME: store.stateHome,
       DBUS_SESSION_BUS_ADDRESS: "stub:test-only",
       BEEP_AGENT_EVIDENCE_ROOT: store.evidenceRoot,
-      BEEP_AI_METRICS_HASH_SALT: "",
       BEEP_HOOK_PULSE_DISARM_SENTINEL: "",
-      BEEP_HOOK_PULSE_HASH_SALT: "",
-      BEEP_HOOK_PULSE_INSTRUMENT_CLASS: "production",
-      BEEP_HOOK_PULSE_NOTIFIER_REV: "desktop-ntfy-1",
+      BEEP_PERMISSION_NOTICE_CAP: "25s",
       BEEP_SEQUENCE_BREAK_DESKTOP_ENABLED: "1",
       BEEP_SEQUENCE_BREAK_FOREGROUND: foreground === false ? "0" : "1",
       BEEP_SEQUENCE_BREAK_MAX_STAGE: "initial",
       BEEP_SEQUENCE_BREAK_CLOSE_WATCH_SECONDS:
-        foreground === false ? "0" : foregroundLeavesHookPulseToDisableTheCloseWatch,
+        foreground === false ? "0" : foregroundLeavesTheWriterToDisableTheCloseWatch,
       BEEP_SEQUENCE_BREAK_NTFY_TOPIC: "",
       BEEP_SEQUENCE_BREAK_OPEN_URI: "",
       CLAUDE_CODE_HOST_SESSION_ID: "",
@@ -315,22 +250,8 @@ const runWriter = Effect.fnUntraced(function* (
       BEEP_AGENT_HOST: nonCloudDesktopHostSoAnAmbientCloudHostCannotTripTheD3NotifierGuard,
       ...hostEnv,
     },
-    stdin: { stream: Stream.encodeText(Stream.make(stdin)), endOnDone: true },
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-
-  const [stdout, stderr, exitCode] = yield* Effect.all(
-    [
-      handle.stdout.pipe(Stream.decodeText, Stream.mkString),
-      handle.stderr.pipe(Stream.decodeText, Stream.mkString),
-      handle.exitCode,
-    ],
-    { concurrency: "unbounded" }
+    stdin
   );
-
-  return { exitCode, stderr, stdout };
-});
 
 const writerPermissionRequestInput = (rawSessionId: string, rawCwd: string) =>
   encodeJson({
@@ -343,25 +264,7 @@ const writerPermissionRequestInput = (rawSessionId: string, rawCwd: string) =>
     tool_input: { question: CANARY },
   });
 
-const notificationRows = Effect.fnUntraced(function* (store: NotifierStore) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const exists = yield* fs.exists(store.notificationDir);
-  if (!exists) return A.empty<string>();
-
-  const readDirectory1 = yield* fs.readDirectory(store.notificationDir);
-  const files = A.sort(readDirectory1, Str.Order);
-  const rows = yield* Effect.forEach(
-    files,
-    (file) =>
-      Effect.map(fs.readFileString(path.join(store.notificationDir, file)), (contents) =>
-        A.filter(Str.split("\n")(contents), (line) => line.length > 0)
-      ),
-    { concurrency: 1 }
-  );
-
-  return A.flatten(rows);
-});
+const notificationRows = (store: NotifierStore) => ndjsonRows(store.notificationDir);
 
 const waitForNotificationRows = (store: NotifierStore, minimumCount: number) =>
   notificationRows(store).pipe(
@@ -374,33 +277,15 @@ const waitForNotificationRows = (store: NotifierStore, minimumCount: number) =>
   );
 
 const decodedNotifications = Effect.fnUntraced(function* (store: NotifierStore) {
-  const notificationRows2 = yield* notificationRows(store);
-  return yield* Effect.forEach(notificationRows2, (row) => SequenceBreakNotificationV1.decodeJsonEffect(row), {
-    concurrency: 1,
-  });
+  const rows = yield* notificationRows(store);
+  return yield* Effect.forEach(rows, (row) => decodeNotification(row), { concurrency: 1 });
 });
 
-const breakerEventRows = Effect.fnUntraced(function* (store: NotifierStore) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const files = yield* fs.readDirectory(store.circuitEventDir);
-  const rows = yield* Effect.forEach(
-    files,
-    (file) =>
-      Effect.map(fs.readFileString(path.join(store.circuitEventDir, file)), (contents) =>
-        A.filter(Str.split("\n")(contents), (line) => line.length > 0)
-      ),
-    { concurrency: 1 }
-  );
-
-  return A.flatten(rows);
-});
+const breakerEventRows = (store: NotifierStore) => ndjsonRows(store.circuitEventDir);
 
 const decodedBreakerEvents = Effect.fnUntraced(function* (store: NotifierStore) {
-  const breakerEventRows3 = yield* breakerEventRows(store);
-  return yield* Effect.forEach(breakerEventRows3, (row) => CircuitBreakerEventV1.decodeJsonEffect(row), {
-    concurrency: 1,
-  });
+  const rows = yield* breakerEventRows(store);
+  return yield* Effect.forEach(rows, (row) => decodeCircuitBreakerEvent(row), { concurrency: 1 });
 });
 
 const expectSilentSuccess = (run: { readonly exitCode: number; readonly stderr: string; readonly stdout: string }) => {
@@ -409,7 +294,9 @@ const expectSilentSuccess = (run: { readonly exitCode: number; readonly stderr: 
   expect(run.stdout).toBe("");
 };
 
-it.layer(NodeServices.layer, { timeout: "30 seconds" })("sequence-break notification contracts", (it) => {
+const HookTestLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
+
+it.layer(HookTestLayer, { timeout: "30 seconds" })("sequence-break notification contracts", (it) => {
   it.effect("reads UTC notification shards chronologically and preserves their row order", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -432,69 +319,33 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("sequence-break notifica
     })
   );
 
-  it("declares exactly the two content-free persisted surfaces", () => {
-    expect(A.difference(R.keys(SequenceBreakNotificationV1.fields), canonicalNotificationKeys)).toEqual([]);
-    expect(A.difference(canonicalNotificationKeys, R.keys(SequenceBreakNotificationV1.fields))).toEqual([]);
-    expect(A.difference(R.keys(SequenceBreakDampingV1.fields), canonicalDampingKeys)).toEqual([]);
-    expect(A.difference(canonicalDampingKeys, R.keys(SequenceBreakDampingV1.fields))).toEqual([]);
-  });
+  it.effect("admits and titles exactly the agent kinds the permission notice sends", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const source = yield* fs.readFileString(notifierPath);
+      const arm = O.fromNullishOr(/case "\$\{agent_kind\}" in\s*\n\s*([^)\n]+)\)\s*;;/.exec(source)?.[1]);
+      const admitted = O.match(arm, {
+        onNone: () => A.empty<string>(),
+        onSome: (body) => A.map(Str.split("|")(body), (kind) => Str.trim(kind)),
+      });
+      const agentKindTitleArmNotTheTargetTitleArm = O.fromNullishOr(
+        /case "\$\{agent_kind\}" in((?:\s*[a-z-]+\) title="[^"]+" ;;)+)\s*esac/.exec(source)?.[1]
+      );
+      const titled = O.match(agentKindTitleArmNotTheTargetTitleArm, {
+        onNone: () => A.empty<string>(),
+        onSome: (body) =>
+          A.getSomes(
+            A.map(A.fromIterable(Str.matchAll(/([a-z-]+)\) title=/g)(body)), (match) => O.fromNullishOr(match[1]))
+          ),
+      });
+      const kinds = A.sort(PermissionAgentKind.literals, Str.Order);
 
-  it("rejects mismatched wait attribution and reversed damping intervals", () => {
-    const notification = {
-      schemaVersion: "sequence-break-notification/v1",
-      ts: POST_TS,
-      requestTs: REQUEST_TS,
-      sessionId: SESSION_ID,
-      agentKind: "claude-code",
-      notifierRev: "desktop-ntfy-1",
-      target: "plan-approval",
-      waitReason: "tool-permission",
-      stage: "initial",
-      ageMs: 1,
-      evidenceTier: "derived",
-      transport: "desktop",
-      delivery: { status: "sent" },
-    };
-    const damping = {
-      schemaVersion: "sequence-break-damping/v1",
-      sessionId: SESSION_ID,
-      target: "human-input",
-      notifierRev: "desktop-ntfy-1",
-      claimedEpochMs: 2,
-      expiresEpochMs: 1,
-    };
-
-    pipe(SequenceBreakNotificationV1.decodeResult(notification), Result.isFailure, assertTrue);
-    pipe(SequenceBreakDampingV1.decodeResult(damping), Result.isFailure, assertTrue);
-  });
-
-  {
-    const notificationEquivalent = S.toEquivalence(SequenceBreakNotificationV1);
-
-    const dampingEquivalent = S.toEquivalence(SequenceBreakDampingV1);
-    it.prop(
-      "round-trips schema-derived notification and damping states",
-      [Arbitrary.schema(SequenceBreakNotificationV1), Arbitrary.schema(SequenceBreakDampingV1)],
-      ([notification, damping]) => {
-        const decodedNotification = encodeSequenceBreakNotificationV1Result(notification).pipe(
-          Result.getOrThrow,
-          decodeUnknownSequenceBreakNotificationV1Result,
-          Result.getOrThrow
-        );
-
-        const decodedDamping = encodeSequenceBreakDampingV1Result(damping).pipe(
-          Result.getOrThrow,
-          decodeUnknownSequenceBreakDampingV1Result,
-          Result.getOrThrow
-        );
-
-        pipe(notificationEquivalent(decodedNotification, notification), assertTrue);
-
-        pipe(dampingEquivalent(decodedDamping, damping), assertTrue);
-      },
-      { arbitrary: fcRuns(25) }
-    );
-  }
+      expect(A.sort(admitted, Str.Order), "a kind missing from the admission arm is silently dropped").toEqual(kinds);
+      expect(A.sort(titled, Str.Order), "a kind missing from the title map is admitted with an empty title").toEqual(
+        kinds
+      );
+    })
+  );
 
   it.effect("sends one desktop stage, damps its duplicate, and stops after exact bracket resolution", () =>
     Effect.gen(function* () {
@@ -510,11 +361,16 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("sequence-break notifica
         "ntfy:skipped",
       ]);
       expect(initial[1]?.delivery).toMatchObject({ status: "skipped", reason: "transport-unconfigured" });
+      expect(A.map(initial, ({ target, waitReason }) => `${target}:${waitReason}`)).toEqual([
+        "human-input:tool-permission",
+        "human-input:tool-permission",
+      ]);
 
       const readFileString4 = yield* fs.readFileString(store.dampingPath);
-      const damping = yield* SequenceBreakDampingV1.decodeJsonEffect(readFileString4);
+      const damping = yield* decodeDamping(readFileString4);
       expect(damping.sessionId).toBe(SESSION_ID);
       expect(damping.target).toBe("human-input");
+      expect(damping.expiresEpochMs).toBeGreaterThanOrEqual(damping.claimedEpochMs);
 
       const resultNotifier5 = yield* runNotifier(store);
       expectSilentSuccess(resultNotifier5);
@@ -546,7 +402,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("sequence-break notifica
       const store = yield* makeNotifierStore();
       yield* fs.writeFileString(
         store.hookPath,
-        `${yield* preToolUseLine()}\n${yield* preToolUseLine(SESSION_ID, CWD_ID, PRE_TS, AMBIGUOUS_TOOL_USE_ID)}\n${yield* permissionRequestLine}\n${yield* ambiguousPostToolUseLine}\n`
+        `${yield* preToolUseLine()}\n${yield* preToolUseLine(SESSION_ID, PRE_TS, AMBIGUOUS_TOOL_USE_ID)}\n${yield* permissionRequestLine}\n${yield* ambiguousPostToolUseLine}\n`
       );
 
       const resultNotifier8 = yield* runNotifier(store);
@@ -841,13 +697,9 @@ esac
         ({ hostEnv, label, uri }) =>
           Effect.gen(function* () {
             const store = yield* makeNotifierStore();
-            const sessionDigest = yield* hashPrivateIdentifier(rawSessionId, O.none());
-            const cwdDigest = yield* hashPrivateIdentifier(rawCwd, O.none());
+            const sessionDigest = yield* permissionSessionDigest(rawSessionId);
             const prePath = Str.replace(SESSION_ID, sessionDigest)(store.hookPath);
-            yield* fs.writeFileString(
-              prePath,
-              `${yield* preToolUseLine(sessionDigest, cwdDigest, "2020-01-01T00:00:00.000Z")}\n`
-            );
+            yield* fs.writeFileString(prePath, `${yield* preToolUseLine(sessionDigest, "2020-01-01T00:00:00.000Z")}\n`);
             yield* fs.writeFileString(
               `${store.fakeBin}/notify-send`,
               '#!/usr/bin/env bash\nprintf "%s\\n" "$@" >"$HOME/desktop.txt"\nprintf "42\\ndefault\\n"\n'
@@ -1163,15 +1015,14 @@ cat "$HOME/resolve.ndjson" >>'${store.hookPath}'
     })
   );
 
-  it.effect("launches the notifier from the durable PermissionRequest writer path", () =>
+  it.effect("launches the notifier from the permission-notice hook", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const store = yield* makeNotifierStore();
       const rawSessionId = "sequence-break-writer-session";
       const rawCwd = "/workspace/sequence-break-writer";
-      const sessionDigest = yield* hashPrivateIdentifier(rawSessionId, O.none());
-      const cwdDigest = yield* hashPrivateIdentifier(rawCwd, O.none());
-      const preLine = yield* preToolUseLine(sessionDigest, cwdDigest, "2020-01-01T00:00:00.000Z");
+      const sessionDigest = yield* permissionSessionDigest(rawSessionId);
+      const preLine = yield* preToolUseLine(sessionDigest, "2020-01-01T00:00:00.000Z");
       const prePath = Str.replace(SESSION_ID, sessionDigest)(store.hookPath);
       yield* fs.writeFileString(prePath, `${preLine}\n`);
 
@@ -1199,10 +1050,9 @@ cat "$HOME/resolve.ndjson" >>'${store.hookPath}'
       const store = yield* makeNotifierStore();
       const rawSessionId = "sequence-break-detached-session";
       const rawCwd = "/workspace/sequence-break-detached";
-      const sessionDigest = yield* hashPrivateIdentifier(rawSessionId, O.none());
-      const cwdDigest = yield* hashPrivateIdentifier(rawCwd, O.none());
+      const sessionDigest = yield* permissionSessionDigest(rawSessionId);
       const prePath = Str.replace(SESSION_ID, sessionDigest)(store.hookPath);
-      yield* fs.writeFileString(prePath, `${yield* preToolUseLine(sessionDigest, cwdDigest)}\n`);
+      yield* fs.writeFileString(prePath, `${yield* preToolUseLine(sessionDigest)}\n`);
 
       const argument3 = { ...store, hookPath: prePath };
       const writerPermissionRequestInput3 = yield* writerPermissionRequestInput(rawSessionId, rawCwd);
@@ -1348,7 +1198,7 @@ exit 0
         `#!/usr/bin/env bash
 case " $* " in
   *" --request POST "*) printf 'post\\n' >>"${curlCallsPath}"; cat >/dev/null ;;
-  *) printf 'disarmed\\n' >"${hookPulseDisarmSentinelPath(store.evidenceRoot)}" ;;
+  *) printf 'disarmed\\n' >"${store.disarmSentinelPath}" ;;
 esac
 exit 0
 `
@@ -1363,7 +1213,7 @@ exit 0
       ]);
       const exists54 = yield* fs.exists(curlCallsPath);
       pipe(exists54, assertFalse);
-      const exists55 = yield* fs.exists(hookPulseDisarmSentinelPath(store.evidenceRoot));
+      const exists55 = yield* fs.exists(store.disarmSentinelPath);
       pipe(exists55, assertTrue);
     })
   );
@@ -1373,7 +1223,7 @@ exit 0
       const fs = yield* FileSystem.FileSystem;
       const store = yield* makeNotifierStore();
       yield* fs.writeFileString(store.hookPath, `${yield* preToolUseLine()}\n${yield* permissionRequestLine}\n`);
-      yield* fs.writeFileString(hookPulseDisarmSentinelPath(store.evidenceRoot), "disarmed\n");
+      yield* fs.writeFileString(store.disarmSentinelPath, "disarmed\n");
 
       const resultNotifier56 = yield* runNotifier(store);
       expectSilentSuccess(resultNotifier56);
