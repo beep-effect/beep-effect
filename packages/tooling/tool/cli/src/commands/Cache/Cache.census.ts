@@ -5,16 +5,12 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
 import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
-import { Jsonc } from "@beep/jsonc/Jsonc";
-import { hashFileSha256 } from "@beep/repo-cli-kit/cli/FsGuards";
 import { isTurboCacheControlArg } from "@beep/repo-cli-kit/cli/TurboCache";
 import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { CacheTaskConfiguration } from "@beep/repo-configs/cache";
-import { FsUtils, GlobOptions, readPackageJsonFile, toSortedRecord } from "@beep/repo-utils";
+import { readPackageJsonFile, toSortedRecord } from "@beep/repo-utils";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { HostProcessArchitecture, HostProcessPlatform } from "@beep/utils";
 import * as A from "effect/Array";
@@ -31,17 +27,13 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { CacheCommandError } from "./Cache.errors.ts";
 import { isCacheTaskInspectionArg } from "./Cache.runtime.step.ts";
-import { CacheCensusNode, CacheCensusReport, CacheCensusSource, CacheCensusWorkspace } from "./Cache.schemas.ts";
+import { CacheCensusNode, CacheCensusWorkspace } from "./Cache.schemas.ts";
 
 const TurboWorkspaceList = S.Struct({
   packages: S.Struct({ items: S.Array(S.Struct({ name: S.String, path: S.String })) }),
 });
-const TurboConfiguration = S.Struct({ tasks: S.Record(S.String, S.Unknown) });
-const decodeJsonObjectText = Jsonc.bind(S.JsonObject).decode;
-const decodeTurboConfigurationText = Jsonc.bind(TurboConfiguration).decode;
 const TurboDefinition = S.Struct({
   ...CacheTaskConfiguration.fields,
   passThroughEnv: S.String.pipe(S.Array, S.OptionFromNullOr),
@@ -159,18 +151,6 @@ const capture = Effect.fn("CacheCensus.capture")(function* (
   }
   return result.output;
 });
-const revisionAt = Effect.fn("CacheCensus.revision")(function* (root: string) {
-  const git = yield* Git;
-  return yield* git.revParse(root, "HEAD").pipe(
-    Effect.mapError(
-      adaptGitKitError(GitCommand.revParse("HEAD"), {
-        onSpawnFailure: () => (cause) => CacheCommandError.new("Unable to collect census subprocess output.", cause),
-        onNonZeroExit: () => CacheCommandError.new("Census subprocess failed or exceeded its 512 MiB capture bound."),
-        onTruncated: O.none(),
-      })
-    )
-  );
-});
 const hashBytes = S.decodeEffect(Sha256HexFromBytes);
 
 /**
@@ -241,10 +221,6 @@ export const joinCacheCensusPlan = Effect.fn("CacheCensus.joinPlan")(function* (
   );
 }, CacheCommandError.mapError("Cannot join census graph and manifest scripts."));
 const decodeTurboWorkspaceListJson = S.decodeUnknownEffect(S.fromJsonString(TurboWorkspaceList));
-
-const decodeTurboConfiguration = S.decodeUnknownEffect(TurboConfiguration);
-
-const decodeTurboPlanJson = S.decodeUnknownEffect(S.fromJsonString(TurboPlan));
 
 /**
  * Prepare an execution invocation for bounded native task selection.
@@ -513,39 +489,24 @@ export const collectCacheTaskSelection = Effect.fn("Cache.collectTaskSelection")
 }, CacheCommandError.mapError("Cannot collect the native runtime task selection."));
 
 /**
- * Collect exact Turbo definitions and join them to declared workspace scripts without running tasks.
+ * Verify Turbo workspace names and paths against the manifests before inspecting dependency links.
  *
- * **Details**
- *
- * Cache reads and writes are disabled. Graph-only nodes carry no command.
- * Entrypoint source files are fingerprinted for subsequent semantic review;
- * the unresolved list prevents that source inventory from being mistaken for
- * a fully reviewed computation contract. A caller-selected executable must
- * already be verified. All native inspections disable launcher inference,
- * retaining that client's own input hashing semantics.
- *
- * **Example** (Plan an executable census)
+ * **Example** (Plan workspace discovery)
  *
  * ```ts
- * import { collectCacheCensus } from "@beep/repo-cli/commands/Cache"
+ * import { collectCacheWorkspaces } from "@beep/repo-cli/commands/Cache/Cache.census"
  * import * as Effect from "effect/Effect"
- * const computation = collectCacheCensus(".")
- * console.assert(Effect.isEffect(computation))
+ * console.assert(Effect.isEffect(collectCacheWorkspaces(".")))
  * ```
  *
- * @param repoRoot - Workspace root whose declared quality computations are inspected.
- * @param executable - An optional caller-verified client whose input semantics must be retained.
- * @returns The exact-client workspace, task, input and configuration census.
  * @category queries
  * @since 0.0.0
  */
-export const collectCacheCensus = Effect.fn("Cache.collectCacheCensus")(function* (
+export const collectCacheWorkspaces = Effect.fn("Cache.collectCacheWorkspaces")(function* (
   repoRoot: string,
   executable: O.Option<string> = O.none()
 ) {
-  const fs = yield* FileSystem.FileSystem;
   const paths = yield* Path.Path;
-  const fsUtils = yield* FsUtils;
   const root = paths.resolve(repoRoot);
   const turbo = yield* resolveCacheTurboBinary(root, executable);
   const workspaces = yield* workspaceManifests(root).pipe(
@@ -575,38 +536,9 @@ export const collectCacheCensus = Effect.fn("Cache.collectCacheCensus")(function
   const rootManifest = yield* readPackageJsonFile(paths.join(root, "package.json")).pipe(
     CacheCommandError.mapError("Cannot read root scripts.")
   );
-  const rootJson = yield* fs
-    .readFileString(paths.join(root, "turbo.json"))
-    .pipe(Effect.flatMap(decodeJsonObjectText), CacheCommandError.mapError("Invalid root Turbo configuration."));
-  const rootConfig = yield* decodeTurboConfiguration(rootJson).pipe(
-    CacheCommandError.mapError("Root Turbo tasks are invalid.")
-  );
-  let tasks = R.keys(rootConfig.tasks);
-  let sourcePaths = ["turbo.json", "package.json", "bun.lock", ".bun-version", ".nvmrc"];
   let workspaceRows = [
     CacheCensusWorkspace.make({ name: "//", directory: ".", scripts: toSortedRecord(rootManifest.scripts) }),
   ];
-  const collectChildConfigurations = Effect.fn("CacheCensus.collectChildConfigurations")(function* (
-    name: string,
-    directory: string
-  ) {
-    for (const configName of ["turbo.json", "turbo.jsonc"]) {
-      const childPath = paths.join(directory, configName);
-      if (yield* fs.exists(paths.join(root, childPath))) {
-        const child = yield* fs
-          .readFileString(paths.join(root, childPath))
-          .pipe(
-            Effect.flatMap(decodeTurboConfigurationText),
-            CacheCommandError.mapError("Invalid child Turbo configuration.")
-          );
-        tasks = A.appendAll(
-          tasks,
-          A.map(R.keys(child.tasks), (task) => `${name}#${task}`)
-        );
-        sourcePaths = A.append(sourcePaths, childPath);
-      }
-    }
-  });
   for (const name of discoveredNames) {
     const workspace = yield* HashMap.get(workspaces, name).pipe(
       Effect.fromOption(() => CacheCommandError.new("Workspace disappeared during discovery."))
@@ -616,60 +548,6 @@ export const collectCacheCensus = Effect.fn("Cache.collectCacheCensus")(function
       workspaceRows,
       CacheCensusWorkspace.make({ name, directory, scripts: toSortedRecord(workspace.manifest.scripts) })
     );
-    sourcePaths = A.append(sourcePaths, paths.join(directory, "package.json"));
-    yield* collectChildConfigurations(name, directory);
   }
-  const selectedTasks = pipe(tasks, A.dedupe, A.sort(Order.String));
-  const dry = yield* capture(root, turbo, [
-    "--skip-infer",
-    "run",
-    ...selectedTasks,
-    "--dry=json",
-    "--cache=local:",
-    "--env-mode=strict",
-  ]).pipe(
-    Effect.flatMap(decodeTurboPlanJson),
-    CacheCommandError.mapError("Turbo dry plan did not match the census wire contract.")
-  );
-  const nodes = yield* joinCacheCensusPlan(workspaceRows, dry);
-  const entrypointSources = yield* fsUtils
-    .globFiles(
-      [
-        ".github/workflows/*.{yml,yaml}",
-        ".github/actions/**/action.{yml,yaml}",
-        "packages/tooling/tool/cli/src/commands/{Cache,Ci,Quality,Yeet}/**/*.ts",
-      ],
-      GlobOptions.make({ cwd: root, absolute: false })
-    )
-    .pipe(Effect.map(A.sort(Order.String)), CacheCommandError.mapError("Cannot inventory quality entrypoint sources."));
-  sourcePaths = pipe(A.appendAll(sourcePaths, entrypointSources), A.dedupe, A.sort(Order.String));
-  const sources = yield* Effect.forEach(
-    sourcePaths,
-    Effect.fn("CacheCensus.hashSource")(function* (path) {
-      const sha256 = yield* hashFileSha256(paths.join(root, path), (cause) =>
-        CacheCommandError.new("Cannot fingerprint a census source.", cause)
-      );
-      return CacheCensusSource.make({ path, sha256 });
-    }),
-    { concurrency: 4 }
-  );
-  const revision = yield* revisionAt(root);
-  const capture1 = yield* capture(root, turbo, ["--skip-infer", "--version"]);
-  return CacheCensusReport.make({
-    revision,
-    turboVersion: Str.trim(capture1),
-    rootScripts: toSortedRecord(rootManifest.scripts),
-    globalConfiguration: R.filter(rootJson, (_, key) => key !== "tasks" && key !== "$schema"),
-    workspaces: workspaceRows,
-    nodes: A.sort(
-      nodes,
-      Order.mapInput(Order.String, (node: CacheCensusNode) => node.id)
-    ),
-    sources,
-    entrypointSources,
-    unresolved: [
-      "Classify nested workspace and root command semantics.",
-      "Review dynamic Cache/CI/Quality/Yeet entrypoint branches and their external verdicts.",
-    ],
-  });
-}, CacheCommandError.mapError("Executable census failed."));
+  return workspaceRows;
+}, CacheCommandError.mapError("Cannot identify Turbo workspaces."));

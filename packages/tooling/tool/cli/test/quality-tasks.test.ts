@@ -1930,7 +1930,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
         "lint:model-first",
         "version-sync:check-runtime",
-        "quality:cache-policy",
         "goals:index-check",
         "explore:atlas-check",
         "observability:catalog-check",
@@ -2346,16 +2345,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         args: ["tsrs", "-p", "goals/tsconfig.ops.json", "--noEmit", "--pretty", "false"],
       });
       expect(lanes[8]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
-      // `quality:cache-policy` is owned by the cheap-gates tier alone; the pre-push
-      // copy made a full verify pay the dry plan twice.
-      expect(
-        qualityLaneArgs(githubCheckLanesForModeForTesting("/repo", "cheap-gates"), "quality:cache-policy")
-      ).toEqual(["run", "beep", "quality", "cache-policy"]);
-      for (const mode of ["repo-sanity", "quality", "pre-push"] as const) {
-        expect(
-          A.some(githubCheckLanesForModeForTesting("/repo", mode), (lane) => lane.id === "quality:cache-policy")
-        ).toBe(false);
-      }
     });
 
     it("maps pre-push external gates after repo diagnostics", () => {
@@ -3185,7 +3174,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(root, ["commit", "-m", "report fixture"]);
             const lanes = [
               reportLane(root, "lint:effect-imports"),
-              reportLane(root, "quality:cache-policy", "exit 23"),
+              reportLane(root, "goals:index-check", "exit 23"),
               reportLane(root, "lint:effect-imports-markdown", "exit 24"),
               reportLane(root, "lint:effect-vitest", "exit 25"),
               reportLane(root, "lint:schema-first", "exit 26"),
@@ -3212,7 +3201,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "failed",
               "failed",
             ]);
-            assertSome(result.report.firstRed, accepted ? "quality:cache-policy" : "lint:effect-imports");
+            assertSome(result.report.firstRed, accepted ? "goals:index-check" : "lint:effect-imports");
             expect(result.report.skippedAfterRed).toBe(0);
             const invoked = yield* fs.exists(path.join(root, ".beep/invoked"));
             expect(invoked).toBe(!accepted);

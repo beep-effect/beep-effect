@@ -27,8 +27,6 @@ import { ciBinaryClosureCommand } from "./CiBinaryClosure.ts";
 import { ciBinaryPinCommand } from "./CiBinaryPin.ts";
 import { ciBinaryPinSyncCommand } from "./CiBinaryPinSync.ts";
 import { ciBootstrapCommands } from "./CiBootstrap.command.ts";
-import { writeCacheLocalSummary } from "./CiCacheLocalSummary.ts";
-import { runCachePilotInputs } from "./CiCachePilotInputs.ts";
 import { ciCompileBinaryCommand } from "./CiCompileBinary.ts";
 import { ciFailuresCommand } from "./CiFailures.ts";
 import { ciGovernanceCommands } from "./CiGovernance.ts";
@@ -339,39 +337,8 @@ const appendTurboSummaryCommand = Command.make(
   Command.provide(CiRunnerOutputsLive)
 );
 
-const positionalOr = (value: O.Option<string>, fallback: string) =>
-  O.getOrElse(O.filter(value, Str.isNonEmpty), () => fallback);
-
-const cachePilotInputsCommand = Command.make(
-  "cache-pilot-inputs",
-  {
-    mode: Argument.String("mode").pipe(Argument.optional),
-    computation: Argument.String("computation").pipe(Argument.optional),
-  },
-  ({ mode, computation }) =>
-    runCachePilotInputs(positionalOr(mode, "signed"), positionalOr(computation, "@beep/identity#lint"))
-).pipe(Command.withDescription("Prepare the fixed full-pilot inputs of a hosted cache pilot job, without credentials"));
-
-const cacheLocalSummaryCommand = Command.make(
-  "cache-local-summary",
-  {
-    report: Flag.String("report").pipe(Flag.withDescription("Private local observation receipt")),
-    request: Flag.String("request").pipe(Flag.withDescription("Local pilot request the receipt answers")),
-    output: Flag.String("output").pipe(Flag.withDescription("Public summary to create (refuses an existing file)")),
-    revision: Flag.String("revision").pipe(Flag.withDescription("Observed source commit")),
-    channel: Flag.String("channel").pipe(Flag.withDescription("Native client channel")),
-    computation: Flag.String("computation").pipe(Flag.withDescription("Observed lint computation")),
-  },
-  writeCacheLocalSummary
-).pipe(Command.withDescription("Project a private local cache observation onto bounded public digests and counts"));
-
 /**
  * CI helper command group.
- *
- * **Details**
- *
- * `cache-pilot-inputs` treats an absent or empty positional like shell `${1:-default}`: it takes
- * the adapter's default (`signed`, `@beep/identity#lint`).
  *
  * **Example** (Register CI command group)
  *
@@ -424,8 +391,6 @@ export const ciCommand = Command.make("ci", {}, () =>
   Command.withDescription("Continuous integration helper commands"),
   Command.withSubcommands([
     ...ciBootstrapCommands,
-    cacheLocalSummaryCommand,
-    cachePilotInputsCommand,
     ciBinaryClosureCommand,
     ciBinaryPinCommand,
     ciBinaryPinSyncCommand,
