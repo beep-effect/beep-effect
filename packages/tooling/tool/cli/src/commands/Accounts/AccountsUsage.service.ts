@@ -1344,6 +1344,21 @@ const borrowPlan = (
     }
   );
 
+const withTwinDetails = (
+  usage: ReadableUsage,
+  ordered: ReadonlyArray<ReadableUsage>,
+  now: DateTime.Utc | undefined
+): ReadableUsage["outcome"] =>
+  usage.account.provider === "claude"
+    ? O.match(
+        O.orElse(O.fromUndefinedOr(now), () => observationTime(usage)),
+        {
+          onNone: () => usage.outcome,
+          onSome: (at) => borrowPlan(mergeClaudeDetails(usage, ordered, at), A.filter(ordered, mayShareWeek(usage))),
+        }
+      )
+    : borrowPlan(usage.outcome, ordered);
+
 const isAntigravityPlaceholder = (row: AccountUsage): boolean =>
   row.account.provider === "antigravity" && row.account.origin !== "t3";
 
@@ -1416,14 +1431,7 @@ export const dedupeAccountUsages: {
         return [];
       const attempts = A.flatMap(twins, (row) => O.toArray(row.polledAt));
       const polledAt = A.last(A.sort(attempts, DateTime.Order));
-      const at = now ?? O.getOrUndefined(observationTime(usage));
-      const outcome = !isOk(usage)
-        ? usage.outcome
-        : usage.account.provider !== "claude"
-          ? borrowPlan(usage.outcome, ordered)
-          : at === undefined
-            ? usage.outcome
-            : borrowPlan(mergeClaudeDetails(usage, ordered, at), A.filter(ordered, mayShareWeek(usage)));
+      const outcome = isOk(usage) ? withTwinDetails(usage, ordered, now) : usage.outcome;
       return [AccountUsage.make({ ...usage, outcome, polledAt })];
     });
   }

@@ -15,8 +15,6 @@ import * as Str from "effect/String";
 const $I = $RepoCliId.create("commands/Accounts/AccountsPlan.logic");
 
 /**
- * A subscription plan as the accounts board names it.
- *
  * **Details**
  *
  * `weeklySize` is the plan's weekly quota as a multiple of the provider's entry
