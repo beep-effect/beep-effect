@@ -10,6 +10,7 @@ import * as Console from "effect/Console";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -140,7 +141,7 @@ const DoctestResolutionsLive = Layer.effect(
     const inventory = yield* currentCheckoutInventory;
     const workspaces = yield* workspaceManifests(root);
     const owners = A.filter(A.fromIterable(workspaces), ([, workspace]) =>
-      isDoctestOwner(toSortedRecord(workspace.manifest.scripts))
+      pipe(workspace.manifest.scripts, toSortedRecord, isDoctestOwner)
     );
     const overrides = A.map(
       A.getSomes(A.map(includeOverrides, (name) => HashMap.get(inventory.workspaces, name))),

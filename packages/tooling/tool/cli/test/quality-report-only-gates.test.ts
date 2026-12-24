@@ -64,7 +64,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         root: string,
         id: string,
         source = "mkdir -p .beep; echo invoked >> .beep/invoked; exit 91"
-      ) => GithubCheckLaneSpec.make({ ...laneProofTestLane(root, id, "preflight", source), tier: "cheap-gates" });
+      ) => GithubCheckLaneSpec.make({ ...laneProofTestLane(root)(id, "preflight", source), tier: "cheap-gates" });
 
       for (const [name, changedPath, accepted] of [
         ["ordinary report", "docs/reports/probe.md", true],

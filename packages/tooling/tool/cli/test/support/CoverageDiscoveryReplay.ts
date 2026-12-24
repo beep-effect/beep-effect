@@ -70,7 +70,9 @@ const replayedCoverageDiscovery = Layer.effect(
       }
       const [stdout, exit] = yield* Effect.scoped(
         Effect.flatMap(native.spawn(command), (handle) =>
-          Effect.all([Stream.mkString(Stream.decodeText(handle.stdout)), handle.exitCode], { concurrency: "unbounded" })
+          Effect.all([handle.stdout.pipe(Stream.decodeText, Stream.mkString), handle.exitCode], {
+            concurrency: "unbounded",
+          })
         )
       );
       if (exit === 0) {

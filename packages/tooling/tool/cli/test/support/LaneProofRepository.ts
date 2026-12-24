@@ -73,32 +73,33 @@ export const initializeLaneProofRepository = Effect.fn("LaneProofRepository.init
  * ```ts
  * import { laneProofTestLane } from "./LaneProofRepository.ts"
  *
- * console.log(laneProofTestLane("/fixture", "lint", "preflight", "exit 0").id) // "lint"
+ * console.log(laneProofTestLane("/fixture")("lint", "preflight", "exit 0").id) // "lint"
  * ```
  *
  * @category testing
  * @since 0.0.0
  */
-export const laneProofTestLane = (
-  repoRoot: string,
-  id: string,
-  wave: GithubCheckLaneWave,
-  source: string,
-  useLocalEnv = false,
-  env?: Readonly<Record<string, string>>
-): GithubCheckLaneSpec =>
-  GithubCheckLaneSpec.make({
-    id,
-    tier: "pre-push",
-    stage: "repo-quality",
-    wave,
-    blockedBy: [],
-    step: QualityTaskStep.make({
-      label: id,
-      command: "bash",
-      args: ["-c", source],
-      cwd: repoRoot,
-      ...(P.isUndefined(env) ? {} : { env }),
-      useLocalEnv,
-    }),
-  });
+export const laneProofTestLane =
+  (repoRoot: string) =>
+  (
+    id: string,
+    wave: GithubCheckLaneWave,
+    source: string,
+    useLocalEnv = false,
+    env?: Readonly<Record<string, string>>
+  ): GithubCheckLaneSpec =>
+    GithubCheckLaneSpec.make({
+      id,
+      tier: "pre-push",
+      stage: "repo-quality",
+      wave,
+      blockedBy: [],
+      step: QualityTaskStep.make({
+        label: id,
+        command: "bash",
+        args: ["-c", source],
+        cwd: repoRoot,
+        ...(P.isUndefined(env) ? {} : { env }),
+        useLocalEnv,
+      }),
+    });

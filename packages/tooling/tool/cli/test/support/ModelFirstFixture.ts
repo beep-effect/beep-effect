@@ -35,6 +35,10 @@ const renderContextOnce = Effect.fnUntraced(function* (context: string) {
   return files;
 });
 
+const encodePrettyJson = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
+
+const decodeExportManifestJson = S.decodeEffect(S.fromJsonString(ExportManifest));
+
 /**
  * Encodes a fixture value as the pretty JSON a manifest holds.
  *
@@ -50,7 +54,7 @@ const renderContextOnce = Effect.fnUntraced(function* (context: string) {
  * @category testing
  * @since 0.0.0
  */
-export const encode = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
+export const encode = (value: unknown) => encodePrettyJson(value);
 
 /**
  * Decodes the export map of a manifest's source text.
@@ -67,7 +71,7 @@ export const encode = S.encodeEffect(S.fromJsonString(S.Unknown, { space: 2 }));
  * @category testing
  * @since 0.0.0
  */
-export const decodeExportManifest = S.decodeEffect(S.fromJsonString(ExportManifest));
+export const decodeExportManifest = (source: string) => decodeExportManifestJson(source);
 
 /**
  * Scaffolds a repository that holds the generated `notes` context, its foundation packages and empty

@@ -3013,7 +3013,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const markerPath = path.join(tempRoot, ".beep", "lane-marker.txt");
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(tempRoot, "proof:test", "preflight", "echo run >> .beep/lane-marker.txt");
+            const lane = laneProofTestLane(tempRoot)("proof:test", "preflight", "echo run >> .beep/lane-marker.txt");
             const waves = [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })];
             const run = collectGithubCheckLaneWavesForTesting("proof", waves, "fail-fast");
             const runWithLaneProof = withEnvVarEffect(
@@ -3053,7 +3053,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-defaults-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(tempRoot, "proof:defaults", "preflight", "process.exit(0)", true);
+            const lane = laneProofTestLane(tempRoot)("proof:defaults", "preflight", "process.exit(0)", true);
             const disabled = yield* withEnvVarEffect(
               "BEEP_YEET_LANE_PROOF_MODE",
               undefined,
@@ -3088,7 +3088,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             );
             yield* persistLaneProofs(emptySession, [
               [lane, 1],
-              [laneProofTestLane(path.join(tempRoot, "other"), "proof:other", "preflight", "process.exit(0)"), 1],
+              [laneProofTestLane(path.join(tempRoot, "other"))("proof:other", "preflight", "process.exit(0)"), 1],
             ]);
           },
           Effect.provideServiceEffect(Console.Console, TestConsole.make)
@@ -3106,7 +3106,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-tree-failure-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(tempRoot, "proof:tree-failure", "preflight", "process.exit(0)");
+            const lane = laneProofTestLane(tempRoot)("proof:tree-failure", "preflight", "process.exit(0)");
             const session = yield* withGitShim(
               tempRoot,
               'if [ "$1" = write-tree ]; then echo "simulated write-tree failure" >&2; exit 1; fi',
@@ -3132,7 +3132,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const emptyPath = path.join(tempRoot, ".beep", "empty-path");
             yield* fs.makeDirectory(emptyPath, { recursive: true });
 
-            const lane = laneProofTestLane(tempRoot, "proof:no-git", "preflight", "process.exit(0)");
+            const lane = laneProofTestLane(tempRoot)("proof:no-git", "preflight", "process.exit(0)");
             const session = yield* withEnvVarEffect("PATH", emptyPath, prepareLaneProofSession([lane], "active"));
             session.pipe(assertNone);
           },
@@ -3156,7 +3156,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
             const lanes = (wave: GithubCheckLaneWave) =>
               A.map(["a", "b", "c"], (suffix) =>
-                laneProofTestLane(tempRoot, `proof:${wave}:${suffix}`, wave, `echo ${suffix} >> .beep/${wave}.txt`)
+                laneProofTestLane(tempRoot)(`proof:${wave}:${suffix}`, wave, `echo ${suffix} >> .beep/${wave}.txt`)
               );
             const run = collectGithubCheckLaneWavesForTesting(
               "proof-single-hash",
@@ -3208,8 +3208,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 GithubCheckLaneWaveSpec.make({
                   wave: "preflight",
                   lanes: [
-                    laneProofTestLane(tempRoot, "quality:security", "preflight", "true"),
-                    laneProofTestLane(tempRoot, "repo-sanity:bun-audit", "preflight", "true"),
+                    laneProofTestLane(tempRoot)("quality:security", "preflight", "true"),
+                    laneProofTestLane(tempRoot)("repo-sanity:bun-audit", "preflight", "true"),
                   ],
                 }),
               ],
@@ -3249,9 +3249,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 GithubCheckLaneWaveSpec.make({
                   wave: "preflight",
                   lanes: [
-                    laneProofTestLane(tempRoot, "proof:quiet", "preflight", "echo quiet >> .beep/quiet.txt"),
-                    laneProofTestLane(
-                      tempRoot,
+                    laneProofTestLane(tempRoot)("proof:quiet", "preflight", "echo quiet >> .beep/quiet.txt"),
+                    laneProofTestLane(tempRoot)(
                       "proof:mutator",
                       "preflight",
                       'echo run >> .beep/mutator.txt; echo "# moved $(cat .beep/mutator.txt | wc -l)" > README.md'
@@ -3291,8 +3290,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* initializeLaneProofRepository(tempRoot);
 
             const atRuns = (runs: string) => {
-              const lane = laneProofTestLane(
-                tempRoot,
+              const lane = laneProofTestLane(tempRoot)(
                 "quality:test-unit",
                 "heavy",
                 "echo run >> .beep/property-marker.txt",
@@ -3382,8 +3380,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const markerPath = path.join(tempRoot, ".beep", "ambient-marker.txt");
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:ambient-env",
               "preflight",
               "echo run >> .beep/ambient-marker.txt"
@@ -3522,8 +3519,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const markerPath = path.join(tempRoot, ".beep", "missing-base-marker.txt");
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:missing-base",
               "preflight",
               "mkdir -p .beep; echo run >> .beep/missing-base-marker.txt"
@@ -3564,12 +3560,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               GithubCheckLaneWaveSpec.make({
                 wave: "preflight",
                 lanes: [
-                  laneProofTestLane(tempRoot, "proof:preflight", "preflight", "echo preflight >> .beep/lanes.txt"),
+                  laneProofTestLane(tempRoot)("proof:preflight", "preflight", "echo preflight >> .beep/lanes.txt"),
                 ],
               }),
               GithubCheckLaneWaveSpec.make({
                 wave: "heavy",
-                lanes: [laneProofTestLane(tempRoot, "proof:heavy", "heavy", "echo heavy >> .beep/lanes.txt")],
+                lanes: [laneProofTestLane(tempRoot)("proof:heavy", "heavy", "echo heavy >> .beep/lanes.txt")],
               }),
             ];
             const run = collectGithubCheckLaneWavesForTesting("proof-waves", waves, "fail-fast");
@@ -3597,14 +3593,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-history-rewrite-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const secretsLane = laneProofTestLane(
-              tempRoot,
+            const secretsLane = laneProofTestLane(tempRoot)(
               "quality:secrets",
               "preflight",
               "echo secrets >> .beep/secrets-history.txt"
             );
-            const commitlintLane = laneProofTestLane(
-              tempRoot,
+            const commitlintLane = laneProofTestLane(tempRoot)(
               "quality:commitlint",
               "preflight",
               "echo commitlint >> .beep/commitlint-history.txt"
@@ -3657,8 +3651,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-cross-wave-mutation-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const heavyLane = laneProofTestLane(
-              tempRoot,
+            const heavyLane = laneProofTestLane(tempRoot)(
               "proof:heavy-after-mutation",
               "heavy",
               "echo heavy >> .beep/heavy-after-mutation.txt"
@@ -3671,8 +3664,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const seeded = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", seedHeavy);
             expect(A.map(seeded.report.lanes, (result) => result.status)).toEqual(["passed"]);
 
-            const mutateLane = laneProofTestLane(
-              tempRoot,
+            const mutateLane = laneProofTestLane(tempRoot)(
               "proof:mutate-before-heavy",
               "preflight",
               "printf '# changed before heavy\\n' > README.md"
@@ -3707,8 +3699,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-security-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "quality:security",
               "preflight",
               "mkdir -p .beep && echo security >> .beep/security.txt"
@@ -3742,8 +3733,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-mutation-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:mutation",
               "preflight",
               "echo run >> .beep/mutation.txt; printf '# mutated\\n' > README.md"
@@ -3782,8 +3772,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* initializeLaneProofRepository(primaryRoot);
             yield* runGit(primaryRoot, ["worktree", "add", "-b", "lane-proof-linked", worktreeRoot, "HEAD"]);
 
-            const lane = laneProofTestLane(
-              worktreeRoot,
+            const lane = laneProofTestLane(worktreeRoot)(
               "proof:worktree",
               "preflight",
               "echo run >> .beep/worktree.txt"
@@ -3817,8 +3806,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-failure-" });
             yield* initializeLaneProofRepository(tempRoot);
 
-            const lane = laneProofTestLane(
-              tempRoot,
+            const lane = laneProofTestLane(tempRoot)(
               "proof:failure",
               "preflight",
               "if [[ -f .beep/pass-now ]]; then echo run >> .beep/failure.txt; else touch .beep/pass-now; exit 7; fi"
@@ -11409,8 +11397,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })("lane-proof reuse across Yeet
     GithubCheckLaneWaveSpec.make({
       wave: "preflight",
       lanes: [
-        laneProofTestLane(
-          repoRoot,
+        laneProofTestLane(repoRoot)(
           "fallow:health",
           "preflight",
           "mkdir -p .beep && echo run >> .beep/health-runs.txt"
