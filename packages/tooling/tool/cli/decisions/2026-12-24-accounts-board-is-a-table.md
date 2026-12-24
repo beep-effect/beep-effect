@@ -11,7 +11,7 @@ enforcedBy: []
 ---
 
 The operator could not read the board, or tell which account a line belonged to. Every account had two or three wrapped lines of session, model, credit, reset and plan text under it.
-Each account now has one line. The week or cycle, the session, each model limit, the next reset and the time of the reading have the same column in every panel. The name gets its room first and the bar what is left, so a narrow terminal loses the bar and not the name.
+Each account now has one line. The week or cycle, the session, each model limit, when that week or cycle resets and the time of the reading have the same column in every panel. The name gets its room first and the bar what is left, so a narrow terminal loses the bar and not the name.
 A second line appears only for something to act on: a full session and when it is back, a limit reset that expires within 48 hours, credits that expire within a week, no credits left, or, once a reading is too old to rank, why: a limit has reset since, the last read failed, or the account has no live source. A used-up account also names its spare limit resets and credits. Two plain facts still take a line of their own when they do not fit: a cut name, and a model limit too wide for a column.
 The plan, credits and limit resets that need no action are only in the JSON report, because the operator chose a second line for action alone. The plan still shows beside a name that several accounts share.
 A reading too old to rank keeps its figures in their columns, dimmed, with its age in amber. The JSON report still calls it `unknown` and nothing ranks on it. Before, the row showed the word `unknown` and its figures moved to the detail text, so an account changed shape each time T3 Code fell behind.

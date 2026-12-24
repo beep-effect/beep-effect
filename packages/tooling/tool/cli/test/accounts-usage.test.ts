@@ -1344,8 +1344,6 @@ describe("limit-reset counts", () => {
         asOf: O.some(asOf),
       }),
     });
-  const limitResetsOf = (usage: AccountUsage) =>
-    usage.outcome._tag === "Ok" ? usage.outcome.limitResets : O.none<number>();
   const merged = (windows: ReadonlyArray<UsageWindow>, older: AccountUsage) =>
     A.getUnsafe(dedupeAccountUsages([ok("me", windows, "claude", O.some(at(-1))), older], now), 0);
 
@@ -2624,9 +2622,8 @@ failover: {enabled: true, waitForReset: true, pools: []}
             for (const part of ["API credits", "$135.14 of $200.00", "configured $100.00", "$124.75 of $125.00"])
               expect(board).toContain(part);
             expect(board).toMatch(/60% +\S+ +80%/);
-            const outcome = report.groups[0]?.rows[0]?.usage.outcome;
-            assertSome(outcome?._tag === "Ok" ? outcome.limitResets : O.none<number>(), 2);
-            expect(outcome).toMatchObject({
+            assertSome(O.flatMap(claudeRowOf(report), limitResetsOf), 2);
+            expect(report.groups[0]?.rows[0]?.usage.outcome).toMatchObject({
               credits: [{ label: "prepaid", remaining: 50 }],
               resetDetails: { nextExpiresAt: DateTime.makeUnsafe("2026-01-08T00:00:00Z") },
             });
@@ -3876,6 +3873,9 @@ const ageReport = (report: AccountsStatusReport): AccountsStatusReport =>
       })
     ),
   });
+
+const limitResetsOf = (usage: AccountUsage) =>
+  usage.outcome._tag === "Ok" ? usage.outcome.limitResets : O.none<number>();
 
 const claudeRowOf = (report: AccountsStatusReport): O.Option<AccountUsage> =>
   A.findFirst(

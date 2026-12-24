@@ -17,7 +17,6 @@ import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
@@ -824,8 +823,8 @@ const t3RefreshLines = (report: AccountsStatusReport, width: number, palette: Pa
  * **Details**
  *
  * The width is clamped to 64..120 columns. Every account has one line, and a figure has the same
- * column in every panel: the week or billing cycle, the session, any model limit, the next reset,
- * and when the figures were read. Percentages always mean quota left. A second line appears only
+ * column in every panel: the week or billing cycle, the session, any model limit, when that week
+ * or cycle resets, and when the figures were read. Percentages always mean quota left. A second line appears only
  * for something to act on, such as a limit reset about to expire, or for a name or model limit
  * that did not fit. The plan and credits that need no action are in the JSON report.
  *
@@ -837,8 +836,8 @@ const t3RefreshLines = (report: AccountsStatusReport, width: number, palette: Pa
  * profile when it has one, since the proxy stores that login without an identity.
  *
  * A reading too old to rank keeps its figures in their columns, dimmed, with its age in amber.
- * A reading over a week old shows only its age and the plan. An account without figures shows
- * its status and the reason instead.
+ * A reading over a week old shows its age, its plan and, when known, why no newer one arrived, but
+ * no figures. An account without figures shows its status and the reason instead.
  *
  * **Example** (Render an empty report)
  *
@@ -913,16 +912,7 @@ export const renderAccountsBoard: {
   );
 });
 
-const waitingNames = HashMap.make(
-  ["claude", "Claude"],
-  ["codex", "Codex"],
-  ["muse", "Muse"],
-  ["grok", "Grok Build"],
-  ["junie", "JetBrains AI"],
-  ["kimi", "Kimi Code"],
-  ["antigravity", "Antigravity"],
-  ["t3", "T3 Code"]
-);
+const waitingNames: Readonly<Record<string, string>> = { ...sectionTitle, ...productName, t3: "T3 Code" };
 
 /**
  * Say in words which providers a refresh still waits for.
@@ -943,7 +933,7 @@ const waitingNames = HashMap.make(
 export const waitingForText = (waiting: ReadonlyArray<string>): string => {
   const names = A.map(A.dedupe(waiting), (provider) => {
     const count = A.length(A.filter(waiting, (other) => other === provider));
-    return `${O.getOrElse(HashMap.get(waitingNames, provider), () => provider)}${count > 1 ? ` ×${count}` : ""}`;
+    return `${waitingNames[provider] ?? provider}${count > 1 ? ` ×${count}` : ""}`;
   });
   return A.isReadonlyArrayEmpty(names) ? "" : `waiting for ${A.join(names, ", ")}`;
 };

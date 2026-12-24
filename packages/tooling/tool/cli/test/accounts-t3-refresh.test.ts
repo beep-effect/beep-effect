@@ -82,7 +82,7 @@ const rowsOf = (report: AccountsStatusReport) =>
   );
 
 interface Fixture {
-  readonly answer?: (account: AccountRef) => AccountUsage;
+  readonly answer?: (account: AccountRef) => Effect.Effect<AccountUsage>;
   readonly files?: ReadonlyArray<AccountUsage>;
   readonly logins?: ReadonlyArray<AccountRef>;
   readonly pollTakes?: Duration.Input;
@@ -93,7 +93,7 @@ const writeAfterAnswering = (rows: ReadonlyArray<AccountUsage>) => (files: Ref.R
   Effect.sleep("350 millis").pipe(Effect.andThen(Ref.set(files, rows)), Effect.forkDetach, Effect.asVoid);
 
 const makeHost = Effect.fnUntraced(function* ({
-  answer = (account) => read(account, 50),
+  answer = (account) => Effect.succeed(read(account, 50)),
   files = [],
   logins = [],
   pollTakes = 0,
@@ -108,7 +108,7 @@ const makeHost = Effect.fnUntraced(function* ({
     poll: Effect.fn("AccountsUsage.poll")(function* (account: AccountRef) {
       yield* note(`poll ${account.provider}`);
       yield* Effect.sleep(pollTakes);
-      return answer(account);
+      return yield* answer(account);
     }),
     snapshots: Ref.get(written),
     signedIn: Effect.succeed([]),
@@ -206,7 +206,7 @@ describe("asking T3 Code to read its accounts again", () => {
         const host = yield* makeHost({
           files: [t3Reading(10, minutesAgo(11), provider)],
           logins: [login(provider)],
-          answer: (account) => failed(account, "HTTP 429"),
+          answer: (account) => Effect.succeed(failed(account, "HTTP 429")),
           refresh: () => offline,
         });
         const seen = yield* Ref.make(O.none<AccountsStatusReport>());
@@ -221,6 +221,51 @@ describe("asking T3 Code to read its accounts again", () => {
           yield* TestClock.adjust("50 seconds");
         }
       }
+    })
+  );
+
+  it.effect("says why the newest source failed when an older one of the account can still be read", () =>
+    Effect.gen(function* () {
+      const collected = read(
+        AccountRef.make({ ...login("cursor"), source: "/snapshots/cursor.json" }),
+        5,
+        minutesAgo(20)
+      );
+      const reasonsOf = (report: AccountsStatusReport) =>
+        A.map(
+          A.flatMap(report.groups, ({ rows }) => rows),
+          ({ availability, usage }) => [availability, usage.lastFailure]
+        );
+
+      const answers = yield* Ref.make(true);
+      const codex = yield* makeHost({
+        files: [t3Reading(10, minutesAgo(10), "codex")],
+        logins: [login("codex")],
+        answer: (account) =>
+          Effect.map(Ref.get(answers), (isUp) => (isUp ? read(account, 50) : failed(account, "HTTP 503"))),
+      });
+      const up = yield* codex.load(O.none());
+      yield* Ref.set(answers, false);
+      const alone = yield* codex.load(O.none());
+      yield* TestClock.adjust("10 minutes");
+      const after = yield* codex.load(O.some(up));
+      expect(A.map([up, alone, after], reasonsOf)).toEqual([
+        [["ready", undefined]],
+        [["unknown", "HTTP 503"]],
+        [["unknown", "HTTP 503"]],
+      ]);
+
+      const cursor = yield* makeHost({ files: [t3Reading(10, start, "cursor"), collected] });
+      const first = yield* cursor.load(O.none());
+      yield* Ref.set(cursor.written, [failed(t3Reading(0, start, "cursor").account, "unavailable"), collected]);
+      yield* TestClock.adjust("10 minutes");
+      const second = yield* cursor.load(O.some(first));
+      const fresh = yield* cursor.load(O.none());
+      expect(A.map([first, second, fresh], reasonsOf)).toEqual([
+        [["ready", undefined]],
+        [["unknown", "unavailable"]],
+        [["unknown", "unavailable"]],
+      ]);
     })
   );
 

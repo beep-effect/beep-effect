@@ -95,8 +95,8 @@ cannot expire while it waits (an unused Claude week counts as running down, beca
 fixed time); then weekly percent left per hour until reset, times the size of the plan, so 30% of a
 Pro 500 week outranks 91% of a Plus week. The sizes are in `AccountsPlan.logic.ts`; update them when a
 provider changes a plan. Every percentage means
-quota left. Each account has one line: the week or billing cycle, the session, each model limit, the next
-reset, and when the figures were read. A second line marked `!` appears only for something to act on: a
+quota left. Each account has one line: the week or billing cycle, the session, each model limit, when
+that week or cycle resets, and when the figures were read. A second line marked `!` appears only for something to act on: a
 full session, a limit reset expiring within 48 hours, credits expiring within a week, no credits left, or,
 once a reading is too old to rank, why: a limit has reset since, the last read failed, or the account has
 no live source. A used-up account also shows its spare limit resets and credits (Claude
@@ -229,8 +229,9 @@ below; the article wins on conflict.
 | Expiry | November 4, 2026, 11:59 PM PT, which is `2026-11-05T07:59Z` (PST, after daylight time ended November 1). Unused credit is not stated to carry over; plan for none. |
 
 **Reading the meter.** The balance and expiry are account state, never repo state. The
-operator reads them from the account's usage settings; `bun run beep accounts` shows the
-cloud-credit balance with its expiry on the Claude detail line when the proxy login reports it.
+operator reads them from the account's usage settings; `bun run beep accounts status --json` has the
+cloud-credit balance and expiry when the proxy login reports them. The board shows them only within a
+week of the expiry or on a used-up account.
 Never record per-account balances, account emails, session ids or private handoff contents in
 this public repo; packet notes cite this runbook and the public article instead.
 
@@ -699,8 +700,8 @@ Do not set `CLAUDE_CODE_SUBAGENT_MODEL` in proxy wrappers.
 ## Junie lane recipe
 
 Junie (`junie` CLI, JetBrains AI Pro) is the spend-down volume pool. Check the meter first:
-`bun run beep accounts status` shows the JetBrains row with credits left, cycle used percentage,
-and the next refill date when detailed quota is available. Its cycle window uses the existing
+`bun run beep accounts status` shows the JetBrains row with the percent of the cycle left and when it
+resets when detailed quota is available; the credit balances are in `--json`. Its cycle window uses the existing
 ranking: a large unused balance near reset makes this pool urgent to spend. Detailed-quota
 failures preserve the balance-only row. Stored access tokens without a cached ID token skip
 the cycle window until the normal refresh-on-rejection path supplies one. Then run one bounded

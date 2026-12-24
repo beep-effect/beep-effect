@@ -1417,9 +1417,10 @@ const failureSince = (chosen: ReadableUsage, twins: ReadonlyArray<AccountUsage>)
     O.getOrElse(() => 0)
   );
   const readAt = millisOf(observationTime(chosen));
+  const isFromCollector = chosen.account.origin !== "t3" && O.isNone(chosen.polledAt);
   return pipe(
     twins,
-    A.filter(({ polledAt }) => millisOf(polledAt) > readAt),
+    A.filter((row) => millisOf(row.polledAt) > readAt || (isFromCollector && isT3Unread(row))),
     A.sort(Order.mapInput(Order.flip(Order.Number), ({ polledAt }: AccountUsage) => millisOf(polledAt))),
     A.findFirst((row) =>
       row.outcome._tag === "Failed" && isTransientFailure(row)
@@ -2500,7 +2501,10 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
       ...kept.outcome,
       asOf: O.orElse(observationTime(kept), () => O.some(previousAt)),
     }),
-    ...(attempt.outcome._tag === "Failed" ? { lastFailure: attempt.outcome.detail } : {}),
+    ...getSomesStruct({
+      lastFailure:
+        attempt.outcome._tag === "Failed" ? O.some(attempt.outcome.detail) : O.fromUndefinedOr(attempt.lastFailure),
+    }),
   });
 
 const areOneAccount = (kept: AccountRef, attempt: AccountRef): boolean =>
