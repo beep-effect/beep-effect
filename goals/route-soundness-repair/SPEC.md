@@ -376,11 +376,11 @@ Reverse: Revert this PR's squash commit: the cross-package census, the nine turb
 
 ### ROUT-07 admits observed path-level classifier disagreements, 2026-11-29
 
-Corpus admission SHA-256: `b60cab61f5c7c68f9ca5ca02029b00ca9b55293744860c18a2ada90b11240aac`
+Corpus admission SHA-256: `cb23f0fa1914870821c282fc993a87b7a5228399dc11ab539d802f82fad998e7`
 
-Admit the 65 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
+Admit the 64 exact disagreement groups in [the differential report](../research/rout-07-classifier-differential.md), including each group's recorded witness set. A group can recur only with this verdict split and membership.
 
-- **Codegen, Ecosystem, Nix, desktop IPC, Labs, SAST and Security.** Route footprints conservatively retain obligations that the existing hosted path gates narrow through their explicit inputs. The gates and their existing proofs stay authoritative for the hosted jobs, including Security's external route semantics.
+- **Codegen, Ecosystem, desktop IPC, Labs, SAST and Security.** Route footprints conservatively retain obligations that the existing hosted path gates narrow through their explicit inputs. The gates and their existing proofs stay authoritative for the hosted jobs, including Security's external route semantics.
 - **Docs Policy.** The footprint treats Docs Policy as a generic obligation. The hosted job owns the docs-only route, with policy tasks on the code route supplied separately by Heavy / Lint Policy and Repo Sanity.
 - **Coverage.** The route declares the lane, while affected coverage returns no-op when a diff reaches no measurable owner or coverage-global input. The existing goal and cross-package reader registry remains the authority for those inputs.
 - **Docgen.** The footprint retains the lane where the shell and local mode can both decline it. The heavy goals-only skip also takes precedence over the local docgen Markdown mode, which can conservatively select packet prose. This is the existing hosted Docs Policy split.

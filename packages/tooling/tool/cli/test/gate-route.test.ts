@@ -17,8 +17,9 @@ import * as S from "effect/Schema";
 
 const isGateRouteId = S.is(GateRouteId);
 
-const workerLocal = ["expectation-rewrite", "lint", "repo-sanity", "effect-vitest-files"] as const;
+const workerLocal = ["expectation-rewrite", "lint", "effect-vitest-files"] as const;
 const workerHostedOnly = [
+  "repo-sanity",
   "cheap-gates",
   "lint-policy",
   "check",
@@ -35,7 +36,7 @@ describe("gate route table (D6)", () => {
     expect(HashMap.size(gateRouteTable)).toBe(A.length(GateRouteId.literals));
   });
 
-  it("keeps package-scoped lint, expectation-rewrite, repo-sanity and the scoped effect-vitest check local on worker", () => {
+  it("keeps package-scoped lint, expectation-rewrite and the scoped effect-vitest check local on worker", () => {
     expect(A.map(workerLocal, gateRouteFor("worker"))).toStrictEqual(A.map(workerLocal, () => "local"));
   });
 
@@ -98,7 +99,7 @@ describe("worker --force-local routes", () => {
     expect(reason("lint-policy")).toContain("2.59 GB");
     expect(reason("check")).toContain("2.59 GB for one process");
     expect(reason("check")).toContain("(2026-11-13-worker-host-acceptance.md)");
-    expect(reason("repo-sanity")).toMatch(/^only its changeset status check runs here; .*5\.2 GB/);
+    expect(reason("repo-sanity")).toMatch(/^.*5\.2 GB/);
     expect(reason("docgen")).toBe("no measured worker budget on dankserver");
     expect(reason("doctest")).toBe("no measured worker budget on dankserver");
     expect(fallow).toContain("2.15 GB aggregate");

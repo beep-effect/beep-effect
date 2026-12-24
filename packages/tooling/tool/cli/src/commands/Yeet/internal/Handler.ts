@@ -453,10 +453,7 @@ const decideCiParityReuse = Effect.fn("Yeet.decideCiParityReuse")(function* (
   const proofEnvironments = yield* readProofEnvironments(context);
   const proven = provenLanesForAttempt(innerLaneReports, proofEnvironments);
   const decisions = yield* decideParityLaneReuse(
-    ciParityLaneCandidates(
-      previewRoot,
-      CiLocalStepPlan.make({ affected: true, base: context.base, onMainBranch: context.branch === "main" })
-    ),
+    ciParityLaneCandidates(previewRoot, CiLocalStepPlan.make({ affected: true, base: context.base })),
     proven,
     parity
   );

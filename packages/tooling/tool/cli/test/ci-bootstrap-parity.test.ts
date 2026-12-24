@@ -114,7 +114,7 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
 
       const heads = {
         goals: yield* branch("goals-only", ["goals/demo/PLAN.md", "goals/demo/ops/manifest.json"]),
-        docs: yield* branch("docs-only", ["docs/runbooks/ci.md", "README.md", ".changeset/quiet.md"]),
+        docs: yield* branch("docs-only", ["docs/runbooks/ci.md", "README.md"]),
         pr2932: yield* branch("pr-2932", [
           "goals/knowledge-freshness-audit/PLAN.md",
           "goals/knowledge-freshness-audit/decisions/2026-11-08-preserve-published-history-after-generated-refresh.md",

@@ -108,8 +108,7 @@
     "packages/ecosystem/effect-drizzle/test/perf.consumer.ts",
     "packages/ecosystem/effect-drizzle/test/bundle-pg-integer.consumer.ts",
     // Tool-loaded roots: syncpack auto-loads its config and global-cleanup.ts is the
-    // vitest globalSetup for @beep/repo-cli. (Changesets loads its changelog module
-    // through the `@beep/repo-cli/ChangesetChangelog` package export.)
+    // vitest globalSetup for @beep/repo-cli.
     "syncpack.config.ts",
     "packages/tooling/tool/cli/test/global-cleanup.ts",
     // Standalone article builder, invoked by path rather than imported.

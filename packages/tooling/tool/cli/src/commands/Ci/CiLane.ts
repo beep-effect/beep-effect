@@ -422,9 +422,9 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: ["--changeset-status", "--docs-only", "--skip-skills-lock"],
+    flags: ["--docs-only", "--skip-skills-lock"],
     notes:
-      "Always validates the changeset graph and runs the private home path law; CI also passes --changeset-status on pull requests. A docs_only pull request runs --docs-only: the law, the changeset graph and the changeset status, and nothing that reads code-route paths. Both shapes run `beep skills update --check --offline` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
+      "Runs the private home path law. Both shapes run `beep skills update --check --offline` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
   }),
   CiLaneDescriptor.make({
     id: "docs-policy",
@@ -661,7 +661,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
  *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
- *   changesetStatus: false,
  *   validateEnvelopes: false,
  *   dryRun: false,
  *   force: false
@@ -683,7 +682,6 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     from: S.optionalKey(S.String),
     to: S.String,
     last: S.Boolean,
-    changesetStatus: S.Boolean,
     validateEnvelopes: S.Boolean,
     runs: S.optionalKey(S.String),
     seed: S.optionalKey(S.String),
@@ -1354,7 +1352,7 @@ const partitionExecutionStep = (
  *
  * const options = CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: true, mode: "auto",
- *   to: "HEAD", last: false, changesetStatus: false, validateEnvelopes: false
+ *   to: "HEAD", last: false, validateEnvelopes: false
  * })
  * const request = CiLanePartitionStepRequest.make({
  *   repoRoot: "/repo", laneId: "test-integration", partition: "int-rest", packages: [], options
@@ -1393,7 +1391,7 @@ export class CiLanePartitionStepRequest extends S.Opaque<
  *
  * const options = CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: true, mode: "auto",
- *   to: "HEAD", last: false, changesetStatus: false, validateEnvelopes: false
+ *   to: "HEAD", last: false, validateEnvelopes: false
  * })
  * const step = ciLanePartitionStepForTesting(
  *   CiLanePartitionStepRequest.make({
@@ -1497,7 +1495,7 @@ export const ciLaneDefaultPlacementLinesForTesting: {
  *
  * const options = CiLaneRunOptions.make({
  *   affected: false, base: "origin/main", head: "HEAD", summarize: false,
- *   mode: "auto", to: "HEAD", last: false, changesetStatus: false,
+ *   mode: "auto", to: "HEAD", last: false,
  *   validateEnvelopes: false
  * })
  * console.log(ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli"], options))
@@ -1714,7 +1712,6 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
- *   changesetStatus: false,
  *   validateEnvelopes: false
  * }))
  * console.log(A.map(steps, (step) => step.label))
@@ -1890,13 +1887,6 @@ export const ciLaneStepsForTesting: {
           "private-home-paths",
           "--check",
         ]);
-        const changesetStatus = bunRunStep(repoRoot, "ci:repo-sanity:changeset-status", [
-          "beep",
-          "quality",
-          "changeset-status",
-          "--since",
-          "origin/main",
-        ]);
         const skillsLock = options.skipSkillsLock
           ? A.empty<QualityTaskStep>()
           : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "update", "--check", "--offline"])];
@@ -1909,14 +1899,7 @@ export const ciLaneStepsForTesting: {
           "vitest.repo-scans.config.ts",
         ]);
         if (options.docsOnly) {
-          return [
-            homePaths,
-            modelFirst,
-            bunRunStep(repoRoot, "ci:repo-sanity:changeset-graph", ["beep", "quality", "changeset-graph"]),
-            changesetStatus,
-            repoScans,
-            ...skillsLock,
-          ];
+          return [homePaths, modelFirst, repoScans, ...skillsLock];
         }
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
@@ -1950,7 +1933,6 @@ export const ciLaneStepsForTesting: {
           bunRunStep(repoRoot, "ci:repo-sanity", ["audit:github", "repo-sanity"]),
           rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
           repoScans,
-          ...(options.changesetStatus ? [changesetStatus] : A.empty<QualityTaskStep>()),
           ...skillsLock,
         ];
       },
@@ -2848,7 +2830,7 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
  *
  * const program = planCiLanePartitions("test-integration", CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: false,
- *   mode: "auto", to: "HEAD", last: false, changesetStatus: false,
+ *   mode: "auto", to: "HEAD", last: false,
  *   validateEnvelopes: false
  * }))
  * console.log(Effect.isEffect(program)) // true
@@ -2936,7 +2918,6 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
  *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
- *   changesetStatus: false,
  *   validateEnvelopes: false
  * }))
  * console.log(Effect.isEffect(program)) // true
@@ -3069,14 +3050,10 @@ export const ciLaneCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Lint only the last commit (commitlint --last)")
     ),
-    changesetStatus: Flag.Boolean("changeset-status").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Also run the changeset status check (CI passes this on pull requests)")
-    ),
     docsOnly: Flag.Boolean("docs-only").pipe(
       Flag.withDefault(false),
       Flag.withDescription(
-        "repo-sanity: run only the checks a documentation-only diff can fail (home path law, changeset graph and status)"
+        "repo-sanity: run only the checks a documentation-only diff can fail (home path law and repository scans)"
       )
     ),
     skipSkillsLock: Flag.Boolean("skip-skills-lock").pipe(
@@ -3169,7 +3146,6 @@ export const ciLaneCommand = Command.make(
   Effect.fnUntraced(function* ({
     affected,
     base: baseFlag,
-    changesetStatus,
     docsOnly,
     skipSkillsLock,
     eventBase,
@@ -3254,7 +3230,6 @@ export const ciLaneCommand = Command.make(
       coverageOnly,
       to,
       last,
-      changesetStatus,
       validateEnvelopes,
       runs,
       seed,
@@ -3396,23 +3371,6 @@ const parseCiLocalLaneSelection = Effect.fn("CiLane.parseCiLocalLaneSelection")(
   return options.fast ? A.filter(requested, (laneId) => !A.contains(CI_LOCAL_FAST_SKIPS, laneId)) : requested;
 });
 
-const currentGitBranch = Effect.fn("CiLane.currentGitBranch")(function* (
-  repoRoot: string
-): Effect.fn.Return<string, CiCommandError, Git> {
-  const git = yield* Git;
-  return yield* git.currentBranch(repoRoot, { mode: "show-current" }).pipe(
-    Effect.mapBoth({
-      onFailure: adaptGitKitError(GitCommand.currentBranch("show-current"), {
-        onSpawnFailure: () => CiCommandError.new("Failed to resolve the current git branch."),
-        onNonZeroExit: ({ exitCode }) =>
-          CiCommandError.make({ message: `git branch --show-current failed with exit code ${exitCode}.` }),
-        onTruncated: O.none(),
-      }),
-      onSuccess: O.getOrElse(() => ""),
-    })
-  );
-});
-
 /**
  * **Example** (Configure a CI lane)
  *
@@ -3422,7 +3380,6 @@ const currentGitBranch = Effect.fn("CiLane.currentGitBranch")(function* (
  * const plan = CiLocalStepPlan.make({
  *   affected: false,
  *   base: "origin/main",
- *   onMainBranch: false
  * })
  * console.log(plan.base)
  * ```
@@ -3434,7 +3391,6 @@ export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand:
   S.Struct({
     affected: S.Boolean,
     base: S.String,
-    onMainBranch: S.Boolean,
   }).pipe(
     $I.annoteSchema("CiLocalStepPlan", {
       description: "Resolved shape for planning the local battery's lane dispatch steps.",
@@ -3465,7 +3421,7 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     lint: () => turboShapeFlags,
     "lint-policy": () => turboShapeFlags,
     property: () => turboShapeFlags,
-    "repo-sanity": () => (plan.onMainBranch ? A.empty<string>() : ["--changeset-status"]),
+    "repo-sanity": A.empty<string>,
     sast: A.empty<string>,
     secrets: A.empty<string>,
     security: A.empty<string>,
@@ -3491,7 +3447,7 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
  * ```ts
  * import { CiLocalStepPlan, ciLaneDispatchStep } from "@beep/repo-cli/commands/Ci"
  *
- * const plan = CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false })
+ * const plan = CiLocalStepPlan.make({ affected: true, base: "origin/main" })
  * console.log(ciLaneDispatchStep("/repo", "quality:check", "check", plan).args)
  * ```
  *
@@ -3529,7 +3485,7 @@ export const ciLaneDispatchStep: {
  * const steps = ciLocalStepsForTesting(
  *   "/repo",
  *   ["fallow"],
- *   CiLocalStepPlan.make({ affected: false, base: "origin/main", onMainBranch: false })
+ *   CiLocalStepPlan.make({ affected: false, base: "origin/main" })
  * )
  * console.log(A.map(steps, (step) => step.label))
  * ```
@@ -3566,7 +3522,7 @@ export const ciLocalStepsForTesting: {
  * import type { CiLaneId } from "@beep/repo-cli/commands/Ci"
  *
  * const selection: ReadonlyArray<CiLaneId> = ["check"]
- * const plan = CiLocalStepPlan.make({ affected: false, base: "origin/main", onMainBranch: false })
+ * const plan = CiLocalStepPlan.make({ affected: false, base: "origin/main" })
  * const inputs = ciLocalLaneInputsForTesting(selection, ciLocalStepsForTesting("/repo", selection, plan))
  * console.log(inputs[0]?.[0]) // "check"
  * ```
@@ -3588,9 +3544,6 @@ export const ciLocalLaneInputsForTesting: {
  * Run the faithful local CI battery: every locally-runnable check.yml lane.
  *
  * **Details**
- *
- * The current branch is read with `Git.currentBranch` in `show-current` mode, so a detached HEAD
- * reads as an empty branch name.
  *
  * Every Turbo-backed lane replays with `--summarize`, as check.yml dispatches it, so the local argv
  * stays identical to the hosted one; it writes only gitignored `.turbo/runs/*.json` receipts.
@@ -3621,11 +3574,10 @@ export const runCiLocal = Effect.fn("CiLane.runCiLocal")(function* (
 ): Effect.fn.Return<void, CiCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed, CiLaneEnvironment> {
   const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
   const selection = yield* parseCiLocalLaneSelection(options);
-  const branch = yield* currentGitBranch(repoRoot);
   const steps = ciLocalStepsForTesting(
     repoRoot,
     selection,
-    CiLocalStepPlan.make({ affected: options.affected, base: options.base, onMainBranch: branch === "main" })
+    CiLocalStepPlan.make({ affected: options.affected, base: options.base })
   );
 
   yield* Console.log(`[ci] local battery: ${A.join(selection, ", ")}`);

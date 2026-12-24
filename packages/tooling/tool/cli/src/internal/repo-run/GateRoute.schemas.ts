@@ -122,10 +122,7 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
   "cheap-gates": hostedOnlyOnWorker,
   "lint-policy": hostedOnlyOnWorker,
   lint: everywhereLocal,
-  // Local on worker only as its changeset status check; the rest of the lane,
-  // the schema catalog scan included, is left to hosted Repo Sanity by
-  // routeFinalCheckStepsForProfile.
-  "repo-sanity": everywhereLocal,
+  "repo-sanity": hostedOnlyOnWorker,
   check: hostedOnlyOnWorker,
   docgen: hostedOnlyOnWorker,
   doctest: hostedOnlyOnWorker,
@@ -143,9 +140,9 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
  *
  * **Details**
  *
- * On `worker`, `expectation-rewrite`, package-scoped `lint`, `repo-sanity`
+ * On `worker`, `expectation-rewrite`, package-scoped `lint`
  * and `effect-vitest-files` stay local; `cheap-gates`, `lint-policy`, `check`, `docgen`, `fallow`,
- * `coverage` and both catalog hooks are hosted-only. On `workstation` every
+ * `repo-sanity`, `coverage` and both catalog hooks are hosted-only. On `workstation` every
  * gate is local. The table is built from a total record, so a new
  * {@link GateRouteId} without a row fails to compile.
  *
@@ -250,8 +247,7 @@ const testTypeCheckReason = `the @beep/repo-cli test type-check's tsc held 2.59 
 const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForcedRoute]> = [
   ["cheap-gates", forcedRefused(schemaScanReason)],
   ["lint-policy", forcedRefused(`it owns the test-file type check: ${testTypeCheckReason}`)],
-  // Local on worker as its changeset status check; --force-local does not restore the full lane.
-  ["repo-sanity", forcedRefused(`only its changeset status check runs here; ${schemaScanReason}`)],
+  ["repo-sanity", forcedRefused(schemaScanReason)],
   ["check", forcedRefused(testTypeCheckReason)],
   ["docgen", forcedRefused(NO_MEASURED_BUDGET)],
   ["doctest", forcedRefused(NO_MEASURED_BUDGET)],
@@ -273,7 +269,7 @@ const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForce
  * refuses it when its affected plan is not a selected set of packages.
  * `cheap-gates`, `lint-policy`, `check` and `fallow` are refused with the
  * figure measured on dankserver; `docgen` has no measured worker budget.
- * `repo-sanity` keeps its changeset status narrowing: the full lane's
+ * `repo-sanity` stays hosted because its
  * catalog scan is refused. Other gates have no row.
  *
  * **Example** (Read the fallow route)
@@ -367,6 +363,7 @@ export const COMPUTE_PROFILE_WORKER_LABEL = "compute-profile-worker" as const;
 // hooks are proven by the catalog checks inside Repo Sanity.
 const gateHostedContextEntries: ReadonlyArray<readonly [GateRouteId, string]> = [
   ["cheap-gates", "Repo Sanity"],
+  ["repo-sanity", "Repo Sanity"],
   ["lint-policy", "Heavy / Lint Policy"],
   ["check", "Heavy / Check"],
   ["docgen", "Heavy / Docgen"],

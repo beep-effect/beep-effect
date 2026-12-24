@@ -360,7 +360,7 @@ export const EffectImportsCodeGlobs = [
  * **Details**
  *
  * One walk: under the dot dialect `**` enters every directory, so the dot
- * roots (`.claude`, `.github`, `.changeset`) need no glob of their own. The
+ * roots (`.claude`, `.github`) need no glob of their own. The
  * walk keeps only git-visible paths (tracked, or untracked and not ignored),
  * so the corpus is every authored Markdown document outside the excluded
  * directories, not only the documentation roots. The

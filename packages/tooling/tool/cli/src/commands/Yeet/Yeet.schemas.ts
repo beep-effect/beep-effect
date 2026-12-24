@@ -37,7 +37,6 @@ export const QualityIssueCategory = LiteralKit([
   "lint-tool",
   "test",
   "build",
-  "changeset-policy",
   "repo-export-policy",
   "security-audit",
   "pr-review",

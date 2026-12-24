@@ -180,7 +180,6 @@ const baseOptions = CiLaneRunOptions.make({
   mode: "affected",
   to: "HEAD",
   last: false,
-  changesetStatus: false,
   validateEnvelopes: false,
 });
 
@@ -378,7 +377,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(26);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(25);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
@@ -1816,7 +1815,7 @@ describe("ciLaneStepsForTesting", () => {
   });
 
   it("replays the lint-policy lane locally with the hosted pull-request shape", () => {
-    const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false });
+    const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
     const fullPlan = CiLocalStepPlan.make({ ...prPlan, affected: false });
     expect([...firstOf(ciLocalStepsForTesting(REPO_ROOT, ["lint-policy"], prPlan)).args]).toEqual([
       "run",
@@ -2028,39 +2027,32 @@ describe("ciLaneStepsForTesting", () => {
     expect(step.env).toBeUndefined();
   });
 
-  it("runs boundary laws, changeset checks, repo-wide scans and the skills lock on a documentation-only diff", () => {
-    // --docs-only wins over --changeset-status: the documentation path always validates changesets.
-    for (const changesetStatus of [false, true]) {
-      const steps = ciLaneStepsForTesting(
-        REPO_ROOT,
-        "repo-sanity",
-        CiLaneRunOptions.make({ ...baseOptions, changesetStatus, docsOnly: true })
-      );
-      expect(A.map(steps, (step) => step.label)).toEqual([
-        "lint:private-home-paths",
-        "lint:model-first",
-        "ci:repo-sanity:changeset-graph",
-        "ci:repo-sanity:changeset-status",
-        "ci:repo-sanity:repo-scans",
-        "ci:repo-sanity:skills-lock",
-      ]);
-      expect(A.map(steps, (step) => [...step.args])).toEqual([
-        ["run", "beep", "laws", "private-home-paths", "--check"],
-        ["run", "beep", "lint", "model-first"],
-        ["run", "beep", "quality", "changeset-graph"],
-        ["run", "beep", "quality", "changeset-status", "--since", "origin/main"],
-        ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
-        // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
-        // Offline: a hosted required step never calls the unauthenticated GitHub API.
-        ["run", "beep", "skills", "update", "--check", "--offline"],
-      ]);
-      expect(steps[1]).toMatchObject({
-        label: "lint:model-first",
-        command: "bun",
-        args: ["run", "beep", "lint", "model-first"],
-        cwd: REPO_ROOT,
-      });
-    }
+  it("runs boundary laws, repo-wide scans and the skills lock on a documentation-only diff", () => {
+    const steps = ciLaneStepsForTesting(
+      REPO_ROOT,
+      "repo-sanity",
+      CiLaneRunOptions.make({ ...baseOptions, docsOnly: true })
+    );
+    expect(A.map(steps, (step) => step.label)).toEqual([
+      "lint:private-home-paths",
+      "lint:model-first",
+      "ci:repo-sanity:repo-scans",
+      "ci:repo-sanity:skills-lock",
+    ]);
+    expect(A.map(steps, (step) => [...step.args])).toEqual([
+      ["run", "beep", "laws", "private-home-paths", "--check"],
+      ["run", "beep", "lint", "model-first"],
+      ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
+      // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
+      // Offline: a hosted required step never calls the unauthenticated GitHub API.
+      ["run", "beep", "skills", "update", "--check", "--offline"],
+    ]);
+    expect(steps[1]).toMatchObject({
+      label: "lint:model-first",
+      command: "bun",
+      args: ["run", "beep", "lint", "model-first"],
+      cwd: REPO_ROOT,
+    });
   });
 
   it("checks the skills lock on every Repo Sanity shape unless the caller states the diff cannot move it", () => {
@@ -2068,7 +2060,7 @@ describe("ciLaneStepsForTesting", () => {
       A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), (step) => step.label);
     const lock = "ci:repo-sanity:skills-lock";
     // The default (local replays, final-check, main pushes) always checks it.
-    for (const shape of [{}, { changesetStatus: true }, { docsOnly: true }]) {
+    for (const shape of [{}, { docsOnly: true }]) {
       expect(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape }))).toContain(lock);
       const skipped = labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape, skipSkillsLock: true }));
       expect(skipped).not.toContain(lock);
@@ -2078,7 +2070,7 @@ describe("ciLaneStepsForTesting", () => {
       );
     }
     const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity"));
-    expect([...descriptor.flags]).toEqual(["--changeset-status", "--docs-only", "--skip-skills-lock"]);
+    expect([...descriptor.flags]).toEqual(["--docs-only", "--skip-skills-lock"]);
   });
 
   it("gates the skills lock step on the paths the check reads and on its own gate sources", () => {
@@ -2133,9 +2125,9 @@ describe("ciLaneStepsForTesting", () => {
     expect([...lastOf(steps).args]).toEqual(["run", "beep", "knowledge", "doctor", "ci", "--base", "origin/release"]);
   });
 
-  it("always checks workflow policy, the schema catalog, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans and appends changeset status on request", () => {
-    const withoutFlag = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
-    expect(A.map(withoutFlag, (step) => step.label)).toEqual([
+  it("always checks workflow policy, the schema catalog, model-first boundaries, catalog usage, the census compiler stamp, home paths, coverage owners, shadcn lint and the repo-wide scans", () => {
+    const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
+    expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
       "lint:schema-catalog",
       "lint:model-first",
@@ -2149,19 +2141,19 @@ describe("ciLaneStepsForTesting", () => {
       "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:skills-lock",
     ]);
-    expect(firstOf(withoutFlag)).toMatchObject({
+    expect(firstOf(steps)).toMatchObject({
       command: "bun",
       args: ["run", "beep", "ci", "workflow-lint"],
       cwd: REPO_ROOT,
     });
     // Repo Sanity is required and Heavy / Lint Policy is not, so the home path
     // law stays in Repo Sanity on every head.
-    expect(O.getOrThrow(A.findFirst(withoutFlag, (step) => step.label === "lint:private-home-paths"))).toMatchObject({
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:private-home-paths"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "laws", "private-home-paths", "--check"],
       cwd: REPO_ROOT,
     });
-    expect(O.getOrThrow(A.findFirst(withoutFlag, (step) => step.label === "lint:comment-law"))).toMatchObject({
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:comment-law"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "laws", "comments", "--check", "--base", "origin/main"],
       cwd: REPO_ROOT,
@@ -2176,58 +2168,30 @@ describe("ciLaneStepsForTesting", () => {
     ).toEqual(["run", "beep", "laws", "comments", "--check", "--base", "abc123"]);
     // A new standards reader in another package selects only that package's
     // tests, so the owner row check runs on every Repo Sanity pass instead.
-    expect(O.getOrThrow(A.findFirst(withoutFlag, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "lint", "coverage-owners"],
       cwd: REPO_ROOT,
     });
 
-    const withFlag = ciLaneStepsForTesting(
-      REPO_ROOT,
-      "repo-sanity",
-      CiLaneRunOptions.make({ ...baseOptions, changesetStatus: true })
-    );
-    expect(A.map(withFlag, (step) => step.label)).toEqual([
-      "ci:repo-sanity:workflow-lint",
-      "lint:schema-catalog",
-      "lint:model-first",
-      "ci:repo-sanity:catalog-usage",
-      "ci:repo-sanity:check-census-stamp",
-      "lint:private-home-paths",
-      "lint:comment-law",
-      "lint:coverage-owners",
-      "ci:repo-sanity",
-      "ci:repo-sanity:shadcn",
-      "ci:repo-sanity:repo-scans",
-      "ci:repo-sanity:changeset-status",
-      "ci:repo-sanity:skills-lock",
-    ]);
-    for (const steps of [withoutFlag, withFlag]) {
-      expect(steps[2]).toMatchObject({
-        label: "lint:model-first",
-        command: "bun",
-        args: ["run", "beep", "lint", "model-first"],
-        cwd: REPO_ROOT,
-      });
-      expect(steps[3]).toMatchObject({
-        label: "ci:repo-sanity:catalog-usage",
-        command: "bun",
-        args: ["run", "beep", "quality", "catalog-usage"],
-        cwd: REPO_ROOT,
-      });
-      expect(steps[4]).toMatchObject({
-        label: "ci:repo-sanity:check-census-stamp",
-        command: "bun",
-        args: ["run", "beep", "quality", "check-census", "--stamp-only"],
-        cwd: REPO_ROOT,
-      });
-    }
-    // lab-apps-lifecycle P2 (ratified row 8): CI's changeset gate routes
-    // through the path-aware wrapper so lab-only changes are ceremony-exempt.
-    const changesetStep = O.getOrThrow(
-      A.findFirst(withFlag, (step) => step.label === "ci:repo-sanity:changeset-status")
-    );
-    expect([...changesetStep.args]).toEqual(["run", "beep", "quality", "changeset-status", "--since", "origin/main"]);
+    expect(steps[2]).toMatchObject({
+      label: "lint:model-first",
+      command: "bun",
+      args: ["run", "beep", "lint", "model-first"],
+      cwd: REPO_ROOT,
+    });
+    expect(steps[3]).toMatchObject({
+      label: "ci:repo-sanity:catalog-usage",
+      command: "bun",
+      args: ["run", "beep", "quality", "catalog-usage"],
+      cwd: REPO_ROOT,
+    });
+    expect(steps[4]).toMatchObject({
+      label: "ci:repo-sanity:check-census-stamp",
+      command: "bun",
+      args: ["run", "beep", "quality", "check-census", "--stamp-only"],
+      cwd: REPO_ROOT,
+    });
   });
 
   it("plans the fallow lane as promoted blocking, advisory, then optional validation", () => {
@@ -2915,7 +2879,7 @@ it.layer(fallowCiLayer(failingFallowProbe, "fallow:health:check"), { timeout: "1
 );
 
 describe("ciLocalStepsForTesting", () => {
-  const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main", onMainBranch: false });
+  const branchPlan = CiLocalStepPlan.make({ affected: false, base: "origin/main" });
 
   it("dispatches each lane through beep ci lane", () => {
     const step = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["fallow"], branchPlan));
@@ -3037,15 +3001,6 @@ describe("ciLocalStepsForTesting", () => {
       "origin/main",
       "--validate-envelopes",
     ]);
-  });
-
-  it("skips the changeset status flag on main", () => {
-    const mainPlan = CiLocalStepPlan.make({ ...branchPlan, onMainBranch: true });
-    const onMain = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["repo-sanity"], mainPlan));
-    expect([...onMain.args]).toEqual(["run", "beep", "ci", "lane", "repo-sanity"]);
-
-    const onBranch = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["repo-sanity"], branchPlan));
-    expect([...onBranch.args]).toEqual(["run", "beep", "ci", "lane", "repo-sanity", "--changeset-status"]);
   });
 });
 

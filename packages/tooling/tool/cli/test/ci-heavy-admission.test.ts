@@ -399,8 +399,6 @@ describe("B8 heavy admission contracts", () => {
       ["explorations/INBOX.md", true],
       ["explorations/merge-queue/capture.json", true],
       ["research/ledger/claims.jsonl", true],
-      [".changeset/brave-owls-sing.md", true],
-      [".changeset/config.json", false],
       ["packages/a/README.md", false],
       ["packages/a/src/index.ts", false],
       ["packages/a/src/index.md.ts", false],

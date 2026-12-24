@@ -597,7 +597,6 @@ bun run beep quality tsgo-smoke
 bun run beep quality tsgo-rules
 bun run beep quality jsdoc-module-tags
 bun run beep quality jsdoc-inventory
-bun run beep quality changeset-graph
 ```
 
 #### Admission transition journal

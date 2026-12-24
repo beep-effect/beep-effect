@@ -14,7 +14,6 @@ import {
   planInverseForTarget,
   RegistrationTarget,
   removeShapeTestRow,
-  rewritePendingChangesets,
 } from "@beep/repo-cli/test/DeletePackage";
 import { TSMorphServiceLive } from "@beep/repo-utils";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
@@ -193,55 +192,15 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             path.join(repoRoot, "standards", "test-typecheck.blindspot-baseline.jsonc"),
             '{ "package": "@beep/courtlistener" }\n'
           );
-          yield* fs.makeDirectory(path.join(repoRoot, ".changeset"), { recursive: true });
-          yield* fs.writeFileString(
-            path.join(repoRoot, ".changeset", "orphan-courtlistener.md"),
-            '---\n"@beep/courtlistener": patch\n---\n\nStale pending bump.\n'
-          );
-          yield* fs.writeFileString(
-            path.join(repoRoot, ".changeset", "delete-courtlistener.md"),
-            "---\n{}\n---\n\nNo release: remove `@beep/courtlistener` from the workspace.\n"
-          );
-
           const observations = yield* inspectTargetAtRoot(repoRoot, target);
           const byId = (id: string) => A.findFirst(observations, (item) => item.surfaceId === id);
 
           expect(O.getOrThrow(byId("test-typecheck-baseline")).status).toBe("residue");
-          const pendingChangesets = O.getOrThrow(byId("pending-changesets"));
-          expect(pendingChangesets.status).toBe("residue");
-          expect(pendingChangesets.evidence).toContain(".changeset/orphan-courtlistener.md");
-          expect(pendingChangesets.evidence).not.toContain(".changeset/delete-courtlistener.md");
           expect(O.getOrThrow(byId("identity-segment")).status).toBe("residue");
           expect(O.getOrThrow(byId("runtime-artifacts")).status).toBe("residue");
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
-
-    it.effect("rejects tampered and mismatched deletion notes that reuse the canonical basename", () =>
-      Effect.flatMap(temporaryGitDirectory, (repoRoot) =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const deletionNote = path.join(repoRoot, ".changeset", "delete-courtlistener.md");
-          yield* fs.makeDirectory(path.join(repoRoot, ".changeset"), { recursive: true });
-
-          for (const content of [
-            "---\n{}\n---\n\nNo release: remove `@beep/courtlistener` from the workspace. Tampered.\n",
-            "---\n{}\n---\n\nNo release: remove `@beep/other` from the workspace.\n",
-            '---\n"@beep/courtlistener": patch\n---\n\nNo release: remove `@beep/courtlistener` from the workspace.\n',
-          ]) {
-            yield* fs.writeFileString(deletionNote, content);
-            const observations = yield* inspectTargetAtRoot(repoRoot, target);
-            const pendingChangesets = O.getOrThrow(
-              A.findFirst(observations, (item) => item.surfaceId === "pending-changesets")
-            );
-            expect(pendingChangesets.status).toBe("residue");
-            expect(pendingChangesets.evidence).toContain(".changeset/delete-courtlistener.md");
-          }
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
     it.effect("delete-package --check prints every synthetic residue class and exits nonzero", () =>
       Effect.andThen(
         temporaryGitWorkingDirectory,
@@ -269,21 +228,10 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "standards/test-typecheck.blindspot-baseline.jsonc",
             '{ "package": "@beep/courtlistener" }\n'
           );
-          yield* fs.makeDirectory(".changeset", { recursive: true });
-          yield* fs.writeFileString(
-            ".changeset/orphan-courtlistener.md",
-            '---\n"@beep/courtlistener": patch\n---\n\nStale pending bump.\n'
-          );
-
           const exit = yield* Effect.exit(runDeletePackage(["courtlistener", "--check"]));
           expectReportedExit(exit);
           const lines = yield* TestConsole.logLines;
-          for (const surfaceId of [
-            "test-typecheck-baseline",
-            "pending-changesets",
-            "identity-segment",
-            "runtime-artifacts",
-          ]) {
+          for (const surfaceId of ["test-typecheck-baseline", "identity-segment", "runtime-artifacts"]) {
             expect(
               A.some(lines, (line) => P.isString(line) && Str.includes(`[check] ${surfaceId}: residue`)(line))
             ).toBe(true);
@@ -482,7 +430,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         temporaryGitWorkingDirectory,
         Effect.gen(function* () {
           const records: ReadonlyArray<readonly [string, string]> = [
-            [".changeset/older-note.md", "---\n{}\n---\n\nMoves out of `deploy/src/Stack.ts`.\n"],
             ["docs/history/commit-message-map.json", '{ "0": "feat: add `@beep/deploy`" }\n'],
             ["docs/reports/2026-01-01-cache-review.md", "Reviewed `@beep/deploy`.\n"],
             ["docs/reports/retirement/request.json", '{ "package": "@beep/deploy" }\n'],
@@ -521,8 +468,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           const manifest = '{ "dependencies": { "@beep/deploy": "workspace:*" } }\n';
           const paths = '{ "compilerOptions": { "paths": { "@beep/deploy": ["./x.ts"] } } }\n';
           const live: ReadonlyArray<readonly [string, string]> = [
-            [".changeset/README.md", "Releases `deploy/package.json`.\n"],
-            [".changeset/config.json", '{ "ignore": ["@beep/deploy"] }\n'],
             ["docs/history/README.md", line],
             ["docs/reports.md", line],
             ["docs/reports/package.json", manifest],
@@ -985,7 +930,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "owned-tree",
           "workspace-literal",
           "identity-segment",
-          "pending-changesets",
           "runtime-artifacts",
           "tsconfig-sync",
           "lockfile",
@@ -1272,96 +1216,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
       expect(refusals).toStrictEqual([]);
     });
-  });
-
-  describe("delete-package pending changeset prune", () => {
-    const pruneChangesets = Effect.fn(function* (
-      packageName: string,
-      changesets: ReadonlyArray<readonly [file: string, content: string]>
-    ) {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* temporaryDirectory;
-      const changesetDir = path.join(repoRoot, ".changeset");
-      yield* fs.makeDirectory(changesetDir, { recursive: true });
-      for (const [file, content] of changesets) {
-        yield* fs.writeFileString(path.join(changesetDir, file), content);
-      }
-      yield* rewritePendingChangesets(repoRoot, packageName, "private-exempt");
-      return (file: string) => fs.readFileString(path.join(changesetDir, file)).pipe(Effect.option);
-    });
-
-    it.effect("keeps a sibling whose name extends the deleted package name", () =>
-      Effect.gen(function* () {
-        const read = yield* pruneChangesets("@beep/schema", [
-          ["multi.md", '---\n"@beep/schema": patch\n"@beep/schema-extras": minor\n---\n\nTouches @beep/schema.\n'],
-        ]);
-        const read3 = yield* read("multi.md");
-        assertSome(read3, '---\n"@beep/schema-extras": minor\n---\n\nTouches @beep/schema.\n');
-      })
-    );
-
-    it.effect("matches single-quoted and unquoted frontmatter keys exactly", () =>
-      Effect.gen(function* () {
-        const readQuoted = yield* pruneChangesets("@beep/schema", [
-          ["quoted.md", "---\n'@beep/schema': minor\n'@beep/schema-extras': patch\n---\n\nSingle-quoted keys.\n"],
-        ]);
-        const readQuoted4 = yield* readQuoted("quoted.md");
-        assertSome(readQuoted4, "---\n'@beep/schema-extras': patch\n---\n\nSingle-quoted keys.\n");
-
-        const readUnquoted = yield* pruneChangesets("probe", [
-          ["unquoted.md", "---\nprobe: patch\nprobe-extra: minor\n---\n\nUnquoted keys.\n"],
-        ]);
-        const readUnquoted5 = yield* readUnquoted("unquoted.md");
-        assertSome(readUnquoted5, "---\nprobe-extra: minor\n---\n\nUnquoted keys.\n");
-      })
-    );
-
-    it.effect("removes the key through the YAML edit layer: escaped keys, CRLF blocks and key comments", () =>
-      Effect.gen(function* () {
-        const read = yield* pruneChangesets("@beep/a", [
-          ["escaped.md", '---\n"\\x40beep/a": patch\n"@beep/b": minor\n---\n\nEscaped key.\n'],
-          ["crlf.md", '---\r\n"@beep/a": patch\r\n"@beep/b": minor\r\n"@beep/c": minor\r\n---\r\n\r\nCRLF.\r\n'],
-          ["comment.md", '---\n# bump both\n"@beep/a": patch\n"@beep/b": minor # keep\n---\n\n---\n"@beep/a": prose\n'],
-        ]);
-        const read6 = yield* read("escaped.md");
-        assertSome(read6, '---\n"@beep/b": minor\n---\n\nEscaped key.\n');
-        const read7 = yield* read("crlf.md");
-        assertSome(read7, '---\r\n"@beep/b": minor\r\n"@beep/c": minor\r\n---\r\n\r\nCRLF.\r\n');
-        const read8 = yield* read("comment.md");
-        assertSome(read8, '---\n"@beep/b": minor # keep\n---\n\n---\n"@beep/a": prose\n');
-      })
-    );
-
-    it.effect("re-serializes the whole block: sibling spacing, trailing blank lines and the fence line ending", () =>
-      Effect.gen(function* () {
-        const read = yield* pruneChangesets("@beep/a", [
-          ["spacing.md", "---\n\"@beep/a\": patch\n'@beep/b':   minor\n---\n\nSibling spacing.\n"],
-          ["blank.md", '---\n"@beep/a": patch\n"@beep/b": minor\n\n---\n\nTrailing blank.\n'],
-          ["mixed.md", '---\n"@beep/a": patch\r\n"@beep/b": minor\n---\n\nMixed.\n'],
-        ]);
-        const read9 = yield* read("spacing.md");
-        assertSome(read9, "---\n'@beep/b': minor\n---\n\nSibling spacing.\n");
-        const read10 = yield* read("blank.md");
-        assertSome(read10, '---\n"@beep/b": minor\n---\n\nTrailing blank.\n');
-        const read11 = yield* read("mixed.md");
-        assertSome(read11, '---\n"@beep/b": minor\n---\n\nMixed.\n');
-      })
-    );
-
-    it.effect("removes a single-package changeset and leaves a sibling-only changeset untouched", () =>
-      Effect.gen(function* () {
-        const sibling = '---\n"@beep/schema-extras": minor\n---\n\nSibling only.\n';
-        const read = yield* pruneChangesets("@beep/schema", [
-          ["single.md", '---\n"@beep/schema": patch\n---\n\nOnly schema.\n'],
-          ["sibling.md", sibling],
-        ]);
-        const read12 = yield* read("single.md");
-        assertNone(read12);
-        const read13 = yield* read("sibling.md");
-        assertSome(read13, sibling);
-      })
-    );
   });
 
   const seedLiveCourtlistener = Effect.fn(function* (retiredName: string) {

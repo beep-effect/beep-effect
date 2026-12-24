@@ -214,7 +214,6 @@ const nonReusableTasks: ReadonlyArray<string> = [
   "goals:doctor",
   "lint:typos",
   "fallow:audit:check",
-  "changeset:status",
   "repo-sanity:bun-audit",
 ];
 
@@ -269,9 +268,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:effect-vitest": "standards/effect-vitest.inventory.jsonc",
   "lint:opaque-roundtrips": "packages/fixture/test/opaque.test.ts",
   "jsdoc:ratchet:check": "standards/jsdoc-totals.regression-baseline.jsonc",
-  "changeset:status": ".changeset/c3-probe.md",
   "config-sync:check": "packages/fixture/docgen.json",
-  "repo-sanity:changeset-graph": ".changeset/c3-probe.md",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
@@ -549,7 +546,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           ),
           Tuple.make(
             "packages/tooling/tool/cli/src/commands/Laws/EffectImports.ts",
-            "90a7f6927ad950d54f601a293eb289115711b5c494d02a6f78845469bade7156"
+            "7d4f2cdf4681b9d3babeba2f4e77395209f85543f39b4867530f1b5df1e02337"
           ),
           Tuple.make(
             "packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts",

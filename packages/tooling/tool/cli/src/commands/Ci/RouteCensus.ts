@@ -566,7 +566,7 @@ export const routeJobMinutes = (runs: ReadonlyArray<HostedRun>): RouteJobMinutes
  * const ordered = orderSelectedLanes(
  *   HashSet.fromIterable(selected),
  *   (lanes) => lanes,
- *   githubCheckPrePushLanes("/repo", [])
+ *   githubCheckPrePushLanes("/repo")
  * )
  * console.log(ordered) // ["lint", "labs"]
  * ```
@@ -704,7 +704,7 @@ export const makeVerificationRoute = Effect.fn("VerificationRoute.make")(functio
 ): Effect.fn.Return<VerificationRouteShape, RouteError, WaveOrder | Digest.Digest | SecureRandom.SecureRandom> {
   const waveOrder = yield* WaveOrder;
   const footprintDigest = yield* routeFootprintDigest;
-  const specs = githubCheckPrePushLanes(PRE_PUSH_SPEC_ROOT, A.empty<GithubCheckLaneSpec>());
+  const specs = githubCheckPrePushLanes(PRE_PUSH_SPEC_ROOT);
 
   const plan = Effect.fn("VerificationRoute.plan")(function* (changeSet: ChangeSet) {
     const required = requiredLanes(changeSet.atoms);

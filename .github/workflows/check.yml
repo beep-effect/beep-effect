@@ -220,10 +220,10 @@ jobs:
       # Docgen on a pull request with no Docgen-relevant path, skip at job level before a runner boots.
       lane_skips: ${{ needs.admission.outputs.lane_skips }}
   # Repo Sanity starts for every diff and is the required gate for documentation
-  # too. A docs_only diff (prose, packet files, changesets) skips the lane body
+  # too. A docs_only diff (prose, packet files) skips the lane body
   # and runs only what such a diff can fail: the private home path law (the
-  # public repository must not record an absolute home path) and the changeset
-  # checks. Docs Policy runs the knowledge and packet policy on the same diffs.
+  # public repository must not record an absolute home path).
+  # Docs Policy runs the knowledge and packet policy on the same diffs.
   verify:
     name: Repo Sanity
     # Admitted after the test shards (decision of 2026-11-10 in goals/ci-lane-economics). GitHub
@@ -401,9 +401,7 @@ jobs:
               ;;
             repo-sanity)
               if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then
-                run_lane ci lane repo-sanity --event-base --changeset-status --skip-skills-lock
-              elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-                run_lane ci lane repo-sanity --event-base --changeset-status
+                run_lane ci lane repo-sanity --event-base --skip-skills-lock
               else
                 run_lane ci lane repo-sanity --event-base
               fi
@@ -460,8 +458,7 @@ jobs:
   # packages/tooling/tool/cli/src/commands/Ci/DocsPolicy.ts, and a completeness
   # test derives the obligation from turbo.json inputs. The job waits only on
   # Change Profile: a docs_only run allocates no test shards to queue behind.
-  # Not a required context; Repo Sanity keeps the home path law and the
-  # changeset checks merge-blocking on the same diffs.
+  # Not a required context; Repo Sanity keeps the home path law merge-blocking on the same diffs.
   docs-policy:
     name: Docs Policy
     needs: [change-profile]

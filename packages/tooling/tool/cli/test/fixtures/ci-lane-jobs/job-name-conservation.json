@@ -168,15 +168,6 @@
       "heavyRoute": true
     },
     {
-      "lane": "nix",
-      "contextName": "Nix Shell",
-      "workflow": "check",
-      "required": false,
-      "reportingNames": ["Nix Shell"],
-      "shardFamilies": ["Nix Shell"],
-      "heavyRoute": false
-    },
-    {
       "lane": "property",
       "contextName": "Property Laws",
       "workflow": "check",
@@ -2911,27 +2902,6 @@
       "routeLane": null,
       "routeClass": "unknown",
       "timingsLane": "Mint Knowledge Baseline",
-      "timingsComponent": null
-    },
-    {
-      "name": "Nix Shell",
-      "routeLane": "nix",
-      "routeClass": "lane",
-      "timingsLane": "Nix Shell",
-      "timingsComponent": null
-    },
-    {
-      "name": "Nix Shell (probe)",
-      "routeLane": "nix",
-      "routeClass": "lane",
-      "timingsLane": "Nix Shell (probe)",
-      "timingsComponent": null
-    },
-    {
-      "name": "Nix Shell / Probe",
-      "routeLane": "nix",
-      "routeClass": "lane",
-      "timingsLane": "Nix Shell / Probe",
       "timingsComponent": null
     },
     {

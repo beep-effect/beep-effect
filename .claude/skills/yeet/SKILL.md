@@ -540,5 +540,5 @@ Load these on demand; `SKILL.md` keeps the path, the references keep the depth.
 | [`references/gh-rest.md`](references/gh-rest.md) | any GitHub call: `yeet gh` instead of `gh pr` |
 | [`references/sweep-retire.md`](references/sweep-retire.md) | `sweep --retire` refusals and holders |
 | [`references/stacks.md`](references/stacks.md) | recover an existing two-layer stack, diagnose `stack-*` holds and adopt a rewritten layer |
-| [`references/run-artifacts.md`](references/run-artifacts.md) | verdict, packets, proof ledger, changeset gate |
+| [`references/run-artifacts.md`](references/run-artifacts.md) | verdict, packets, proof ledger |
 | [`references/failure-handling.md`](references/failure-handling.md) | any failed publish, proof, or hosted job, reading a red job's log mid-run |

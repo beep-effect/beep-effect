@@ -98,7 +98,7 @@ export class ClassifyOptions extends S.Opaque<ClassifyOptions, { readonly brand:
      * **Details**
      *
      * A **plain argument, deliberately.** Fixed groups are a release tool's
-     * concept — changesets writes them to `.changeset/config.json` — and a
+     * concept, and a
      * workspace-model package that read that file would be taking on one tool's
      * schema and one tool's release policy. The caller reads its own tool's
      * config and hands the groups in. Groups may name packages that are not
@@ -168,7 +168,7 @@ export type VersioningDetectOptions = typeof VersioningDetectOptions.Type;
  *
  * **Details**
  * Deliberately structural and minimal — a caller passes whatever it already
- * has (a publish result, a changeset plan row) without projecting it into a
+ * has (a publish result, a release plan row) without projecting it into a
  * package-specific type first.
  *
  * **Example** (Check a release batch entry)

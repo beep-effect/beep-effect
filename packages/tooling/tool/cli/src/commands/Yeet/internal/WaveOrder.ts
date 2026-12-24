@@ -173,26 +173,6 @@ const repoSanityRow = (
 const postdatesA1Window = (row: GateOrderSeedRow): GateOrderSeedRow =>
   GateOrderSeedRow.make({ ...row, firstRedBasis: POSTDATES_A1_FIRST_RED_BASIS });
 
-const cheapWrapperRow = (
-  laneId: string,
-  redProbability: number,
-  firstRedIndex: O.Option<number> = O.none(),
-  laneClass: GateOrderLaneClass = "policy-preflight",
-  laneClassBasis: string = POLICY_PREFLIGHT_BASIS
-): GateOrderSeedRow =>
-  seedRow(
-    laneId,
-    96.764,
-    localDurationPointer(2),
-    "A1 full cheap-gates wrapper P50 proxy; inner-lane durations were not yet recorded.",
-    redProbability,
-    firstRedIndex,
-    "precise",
-    PRECISE_BASIS,
-    laneClass,
-    laneClassBasis
-  );
-
 /**
  * Checked-in A1/A4 ordering seed for the current Yeet pre-push lane set.
  *
@@ -232,8 +212,6 @@ export const DEFAULT_GATE_ORDER_SEED = GateOrderSeed.make({
   measurementAsOf: "2026-09-03T06:29:38.367Z",
   firstFailurePopulation: 832,
   lanes: [
-    cheapWrapperRow("quality:changeset-status", 35 / 832, O.some(10)),
-    repoSanityRow("repo-sanity:changeset-graph", 2 / 832, O.some(39)),
     // taskIds: //#config-sync:check (+ its @beep/repo-cli#lint:policy-fingerprint:<key> seal).
     repoSanityRow("repo-sanity:tsconfig-sync", 9 / 832, O.some(22)),
     // taskIds: //#fallow:boundaries:config-check (+ its @beep/repo-cli#lint:policy-fingerprint:<key> seal).
@@ -428,8 +406,6 @@ const proxyRowCost = (laneId: string, sourceKey: string): GateOrderCostSource =>
  * @since 0.0.0
  */
 export const DEFAULT_GATE_ORDER_COST_SOURCES: ReadonlyArray<GateOrderCostSource> = [
-  proxyRowCost("quality:changeset-status", "full:00-cheap-gates"),
-  proxyRowCost("repo-sanity:changeset-graph", "Repo Sanity"),
   proxyRowCost("repo-sanity:tsconfig-sync", "Repo Sanity"),
   proxyRowCost("repo-sanity:fallow-boundaries-config", "Repo Sanity"),
   proxyRowCost("repo-sanity:versions", "Repo Sanity"),

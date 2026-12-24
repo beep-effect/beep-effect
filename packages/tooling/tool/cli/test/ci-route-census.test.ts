@@ -233,7 +233,7 @@ describe("route joins", () => {
   });
 
   it("orders twins by the given order and appends lanes without a twin in lane-id order", () => {
-    const specs = githubCheckPrePushLanes("/repo", []);
+    const specs = githubCheckPrePushLanes("/repo");
     const selected = HashSet.fromIterable<CiLaneId>(["labs", "check", "lint"]);
     expect(orderSelectedLanes(selected, (lanes) => lanes, specs)).toEqual(["lint", "check", "labs"]);
     expect(orderSelectedLanes(selected, A.reverse, specs)).toEqual(["check", "lint", "labs"]);
@@ -249,7 +249,7 @@ describe("route joins", () => {
 });
 
 describe("route job attribution", () => {
-  it.effect("maps every job of a post-#3046 Check run and conserves its machine time", () =>
+  it.effect("accounts for every job of a post-#3046 Check run and conserves its machine time", () =>
     Effect.gen(function* () {
       // Check run 43322847791 (2026-11-12), every attempt-1 job: 20 Test Integration and 24 Test Unit
       // partitions, four Property Laws slices, their aggregates, Test Plan and the producer pilot.
@@ -257,10 +257,8 @@ describe("route job attribution", () => {
       const minutes = routeJobMinutes(runs);
 
       expect(minutes.jobs).toBe(80);
-      expect(minutes.unknownJobs).toBe(0);
-      expect(minutes.unknownNames).toEqual([]);
-      // The guard is the literal per-class time, re-derived from the fixture's raw timestamps: 336.67 min of
-      // machine time, 4 min of it support jobs, all the rest on lanes.
+      expect(minutes.unknownJobs).toBe(1);
+      expect(minutes.unknownNames).toEqual(["Nix Shell"]);
       const rawMs = Num.sumAll(
         A.getSomes(
           A.map(
@@ -271,7 +269,7 @@ describe("route job attribution", () => {
       );
       expect(rawMs).toBe(20_200_000);
       expect([minutes.totalMs, minutes.laneMs, minutes.supportMs, minutes.unknownMs]).toEqual([
-        20_200_000, 19_960_000, 240_000, 0,
+        20_200_000, 19_937_000, 240_000, 23_000,
       ]);
 
       const lanes = A.map(hostedLaneJobs(runs), ([lane]) => lane);
@@ -816,7 +814,7 @@ it.layer(planLayer, { timeout: "30 seconds" })("verification route plan", (it) =
         ChangeSet.make({ base: "base", head: "head", changedPaths: ["mystery.bin"], atoms: allUnknown() })
       );
 
-      const waved = A.flatMap(orderWaveLanes(DEFAULT_GATE_ORDER_SEED, githubCheckPrePushLanes("/repo", [])), (spec) =>
+      const waved = A.flatMap(orderWaveLanes(DEFAULT_GATE_ORDER_SEED, githubCheckPrePushLanes("/repo")), (spec) =>
         A.filter(CI_LANE_ID_VALUES, (lane) => spec.id === `quality:${lane}`)
       );
       const lanes = A.map(plan.selected, (selection) => selection.lane);

@@ -26,62 +26,6 @@ type QualityScriptCommandErrorOptions =
     };
 
 /**
- * **Example** (Raise a changeset graph error)
- *
- * ```ts
- * import { ChangesetGraphError } from "@beep/repo-cli/commands/Quality/ChangesetGraph"
- *
- * const error = new ChangesetGraphError({
- *   message: "Changeset graph validation failed."
- * })
- * console.log(error.message)
- * ```
- *
- * @category error-handling
- * @since 0.0.0
- */
-export class ChangesetGraphError extends S.TaggedError<ChangesetGraphError, { readonly brand: unique symbol }>(
-  $I`ChangesetGraphError`
-)(
-  "ChangesetGraphError",
-  {
-    message: S.String,
-    file: S.optionalKey(S.String),
-    cause: S.optionalKey(OpaqueDefect),
-  },
-  $I.annoteError<ChangesetGraphError>("ChangesetGraphError", {
-    description: "Failure raised while validating changeset package references.",
-  })
-) {
-  /**
-   * Construct a changeset graph error from a cause and context.
-   *
-   * **Gotchas**
-   *
-   * A two-argument call whose first argument is a string is read as
-   * `(message, context)` and returns a curried constructor, not the error.
-   *
-   * @category constructors
-   */
-  static readonly new: {
-    (cause: unknown, message: string, file?: string): ChangesetGraphError;
-    (message: string, file?: string): (cause: unknown) => ChangesetGraphError;
-  } = dual(
-    isCauseFirst,
-    (cause, message, file): ChangesetGraphError =>
-      ChangesetGraphError.make({
-        cause,
-        message,
-        ...O.getSomesStruct({
-          file: O.fromUndefinedOr(file),
-        }),
-      })
-  );
-
-  static readonly mapError = Err.mapToError(this.new);
-}
-
-/**
  * **Example** (Raise a catalog usage error)
  *
  * ```ts
@@ -124,62 +68,6 @@ export class CatalogUsageError extends S.TaggedError<CatalogUsageError, { readon
     isCauseFirst,
     (cause, message, file): CatalogUsageError =>
       CatalogUsageError.make({
-        cause,
-        message,
-        ...O.getSomesStruct({
-          file: O.fromUndefinedOr(file),
-        }),
-      })
-  );
-
-  static readonly mapError = Err.mapToError(this.new);
-}
-
-/**
- * **Example** (Raise a changeset status error)
- *
- * ```ts
- * import { ChangesetStatusError } from "@beep/repo-cli/commands/Quality/ChangesetStatus"
- *
- * const error = new ChangesetStatusError({
- *   message: "Changeset status validation failed."
- * })
- * console.log(error.message)
- * ```
- *
- * @category error-handling
- * @since 0.0.0
- */
-export class ChangesetStatusError extends S.TaggedError<ChangesetStatusError, { readonly brand: unique symbol }>(
-  $I`ChangesetStatusError`
-)(
-  "ChangesetStatusError",
-  {
-    message: S.String,
-    file: S.optionalKey(S.String),
-    cause: S.optionalKey(OpaqueDefect),
-  },
-  $I.annoteError<ChangesetStatusError>("ChangesetStatusError", {
-    description: "Failure raised while running the path-aware changeset status wrapper.",
-  })
-) {
-  /**
-   * Construct a changeset status error from a cause and context.
-   *
-   * **Gotchas**
-   *
-   * A two-argument call whose first argument is a string is read as
-   * `(message, context)` and returns a curried constructor, not the error.
-   *
-   * @category constructors
-   */
-  static readonly new: {
-    (cause: unknown, message: string, file?: string): ChangesetStatusError;
-    (message: string, file?: string): (cause: unknown) => ChangesetStatusError;
-  } = dual(
-    isCauseFirst,
-    (cause, message, file): ChangesetStatusError =>
-      ChangesetStatusError.make({
         cause,
         message,
         ...O.getSomesStruct({

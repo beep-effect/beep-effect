@@ -408,7 +408,7 @@ come only from `goals/compute-profile-gate-routing/research/2026-11-13-worker-ho
 | `check` | refused | first run: the `@beep/repo-cli` test type-check's `tsc` held 2.59 GB for one process and gave no result in 30 minutes under a 3 GiB cap |
 | `lint-policy` | refused | owns that test-file type check (2.59 GB, above); the full `lint effect-vitest` scan reached 2.24 GB before a pressure watchdog stopped it |
 | `cheap-gates` | refused | its whole-repo schema catalog scan held 5.2 GB of the 7 GiB slice for 25 minutes (2026-11-08 decision) |
-| `repo-sanity` | changeset status only; the full lane is refused | the full lane runs the same 5.2 GB scan; the narrowed worker final-check peaked at 600–609 MB |
+| `repo-sanity` | hosted only | the full lane runs the same 5.2 GB scan; the narrowed worker final-check peaked at 600–609 MB |
 | `docgen` | refused | no measured worker budget |
 
 Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget

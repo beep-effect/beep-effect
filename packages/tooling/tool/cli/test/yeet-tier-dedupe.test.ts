@@ -5,7 +5,6 @@ import {
   collectGithubCheckLaneWavesForTesting,
   GithubCheckLaneSpec,
   GithubCheckLaneWaveSpec,
-  githubCheckChangesetStatusLane,
   githubCheckPrePushLanes,
   LaneProofRefusal,
   QualityTaskLaneRun,
@@ -226,11 +225,8 @@ describe("same-attempt CI parity reuse (M12)", () => {
   });
 
   it("plans parity lanes with the same command line as their pre-push twins", () => {
-    const candidates = ciParityLaneCandidates(
-      "/repo",
-      CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false })
-    );
-    const prePush = githubCheckPrePushLanes("/repo", [githubCheckChangesetStatusLane("/repo")]);
+    const candidates = ciParityLaneCandidates("/repo", CiLocalStepPlan.make({ affected: true, base: "origin/main" }));
+    const prePush = githubCheckPrePushLanes("/repo");
     const coverage = A.findFirst(candidates, (candidate) => candidate.laneId === "coverage");
     const twin = A.findFirst(prePush, (entry) => entry.id === "quality:coverage");
     assertSome(

@@ -7,7 +7,7 @@
  * the knowledge, packet and Markdown policy for code PRs and main pushes. The Docs Policy job
  * (check.yml `docs-policy`, route-soundness-repair ROUT-02, exploration ruling D8) runs these tasks
  * on those pull requests instead. Repo Sanity's documentation path keeps the public-repo home path
- * law and the changeset checks as a required context.
+ * law as a required context.
  *
  * `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` derives the obligation from `turbo.json`:
  * every root task whose inputs match a docs-classified path, and every uncached root task (its
@@ -120,15 +120,6 @@ export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
   DocsPolicyExclusion.make({
     task: "lint:private-home-paths",
     reason: "Repo Sanity's documentation path runs the law, so it stays on a required context.",
-  }),
-  DocsPolicyExclusion.make({
-    task: "repo-sanity:changeset-graph",
-    reason: "Repo Sanity's documentation path runs `beep quality changeset-graph` on the same diffs.",
-  }),
-  DocsPolicyExclusion.make({
-    task: "changeset:status",
-    reason:
-      "Repo Sanity's documentation path runs the path-aware `beep quality changeset-status --since origin/main` wrapper instead.",
   }),
   DocsPolicyExclusion.make({
     task: "lint:oxlint",

@@ -21,7 +21,6 @@ import * as S from "effect/Schema";
 import { Node, Project, SyntaxKind } from "ts-morph";
 import { listGitVisiblePaths } from "../../../Quality/internal/QualityArtifactSupport.ts";
 import { DeletePackageDataResource } from "../DataResource.ts";
-import { isCanonicalDeletionChangeset } from "../DeletionChangeset.ts";
 import { IDENTITY_SHAPE_TEST_PATH, shapeTestRowAccessor } from "../ShapeTestRow.ts";
 import { RegistrationGeometryError } from "./RegistrationGeometry.errors.ts";
 import { surfacesForTarget } from "./RegistrationGeometry.plan.ts";
@@ -40,7 +39,7 @@ import type {
 
 const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
 
-const SCAN_ROOTS = ["packages", "apps", "scratchpad", "standards", "goals", "research", ".changeset", ".github"];
+const SCAN_ROOTS = ["packages", "apps", "scratchpad", "standards", "goals", "research", ".github"];
 const EXCLUDED_DIRECTORIES = HashSet.fromIterable([".git", "node_modules", "dist", "coverage", ".turbo", ".beep"]);
 const SOURCE_SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const TEXT_SUFFIXES = [...SOURCE_SUFFIXES, ".json", ".jsonc", ".md", ".yml", ".yaml", ".toml"];
@@ -192,19 +191,6 @@ const existingEvidence = Effect.fn("RegistrationGeometry.existingEvidence")(func
   return evidence;
 });
 
-const isPendingChangesetResidue = Effect.fn("RegistrationGeometry.isPendingChangesetResidue")(function* (
-  file: string,
-  content: string,
-  packageName: string
-) {
-  const path = yield* Path.Path;
-  const deletionNoteFile = `delete-${Str.replace("@beep/", Str.empty)(packageName)}.md`;
-  const hasDeletionNoteBasename = Str.equivalence(path.basename(file), deletionNoteFile);
-  if (!hasDeletionNoteBasename) return mentionsToken(packageName)(content);
-  const isCanonicalDeletionNote = yield* isCanonicalDeletionChangeset(file, content, packageName);
-  return !isCanonicalDeletionNote;
-});
-
 const recordGlob = GlobPatternOptions.make({ nonegate: true, nocomment: true });
 
 const historicalRecordMatcherFor = (surfaces: ReadonlyArray<RegistrationSurface>): ((file: string) => boolean) => {
@@ -296,21 +282,6 @@ const inspectSurface = Effect.fn("RegistrationGeometry.inspectSurface")(function
         A.sort(evidence, Order.String)
       );
     }),
-    "pending-changeset": Effect.fn(function* (pending) {
-      const files = A.filter(visibleFiles, (file) => isUnderRoot(".changeset")(file) && Str.endsWith(".md")(file));
-      let evidence = A.empty<string>();
-      for (const file of files) {
-        const read = yield* readVisibleFile(repoRoot, file);
-        if (O.isNone(read)) continue;
-        const residue = yield* isPendingChangesetResidue(file, read.value, pending.packageName);
-        if (residue) evidence = A.append(evidence, file);
-      }
-      return observation(
-        pending.id,
-        A.isReadonlyArrayNonEmpty(evidence) ? "residue" : "clean",
-        A.sort(evidence, Order.String)
-      );
-    }),
     "runtime-artifact": Effect.fn(function* (runtime) {
       const targetExists = yield* fs
         .exists(path.join(repoRoot, target.packagePath))
@@ -390,8 +361,6 @@ const inspectSurface = Effect.fn("RegistrationGeometry.inspectSurface")(function
  *   keys and the quoted workspace literal match as whole tokens.
  * - A repository with no root manifest has no sibling workspace paths; any other workspace
  *   discovery failure fails the Effect.
- * - A pending changeset is residue when it names the package or reuses the deletion note's
- *   basename, unless it is the dedicated deletion note the delete itself emits.
  * - Any mention of the accessor left in the identity shape test is residue, because the
  *   deletion removes that accessor's rows.
  * - A labs target referenced by `tsconfig.packages.json` is residue, not rebuildable drift:
@@ -601,9 +570,7 @@ const BASELINE_REFERENCE_FILES = [
 ];
 
 const isBaselineReferenceFile = (file: string): boolean =>
-  Str.startsWith("standards/")(file) ||
-  Str.startsWith(".changeset/")(file) ||
-  A.some(BASELINE_REFERENCE_FILES, Str.equivalence(file));
+  Str.startsWith("standards/")(file) || A.some(BASELINE_REFERENCE_FILES, Str.equivalence(file));
 
 const isPacketHistoricalRecord = (file: string): boolean =>
   Str.startsWith("goals/")(file) && (Str.includes("/history/")(file) || Str.includes("/research/")(file));

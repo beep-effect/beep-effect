@@ -112,7 +112,6 @@ const options = (values: Partial<CiLaneRunOptions> = {}) =>
     mode: "auto",
     to: "HEAD",
     last: false,
-    changesetStatus: false,
     validateEnvelopes: false,
     ...values,
   });

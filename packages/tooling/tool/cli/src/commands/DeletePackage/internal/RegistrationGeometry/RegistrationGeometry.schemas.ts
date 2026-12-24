@@ -44,7 +44,6 @@ export const RegistrationSurfaceKind = LiteralKit([
   "derived-rebuild",
   "generated-inventory",
   "authored-reference",
-  "pending-changeset",
   "runtime-artifact",
   "data-resource",
   "historical-record",
@@ -341,75 +340,6 @@ export class AuthoredReferenceSurface extends S.Opaque<AuthoredReferenceSurface,
 ) {}
 
 /**
- * Policy deciding whether deleting a package writes the canonical empty
- * deletion changeset or skips it because the package is private or a lab.
- *
- * **Example** (Check a deletion note policy)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { DeletionNotePolicy } from "@beep/repo-cli/test/DeletePackage"
- *
- * console.log(S.is(DeletionNotePolicy)("labs-exempt")) // true
- * console.log(S.is(DeletionNotePolicy)("unknown")) // false
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const DeletionNotePolicy = LiteralKit(["emit-empty-note", "labs-exempt", "private-exempt"]).pipe(
-  $I.annoteSchema("DeletionNotePolicy", {
-    description:
-      "Whether deleting this package emits the canonical `{}` deletion changeset or is ceremony-exempt by private manifest or labs path.",
-  })
-);
-/**
- * @category models
- * @since 0.0.0
- */
-export type DeletionNotePolicy = typeof DeletionNotePolicy.Type;
-
-/**
- * Surface for pending changesets that still name the package, plus the
- * retired-name registry and the deletion-note policy applied on removal.
- *
- * **Example** (Read the deletion note policy)
- *
- * ```ts
- * import * as A from "effect/Array"
- * import * as S from "effect/Schema"
- * import { PendingChangesetSurface, RegistrationTarget, surfacesForTarget } from "@beep/repo-cli/test/DeletePackage"
- * import { PosixPath } from "@beep/schema/PosixPath"
- *
- * const target = RegistrationTarget.make({
- *   packageName: "@beep/demo",
- *   packagePath: PosixPath.make("packages/demo"),
- *   private: true
- * })
- * const surfaces = A.filter(surfacesForTarget(target), S.is(PendingChangesetSurface))
- *
- * console.log(A.map(surfaces, (surface) => surface.deletionNotePolicy))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PendingChangesetSurface extends S.Opaque<PendingChangesetSurface, { readonly brand: unique symbol }>()(
-  S.Struct({
-    kind: S.tag("pending-changeset"),
-    id: S.NonEmptyString,
-    changesetGlob: GlobString,
-    retiredRegistry: PosixPath,
-    packageName: S.NonEmptyString,
-    deletionNotePolicy: DeletionNotePolicy,
-  }).pipe(
-    $I.annoteSchema("PendingChangesetSurface", {
-      description: "Pending changeset keys and retired-name policy for one package name.",
-    })
-  )
-) {}
-
-/**
  * Surface for ignored or machine-local artifacts (build output, caches) whose
  * globs must match nothing once the package is deleted.
  *
@@ -556,7 +486,6 @@ export const RegistrationSurface = RegistrationSurfaceKind.mapMembers(
     () => DerivedRebuildSurface,
     () => GeneratedInventorySurface,
     () => AuthoredReferenceSurface,
-    () => PendingChangesetSurface,
     () => RuntimeArtifactSurface,
     () => DataResourceSurface,
     () => HistoricalRecordSurface,

@@ -1280,7 +1280,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             for (const [relative, content] of [
               ["docs/runbooks/ci.md", "# runbook\n"],
               ["research/ledger/claims.jsonl", "{}\n"],
-              [".changeset/quiet-lane.md", "---\n---\n"],
+              ["docs/quiet-lane.md", "---\n---\n"],
               ["README.md", "# readme\n"],
             ] as const) {
               yield* fs.makeDirectory(path.dirname(path.join(tempRoot, relative)), { recursive: true });
@@ -1538,11 +1538,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     })
   );
 
-  // Audit M15: tier-1 lanes decide before installing. Docs-only diffs (Heavy
-  // admission's path rule) skip every lane that reads no documentation.
-  // Ecosystem Contracts is path-gated on their real inputs, and SAST
-  // dispatches without the monorepo setup. Audit M14: aggregators never start
-  // inside a cancelled run. Pushes keep every lane.
   it.effect(
     "skips docs-only and path-gated tier-1 lanes before any install",
     Effect.fnUntraced(function* () {
@@ -1581,10 +1576,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       }
       const verifySteps = jobSteps(jobs, "verify");
       const verifyGate = stepRun(verifySteps, "Determine lane execution");
-      // Repo Sanity is the required gate for documentation diffs too: the job
-      // condition names only the cancel and Change Profile terms, never
-      // docs_only, and a docs_only diff takes the documentation path (the home
-      // path law and the changeset checks) instead of the lane body.
       assert.strictEqual(
         yamlAt(policy.workflow, ["jobs", "verify", "if"]),
         "${{ !cancelled() && needs.change-profile.result == 'success' }}"
@@ -1613,7 +1604,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const laneRun = stepRun(verifySteps, "Run verification lane");
       assert.include(
         laneRun,
-        'if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then\n      run_lane ci lane repo-sanity --event-base --changeset-status --skip-skills-lock'
+        'if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then\n      run_lane ci lane repo-sanity --event-base --skip-skills-lock'
       );
       // A push never passes the skip.
       assert.include(laneRun, "else\n      run_lane ci lane repo-sanity --event-base\n    fi");

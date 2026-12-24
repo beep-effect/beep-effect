@@ -263,7 +263,7 @@ export type CacheBaselineSubject = typeof CacheBaselineSubject.Type;
  *
  * ```ts
  * import { cacheBaselineRootSubject, cacheBaselineSubject } from "@beep/repo-configs/cache"
- * console.assert(cacheBaselineSubject("//#changeset:status") === cacheBaselineRootSubject)
+ * console.assert(cacheBaselineSubject("//#lint:package-scripts") === cacheBaselineRootSubject)
  * ```
  *
  * @category constants

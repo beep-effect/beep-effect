@@ -11,13 +11,11 @@ on-demand tool for iterating on a red hosted lane locally, never an automatic
 publish step. The full tier's first step still runs the cheap-gates tier. The
 cheap tier collects its current lane set in scheduling waves, including config
 sync, tsgo rule parity, Effect imports, schema-first, goals checks, Fallow,
-publish-enabled changeset status, and the JSDoc
+and the JSDoc
 ratchets against both the committed inventory and an inventory of current source.
 Use `githubCheckCheapGateLanes` and `githubCheckLanePlan` in
 `commands/Quality/internal/GithubChecks.ts` for the current lane set and waves;
-this guide does not pin their count. The Yeet proof planner in
-`commands/Yeet/internal/Planner.ts` also prepends branch-specific changeset
-status outside `main`. The tier also runs `beep lint schema-catalog` and root
+this guide does not pin their count. The tier also runs `beep lint schema-catalog` and root
 `lint:oxlint`, matching the
 hosted catalog and inline-schema-compilation policy checks. The current
 `quality:jsdoc-ratchet:regenerated` lane runs the root `jsdoc:ratchet:check`
@@ -102,7 +100,7 @@ fits a 4-core worker. By default every gate runs and every red is collected;
 | `cheap-gates` | Repo Sanity, JSDoc Ratchet, catalogs | `beep quality github-checks cheap-gates` | #2207, #2221 span | hosted-only |
 | `lint-policy` | Heavy / Lint Policy | `beep lint policy --base`, root docs `oxlint .`, `beep lint deprecated-apis --full` | #2186, #2189, #2201 | hosted-only |
 | `lint` | Lint (package Biome, GritQL), lefthook | `beep ci lane lint --affected`, plus the pre-commit `biome check` over the diff's files | #2187 | local |
-| `repo-sanity` | Repo Sanity | `beep ci lane repo-sanity --changeset-status` | #2207 | local |
+| `repo-sanity` | Repo Sanity | `beep ci lane repo-sanity` | #2207 | hosted on worker |
 | `check` | Heavy / Check | `beep ci lane check --affected`; a declaration-only package's `check` includes its own `build` (Turbo edge) and leads `beep:check` with the build program, while bundler and no-emit packages keep `check` on `^build` only. After a green Turbo run the lane gates the check-census baseline (`beep quality check-census --gate-only --defer-stale-stamp`) on the rows whose packages that run checked: strict rows fail above 32 instantiations, band rows above 10% cumulative since the baseline (the failure names the baseline and is not the PR's growth alone) | #2208 | hosted-only |
 | `docgen` | Heavy / Docgen | `beep ci lane docgen --mode auto` | #2208 | hosted-only |
 | `doctest` | Heavy / Doctest | `TURBO_SCM_BASE=<merge-base> turbo run doctest --affected --concurrency=4`; hosted runs the whole fleet, where an unaffected package is a cache hit | — | hosted-only |

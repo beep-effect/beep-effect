@@ -12,7 +12,7 @@ glossary term "Lab App"; decisions D1–D14 in
 
 Labs obey the full code law (schema-first, effect-first, import boundaries,
 portless `http://<name>.labs.beep.localhost:1355`) and are exempt only from
-package ceremony (docgen, coverage ratchet, changesets, storybook) by
+package ceremony (docgen, coverage ratchet, storybook) by
 path-scoped construction. Lab CI runs in the non-required `Labs` lane; required
 lanes exclude `apps/labs/**`.
 

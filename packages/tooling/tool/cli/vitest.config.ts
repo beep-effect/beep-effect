@@ -44,7 +44,6 @@ const isolatedSuites = [
   "test/cache-runtime.test.ts",
   "test/catalog-shard-scope.test.ts",
   "test/catalog-usage.test.ts",
-  "test/changeset-changelog.test.ts",
   "test/check-census-build-equivalence.test.ts",
   "test/check-census-command.test.ts",
   "test/ci-binary-pin-sync.test.ts",

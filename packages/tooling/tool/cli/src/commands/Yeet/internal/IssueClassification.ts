@@ -64,9 +64,6 @@ export const routeForCategory = (category: QualityIssueCategory): ReadonlyArray<
     "lint-tool": () => [QualityIssueRouting.make({ skill: "quality-review-fix-loop", reason: "Tool lint failure" })],
     test: () => [QualityIssueRouting.make({ skill: "quality-review-fix-loop", reason: "Test failure" })],
     build: () => [QualityIssueRouting.make({ skill: "quality-review-fix-loop", reason: "Build failure" })],
-    "changeset-policy": () => [
-      QualityIssueRouting.make({ skill: "quality-review-fix-loop", reason: "Changeset policy failure" }),
-    ],
     "repo-export-policy": () => [
       QualityIssueRouting.make({ skill: "quality-review-fix-loop", reason: "Stale repo-export workflow reference" }),
     ],
@@ -91,7 +88,6 @@ const labelCategoryRules: ReadonlyArray<readonly [needles: ReadonlyArray<string>
   [["schema"], "schema-first-policy"],
   [["tsgo", "effect"], "effect-tsgo-policy"],
   [["repo-exports"], "repo-export-policy"],
-  [["changeset"], "changeset-policy"],
   [["security", "secrets", "audit"], "security-audit"],
   [["lint"], "lint-tool"],
   [["test"], "test"],
@@ -315,13 +311,6 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
     remediation: "Inspect the OSV finding and rerun `bun run beep quality github-checks security`.",
   },
   {
-    needle: "changeset",
-    subCategory: "changeset-status",
-    category: "changeset-policy",
-    remediation:
-      "Run `bun run beep quality changeset-status --since origin/main`. Write a changeset listing each changed publish-enabled, versioned product package with `patch`; private workspaces and changesets config `ignore` names are exempt. Remove notes naming private workspaces.",
-  },
-  {
     needle: "typos",
     subCategory: "typos",
     category: "lint-tool",
@@ -525,7 +514,7 @@ export const knownSubLaneHintForLaneId = (laneId: string): O.Option<KnownSubLane
  * lookup never scans output. It matches only catalog needles that are
  * themselves lane ids (`goals:index-check`, `lint:effect-imports`, ...).
  * Lanes whose catalog needle is a marker inside their output (`osv`,
- * `changeset`, `typos`) are served by
+ * `typos`) are served by
  * {@link knownSubLaneRemediationFromLaneOutput} instead.
  *
  * **Example** (Look up the goals index gate by lane id)

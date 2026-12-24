@@ -26,7 +26,7 @@
  *
  * The comparison set is the branch's relevant changed files rather than the
  * whole source tree. Relevance is scoped per artifact because an input can only
- * invalidate a gate that reads it: changesets do not feed code gates, while
+ * invalidate a gate that reads it:
  * goal packets feed goals-doctor but not code gates. This keeps the check
  * bounded by the diff without turning unrelated edits into false warnings.
  *
@@ -545,7 +545,7 @@ export const renderYeetGateStalenessBlock: {
 
 const witnessOrder = Order.mapInput(Order.Number, (witness: GateFileWitness) => witness.modifiedAtMs);
 
-const REPO_CODE_IRRELEVANT_PREFIXES = [".changeset/", "goals/", "explorations/", "docs/", "scratchpad/"];
+const REPO_CODE_IRRELEVANT_PREFIXES = ["goals/", "explorations/", "docs/", "scratchpad/"];
 
 const isRepoCodeInput = (repoRelativePath: string): boolean =>
   !A.some(REPO_CODE_IRRELEVANT_PREFIXES, (prefix) => Str.startsWith(prefix)(repoRelativePath));

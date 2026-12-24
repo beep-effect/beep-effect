@@ -46,8 +46,6 @@ import {
 } from "@beep/repo-cli/commands/Lint/Lint.errors";
 import { QaCommandError } from "@beep/repo-cli/commands/Qa/Qa.errors";
 import {
-  ChangesetGraphError,
-  ChangesetStatusError,
   QualityScriptCommandError,
   QualityTaskConfigurationError,
   QualityTaskFailed,
@@ -711,38 +709,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(QaCommandError, first, second, different);
-  });
-  it("compares ChangesetGraphError by declared fields", () => {
-    const first = ChangesetGraphError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = ChangesetGraphError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = ChangesetGraphError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(ChangesetGraphError, first, second, different);
-  });
-  it("compares ChangesetStatusError by declared fields", () => {
-    const first = ChangesetStatusError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = ChangesetStatusError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = ChangesetStatusError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(ChangesetStatusError, first, second, different);
   });
   it("compares QualityScriptCommandError by declared fields", () => {
     const first = QualityScriptCommandError.make({

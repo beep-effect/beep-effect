@@ -522,7 +522,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
   // Goal packets include temporary helpers; root governance inventories retain verification.
   // Product roots, code-shaped files and the goal-data consumer rows remain excluded by
   // codeRoots even inside a docs root.
-  docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|^\\.changeset/[^/]+\\.md$|\\.md$",
+  docs: "^docs/|^goals/[^/]+/|^explorations/|^research/|\\.md$",
   codeRoots: A.join(
     [
       "^(packages|apps|infra)/",
@@ -595,7 +595,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  * `docs/**`, `goals/<packet>/**`, `explorations/**` and `research/**` are documentation
  * and planning surfaces, including temporary goal helpers and verifier inputs.
  * Root goal governance inventories, the goal paths tests consume ({@link ciGoalDataConsumers})
- * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. `.changeset/*.md` and Markdown
+ * and the root documents tests read ({@link ciTestedDocumentPatterns}) retain verification. Markdown
  * outside product roots also qualify. Paths under `packages/` and `apps/`
  * retain verification, including their Markdown files. The tier-1
  * change profile and Yeet publication reuse this same schema-owned path rule.

@@ -104,7 +104,6 @@ import {
   GithubCheckMode,
   GithubCheckRunReport,
   GithubChecksFallowFeatureMatrix,
-  githubCheckChangesetStatusLane,
   githubCheckCheapGateLanes,
   githubCheckLanePlan,
   githubCheckLanesForModeForTesting,
@@ -2041,7 +2040,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           mode: "affected",
           to: "HEAD",
           last: false,
-          changesetStatus: false,
           validateEnvelopes: false,
         })
       );
@@ -2065,7 +2063,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("names every registered lane after its command with the label as its log prefix", () => {
       const cheapGateLanes = githubCheckLanesForModeForTesting("/repo", "cheap-gates");
       const prePushLanes = githubCheckLanesForModeForTesting("/repo", "pre-push");
-      const registered = [githubCheckChangesetStatusLane("/repo"), ...cheapGateLanes, ...prePushLanes];
+      const registered = [...cheapGateLanes, ...prePushLanes];
       const commandOf = (lane: GithubCheckLaneSpec): string => A.join([lane.step.command, ...lane.step.args], " ");
       const idsByCommand = A.reduce(registered, HM.empty<string, ReadonlyArray<string>>(), (acc, lane) =>
         HM.modifyAt(acc, commandOf(lane), (ids) =>
@@ -2168,7 +2166,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       // Every declared exclusive pre-push lane owns shared state no neighbour may touch.
       expect(
         pipe(
-          githubCheckPrePushLanes("/repo", [githubCheckChangesetStatusLane("/repo")]),
+          githubCheckPrePushLanes("/repo"),
           A.filter((entry) => entry.isolation === "exclusive"),
           A.map((entry) => entry.id)
         )
@@ -2215,7 +2213,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     // running cousin root commands that only approximate them.
     it("dispatches every replayable required lane through the hosted beep ci lane argv", () => {
       const lanes = githubCheckQualityLanesForTesting("/repo");
-      const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main", onMainBranch: false });
+      const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" });
       const hostedArgs = (laneId: CiLaneId): ReadonlyArray<string> =>
         O.getOrThrow(A.head(ciLocalStepsForTesting("/repo", [laneId], prPlan))).args;
 
@@ -2259,7 +2257,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               mode: "affected",
               to: "HEAD",
               last: false,
-              changesetStatus: false,
               validateEnvelopes: false,
               filter: "@beep/schema",
             })
@@ -2289,7 +2286,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             mode: "affected",
             to: "HEAD",
             last: false,
-            changesetStatus: false,
             validateEnvelopes: false,
           });
 
@@ -2316,7 +2312,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const lanes = githubCheckRepoSanityLanesForTesting("/repo");
 
       expect(A.map(lanes, (lane) => lane.id)).toEqual([
-        "repo-sanity:changeset-graph",
         "repo-sanity:tsconfig-sync",
         "repo-sanity:fallow-boundaries-config",
         "repo-sanity:versions",
@@ -2327,14 +2322,13 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "repo-sanity:bun-audit",
       ]);
       expect(A.every(lanes, (lane) => lane.stage === "repo-sanity")).toBe(true);
-      expect(lanes[0]?.step.args).toEqual(["run", "beep", "quality", "changeset-graph"]);
-      expect(lanes[2]?.step.args).toEqual(expectedTurboArgs("fallow:boundaries:config-check", ["--summarize"]));
-      expect(lanes[6]?.step.args).toEqual(["run", "check:configs"]);
-      expect(lanes[7]?.step).toMatchObject({
+      expect(lanes[1]?.step.args).toEqual(expectedTurboArgs("fallow:boundaries:config-check", ["--summarize"]));
+      expect(lanes[5]?.step.args).toEqual(["run", "check:configs"]);
+      expect(lanes[6]?.step).toMatchObject({
         command: "bunx",
         args: ["tsrs", "-p", "goals/tsconfig.ops.json", "--noEmit", "--pretty", "false"],
       });
-      expect(lanes[8]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
+      expect(lanes[7]?.step.args).toEqual(["run", "beep", "quality", "bun-audit"]);
       // `quality:cache-policy` is owned by the cheap-gates tier alone; the pre-push
       // copy made a full verify pay the dry plan twice.
       expect(
@@ -4939,11 +4933,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const testConsole = yield* TestConsole.make;
             const spawner = cheapGatesSpawner(A.empty(), policyCommandKey);
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
-            const changesetStatusLane = githubCheckChangesetStatusLane(process.cwd());
-            const changesetStatusCommand = A.join(
-              [changesetStatusLane.step.command, ...changesetStatusLane.step.args],
-              " "
-            );
 
             yield* withEnvVarEffect(
               "BEEP_YEET_LANE_PROOF_MODE",
@@ -4957,7 +4946,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                     expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
                     expect(logText).toContain('"failurePolicy":"collect-all"');
                     expect(logText).toContain('"status":"passed"');
-                    expect(spawnedPolicyCommands(spawner)).toContain(policyCommandKey(changesetStatusCommand));
                     expect(
                       A.filter(
                         cheapGateLanes,
@@ -4985,17 +4973,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       );
 
       it.effect(
-        "skips changeset status on a main push while running every cheap gate",
+        "runs every cheap gate on a main push",
         flow(
           Effect.fnUntraced(function* () {
             const testConsole = yield* TestConsole.make;
             const spawner = cheapGatesSpawner(A.empty(), policyCommandKey);
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
-            const changesetStatusLane = githubCheckChangesetStatusLane(process.cwd());
-            const changesetStatusCommand = A.join(
-              [changesetStatusLane.step.command, ...changesetStatusLane.step.args],
-              " "
-            );
 
             yield* withEnvVarEffect(
               "BEEP_YEET_LANE_PROOF_MODE",
@@ -5004,10 +4987,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 TestClock.withLive,
                 Effect.tap(
                   Effect.fnUntraced(function* () {
-                    const logLines41 = yield* testConsole.logLines;
-                    const logText = A.join(A.filter(logLines41, isString), "\n");
-                    expect(logText).toContain("[github-checks] quality: skipped changeset status on main push");
-                    expect(spawnedPolicyCommands(spawner)).not.toContain(policyCommandKey(changesetStatusCommand));
                     expect(
                       A.filter(
                         cheapGateLanes,
@@ -5260,7 +5239,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             mode: "affected",
             to: "HEAD",
             last: false,
-            changesetStatus: false,
             validateEnvelopes: true,
           })
         );

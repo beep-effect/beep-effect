@@ -9,11 +9,7 @@ import {
   GateOrderSeedRow,
   GateOrderSortKey,
 } from "@beep/repo-cli/commands/Quality";
-import {
-  githubCheckChangesetStatusLane,
-  githubCheckPrePushLanes,
-  redSchedulingDecision,
-} from "@beep/repo-cli/test/Quality";
+import { githubCheckPrePushLanes, redSchedulingDecision } from "@beep/repo-cli/test/Quality";
 import {
   DEFAULT_GATE_ORDER_COST_SOURCES,
   DEFAULT_GATE_ORDER_SEED,
@@ -61,9 +57,7 @@ const COVERAGE_KINDS: ReadonlyArray<GateOrderSeedFindingKind> = [
   "lane-class-wave-mismatch",
 ];
 
-const declaredLanes: ReadonlyArray<GithubCheckLaneSpec> = githubCheckPrePushLanes("/repo", [
-  githubCheckChangesetStatusLane("/repo"),
-]);
+const declaredLanes: ReadonlyArray<GithubCheckLaneSpec> = githubCheckPrePushLanes("/repo");
 
 const encodeHandoffPretty = S.encodeEffect(S.fromJsonString(GateOrderHandoff, { space: 2 }));
 const encodeHandoff = S.encodeEffect(GateOrderHandoff);
@@ -525,8 +519,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         const decided = A.getSomes(A.map(handoff.lanes, (lane) => lane.decidedBy));
 
         expect(countBy(decided, (key) => key)).toEqual({
-          "cost-p50": 18,
-          "first-red-share": 6,
+          "cost-p50": 16,
+          "first-red-share": 5,
           "declaration-index": 5,
           "lane-class": 1,
         });
@@ -539,7 +533,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             Order.String
           )
         ).toEqual(["quality:coverage", "quality:sast", "quality:security"]);
-        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(27);
+        expect(A.filter(handoff.lanes, (lane) => lane.redScheduling === "stop-after-red").length).toBe(25);
         expect(
           A.every(handoff.lanes, (lane) =>
             O.exists(
@@ -548,10 +542,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
             )
           )
         ).toBe(true);
-        // One cost source per seed row: 31 unique lane ids, exactly the seed's
-        // (`quality:cache-policy` and `quality:shadcn-lint` left the pre-push plan 2026-11-02).
         const costIds = A.map(DEFAULT_GATE_ORDER_COST_SOURCES, (entry) => entry.laneId);
-        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(31);
+        expect(HashSet.size(HashSet.fromIterable(costIds))).toBe(28);
         expect(A.sort(costIds, Order.String)).toEqual(
           A.sort(
             A.map(DEFAULT_GATE_ORDER_SEED.lanes, (row) => row.laneId),
@@ -559,8 +551,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
           )
         );
         expect(countBy(handoff.lanes, (lane) => lane.costBasis)).toEqual({
-          "a1-lane-row": 15,
-          "a1-proxy-row": 15,
+          "a1-lane-row": 14,
+          "a1-proxy-row": 13,
           "external-run": 1,
         });
         expect(

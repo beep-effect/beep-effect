@@ -300,8 +300,7 @@ After updating:
    Repo Sanity runs the same check as its `ci:repo-sanity:check-census-stamp`
    step on every full lane run (the documentation-only path skips it), so a
    bump that leaves the baseline behind fails a required check. On the worker
-   compute profile `yeet final-check` runs only the changeset status for
-   repo-sanity, so there hosted Repo Sanity is the stamp check's proof.
+   compute profile, hosted Repo Sanity proves the stamp check.
 
 ### The check-census gate: what runs where
 
