@@ -148,6 +148,25 @@ describe("R2 command surface", () => {
         })
       );
 
+      it.effect("reports a fleet run that cannot write its receipt", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const parent = yield* fs.makeTempDirectoryScoped({ prefix: "cache-r2-receipt-" });
+          const dangling = path.join(parent, "dangling");
+          yield* fs.symlink(path.join(parent, "gone", "state"), dangling);
+          const before = yield* consoleLines;
+          const refused = yield* runR2(["fleet", "--output", path.join(dangling, "fleet.json"), parent]).pipe(
+            Effect.exit
+          );
+          refused.pipe(Exit.isFailure, assertTrue);
+          const reported = yield* TestConsole.errorLines;
+          expect(A.filter(reported, P.isString)).toEqual([expect.stringContaining("Fleet enrollment failed.")]);
+          const after = yield* consoleLines;
+          expect(after).toBe(before);
+        })
+      );
+
       it.effect("plans and enrolls fleet checkouts, failing when one is blocked", () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
