@@ -1,5 +1,6 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import {
+  classifyNormalizedLog,
   detectGithubJobShapeClass,
   GithubJobRecord,
   GithubJobShapeClass,
@@ -227,6 +228,18 @@ describe("yeet monitor flake fingerprints", () => {
     assertNone(detectYeetMonitorFlakeClass(inTask("error TS2589: excessively deep", "EffectIdiomsError: stale")));
     assertNone(detectYeetMonitorFlakeClass(inTask("Test timed out in 5ms", "EffectIdiomsError: stale")));
     assertSome(detectYeetMonitorFlakeClass(inTask("ok", "Error: Test timed out in 30000ms.")), "ci-timeout");
+  });
+
+  it("keeps a failed test's timeout in a run cut short, which has no failure section to name it", () => {
+    const reported = [
+      " RUN  v5.1.0 /repo",
+      " ❯ test/slow.test.ts (2 tests | 1 failed) 30012ms",
+      "   × reads the whole ledger 30001ms",
+      "     → Test timed out in 30000ms.",
+      " ✓ test/quick.test.ts (1 test) 5ms",
+    ];
+    assertSome(classifyNormalizedLog(A.join(reported, "\n")), "ci-timeout");
+    assertNone(classifyNormalizedLog(A.join([...reported, "   Duration  31.02s"], "\n")));
   });
 
   it("refuses the retired torn-read TS2306 signature", () => {
