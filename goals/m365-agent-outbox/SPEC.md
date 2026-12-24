@@ -300,41 +300,45 @@ assignments scoped to the one mailbox: `Application Mail.ReadWrite`,
 
 ## Acceptance Criteria
 
-- [ ] `@beep/m365` has the mail-outbound verbs, fixture-proven for method,
+- [x] `@beep/m365` has the mail-outbound verbs, fixture-proven for method,
       URL, headers, body and decoded response; the upload session path is
       proven for chunk boundaries and for the absent bearer token on chunk
       requests; a send whose outcome is unknown fails as `"ambiguous write"`.
-- [ ] The send guard is property-tested: it accepts exactly the drafts whose
+- [x] The send guard is property-tested: it accepts exactly the drafts whose
       recipients, subject and attachments equal the expectation.
-- [ ] The attachment source rejects relative paths, paths outside the roots,
+- [x] The attachment source rejects relative paths, paths outside the roots,
       symlinks that leave the roots, non-regular files, and files over the
       limits.
-- [ ] No send happens when the intent record cannot be written; every send
-      attempt leaves an intent and an outcome record.
-- [ ] Recovery fixtures distinguish accepted request, positively observed sent
+- [x] No send happens when the intent record cannot be written; every send
+      attempt leaves an intent and an outcome record. Holds trivially since
+      D-29: no tool sends, and a test proves none reaches the send verb.
+- [x] Retired by D-29, not met: Recovery fixtures distinguish accepted request, positively observed sent
       copy and delivery; missing draft, delayed visibility, moved default ID,
       deleted message, stale/mismatched identity and read timeout never turn an
       unknown send into success or trigger another POST. A matching sent-copy
       positive control appends reconciliation evidence without erasing history.
-- [ ] Journal evolution preserves the v1 `sent` interpretation as Graph request
+- [x] In the narrow form D-29 keeps (schema stays at version 1 and a
+      historical `sent` record still decodes): Journal evolution preserves the v1 `sent` interpretation as Graph request
       acceptance and decodes historical records without silently relabelling them.
-- [ ] The outbox server passes the `@beep/mcp-kit` conformance runner, and a
+- [x] The outbox server passes the `@beep/mcp-kit` conformance runner, and a
       test proves that only `m365_outbox_send_draft` can reach the send verb.
-- [ ] `send_draft` refuses a draft the audit log has no creation record for,
+- [x] `send_draft` refuses a draft the audit log has no creation record for,
       and `update_event` refuses an event it has no creation record for or
       that has an attendee; neither refusal reaches the write verb.
-- [ ] No span of a chunked upload holds the upload URL or its token.
-- [ ] The read-only `beep-m365` server's tool list is unchanged.
-- [ ] `.mcp.json` registers `beep-m365-outbox`; a session without the
+- [x] No span of a chunked upload holds the upload URL or its token.
+- [x] The read-only `beep-m365` server's tool list is unchanged. Held through
+      #3859; retired when the great deletion removes that server (D-30).
+- [x] `.mcp.json` registers `beep-m365-outbox`; a session without the
       credentials sees a failed server, not a broken session.
-- [ ] The registration runbook has been handed to the operator together with
+- [x] The registration runbook has been handed to the operator together with
       workstream A's, and the live smoke (credential-gated; a write opt-in
       for creating and deleting a draft, a separate send opt-in for one
       message from the mailbox to itself with one synthetic attachment) has
-      been run once, with a receipt in `history/`.
-- [ ] `bun run beep quality package-verify` passes for `@beep/m365` and
+      been run once, with a receipt in `history/`
+      (`history/2026-10-06-live-smoke.md`).
+- [x] `bun run beep quality package-verify` passes for `@beep/m365` and
       `@beep/m365-mcp`.
-- [ ] No unrelated refactors or formatting churn.
+- [x] No unrelated refactors or formatting churn.
 
 ## Verification Matrix
 
@@ -405,6 +409,30 @@ No lane is working on it. Resume with `bun run beep goals set-status m365-agent-
 Lane chore/finish-board-pause-b2
 
 Reverse: goals set-status m365-agent-outbox active when it is picked up
+
+### D-30: the read-only server leaves with the practice gateway, so its tool-list criterion is retired, 2026-12-24
+
+The great deletion (`goals/great-deletion/decisions/2026-12-24-one-service-one-extension.md`) removes `apps/practice-gateway`. Its `src/M365Provider.ts` is the last importer of the read-only `beep-m365` server in `@beep/m365-mcp`, so the read half loses its only user and goes in the same pull request (the campaign's P5C lane). Settled between this lane and the campaign's orchestrator on 2026-12-24: the campaign deletes it, because the gateway deletion is several merges away and this goal closes first.
+
+What changes in this SPEC:
+
+- Acceptance criterion "The read-only `beep-m365` server's tool list is unchanged" held through this goal's last pull request (#3859; `test/OutboxServer.test.ts` pins the list) and is retired from the moment P5C merges. It guarded a neighbour that will no longer exist.
+- The rule it protected stays in its outbox form: the outbox toolkit's tool names stay pinned by test, and only `m365_outbox_send_draft` can reach the send verb.
+
+What P5C deletes from `packages/drivers/m365-mcp`, and nothing else:
+
+- `src/bin.ts`, `src/M365Tools.ts`, `src/M365Handlers.ts`.
+- `src/Server.ts`, after moving `M365McpServerConfig` out of it. `src/OutboxServer.ts` and `src/bin-outbox.ts` import that class, so it moves into `src/OutboxServer.ts` (or `Server.ts` is cut down to it). `M365_MCP_INSTRUCTIONS`, `M365McpRegistrationsLive` and `makeServerLayer` go.
+- `test/Server.test.ts` and `test/SanitizedSpan.test.ts`.
+- In `test/OutboxServer.test.ts`: the `READ_ONLY_TOOL_NAMES` list, the read-only assertions in "pins the outbox tool names", and the test "answers the same handshake on the read-only server ...", with the imports `M365_MCP_INSTRUCTIONS`, `M365Toolkit` and `makeServerLayer`.
+- In `src/index.ts`: the `M365Handlers.ts`, `M365Tools.ts` and `Server.ts` re-exports (keep `M365McpServerConfig` exported from wherever it lands).
+- The "Read-only server" section and table row of `README.md`, the `beep-m365` bullet of `AGENTS.md`, and the `M365Handlers.ts`, `M365Tools.ts` and `Server.ts` rows of `standards/coverage.regression-baseline.jsonc`.
+
+What stays: every `src/Outbox*.ts`, `src/bin-outbox.ts`, `src/internal/` (all three files are used by the outbox), every `test/Outbox*`, `test/Version.test.ts`, `test/integration/Outbox.live.test.ts`, and the `beep-m365-outbox` entry in `.mcp.json`. `.mcp.json` has no `beep-m365` entry to remove.
+
+Lane feat/m365-agent-outbox-finish
+
+Reverse: Restore src/bin.ts, Server.ts, M365Tools.ts, M365Handlers.ts and their two tests from the parent of the great-deletion P5C merge commit, and restore the acceptance line
 
 ### Resumed: the tenant mail proof that paused the packet has run, 2026-12-24
 

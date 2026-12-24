@@ -9,10 +9,10 @@ Status: `active`
 | Phase | Status | Goal | Exit criteria |
 | --- | --- | --- | --- |
 | P0 Research | complete | Compare the connector route with a firm-owned route and ground the design in workstream A's lane. | `SPEC.md` recommendation, relation table and Decision Log are written. |
-| P1 Implement | in progress | Build the slices below. | Acceptance criteria are met. |
-| P2 Verify | pending | Package handoffs, property tests, live smoke after registration. | Verification is green or blockers are documented. |
-| P3 Yeet: PR to mergeable | pending | Publish each slice through yeet and drive it to mergeable. | Each PR is merge-ready; zero unresolved review threads. |
-| P4 Close | pending | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
+| P1 Implement | complete | Build the slices below. | Acceptance criteria are met. |
+| P2 Verify | complete | Package handoffs, property tests, live smoke after registration. | Verification is green or blockers are documented. |
+| P3 Yeet: PR to mergeable | complete | Publish each slice through yeet and drive it to mergeable. | Each PR is merge-ready; zero unresolved review threads. |
+| P4 Close | in progress | Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
 ## Slices
 
@@ -25,7 +25,7 @@ two. Slice 0 and slice 3 are their own PRs.
 | 0 | This packet and the registration runbook. | `goals/m365-agent-outbox`, `docs/runbooks` | Nothing |
 | 1 | `@beep/m365` mail-outbound verbs: create draft, add attachment (single request and upload session), get draft with `bccRecipients`, send draft, delete draft. Fixture tests. | `packages/drivers/m365`, `packages/drivers/m365-mcp` (test stubs) | Workstream A's slice 1 (`feat/m365-write-lane`) merged to `main` |
 | 2 | The outbox server: tool schemas, send guard, attachment source, audit log, handlers, server layer, `bin-outbox.ts`, `.mcp.json` entry, conformance and guard tests, the credential-gated live smoke. | `packages/drivers/m365-mcp`, `.mcp.json` | Slice 1 |
-| 3 | Reply, reply-all and forward drafts; draft update; tests that raise the `@beep/m365-mcp` coverage rows recorded as a baseline in #1471. Next PR. | `packages/drivers/m365`, `packages/drivers/m365-mcp` | Slice 2 live (done: #1471, live smoke) |
+| 3 | Reply, reply-all and forward drafts; draft update; tests that raise the `@beep/m365-mcp` coverage rows recorded as a baseline in #1471. Merged as #3848 (driver verbs), #3855 (outbox tools) and #3859 (coverage). | `packages/drivers/m365`, `packages/drivers/m365-mcp` | Slice 2 live (done: #1471, live smoke) |
 
 Slice 1 is developed on a branch cut from workstream A's commit and merges
 `main` once after A's PR lands. It is not published as a stacked PR: a stacked
@@ -75,7 +75,9 @@ git diff --check -- goals/m365-agent-outbox
 
 ## Research intake checkpoint (2026-10-06)
 
-Before the send/audit fixture phase closes, implement SPEC D-28 and the bounded
-[unknown-outcome matrix](research/RESEARCH-CORPUS-2026-10.md). Preserve the owner
-and phase order; this adds positive reconciliation evidence, not another send
-path or a claim that production behavior has been fixed.
+Retired on 2026-12-24 by D-29
+(`decisions/2026-12-24-send-stays-closed-d28-retired.md`): no tool sends, so
+there is no unknown send outcome to reconcile. The checkpoint asked for SPEC
+D-28 and the bounded
+[unknown-outcome matrix](research/RESEARCH-CORPUS-2026-10.md) before the
+send/audit fixture phase closed; that work returns only if sending is reopened.
