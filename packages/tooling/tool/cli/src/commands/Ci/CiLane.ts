@@ -43,7 +43,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
+import { dual, flow, memoize, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
@@ -106,6 +106,7 @@ import {
 } from "./CiPropertySweep.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
 import { DOCS_POLICY_ROOT_TASKS } from "./DocsPolicy.ts";
+import { oncePerKey } from "./RoutePlanRegistry.service.ts";
 import type { FsUtils } from "@beep/repo-utils";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -1161,6 +1162,17 @@ export const proveCiLanePartition = Effect.fn("CiLane.proveCiLanePartition")(fun
   });
 });
 
+const placedPartitionsOfLane = memoize((table: ReadonlyArray<CiLanePartition>) =>
+  memoize((taskPackageNames: ReadonlyArray<string>) =>
+    oncePerKey((laneId) =>
+      withCiLaneDefaultPlacements(
+        A.filter(table, (candidate) => candidate.lane === laneId),
+        taskPackageNames
+      )
+    )
+  )
+);
+
 /**
  * List the partitions of one lane that a run has to allocate for a Turbo selection.
  *
@@ -1211,10 +1223,7 @@ export const plannedCiLanePartitions: {
   ): ReadonlyArray<CiLanePartitionId> => {
     const selectedPackages = HashSet.fromIterable(selectedTaskPackageNames);
     return pipe(
-      withCiLaneDefaultPlacements(
-        A.filter(table, (candidate) => candidate.lane === laneId),
-        taskPackageNames
-      ),
+      placedPartitionsOfLane(table)(taskPackageNames)(laneId),
       A.filter(
         (partition) =>
           isIntegrationRestPartition(laneId, O.fromUndefinedOr(partition.shard)) ||
@@ -1625,6 +1634,8 @@ const FALLOW_SUB_LANES: ReadonlyArray<FallowSubLane> = [
 ];
 // decision: hosted-runner-concurrency
 const FALLOW_SUB_LANE_CONCURRENCY = 3;
+// decision: repo-sanity-steps-abreast
+const REPO_SANITY_STEP_CONCURRENCY = 3;
 
 const fallowReportPath = (lane: string, advisory: boolean): string =>
   `.beep/fallow/${lane}.${advisory ? "advisory" : "check"}.json`;
@@ -1703,7 +1714,7 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  * @param repoRoot - Repository root used as every subprocess working directory.
  * @param laneId - CI lane to plan.
  * @param options - Lane shape options.
- * @returns Planned steps in execution order.
+ * @returns Planned steps in the order they start.
  * @category testing
  * @since 0.0.0
  */
@@ -1885,6 +1896,8 @@ export const ciLaneStepsForTesting: {
         }
         return [
           bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
+          bunRunStep(repoRoot, "ci:repo-sanity", ["beep", "quality", "github-checks", "repo-sanity", "--collect-all"]),
+          repoScans,
           modelFirst,
           bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
           // The single-checker census baseline records the compiler it was measured with, and a
@@ -1909,9 +1922,7 @@ export const ciLaneStepsForTesting: {
             ...(options.push ? ["--push"] : []),
           ]),
           bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
-          bunRunStep(repoRoot, "ci:repo-sanity", ["audit:github", "repo-sanity"]),
           rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
-          repoScans,
           ...skillsLock,
         ];
       },
@@ -2253,9 +2264,13 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
  *
  * `beep ci lane <id>` plans the body and hands it to this runner, so a test
  * that substitutes the body steps exercises the same runner hosted CI uses.
- * The one exception is `docs-policy`: its steps run abreast as one buffered
- * collecting group, which still collects every red. The `check` lane runs its
- * body here and, only once the body is green, its check-census gate step.
+ * Repo Sanity's steps only read the hosted checkout, so they run three at a
+ * time, each with its output held and printed as one block when it ends;
+ * `serial` streams them one at a time in plan order, which is what a run
+ * outside GitHub Actions does. The one lane planned here that uses its own
+ * runner is `docs-policy`, whose steps also run abreast as one buffered
+ * collecting group. The `check` lane runs its body here and, only once the body
+ * is green, its check-census gate step.
  *
  * **Example** (Run a lane body)
  *
@@ -2267,21 +2282,30 @@ export const ciLaneFailurePolicy = (laneId: CiLaneId): GithubCheckFailurePolicy 
  * ```
  *
  * @param laneId - CI lane whose policy and log label apply.
- * @param steps - The lane body's steps in execution order.
+ * @param steps - The lane body's steps in the order they start.
+ * @param serial - Run Repo Sanity's steps one at a time instead of three.
  * @category use-cases
  * @since 0.0.0
  */
+// decision: repo-sanity-steps-abreast
 export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
   laneId: CiLaneId,
-  steps: ReadonlyArray<QualityTaskStep>
+  steps: ReadonlyArray<QualityTaskStep>,
+  serial?: boolean
 ) {
-  yield* ciLaneFailurePolicy(laneId) === "fail-fast"
-    ? Effect.forEach(steps, (step) => runQualityTaskStreamingStepGroup(`ci:${laneId}`, [step]), {
-        concurrency: 1,
-        discard: true,
-      })
-    : runQualityTaskStreamingStepGroup(`ci:${laneId}`, steps);
+  const label = `ci:${laneId}`;
+  if (ciLaneFailurePolicy(laneId) === "fail-fast") {
+    return yield* Effect.forEach(steps, (step) => runQualityTaskStreamingStepGroup(label, [step]), {
+      concurrency: 1,
+      discard: true,
+    });
+  }
+  const abreast = CiLaneId.is["repo-sanity"](laneId) && serial !== true;
+  return yield* runQualityTaskStreamingStepGroup(label, steps, abreast ? REPO_SANITY_STEP_CONCURRENCY : 1, abreast);
 });
+
+// decision: repo-sanity-steps-abreast
+const runsOnGithubActions = configStringOption("GITHUB_ACTIONS").pipe(Effect.map(O.contains("true")));
 
 const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
   repoRoot: string,
@@ -2315,7 +2339,7 @@ const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
       (lane) => lane === "property" && isFullPropertySweep(options),
       () => runFullPropertyLane(repoRoot, steps, options)
     ),
-    Match.orElse(() => runCiLaneSteps(laneId, steps))
+    Match.orElse(() => Effect.flatMap(runsOnGithubActions, (hosted) => runCiLaneSteps(laneId, steps, !hosted)))
   );
 });
 
