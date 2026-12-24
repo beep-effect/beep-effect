@@ -27,8 +27,7 @@ Reserved now, deployed later by per-surface goals.
 | `/ns` | nested path | identity dereference (exact registry) |
 | `/taxonomy` | nested path | HTML discovery projection of `/ns` |
 | `/docs` | nested path | package documentation |
-| `/api` | nested path | Scalar docs for every HttpApi contract (today `apps/labs/api-docs`) |
-| `/storybook` | nested path | Storybook |
+| `/api` | nested path | Scalar docs for every HttpApi contract |
 | `/llms.txt` | file | agent index |
 | `/mcp` | nested path | MCP surface |
 | `/labs/<name>` | lab | hosted projection of `apps/labs/<name>` via `labRoute` |

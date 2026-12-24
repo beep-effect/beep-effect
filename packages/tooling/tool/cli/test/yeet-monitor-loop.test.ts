@@ -1,5 +1,6 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import {
+  classifyNormalizedLog,
   detectGithubJobShapeClass,
   GithubJobRecord,
   GithubJobShapeClass,
@@ -60,6 +61,7 @@ const ts2589FlakeLog = ghLog("Check", "Run bun run check", [
   "##[group]Run bun run check",
   "@beep/box:build: error TS2589: Type instantiation is excessively deep and possibly infinite.",
   "Failed:    @beep/box#build",
+  "##[error]Process completed with exit code 1.",
 ]);
 
 const locatedTs2589Log = ghLog("Check", "Run bun run check", [
@@ -70,6 +72,7 @@ const locatedTs2589Log = ghLog("Check", "Run bun run check", [
 const genuineTypeErrorLog = ghLog("Check", "Run bun run check", [
   "@beep/ui:check: src/Panel.tsx(3,5): error TS2322: Type 'string' is not assignable to type 'number'.",
   "Failed:    @beep/ui#check",
+  "##[error]Process completed with exit code 1.",
 ]);
 
 const suiteTimeoutLog = ghLog("Test Unit", "Run vitest", [
@@ -184,6 +187,59 @@ describe("yeet monitor flake fingerprints", () => {
     // A job cancelled because a sibling failed carries no timeout evidence;
     // classifying it would spend a rerun on a fail-fast side effect.
     assertNone(detectYeetMonitorFlakeClass(cancelledSiblingLog));
+  });
+
+  it("refuses a fixture a passing test printed, and keeps a timeout of the run itself", () => {
+    const run = (printed: ReadonlyArray<string>, failure: string) =>
+      ghLog("Test Unit", "Run vitest", [
+        "\u001B[1m\u001B[46m RUN \u001B[49m\u001B[22m v5.1.0 /repo",
+        "stderr | test/quality-tasks.test.ts > prints a fixture",
+        ...printed,
+        " ✓ test/quality-tasks.test.ts (421 tests) 58009ms",
+        "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+        " FAIL  test/index.test.ts > matches",
+        failure,
+        "   Duration  249.03s",
+      ]);
+    const depth = ["@beep/box:build: error TS2589: excessively deep", "Failed:    @beep/box#build"];
+    assertNone(detectYeetMonitorFlakeClass(run(depth, "EffectIdiomsError: stale")));
+    assertNone(detectYeetMonitorFlakeClass(run(["Test timed out in 5ms"], "EffectIdiomsError: stale")));
+    assertSome(detectYeetMonitorFlakeClass(run([], "Error: Test timed out in 30000ms.")), "ci-timeout");
+  });
+
+  it("refuses a fixture a Turbo test task printed, and keeps a timeout of its run", () => {
+    const inTask = (printed: string, failure: string) =>
+      ghLog("Check", "Run bun run test", [
+        ...A.map(
+          [
+            " RUN  v5.1.0 /repo",
+            "stderr | test/quality-tasks.test.ts > prints a fixture",
+            printed,
+            " ✓ test/quality-tasks.test.ts (421 tests) 58009ms",
+            "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+            " FAIL  test/index.test.ts > matches",
+            failure,
+            "   Duration  249.03s",
+          ],
+          (line) => `@beep/box:test: ${line}`
+        ),
+        " Failed:    @beep/box#test",
+      ]);
+    assertNone(detectYeetMonitorFlakeClass(inTask("error TS2589: excessively deep", "EffectIdiomsError: stale")));
+    assertNone(detectYeetMonitorFlakeClass(inTask("Test timed out in 5ms", "EffectIdiomsError: stale")));
+    assertSome(detectYeetMonitorFlakeClass(inTask("ok", "Error: Test timed out in 30000ms.")), "ci-timeout");
+  });
+
+  it("keeps a failed test's timeout in a run cut short, which has no failure section to name it", () => {
+    const reported = [
+      " RUN  v5.1.0 /repo",
+      " ❯ test/slow.test.ts (2 tests | 1 failed) 30012ms",
+      "   × reads the whole ledger 30001ms",
+      "     → Test timed out in 30000ms.",
+      " ✓ test/quick.test.ts (1 test) 5ms",
+    ];
+    assertSome(classifyNormalizedLog(A.join(reported, "\n")), "ci-timeout");
+    assertNone(classifyNormalizedLog(A.join([...reported, "   Duration  31.02s"], "\n")));
   });
 
   it("refuses the retired torn-read TS2306 signature", () => {
@@ -783,6 +839,7 @@ const jobLogFallbackScenarioList: ReadonlyArray<readonly [number, JobLogFallback
         output: ghLog("Test Unit", "Run vitest", [
           "fixture: run 12 is still in progress; logs will be available when it is complete",
           "Error: Test timed out in 30000ms.",
+          "##[error]Process completed with exit code 1.",
         ]),
       },
       endpoint: "unreachable",
@@ -830,6 +887,31 @@ const jobLogFallbackScenarioList: ReadonlyArray<readonly [number, JobLogFallback
       name: "Unsliced primary, two failed steps",
       primary: { exitCode: 0, output: ghLog("Check", "UNKNOWN STEP", ["Error: Test timed out in 30000ms."]) },
       endpoint: { exitCode: 0, output: typeErrorThenTimedOutLog },
+    },
+  ],
+  [
+    994,
+    {
+      name: "Primary step cut before its error",
+      primary: {
+        exitCode: 0,
+        output: A.join(
+          [
+            ghLog("Test Unit", "Run vitest", ["[ci] bunx turbo run test --dry-run=json"]),
+            ghLog("Test Unit", "Upload evidence", ["##[error]No files were found with the provided path"]),
+          ],
+          "\n"
+        ),
+      },
+      endpoint: { exitCode: 0, output: annotatedThenTimedOutLog },
+    },
+  ],
+  [
+    995,
+    {
+      name: "Container action without an error line",
+      primary: { exitCode: 0, output: ghLog("Scan", "Run scan", ["timed out after 5 seconds"]) },
+      endpoint: { exitCode: 0, output: stampedLog(["##[group]Run scan", "timed out after 5 seconds"]) },
     },
   ],
 ];
@@ -915,6 +997,8 @@ it.layer(jobLogFallbackSpawnerLayer, { timeout: "30 seconds" })("per-job log end
           [991, "ci-timeout", false],
           [992, null, false],
           [993, null, false],
+          [994, "ci-timeout", false],
+          [995, "ci-timeout", false],
         ]
       );
       const plan = planYeetMonitorReruns(emptyYeetMonitorRerunBudget, "abc123", jobs);
@@ -934,6 +1018,8 @@ it.layer(jobLogFallbackSpawnerLayer, { timeout: "30 seconds" })("per-job log end
           "awaiting-run",
           "needs-code-fix",
           "needs-code-fix",
+          "awaiting-run",
+          "awaiting-run",
         ]
       );
       expect(A.filter(spawnLines(jobLogFallbackSpawner), readsUnreachableEndpoint)).toStrictEqual([]);

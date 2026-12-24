@@ -27,7 +27,7 @@ Scope:
 
 - In: `packages/tooling/tool/cli` (scheduler, Yeet final-check, monitor,
   review window, proof ledger, wave order, coverage scope) and its tests;
-  `apps/labs/ciops`; yeet and orchestrate skills; the AGENTS.md lines D12
+  apps/labs/ciops; yeet and orchestrate skills; the AGENTS.md lines D12
   and D15 amend; this packet.
 - Out: GitHub reads, the monitor identity and the REST reserve (the three
   github-* goals); SCHE-09, MEAS-* and PERIL-11 (certainty-scorecard);
@@ -68,8 +68,7 @@ behavior, dependencies, lockfiles, generated files, or destructive state
 yourself when the goal needs them: record each as a decision file (`bun run beep goals decisions add`) with
 its reason and how to reverse it, then continue. Land the reversal path for an
 irreversible change (a tested down-migration, a backup of deleted state) before
-the change merges, and ship a breaking public API or schema change with a major
-changeset. Escalate only what AGENTS.md "Autonomy" lists.
+the change merges. Escalate only what AGENTS.md "Autonomy" lists.
 
 The final PR carries the reflection and writes `closeout` naming itself. Done
 only when this passes and `goals completion refresh --slug local-proof-under-ten` prints

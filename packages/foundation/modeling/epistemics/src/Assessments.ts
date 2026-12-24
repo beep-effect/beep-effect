@@ -41,9 +41,9 @@ const isAssessed = S.is(AssessedView);
  *
  * ```ts
  * import { makeAssessments } from "@beep/epistemics/Assessments"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
- * const Coordinates = makeAssessments({ $I: $ScratchpadId.create("Checks"), coordinates: { score: S.Int } })
+ * const Coordinates = makeAssessments({ $I: $EpistemicsId.create("Checks"), coordinates: { score: S.Int } })
  * console.log(S.is(Coordinates)({}))
  * ```
  *
@@ -126,9 +126,9 @@ export class InvalidAssessment extends S.Opaque<InvalidAssessment, { readonly br
  *
  * ```ts
  * import { makeAssessmentArrows } from "@beep/epistemics/Assessments"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
- * const arrows = makeAssessmentArrows({ $I: $ScratchpadId.create("Checks"), coordinates: { score: S.Int } })
+ * const arrows = makeAssessmentArrows({ $I: $EpistemicsId.create("Checks"), coordinates: { score: S.Int } })
  * console.log(typeof arrows.updateAssessment)
  * ```
  *

@@ -37,7 +37,7 @@ const twMerge = extendTailwindMerge({
       "bg-image": [{ bg: ["oip-hero-scrim"] }],
       gap: [{ gap: ["toggle-group"] }],
       w: [{ w: ["full-minus-2px", "sidebar-icon-floating", "sync-panel"] }],
-      h: [{ h: ["full-minus-2px", "full-minus-px", "story-canvas", "switch"] }],
+      h: [{ h: ["full-minus-2px", "full-minus-px", "switch"] }],
       "max-w": [{ "max-w": ["full-gutter", "measure"] }],
       "max-h": [{ "max-h": ["combobox-list", "drawer", "viewport-inset"] }],
       "min-h": [{ "min-h": ["sidebar-inset"] }],

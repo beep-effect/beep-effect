@@ -7,15 +7,13 @@
  * BunResolver, RootCatalog, PackageTestTypecheck); each now rejects comments
  * and trailing commas, while the same document as strict JSON still reads.
  *
- * The root workspace-pattern readers of ChangesetGraph and the Quality tasks
+ * The root workspace-pattern readers of Quality tasks
  * moved onto `@beep/repo-workspaces` `WorkspacePatterns` in 4-A2; their pins
  * live in that package's `WorkspacePatterns.test.ts`.
  */
 import { readTestTypecheckManifest } from "@beep/repo-cli/commands/Lint";
 import {
   readCatalogUsageManifest,
-  readChangesetGraphWorkspaceManifest,
-  readChangesetStatusWorkspacePackage,
   readPackageVerifyWorkspace,
   readQualityTaskManifest,
   readRootCatalogs,
@@ -100,27 +98,6 @@ describe("package.json site readers reject JSONC", () => {
 });
 
 describe("package.json site readers on strict JSON", () => {
-  it.effect("ChangesetGraph reads workspace members", () =>
-    Effect.gen(function* () {
-      const member = yield* readChangesetGraphWorkspaceManifest('{"name":"@beep/demo","private":true}', path);
-      strictEqual(member.name, "@beep/demo");
-      assertTrue(member.isPrivate);
-    })
-  );
-
-  it.effect("ChangesetStatus requires a name", () =>
-    Effect.gen(function* () {
-      const workspace = yield* readChangesetStatusWorkspacePackage(
-        '{"name":"@beep/demo","private":true}',
-        "packages/demo"
-      );
-      strictEqual(workspace.publishEnabled, false);
-      assertNone(workspace.version);
-      const error = yield* Effect.flip(readChangesetStatusWorkspacePackage("{}", "packages/demo"));
-      assertTrue(Str.includes("does not declare a package name")(error.message));
-    })
-  );
-
   it.effect("PackageVerify defaults absent scripts", () =>
     Effect.gen(function* () {
       const workspace = yield* readPackageVerifyWorkspace('{"name":"@beep/demo"}', path, "@beep/demo", "packages/demo");

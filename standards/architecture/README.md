@@ -84,7 +84,7 @@ back here for the rationale once the shape clicks.
 | [`10-cross-slice-coordination.md`](./10-cross-slice-coordination.md) | Integration facts, published streams and inboxes, synchronous calls through consumer ports; legacy `shared/use-cases` event promotion; God Process Manager anti-pattern. |
 | [`11-evolution-and-deprecation.md`](./11-evolution-and-deprecation.md) | Slice retirement, `shared/use-cases` versioning, port deprecation, feature-flag lifetime. |
 | [`12-observability.md`](./12-observability.md)                       | Span naming, attribute conventions, logging vs tracing vs Console; slice boundaries as span boundaries. |
-| [`13-onboarding-the-minimum-viable-slice.md`](./13-onboarding-the-minimum-viable-slice.md) | Scratchpad lane, the smallest model-first slice, the first fact another context reads, slice-path reading guide. |
+| [`13-onboarding-the-minimum-viable-slice.md`](./13-onboarding-the-minimum-viable-slice.md) | Experiments, the smallest model-first slice, the first fact another context reads, slice-path reading guide. |
 | [`14-ecosystem-packages.md`](./14-ecosystem-packages.md) | Why publishable repo-authored libraries get their own flat family: inverted `@beep/*` gate, style-law scoping, artifact/peer policy, release lane, gate profile, promotion/demotion. |
 | [`15-lab-apps.md`](./15-lab-apps.md) | Why law-abiding experiments get `apps/labs/*`: full code law with path-scoped ceremony exemption, zero-root-churn registration geometry, manifest/disposition lifecycle, promotion runbook, pre-v1 retirement class. |
 | [`16-knowledge-stack.md`](./16-knowledge-stack.md) | The text-knowledge stack: eight layers and their DAG, identity regimes, occurrence-first anchoring, admission with two witnesses, assessments, matter walls, the agent surface, and what counts as a law. |
@@ -101,8 +101,8 @@ the ones that contact has not settled.
   is in place. `lint:promotion-records` is still only a name in these
   documents; no lint command implements it.
 - **Cross-slice workflow boundaries.** `10-cross-slice-coordination.md`
-  codifies integration facts and published streams, proven in the
-  `scratchpad/model-first-slices/` prototype and not yet in a repo slice. The
+  codifies integration facts and published streams. The model-first prototype
+  proved them in isolation. No repo slice uses them yet. The
   God Process Manager diagnostic has not caught a real case in this repo.
 - **Deprecation windows.** The 2026-09-02 decision removes unreleased in-repo
   symbols on discovery. The 2-minor-release / 1-quarter / 6-week defaults in

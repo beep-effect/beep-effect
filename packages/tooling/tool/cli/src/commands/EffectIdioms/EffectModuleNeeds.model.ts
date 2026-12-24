@@ -35,7 +35,6 @@ import type { EffectNeed } from "./EffectIdioms.model.ts";
  */
 export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArray<EffectNeed>>> = {
   "@effect/ai-anthropic": ["ai"],
-  "@effect/ai-openai": ["ai"],
   "@effect/atom-react": ["mutable-state"],
   "@effect/doctest": ["testing"],
   "@effect/openapi-generator": ["network"],
@@ -60,6 +59,7 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "effect/ai/EmbeddingModel": ["ai"],
   "effect/ai/IdGenerator": ["ai"],
   "effect/ai/LanguageModel": ["ai"],
+  "effect/ai/McpApps": ["ai", "network", "ui"],
   "effect/ai/McpClient": ["ai", "network"],
   "effect/ai/McpClientError": ["ai"],
   "effect/ai/McpProtocol": ["ai"],
@@ -190,8 +190,11 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "effect/Effectable": ["wiring"],
   "effect/encoding/Base64": ["text"],
   "effect/encoding/Base64Url": ["text"],
+  "effect/encoding/Crc32": ["text", "files-processes"],
+  "effect/encoding/Crc32c": ["text", "files-processes"],
   "effect/encoding/Csv": ["text", "streaming"],
   "effect/encoding/EncodingError": ["text"],
+  "effect/encoding/Fnv1a": ["text", "comparison"],
   "effect/encoding/Hex": ["text"],
   "effect/encoding/Ini": ["text", "config"],
   "effect/encoding/Json5": ["text", "config"],
@@ -351,6 +354,7 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "effect/persistence/Persistence": ["storage"],
   "effect/persistence/RateLimiter": ["resilience", "storage"],
   "effect/persistence/Redis": ["storage"],
+  "effect/persistence/StorageManager": ["storage"],
   "effect/persistence/UserDirectories": ["files-processes"],
   "effect/PlatformError": ["files-processes"],
   "effect/Pool": ["concurrency"],
@@ -451,6 +455,8 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "effect/SynchronizedRef": ["mutable-state", "concurrency"],
   "effect/Take": ["streaming"],
   "effect/Terminal": ["files-processes", "cli"],
+  "effect/testing/Assert": ["testing"],
+  "effect/testing/Spy": ["testing"],
   "effect/testing/TestClock": ["testing", "time"],
   "effect/testing/TestConsole": ["testing"],
   "effect/testing/TestSchema": ["testing", "modeling"],
@@ -654,7 +660,6 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  */
 export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "@effect/ai-anthropic": "@beep/anthropic",
-  "@effect/ai-openai": "@beep/openai",
   "@effect/openapi-generator": "@beep/codegen-kit",
   "@effect/opentelemetry": "@beep/observability",
   "@effect/sql-pg": "@beep/postgres",

@@ -29,11 +29,11 @@ import type { SchemaIdentity } from "../Factory/index.ts";
  *
  * ```ts
  * import { makeClaimEvidenceBasis } from "@beep/epistemics/ClaimEvidenceReview"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
  * const { ClaimEvidenceBasisSchema } = makeClaimEvidenceBasis({
- *   $I: $ScratchpadId.create("party/ClaimEvidenceReview"),
+ *   $I: $EpistemicsId.create("party/ClaimEvidenceReview"),
  *   claimRef: S.NonEmptyString
  * })
  * console.log(Object.keys(ClaimEvidenceBasisSchema.fields).length) // 5
@@ -77,10 +77,10 @@ export const makeClaimEvidenceBasis = <ClaimRef extends S.Top>(config: {
  *
  * ```ts
  * import { makeClaimEvidenceBasis, makeClaimEvidenceReview } from "@beep/epistemics/ClaimEvidenceReview"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ClaimEvidenceReview")
+ * const $I = $EpistemicsId.create("party/ClaimEvidenceReview")
  * const { ClaimEvidenceBasisSchema } = makeClaimEvidenceBasis({ $I, claimRef: S.NonEmptyString })
  * const { ClaimEvidenceReviewSchema } = makeClaimEvidenceReview({
  *   $I,
@@ -131,10 +131,10 @@ export const makeClaimEvidenceReview = <Basis extends S.Top, Reviewer extends S.
  *   makeClaimEvidenceReview,
  *   makeClaimEvidenceReviewStatus
  * } from "@beep/epistemics/ClaimEvidenceReview"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ClaimEvidenceReview")
+ * const $I = $EpistemicsId.create("party/ClaimEvidenceReview")
  * const { ClaimEvidenceBasisSchema } = makeClaimEvidenceBasis({ $I, claimRef: S.NonEmptyString })
  * const { ClaimEvidenceReviewSchema } = makeClaimEvidenceReview({
  *   $I,
@@ -239,11 +239,11 @@ export type ClaimEvidenceVerificationShape =
  *   makeClaimEvidenceReviewStatus,
  *   makeReviewStatusFor
  * } from "@beep/epistemics/ClaimEvidenceReview"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as O from "effect/Option"
  * import * as S from "effect/Schema"
  *
- * const $I = $ScratchpadId.create("party/ClaimEvidenceReview")
+ * const $I = $EpistemicsId.create("party/ClaimEvidenceReview")
  * const { ClaimEvidenceBasisSchema } = makeClaimEvidenceBasis({ $I, claimRef: S.NonEmptyString })
  * const { ClaimEvidenceReviewSchema } = makeClaimEvidenceReview({
  *   $I,

@@ -148,7 +148,6 @@ export * from "./CiLptAssign.ts";
  * @since 0.0.0
  */
 export * from "./CiMainFeed.ts";
-export * from "./CiNix.ts";
 /**
  * Operational CI schemas and platform service.
  *

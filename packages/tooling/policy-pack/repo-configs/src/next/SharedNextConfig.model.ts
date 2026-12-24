@@ -530,6 +530,7 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
     agentRules: withDefault(next.agentRules, false),
     allowedDevOrigins: mergeUniqueStrings(options.allowedDevOrigins, next.allowedDevOrigins),
     cacheComponents: withDefault(next.cacheComponents, true),
+    mcpServer: withDefault(next.mcpServer, true),
     outputFileTracingRoot: withDefault(next.outputFileTracingRoot, options.repoRoot),
     pageExtensions: mergeUniqueStrings(DEFAULT_PAGE_EXTENSIONS, options.additionalPageExtensions, next.pageExtensions),
     poweredByHeader: withDefault(next.poweredByHeader, false),
@@ -551,7 +552,6 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
     },
     experimental: {
       cssChunking: true,
-      mcpServer: true,
       mdxRs: true,
       turbopackFileSystemCacheForBuild: true,
       turbopackFileSystemCacheForDev: true,

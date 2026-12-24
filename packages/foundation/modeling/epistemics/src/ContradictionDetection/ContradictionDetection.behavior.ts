@@ -82,12 +82,12 @@ export const canonicalDetectionJsonResult = canonicalJsonResult;
  * ```ts
  * import { makeContradictionVocabulary } from "@beep/epistemics/Contradiction"
  * import { makeDetectionProposalId } from "@beep/epistemics/ContradictionDetection"
- * import { $ScratchpadId } from "@beep/identity/packages"
+ * import { $EpistemicsId } from "@beep/identity/packages"
  * import * as Result from "effect/Result"
  * import * as S from "effect/Schema"
  *
  * const { detectionProposalId } = makeDetectionProposalId({
- *   contradiction: makeContradictionVocabulary({ $I: $ScratchpadId.create("party/Contradiction") }),
+ *   contradiction: makeContradictionVocabulary({ $I: $EpistemicsId.create("party/Contradiction") }),
  *   BeliefVersionRef: S.Struct({ edgeVersionId: S.String }),
  *   ContradictionProposalContent: { fields: { fact: S.JsonObject } }
  * })

@@ -1,6 +1,6 @@
 # Effect module index
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 Every public module of the installed `effect` package and every installed `@effect/*` catalog package, grouped by the need it answers, so finding the module for a need is one lookup: `bun run beep effect-idioms lookup resilience`. A module that answers several needs is listed in each of their slices.
 
@@ -17,22 +17,22 @@ A summary is the first sentence of the module's leading documentation comment in
 | collections & graphs | [collections.md](collections.md) | 18 |
 | mutable state & transactions (Ref, Tx*) | [mutable-state.md](mutable-state.md) | 29 |
 | numbers, money & sizes | [numbers.md](numbers.md) | 6 |
-| text, formats & encoding | [text.md](text.md) | 42 |
-| comparison, hashing & identity | [comparison.md](comparison.md) | 16 |
+| text, formats & encoding | [text.md](text.md) | 45 |
+| comparison, hashing & identity | [comparison.md](comparison.md) | 17 |
 | streaming | [streaming.md](streaming.md) | 17 |
-| files, processes & terminal | [files-processes.md](files-processes.md) | 23 |
-| network, HTTP & RPC | [network.md](network.md) | 115 |
-| storage (sql, persistence, eventlog) | [storage.md](storage.md) | 46 |
+| files, processes & terminal | [files-processes.md](files-processes.md) | 25 |
+| network, HTTP & RPC | [network.md](network.md) | 116 |
+| storage (sql, persistence, eventlog) | [storage.md](storage.md) | 47 |
 | config & secrets | [config.md](config.md) | 10 |
 | crypto | [crypto.md](crypto.md) | 26 |
 | observability | [observability.md](observability.md) | 28 |
 | CLI | [cli.md](cli.md) | 16 |
-| UI (components, views, routing, kit) | [ui.md](ui.md) | 116 |
+| UI (components, views, routing, kit) | [ui.md](ui.md) | 117 |
 | AI | [ai.md](ai.md) | 31 |
 | distributed (cluster, workflow, workers) | [distributed.md](distributed.md) | 59 |
 | modeling (Schema, Brand, Match, Option, Result) | [modeling.md](modeling.md) | 41 |
 | wiring & runtime (Layer, Context, Scope) | [wiring.md](wiring.md) | 18 |
-| testing | [testing.md](testing.md) | 31 |
+| testing | [testing.md](testing.md) | 33 |
 
 ## Excluded modules
 

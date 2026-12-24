@@ -523,7 +523,7 @@ generic shared-server database bucket:
 - `packages/drivers/postgres` publishes `@beep/postgres` with
   `PostgresClient.makeLayer`, `PostgresError`, SQLSTATE diagnostics, SQL
   formatting, Drizzle Effect Postgres composition, and migrations;
-- `packages/drivers/drizzle` publishes `@beep/drizzle` with
+- packages/drivers/drizzle publishes `@beep/drizzle` with
   `Drizzle.makeLayer` and `DrizzleError`.
 - The old placeholder `@beep/pglite` driver package is deleted. PGLite remains
   only as a test-harness implementation in `@beep/test-utils`, not as a
@@ -2128,12 +2128,11 @@ as publish-enabled and requires the existing published-deletion override; all
 
 The external-contract census precedes retirement in
 [goals/repository-simplification-confidence/history/receipts/stage-2-policy.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/repository-simplification-confidence/history/receipts/stage-2-policy.md).
-`standards/changesets.reset-baseline.json` records the parent and original tree
-for recovery. Versions and package changelogs remain historical records.
+The reset recorded its parent and original tree in standards/changesets.reset-baseline.json for recovery.
 The live `@beep/ontology` workspace is removed from the retired-name registry;
 other entries guard name reuse, independently of pending release notes.
 
-Publication stays dormant with its config, dependencies and changelog adapter
+At the time of the reset, publication stayed dormant with its config, dependencies and changelog adapter
 retained. Activation establishes release/versioning policy, audits external
 contracts, flips `private: false`, reconciles ignore exemptions and restores
 appropriate note requirements and publication workflow/hosted allowlist wiring.
@@ -2231,6 +2230,9 @@ migration, and removing the guards.
 
 - **Status:** Active
 
+Amended 2026-12-24: the Storybook app is deleted, so its route left the reserved
+table and `SiteRoute`. The table below lists the routes that remain.
+
 Decision:
 
 `beep-effect.com` is the single public origin for everything the repo projects
@@ -2245,7 +2247,7 @@ proxy, anything authenticated. `www` will redirect to the apex (infra, a
 later deployment goal).
 
 The reserved v1 route table is `/ns`, `/taxonomy`, `/docs`, `/api`,
-`/storybook`, `/llms.txt`, `/mcp`, `/labs/<name>`, `/goals`, `/explorations`,
+`/llms.txt`, `/mcp`, `/labs/<name>`, `/goals`, `/explorations`,
 `/research`, `/.well-known/*` and `/sitemap.xml`. Routes are reserved now and
 deployed later, one follow-on goal per surface. `/api` serves the Scalar docs
 for every HttpApi contract. `/labs/<name>` hosts `apps/labs/<name>`, where
@@ -2341,7 +2343,7 @@ vocabulary. Party has behavior (resolution, review, ingestion), so it cannot be
 shared promotion record is not satisfiable; keeping it inside law-practice
 defeats the domain-agnostic runtime goal. Slice-owned proposition unions keep
 compile-time role checking without making every new relation a shared-kernel
-change. Evidence for the model: `scratchpad/party/PARTY-DATA-MODEL.md`
+change. Evidence for the model: [party model](https://github.com/beep-effect/beep-effect/blob/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/party/PARTY-DATA-MODEL.md)
 (49 tests; run over a real 241,501-message index). Reverse by keeping the
 vocabulary in `@beep/epistemic-domain` (delete `@beep/epistemics` and repoint
 imports) and, for party, by leaving the model in scratchpad.
@@ -2734,7 +2736,7 @@ Rationale:
 The grilled decisions D1 to D66 in
 `explorations/model-first-slices/DECISIONS.md`, the shaped brief confirmed by
 the operator (`explorations/model-first-slices/BRIEF.md`, D59), and the
-prototype in `scratchpad/model-first-slices/`, which proved the shape in memory
+prototype in [the prototype tree](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices), which proved the shape in memory
 (196 tests, 109 of 109 declared command outcomes executed, a proof inventory of
 41 entries, zero Effect diagnostics) and passed the conformance suite on a
 two-runner Effect Cluster with Postgres on one build, restore and a real upgrade

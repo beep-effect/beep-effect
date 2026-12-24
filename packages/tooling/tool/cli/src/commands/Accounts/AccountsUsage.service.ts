@@ -649,6 +649,8 @@ const T3_REFRESH_TIMEOUT = Duration.seconds(35);
 
 const T3_KILL_AFTER = Duration.seconds(2);
 
+const T3_OUTPUT_AFTER_EXIT = Duration.seconds(1);
+
 const t3RefreshFailed = (message: string, cause?: PlatformError.PlatformError) =>
   Effect.fail(AccountsError.make({ reason: "usage", message, ...(cause === undefined ? {} : { cause }) }));
 
@@ -2148,11 +2150,14 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
         forceKillAfter: T3_KILL_AFTER,
       })
     );
-    const [code, output] = yield* Effect.all([handle.exitCode, handle.all.pipe(Stream.decodeText, Stream.mkString)], {
-      concurrency: 2,
-    });
+    const output = handle.all.pipe(
+      Stream.decodeText,
+      Stream.interruptWhen(Effect.andThen(handle.exitCode, Effect.sleep(T3_OUTPUT_AFTER_EXIT))),
+      Stream.mkString
+    );
+    const [code, said] = yield* Effect.all([handle.exitCode, output], { concurrency: 2 });
     yield* Effect.annotateCurrentSpan("t3.exitCode", code);
-    if (code !== 0) return yield* t3RefreshFailed(t3RefreshRefusal(output));
+    if (code !== 0) return yield* t3RefreshFailed(t3RefreshRefusal(said));
   }).pipe(
     Effect.scoped,
     Effect.catchTag("PlatformError", (cause) => t3RefreshFailed("its `t3` command could not be run", cause)),
@@ -2370,6 +2375,16 @@ const isT3Due = (snapshots: ReadonlyArray<AccountUsage>, asked: O.Option<T3Refre
   );
 };
 
+const isLeftOldAt = (at: DateTime.Utc): P.Predicate<AccountUsage> => P.or(flow(t3DueSince(at), O.isSome), isT3Unread);
+
+const filesLeftOld = (snapshots: ReadonlyArray<AccountUsage>, at: DateTime.Utc): ReadonlyArray<string> =>
+  A.map(A.filter(snapshots, isLeftOldAt(at)), ({ account }) => account.source);
+
+const keepLeftOld =
+  (snapshots: ReadonlyArray<AccountUsage>, now: DateTime.Utc) =>
+  ({ leftOld = [], ...asked }: T3Refresh): T3Refresh =>
+    T3Refresh.make({ ...asked, leftOld: A.intersection(leftOld, filesLeftOld(snapshots, now)) });
+
 const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
   before: ReadonlyArray<AccountUsage>,
   refresh: Effect.Effect<void, AccountsError>
@@ -2380,20 +2395,18 @@ const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
     Effect.as(O.none<string>()),
     Effect.catchTag("AccountsError", ({ message }) => Effect.succeedSome(message))
   );
-  const isStillDue = flow(t3DueSince(askedAt), O.isSome);
   const snapshots = O.isSome(refusal)
     ? before
     : yield* usage.snapshots.pipe(
         Effect.repeat({
           schedule: Schedule.spaced("100 millis"),
           times: 10,
-          until: A.every((row) => !isStillDue(row) && !isT3Unread(row)),
+          until: A.every(P.not(isLeftOldAt(askedAt))),
         })
       );
-  const failure = O.orElse(refusal, () =>
-    A.some(snapshots, isStillDue) ? O.some("it answered without a newer reading") : O.none()
-  );
-  return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure }) }) };
+  const leftOld = O.liftPredicate(filesLeftOld(snapshots, askedAt), A.isReadonlyArrayNonEmpty);
+  const failure = O.orElse(refusal, () => O.as(leftOld, "it answered without a newer reading"));
+  return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure, leftOld }) }) };
 });
 
 interface PollProgress {
@@ -2450,7 +2463,7 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (
   const [t3] = yield* Effect.all(
     [
       O.match(refresh, {
-        onNone: () => Effect.succeed({ snapshots: before, t3Refresh: asked }),
+        onNone: () => Effect.succeed({ snapshots: before, t3Refresh: O.map(asked, keepLeftOld(before, now)) }),
         onSome: (ask) =>
           askT3(before, ask).pipe(
             Effect.tap(({ snapshots }) => Ref.set(files, { snapshots, areFinal: true })),

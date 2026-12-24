@@ -1,6 +1,6 @@
 # Vercel deploys
 
-The Vercel apps (`todox`, `oip-web` and `oip-web-staging`) deploy from GitHub
+The Vercel apps (`oip-web` and `oip-web-staging`) deploy from GitHub
 Actions, not from Vercel's Git integration. The workflow is
 `.github/workflows/vercel-deploy.yml`.
 
@@ -43,8 +43,8 @@ skipping.
 
 | Event | Projects | Rule |
 | --- | --- | --- |
-| Push to `main` | `todox`, `oip-web` | Production deploy when `turbo query affected --tasks build --packages <pkg>` lists `<pkg>#build`, diffing the project's last READY production deployment against the pushed commit. No base, a base missing from history, or a Turbo error deploys (fail open). |
-| Pull request | `todox`, `oip-web` | Preview deploy only when the PR changes `apps/<app>/`. A PR that changes only shared packages gets no preview. Dispatch the workflow if you want one. |
+| Push to `main` | `oip-web` | Production deploy when `turbo query affected --tasks build --packages <pkg>` lists `<pkg>#build`, diffing the project's last READY production deployment against the pushed commit. No base, a base missing from history, or a Turbo error deploys (fail open). |
+| Pull request | `oip-web` | Preview deploy only when the PR changes `apps/oip-web/`. A PR that changes only shared packages gets no preview. Dispatch the workflow if you want one. |
 | `workflow_dispatch` | any, including `oip-web-staging` | Unconditional deploy of the selected ref; tick `production` for the production target. `oip-web-staging` production is `staging.oip.law`. |
 
 Main pushes are never cancelled. A newer push replaces only the pending run,

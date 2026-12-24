@@ -738,14 +738,6 @@ export class YeetExecutedStep extends S.Opaque<YeetExecutedStep, { readonly bran
   )
 ) {}
 
-// A wrapper (tier) lane repairs whatever its first red inner lane repairs. The
-// lane-run record names that lane, and a recorded red lane that yields no
-// repair command (no catalog hint, no marker in its own segment, and no
-// `commandText`, which is optional in `quality-task-lane-run/v1`) falls back
-// to the wrapper's own command. Scanning the whole wrapper output for markers
-// happens only when the record names no red inner lane, because a passing
-// sibling's marker (`security:osv-scan`, `changeset-status`) sits in the same
-// log as the real failure and used to win the hint.
 const laneFromExecuted = (
   executed: YeetExecutedStep,
   tier: O.Option<YeetProofTier>,

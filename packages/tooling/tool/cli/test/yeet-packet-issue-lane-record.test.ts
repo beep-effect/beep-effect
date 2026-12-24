@@ -129,21 +129,18 @@ const fullProofLanes: ReadonlyArray<QualityTaskLaneRun> = [
   laneRun("quality:docgen", "not-run-early-stop", O.some("bun run beep ci lane docgen")),
 ];
 
-// Concurrent cheap tier: changeset-status launches last, so its marker is the
-// latest needle inside the first failure-looking window, while goals:index-check
-// is the lane that actually went red.
 const cheapGatesOutput = A.join(
   [
     "[beep-cli] cheap-gates: running lane goals:index-check",
     "[beep-cli] cheap-gates: running lane lint:effect-imports",
-    "[beep-cli] cheap-gates: running lane quality:changeset-status",
+    "[beep-cli] cheap-gates: running lane quality:cache-policy",
     "[beep-cli] goals:index-check: bun run beep goals index --check",
     "[beep-cli] lint:effect-imports: bun run beep laws effect-imports --check",
-    "[beep-cli] quality:changeset-status: bun run changeset:status:since-main",
+    "[beep-cli] quality:cache-policy: bun run beep quality cache-policy",
     "effect-imports: 0 errors in 412 files",
     "[beep-cli] lint:effect-imports: ok in 300ms",
-    "🦋  info Changesets cover every changed package.",
-    "[beep-cli] quality:changeset-status: ok in 900ms",
+    "Cache policy passed.",
+    "[beep-cli] quality:cache-policy: ok in 900ms",
     "local goals/INDEX.md drifts from goals/*/ops/manifest.json; run bun run beep goals index --write",
     "[beep-cli] goals:index-check: failed in 1200ms",
     "[beep-cli] cheap-gates: first red goals:index-check; skipped 0 lane(s) after red",
@@ -156,7 +153,7 @@ const cheapGatesOutput = A.join(
 
 const cheapGatesLanes: ReadonlyArray<QualityTaskLaneRun> = [
   laneRun("lint:effect-imports", "passed", O.some("bun run beep laws effect-imports --check")),
-  laneRun("quality:changeset-status", "passed", O.some("bun run changeset:status:since-main")),
+  laneRun("quality:cache-policy", "passed", O.some("bun run beep quality cache-policy")),
   laneRun("goals:index-check", "failed", O.some("bun run beep goals index --check")),
 ];
 
@@ -254,7 +251,7 @@ describe("yeet packet issue lane record", () => {
     expect(A.map(issue.routing, (route) => route.skill)).toEqual(["quality-review-fix-loop"]);
   });
 
-  it("gives the cheap-gates issue the red goals index hint while changeset-status passed", () => {
+  it("gives the cheap-gates issue the red goals index hint while cache-policy passed", () => {
     expect(rawIssue(cheapGatesStep, cheapGatesOutput, cheapGatesLanes)).toMatchObject({
       category: "repo-law",
       subCategory: "goals-index",

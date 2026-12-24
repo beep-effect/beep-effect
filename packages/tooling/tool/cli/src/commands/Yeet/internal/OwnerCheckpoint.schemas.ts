@@ -113,7 +113,7 @@ export class OwnerCheckpointRecord extends S.Opaque<OwnerCheckpointRecord, { rea
  * @category models
  * @since 0.0.0
  */
-const VercelContext = S.Literals(["Vercel – oip-web", "Vercel – oip-web-staging", "Vercel – todox"]);
+const VercelContext = S.Literals(["Vercel – oip-web", "Vercel – oip-web-staging"]);
 const VercelDescription = S.Literals(["Deployment rate limited — retry in 24 hours."]);
 const VercelTarget = S.Literals(["https://vercel.com/kriegclouds-projects?upgradeToPro=build-rate-limit"]);
 /**

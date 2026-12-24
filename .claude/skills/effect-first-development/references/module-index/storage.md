@@ -1,6 +1,6 @@
 # Effect module index: storage (sql, persistence, eventlog)
 
-Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do not edit by hand.
+Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do not edit by hand.
 
 | Module | Summary | Repo home |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Generated from effect 4.2.1 by `bun run beep effect-idioms index --write`. Do no
 | `effect/persistence/Persistence` | Stores encoded results for `Persistable` requests. |  |
 | `effect/persistence/RateLimiter` | Coordinates rate limits through shared persistent storage. |  |
 | `effect/persistence/Redis` | Redis support shared by persistence modules. |  |
+| `effect/persistence/StorageManager` | Storage quota and persistence for client-side Effect programs. |  |
 | `effect/schema/Model` | Defines schema-backed domain models with separate database and JSON shapes. |  |
 | `effect/sql/Migrator` | Runs SQL migrations with `SqlClient`. |  |
 | `effect/sql/MigratorFileSystem` | Loads SQL migrations by reading a directory. |  |

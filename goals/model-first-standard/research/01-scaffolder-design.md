@@ -19,8 +19,8 @@ are decoded `CanonicalSliceOperationPlan` values
 
 No four-package slice exists in the repo, so there is no accepted proof to
 retarget. The model-first plan renders inline templates, ported from the
-prototype (`scratchpad/model-first-slices/authority/*`,
-`scratchpad/model-first-slices/shared/contract-kit/`), which stays a porting
+prototype ([authority/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/authority),
+[shared/contract-kit/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/shared/contract-kit)), which stays a porting
 source and is never imported.
 
 ## Decided

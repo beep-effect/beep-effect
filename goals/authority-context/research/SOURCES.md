@@ -30,8 +30,8 @@ external citations.
 | Prior grant language | `packages/execution-authority/domain` (`ExecutionGrant`, `FrozenGrantSet`, `evaluateExecutionRequest`) | stay compatible; not moved here |
 | Session admission precedent | `packages/documents/domain/src/aggregates/VaultSync/Session.context.ts`; `packages/documents/server/src/aggregates/Sync/VaultSyncSession.ts` | precedent |
 | Tier gate port | `packages/foundation/capability/mcp-kit` (`TierGate`) | untouched; moves with the gated candidate |
-| Authority model | `scratchpad/model-first-slices/authority/{contract,model,host}` | port; NET-NEW in the repo |
-| Kernel and contract kit | `scratchpad/model-first-slices/shared/kernel/`, `scratchpad/model-first-slices/shared/contract-kit/` | port; NET-NEW in the repo |
+| Authority model | [authority/{contract,model,host} at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/authority) | port; NET-NEW in the repo |
+| Kernel and contract kit | [shared/kernel/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/shared/kernel), [shared/contract-kit/ at 2c20080effa](https://github.com/beep-effect/beep-effect/tree/2c20080effa3243bd0f45871fa38336ad513f2d3/scratchpad/model-first-slices/shared/contract-kit) | port; NET-NEW in the repo |
 
 ## 5. Cross-links & provenance
 
