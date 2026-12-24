@@ -11,7 +11,9 @@
  * its window's `queued` delivery details nearest the job's creation first,
  * four at a time, and stops at the first 2xx delivery naming the job; only a
  * job without one reads every candidate. A listing cut at 50 pages short of
- * its total fails the run. It
+ * its total fails the run. A listing that ends short of its total is walked
+ * again, up to three walks: a by-status run listing still one run short then
+ * counts with a note, and any other short listing fails the run. It
  * prints the step summary, with the number of GitHub requests the reads
  * service counted, and exits non-zero on any alert. It
  * never redelivers, cancels, reruns or writes: the remedies are printed.
@@ -116,10 +118,19 @@ const retried =
   };
 
 const MAX_LISTING_WALKS = 3;
+// decision: fleet-by-status-listing-one-short
+const BY_STATUS_MISSING_ITEMS_ALLOWED = 1;
+const NO_MISSING_ITEMS_ALLOWED = 0;
 
 interface ListingPage<A> {
   readonly items: ReadonlyArray<A>;
   readonly totalCount: number;
+}
+
+interface ListingShortfall {
+  readonly page: number;
+  readonly read: number;
+  readonly total: number;
 }
 
 interface ListingWalk<A> {
@@ -127,16 +138,31 @@ interface ListingWalk<A> {
   readonly items: ReadonlyArray<A>;
   readonly keys: HashSet.HashSet<number>;
   readonly pages: number;
+  readonly shortfall: O.Option<ListingShortfall>;
 }
 
-const walkListing = <A>(
-  endpoint: string,
-  readPage: (page: number) => Effect.Effect<ListingPage<A>, FleetReadError>,
-  keyOf: (item: A) => number
-): Effect.Effect<ListingWalk<A>, FleetReadError> => {
-  const finish = (items: ReadonlyArray<A>, pages: number, totalsAgree: boolean): ListingWalk<A> => {
+interface Listing<A> {
+  readonly endpoint: string;
+  readonly keyOf: (item: A) => number;
+  readonly missingItemsAllowed: number;
+  readonly readPage: (page: number) => Effect.Effect<ListingPage<A>, FleetReadError>;
+}
+
+const walkListing = <A>({ endpoint, readPage, keyOf }: Listing<A>): Effect.Effect<ListingWalk<A>, FleetReadError> => {
+  const finish = (
+    items: ReadonlyArray<A>,
+    pages: number,
+    totalsAgree: boolean,
+    shortfall: O.Option<ListingShortfall>
+  ): ListingWalk<A> => {
     const keys = HashSet.fromIterable(A.map(items, keyOf));
-    return { items, keys, pages, consistent: totalsAgree && HashSet.size(keys) === A.length(items) };
+    return {
+      items,
+      keys,
+      pages,
+      shortfall,
+      consistent: totalsAgree && O.isNone(shortfall) && HashSet.size(keys) === A.length(items),
+    };
   };
   const go = (
     page: number,
@@ -148,14 +174,9 @@ const walkListing = <A>(
       const total = O.getOrElse(firstTotal, () => totalCount);
       const totalsAgree = total === totalCount;
       return A.isReadonlyArrayEmpty(items) && A.length(all) < totalCount
-        ? Effect.fail(
-            FleetReadError.make({
-              endpoint,
-              message: `listing stopped at page ${page} with ${A.length(all)} of ${totalCount} items`,
-            })
-          )
+        ? Effect.succeed(finish(all, page, totalsAgree, O.some({ page, read: A.length(all), total: totalCount })))
         : !totalsAgree || A.length(all) >= totalCount
-          ? Effect.succeed(finish(all, page, totalsAgree))
+          ? Effect.succeed(finish(all, page, totalsAgree, O.none()))
           : page < MAX_LISTING_PAGES
             ? go(page + 1, all, O.some(total))
             : Effect.fail(
@@ -185,23 +206,47 @@ const unionOfWalks = <A>(walks: ReadonlyArray<ListingWalk<A>>, keyOf: (item: A) 
   return A.getSomes(A.map(A.dedupe(A.map(items, keyOf)), (key) => HashMap.get(latest, key)));
 };
 
-const allPages = <A>(
-  endpoint: string,
-  readPage: (page: number) => Effect.Effect<ListingPage<A>, FleetReadError>,
-  keyOf: (item: A) => number
+const missingItems = (shortfall: ListingShortfall): number => shortfall.total - shortfall.read;
+
+const leastShortfall = <A>(walks: ReadonlyArray<ListingWalk<A>>): O.Option<ListingShortfall> =>
+  O.flatMap(O.all(A.map(walks, (walk) => walk.shortfall)), (shortfalls) =>
+    A.head(A.sort(shortfalls, Order.mapInput(Order.Number, missingItems)))
+  );
+
+const settleUnconfirmed = <A>(
+  listing: Listing<A>,
+  walks: ReadonlyArray<ListingWalk<A>>
 ): Effect.Effect<SettledListing<A>, FleetReadError> => {
+  const settled = (detail: string): SettledListing<A> => ({
+    items: unionOfWalks(walks, listing.keyOf),
+    note: O.some(`${listing.endpoint}: listing unstable (${A.length(walks)} walks${detail})`),
+  });
+  return O.match(leastShortfall(walks), {
+    onNone: () => Effect.succeed(settled("")),
+    onSome: (shortfall) =>
+      missingItems(shortfall) <= listing.missingItemsAllowed
+        ? Effect.succeed(settled(`, at best ${shortfall.read} of ${shortfall.total} items`))
+        : Effect.fail(
+            FleetReadError.make({
+              endpoint: listing.endpoint,
+              message: `listing stopped at page ${shortfall.page} with ${shortfall.read} of ${shortfall.total} items`,
+            })
+          ),
+  });
+};
+
+const allPages = <A>(sleep: Sleep, listing: Listing<A>): Effect.Effect<SettledListing<A>, FleetReadError> => {
   const settle = (walks: ReadonlyArray<ListingWalk<A>>): Effect.Effect<SettledListing<A>, FleetReadError> =>
-    Effect.flatMap(walkListing(endpoint, readPage, keyOf), (walk) => {
+    Effect.flatMap(walkListing(listing), (walk) => {
       const walked = A.append(walks, walk);
       const confirmed = A.isReadonlyArrayEmpty(walks) ? walk.pages === 1 : walksAgree(A.last(walks), walk);
       return walk.consistent && confirmed
         ? Effect.succeed({ items: walk.items, note: O.none() })
         : A.length(walked) >= MAX_LISTING_WALKS
-          ? Effect.succeed({
-              items: unionOfWalks(walked, keyOf),
-              note: O.some(`${endpoint}: listing unstable (${A.length(walked)} walks)`),
-            })
-          : settle(walked);
+          ? settleUnconfirmed(listing, walked)
+          : O.isSome(walk.shortfall)
+            ? Effect.andThen(sleep(READ_RETRY_SPACING), settle(walked))
+            : settle(walked);
     });
   return settle(A.empty());
 };
@@ -221,12 +266,14 @@ interface FleetReadContext {
   readonly notes: Ref.Ref<ReadonlyArray<string>>;
   readonly reads: FleetGithubReadsShape;
   readonly retry: <A>(read: () => Effect.Effect<A, FleetReadError>) => Effect.Effect<A, FleetReadError>;
+  readonly sleep: Sleep;
 }
 
 const readRunners = (context: FleetReadContext): Effect.Effect<ReadonlyArray<FleetRunner>, FleetReadError> =>
-  allPages(
-    "org runners",
-    (page) =>
+  allPages(context.sleep, {
+    endpoint: "org runners",
+    missingItemsAllowed: NO_MISSING_ITEMS_ALLOWED,
+    readPage: (page) =>
       Effect.map(
         context.retry(() => context.reads.runnersPage(page)),
         (read) => ({
@@ -234,13 +281,16 @@ const readRunners = (context: FleetReadContext): Effect.Effect<ReadonlyArray<Fle
           totalCount: read.totalCount,
         })
       ),
-    (runner) => runner.id
-  ).pipe(Effect.flatMap(noted(context.notes)));
+    keyOf: (runner) => runner.id,
+  }).pipe(Effect.flatMap(noted(context.notes)));
 
 const readRunIds = (context: FleetReadContext, query: FleetRunsQuery) =>
-  allPages(
-    `runs ${query._tag}`,
-    (page) =>
+  allPages(context.sleep, {
+    endpoint: `runs ${query._tag}`,
+    missingItemsAllowed: FleetRunsQuery.guards.ByStatus(query)
+      ? BY_STATUS_MISSING_ITEMS_ALLOWED
+      : NO_MISSING_ITEMS_ALLOWED,
+    readPage: (page) =>
       Effect.map(
         context.retry(() => context.reads.runsPage(query, page)),
         (read) => ({
@@ -248,13 +298,14 @@ const readRunIds = (context: FleetReadContext, query: FleetRunsQuery) =>
           totalCount: read.totalCount,
         })
       ),
-    identity
-  ).pipe(Effect.flatMap(noted(context.notes)));
+    keyOf: identity,
+  }).pipe(Effect.flatMap(noted(context.notes)));
 
 const readRunJobs = (context: FleetReadContext, runId: number) =>
-  allPages(
-    `runs/${runId}/jobs`,
-    (page) =>
+  allPages(context.sleep, {
+    endpoint: `runs/${runId}/jobs`,
+    missingItemsAllowed: NO_MISSING_ITEMS_ALLOWED,
+    readPage: (page) =>
       Effect.map(
         context.retry(() => context.reads.jobsPage(runId, page)),
         (read) => ({
@@ -262,8 +313,8 @@ const readRunJobs = (context: FleetReadContext, runId: number) =>
           totalCount: read.totalCount,
         })
       ),
-    (job) => job.id
-  ).pipe(Effect.flatMap(noted(context.notes)));
+    keyOf: (job) => job.id,
+  }).pipe(Effect.flatMap(noted(context.notes)));
 
 const readPoolJobs = Effect.fnUntraced(function* (
   context: FleetReadContext,
@@ -515,7 +566,7 @@ export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")
   const reads = yield* FleetGithubReads;
   const { sleep } = yield* FleetSleep;
   const notes = yield* Ref.make<ReadonlyArray<string>>(A.empty());
-  const context: FleetReadContext = { notes, reads, retry: retried(sleep) };
+  const context: FleetReadContext = { notes, reads, retry: retried(sleep), sleep };
   const firstReadAt = yield* Clock.currentTimeMillis;
   const firstRead = yield* readRunners(context).pipe(Effect.mapError(asCommandError));
   yield* sleep(FLEET_RUNNER_READ_GAP);
