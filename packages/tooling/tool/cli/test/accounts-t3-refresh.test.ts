@@ -337,7 +337,7 @@ const refreshOn = Effect.fnUntraced(function* (script: SpawnScript, env: Readonl
     ),
     Effect.provideService(
       ConfigProvider.ConfigProvider,
-      ConfigProvider.fromEnv({ env: { HOME: "/home/demo", ...env } })
+      ConfigProvider.fromEnv({ env: { HOME: "/home/nobody", ...env } })
     )
   );
   return { refresh: O.fromUndefinedOr(usage.refreshT3), spawner };
@@ -364,7 +364,7 @@ it.layer(platform)("the t3 command", (it) => {
       const { refresh, spawner } = yield* refreshOn(() => ({ stdout: "{}" }));
       yield* O.getOrThrow(refresh);
       expect(spawner.spawns).toMatchObject([
-        { command: "t3", args: ["usage", "limits", "--refresh", "--base-dir", "/home/demo/.t3"] },
+        { command: "t3", args: ["usage", "limits", "--refresh", "--base-dir", "/home/nobody/.t3"] },
       ]);
     })
   );
