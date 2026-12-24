@@ -9,12 +9,16 @@ import * as NodeOS from "node:os";
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import { pipe } from "effect/Function";
+import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
+import { liveComputeMemorySource, memoryCeilingGib } from "../../../internal/repo-run/ComputeProfile.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { CoverageCensusAnswer, CoverageCensusReceipt, CoverageCensusRequest } from "./CoverageCensus.schemas.ts";
 import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
+import type { ComputeMemorySource } from "../../../internal/repo-run/ComputeProfile.ts";
 import type { CoverageCensusInvocation } from "./CoverageCensus.schemas.ts";
 
 const censusError = (message: string) => QualityTaskConfigurationError.new(`Coverage census: ${message}`);
@@ -71,35 +75,48 @@ export const coverageCensusKey = (invocation: CoverageCensusInvocation): string 
   A.join([invocation.packageName, launchKey(invocation), ...invocation.request.argv], KEY_SEPARATOR);
 
 const CENSUS_PROCESS_REQUESTS = 24;
-const CENSUS_PROCESS_MEMORY_BYTES = 2 * 1024 ** 3;
+const CENSUS_PROCESS_MEMORY_GIB = 2;
 
 /**
- * Derive how many census processes run at once from a host's cores and memory.
+ * Derive how many census processes run at once from a host's cores and memory ceiling.
  *
  * **Details**
  *
  * Each process is one CPU-bound Vite and Vitest boot after another, so more
  * processes than cores only add switching, and each is allowed 2 GiB. The
- * hosted 4-vCPU, 16 GB runner gets four.
+ * hosted 4-vCPU, 16 GB runner gets four. A cgroup limit counts before installed
+ * memory, and one process runs when neither can be read.
  *
- * **Example** (A hosted runner and a small worker)
+ * **Example** (A hosted runner and a worker limited to 7 GiB)
  *
  * ```ts
  * import { CoverageCensus } from "@beep/repo-cli/test/Quality"
  *
- * console.log(CoverageCensus.coverageCensusWidth({ cores: 4, memoryBytes: 16 * 1024 ** 3 })) // 4
- * console.log(CoverageCensus.coverageCensusWidth({ cores: 8, memoryBytes: 7 * 1024 ** 3 })) // 3
+ * const GIB = 1024 ** 3
+ * const memory = (limit: number | undefined) => ({
+ *   constrainedMemoryBytes: () => limit,
+ *   totalMemoryBytes: () => 16 * GIB,
+ *   residentBytes: () => 0
+ * })
+ * console.log(CoverageCensus.coverageCensusWidth({ cores: 4, memory: memory(undefined) })) // 4
+ * console.log(CoverageCensus.coverageCensusWidth({ cores: 8, memory: memory(7 * GIB) })) // 3
  * ```
  *
- * @param host - `os.availableParallelism()` and `os.totalmem()` of the host.
+ * @param host - `os.availableParallelism()` and the memory readings of the host.
  * @returns The number of census processes to run side by side, at least one.
  * @internal
  * @category utilities
  * @since 0.0.0
  */
 // decision: coverage-census-warm-processes
-export const coverageCensusWidth = (host: { readonly cores: number; readonly memoryBytes: number }): number =>
-  Math.max(1, Math.min(host.cores, Math.floor(host.memoryBytes / CENSUS_PROCESS_MEMORY_BYTES)));
+export const coverageCensusWidth = (host: { readonly cores: number; readonly memory: ComputeMemorySource }): number =>
+  pipe(
+    memoryCeilingGib(host.memory),
+    O.match({
+      onNone: () => 1,
+      onSome: (gibibytes) => Math.max(1, Math.min(host.cores, Math.floor(gibibytes / CENSUS_PROCESS_MEMORY_GIB))),
+    })
+  );
 
 const censusProcess = Effect.fn("CoverageCensus.process")(function* (
   repoRoot: string,
@@ -185,7 +202,7 @@ export const runCoverageCensus = Effect.fn("CoverageCensus.run")(function* (
     A.chunksOf(launch, CENSUS_PROCESS_REQUESTS)
   );
   const answers = yield* Effect.forEach(batches, (batch) => censusProcess(repoRoot, batch), {
-    concurrency: coverageCensusWidth({ cores: NodeOS.availableParallelism(), memoryBytes: NodeOS.totalmem() }),
+    concurrency: coverageCensusWidth({ cores: NodeOS.availableParallelism(), memory: liveComputeMemorySource }),
   });
   return A.flatten(answers);
 });

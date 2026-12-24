@@ -2178,8 +2178,13 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
   );
 });
 
-it("sizes the census from the host's cores and memory, and always runs one process", () => {
-  const width = (cores: number, gibibytes: number) =>
-    CoverageCensus.coverageCensusWidth({ cores, memoryBytes: gibibytes * 1024 ** 3 });
+it("sizes the census from the host's cores and its memory limit before installed memory, and always runs one process", () => {
+  const bytes = (gibibytes: number | undefined) => () => (gibibytes === undefined ? undefined : gibibytes * 1024 ** 3);
+  const width = (cores: number, installed: number | undefined, limit?: number) =>
+    CoverageCensus.coverageCensusWidth({
+      cores,
+      memory: { constrainedMemoryBytes: bytes(limit), totalMemoryBytes: bytes(installed), residentBytes: () => 0 },
+    });
   expect([width(4, 16), width(2, 16), width(16, 7), width(4, 1)]).toEqual([4, 2, 3, 1]);
+  expect([width(16, 64, 7), width(4, 16, 16), width(4, undefined, 6), width(4, undefined)]).toEqual([3, 4, 3, 1]);
 });

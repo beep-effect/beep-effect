@@ -16,7 +16,7 @@ The comparator now hands the canonical commands of all packages to a few process
 
 What the comparator trusts does not change. The producers still list tests with `vitest list` and discover sources with one process per package, so on each hosted run two routes must agree: a different test file is a package assignment error and a different source is a stale census. A command the census cannot read, a missing answer, a failed process and a wrong runtime each fail the job.
 
-The number of processes follows the host: one per core, because each is CPU-bound, and no more than one per 2 GiB of memory, because each holds one Vite server at a time next to the loaded Vitest. The hosted runner (4 vCPUs, 16 GB) gets four. A process takes at most 24 commands, so the slowest process cannot hold up the job for long and one failure names a short list of packages.
+The number of processes follows the host: one per core, because each is CPU-bound, and no more than one per 2 GiB of memory, because each holds one Vite server at a time next to the loaded Vitest. A cgroup limit on the process counts before installed memory. The hosted runner (4 vCPUs, 16 GB) gets four. A process takes at most 24 commands, so the slowest process cannot hold up the job for long and one failure names a short list of packages.
 
 Rejected: comparing in several legs with one aggregate job. It adds at least three GitHub-hosted jobs to a full pull-request run that already asks for 65 to 69 of the 70 allowed (D11 of the ci-under-five-minutes goal), and each leg repeats about 75 s of setup. Rejected: reading the inventory or the source census from the uploaded artifacts, which would make the shards their own judge.
 
