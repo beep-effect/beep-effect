@@ -265,6 +265,7 @@ const statusOf = (row: AccountRanking, palette: Palette): Status =>
   });
 
 const LOW_PERCENT = 20;
+const MOST_NAMES = 3;
 const SEPARATOR = " · ";
 
 const isOverAWeekOld = (row: AccountRanking): boolean => O.exists(row.dataAgeHours, (hours) => hours > HOURS_PER_WEEK);
@@ -823,10 +824,17 @@ const t3RefreshLines = (
   width: number,
   palette: Palette
 ): ReadonlyArray<string> => {
-  if (t3Refresh?.failure === undefined || !A.some(groups, (group) => A.some(group.rows, awaitsT3))) return [];
+  const waiting = A.flatMap(groups, (group) =>
+    A.map(A.filter(group.rows, awaitsT3), (row) => `${sectionTitle[group.section]} ${nameOf(group, row)}`)
+  );
+  if (t3Refresh?.failure === undefined || A.isReadonlyArrayEmpty(waiting)) return [];
   const hours = hoursUntil(t3Refresh.askedAt, generatedAt);
-  const asked = `Asked T3 Code for newer readings${hours * 60 < 1 ? "" : ` ${hoursText(hours)} ago`}`;
-  return A.map(wrapParts([`${asked}: ${t3Refresh.failure}`], width - 2), (line) => palette.warn(` ${line}`));
+  const when = hours * 60 < 1 ? "" : ` ${hoursText(hours)} ago`;
+  const more = A.length(waiting) - MOST_NAMES;
+  const names = `${A.join(A.take(waiting, MOST_NAMES), ", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  return A.map(wrapParts([`Asked T3 Code${when} about ${names}: ${t3Refresh.failure}`], width - 2), (line) =>
+    palette.warn(` ${line}`)
+  );
 };
 
 /**

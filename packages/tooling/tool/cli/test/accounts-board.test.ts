@@ -254,10 +254,10 @@ describe("accounts table", () => {
       return A.join(linesOf(reportOf([reading(provider, "ada", [week(20)], minutesAgo, notes)], refused)), "\n");
     };
     const otherSources = ["/t3/ada.json"];
-    const said = " Asked T3 Code for newer readings: it is not running";
+    const said = " Asked T3 Code about SuperGrok Heavy Cursor: it is not running";
     expect(board(9, { origin: "t3" }, "cursor", DateTime.subtract(now, { seconds: 59 }))).toContain(said);
     expect(board(9, { origin: "t3" }, "cursor", at(-3))).toContain(
-      " Asked T3 Code for newer readings 3m ago: it is not running"
+      " Asked T3 Code 3m ago about SuperGrok Heavy Cursor: it is not running"
     );
     expect(board(9, { origin: "t3" })).toContain(said);
     expect(board(9, { origin: "t3", lastFailure: "HTTP 503" })).toContain(said);
@@ -268,6 +268,29 @@ describe("accounts table", () => {
     expect(board(9, { otherSources, collectorOnly: true })).not.toContain("Asked T3 Code");
     expect(board(9, { otherSources, lastFailure: "HTTP 503" })).not.toContain("Asked T3 Code");
     expect(board(9, { otherSources }, "kimi")).not.toContain("Asked T3 Code");
+  });
+
+  it("names only the rows that are old when it is drawn, three at most", () => {
+    const refused = T3Refresh.make({ askedAt: now, failure: "it answered without a newer reading" });
+    const names = ["ada", "grace", "linus", "alan"];
+    const saidFor = (oldRows: number) =>
+      A.findFirst(
+        linesOf(
+          reportOf(
+            A.map(names, (name, index) =>
+              reading("claude", name, [week(20)], index < oldRows ? 9 : 1, { origin: "t3" })
+            ),
+            refused
+          ),
+          120
+        ),
+        Str.includes("Asked T3 Code")
+      );
+    expect(O.isNone(saidFor(0))).toBe(true);
+    expect(O.getOrThrow(saidFor(1))).toBe(" Asked T3 Code about Claude ada: it answered without a newer reading");
+    expect(O.getOrThrow(saidFor(3))).toMatch(/about Claude \w+, Claude \w+, Claude \w+: it/);
+    expect(O.getOrThrow(saidFor(3))).not.toContain("alan");
+    expect(O.getOrThrow(saidFor(4))).toMatch(/about Claude \w+, Claude \w+, Claude \w+ and 1 more: it/);
   });
 
   it("shows a model limit that has no room for a column on a line of its own", () => {

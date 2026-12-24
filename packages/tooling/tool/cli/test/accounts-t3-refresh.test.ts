@@ -199,26 +199,11 @@ describe("asking T3 Code to read its accounts again", () => {
     })
   );
 
-  it.effect("names the accounts an answer left old, and no account it renewed", () =>
+  it.effect("records an answer that brought no newer reading", () =>
     Effect.gen(function* () {
-      const providers = ["claude", "codex", "cursor", "antigravity"];
-      const failureWhenRenewing = Effect.fnUntraced(function* (count: number) {
-        const rows = (at: DateTime.Utc) => A.map(providers, (provider) => t3Reading(10, at, provider));
-        const old = rows(minutesAgo(11));
-        const host = yield* makeHost({
-          files: old,
-          refresh: (files) => Ref.set(files, [...A.take(rows(start), count), ...A.drop(old, count)]),
-        });
-        const report = yield* host.load(O.none());
-        return report.t3Refresh?.failure;
-      });
-      const failures = yield* Effect.forEach([4, 3, 1, 0], failureWhenRenewing, { concurrency: 1 });
-      expect(failures).toEqual([
-        undefined,
-        "it has none for antigravity me@example.com",
-        "it has none for codex me@example.com, cursor me@example.com, antigravity me@example.com",
-        "it has none for claude me@example.com, codex me@example.com, cursor me@example.com and 1 more",
-      ]);
+      const host = yield* makeHost({ files: [t3Reading(10, minutesAgo(11))], refresh: () => Effect.void });
+      const report = yield* host.load(O.none());
+      expect(report.t3Refresh).toEqual({ askedAt: start, failure: "it answered without a newer reading" });
     })
   );
 

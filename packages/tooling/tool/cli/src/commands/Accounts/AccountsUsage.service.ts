@@ -2375,14 +2375,6 @@ const isT3Due = (snapshots: ReadonlyArray<AccountUsage>, asked: O.Option<T3Refre
   );
 };
 
-const MOST_NAMES = 3;
-
-const namesOf = (rows: ReadonlyArray<AccountUsage>): string => {
-  const names = A.dedupe(A.map(rows, ({ account }) => `${account.provider} ${account.label}`));
-  const more = A.length(names) - MOST_NAMES;
-  return `${A.join(A.take(names, MOST_NAMES), ", ")}${more > 0 ? ` and ${more} more` : ""}`;
-};
-
 const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
   before: ReadonlyArray<AccountUsage>,
   refresh: Effect.Effect<void, AccountsError>
@@ -2404,11 +2396,7 @@ const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
         })
       );
   const failure = O.orElse(refusal, () =>
-    pipe(
-      A.filter(snapshots, isStillDue),
-      O.liftPredicate(A.isReadonlyArrayNonEmpty),
-      O.map((rows) => `it has none for ${namesOf(rows)}`)
-    )
+    A.some(snapshots, isStillDue) ? O.some("it answered without a newer reading") : O.none()
   );
   return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure }) }) };
 });

@@ -132,9 +132,9 @@ Claude, Codex, Cursor and Antigravity usage also comes from T3's `t3-usage-snaps
 `usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). T3 rewrites them
 about every five minutes, but only while one of its windows is in use. When one of its readings is over
 five minutes old, the board, `accounts status` and a live Palantiri headroom read therefore run
-`t3 usage limits --refresh` on the default directory, at most about every five minutes. A T3 build without that flag, or a server that is
-not running, leaves the readings as they are. The board says so, or names the accounts T3 left old, once one is too
-old to rank. Set each
+`t3 usage limits --refresh` on the default directory. They ask again after five minutes, or at once when another reading has come due since.
+A T3 build without that flag, or a server that is not running, leaves the readings as they are, and the board says so
+and names the accounts once one is too old to rank. Set each
 `claudePlans[].email` to match the statusline label when T3 omits the email. A Claude instance on a
 custom API endpoint gets no row, because the proxy's accounts have their own.
 The freshest reading wins. Fable has its own weekly limit alongside the all-models limit.

@@ -9,7 +9,7 @@ import * as Str from "effect/String";
 
 const ESC = "\u001B";
 const CONTROL_OR_INVISIBLE_FORMAT =
-  /[\u0000-\u001F\u007F-\u009F\u061C\u200B\u200E\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/u;
+  /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/u;
 
 describe("Fmt.stripControls", () => {
   it("removes an OSC 8 hyperlink with either terminator, and an OSC 52 clipboard write", () => {
@@ -35,11 +35,12 @@ describe("Fmt.stripControls", () => {
     assert.strictEqual(sanitize("a\nb\tc"), "a\nb c", "control: sanitize keeps the line feed and spaces the tab");
   });
 
-  it("removes line separators, direction marks and overrides, and zero-width spaces, but keeps both joiners", () => {
+  it("removes line separators, direction marks and overrides, and zero-width spaces, but keeps what emoji need", () => {
     const invisible =
-      "\u061C\u200B\u200E\u200F\u2028\u2029\u202A\u202B\u202C\u202D\u202E\u2060\u2064\u2066\u2069\uFEFF";
+      "\u00AD\u061C\u180E\u200B\u200E\u200F\u2028\u2029\u202A\u202B\u202C\u202D\u202E\u2060\u2064\u2066\u2069\u206A\u206F\uFEFF";
     for (const mark of invisible) assert.strictEqual(stripControls(`ada${mark}@example.com`), "ada@example.com");
-    assert.strictEqual(stripControls("a\u200Cb\u200Dc"), "a\u200Cb\u200Dc");
+    for (const kept of ["a\u200Cb\u200Dc", "❤\uFE0F", "🏴\u{E0067}\u{E0062}\u{E007F}"])
+      assert.strictEqual(stripControls(kept), kept);
   });
 
   it("an unterminated OSC loses only its introducer, so its text stays visible and inert", () => {
