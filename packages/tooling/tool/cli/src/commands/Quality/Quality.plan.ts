@@ -31,6 +31,7 @@ import {
   QualityConcurrencyPlan,
   QualityHardwareProfile,
   QualityHostBudget,
+  QualityHostRunAdmission,
   QualityLocalConcurrencyOverride,
   QualityPositiveWidth,
   QualityProfileConfig,
@@ -720,6 +721,8 @@ export const qualityAdmissionLoadOf: {
  */
 export const QUALITY_HOST_RUNS_DISABLED_ENV = "BEEP_QUALITY_HOST_RUNS_DISABLED";
 
+const unregisteredHostRun = QualityHostRunAdmission.make({ divisor: 1, admitted: false });
+
 /**
  * Resolve the admission-aware plan from the live host.
  *
@@ -742,12 +745,14 @@ export const QUALITY_HOST_RUNS_DISABLED_ENV = "BEEP_QUALITY_HOST_RUNS_DISABLED";
  * ```
  *
  * @param homeDirectory - Home directory for the local budget and run registry.
+ * @param heavy - Whether this command may wait for a host slot.
  * @returns The plan, with every note already printed.
  * @category configuration
  * @since 0.0.0
  */
 export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveLiveQualityConcurrencyPlan")(function* (
-  homeDirectory = NodeOS.homedir()
+  homeDirectory = NodeOS.homedir(),
+  heavy?: boolean
 ): Effect.fn.Return<
   QualityConcurrencyPlan,
   never,
@@ -760,14 +765,15 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
 > {
   const hostBudgetFile = isCiSync() ? O.none<QualityHostBudgetFile>() : yield* readQualityHostBudgetFile(homeDirectory);
   const detected = detectQualityProfile(hostBudgetFile);
-  const hostRuns =
-    QualityHardwareProfile.is.ci(detected.profile) || Bun.env[QUALITY_HOST_RUNS_DISABLED_ENV] === "true"
-      ? 1
-      : yield* joinQualityHostRuns(homeDirectory);
-  const detection = QualityProfileDetection.make({ ...detected, hostRuns });
+  const register =
+    !QualityHardwareProfile.is.ci(detected.profile) && Bun.env[QUALITY_HOST_RUNS_DISABLED_ENV] !== "true";
+  const budget = heavy !== false ? O.getOrUndefined(hostBudgetFile)?.budget : undefined;
+  const hostRun = register ? yield* joinQualityHostRuns(homeDirectory, budget) : unregisteredHostRun;
+  const detection = QualityProfileDetection.make({ ...detected, hostRuns: hostRun.divisor });
   const stats = yield* Effect.serviceOption(MemoryStats);
   const scheduler = yield* Effect.serviceOption(QualityScheduler);
-  const admission = QualityHardwareProfile.is.ci(detection.profile)
+  const skipScaling = hostRun.admitted || QualityHardwareProfile.is.ci(detection.profile);
+  const admission = skipScaling
     ? O.none<QualityAdmissionLoad>()
     : yield* O.match(O.all([stats, scheduler]), {
         onNone: () => Effect.succeedNone,

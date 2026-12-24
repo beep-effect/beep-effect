@@ -740,6 +740,20 @@ Review correction: the CPU conjunct applies only to positive-slot work. A zero-s
 
 Reverse: Keep the cpu protocol key off; revert this slice to remove the implementation while existing additive records remain readable.
 
+### Shared host slots until SCHE-02 activation, 2026-12-21
+
+The operator reversed the December 3 no-wait decision on December 21. Concurrent full checks and pushes were dividing one CPU pool into ever smaller shares. Use the existing host-runs registry with inventory-import to queue local heavy work before memory admission. Each admitted run gets its budget widths. After an hour, fall back to shared widths. The SCHE-02 cpu key stays off.
+
+Reverse: Remove the registry wait when the SCHE-02 cpu key turns on.
+
+### Host run files record their own identity, 2026-12-24
+
+Each host-runs file now holds a beep-host-run/v1 record: whether the run is light, its PID namespace and process start time, and the slot it belongs to. The file name stays `<pid>-<random>`, because inventory-import accepts only that name for a parent run, and its queue change (inventory-import PR 2298) deletes files with any other name, so a `-light` suffix would erase the run. Light runs hold no slot. A nested run writes its own file naming the holder and the holder's birth time, so a killed holder's slot and place last until its nested runs exit. A PID is probed only in the namespace that recorded it, and a different start time proves the recorded run ended. An empty file is kept for ten seconds whatever its PID says, because its run may not have written the record yet. Readers that ignore the contents count light and nested files as ordinary runs, which can make them wait longer or start narrower. They also judge a file from another PID namespace by its PID alone and may delete it. Its run writes the file again at its next registry read while waiting, or at its next five-minute heartbeat while running, and is not counted until then.
+
+PR #3817
+
+Reverse: Write empty registry files again and judge every run by the PID in its file name.
+
 <!-- beep:decisions:end -->
 
 ## Exception Ledger

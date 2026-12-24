@@ -2,6 +2,9 @@ import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   QualityAdmissionLoad,
   QualityHostBudgetFile,
+  QualityHostRunRecord,
+  QualityHostRunRecordJson,
+  QualityHostRunSlot,
   QualityProfileDetection,
   QualityProfileDetectionInput,
 } from "@beep/repo-cli/commands/Quality";
@@ -27,7 +30,9 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
@@ -82,6 +87,27 @@ const fleetFileText = `{
 const isConcurrencyArg = Str.startsWith("--concurrency");
 const testHome = "/home/ada";
 const registry = `${testHome}/.cache/beep/host-runs`;
+const holderEnv = "BEEP_HOST_RUN";
+const missingPid = 2_147_483_646;
+const holdsSlot = { divisor: 1, admitted: true };
+const sharesWidths = (divisor: number) => ({ divisor, admitted: false });
+const encodeRecord = S.encodeEffect(QualityHostRunRecordJson);
+const readRecord = (fs: FileSystem.FileSystem, file: string) =>
+  Effect.flatMap(fs.readFileString(file), S.decodeUnknownEffect(QualityHostRunRecordJson));
+const swapHolderEnv = (value: string | undefined) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const previous = Bun.env[holderEnv];
+      if (value === undefined) delete Bun.env[holderEnv];
+      else Bun.env[holderEnv] = value;
+      return previous;
+    }),
+    (previous) =>
+      Effect.sync(() => {
+        if (previous === undefined) delete Bun.env[holderEnv];
+        else Bun.env[holderEnv] = previous;
+      })
+  );
 
 describe("quality host budget", () => {
   it.each([
@@ -283,20 +309,703 @@ describe("quality host budget", () => {
     expect(step.env?.VITEST_MAX_WORKERS).toBe("3");
   });
 
+  describe("host slots", () => {
+    const hostLayer = Layer.mergeAll(MemoryFileSystem.layer, Path.layer);
+    const budget = (pool: number) => ({ ...fleetFile.budget, agent_pool_cpus: pool });
+    const peer = `${registry}/1-peer`;
+    const joinSettled = Effect.fnUntraced(function* (pool: number) {
+      const joining = yield* joinQualityHostRuns(testHome, budget(pool)).pipe(Effect.forkChild);
+      yield* TestClock.adjust("100 millis");
+      return yield* Fiber.join(joining);
+    });
+    const seedPeer = Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.makeDirectory(registry, { recursive: true });
+      yield* fs.writeFileString(peer, "");
+      yield* Effect.addFinalizer(() => fs.remove(peer, { force: true }).pipe(Effect.ignore));
+      return fs;
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("admits two runs for twelve CPUs and reuses the holder without another registration", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const admitted = yield* joinSettled(12);
+          expect(admitted).toEqual(holdsSlot);
+          const holder = Bun.env[holderEnv];
+          expect(holder).toContain(registry);
+          const nested = yield* joinSettled(12);
+          expect(nested).toEqual(holdsSlot);
+          expect(Bun.env[holderEnv]).toBe(holder);
+          const entries = yield* fs.readDirectory(registry);
+          expect(entries).toHaveLength(2);
+          yield* TestClock.adjust("5 minutes");
+          const info = yield* fs.stat(O.getOrThrow(O.fromUndefinedOr(holder)));
+          expect(O.getOrThrow(info.mtime).getTime()).toBe(300000);
+          expect(O.getOrThrow(info.birthtime).getTime()).toBe(0);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("floors eleven CPUs to one slot, breaks ties by name and ignores later arrivals", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(11)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("1 second");
+          const queued = yield* fs.readDirectory(registry);
+          expect(queued).toHaveLength(2);
+          yield* fs.remove(peer);
+          yield* fs.writeFileString(peer, "");
+          yield* TestClock.adjust("5 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("interrupts a queued run and removes only its own file", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const waiting = yield* Effect.scoped(joinQualityHostRuns(testHome, budget(1))).pipe(Effect.forkChild);
+          yield* TestClock.adjust("5 minutes");
+          const queued = yield* fs.readDirectory(registry);
+          expect(queued).toHaveLength(2);
+          yield* Fiber.interrupt(waiting);
+          const remaining = yield* fs.readDirectory(registry);
+          expect(remaining).toEqual(["1-peer"]);
+          yield* fs.remove(peer);
+          const admitted = yield* joinSettled(1);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("skips dead and expired holders ahead of a single slot", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* fs.utimes(peer, -7201, -7201);
+          const gone = `${registry}/${missingPid}-gone`;
+          yield* fs.writeFileString(gone, "");
+          yield* fs.utimes(gone, -10, -10);
+          const admission = yield* joinSettled(6);
+          const entries = yield* fs.readDirectory(registry);
+          expect(admission).toEqual(holdsSlot);
+          expect(entries).toHaveLength(1);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("starts with shared widths after an hour behind a live holder", () =>
+        Effect.gen(function* () {
+          yield* seedPeer;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("1 hour");
+          const admission = yield* Fiber.join(waiting);
+          expect(admission).toEqual(sharesWidths(2));
+        })
+      );
+    });
+
+    const ownFile = (fs: FileSystem.FileSystem) =>
+      Effect.map(fs.readDirectory(registry), (names) =>
+        O.getOrThrow(O.map(A.findFirst(names, Str.startsWith(`${process.pid}-`)), (name) => `${registry}/${name}`))
+      );
+    const parentPid = process.ppid;
+    const seedParentPid = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, pid: number) {
+      yield* fs.makeDirectory(`/proc/${process.pid}`, { recursive: true });
+      yield* fs.writeFileString(`/proc/${process.pid}/status`, `PPid:\t${pid}\n`);
+    });
+    const seedNamespace = Effect.fnUntraced(function* (fs: FileSystem.FileSystem) {
+      yield* fs.makeDirectory("/proc/self/ns", { recursive: true });
+      yield* fs.symlink("pid:[1]", "/proc/self/ns/pid");
+    });
+    const statLine = (pid: number, start: number) => `${pid} (beep) S ${Str.repeat(18)("0 ")}${start} 0`;
+
+    it.effect.prop(
+      "reads back every host run record it can write",
+      { record: QualityHostRunRecord },
+      ({ record }) =>
+        Effect.gen(function* () {
+          const text = yield* encodeRecord(QualityHostRunRecord.make(record));
+          const decoded = yield* S.decodeEffect(QualityHostRunRecordJson)(text);
+          expect(decoded).toEqual(record);
+        }),
+      { arbitrary: { runs: 50, seed: 7 } }
+    );
+
+    const flakyFileSystem = (fs: FileSystem.FileSystem) => {
+      const registryState = { unreadable: false, unreadableFile: "" };
+      const flaky = FileSystem.make({
+        ...fs,
+        stat: (path) =>
+          path === registryState.unreadableFile
+            ? Effect.fail(PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method: "stat" }))
+            : fs.stat(path),
+        readDirectory: (path, options) => (registryState.unreadable ? Effect.never : fs.readDirectory(path, options)),
+      });
+      return { registryState, flaky };
+    };
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("keeps its place through missed registry reads", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const { registryState, flaky } = flakyFileSystem(fs);
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("290 seconds");
+          registryState.unreadable = true;
+          yield* TestClock.adjust("20 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          registryState.unreadable = false;
+          yield* fs.remove(peer);
+          yield* TestClock.adjust("10 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("waits behind a holder whose file cannot be read, even when its PID is not found here", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* fs.remove(peer);
+          const { registryState, flaky } = flakyFileSystem(fs);
+          const foreign = `${registry}/${missingPid}-foreign`;
+          yield* fs.writeFileString(foreign, "");
+          registryState.unreadableFile = foreign;
+          yield* TestClock.adjust("1 second");
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("10 minutes");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* fs.remove(foreign);
+          registryState.unreadableFile = "";
+          yield* TestClock.adjust("10 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("takes no slot while its own file cannot be read", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const { registryState, flaky } = flakyFileSystem(fs);
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("1 second");
+          const names = yield* fs.readDirectory(registry);
+          registryState.unreadableFile = O.getOrThrow(
+            O.map(
+              A.findFirst(names, (name) => name !== "1-peer"),
+              (name) => `${registry}/${name}`
+            )
+          );
+          yield* TestClock.adjust("20 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* Fiber.interrupt(waiting);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("shares widths when the registry stays unreadable", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const { registryState, flaky } = flakyFileSystem(fs);
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("1 second");
+          registryState.unreadable = true;
+          yield* TestClock.adjust("2 minutes");
+          const admission = yield* Fiber.join(waiting);
+          expect(admission).toEqual(sharesWidths(2));
+        })
+      );
+    });
+
+    const refusal = (tag: "NotFound" | "PermissionDenied") =>
+      Effect.fail(PlatformError.systemError({ _tag: tag, module: "FileSystem", method: "stat" }));
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("counts undated births and unreadable peers, and leaves out vanished, undated and folder ones", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* fs.makeDirectory(`${registry}/1-folder`, { recursive: true });
+          yield* Effect.forEach(
+            ["1-vanished", "1-undated", "1-unborn", "2147483646-locked"],
+            (name) => fs.writeFileString(`${registry}/${name}`, ""),
+            { concurrency: 1, discard: true }
+          );
+          const peers = FileSystem.make({
+            ...fs,
+            stat: Effect.fnUntraced(function* (path: string) {
+              if (path === `${registry}/1-vanished`) return yield* refusal("NotFound");
+              if (path === `${registry}/2147483646-locked`) return yield* refusal("PermissionDenied");
+              const info = yield* fs.stat(path);
+              if (path === `${registry}/1-undated`) return { ...info, mtime: O.none() };
+              if (path === `${registry}/1-unborn`) return { ...info, birthtime: O.none() };
+              return info;
+            }),
+          });
+          const runs = yield* Effect.scoped(joinQualityHostRuns(testHome)).pipe(
+            Effect.provideService(FileSystem.FileSystem, peers)
+          );
+          expect(runs).toEqual(sharesWidths(3));
+        })
+      );
+    });
+
+    const startsWithoutSlot = Effect.fnUntraced(function* (broken: FileSystem.FileSystem) {
+      yield* swapHolderEnv(`${registry}/${missingPid}-stale`);
+      const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+        Effect.provideService(FileSystem.FileSystem, broken),
+        Effect.forkChild
+      );
+      yield* TestClock.adjust("50 seconds");
+      expect(waiting.pollUnsafe()).toBeUndefined();
+      yield* TestClock.adjust("10 seconds");
+      const admission = yield* Fiber.join(waiting);
+      expect(admission).toEqual(sharesWidths(2));
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("starts without a slot when its own registration keeps vanishing", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* startsWithoutSlot(
+            FileSystem.make({
+              ...fs,
+              stat: (path) => (Str.includes(`/${process.pid}-`)(path) ? refusal("NotFound") : fs.stat(path)),
+            })
+          );
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("starts without a slot when its registration cannot be written", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* startsWithoutSlot(FileSystem.make({ ...fs, writeFile: () => refusal("PermissionDenied") }));
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("restores the caller's holder variable unless another run has changed it", () =>
+        Effect.gen(function* () {
+          yield* Effect.acquireRelease(
+            Effect.sync(() => {
+              Bun.env[holderEnv] = "/elsewhere/1-caller";
+            }),
+            () =>
+              Effect.sync(() => {
+                delete Bun.env[holderEnv];
+              })
+          );
+          yield* Effect.scoped(joinSettled(6));
+          expect(Bun.env[holderEnv]).toBe("/elsewhere/1-caller");
+          yield* Effect.scoped(
+            Effect.andThen(
+              joinSettled(6),
+              Effect.sync(() => {
+                Bun.env[holderEnv] = "/elsewhere/2-other";
+              })
+            )
+          );
+          expect(Bun.env[holderEnv]).toBe("/elsewhere/2-other");
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("recognizes an ancestor even without an inherited environment", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* fs.remove(peer);
+          yield* seedParentPid(fs, parentPid);
+          const parent = `${registry}/${parentPid}-parent`;
+          yield* fs.writeFileString(parent, "");
+          const inherited = yield* joinSettled(6);
+          expect(inherited).toEqual(holdsSlot);
+          expect(Bun.env[holderEnv]).toBe(parent);
+          const child = yield* Effect.flatMap(ownFile(fs), (own) => readRecord(fs, own));
+          expect(child.light).toBe(false);
+          assertSome(child.slot, QualityHostRunSlot.make({ holder: `${parentPid}-parent`, born: 0 }));
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("queues behind PID 1 although every process descends from it", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* seedParentPid(fs, 1);
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("10 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* Fiber.interrupt(waiting);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("lets a run that never waits hold no slot", () =>
+        Effect.gen(function* () {
+          const light = yield* joinQualityHostRuns(testHome);
+          expect(light).toEqual(sharesWidths(1));
+          const heavy = yield* joinSettled(6);
+          expect(heavy).toEqual(holdsSlot);
+          yield* swapHolderEnv(undefined);
+          yield* TestClock.adjust("1 second");
+          const secondHeavy = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("10 seconds");
+          expect(secondHeavy.pollUnsafe()).toBeUndefined();
+          const secondLight = yield* joinQualityHostRuns(testHome);
+          expect(secondLight).toEqual(sharesWidths(4));
+          yield* Fiber.interrupt(secondHeavy);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("nests a light run under a light parent and gives a heavy one its own slot", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const lightRecord = yield* encodeRecord(QualityHostRunRecord.make({ light: true }));
+          yield* fs.writeFileString(peer, lightRecord);
+          yield* swapHolderEnv(peer);
+          const nestedLight = yield* Effect.scoped(
+            Effect.gen(function* () {
+              const admission = yield* joinQualityHostRuns(testHome);
+              const child = yield* Effect.flatMap(ownFile(fs), (own) => readRecord(fs, own));
+              return { admission, light: child.light };
+            })
+          );
+          expect(nestedLight).toEqual({ admission: sharesWidths(1), light: true });
+          const nestedHeavy = yield* joinSettled(6);
+          expect(nestedHeavy).toEqual(holdsSlot);
+          const own = yield* ownFile(fs);
+          expect(Bun.env[holderEnv]).toBe(own);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("shares widths under a parent that holds no slot", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* TestClock.adjust("1 second");
+          yield* fs.writeFileString(`${registry}/1-queued`, "");
+          yield* swapHolderEnv(`${registry}/1-queued`);
+          const nested = yield* joinSettled(6);
+          expect(nested).toEqual(sharesWidths(2));
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("waits behind a live peer after its first registry read hangs", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const { registryState, flaky } = flakyFileSystem(fs);
+          registryState.unreadable = true;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, flaky),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("3 seconds");
+          registryState.unreadable = false;
+          yield* TestClock.adjust("1 minute");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* fs.remove(peer);
+          yield* TestClock.adjust("5 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("keeps waiting when its own file expires or disappears", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("1 second");
+          const own = yield* ownFile(fs);
+          yield* fs.utimes(own, -7201, -7201);
+          yield* TestClock.adjust("5 seconds");
+          const outlivesExpiry = yield* fs.exists(own);
+          expect(outlivesExpiry).toBe(true);
+          yield* fs.remove(own);
+          yield* TestClock.adjust("5 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          const writtenAgain = yield* fs.exists(own);
+          expect(writtenAgain).toBe(true);
+          yield* fs.remove(peer);
+          yield* TestClock.adjust("5 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("writes a lost file again while running and keeps its place ahead of later runs", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const admitted = yield* joinSettled(6);
+          expect(admitted).toEqual(holdsSlot);
+          const own = yield* ownFile(fs);
+          yield* fs.remove(own);
+          yield* TestClock.adjust("5 minutes");
+          const record = yield* readRecord(fs, own);
+          assertSome(record.slot, QualityHostRunSlot.make({ holder: Str.replace(`${registry}/`, "")(own), born: 0 }));
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("counts a foreign or undecodable registration as live until it expires", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* fs.remove(peer);
+          yield* seedNamespace(fs);
+          const foreign = `${registry}/${missingPid}-foreign`;
+          const undecodable = `${registry}/${missingPid}-newer`;
+          const foreignRecord = yield* encodeRecord(
+            QualityHostRunRecord.make({ light: false, namespace: O.some("pid:[2]") })
+          );
+          yield* fs.writeFileString(foreign, foreignRecord);
+          yield* fs.writeFileString(undecodable, '{"schema":"beep-host-run/v2"}');
+          yield* swapHolderEnv(foreign);
+          yield* TestClock.adjust("1 second");
+          const waiting = yield* joinQualityHostRuns(testHome, budget(12)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("1 minute");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          const kept = yield* fs.readDirectory(registry);
+          expect(kept).toHaveLength(3);
+          yield* fs.utimes(foreign, -7201, -7201);
+          yield* TestClock.adjust("5 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+          const foreignRemains = yield* fs.exists(foreign);
+          expect(foreignRemains).toBe(false);
+        })
+      );
+    });
+
+    const seedRecordedParent = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, start: string) {
+      yield* seedNamespace(fs);
+      yield* seedParentPid(fs, parentPid);
+      yield* fs.makeDirectory(`/proc/${parentPid}`, { recursive: true });
+      yield* fs.writeFileString(`/proc/${parentPid}/stat`, statLine(parentPid, 222));
+      yield* fs.makeDirectory(registry, { recursive: true });
+      const parent = `${registry}/${parentPid}-parent`;
+      const record = yield* encodeRecord(
+        QualityHostRunRecord.make({ light: false, namespace: O.some("pid:[1]"), start: O.some(start) })
+      );
+      yield* fs.writeFileString(parent, record);
+      return parent;
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("inherits from an ancestor whose recorded start time matches", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const parent = yield* seedRecordedParent(fs, "222");
+          const admission = yield* joinSettled(6);
+          expect(admission).toEqual(holdsSlot);
+          expect(Bun.env[holderEnv]).toBe(parent);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("does not inherit from a process that reuses a registered PID", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const parent = yield* seedRecordedParent(fs, "111");
+          yield* swapHolderEnv(parent);
+          const admission = yield* joinSettled(6);
+          expect(admission).toEqual(holdsSlot);
+          expect(Bun.env[holderEnv]).toContain(`${registry}/${process.pid}-`);
+          const parentRemains = yield* fs.exists(parent);
+          expect(parentRemains).toBe(false);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("yields to a run born in the same clock tick whose name sorts first", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("0 millis");
+          yield* fs.writeFileString(peer, "");
+          yield* TestClock.adjust("1 minute");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          yield* fs.remove(peer);
+          yield* TestClock.adjust("5 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("gives no slot to a nested run that cannot register", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* swapHolderEnv(peer);
+          const readOnly = FileSystem.make({ ...fs, writeFile: () => refusal("PermissionDenied") });
+          const nested = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, readOnly)
+          );
+          expect(nested).toEqual(sharesWidths(2));
+          yield* TestClock.adjust("5 minutes");
+          const names = yield* fs.readDirectory(registry);
+          expect(names).toEqual(["1-peer"]);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("keeps an empty file for ten seconds, since its run may not have written it yet", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* fs.remove(peer);
+          const unwritten = `${registry}/${missingPid}-unwritten`;
+          yield* fs.writeFileString(unwritten, "");
+          yield* TestClock.adjust("1 second");
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("8 seconds");
+          expect(waiting.pollUnsafe()).toBeUndefined();
+          const during = yield* fs.exists(unwritten);
+          expect(during).toBe(true);
+          yield* TestClock.adjust("3 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+          const after = yield* fs.exists(unwritten);
+          expect(after).toBe(false);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("registers a nested run again when its file is deleted as it is written", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* swapHolderEnv(peer);
+          const deleted = yield* Ref.make(false);
+          const deletesFirst = FileSystem.make({
+            ...fs,
+            writeFile: Effect.fnUntraced(function* (path, data, options) {
+              yield* fs.writeFile(path, data, options);
+              const again = yield* Ref.getAndSet(deleted, true);
+              if (!again) yield* fs.remove(path);
+            }),
+          });
+          const nested = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, deletesFirst),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("1 second");
+          expect(nested.pollUnsafe()).toBeUndefined();
+          yield* TestClock.adjust("5 seconds");
+          const admission = yield* Fiber.join(nested);
+          expect(admission).toEqual(holdsSlot);
+          const own = yield* ownFile(fs);
+          const record = yield* readRecord(fs, own);
+          assertSome(
+            O.map(record.slot, (slot) => slot.holder),
+            "1-peer"
+          );
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("queues a nested run for its own slot when its parent exits before it registers", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          yield* swapHolderEnv(peer);
+          const parentExits = FileSystem.make({
+            ...fs,
+            writeFile: (path, data, options) =>
+              Effect.andThen(fs.remove(peer, { force: true }), fs.writeFile(path, data, options)),
+          });
+          const nested = yield* joinQualityHostRuns(testHome, budget(6)).pipe(
+            Effect.provideService(FileSystem.FileSystem, parentExits),
+            Effect.forkChild
+          );
+          yield* TestClock.adjust("1 second");
+          expect(nested.pollUnsafe()).toBeUndefined();
+          yield* TestClock.adjust("5 seconds");
+          const admission = yield* Fiber.join(nested);
+          expect(admission).toEqual(holdsSlot);
+          const own = yield* ownFile(fs);
+          expect(Bun.env[holderEnv]).toBe(own);
+          const record = yield* readRecord(fs, own);
+          assertNone(record.slot);
+        })
+      );
+    });
+
+    it.layer(hostLayer, { timeout: "10 seconds" })((it) => {
+      it.effect("keeps a killed holder's slot and place until its nested run exits", () =>
+        Effect.gen(function* () {
+          const fs = yield* seedPeer;
+          const waiting = yield* joinQualityHostRuns(testHome, budget(6)).pipe(Effect.forkChild);
+          yield* TestClock.adjust("1 second");
+          yield* Effect.scoped(
+            Effect.gen(function* () {
+              yield* swapHolderEnv(peer);
+              const nested = yield* joinSettled(6);
+              expect(nested).toEqual(holdsSlot);
+              yield* fs.remove(peer);
+              yield* TestClock.adjust("1 minute");
+              expect(waiting.pollUnsafe()).toBeUndefined();
+            })
+          );
+          yield* TestClock.adjust("5 seconds");
+          const admitted = yield* Fiber.join(waiting);
+          expect(admitted).toEqual(holdsSlot);
+        })
+      );
+    });
+  });
+
   it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "10 seconds" })((it) => {
-    it.effect("counts a single run and removes its empty file when its scope closes", () =>
+    it.effect("counts a single run and removes its file when its scope closes", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         yield* Effect.scoped(
           Effect.gen(function* () {
             const runs = yield* joinQualityHostRuns(testHome);
-            expect(runs).toBe(1);
+            expect(runs).toEqual(sharesWidths(1));
             const entries = yield* fs.readDirectory(registry);
             expect(entries).toHaveLength(1);
             const entry = O.getOrThrow(A.head(entries));
             expect(entry).toMatch(new RegExp(`^${process.pid}-[0-9a-z]+$`));
-            const marker = yield* fs.readFileString(`${registry}/${entry}`);
-            expect(marker).toBe("");
+            const record = yield* readRecord(fs, `${registry}/${entry}`);
+            expect(record).toEqual(QualityHostRunRecord.make({ light: true }));
           })
         );
         const remaining = yield* fs.readDirectory(registry);
@@ -313,7 +1022,9 @@ describe("quality host budget", () => {
           const expired = `${registry}/${process.pid}-expired`;
           yield* fs.makeDirectory(registry, { recursive: true });
           yield* fs.writeFileString(`${registry}/${peer}`, "");
-          yield* fs.writeFileString(`${registry}/2147483646-gone`, "");
+          const gone = `${registry}/${missingPid}-gone`;
+          yield* fs.writeFileString(gone, "");
+          yield* fs.utimes(gone, -10, -10);
           yield* fs.writeFileString(`${registry}/1-refused`, "");
           yield* fs.writeFileString(`${registry}/not-a-run`, "");
           yield* fs.writeFileString(`${registry}/ ${process.pid}-padded`, "");
@@ -321,7 +1032,7 @@ describe("quality host budget", () => {
           yield* fs.utimes(expired, -7_201, -7_201);
           const runs = yield* Effect.scoped(joinQualityHostRuns(testHome));
           const remaining = yield* fs.readDirectory(registry);
-          expect(runs).toBe(3);
+          expect(runs).toEqual(sharesWidths(3));
           expect(A.sort(remaining, Order.String)).toEqual(
             A.sort([` ${process.pid}-padded`, "1-refused", peer, "not-a-run"], Order.String)
           );
@@ -337,7 +1048,7 @@ describe("quality host budget", () => {
         yield* fs.writeFileString(blockedRegistry, "blocked");
         const runs = yield* Effect.scoped(joinQualityHostRuns(blockedHome));
         const blocker = yield* fs.readFileString(blockedRegistry);
-        expect(runs).toBe(1);
+        expect(runs).toEqual(sharesWidths(1));
         expect(blocker).toBe("blocked");
       })
     );
@@ -386,7 +1097,7 @@ describe("quality host budget", () => {
           Effect.provideService(FileSystem.FileSystem, stalledFileSystem)
         );
         yield* Fiber.join(advancingClock);
-        expect(runs).toBe(1);
+        expect(runs).toEqual(sharesWidths(1));
       })
     );
   });
