@@ -8,6 +8,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { detectNoLocationTs2589Flake } from "../../commands/Quality/internal/FlakeQuarantine.ts";
 import { githubConclusion } from "./JobShape.ts";
+import { replaceTestRuns } from "./TestRunLog.ts";
 
 const $I = $RepoCliId.create("internal/github/FlakeClass");
 
@@ -131,6 +132,8 @@ const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError
  *
  * Normalization happens once. Stripping an already normalized diagnostic that
  * contains two tabs could erase the diagnostic and admit a mixed code failure.
+ * A class must also hold without what the tests of a finished Vitest run
+ * printed: a passing test's TS2589 or timeout fixture is no flake.
  *
  * **Example** (Refuse a mixed normalized diagnostic)
  *
@@ -142,7 +145,20 @@ const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError
  * @category predicates
  * @since 0.0.0
  */
-export const classifyNormalizedLog = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
+export const classifyNormalizedLog = (normalized: string): O.Option<YeetMonitorFlakeClass> =>
+  O.filter(flakeClassIn(normalized), (flake) =>
+    O.exists(flakeClassIn(withoutTestOutput(normalized)), (remaining) => remaining === flake)
+  );
+
+const withoutTestOutput = (normalized: string): string =>
+  A.join(
+    replaceTestRuns(Str.split(stripGithubLogEscapes(normalized), /\r?\n/u), ({ finished, printed, failures }) =>
+      finished ? failures : printed
+    ),
+    "\n"
+  );
+
+const flakeClassIn = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
   if (CI_RUNTIME_FAILURE_PATTERN.test(normalized)) {
     return O.none();
   }
