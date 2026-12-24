@@ -17,13 +17,16 @@
 # Retired dependency-refresh ignores are intentionally absent when the lockfile
 # resolves fixed versions. The current lock resolves esbuild 0.25.12 and 0.28.2,
 # form-data 4.0.6, lodash-es 4.18.1 and image-size 2.0.4 naturally from
-# dependency ranges. Two fixed versions come from the root package.json
+# dependency ranges. Three fixed versions come from the root package.json
 # `overrides` block instead:
 #   - protobufjs 7.6.6 (`^7.6.6`), because onnx-proto pins ^6.8.8 and would
 #     otherwise resolve 6.11.6, which carries 11 GHSAs;
-#   - postcss-selector-parser 7.1.6, because @tailwindcss/typography pins 6.0.10,
-#     covered by GHSA-rj75-hqrm-r3gf (fixed in 7.1.6).
-# The residue hold register records both as retained overrides.
+#   - postcss-selector-parser 7.2.1 (`^7.1.8`), because @tailwindcss/typography
+#     pins 6.0.10, covered by GHSA-rj75-hqrm-r3gf (fixed in 7.1.6), and 7.1.6 is
+#     covered by GHSA-67xj-gfww-g738 (fixed in 7.1.8);
+#   - domutils 4.1.2 (`^4.1.0`), because htmlparser2 10.1.0 and 8.0.2 under
+#     rdf-parse declare ^3, whose last release, 3.2.2, carries six GHSAs.
+# The hold ledger (hold-ledger/claims.jsonl) records all three overrides.
 # http-cache-semantics left the lock with the 2026-11-06 dependency refresh, so
 # its 4.3.0 floor override and hold were retired. basic-ftp left with get-uri
 # when box-node-sdk 10.22.1 dropped proxy-agent (2026-12-21 refresh), so its
