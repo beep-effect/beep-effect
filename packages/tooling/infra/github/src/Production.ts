@@ -237,6 +237,10 @@ export const productionConfig: StackConfig = StackConfig.make({
       "environment",
       "Its deployment policy is a tag pattern; GitHub.Environment recreates missing custom policies as branch policies only."
     )("professional-desktop-release"),
+    unmanaged(
+      "environment",
+      "Left by the destroyed Storybook stack, with its ALCHEMY_STATE_ROLE_ARN variable; deleting it is an attended act (docs/runbooks/alchemy-infra.md)."
+    )("storybook-prod"),
     ...A.map(
       [
         "Preview",
@@ -308,6 +312,10 @@ export const productionConfig: StackConfig = StackConfig.make({
         [`${environment}/CLOUDFLARE_API_TOKEN`, `${environment}/CLOUDFLARE_ACCOUNT_ID`],
         unmanaged("secret", "Cloudflare deploy credentials for that stack; not duplicated here.")
       )
+    ),
+    ...A.map(
+      ["storybook-prod/CLOUDFLARE_API_TOKEN", "storybook-prod/CLOUDFLARE_ACCOUNT_ID"],
+      unmanaged("secret", "Copies left on the destroyed Storybook stack's environment; no workflow reads them.")
     ),
     ...A.map(
       ["hook-714397446"],

@@ -364,6 +364,27 @@
       "secret_names": []
     },
     {
+      "name": "storybook-prod",
+      "deployment_branch_policy": {
+        "protected_branches": false,
+        "custom_branch_policies": true
+      },
+      "protection_rule_types": ["branch_policy"],
+      "branch_policies": [
+        {
+          "name": "main",
+          "type": "branch"
+        }
+      ],
+      "variables": [
+        {
+          "name": "ALCHEMY_STATE_ROLE_ARN",
+          "value": "arn:aws:iam::832907639880:role/beep-alchemy-state-rw"
+        }
+      ],
+      "secret_names": ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"]
+    },
+    {
       "name": "turbo-cache-prod",
       "deployment_branch_policy": {
         "protected_branches": false,

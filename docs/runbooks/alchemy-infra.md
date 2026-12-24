@@ -80,9 +80,13 @@ and write the state bucket and its bucket configuration, and use the state
 key `alias/alchemy-state` for data keys, nothing else. Its
 trust policy lists one subject per deploying environment, today
 `repo:beep-effect/beep-effect:environment:beep-effect-web-prod` and
-`repo:beep-effect/beep-effect:environment:turbo-cache-prod`. A subject for the
-deleted Storybook app's environment is still on the live role; removing it, and
-that GitHub environment, is an attended act.
+`repo:beep-effect/beep-effect:environment:turbo-cache-prod`. The Storybook
+stack was destroyed on 2026-12-24 (run 51570627880). Its subject,
+`repo:beep-effect/beep-effect:environment:storybook-prod`, is still on the live
+role, and the GitHub environment still exists. Removing them is an attended
+act: take the subject off the role first, keep the other two subjects, then
+delete the environment. Do not revoke the Cloudflare token; other stacks use
+it.
 
 Workflow shape (see `.github/workflows/deploy-beep-effect-web.yml`):
 
