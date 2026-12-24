@@ -43,6 +43,9 @@ const SHADCN_TASK = "lint:shadcn";
 const SHADCN_STEP = "ci:repo-sanity:shadcn";
 const STAMP_FLAG = "--stamp-only";
 const STAMP_STEP = "ci:repo-sanity:check-census-stamp";
+const HOME_PATHS_LAW = "private-home-paths";
+const HOME_PATHS_TASK = "lint:private-home-paths";
+const COMMENT_LAW_TASK = "lint:comment-law";
 const MARKER_FILE = "target-ran.txt";
 const isQualityTaskGroupFailed = S.is(QualityTaskGroupFailed);
 
@@ -120,20 +123,34 @@ const shadcnInLintPolicy = (step: QualityTaskStep): boolean =>
   A.contains(turboTaskNames(step), SHADCN_TASK) || runsShadcn(step);
 
 // The hosted Lint Policy plan in both scopes: full (no targets) and changed.
-const lintPolicyOwners = (runs: (step: QualityTaskStep) => boolean): ReadonlyArray<HostedOwner> =>
+const lintPolicyOwners = (
+  runs: (step: QualityTaskStep) => boolean,
+  requiredContexts: ReadonlyArray<string> = []
+): ReadonlyArray<HostedOwner> =>
   A.flatMap(
     [
-      ["full", undefined],
-      ["changed", LintPolicyAffectedTargets.make({ jsdoc: ["packages/a"], deprecatedApis: ["packages/a"] })],
+      ["full", {}],
+      ["unprobed", { base: "origin/main" }],
+      [
+        "changed",
+        {
+          base: "origin/main",
+          targets: LintPolicyAffectedTargets.make({
+            jsdoc: ["packages/a"],
+            deprecatedApis: ["packages/a"],
+            laws: ["packages/a"],
+          }),
+        },
+      ],
     ] as const,
-    ([scope, targets]) =>
+    ([scope, options]) =>
       A.some(
         A.flatten(
           rootLintPolicyStagesForTesting(REPO_ROOT, {
-            base: "origin/main",
             hosted: true,
             docsConfig: PREBUILT_DOCS_OXLINT_CONFIG,
-            ...(targets === undefined ? {} : { targets }),
+            requiredContexts,
+            ...options,
           })
         ),
         runs
@@ -250,6 +267,55 @@ describe("one hosted check-census stamp owner", () => {
       CiLaneRunOptions.make({ ...pullRequestOptions, docsOnly: true })
     );
     expect(A.some(docsBody, runsCensusStamp)).toBe(false);
+  });
+});
+
+describe("one hosted home path law owner", () => {
+  const runsHomePaths = (step: QualityTaskStep): boolean =>
+    A.contains(step.args, HOME_PATHS_LAW) || A.contains(turboTaskNames(step), HOME_PATHS_TASK);
+  const runsCommentLaw = (step: QualityTaskStep): boolean => A.contains(turboTaskNames(step), COMMENT_LAW_TASK);
+  const everyPolicyScope = [
+    { owner: "lint-policy:full", event: "any" },
+    { owner: "lint-policy:unprobed", event: "any" },
+    { owner: "lint-policy:changed", event: "any" },
+  ];
+  const docsOnlyBody = ciLaneStepsForTesting(
+    REPO_ROOT,
+    "repo-sanity",
+    CiLaneRunOptions.make({ ...pullRequestOptions, docsOnly: true })
+  );
+
+  it("runs the law in Repo Sanity alone while the ruleset requires that lane", () => {
+    expect([
+      ...checkWorkflowOwners(readCheckWorkflow(), runsHomePaths, HOME_PATHS_LAW),
+      ...lintPolicyOwners(runsHomePaths, ["Repo Sanity"]),
+    ]).toEqual([
+      { owner: "check.yml#verify", event: "pull_request" },
+      { owner: "check.yml#verify", event: "push" },
+    ]);
+  });
+
+  it("scans the whole tracked tree in the full body and in the documentation body", () => {
+    const bodies = [
+      ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pullRequestOptions),
+      ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", pushOptions),
+      docsOnlyBody,
+    ];
+    A.forEach(bodies, (body) => {
+      expect(A.map(A.filter(body, runsHomePaths), (step) => [...step.args])).toEqual([
+        ["run", "beep", "laws", HOME_PATHS_LAW, "--check"],
+      ]);
+    });
+  });
+
+  it("keeps the law in every hosted Lint Policy scope when the ruleset does not require Repo Sanity", () => {
+    expect(lintPolicyOwners(runsHomePaths)).toEqual(everyPolicyScope);
+    expect(lintPolicyOwners(runsHomePaths, ["Lint", "JSDoc Ratchet"])).toEqual(everyPolicyScope);
+  });
+
+  it("keeps the comment law in Lint Policy, because the documentation body of Repo Sanity does not run it", () => {
+    expect(A.some(docsOnlyBody, (step) => step.label === COMMENT_LAW_TASK)).toBe(false);
+    expect(lintPolicyOwners(runsCommentLaw, ["Repo Sanity"])).toEqual(everyPolicyScope);
   });
 });
 
