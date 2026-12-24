@@ -200,13 +200,6 @@ Only packets that directly feed Lane 1:
 - [`agentic-professional-runtime`](../goals/agentic-professional-runtime/README.md)
   (3/5, untouched since 2026-07-14; `blockedBy: practice-kg-mcp`, resumes at
   the P8 handoff).
-- [`citation-verified-span-substrate`](../goals/citation-verified-span-substrate/README.md)
-  (4/4) — the span-provenance substrate whose close unblocks the dormant
-  consumers `citation-extraction-engine` and `law-doc-structure-oa-slice`
-  (independent of each other; the OA slice excludes citation parsing) and
-  [`text-knowledge-stack-rebuild`](../goals/text-knowledge-stack-rebuild/README.md)
-  (which absorbed the superseded `attributed-multi-claim-span`); the cheapest
-  Lane 1 unlock in the portfolio (added 2026-09-12).
 - [`patent-document-schema`](../goals/patent-document-schema/README.md) (5/5)
   — closes to unblock `document-ast-pattern-classification` →
   `spar-document-annotation-wire` → `folio-lynx-taxonomy-browse` (added
@@ -441,9 +434,6 @@ than on this file —
 → [`spar-document-annotation-wire`](../goals/spar-document-annotation-wire/README.md)
 → [`folio-lynx-taxonomy-browse`](../goals/folio-lynx-taxonomy-browse/README.md)
 behind `patent-document-schema`;
-[`citation-extraction-engine`](../goals/citation-extraction-engine/README.md)
-and [`law-doc-structure-oa-slice`](../goals/law-doc-structure-oa-slice/README.md)
-behind `citation-verified-span-substrate`;
 [`tracked-changes-ingest-wedge`](../goals/tracked-changes-ingest-wedge/README.md)
 behind the paused `effect-native-legal-eval`;
 [`law-docketing-patent-spine`](../goals/law-docketing-patent-spine/README.md)
@@ -492,7 +482,7 @@ packet the 2026-08-17 map did not name: `time-to-certainty`,
 the Turborepo quartet in Lane 3 or its queue; the three `semantica-*`
 successors in Labs; `practice-m365-contacts`, `practice-mail-backfill` and
 `lejeune-demo-corpus-and-ontology` under Lane 1 practice operations;
-`lejeune-knowledge-desk-lab` and `repo-cli-modularization` parked; `citation-verified-span-substrate` and
+`lejeune-knowledge-desk-lab` and `repo-cli-modularization` parked;
 `patent-document-schema` in Lane 2 as chain unlocks; the 2026-08-13 vintage
 listed under the parked table; and `todox-marketing-site` closed (#1101).
 The rule held for none of them; the funnel policy stands, and the next

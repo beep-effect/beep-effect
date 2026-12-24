@@ -198,13 +198,11 @@
       <excludeFolder url="file://$MODULE_DIR$/goals/agent-effectiveness-loop" />
       <excludeFolder url="file://$MODULE_DIR$/goals/boolean-creep" />
       <excludeFolder url="file://$MODULE_DIR$/goals/ciops-ontology-pipeline" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/citation-verified-span-substrate" />
       <excludeFolder url="file://$MODULE_DIR$/goals/codex-security-findings-2026-08-30" />
       <excludeFolder url="file://$MODULE_DIR$/goals/codex-security-findings-2026-09-03" />
       <excludeFolder url="file://$MODULE_DIR$/goals/codex-security-findings-2026-09-08" />
       <excludeFolder url="file://$MODULE_DIR$/goals/codex-security-findings-2026-09-16" />
       <excludeFolder url="file://$MODULE_DIR$/goals/complexity-ceiling-burn-down" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/court-reporter-vocabulary" />
       <excludeFolder url="file://$MODULE_DIR$/goals/dedup-clone-engine" />
       <excludeFolder url="file://$MODULE_DIR$/goals/design-figure-generation" />
       <excludeFolder url="file://$MODULE_DIR$/goals/document-ast-pattern-classification" />
@@ -342,13 +340,10 @@
       <excludeFolder url="file://$MODULE_DIR$/goals/t3code-harness-mcp" />
       <excludeFolder url="file://$MODULE_DIR$/goals/t3code-spill-routing" />
       <excludeFolder url="file://$MODULE_DIR$/goals/verification-route" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/citation-extraction-engine" />
       <excludeFolder url="file://$MODULE_DIR$/goals/outbox-draft-basis" />
       <excludeFolder url="file://$MODULE_DIR$/goals/packet-archive-mechanics" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/citation-engine-install-and-worker-reuse" />
       <excludeFolder url="file://$MODULE_DIR$/explorations/session-addressing" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/citation-engine-install-once" />
-      <excludeFolder url="file://$MODULE_DIR$/goals/citation-regex-worker-v3" />
       <excludeFolder url="file://$MODULE_DIR$/goals/compute-profile-gate-routing" />
       <excludeFolder url="file://$MODULE_DIR$/goals/github-budget-ledger" />
       <excludeFolder url="file://$MODULE_DIR$/goals/python-free-repo" />
