@@ -23,6 +23,7 @@ import { AccountHeadroomSpec } from "@beep/palantiri/AccountHeadroom";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { LiteralKit } from "@beep/schema";
+import { getSomesStruct } from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -49,7 +50,9 @@ import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
+import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import { resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
@@ -71,6 +74,7 @@ import {
   rankAccount,
   rankAccounts,
   SignedInLogin,
+  T3Refresh,
   UsageReading,
   UsageWindow,
   UsageWindowKind,
@@ -136,7 +140,9 @@ const $I = $RepoCliId.create("commands/Accounts/AccountsUsage.service");
  * for providers the poller cannot read itself; an unreadable snapshot file is
  * skipped. `signedIn` reads which account the Claude and Codex CLIs on this
  * machine are signed in to, from their own config files; a missing or
- * unreadable file means no account is marked.
+ * unreadable file means no account is marked. `refreshT3` asks a running T3 Code
+ * to read its accounts again, which it otherwise does only while one of its
+ * windows is in use. It is absent where the usage files are not that server's own.
  *
  * `accounts` names a login the proxy stored without an email after its file. `poll` sends a
  * stored Kimi Code access token as it is, since the proxy refreshes it ahead of its fifteen-minute
@@ -160,6 +166,7 @@ export interface AccountsUsageShape {
   readonly accounts: Effect.Effect<ReadonlyArray<AccountRef>, AccountsError>;
   readonly apiCredits?: Effect.Effect<ReadonlyArray<BillingRow>>;
   readonly poll: (account: AccountRef) => Effect.Effect<AccountUsage>;
+  readonly refreshT3?: Effect.Effect<void, AccountsError>;
   readonly signedIn: Effect.Effect<ReadonlyArray<SignedInLogin>>;
   readonly snapshots: Effect.Effect<ReadonlyArray<AccountUsage>, AccountsError>;
 }
@@ -635,6 +642,16 @@ export const kimiApiBase = (baseUrl: string | undefined): string =>
 const EMPTY_GRPC_WEB_FRAME = new Uint8Array(5);
 const REQUEST_TIMEOUT = Duration.seconds(20);
 const POLL_CONCURRENCY = 4;
+const T3_REFRESH_TIMEOUT = Duration.seconds(35);
+
+const t3RefreshFailed = (message: string) => Effect.fail(AccountsError.make({ reason: "usage", message }));
+
+const t3RefreshRefusal = (output: string): string =>
+  Str.includes("Unrecognized flag")(output)
+    ? "this build has no `t3 usage limits --refresh`; update it"
+    : Str.includes("requires a running T3 Code server")(output)
+      ? "it is not running"
+      : "its server did not answer the request";
 
 const isPolledProvider = S.is(AccountProvider);
 
@@ -2084,8 +2101,25 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
       )
     );
 
-  const t3Dir = yield* Config.String("BEEP_T3_USAGE_DIR").pipe(
-    Config.withDefault(path.join(String1, ".t3/userdata/usage/instances"))
+  const t3Home = path.join(String1, ".t3");
+  const ownT3Dir = path.join(t3Home, "userdata/usage/instances");
+  const t3Dir = yield* Config.String("BEEP_T3_USAGE_DIR").pipe(Config.withDefault(ownT3Dir));
+  const refreshT3 = Effect.gen(function* () {
+    const handle = yield* spawner.spawn(
+      ChildProcess.make("t3", ["usage", "limits", "--refresh", "--base-dir", t3Home], { stdin: "ignore" })
+    );
+    const [code, output] = yield* Effect.all([handle.exitCode, handle.all.pipe(Stream.decodeText, Stream.mkString)], {
+      concurrency: 2,
+    });
+    if (code !== 0) return yield* t3RefreshFailed(t3RefreshRefusal(output));
+  }).pipe(
+    Effect.scoped,
+    Effect.catchTag("PlatformError", () => t3RefreshFailed("its `t3` command could not be run")),
+    Effect.timeoutOrElse({
+      duration: T3_REFRESH_TIMEOUT,
+      orElse: () => t3RefreshFailed(`no answer within ${Duration.format(T3_REFRESH_TIMEOUT)}`),
+    }),
+    Effect.withSpan("AccountsUsage.refreshT3")
   );
   const manifest = yield* fs
     .readFileString(path.join(String1, ".config/beep/account-pool.yaml"))
@@ -2125,7 +2159,14 @@ export const makeAccountsUsageLive = Effect.fn("AccountsUsage.makeLive")(functio
     ]);
   }).pipe(Effect.orElseSucceed(A.empty<SignedInLogin>), Effect.withSpan("AccountsUsage.signedIn"));
 
-  return AccountsUsage.of({ accounts, poll, snapshots, signedIn, apiCredits });
+  return AccountsUsage.of({
+    accounts,
+    poll,
+    snapshots,
+    signedIn,
+    apiCredits,
+    ...(t3Dir === ownT3Dir ? { refreshT3 } : {}),
+  });
 });
 
 /**
@@ -2206,27 +2247,178 @@ export const recentReading: {
   );
 });
 
+/**
+ * When a Claude account may next be read, if every Claude reading is recent enough to be reused.
+ *
+ * **Details**
+ *
+ * A refresh before then keeps the Claude figures as they are; see {@link recentReading}.
+ *
+ * **Example** (No Claude account to wait for)
+ *
+ * ```ts
+ * import { AccountsStatusReport, nextClaudePollAt } from "@beep/repo-cli/test/Accounts"
+ * import * as DateTime from "effect/DateTime"
+ * import * as O from "effect/Option"
+ *
+ * const now = DateTime.makeUnsafe(0)
+ * console.log(O.isNone(nextClaudePollAt(AccountsStatusReport.make({ generatedAt: now, groups: [] }), now))) // true
+ * ```
+ *
+ * @param report - The report on screen.
+ * @param now - The instant to judge from.
+ * @returns The first moment a Claude account is due, or none when one already is or there is none.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const nextClaudePollAt: {
+  (now: DateTime.Utc): (report: AccountsStatusReport) => O.Option<DateTime.Utc>;
+  (report: AccountsStatusReport, now: DateTime.Utc): O.Option<DateTime.Utc>;
+} = dual(2, (report: AccountsStatusReport, now: DateTime.Utc): O.Option<DateTime.Utc> => {
+  const readings = A.getSomes(
+    A.map(
+      A.filter(usagesIn(report), (usage) => usage.account.provider === "claude"),
+      readingTimeOf
+    )
+  );
+  return A.head(A.sort(readings, DateTime.Order)).pipe(
+    O.map(DateTime.addDuration(CLAUDE_POLL_FLOOR)),
+    O.filter(DateTime.isGreaterThan(now))
+  );
+});
+
 const newestFirst = Order.mapInput(
   Order.Number,
   (row: AccountUsage) => -O.getOrElse(O.map(observationTime(row), DateTime.toEpochMillis), () => 0)
 );
-const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: ReadonlyArray<AccountUsage>) {
+const isTransientFailure = (usage: AccountUsage): boolean =>
+  usage.outcome._tag === "Failed" && (usage.outcome.reason ?? "read-failed") === "read-failed";
+
+const filesReadIn = (rows: ReadonlyArray<AccountUsage>): ReadonlyArray<string> =>
+  A.flatMap(rows, ({ account }) => [account.source, ...(account.otherSources ?? [])]);
+
+// decision: accounts-ask-t3-to-refresh
+const T3_REFRESH_FLOOR = Duration.minutes(5);
+
+const t3DueSince =
+  (now: DateTime.Utc) =>
+  (usage: AccountUsage): O.Option<DateTime.Utc> =>
+    usage.account.origin === "t3"
+      ? readingTimeOf(usage).pipe(
+          O.map(DateTime.addDuration(T3_REFRESH_FLOOR)),
+          O.filter(DateTime.isLessThanOrEqualTo(now))
+        )
+      : O.none();
+
+const isT3Due = (snapshots: ReadonlyArray<AccountUsage>, asked: O.Option<T3Refresh>, now: DateTime.Utc): boolean => {
+  const due = A.getSomes(A.map(snapshots, t3DueSince(now)));
+  const isAnyDue =
+    A.isReadonlyArrayNonEmpty(due) ||
+    A.some(snapshots, (row) => row.account.origin === "t3" && isTransientFailure(row));
+  return O.match(
+    O.filter(
+      O.map(asked, ({ askedAt }) => askedAt),
+      DateTime.isLessThanOrEqualTo(now)
+    ),
+    {
+      onNone: () => isAnyDue,
+      onSome: (at) =>
+        A.some(due, DateTime.isGreaterThan(at)) ||
+        (isAnyDue && Duration.isGreaterThanOrEqualTo(DateTime.distance(at, now), T3_REFRESH_FLOOR)),
+    }
+  );
+};
+
+const askT3 = Effect.fn("AccountsUsage.askT3")(function* (
+  before: ReadonlyArray<AccountUsage>,
+  refresh: Effect.Effect<void, AccountsError>
+) {
+  const usage = yield* AccountsUsage;
+  const askedAt = yield* DateTime.now;
+  const failure = yield* refresh.pipe(
+    Effect.as(O.none<string>()),
+    Effect.catchTag("AccountsError", ({ message }) => Effect.succeedSome(message))
+  );
+  const snapshots = O.isSome(failure)
+    ? before
+    : yield* usage.snapshots.pipe(
+        Effect.repeat({
+          schedule: Schedule.spaced("100 millis"),
+          times: 10,
+          until: A.every(flow(t3DueSince(askedAt), O.isNone)),
+        })
+      );
+  return { snapshots, t3Refresh: T3Refresh.makeOption({ askedAt, ...getSomesStruct({ failure }) }) };
+});
+
+interface PollProgress {
+  readonly usages: ReadonlyArray<AccountUsage>;
+  readonly waiting: ReadonlyArray<string>;
+}
+
+const hasPollFloor = ({ provider }: AccountRef): boolean => O.isSome(pollFloorOf(provider));
+
+const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (
+  previous: ReadonlyArray<AccountUsage>,
+  asked: O.Option<T3Refresh>,
+  onProgress: (progress: PollProgress) => Effect.Effect<void>
+) {
   const usage = yield* AccountsUsage;
   const now = yield* DateTime.now;
-  const snapshots = yield* usage.snapshots;
-  const known = A.sort(A.appendAll(snapshots, previous), newestFirst);
+  const before = yield* usage.snapshots;
   const accounts = yield* usage.accounts;
-  const polled = yield* Effect.forEach(
-    accounts,
-    (account) =>
-      O.match(recentReading(known, account, now), {
-        onSome: (recent) => Effect.succeed(AccountUsage.make({ ...recent, account })),
-        onNone: () =>
-          usage.poll(account).pipe(Effect.map((row) => AccountUsage.make({ ...row, polledAt: O.some(now) }))),
+  const refresh = O.filter(O.fromUndefinedOr(usage.refreshT3), () => isT3Due(before, asked, now));
+  const answered = yield* Ref.make(HashMap.empty<string, AccountUsage>());
+  const files = yield* Ref.make({ snapshots: before, areFinal: O.isNone(refresh) });
+
+  const tell = Effect.gen(function* () {
+    const rows = yield* Ref.get(answered);
+    const { snapshots, areFinal } = yield* Ref.get(files);
+    const waiting = A.filter(accounts, ({ source }) => !HashMap.has(rows, source));
+    const unanswered = A.map(waiting, ({ source }) => source);
+    const kept = A.filter(previous, (row) => A.some(filesReadIn([row]), (file) => A.contains(unanswered, file)));
+    yield* onProgress({
+      usages: [...HashMap.values(rows), ...snapshots, ...kept],
+      waiting: [...A.map(waiting, ({ provider }) => provider), ...(areFinal ? [] : [AccountOrigin.Enum.t3])],
+    });
+  });
+
+  const readAll = (logins: ReadonlyArray<AccountRef>, snapshots: ReadonlyArray<AccountUsage>) => {
+    const known = A.sort(A.appendAll(snapshots, previous), newestFirst);
+    return Effect.forEach(
+      logins,
+      Effect.fnUntraced(function* (account) {
+        const at = yield* DateTime.now;
+        const row = yield* O.match(recentReading(known, account, at), {
+          onSome: (recent) => Effect.succeed(AccountUsage.make({ ...recent, account })),
+          onNone: () =>
+            usage.poll(account).pipe(Effect.map((polled) => AccountUsage.make({ ...polled, polledAt: O.some(at) }))),
+        });
+        yield* Ref.update(answered, HashMap.set(account.source, row));
+        yield* tell;
       }),
-    { concurrency: POLL_CONCURRENCY }
+      { concurrency: POLL_CONCURRENCY, discard: true }
+    );
+  };
+
+  yield* tell;
+  const [t3] = yield* Effect.all(
+    [
+      O.match(refresh, {
+        onNone: () => Effect.succeed({ snapshots: before, t3Refresh: asked }),
+        onSome: (ask) =>
+          askT3(before, ask).pipe(
+            Effect.tap(({ snapshots }) => Ref.set(files, { snapshots, areFinal: true })),
+            Effect.tap(() => tell)
+          ),
+      }).pipe(Effect.tap(({ snapshots }) => readAll(A.filter(accounts, hasPollFloor), snapshots))),
+      readAll(A.filter(accounts, P.not(hasPollFloor)), before),
+    ],
+    { concurrency: 2 }
   );
-  return A.appendAll(polled, snapshots);
+  const rows = yield* Ref.get(answered);
+  const polled = A.getSomes(A.map(accounts, ({ source }) => HashMap.get(rows, source)));
+  return { usages: A.appendAll(polled, t3.snapshots), t3Refresh: t3.t3Refresh };
 });
 
 /**
@@ -2249,12 +2441,12 @@ const pollDue = Effect.fn("AccountsUsage.pollAll")(function* (previous: Readonly
  * @category commands
  * @since 0.0.0
  */
-export const pollAccounts = pollDue([]).pipe(Effect.zipWith(DateTime.now, dedupeAccountUsages));
+export const pollAccounts = pollDue([], O.none(), () => Effect.void).pipe(
+  Effect.map(({ usages }) => usages),
+  Effect.zipWith(DateTime.now, dedupeAccountUsages)
+);
 
 const T3_RETENTION = Duration.weeks(1);
-
-const isTransientFailure = (usage: AccountUsage): boolean =>
-  usage.outcome._tag === "Failed" && (usage.outcome.reason ?? "read-failed") === "read-failed";
 
 const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: DateTime.Utc): AccountUsage =>
   AccountUsage.make({
@@ -2264,6 +2456,7 @@ const asLastGood = (kept: ReadableUsage, attempt: AccountUsage, previousAt: Date
       ...kept.outcome,
       asOf: O.orElse(observationTime(kept), () => O.some(previousAt)),
     }),
+    ...(attempt.outcome._tag === "Failed" ? { lastFailure: attempt.outcome.detail } : {}),
   });
 
 const areOneAccount = (kept: AccountRef, attempt: AccountRef): boolean =>
@@ -2280,9 +2473,6 @@ const accountOfReading = (kept: AccountRef, attempt: AccountRef): AccountRef =>
 const isOlderThan = (usage: AccountUsage, kept: ReadableUsage, previousAt: DateTime.Utc): boolean =>
   isOk(usage) &&
   O.exists(observationTime(usage), DateTime.isLessThan(O.getOrElse(observationTime(kept), () => previousAt)));
-
-const filesReadIn = (rows: ReadonlyArray<AccountUsage>): ReadonlyArray<string> =>
-  A.flatMap(rows, ({ account }) => [account.source, ...(account.otherSources ?? [])]);
 
 const isNamedOnlyByT3 = ({ account, polledAt }: AccountUsage): boolean =>
   account.origin === "t3" || (account.accountId === undefined && O.isNone(polledAt));
@@ -2410,6 +2600,24 @@ export const retainLastGood: {
   }
 );
 
+const canBeReadLive = (usage: AccountUsage): boolean =>
+  (usage.account.origin === "t3" || O.isSome(usage.polledAt)) && (isOk(usage) || isTransientFailure(usage));
+
+const markCollectorOnly = (
+  rows: ReadonlyArray<AccountUsage>,
+  usages: ReadonlyArray<AccountUsage>
+): ReadonlyArray<AccountUsage> => {
+  const live = A.map(A.filter(usages, canBeReadLive), accountOf);
+  const isSameAccount = isSameAccountAmong(A.appendAll(live, A.map(rows, accountOf)));
+  return A.map(rows, (row) => {
+    const { collectorOnly: _outdated, ...usage } = row;
+    const isLive =
+      row.account.origin === "t3" ||
+      A.some(live, (account) => isSameAccount(account, row.account) || isLikelySameAccount(account, row.account));
+    return AccountUsage.make({ ...usage, ...(isOk(row) && !isLive ? { collectorOnly: true } : {}) });
+  });
+};
+
 const groupsAfter = (
   previous: O.Option<AccountsStatusReport>,
   { signedIn, usages }: AccountsPoll,
@@ -2419,7 +2627,8 @@ const groupsAfter = (
     onNone: () => dedupeAccountUsages(usages, now),
     onSome: (report) => retainLastGood(usages, usagesIn(report), report.generatedAt, now),
   });
-  return groupAccounts(rankAccounts(A.map(merged, expireClaudeDetails(now)), now), signedIn);
+  const rows = markCollectorOnly(A.map(merged, expireClaudeDetails(now)), usages);
+  return groupAccounts(rankAccounts(rows, now), signedIn);
 };
 
 const readTimeOf = ({ generatedAt, readAt = generatedAt }: AccountsStatusReport): DateTime.Utc => readAt;
@@ -2459,8 +2668,29 @@ export const reportAfter: {
 } = dual(2, (report: AccountsStatusReport, previous: AccountsStatusReport): AccountsStatusReport => {
   if (DateTime.isLessThan(readTimeOf(report), readTimeOf(previous))) return previous;
   const poll = report.poll ?? AccountsPoll.make({ usages: usagesIn(report), signedIn: signedInTo(report) });
-  return AccountsStatusReport.make({ ...report, groups: groupsAfter(O.some(previous), poll, report.generatedAt) });
+  const t3Refresh = report.t3Refresh ?? previous.t3Refresh;
+  return AccountsStatusReport.make({
+    ...report,
+    ...(t3Refresh === undefined ? {} : { t3Refresh }),
+    groups: groupsAfter(O.some(previous), poll, report.generatedAt),
+  });
 });
+
+/**
+ * How far a poll has come: the report so far, and who has not answered yet.
+ *
+ * **Details**
+ *
+ * `waiting` names the provider of each login that has not answered, once per login, and `t3`
+ * while T3 Code reads its accounts again.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export interface AccountsProgress {
+  readonly report: AccountsStatusReport;
+  readonly waiting: ReadonlyArray<string>;
+}
 
 /**
  * Build the report: poll every account, rank each provider's accounts, and
@@ -2476,6 +2706,11 @@ export const reportAfter: {
  * instant, read after the poll. A reading that expires during the poll therefore
  * cannot hide a rejected login and then show as unknown itself.
  *
+ * When a reading T3 Code took is over five minutes old, T3 Code is asked to read its accounts
+ * again first. Claude logins wait for that answer, so an account is not read twice at once; all
+ * others are polled at the same time. `onProgress` runs after every answer. Its reports are for
+ * display only: they show the previous rows of the logins that have not answered yet.
+ *
  * **Example** (Build the report effect)
  *
  * ```ts
@@ -2487,24 +2722,44 @@ export const reportAfter: {
  * ```
  *
  * @param previous - The report shown before this one, if any.
+ * @param onProgress - Called with the report so far each time a login or T3 Code answers.
  * @returns The new report.
  * @category commands
  * @since 0.0.0
  */
 export const loadAccountsReport = Effect.fn("AccountsUsage.loadReport")(function* (
-  previous: O.Option<AccountsStatusReport>
+  previous: O.Option<AccountsStatusReport>,
+  onProgress: (progress: AccountsProgress) => Effect.Effect<void> = () => Effect.void
 ) {
   const usage = yield* AccountsUsage;
   const readAt = yield* DateTime.now;
-  const usages = yield* pollDue(O.match(previous, { onNone: A.empty<AccountUsage>, onSome: usagesIn }));
+  const last = O.getOrUndefined(previous);
+  const showProgress = Effect.fnUntraced(function* ({ usages, waiting }: PollProgress) {
+    const now = yield* DateTime.now;
+    const poll = AccountsPoll.make({ usages, signedIn: last === undefined ? [] : signedInTo(last) });
+    const report = AccountsStatusReport.make({
+      ...(last ?? { schemaVersion: "accounts-status/v3" }),
+      generatedAt: now,
+      groups: groupsAfter(previous, poll, now),
+    });
+    yield* onProgress({ report, waiting });
+  });
+  const [{ usages, t3Refresh }, apiCredits] = yield* Effect.all(
+    [
+      pollDue(last === undefined ? [] : usagesIn(last), O.fromUndefinedOr(last?.t3Refresh), showProgress),
+      usage.apiCredits ?? Effect.succeed([]),
+    ],
+    { concurrency: 2 }
+  );
   const poll = AccountsPoll.make({ usages, signedIn: yield* usage.signedIn });
   const now = yield* DateTime.now;
   return AccountsStatusReport.make({
     schemaVersion: "accounts-status/v3",
     generatedAt: now,
     readAt,
-    apiCredits: usage.apiCredits === undefined ? [] : yield* usage.apiCredits,
+    apiCredits,
     groups: groupsAfter(previous, poll, now),
+    ...getSomesStruct({ t3Refresh }),
     poll,
   });
 });

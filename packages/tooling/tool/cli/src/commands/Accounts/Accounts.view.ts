@@ -1,6 +1,6 @@
 /**
- * The accounts board: one panel per provider, each account on one line with
- * its quota bar, and a dimmed line of detail under it.
+ * The accounts board: one table per provider, with each account on one line and
+ * every figure in the same column.
  *
  * **Details**
  *
@@ -17,10 +17,12 @@ import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import { dual, pipe } from "effect/Function";
+import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { AccountAvailability, AccountUsageOutcome, StaleReason, UsageReading } from "./Accounts.schemas.ts";
+import { AccountAvailability, AccountUsageOutcome } from "./Accounts.schemas.ts";
 import { accountPlan } from "./AccountsPlan.logic.ts";
 import type {
   AccountGroup,
@@ -36,8 +38,8 @@ import type { AccountPlan } from "./AccountsPlan.logic.ts";
 const $I = $RepoCliId.create("commands/Accounts/Accounts.view");
 
 /**
- * How to draw the board: its width in columns, whether to color it, and the
- * status text shown next to the title.
+ * How to draw the board: its width in columns, whether to color it, the status
+ * text shown next to the title, and the keys named at the end of that line.
  *
  * **Example** (Lay out a plain board)
  *
@@ -52,7 +54,7 @@ const $I = $RepoCliId.create("commands/Accounts/Accounts.view");
  * @since 0.0.0
  */
 export class AccountsBoardLayout extends S.Opaque<AccountsBoardLayout, { readonly brand: unique symbol }>()(
-  S.Struct({ width: S.Int, color: S.Boolean, status: S.String }).pipe(
+  S.Struct({ width: S.Int, color: S.Boolean, status: S.String, keys: S.optionalKey(S.String) }).pipe(
     $I.annoteSchema("AccountsBoardLayout", { description: "Width, coloring, and title status of the accounts board." })
   )
 ) {}
@@ -86,11 +88,6 @@ export const renderHours = (hours: number): string => {
 
 const MIN_WIDTH = 64;
 const MAX_WIDTH = 120;
-const STATUS_WIDTH = 12;
-const PERCENT_WIDTH = 9;
-const RESET_WIDTH = 7;
-const MAX_LABEL_WIDTH = 30;
-const MIN_BAR_WIDTH = 4;
 const LONG_LEGEND_WIDTH = 80;
 const MILLIS_PER_HOUR = 3_600_000;
 const HOURS_PER_WEEK = 168;
@@ -116,18 +113,21 @@ const productName: Readonly<Record<string, string>> = {
 const isRanked = (section: AccountSection): boolean =>
   section === "claude" || section === "codex" || section === "other";
 
+const SCREEN_BACKGROUND = "#101513";
+
 const makePalette = (color: boolean) => {
   const ink = color ? defaultChalk : new Chalk({ level: 0 });
   return {
     color,
     title: ink.bold.hex("#e8f0ea"),
-    border: ink.hex("#4b5a51"),
+    text: ink.hex("#e8f0ea"),
+    border: ink.hex("#6f8278"),
     accent: ink.bold.hex("#5eea8a"),
     good: ink.hex("#5eea8a"),
     warn: ink.hex("#f5c84b"),
-    bad: ink.hex("#f2777a"),
-    dim: ink.hex("#8c9a92"),
-    faint: ink.hex("#3a443e"),
+    bad: ink.hex("#ff8a8d"),
+    dim: ink.hex("#a7b5ac"),
+    faint: ink.hex("#4f5e55"),
   };
 };
 
@@ -259,23 +259,164 @@ const statusOf = (row: AccountRanking, palette: Palette): Status =>
       }),
   });
 
-const barOf = (row: AccountRanking, width: number, palette: Palette): string => {
-  const [full, empty] = palette.color ? ["━", "━"] : ["█", "░"];
-  return O.match(row.weeklyRemainingPercent, {
-    onNone: () => pipe(" ", Str.repeat(width)),
-    onSome: (left) => {
-      const filled = Math.min(Math.round((left / 100) * width), width);
-      const tone = left >= 50 ? palette.good : left >= 20 ? palette.warn : palette.bad;
-      return `${tone(pipe(full, Str.repeat(filled)))}${palette.faint(pipe(empty, Str.repeat(width - filled)))}`;
-    },
+const LOW_PERCENT = 20;
+const SEPARATOR = " · ";
+
+const isOverAWeekOld = (row: AccountRanking): boolean => O.exists(row.dataAgeHours, (hours) => hours > HOURS_PER_WEEK);
+
+const isOld = (row: AccountRanking): boolean => row.availability === "unknown";
+
+const isSpent = (row: AccountRanking): boolean =>
+  row.availability === "weekly-exhausted" ||
+  row.availability === "session-capped" ||
+  row.availability === "unavailable";
+
+const hasFigures = (row: AccountRanking): boolean => A.isReadonlyArrayNonEmpty(windowsOf(row)) && !isOverAWeekOld(row);
+
+const headlineWindow = (row: AccountRanking): O.Option<UsageWindow> =>
+  O.orElse(
+    A.findFirst(windowsOf(row), (window) => window.kind === "weekly"),
+    () => A.findFirst(windowsOf(row), (window) => window.kind === "cycle")
+  );
+
+const windowName = (window: UsageWindow): string =>
+  O.match(window.scope, {
+    onNone: () => window.kind,
+    onSome: (scope) => (isScopedSession(window) ? `${scope} session` : scope),
   });
+
+type NamedWindow = readonly [name: string, window: UsageWindow];
+
+const otherWindows = (row: AccountRanking): ReadonlyArray<NamedWindow> => {
+  const headline = headlineWindow(row);
+  return A.map(
+    A.filter(windowsOf(row), (window) => isScoped(window) || (isAccountWide(window) && !O.contains(headline, window))),
+    (window) => [windowName(window), window]
+  );
 };
 
-const resetOf = (row: AccountRanking): string => {
-  const accountWide = A.findFirst(windowsOf(row), isAccountWide);
-  const known = O.exists(accountWide, (window) => O.isSome(window.resetsAt));
-  return known ? O.match(row.hoursUntilWeeklyReset, { onNone: () => "", onSome: renderHours }) : "";
+const nameOf = (group: AccountGroup, row: AccountRanking): string =>
+  `${labelOf(group, row)}${inParentheses(detailsIfLabelIsShared(group, row))}`;
+
+interface ScopeColumn {
+  readonly name: string;
+  readonly width: number;
+}
+
+interface Columns {
+  readonly bar: number;
+  readonly inner: number;
+  readonly name: number;
+  readonly scopes: number;
+}
+
+const GAP = "  ";
+const MARKER_WIDTH = 2;
+const SIGNED_WIDTH = 2;
+const PERCENT_WIDTH = 4;
+const CELL_WIDTH = 7;
+const FIXED_WIDTH = MARKER_WIDTH + SIGNED_WIDTH + GAP.length + PERCENT_WIDTH + 3 * (GAP.length + CELL_WIDTH);
+const MIN_NAME_WIDTH = 16;
+const MAX_NAME_WIDTH = 40;
+const MIN_BAR_WIDTH = 5;
+const MAX_BAR_WIDTH = 30;
+const MAX_SCOPE_WIDTH = 12;
+const NOTE_INDENT = "    ";
+const NOTE_MARK = "  ! ";
+
+const scopeColumnsOf = (group: AccountGroup, room: number): ReadonlyArray<ScopeColumn> => {
+  const rows = A.filter(group.rows, hasFigures);
+  const names = A.dedupe(A.flatMap(rows, (row) => A.map(otherWindows(row), ([name]) => name)));
+  return A.reduce(names, { columns: A.empty<ScopeColumn>(), left: room }, ({ columns, left }, name) => {
+    const width = Math.max(Fmt.width(name), PERCENT_WIDTH);
+    const used = width + GAP.length;
+    return width > MAX_SCOPE_WIDTH || used > left
+      ? { columns, left }
+      : { columns: A.append(columns, { name, width }), left: left - used };
+  }).columns;
 };
+
+const scopesWidth = (columns: ReadonlyArray<ScopeColumn>): number =>
+  A.reduce(columns, 0, (total, { width }) => total + width + GAP.length);
+
+const columnsFor = (width: number, groups: ReadonlyArray<AccountGroup>): Columns => {
+  const inner = width - 4;
+  const room = inner - FIXED_WIDTH;
+  const scopes = Math.max(0, ...A.map(groups, (group) => scopesWidth(scopeColumnsOf(group, room - MIN_NAME_WIDTH))));
+  const widestName = Math.max(
+    0,
+    ...A.flatMap(groups, (group) => A.map(group.rows, (row) => Fmt.width(nameOf(group, row))))
+  );
+  const wanted = Math.min(Math.max(widestName, MIN_NAME_WIDTH), MAX_NAME_WIDTH, room - scopes);
+  const spare = room - scopes - wanted - 1;
+  const bar = spare < MIN_BAR_WIDTH ? 0 : Math.min(spare, MAX_BAR_WIDTH);
+  return { inner, scopes, bar, name: room - scopes - (bar === 0 ? 0 : bar + 1) };
+};
+
+const hoursText = (hours: number): string => {
+  const minutes = Math.floor(hours * 60);
+  return minutes < 60 ? `${minutes}m` : hours < 48 ? `${Math.floor(hours)}h` : `${Math.floor(hours / 24)}d`;
+};
+
+const readAtOf = (row: AccountRanking): O.Option<DateTime.Utc> =>
+  AccountUsageOutcome.match(row.usage.outcome, {
+    Ok: ({ asOf }) => O.orElse(asOf, () => row.usage.polledAt),
+    NeedsLogin: O.none<DateTime.Utc>,
+    Failed: O.none<DateTime.Utc>,
+  });
+
+const readCell = (row: AccountRanking, now: DateTime.Utc, palette: Palette): string => {
+  const hours = O.match(readAtOf(row), { onNone: () => 0, onSome: (at) => hoursUntil(at, now) });
+  const text = isOld(row) ? `${hoursText(hours)} old` : hours * 60 < 1 ? "now" : `${hoursText(hours)} ago`;
+  return (isOld(row) ? palette.warn : palette.dim)(fitRight(text, CELL_WIDTH));
+};
+
+const barTone = (left: number, palette: Palette): Tone =>
+  left >= 50 ? palette.good : left >= LOW_PERCENT ? palette.warn : palette.bad;
+
+const barOf = (left: number, width: number, tone: Tone, palette: Palette): string => {
+  const [full, empty] = palette.color ? ["━", "━"] : ["█", "░"];
+  const filled = Math.min(Math.round((left / 100) * width), width);
+  return `${tone(pipe(full, Str.repeat(filled)))}${palette.faint(pipe(empty, Str.repeat(width - filled)))}`;
+};
+
+const percentCell = (row: AccountRanking, window: O.Option<UsageWindow>, width: number, palette: Palette): string =>
+  O.match(O.map(window, leftOf), {
+    onNone: () => palette.dim(fitRight("-", width)),
+    onSome: (left) => {
+      const tone = isOld(row)
+        ? palette.dim
+        : left <= 0
+          ? palette.bad
+          : left < LOW_PERCENT
+            ? palette.warn
+            : palette.text;
+      return tone(fitRight(percent(left), width));
+    },
+  });
+
+const weekCell = (row: AccountRanking, columns: Columns, palette: Palette): string => {
+  const headline = headlineWindow(row);
+  const figure = percentCell(row, headline, PERCENT_WIDTH, palette);
+  if (columns.bar === 0) return figure;
+  const bar = O.match(O.map(headline, leftOf), {
+    onNone: () => Str.repeat(columns.bar)(" "),
+    onSome: (left) => barOf(left, columns.bar, isOld(row) ? palette.dim : barTone(left, palette), palette),
+  });
+  return `${bar} ${figure}`;
+};
+
+const resetCell = (row: AccountRanking, now: DateTime.Utc, palette: Palette): string =>
+  O.match(
+    O.flatMap(headlineWindow(row), (window) => window.resetsAt),
+    {
+      onNone: () => palette.dim(fitRight("-", CELL_WIDTH)),
+      onSome: (at) =>
+        DateTime.isGreaterThan(at, now)
+          ? (isOld(row) ? palette.dim : palette.text)(fitRight(renderHours(hoursUntil(now, at)), CELL_WIDTH))
+          : palette.warn(fitRight("passed", CELL_WIDTH)),
+    }
+  );
 
 const amount = (unit: CreditBalance["unit"], value: number): string =>
   unit === "usd" ? `$${Math.round(value)}` : `${Math.round(value)}`;
@@ -311,82 +452,11 @@ const billingStatus = (row: NonNullable<AccountsStatusReport["apiCredits"]>[numb
   ...billingExpiry(row),
   ...(row.asOf !== undefined && row.status !== "measured" ? [`last good ${DateTime.formatIso(row.asOf)}`] : []),
 ];
-const LOW_SESSION_PERCENT = 20;
-
-const isOverAWeekOld = (row: AccountRanking): boolean => O.exists(row.dataAgeHours, (hours) => hours > HOURS_PER_WEEK);
-
-const windowLeft = (row: AccountRanking, name: string, window: UsageWindow): string =>
-  row.availability === "unknown"
-    ? `${name} was ${percent(leftOf(window))} left`
-    : `${name} ${percent(leftOf(window))} left`;
-
-const sessionDetail = (row: AccountRanking, now: DateTime.Utc, palette: Palette): O.Option<string> =>
-  O.map(sessionWindow(row), (window) =>
-    row.availability !== "unknown" && window.usedPercent >= 100
-      ? palette.warn(
-          O.match(window.resetsAt, {
-            onNone: () => "session full",
-            onSome: (at) => `session back in ${renderHours(hoursUntil(now, at))}`,
-          })
-        )
-      : (leftOf(window) < LOW_SESSION_PERCENT ? palette.warn : palette.dim)(windowLeft(row, "session", window))
-  );
-
-const windowName = (window: UsageWindow): string =>
-  O.match(window.scope, {
-    onNone: () => window.kind,
-    onSome: (scope) => (isScopedSession(window) ? `${scope} session` : scope),
-  });
-
-const otherWindowDetails = (row: AccountRanking): ReadonlyArray<string> => {
-  const windows = windowsOf(row);
-  const headline = A.findFirst(windows, isAccountWide);
-  return A.map(
-    A.filter(windows, (window) => isScoped(window) || (isAccountWide(window) && !O.contains(headline, window))),
-    (window) => windowLeft(row, windowName(window), window)
-  );
-};
-
-const staleDetail = (row: AccountRanking): O.Option<string> =>
-  O.flatMap(
-    row.reading,
-    UsageReading.match({
-      Read: O.none<string>,
-      Unreadable: O.none<string>,
-      Stale: ({ reason }) =>
-        O.some(
-          StaleReason.match(reason, {
-            "too-old": () => "too old to rank",
-            "window-reset": () => "a limit reset since then",
-          })
-        ),
-    })
-  );
-
-const ageDetail = (row: AccountRanking, palette: Palette): ReadonlyArray<string> =>
-  O.match(row.dataAgeHours, {
-    onNone: A.empty<string>,
-    onSome: (hours) => {
-      const stale = staleDetail(row);
-      return [
-        (O.isSome(stale) ? palette.warn : palette.dim)(`as of ${renderHours(hours)} ago`),
-        ...inkEach(O.toArray(stale), palette.dim),
-      ];
-    },
-  });
-
-const lastReadHeadline = (row: AccountRanking, now: DateTime.Utc): ReadonlyArray<string> =>
-  row.availability === "unknown"
-    ? A.map(O.toArray(A.findFirst(windowsOf(row), isAccountWide)), (window) => {
-        const upcoming = O.filter(window.resetsAt, DateTime.isGreaterThan(now));
-        return `${windowLeft(row, window.kind === "cycle" ? "cycle" : "week", window)}${O.match(upcoming, {
-          onNone: () => "",
-          onSome: (at) => `, resets in ${renderHours(hoursUntil(now, at))}`,
-        })}`;
-      })
-    : A.empty<string>();
 
 type OkOutcome = (typeof AccountUsageOutcome.cases.Ok)["Type"];
+
+const okOf = (row: AccountRanking): O.Option<OkOutcome> =>
+  row.usage.outcome._tag === "Ok" ? O.some(row.usage.outcome) : O.none();
 
 const limitResetKinds = (details: OkOutcome["resetDetails"]): string => {
   const kinds = A.map(
@@ -397,67 +467,103 @@ const limitResetKinds = (details: OkOutcome["resetDetails"]): string => {
   return A.match(kinds, { onEmpty: () => "", onNonEmpty: (names) => ` (${A.join(names, ", ")})` });
 };
 
-const limitResetExpiry = (count: number, at: DateTime.Utc, now: DateTime.Utc): string => {
-  const hours = hoursUntil(now, at);
-  const reset = count > 1 ? "first reset" : "reset";
-  return hours <= 0 ? `${reset} expired` : `${reset} expires in ${renderHours(hours)}`;
+const isWithin =
+  (now: DateTime.Utc, hours: number) =>
+  (at: DateTime.Utc): boolean =>
+    DateTime.isGreaterThan(at, now) && hoursUntil(now, at) < hours;
+
+// decision: accounts-board-is-a-table
+const limitResetNotes = (
+  row: AccountRanking,
+  { limitResets, resetDetails }: OkOutcome,
+  now: DateTime.Utc
+): ReadonlyArray<string> => {
+  const count = O.getOrElse(limitResets, () => 0);
+  const expiry = O.fromUndefinedOr(resetDetails?.nextExpiresAt);
+  const isWorthUsing = O.exists(expiry, isWithin(now, EXPIRES_SOON_HOURS)) || isSpent(row);
+  if (count <= 0 || !isWorthUsing) return [];
+  const until = O.map(
+    O.filter(expiry, DateTime.isGreaterThan(now)),
+    (at) => `${count > 1 ? "first reset" : "reset"} expires in ${renderHours(hoursUntil(now, at))}`
+  );
+  return [`${count} limit reset${count === 1 ? "" : "s"} unused${limitResetKinds(resetDetails)}`, ...O.toArray(until)];
 };
 
-const limitResetDetail = (
-  { limitResets, limitResetsUnknownSince, resetDetails }: OkOutcome,
-  now: DateTime.Utc,
-  palette: Palette
-): ReadonlyArray<string> =>
-  O.match(limitResets, {
-    onNone: () => (limitResetsUnknownSince === undefined ? [] : [palette.dim("unused limit resets unknown")]),
-    onSome: (count) => {
-      if (count <= 0) return [];
-      const expiry = O.fromNullishOr(resetDetails?.nextExpiresAt);
-      const soon = O.exists(expiry, (at) => hoursUntil(now, at) < EXPIRES_SOON_HOURS);
-      const text = `${count} limit reset${count === 1 ? "" : "s"} unused${limitResetKinds(resetDetails)}`;
-      const until = O.map(expiry, (at) => limitResetExpiry(count, at, now));
-      return inkEach([text, ...O.toArray(until)], soon ? palette.warn : palette.dim);
-    },
-  });
-
 const isWorthShowing =
-  (windows: ReadonlyArray<UsageWindow>) =>
+  (row: AccountRanking, now: DateTime.Utc) =>
   (credit: CreditBalance): boolean =>
-    credit.remaining > 0 || O.isSome(credit.limit) || A.isReadonlyArrayEmpty(windows);
+    A.isReadonlyArrayEmpty(windowsOf(row)) ||
+    ((credit.remaining > 0 || O.isSome(credit.limit)) &&
+      (isSpent(row) || O.exists(credit.expiresAt, isWithin(now, HOURS_PER_WEEK))));
 
-const planDetail = (row: AccountRanking, plan: O.Option<string>): ReadonlyArray<string> =>
-  O.toArray(O.map(plan, (value) => `plan ${accountPlan(row.usage.account.provider, value).name}`));
+const sessionNotes = (row: AccountRanking, now: DateTime.Utc): ReadonlyArray<string> =>
+  row.availability === "session-capped"
+    ? [
+        O.match(
+          O.flatMap(sessionWindow(row), (window) => window.resetsAt),
+          {
+            onNone: () => "session full",
+            onSome: (at) => `session full, back in ${renderHours(hoursUntil(now, at))}`,
+          }
+        ),
+      ]
+    : [];
 
-const oldReadingDetails = (row: AccountRanking, ok: OkOutcome, palette: Palette) => [
-  ...O.toArray(O.map(row.dataAgeHours, (hours) => palette.warn(`no reading for ${Math.floor(hours / 24)} days`))),
-  ...inkEach(planDetail(row, ok.plan), palette.dim),
-];
+const proxyProviders = HashSet.make("grok", "muse", "kimi");
+const t3Providers = HashSet.make("claude", "codex", "cursor", "antigravity");
 
-const readingDetails = (row: AccountRanking, ok: OkOutcome, now: DateTime.Utc, palette: Palette) => [
-  ...(row.availability === "unknown" ? ageDetail(row, palette) : A.empty<string>()),
-  ...inkEach(lastReadHeadline(row, now), palette.dim),
-  ...O.toArray(sessionDetail(row, now, palette)),
-  ...inkEach(
-    [
-      ...(A.isReadonlyArrayEmpty(ok.windows) ? ["no usage reported (idle)"] : A.empty<string>()),
-      ...otherWindowDetails(row),
-      ...A.map(A.filter(ok.credits, isWorthShowing(ok.windows)), creditOf),
+const liveSourceAdvice = (provider: string): string =>
+  HashSet.has(t3Providers, provider)
+    ? "no live source here: add this account to T3 Code with usage access"
+    : HashSet.has(proxyProviders, provider)
+      ? "no live source here: sign this account in to the proxy"
+      : "no live source: its collector file has not been updated";
+
+const oldReadingNotes = (row: AccountRanking): ReadonlyArray<string> =>
+  isOld(row)
+    ? [
+        ...(!isOverAWeekOld(row) &&
+        O.exists(row.reading, (reading) => reading._tag === "Stale" && reading.reason === "window-reset")
+          ? ["a limit has reset since this reading"]
+          : []),
+        ...(row.usage.lastFailure === undefined ? [] : [`last read failed: ${row.usage.lastFailure}`]),
+        ...(row.usage.collectorOnly === true ? [liveSourceAdvice(row.usage.account.provider)] : []),
+      ]
+    : [];
+
+const notesOf = (row: AccountRanking, now: DateTime.Utc): ReadonlyArray<string> =>
+  O.match(okOf(row), {
+    onNone: A.empty<string>,
+    onSome: (ok) => [
+      ...sessionNotes(row, now),
+      ...(row.availability === "unavailable" ? ["no credits left"] : []),
+      ...(isOverAWeekOld(row) ? [] : limitResetNotes(row, ok, now)),
+      ...(hasFigures(row) ? A.map(A.filter(ok.credits, isWorthShowing(row, now)), creditOf) : []),
+      ...oldReadingNotes(row),
     ],
-    palette.dim
-  ),
-  ...limitResetDetail(ok, now, palette),
-  ...inkEach(planDetail(row, ok.plan), palette.dim),
-  ...(row.availability === "unknown" ? A.empty<string>() : ageDetail(row, palette)),
-];
-
-const detailsOf = (row: AccountRanking, now: DateTime.Utc, palette: Palette): ReadonlyArray<string> =>
-  AccountUsageOutcome.match(row.usage.outcome, {
-    NeedsLogin: ({ detail }) => [palette.dim(detail)],
-    Failed: ({ detail }) => [palette.dim(detail)],
-    Ok: (ok) => (isOverAWeekOld(row) ? oldReadingDetails(row, ok, palette) : readingDetails(row, ok, now, palette)),
   });
 
-const SEPARATOR = " · ";
+const planDetail = (row: AccountRanking): ReadonlyArray<string> =>
+  O.toArray(O.map(planOf(row), ({ name }) => `plan ${name}`));
+
+const messageOf = (row: AccountRanking, now: DateTime.Utc): ReadonlyArray<string> =>
+  AccountUsageOutcome.match(row.usage.outcome, {
+    NeedsLogin: ({ detail }) => [detail],
+    Failed: ({ detail }) => [detail],
+    Ok: (ok) => [
+      ...O.match(row.dataAgeHours, {
+        onNone: A.empty<string>,
+        onSome: (hours) => (isOld(row) ? [`last read ${hoursText(hours)} ago`] : []),
+      }),
+      ...(isOverAWeekOld(row)
+        ? []
+        : [
+            ...(A.isReadonlyArrayEmpty(ok.windows) ? ["no usage reported (idle)"] : []),
+            ...A.map(A.filter(ok.credits, isWorthShowing(row, now)), creditOf),
+          ]),
+      ...planDetail(row),
+    ],
+  });
 
 const joinWholePartsThatFit = (parts: ReadonlyArray<string>, width: number): string =>
   A.join(
@@ -470,31 +576,11 @@ const joinWholePartsThatFit = (parts: ReadonlyArray<string>, width: number): str
     SEPARATOR
   );
 
-interface Columns {
-  readonly bar: number;
-  readonly inner: number;
-  readonly label: number;
-}
-
-const ROW_FIXED_WIDTH = 2 + 1 + 1 + STATUS_WIDTH + 1 + 1 + PERCENT_WIDTH + 1 + RESET_WIDTH;
-const MIN_LABEL_WIDTH = 10;
-
-const columnsFor = (width: number, labels: ReadonlyArray<string>): Columns => {
-  const inner = width - 4;
-  const wanted = Math.min(Math.max(...A.map(labels, Fmt.width), 8) + 2, MAX_LABEL_WIDTH);
-  const label = Math.max(Math.min(wanted, inner - ROW_FIXED_WIDTH - MIN_BAR_WIDTH), MIN_LABEL_WIDTH);
-  return { inner, label, bar: Math.max(inner - ROW_FIXED_WIDTH - label, MIN_BAR_WIDTH) };
-};
-
 const framed = (content: string, columns: Columns, palette: Palette): string =>
   `${palette.border("│")} ${content}${Str.repeat(Math.max(columns.inner - Fmt.width(content), 0))(" ")} ${palette.border("│")}`;
 
 const splitOversizedPart = (part: string, width: number, lines: Array<string>) => {
-  if (Fmt.width(part) <= width) return part;
-  const plain = Fmt.stripControls(part);
-  const [open, close] = Str.split(part, plain);
-  const inked = (text: string) => (close === undefined ? text : `${open}${text}${close}`);
-  let line = plain;
+  let line = part;
   while (Fmt.width(line) > width) {
     const chunk = Fmt.truncate(line, width, { ellipsis: "" });
     const wordEnd = Str.lastIndexOf(" ")(Str.slice(0, chunk.length + 1)(line));
@@ -502,10 +588,10 @@ const splitOversizedPart = (part: string, width: number, lines: Array<string>) =
       O.filter(wordEnd, (index) => index > 0),
       () => chunk.length
     );
-    lines.push(inked(Str.slice(0, end)(line)));
+    lines.push(Str.slice(0, end)(line));
     line = Str.trimStart(Str.slice(end)(line));
   }
-  return inked(line);
+  return line;
 };
 
 const wrapParts = (parts: ReadonlyArray<string>, width: number) => {
@@ -523,60 +609,106 @@ const wrapParts = (parts: ReadonlyArray<string>, width: number) => {
   if (line.length > 0) lines.push(line);
   return lines;
 };
-const DETAIL_INDENT = "   ";
 
-const besideStatus = (details: ReadonlyArray<string>, width: number): O.Option<string> =>
-  O.liftPredicate(A.join(details, SEPARATOR), (line) => Fmt.width(line) <= width);
-const ifCut = (label: string, room: number, palette: Palette): ReadonlyArray<string> =>
-  Fmt.width(label) > room ? [palette.dim(label)] : [];
+const noteLines = (
+  parts: ReadonlyArray<string>,
+  mark: string,
+  tone: Tone,
+  columns: Columns,
+  palette: Palette
+): ReadonlyArray<string> =>
+  A.map(wrapParts(parts, columns.inner - NOTE_INDENT.length), (line, index) =>
+    framed(tone(`${index === 0 ? mark : NOTE_INDENT}${line}`), columns, palette)
+  );
+
+const figuresOf = (
+  row: AccountRanking,
+  scopeColumns: ReadonlyArray<ScopeColumn>,
+  columns: Columns,
+  now: DateTime.Utc,
+  palette: Palette
+): string => {
+  const windows = otherWindows(row);
+  const scopes = A.map(scopeColumns, ({ name, width }) =>
+    percentCell(
+      row,
+      O.map(
+        A.findFirst(windows, ([other]) => other === name),
+        ([, window]) => window
+      ),
+      width,
+      palette
+    )
+  );
+  const unused = Str.repeat(columns.scopes - scopesWidth(scopeColumns))(" ");
+  return `${A.join(
+    [weekCell(row, columns, palette), percentCell(row, sessionWindow(row), CELL_WIDTH, palette), ...scopes],
+    GAP
+  )}${unused}${GAP}${resetCell(row, now, palette)}${GAP}${readCell(row, now, palette)}`;
+};
+
+const headerLine = (
+  group: AccountGroup,
+  scopeColumns: ReadonlyArray<ScopeColumn>,
+  columns: Columns,
+  palette: Palette
+): ReadonlyArray<string> => {
+  const rows = A.filter(group.rows, hasFigures);
+  if (A.isReadonlyArrayEmpty(rows)) return [];
+  const kinds = A.dedupe(A.map(A.getSomes(A.map(rows, headlineWindow)), (window) => window.kind));
+  const weekWidth = columns.bar === 0 ? PERCENT_WIDTH : columns.bar + 1 + PERCENT_WIDTH;
+  const span = A.contains(kinds, "cycle") ? (kinds.length > 1 ? "QUOTA" : "CYCLE") : "WEEK";
+  const week = columns.bar === 0 ? "LEFT" : `${span} LEFT`;
+  const cells = A.join(
+    [
+      fit(week, weekWidth),
+      fitRight("SESSION", CELL_WIDTH),
+      ...A.map(scopeColumns, ({ name, width }) => fitRight(Str.toUpperCase(name), width)),
+    ],
+    GAP
+  );
+  const unused = Str.repeat(columns.scopes - scopesWidth(scopeColumns))(" ");
+  const start = fit(`${Str.repeat(MARKER_WIDTH)(" ")}ACCOUNT`, MARKER_WIDTH + columns.name + SIGNED_WIDTH);
+  const end = `${GAP}${fitRight("RESETS", CELL_WIDTH)}${GAP}${fitRight("READ", CELL_WIDTH)}`;
+  return [framed(palette.dim(`${start}${GAP}${cells}${unused}${end}`), columns, palette)];
+};
 
 const rowLines = (
   group: AccountGroup,
   row: AccountRanking,
-  index: number,
   firstReady: O.Option<AccountRanking>,
+  scopeColumns: ReadonlyArray<ScopeColumn>,
   columns: Columns,
   now: DateTime.Utc,
   palette: Palette
 ): ReadonlyArray<string> => {
   const isNext = isRanked(group.section) && O.exists(firstReady, (ready) => ready === row);
-  const marker = isRanked(group.section)
-    ? isNext
-      ? palette.accent("▶ ")
-      : palette.dim(fit(`${index + 1}`, 2))
-    : palette.dim("· ");
-  const label = labelOf(group, row);
-  const name = fit(label, columns.label - 2);
-  const signed = row.signedIn ? palette.accent(" ●") : "  ";
+  const name = nameOf(group, row);
+  const start = `${isNext ? palette.accent("▶ ") : "  "}${(isNext ? palette.title : palette.text)(fit(name, columns.name))}${
+    row.signedIn ? palette.accent(" ●") : "  "
+  }${GAP}`;
+  const cutName = Fmt.width(name) > columns.name ? [name] : [];
+  const notes = noteLines(notesOf(row, now), NOTE_MARK, palette.warn, columns, palette);
+  if (hasFigures(row)) {
+    const shown = A.map(scopeColumns, (column) => column.name);
+    const unshown = A.map(
+      A.filter(otherWindows(row), ([other]) => !A.contains(shown, other)),
+      ([other, window]) => `${other} ${isOld(row) ? "was " : ""}${percent(leftOf(window))} left`
+    );
+    return [
+      framed(`${start}${figuresOf(row, scopeColumns, columns, now, palette)}`, columns, palette),
+      ...noteLines([...cutName, ...unshown], NOTE_INDENT, palette.dim, columns, palette),
+      ...notes,
+    ];
+  }
   const [status, tone] = statusOf(row, palette);
-  const left = O.match(row.weeklyRemainingPercent, {
-    onNone: () => "",
-    onSome: (value) => `${percent(value)} left`,
-  });
-  const start = `${marker}${(isNext ? palette.title : (text: string) => text)(name)}${signed} ${tone(fit(status, STATUS_WIDTH))}`;
-  const details = detailsOf(row, now, palette);
-  const beside = O.isSome(row.weeklyRemainingPercent)
-    ? O.none<string>()
-    : besideStatus(details, columns.inner - Fmt.width(start) - 2);
-  const head = O.match(beside, {
-    onNone: () =>
-      A.join(
-        [
-          start,
-          ` ${barOf(row, columns.bar, palette)}`,
-          fitRight(left, PERCENT_WIDTH),
-          palette.dim(fitRight(resetOf(row), RESET_WIDTH)),
-        ],
-        " "
-      ),
-    onSome: (text) => `${start}  ${text}`,
-  });
-  const below = [...ifCut(label, columns.label - 2, palette), ...(O.isSome(beside) ? [] : details)];
+  const message = messageOf(row, now);
+  const beside = A.join(message, SEPARATOR);
+  const fits = Fmt.width(start) + Fmt.width(status) + GAP.length + Fmt.width(beside) <= columns.inner;
   return [
-    framed(head, columns, palette),
-    ...A.map(wrapParts(below, columns.inner - DETAIL_INDENT.length), (line) =>
-      framed(`${DETAIL_INDENT}${line}`, columns, palette)
-    ),
+    framed(`${start}${tone(status)}${fits ? `${GAP}${palette.dim(beside)}` : ""}`, columns, palette),
+    ...noteLines([...cutName, ...(fits ? [] : message)], NOTE_INDENT, palette.dim, columns, palette),
+    ...notes,
   ];
 };
 
@@ -625,11 +757,14 @@ const panelHint = (
   );
 };
 
-const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palette: Palette): ReadonlyArray<string> => {
-  const columns = columnsFor(
-    width,
-    A.map(group.rows, (row) => labelOf(group, row))
-  );
+const panelLines = (
+  group: AccountGroup,
+  columns: Columns,
+  width: number,
+  now: DateTime.Utc,
+  palette: Palette
+): ReadonlyArray<string> => {
+  const scopeColumns = scopeColumnsOf(group, columns.scopes);
   const firstReady = A.findFirst(group.rows, (row) => row.availability === "ready");
   const title = ` ${sectionTitle[group.section]} `;
   const hint = O.map(panelHint(group, width - 6 - Str.length(title), now, firstReady, palette), (text) => ` ${text} `);
@@ -638,31 +773,66 @@ const panelLines = (group: AccountGroup, width: number, now: DateTime.Utc, palet
   const bottom = palette.border(`╰${Str.repeat(width - 2)("─")}╯`);
   return [
     top,
-    ...A.flatMap(group.rows, (row, index) => rowLines(group, row, index, firstReady, columns, now, palette)),
+    ...headerLine(group, scopeColumns, columns, palette),
+    ...A.flatMap(group.rows, (row) => rowLines(group, row, firstReady, scopeColumns, columns, now, palette)),
     bottom,
   ];
 };
 
+const headingOf = ({ keys = "", status }: AccountsBoardLayout, width: number, palette: Palette): string => {
+  const title = " Accounts";
+  const taken = title.length + (Str.isEmpty(keys) ? 0 : Fmt.width(keys) + GAP.length + 1);
+  const room = Math.max(width - taken - GAP.length, 0);
+  const whole = joinWholePartsThatFit(Str.split(status, SEPARATOR), room);
+  const shown = Str.isEmpty(whole) ? Fmt.truncate(status, room) : whole;
+  const start = `${palette.title(title)}${Str.isEmpty(shown) ? "" : `${GAP}${palette.text(shown)}`}`;
+  return Str.isEmpty(keys)
+    ? start
+    : `${start}${Str.repeat(Math.max(width - Fmt.width(start) - Fmt.width(keys) - 1, 1))(" ")}${palette.dim(keys)}`;
+};
+
+const legendOf = (width: number, palette: Palette): string => {
+  const next = `${palette.accent("▶")}${palette.dim(" use next")}`;
+  const signedIn = palette.accent("●");
+  return width >= LONG_LEGEND_WIDTH
+    ? ` ${next}   ${signedIn}${palette.dim(" signed in to the CLI   % = quota left   ")}${palette.warn("old")}${palette.dim(" = not ranked")}`
+    : ` ${next}   ${signedIn}${palette.dim(" signed in   % = quota left   ")}${palette.warn("old")}${palette.dim(" = not ranked")}`;
+};
+
+const t3RefreshLines = (report: AccountsStatusReport, width: number, palette: Palette): ReadonlyArray<string> => {
+  const failure = report.t3Refresh?.failure;
+  const hasOldT3Row = A.some(report.groups, (group) =>
+    A.some(group.rows, (row) => isOld(row) && row.usage.account.origin === "t3")
+  );
+  return failure === undefined || !hasOldT3Row
+    ? []
+    : A.map(wrapParts([`T3 Code did not refresh its readings: ${failure}`], width - 2), (line) =>
+        palette.warn(` ${line}`)
+      );
+};
+
 /**
  * Render the report as the accounts board: a title line, a legend, and one
- * panel per provider.
+ * table per provider.
  *
  * **Details**
  *
- * The width is clamped to 64..120 columns. Inside the Claude and Codex panels
- * the account to use next carries `▶`, and the panel's title bar says whether
- * to stay on the signed-in account (`●`) or switch. Percentages always mean
- * quota left.
+ * The width is clamped to 64..120 columns. Every account has one line, and a figure has the same
+ * column in every panel: the week or billing cycle, the session, any model limit, the next reset,
+ * and when the figures were read. Percentages always mean quota left. A second line appears only
+ * for something to act on, such as a limit reset about to expire, or for a name or model limit
+ * that did not fit. The plan and credits that need no action are in the JSON report.
  *
- * Only the Claude, Codex and Other panels number and rank their rows: their accounts are
- * alternatives to each other. The SuperGrok panel lists three tools on one subscription, and
- * Muse, JetBrains AI and Kimi Code have one login each. A Kimi Code row shows the email the
- * poll read from the profile when it has one, since the proxy stores that login without an
- * identity. The reset column stays blank while the account-wide window has no known reset time
- * (an unstarted week). A row without a bar gives its details on the same line when they fit. A
- * stale account shows `unknown` with its age first and its last figures in the past tense, never a
- * bar; a reading over a week old shows only its age and the plan. An account whose usage could
- * not be read shows `unreadable` and the reason.
+ * Inside the Claude and Codex panels the account to use next carries `▶`, and the panel's title
+ * says whether to stay on the signed-in account (`●`) or switch. Rows are in rank order. Only the
+ * Claude, Codex and Other panels rank theirs: those accounts are alternatives to each other. The
+ * SuperGrok panel lists three tools on one subscription. Several accounts under one name show
+ * their plan or account id beside it. A Kimi Code row shows the email the poll read from the
+ * profile when it has one, since the proxy stores that login without an identity.
+ *
+ * A reading too old to rank keeps its figures in their columns, dimmed, with its age in amber.
+ * A reading over a week old shows only its age and the plan. An account without figures shows
+ * its status and the reason instead.
  *
  * **Example** (Render an empty report)
  *
@@ -691,14 +861,7 @@ export const renderAccountsBoard: {
 } = dual(2, (report: AccountsStatusReport, layout: AccountsBoardLayout): string => {
   const palette = makePalette(layout.color);
   const width = Math.min(Math.max(layout.width, MIN_WIDTH), MAX_WIDTH);
-  const status = Str.trimEnd(fit(layout.status, Math.max(width - 11, 0)));
-  const heading = `${palette.title(" Accounts")}${Str.isEmpty(status) ? "" : `  ${palette.dim(status)}`}`;
-  const legend =
-    width >= LONG_LEGEND_WIDTH
-      ? palette.dim(
-          ` ${palette.accent("▶")} use next   ${palette.accent("●")} signed in to the CLI   bars: weekly or billing-cycle quota left`
-        )
-      : palette.dim(` ${palette.accent("▶")} use next   ${palette.accent("●")} CLI login   bars: quota left`);
+  const heading = headingOf(layout, width, palette);
   const credits = A.flatMap(report.apiCredits ?? [], (row) =>
     A.map(
       wrapParts(
@@ -712,7 +875,7 @@ export const renderAccountsBoard: {
         ],
         width - 2
       ),
-      (line) => `  ${line}`
+      (line) => palette.text(`  ${line}`)
     )
   );
   if (!A.isReadonlyArrayNonEmpty(report.groups) && credits.length === 0) {
@@ -731,13 +894,79 @@ export const renderAccountsBoard: {
       "\n"
     );
   }
+  const columns = columnsFor(width, report.groups);
   return A.join(
     [
       heading,
-      legend,
-      ...A.flatMap(report.groups, (group) => panelLines(group, width, report.generatedAt, palette)),
+      legendOf(width, palette),
+      ...t3RefreshLines(report, width, palette),
+      ...A.flatMap(report.groups, (group) => panelLines(group, columns, width, report.generatedAt, palette)),
       ...(credits.length === 0 ? [] : ["", palette.title(" API credits"), ...credits]),
     ],
     "\n"
   );
 });
+
+const waitingNames = HashMap.make(
+  ["claude", "Claude"],
+  ["codex", "Codex"],
+  ["muse", "Muse"],
+  ["grok", "Grok Build"],
+  ["junie", "JetBrains AI"],
+  ["kimi", "Kimi Code"],
+  ["antigravity", "Antigravity"],
+  ["t3", "T3 Code"]
+);
+
+/**
+ * Say in words which providers a refresh still waits for.
+ *
+ * **Example** (Two logins of one provider)
+ *
+ * ```ts
+ * import { waitingForText } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(waitingForText(["codex", "codex", "t3"])) // "waiting for Codex ×2, T3 Code"
+ * ```
+ *
+ * @param waiting - One provider name per login that has not answered, and `t3` for T3 Code.
+ * @returns The status text, or an empty string when nobody is waited for.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const waitingForText = (waiting: ReadonlyArray<string>): string => {
+  const names = A.map(A.dedupe(waiting), (provider) => {
+    const count = A.length(A.filter(waiting, (other) => other === provider));
+    return `${O.getOrElse(HashMap.get(waitingNames, provider), () => provider)}${count > 1 ? ` ×${count}` : ""}`;
+  });
+  return A.isReadonlyArrayEmpty(names) ? "" : `waiting for ${A.join(names, ", ")}`;
+};
+
+/**
+ * The live screen's own colors: a solid dark background behind every cell.
+ *
+ * **Details**
+ *
+ * The opening code sets the background the terminal then erases with, so clearing a line paints
+ * it too. Both codes are empty when color is off, which leaves the terminal as it is.
+ *
+ * **Example** (Paint a line)
+ *
+ * ```ts
+ * import { accountsScreenInk } from "@beep/repo-cli/test/Accounts"
+ *
+ * console.log(accountsScreenInk().paint.endsWith("m") || accountsScreenInk().paint === "") // true
+ * ```
+ *
+ * @returns The code that turns the background on, the one that turns it off, and the ink for plain text.
+ * @category formatting
+ * @since 0.0.0
+ */
+export const accountsScreenInk = (): {
+  readonly paint: string;
+  readonly text: (text: string) => string;
+  readonly unpaint: string;
+} => {
+  const [paint = "", unpaint = ""] = Str.split("x")(defaultChalk.bgHex(SCREEN_BACKGROUND)("x"));
+  return { paint, text: makePalette(true).text, unpaint };
+};
