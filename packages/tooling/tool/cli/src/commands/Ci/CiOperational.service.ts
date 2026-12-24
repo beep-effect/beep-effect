@@ -121,8 +121,6 @@ export const classifyChangeProfile: {
   (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): CiChangeProfile;
 } = dual(2, routePlanRegistry.changeProfile);
 
-// The GitHub output and shell `eval` text: the goals-only and docs-only lines, then one
-// `<lane>_relevant` line per relevance lane in declaration order.
 const renderChangeProfile = (profile: CiChangeProfile): string =>
   A.join(
     [

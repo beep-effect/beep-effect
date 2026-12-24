@@ -2555,7 +2555,12 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
     coveragePlan === undefined
       ? selectedTaskPackages
       : A.sort(
-          A.dedupe(A.appendAll(selectedTaskPackages, A.map(coveragePlan.owners, (owner) => owner.packageName))),
+          A.dedupe(
+            A.appendAll(
+              selectedTaskPackages,
+              A.map(coveragePlan.owners, (owner) => owner.packageName)
+            )
+          ),
           Order.String
         );
   return { coveragePlan, selectedPackages, taskPackageNames, workspacePackageNames };

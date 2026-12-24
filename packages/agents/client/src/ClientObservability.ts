@@ -1,13 +1,13 @@
 /**
- * Client-side observability for the desktop chat webview.
+ * Client-side observability for the browser chat client.
  *
  * **Details**
  *
- * The webview exports logs, traces, and metrics over OTLP via effect's native
+ * The client exports logs, traces, and metrics over OTLP via effect's native
  * exporter (`effect/observability`, no OpenTelemetry SDK dependency),
- * as `professional-desktop-web`. Critically, the effect tracer puts the active
+ * as `agents-client-web`. Critically, the effect tracer puts the active
  * client span context (traceId/spanId) onto the outgoing rpc request envelope,
- * so the webview's spans and the sidecar's `RpcServer.*` spans join into ONE
+ * so the client's spans and the server's `RpcServer.*` spans join into ONE
  * distributed trace. This module is the client half.
  *
  * Env-gated, browser-safe, NodeNext-safe: this module deliberately avoids
@@ -16,13 +16,12 @@
  * The OTLP base URL is resolved from the live runtime:
  *
  * - An explicit `globalThis.__BEEP_OTLP_URL__` override wins when set (allows a
- *   packaged build to point at a collector directly).
+ *   deployed build to point at a collector directly).
  * - Otherwise, on a real http(s) origin (the vite dev server) the exporter posts
  *   to the same-origin `/otlp` path, which vite proxies to the collector (see
  *   the app's vite.config.ts) — no CORS setup needed.
- * - Otherwise, packaged webviews and jsdom/SSR collapse to
- *   {@link Layer.empty}; packaged telemetry requires explicit runtime
- *   injection.
+ * - Otherwise, jsdom, SSR and pages without an http(s) origin collapse to
+ *   {@link Layer.empty}.
  *
  * @packageDocumentation
  * @category observability
@@ -107,7 +106,7 @@ export const ClientObservabilityLive: Layer.Layer<never> = Layer.unwrap(
         Otlp.layer({
           baseUrl,
           resource: {
-            serviceName: "professional-desktop-web",
+            serviceName: "agents-client-web",
             serviceVersion: "0.0.3",
             attributes: resourceAttributes(),
           },

@@ -121,14 +121,14 @@ SVG: `fill="currentColor"` plus a text color class, or
 - Dynamic values move into CSS custom properties on `style`
   (`style={{ "--pane-left": `${x}px` }}`), read by a class
   (`left-(--pane-left)`) or by the package's own stylesheet
-  (`[data-dock-box] { left: var(--pane-left); }`). Custom properties may carry
+  (`[data-pane] { left: var(--pane-left); }`). Custom properties may carry
   any non-color value; a color in a custom property must be a theme variable.
 - `<style>` elements move into the theme stylesheet or the package stylesheet.
 
 ### `no-unknown-classes`
 
 - The class is defined in a stylesheet the theme does not import: bring that
-  stylesheet into the theme's import graph (`@import "./dock.css";` from the
+  stylesheet into the theme's import graph (`@import "./panels.css";` from the
   app `globals.css`), or declare the class with `@utility` or
   `@custom-variant` in the theme.
 - The class is dead: delete it.
@@ -223,9 +223,9 @@ anticipates the class (for example a `[.border-b]:pb-6` hook).
 | Date | Decision | Scope | Why |
 | --- | --- | --- | --- |
 | 2026-10-01 | Strict policy adopted: all six rules at `error`, `no-restyle` allows `layout` only, no contracts or allow-lists. | `apps/**`, `packages/**` | Initial adoption of `@shadcn/lint`. |
-| 2026-10-01 | Semantic color tokens `info`, `info-text`, `highlight`, `highlight-foreground`, `rating`, `keyword`, `destructive-foreground`, `canvas`, `canvas-text`, and the `bubble-*` tints. | `@beep/ui` theme | Blue, amber-mark, star, syntax-keyword and system-color uses had no semantic token; each replaces a raw palette class with light and dark values. |
+| 2026-10-01 | Semantic color tokens `info`, `info-text`, `highlight`, `highlight-foreground`, `rating`, `destructive-foreground`, `canvas`, `canvas-text`, and the `bubble-*` tints. | `@beep/ui` theme | Blue, amber-mark, star and system-color uses had no semantic token; each replaces a raw palette class with light and dark values. |
 | 2026-10-01 | Scale and structure tokens: `text-3xs`/`2xs`/`xs-plus`/`sm-plus`, `rounded-control`/`control-sm`/`nested`/`checkbox`, sidebar, combobox and drawer sizes, grid templates, easings, transition property sets, `shadow-sidebar-outline`. | `@beep/ui` theme | Registry components carried arbitrary values with no scale step; a named token keeps the value in one place. |
-| 2026-10-01 | Component props instead of consumer classes: `Button` `disabledTone`, `CardHeader` `bordered`, `Textarea` `variant` and `font`, `Input` `font`, `Skeleton` `shape`, `Avatar` `size` and `shape`, `ContentEditable` `variant`. | `@beep/ui` components | Each treatment had two or more consumers or is a standard variant of its family. The `mono` font variants keep the base `md:text-sm` step so existing screens render unchanged. |
+| 2026-10-01 | Component props instead of consumer classes: `Button` `disabledTone`, `CardHeader` `bordered`, `Textarea` `variant` and `font`, `Input` `font`, `Avatar` `size` and `shape`. | `@beep/ui` components | Each treatment had two or more consumers or is a standard variant of its family. The `mono` font variants keep the base `md:text-sm` step so existing screens render unchanged. |
 | 2026-10-01 | `Button` `variant="warning"`: the outline shape in `warning` / `warning-text` tones. | `@beep/ui` button (both twins) | An action on a warning notice needs the notice's high-contrast dark tier on its own border and hover; outline paints its own chrome, so the parent's text color cannot carry it (QA R104-02). |
 | 2026-10-01 | No brand variants in `@beep/ui`. OIP declares `--color-oip-*` tokens in its own `globals.css` and renders its carousel arrows as app-local buttons on `useCarousel()`. | `apps/oip-web` | A brand color is an app theme concern; a scoped retheme of `--primary` would also repaint the slide cards. |
 | 2026-10-01 | Chart series colors are custom properties rendered with the container's props (`chartColorProperties`, spread onto the element so they are in the server markup), with `light-dark()` for per-theme pairs; the runtime `<style>` element is gone. | `@beep/ui/components/chart` | The property names come from the chart config, and the rule accepts only literal `--custom` keys. The values are outside the linter's view, so keep them theme variables. |
@@ -249,9 +249,6 @@ anticipates the class (for example a `[.border-b]:pb-6` hook).
 - A plain-CSS app that imports `tailwindcss/theme` inherits Tailwind's `spin`, `ping`, `pulse` and
   `bounce` keyframes. A site keyframes rule with the same name is displaced after minification. Diff
   the built CSS before and after.
-- Rewriting classes inside repeated story markup re-attributes the pre-existing clone groups to the
-  branch in `fallow audit`. Stories repeat markup on purpose, so the story file carries the reasoned
-  `// fallow-ignore-file code-duplication -- ...` directive.
 - A new theme scale name must also be registered with tailwind-merge in
   `packages/foundation/ui-system/ui/src/lib/utils.ts` (`extendTailwindMerge`). tailwind-merge
   only knows Tailwind's stock names: an unregistered `text-<name>` reads as a text color, so

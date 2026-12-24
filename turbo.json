@@ -127,7 +127,6 @@
         "!$TURBO_ROOT$/**/build/**/package.json",
         "!$TURBO_ROOT$/**/.next/**/package.json",
         "!$TURBO_ROOT$/**/coverage/**/package.json",
-        "!$TURBO_ROOT$/**/storybook-static/**/package.json",
         "!$TURBO_ROOT$/**/.turbo/**/package.json",
         "!$TURBO_ROOT$/**/.beep/**/package.json",
         ".env",
@@ -152,14 +151,12 @@
         "!**/docs/**",
         "!**/.next/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!**/.turbo/**",
         "!$TURBO_ROOT$/**/node_modules/**/package.json",
         "!$TURBO_ROOT$/**/dist/**/package.json",
         "!$TURBO_ROOT$/**/build/**/package.json",
         "!$TURBO_ROOT$/**/.next/**/package.json",
         "!$TURBO_ROOT$/**/coverage/**/package.json",
-        "!$TURBO_ROOT$/**/storybook-static/**/package.json",
         "!$TURBO_ROOT$/**/.turbo/**/package.json",
         "!$TURBO_ROOT$/**/.beep/**/package.json",
         ".env",
@@ -183,7 +180,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!docs/generated/**",
         "!docs/_internal/**",
         "!{apps,packages}/**/docs/**",
@@ -205,7 +201,6 @@
         "!**/coverage/**/package.json",
         "!**/dist/**/package.json",
         "!**/node_modules/**/package.json",
-        "!**/storybook-static/**/package.json",
         ".fallowrc.jsonc",
         ".oxlintrc.circular.json",
         ".oxlintrc.deprecated-apis.jsonc",
@@ -2876,7 +2871,6 @@
         "!$TURBO_ROOT$/**/coverage/**/package.json",
         "!$TURBO_ROOT$/**/dist/**/package.json",
         "!$TURBO_ROOT$/**/node_modules/**/package.json",
-        "!$TURBO_ROOT$/**/storybook-static/**/package.json",
         "$TURBO_ROOT$/.oxlintrc.circular.json",
         "$TURBO_ROOT$/.oxlintrc.deprecated-apis.jsonc",
         "$TURBO_ROOT$/.oxlintrc.docs.json",
@@ -4648,7 +4642,6 @@
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/TerritoryCode.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/URL.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/WellFormedText.ts",
-        "$TURBO_ROOT$/packages/foundation/modeling/schema/src/Xml.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/index.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/internal/ProtobufInt64Input.ts",
         "$TURBO_ROOT$/packages/foundation/modeling/schema/src/internal/ProtobufNumber.ts",
@@ -5470,7 +5463,6 @@
         "!**/build/**/package.json",
         "!**/coverage/**/package.json",
         "!**/.next/**/package.json",
-        "!**/storybook-static/**/package.json",
         "!.claude/worktrees/**"
       ]
     },
@@ -5553,7 +5545,6 @@
         "!**/.turbo/**",
         "!**/.beep/**/package.json",
         "!**/.next/**/package.json",
-        "!**/storybook-static/**/package.json",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5581,7 +5572,6 @@
         "!**/build/**",
         "!**/vendor/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!**/.git/**",
         "!**/.beep/**",
         "!**/worktrees/**",
@@ -5645,7 +5635,6 @@
         "!**/.next/**",
         "!**/.turbo/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5695,7 +5684,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
         "!{apps,packages,tooling}/**/docs/modules/**"
       ]
@@ -5734,8 +5722,6 @@
         "!**/.git/**",
         "!.turbo/**",
         "!**/.turbo/**",
-        "!packages/drivers/*/openapi.json",
-        "!packages/drivers/*/spec/*.json",
         "!explorations/*/CAPTURE.md",
         "!patches/*.patch",
         "!research/**",
@@ -5749,7 +5735,6 @@
         "!dist/**",
         "!coverage/**",
         "!.next/**",
-        "!**/storybook-static/**",
         "!.beep/**",
         "!.fallow/**",
         "!explorations/**",
@@ -5796,7 +5781,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**"
       ]
     },
@@ -5831,7 +5815,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5867,7 +5850,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5903,7 +5885,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5939,7 +5920,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -5975,7 +5955,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6011,7 +5990,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6035,7 +6013,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6055,7 +6032,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/test/fixtures/**"
       ]
     },
@@ -6077,7 +6053,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/test/fixtures/**"
       ]
     },
@@ -6157,7 +6132,6 @@
         "!**/build/**",
         "!**/vendor/**",
         "!**/coverage/**",
-        "!**/storybook-static/**",
         "!**/.git/**",
         "!**/.beep/**",
         "!**/worktrees/**",
@@ -6185,7 +6159,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6205,7 +6178,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6225,7 +6197,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6245,7 +6216,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6265,7 +6235,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6285,7 +6254,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6325,7 +6293,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!.claude/worktrees/**"
       ]
     },
@@ -6344,7 +6311,6 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/_generated/**",
         "!.claude/worktrees/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
@@ -6369,8 +6335,7 @@
         "!**/.turbo/**",
         "!**/dist/**",
         "!**/coverage/**",
-        "!**/.next/**",
-        "!**/storybook-static/**"
+        "!**/.next/**"
       ]
     },
     "//#lint:ecosystem-polarity": {
@@ -6434,7 +6399,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6459,7 +6423,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6481,7 +6444,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6502,7 +6464,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6526,7 +6487,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",
@@ -6567,7 +6527,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!{apps,packages}/**/docs/**",
         "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
@@ -6585,7 +6544,6 @@
         "!**/build/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!**/storybook-static/**",
         "!**/.jsdoc-loop/generated-docs/**",
         "!docs/generated/**",
         "!docs/_internal/**",

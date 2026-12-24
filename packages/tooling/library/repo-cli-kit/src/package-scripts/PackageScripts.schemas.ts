@@ -1472,7 +1472,7 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
  *
  * ```ts
  * import { implScriptDefaults } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(implScriptDefaults.length) // 41
+ * console.log(implScriptDefaults.length) // 32
  * ```
  *
  * @category configuration

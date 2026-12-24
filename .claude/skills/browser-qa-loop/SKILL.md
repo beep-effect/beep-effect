@@ -16,9 +16,7 @@ metadata:
 
 # Browser QA Loop
 
-The loop that closed dock-substrate-landing (6 rounds, 4 P0s + 8 P1s that
-suites and hosted checks missed) and ontology-workbench-migration M4. Run it
-before declaring any gesture-bearing UI milestone done.
+Run this loop before declaring any gesture-bearing UI milestone done.
 
 History — 0.2.0: recording-based evidence (video + witness events + extraction),
 structured `qa-inventory/v1` judgment, Lane B real-Chrome recipe, portless
@@ -32,7 +30,7 @@ screenshots-only loop.
   clicks invisibly to unit tests (shipped twice in one package before this
   loop existed).
 - **Post-hoc screenshots cannot see mid-gesture failures.** Pointer bugs
-  (selection smear across panels during a sash drag, a `pointercancel`
+  (selection smear across text during a resize drag, a `pointercancel`
   orphaning resize state) are only visible *during* the drag — frame strips
   extracted from a recording are the only artifact class that can prove or
   falsify them.
@@ -40,7 +38,7 @@ screenshots-only loop.
   clipped content, confusing affordances, hover states that never apply,
   transitions that jump instead of ease.
 - Programmatic assertions catch what vision cannot: key hygiene, node
-  identity (keep-alive), console invariants, group topology, selection state.
+  identity (keep-alive), console invariants, selection state.
 
 ## The loop
 
@@ -73,8 +71,7 @@ screenshots-only loop.
    and writes `inventory.json` + renders `inventory.md`. The exit gate is
    `inventory.json`'s `requiredCount`, not a grepped line.
 4. **Fix** — Fable fixes P0+P1 (P2 at discretion), with unit/interaction tests
-   where the bug class is testable. Adapter/pointer fixes must respect the
-   `pressStartsOnButton` guard pattern.
+   where the bug class is testable.
 5. **Repeat / Record** — bump the round, rerun capture → extract → judge.
    Exit when a round reports `requiredCount: 0` AND capture is green. The
    final round's `inventory.json` + `session.json` are the packet's QA
@@ -162,16 +159,13 @@ lane's route. `PORTLESS=0` is diagnostic-only.
 
 ## Scenario checklist (adapt per surface)
 
-Boot/default layout + persistence-key hygiene; every launcher entry
-(focus-or-open); closed-by-default panels; tab overflow at narrow width;
-every drop quadrant + one completed split; Escape-cancels-drag; float →
-move → dock-back (watch console for StrictMode/useDisposable invariants);
-keep-alive node identity across re-layout; theme toggle both ways; sash
-resize against minima; reload restores. Gesture coverage (recorded): slow
-sash drag across panel text; tab drag between groups; floating pane move +
-grip resize; drop-quadrant hover previews; Escape AND `pointercancel`
-injection mid-drag; hover states on tabs/menus; theme-toggle transition
-correlated against recorded `transitionstart`/`transitionend` events.
+Boot and default state, with persistence-key hygiene; every menu and
+navigation entry; overflow at narrow width; Escape cancels a drag; theme
+toggle both ways; reload restores state. Gesture coverage (recorded): every
+drag done slowly and across text; resize handles against their minima; Escape
+AND `pointercancel` injection mid-drag; hover states on menus and controls;
+theme-toggle transition correlated against recorded
+`transitionstart`/`transitionend` events.
 
 ## Environment notes
 

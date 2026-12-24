@@ -447,12 +447,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // Root dependency resolution changes the resolved generator or formatter, so the root
     // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
     // bootstrap, which reads .gitattributes and the git and worktree commands.
-    codegen: relevance(
-      "^\\.gitattributes$",
-      // The generator is `@beep/html`'s and the job's merge-driver bootstrap runs `beep worktree
-      // prepare`; both workspace closures sit inside the CLI closure, which ci-docs-policy.test.ts checks.
-      REPO_CLI_RUNTIME_CLOSURE
-    ),
+    codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
     // The ecosystem family imports no workspace package: its inputs are the family, the resolved
     // toolchain and the lane body.
     ecosystem: relevance("^packages/ecosystem/", "^(package\\.json|bun\\.lock|tsconfig\\.base\\.json|\\.bun-version)$"),

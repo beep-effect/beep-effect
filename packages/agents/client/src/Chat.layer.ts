@@ -24,7 +24,7 @@ const WINDOWS_TAURI_HTTPS_ORIGIN = "https://tauri.localhost";
  *
  * HTTP(S) pages use their same-origin `/rpc` route so development servers can
  * proxy the request. Missing, custom-scheme, or malformed origins fall back to
- * the local desktop sidecar.
+ * a chat server on the loopback address.
  *
  * **Example** (Resolve same-origin RPC URL)
  *
@@ -52,13 +52,13 @@ export const resolveChatRpcHttpUrl = (
 };
 
 /**
- * The default HTTP protocol used by browser and non-IPC desktop sessions.
+ * The default HTTP protocol used by browser chat sessions.
  *
  * **Details**
  *
- * The URL is resolved at module load from the active browser origin: dev-server
- * sessions use a relative `/rpc`, while packaged non-IPC desktop sessions fall
- * back to the local sidecar server.
+ * The URL is resolved at module load from the active browser origin: an HTTP(S)
+ * page uses its same-origin `/rpc`, and any other origin falls back to a chat
+ * server on the loopback address.
  *
  * **Example** (Confirm Layer instance)
  *

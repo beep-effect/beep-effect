@@ -82,16 +82,7 @@ const bySourceRootLengthDescending = Order.mapInput(
   (sourceRoot: PackageSourceRoot) => -sourceRoot.sourceRoot.length
 );
 
-const PrunedWalkDirectory = LiteralKit([
-  "node_modules",
-  "dist",
-  "build",
-  ".turbo",
-  "coverage",
-  "storybook-static",
-  ".next",
-  ".beep",
-]);
+const PrunedWalkDirectory = LiteralKit(["node_modules", "dist", "build", ".turbo", "coverage", ".next", ".beep"]);
 const isPrunedDirectory = S.is(PrunedWalkDirectory);
 const isWalkedDirectory = (entry: FileSystem.DirectoryEntry): boolean =>
   entry.type === "Directory" && !isPrunedDirectory(entry.name);

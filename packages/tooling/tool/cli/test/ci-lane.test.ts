@@ -317,9 +317,6 @@ const lanePackages = (laneId: "lint" | "test-unit"): ReadonlyArray<string> =>
     A.flatMap((partition) => partition.packages)
   );
 
-// Executable packages of the live workspace, the inventory the lane
-// proves against. Deriving expectations from it keeps these tests green when a
-// workspace package is created without a partition-table edit.
 const liveTaskPackages = Effect.fn(function* (task: "lint" | "test") {
   const repoRoot = yield* findRepoRoot();
   const workspaces = yield* workspaceManifests(repoRoot);

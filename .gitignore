@@ -90,9 +90,6 @@ e2e/.auth/
 playwright-report/
 test-results/
 
-# Storybook build output
-storybook-static/
-
 # Lost Pixel
 .lostpixel/current/
 .lostpixel/difference/

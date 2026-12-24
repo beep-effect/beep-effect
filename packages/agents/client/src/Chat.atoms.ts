@@ -1,5 +1,5 @@
 /**
- * Desktop chat surface atoms.
+ * Browser chat surface atoms.
  *
  * **Details**
  *
@@ -63,7 +63,7 @@ type StreamingTurnReconciliation = typeof StreamingTurnReconciliation.Type;
 Atom.runtime.addGlobalLayer(ClientObservabilityLive);
 
 /**
- * Default HTTP protocol for browser and non-IPC desktop chat sessions.
+ * Default HTTP protocol for browser chat sessions.
  *
  * @category layers
  * @since 0.0.0

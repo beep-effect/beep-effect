@@ -91,7 +91,6 @@ describe("lint:laws manifest walk census", () => {
           "coverage",
           "dist",
           "node_modules",
-          "storybook-static",
         ]);
         yield* Effect.forEach(
           visibleManifests,

@@ -392,7 +392,6 @@ it.layer(LiveLayer, { timeout: "60 seconds" })("resolveCiLaneBase", (it) => {
       );
       expect(source).not.toContain("BEEP_COVERAGE_BASE_SHA");
       expect(source).toContain("bun run beep ci lane test-unit --plan-partitions --affected --event-base");
-      // The Test Unit shards and Coverage Regression share one shape.
       expect(A.length(Str.split(source, "shape_args=(--event-base)")) - 1).toBe(2);
     })
   );

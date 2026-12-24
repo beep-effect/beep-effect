@@ -6,6 +6,3 @@
 
 # Goal history outputs are documentation, not shipped code.
 goals/**/history/outputs/
-
-# Desktop dev bootstrap probes a local portless HTTPS proxy and is not packaged application code.
-apps/desktop/scripts/dev-with-portless.ts

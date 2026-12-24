@@ -148,7 +148,7 @@ describe("package scripts policy", () => {
         expect(drift).toContainEqual({ _tag: "missing-impl", name: "beep:check" });
         const record = yield* O.getOrThrow(R.get(codecs, "tool")).encode(expected);
         expect(record["test:integration"]).toBeUndefined();
-        expect(record["beep:check"]).toBe(DECLARATION_CHECK_COMMAND);
+        expect(record["beep:check"]).toBe(`${DECLARATION_CHECK_COMMAND} && bun run beep:check:tests`);
       })
     );
   });

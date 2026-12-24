@@ -105,7 +105,6 @@ export const POLICY_ROOT_FILE_ROUTES: ReadonlyArray<PolicyRootFileRoute> = [
       "!**/build/**/package.json",
       "!**/.next/**/package.json",
       "!**/coverage/**/package.json",
-      "!**/storybook-static/**/package.json",
       "!**/.turbo/**/package.json",
       "!**/.beep/**/package.json",
     ],

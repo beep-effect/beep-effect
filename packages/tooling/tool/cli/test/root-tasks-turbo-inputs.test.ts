@@ -781,7 +781,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "packages/fixture/dist/package.json",
           "packages/fixture/coverage/report.ts",
           "apps/fixture/.next/package.json",
-          "apps/fixture/storybook-static/preview.js",
         ];
         yield* Effect.forEach(artifacts, (file) => writeFile(root, file, "{}\n"), { concurrency: 1 });
         const changed = yield* dryRun(root, binary, ids, false);

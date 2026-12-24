@@ -3850,19 +3850,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const jobs = yield* workflowJobs(policy.workflow);
       const comparison = jobSteps(jobs, "coverage-regression");
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "needs"])).toEqual(["change-profile", "admission"]);
-      // Audit M4: the comparison waits for Test Unit, not the whole verify matrix,
-      // and never starts inside a cancelled run. It reads Test Plan and both Test
-      // Unit halves too: an aggregate skipped on success passes only beside a
-      // successful plan whose hosted and overflow halves each succeeded or, holding
-      // nothing, were never allocated.
-      expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "needs"])).toEqual([
-        "change-profile",
-        "admission",
-        "test-plan",
-        "test-unit",
-        "test-unit-shard",
-        "test-unit-overflow",
-      ]);
+      expect(
+        yamlAt(policy.workflow, ["jobs", "coverage-regression", "needs"]),
+        "the comparison waits for Test Plan and both Test Unit halves, not for the whole verify matrix"
+      ).toEqual(["change-profile", "admission", "test-plan", "test-unit", "test-unit-shard", "test-unit-overflow"]);
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.admission.outputs.docs_only != 'true' }}"
       );

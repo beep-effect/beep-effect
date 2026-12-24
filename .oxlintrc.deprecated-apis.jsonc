@@ -22,8 +22,6 @@
     "dist/**",
     "**/dist/**",
     "**/docs/**",
-    "storybook-static/**",
-    "**/storybook-static/**",
     "node_modules/**",
     "**/node_modules/**",
     "apps/*/src/app/sw.ts",
