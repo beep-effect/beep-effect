@@ -163,8 +163,8 @@ describe("monitor workflow policy and hard bounds", () => {
 describe("proven retry history", () => {
   it("rejects invalid attempts and a current job whose execution differs from the retained row", () => {
     const job = attemptJob(11, "Check", 1, "2026-09-30T20:00:00Z");
-    for (const attempt of [0, 1.5]) {
-      const invalid = CiWorkflowJob.make({ ...job, run_attempt: attempt });
+    for (const invalidRunAttempt of [0, 1.5]) {
+      const invalid = CiWorkflowJob.make({ ...job, run_attempt: invalidRunAttempt });
       assertNone(runnerLossJobHistory(invalid, [invalid]));
     }
     const changed = CiWorkflowJob.make({ ...job, completed_at: "2026-09-30T20:01:00Z" });
@@ -1023,7 +1023,8 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       Effect.flip
     );
     expect(error.message).toContain(message);
-    expect(reruns(yield* Ref.get(commands))).toEqual([]);
+    const recorded = yield* Ref.get(commands);
+    expect(reruns(recorded)).toEqual([]);
   });
 
   layerIt.effect("refuses changing, duplicate, truncated or missing head runs before spending a retry", () =>
