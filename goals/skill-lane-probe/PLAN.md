@@ -2,7 +2,7 @@
 
 ## Status
 
-Status: `active`
+Status: `completed-retained`
 
 ## Phases
 
@@ -10,9 +10,9 @@ Status: `active`
 | --- | --- | --- | --- |
 | P0 Research | complete | Read the first probe's findings, rule and amendments, and its probe code. Confirm the account has plan headroom. Rerun preflight under scorer profile v3. | Preflight recorded; the code change is scoped; no blocker on the plan. |
 | P1 Implement | complete | Add lane fraction as a selectable primary, the within-task permutation test, the fixed-task interval and the three-outcome verdict, schema first and with tests. Pass the first slice on the committed pilot records. | First slice passes; package verification green; coverage floors hold; the code PR is merged. |
-| P2 Verify | pending | Run the 120 scored runs under the cost ceiling, score every kept directory, write the findings and the verdict. | Run records and findings are in `history/`; the verdict is stated against the Decision Rule. |
-| P3 Yeet: PR to mergeable | pending | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
-| P4 Close | pending | Record the verdict row, the prune proposal on a Null, and the fired gate in the exploration. Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
+| P2 Verify | complete | Run the 120 scored runs under the cost ceiling, score every kept directory, write the findings and the verdict. | Run records and findings are in `history/`; the verdict is stated against the Decision Rule. |
+| P3 Yeet: PR to mergeable | complete | Publish through yeet and drive the PR to mergeable: required checks green, review comments answered and resolved. | `mergeStateStatus` is `CLEAN`; zero unresolved review threads. |
+| P4 Close | complete | Record the verdict row, the prune proposal on a Null, and the fired gate in the exploration. Write the closeout reflection and flip packet state. | Packet status and evidence are updated; a closeout reflection exists. |
 
 ## Phase Notes
 
@@ -109,5 +109,13 @@ PR #3240 merged the lane report, the permutation test and their tests, so P1 is 
 Lane goals/skill-lane-probe-p2 · PR #3240
 
 Reverse: Start the run earlier only if accounts status shows headroom for 120 Opus runs on the account the run will use.
+
+### P2 complete: 120 scored runs, verdict Effect, 2026-12-23
+
+The scored run finished on 2026-12-23: 120 of 120 runs counted, none excluded or rerun, 12 of 12 tasks complete. `D` is 0.151 with `p = 0.00001`, so the verdict is Effect. The plan read 0% of its weekly window used before the start. The skill and laws text changed since the November stage, so the suite was staged again and preflight rerun (12 of 12 pass). The source exploration reopens at `decompose` for corpus sizing; the fired rate (55 of 60) does not confirm the activation gate.
+
+Lane goals/skill-lane-probe-close
+
+Reverse: None needed: the run records are committed and the report can be rerun on them.
 
 <!-- beep:decisions:end -->

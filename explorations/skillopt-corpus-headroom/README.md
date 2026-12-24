@@ -3,8 +3,8 @@
 ## Status
 
 <!-- BEGIN GENERATED: EXPLORATION STATUS -->
-Stage: `graduate`
-Status: `graduated`
+Stage: `decompose`
+Status: `active`
 <!-- END GENERATED: EXPLORATION STATUS -->
 
 Source: [`ops/manifest.json`](./ops/manifest.json)
@@ -18,13 +18,12 @@ the model's output at all.
 
 ## Next Open Question
 
-None open. [`goals/skill-effect-probe`](../../goals/skill-effect-probe/README.md)
-returned Insensitive on 2026-11-13: the archived completion contract cannot
-be reached without tools. [`goals/skill-lane-probe`](../../goals/skill-lane-probe/README.md)
-now measures the skill on the corpus's continuous score. Its result decides
-which gate in [`MAP.md`](./MAP.md) fires next: corpus sizing on an Effect,
-nothing further for law skills on a Null. The activation probe is decomposed
-after it reports a fired rate.
+How large must a corpus be, and which rule families must it cover, for the
+measured skill effect to hold beyond the 12 archived tasks?
+[`goals/skill-lane-probe`](../../goals/skill-lane-probe/README.md) returned
+Effect on 2026-12-23 and fired the corpus-sizing gate in [`MAP.md`](./MAP.md).
+Its [findings](../../goals/skill-lane-probe/history/FINDINGS.md) give the
+effect size and the variance to size from.
 
 ## Read This First
 
@@ -37,6 +36,9 @@ after it reports a fired rate.
 
 ## Trail
 
+- 2026-12-23: `skill-lane-probe` closed with the verdict Effect and fired the
+  corpus-sizing gate, reopening this packet at `decompose`. The pilot's
+  activation signal did not reproduce.
 - 2026-11-13: `skill-effect-probe` closed Insensitive and fired the
   activation gate, reopening this packet at `decompose`. The operator chose
   the lane probe first; four design questions were settled and it graduated
