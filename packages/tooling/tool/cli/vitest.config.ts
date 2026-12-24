@@ -113,6 +113,7 @@ const isolatedSuites = [
   "test/process-identity.test.ts",
   "test/proof-job.test.ts",
   "test/qa-doctor.test.ts",
+  "test/quality-checkout-move.test.ts",
   "test/quality-command-dispatch.test.ts",
   "test/quality-tasks.test.ts",
   "test/reflection-lint.test.ts",

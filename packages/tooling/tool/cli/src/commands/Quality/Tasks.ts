@@ -72,6 +72,7 @@ import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { isHeavyDocsOnlyPath } from "../Ci/CiOperational.schemas.ts";
 import { discoverEffectImportSourceFiles, EffectImportRulesOptions } from "../Laws/EffectImports.ts";
+import { withCheckoutMoveReport } from "./internal/CheckoutMove.ts";
 import { CoverageDiagnostic } from "./internal/CoverageDiagnostic.schemas.ts";
 import { reportCoverageDiagnostics } from "./internal/CoverageDiagnostics.service.ts";
 import { coverageEnvironment, coverageNodeVersion } from "./internal/CoverageEnvironment.ts";
@@ -5729,7 +5730,7 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
     packageDir,
     O.map((dir) => runPackageTask(dir, invocation)),
     O.getOrElse(() => {
-      const run = runRootTask(repoRoot, invocation);
+      const run = withCheckoutMoveReport(repoRoot, invocation.task, runRootTask(repoRoot, invocation));
       const focused =
         QualityTaskName.is.test(invocation.task) && isFocusedTestSelectionForTesting(invocationArgs(invocation));
       if (!focused) return provideQualityConcurrency(run);
@@ -5758,6 +5759,10 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
  * the local environment, the sweep probes the checkout `.env` health once as it
  * starts and prints its warning once when it ends, red or green; an interrupted
  * sweep prints none.
+ *
+ * When the checkout's `HEAD` moves while a root task runs, a warning after the
+ * task's output names both commits; the exit code stays the task's own. An
+ * interrupted run, or one where `HEAD` cannot be read, prints no such warning.
  *
  * Root `check` and unit `test` are gates: Turbo output goes to the root log and
  * one console is printed from the records of the packages that ran, with the run
