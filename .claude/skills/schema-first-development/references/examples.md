@@ -30,8 +30,8 @@ Why it matters:
 
 Files:
 
-- `packages/foundation/ui-system/dock/src/Minima.ts`
-- `packages/foundation/modeling/lexical/src/Lexical.model.ts`
+- `packages/foundation/modeling/md/src/Md.model.ts`
+- `packages/foundation/modeling/md/src/Md.parse.ts`
 
 Use these files when you need:
 
@@ -47,10 +47,9 @@ What to copy:
 - `S.withConstructorDefault` plus `S.withDecodingDefaultTypeKey` with the same
   value when a missing key should also default on decode (bind a constructed
   value to one const first)
-- the `Minima.ts` field pattern:
-  `PixelAllowance.pipe(S.withConstructorDefault(Effect.succeed<number>(0)))` —
-  the explicit type parameter is part of this refined-number example;
-  `PixelAllowance` is not branded
+- the `Ol.start` field in `Md.model.ts`: `olStartDefault = PosInt.make(1)` is
+  bound once and passed to both the constructor and the decoding default of the
+  branded `OrderedListStart`
 
 Why it matters:
 
@@ -157,7 +156,7 @@ Why it matters:
 - Need a plain-data domain payload (branded `S.Opaque`):
   Start with `packages/tooling/tool/cli/src/commands/CreatePackage/FileGenerationPlanService.ts`
 - Need schema-driven defaults and transforms:
-  Start with the field usage in `packages/foundation/ui-system/dock/src/Minima.ts`
+  Start with the field usage in `packages/foundation/modeling/md/src/Md.model.ts`
   (upstream `S.withConstructorDefault` / `S.withDecodingDefaultTypeKey`)
 - Need exact optional config fields or package-metadata schemas:
   Start with `packages/tooling/tool/cli/src/commands/Docgen/Docgen.schemas.ts`

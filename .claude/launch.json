@@ -8,12 +8,6 @@
       "autoPort": true
     },
     {
-      "name": "professional-desktop",
-      "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "--cwd", "apps/professional-desktop", "dev"],
-      "autoPort": true
-    },
-    {
       "name": "beep-effect-web",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "apps/beep-effect-web", "dev"],

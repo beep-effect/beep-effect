@@ -43,8 +43,6 @@ services:
       - grafana_lgtm_data:/data
       - ./docker/grafana/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
       - ./docker/grafana/datasources.yaml:/otel-lgtm/grafana-datasources.yaml:ro
-      - ./docker/grafana/chat-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/professional-desktop.yaml:ro
-      - ./docker/grafana/chat-dashboard.json:/otel-lgtm/grafana/conf/provisioning/dashboards/professional-desktop/chat-dashboard.json:ro
 volumes:
   grafana_lgtm_data:
   redis_data:

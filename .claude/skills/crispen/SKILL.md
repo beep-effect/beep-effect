@@ -154,8 +154,7 @@ in flight — daemon contention emits spurious failures; use read-only probes.
 
 - **`references/crispening.md`** (this skill) — the crispening toolkit map:
   every combinator, its signature, the noise it kills, a real usage site; plus
-  the before→after moves catalog from the `@beep/md` / `@beep/lexical-schema`
-  refactor.
+  the before→after moves catalog from the `@beep/md` refactor.
 - **`schema-first-development`** — THE law source: `references/repo-laws.md`,
   `references/pattern-catalog.md`, `references/local-primitives.md`,
   `references/examples.md`.

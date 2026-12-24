@@ -31,11 +31,11 @@ screenshots-only loop.
 - jsdom stubs `setPointerCapture`: native pointer capture swallows button
   clicks invisibly to unit tests (shipped twice in one package before this
   loop existed).
-- **Post-hoc screenshots cannot see mid-gesture failures.** The dock-react
-  pointer fixes (selection smear across panels during a sash drag, a
-  `pointercancel` orphaning resize state) are only visible *during* the drag —
-  frame strips extracted from a recording are the only artifact class that can
-  prove or falsify them.
+- **Post-hoc screenshots cannot see mid-gesture failures.** Pointer bugs
+  (selection smear across panels during a sash drag, a `pointercancel`
+  orphaning resize state) are only visible *during* the drag — frame strips
+  extracted from a recording are the only artifact class that can prove or
+  falsify them.
 - Vision judging catches what assertions cannot express: contrast, crowding,
   clipped content, confusing affordances, hover states that never apply,
   transitions that jump instead of ease.

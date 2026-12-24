@@ -8,9 +8,7 @@
  * as `professional-desktop-web`. Critically, the effect tracer puts the active
  * client span context (traceId/spanId) onto the outgoing rpc request envelope,
  * so the webview's spans and the sidecar's `RpcServer.*` spans join into ONE
- * distributed trace — the SPEC "joined traces" criterion. This module is the
- * client half the POC carried in `src/observability.ts`; the sidecar half lives
- * in the app's `src/runtime/Observability.ts`.
+ * distributed trace. This module is the client half.
  *
  * Env-gated, browser-safe, NodeNext-safe: this module deliberately avoids
  * `import.meta.env` (vite-only, untyped under NodeNext — the same reason the

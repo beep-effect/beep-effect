@@ -135,9 +135,8 @@ nothing here can be shared or exported.
    Never paste a 1Password service-account token here: environment variables
    are readable by the session.
 5. **API credentials** (Pro/Max only): add the Anthropic key with host
-   `api.anthropic.com` when a lane runs `apps/professional-desktop` or another
-   consumer of `AI_ANTHROPIC_API_KEY`. The proxy attaches it after requests
-   leave the VM; the session never sees it.
+   `api.anthropic.com` when a lane runs a consumer of `AI_ANTHROPIC_API_KEY`.
+   The proxy attaches it after requests leave the VM; the session never sees it.
 6. Save, then on the workstation signed into the same account run `/remote-env`
    in `claude` and pick `beep-effect` so `claude --cloud` targets it.
 7. Smoke test (first session on that account; it also builds the cache):
