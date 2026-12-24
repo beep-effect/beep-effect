@@ -255,11 +255,6 @@
         "count": 1
       }
     },
-    "packages/foundation/ui-system/ui/stories/components/input-otp.stories.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/ontology/ui/src/aggregates/Session/Session.explorer.tsx": {
       "complexity_moderate": {
         "count": 1

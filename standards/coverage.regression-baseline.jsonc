@@ -42449,30 +42449,6 @@
             "functions": 10
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/EffectSchemaInventory.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/EffectSchemaInventory.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/EffectVitest.ts": {
           "lines": 50,
           "statements": 50,
@@ -42701,18 +42677,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Lint/SchemaCatalog.ts": {
-          "lines": 73.1,
-          "statements": 73.44,
-          "branches": 46.66,
-          "functions": 72.88,
-          "uncovered": {
-            "lines": 64,
-            "statements": 64,
-            "branches": 56,
-            "functions": 16
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Lint/SchemaFirst.render.ts": {
           "lines": 100,
           "statements": 100,
@@ -42786,90 +42750,6 @@
           }
         },
         "packages/tooling/tool/cli/src/commands/Lint/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryExtract.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryModules.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryPrompt.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryRender.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryRun.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventorySource.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 87.5,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Lint/internal/EffectSchemaInventoryStore.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -43359,90 +43239,6 @@
             "statements": 9,
             "branches": 8,
             "functions": 2
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/Observability.command.ts": {
-          "lines": 23.52,
-          "statements": 21.05,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 13,
-            "statements": 15,
-            "branches": 10,
-            "functions": 6
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/Observability.errors.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/Observability.harvest.ts": {
-          "lines": 95,
-          "statements": 95.31,
-          "branches": 94.87,
-          "functions": 90.9,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 2,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/Observability.render.ts": {
-          "lines": 95.77,
-          "statements": 94.87,
-          "branches": 90,
-          "functions": 89.18,
-          "uncovered": {
-            "lines": 3,
-            "statements": 4,
-            "branches": 1,
-            "functions": 4
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/Observability.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/Observability.service.ts": {
-          "lines": 15.15,
-          "statements": 13.88,
-          "branches": 0,
-          "functions": 3.7,
-          "uncovered": {
-            "lines": 56,
-            "statements": 62,
-            "branches": 13,
-            "functions": 26
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Observability/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/tooling/tool/cli/src/commands/Palantiri/Palantiri.command.ts": {
