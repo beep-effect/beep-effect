@@ -66,7 +66,9 @@ describe("serial coverage under --concurrency=1", () => {
 describe("workstation and hosted coverage shapes", () => {
   it("keeps the prebuild at concurrency 4 and ten shards side by side without a caller pin", () => {
     const [prebuild] = withWideHostBudget(() => coverageFullStepsForTesting("/repo", OWNERS, []));
-    const hostedSelected = coverageSelectedStepsForTesting("/repo", OWNERS, [], { hosted: true, writeBaseline: true });
+    const hostedSelected = withWideHostBudget(() =>
+      coverageSelectedStepsForTesting("/repo", OWNERS, [], { hosted: true, writeBaseline: true })
+    );
     expect(concurrencyArgs(prebuild.args)).toEqual(["--concurrency=4"]);
     expect(concurrencyArgs(hostedSelected[0].args)).toEqual(["--concurrency=4"]);
     expect(coverageShardConcurrencyForTesting([])).toBe(10);

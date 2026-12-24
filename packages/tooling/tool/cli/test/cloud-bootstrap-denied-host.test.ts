@@ -16,6 +16,23 @@ import * as Str from "effect/String";
 // live in a scoped temp directory, and `ln` is stubbed so link_global can never
 // touch /usr/local/bin even when the runner is root. No request leaves the host.
 
+// Delegates to the real timeout, except that a named fetch worker reports a
+// deadline expiry (exit 124) at once, so the attribution path runs in ms.
+const timeoutStub = `#!/bin/sh
+real=/usr/bin/gnutimeout
+[ -x "$real" ] || real=/usr/bin/timeout
+if [ -n "$FIXTURE_TIMEOUT_KIND" ]; then
+  case " $* " in *"--fetch-worker $FIXTURE_TIMEOUT_KIND "*) exit 124 ;; esac
+fi
+if [ "$FIXTURE_HANG_OPTIONAL" = 1 ]; then
+  case "$*" in
+    "--kill-after=5s 60s bun add -g portless"|"--kill-after=5s 60s bun run beep history notes sync")
+      shift 2; exec "$real" --kill-after=1s 0.3s "$@" ;;
+  esac
+fi
+exec "$real" "$@"
+`;
+
 const stubs = {
   curl: `#!/bin/sh
 case "$*" in
@@ -221,20 +238,8 @@ v=$(cat "$FIXTURE/gitleaks.version"); [ "\${FIXTURE_GITLEAKS:-pinned}" = stale ]
 printf '%s\\n' "$v"
 [ "\${FIXTURE_GITLEAKS:-pinned}" != failing ] || exit 3
 `,
-  // Delegates to the real timeout, except that a named fetch worker reports a
-  // deadline expiry (exit 124) at once, so the attribution path runs in ms.
-  timeout: `#!/bin/sh
-if [ -n "$FIXTURE_TIMEOUT_KIND" ]; then
-  case " $* " in *"--fetch-worker $FIXTURE_TIMEOUT_KIND "*) exit 124 ;; esac
-fi
-if [ "$FIXTURE_HANG_OPTIONAL" = 1 ]; then
-  case "$*" in
-    "--kill-after=5s 60s bun add -g portless"|"--kill-after=5s 60s bun run beep history notes sync")
-      shift 2; exec /usr/bin/timeout --kill-after=1s 0.3s "$@" ;;
-  esac
-fi
-exec /usr/bin/timeout "$@"
-`,
+  timeout: timeoutStub,
+  gnutimeout: timeoutStub,
   uname: '#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n',
 } as const;
 
