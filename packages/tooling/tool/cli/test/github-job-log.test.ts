@@ -10,6 +10,17 @@ import { provideBuilt } from "./support/RestRoutes.ts";
 
 const CHUNK = "0123456789";
 
+const answeredWith = (body: () => ReadableStream<Uint8Array> | null) => {
+  const fetch = Object.assign(
+    () => Promise.resolve(new Response(body(), { status: 200, headers: { "content-type": "text/plain" } })),
+    { preconnect: () => undefined }
+  ) satisfies typeof globalThis.fetch;
+  return Layer.mergeAll(
+    GitHubClient.layerFromToken({ token: Redacted.make("fixture"), fetch, retry: RetryPolicy.none }),
+    Repo.layerFromSlug("example/repo")
+  );
+};
+
 const streamedLog = (chunks: number, breaksOff = false) => {
   const seen = { pulled: 0, cancelled: false };
   const encoder = new TextEncoder();
@@ -32,15 +43,7 @@ const streamedLog = (chunks: number, breaksOff = false) => {
       },
       { highWaterMark: 0 }
     );
-  const fetch = Object.assign(
-    () => Promise.resolve(new Response(body(), { status: 200, headers: { "content-type": "text/plain" } })),
-    { preconnect: () => undefined }
-  ) satisfies typeof globalThis.fetch;
-  const layer = Layer.mergeAll(
-    GitHubClient.layerFromToken({ token: Redacted.make("fixture"), fetch, retry: RetryPolicy.none }),
-    Repo.layerFromSlug("example/repo")
-  );
-  return { seen, layer };
+  return { seen, layer: answeredWith(body) };
 };
 
 describe("bounded job log read", () => {
@@ -51,6 +54,13 @@ describe("bounded job log read", () => {
       expect(log).toBe(`${CHUNK}${CHUNK}${CHUNK}`);
     }).pipe(provideBuilt(layer));
   });
+
+  it.effect("reads a response without a body as an empty log", () =>
+    Effect.gen(function* () {
+      const log = yield* readGithubJobLog(41, 30);
+      expect(log).toBe("");
+    }).pipe(provideBuilt(answeredWith(() => null)))
+  );
 
   it.effect("refuses an oversized log and cancels the rest of the body unread", () => {
     const { layer, seen } = streamedLog(1000);
