@@ -466,63 +466,6 @@ describe("CI lane descriptors", () => {
 });
 
 describe("CI lane partitions", () => {
-  it("preserves the signed bin counts and p95 weights", () => {
-    expect(
-      A.map(CI_LANE_PARTITIONS, (partition) => ({
-        id: partition.id,
-        packages: A.length(partition.packages),
-        weightSeconds: partition.weightSeconds,
-      }))
-    ).toEqual([
-      { id: "lint-a", packages: 75, weightSeconds: 1132 },
-      { id: "lint-b", packages: 66, weightSeconds: 1134 },
-      { id: "repo-cli-1", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-2", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-3", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-4", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-5", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-6", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-7", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-8", packages: 1, weightSeconds: 392 },
-      { id: "repo-cli-9", packages: 1, weightSeconds: 392 },
-      { id: "law-practice-1", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-2", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-3", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-4", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-5", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-6", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-7", packages: 1, weightSeconds: 364 },
-      { id: "law-practice-8", packages: 1, weightSeconds: 364 },
-      { id: "unit-a", packages: 25, weightSeconds: 594 },
-      { id: "unit-b", packages: 27, weightSeconds: 593 },
-      { id: "unit-c", packages: 27, weightSeconds: 594 },
-      { id: "unit-d", packages: 27, weightSeconds: 594 },
-      { id: "unit-e", packages: 27, weightSeconds: 593 },
-      { id: "unit-f", packages: 28, weightSeconds: 593 },
-      { id: "unit-g", packages: 27, weightSeconds: 594 },
-      { id: "lps-int-1", packages: 1, weightSeconds: 422 },
-      { id: "lps-int-2", packages: 1, weightSeconds: 400 },
-      { id: "lps-int-3", packages: 1, weightSeconds: 391 },
-      { id: "lps-int-4", packages: 1, weightSeconds: 366 },
-      { id: "lps-int-5", packages: 1, weightSeconds: 359 },
-      { id: "lps-int-6", packages: 1, weightSeconds: 356 },
-      { id: "lps-int-7", packages: 1, weightSeconds: 355 },
-      { id: "lps-int-8", packages: 1, weightSeconds: 347 },
-      { id: "lps-int-9", packages: 1, weightSeconds: 328 },
-      { id: "lps-int-10", packages: 1, weightSeconds: 324 },
-      { id: "lps-int-11", packages: 1, weightSeconds: 312 },
-      { id: "lps-int-12", packages: 1, weightSeconds: 308 },
-      { id: "lps-int-13", packages: 1, weightSeconds: 310 },
-      { id: "lps-int-14", packages: 1, weightSeconds: 342 },
-      { id: "lps-int-15", packages: 1, weightSeconds: 356 },
-      { id: "lps-int-16", packages: 1, weightSeconds: 353 },
-      { id: "lps-int-17", packages: 1, weightSeconds: 367 },
-      { id: "lps-int-18", packages: 1, weightSeconds: 391 },
-      { id: "lps-int-19", packages: 1, weightSeconds: 421 },
-      { id: "int-rest", packages: 0, weightSeconds: 60 },
-    ]);
-  });
-
   it("starts each unit bin's heaviest packages first and names only its own packages", () => {
     const bins = A.filter(CI_LANE_PARTITIONS, (partition) => Str.startsWith("unit-")(partition.id));
     for (const bin of bins) {

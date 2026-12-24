@@ -28,7 +28,7 @@ const afterShardsRelevanceGuard = (lane: string) =>
 // when Heavy Admission's `lane_skips` names it or, on a pull request, the route skips it. Lint
 // Policy (ruling D11) runs after the required lanes and still reports when one fails or skips.
 const heavyLaneGuard = (lane: string, afterRequiredLanes = false) =>
-  `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !inputs.producer_inspection && !inputs.producer_preparation && !inputs.producer_execution && !inputs.local_pilot_observation && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
+  `\${{ ${afterRequiredLanes ? "!cancelled() && " : ""}inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',${lane},') && (github.event_name != 'pull_request' || !contains(format(',{0},', inputs.route_skips), ',${lane},')) }}`;
 const heavyLaneContracts = [
   {
     job: "verify",
@@ -1528,7 +1528,7 @@ it.effect(
 );
 
 it.effect(
-  "preserves each Heavy lane's effective toolchain, cache writer, and producer isolation parameters",
+  "preserves each Heavy lane's effective toolchain and cache writer parameters",
   Effect.fnUntraced(function* () {
     const source = yield* Effect.tryPromise({
       try: () => Bun.file(new URL("../../../../../.github/workflows/heavy.yml", import.meta.url)).text(),

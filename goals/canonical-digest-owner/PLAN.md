@@ -84,7 +84,7 @@ Carried into slice C, from this slice:
   `packages/tooling/tool/cli/src/commands/Goals/Completion.ts`.
 - Two more spellings of the `sha256:` grammar, both regular expressions in
   `@beep/repo-cli`:
-  `packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts` and
+  packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts and
   `packages/tooling/tool/cli/src/commands/Files/internal/Media.schemas.ts`.
   Derive them from `Sha256PrefixedDigest`
   in the PacketCore commit or its neighbour.
@@ -110,7 +110,7 @@ the W1 `corpusHash` still recompute, after every commit.
 The indented renderer `canonicalJsonTextPretty` stays; its compact branch,
 reachable only from the old `canonicalJsonText`, was removed. The two
 `sha256:` regular expressions, the GitHub artifact digest in
-`packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts` and
+packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.github.ts and
 `FileSha256Hash` in
 `packages/tooling/tool/cli/src/commands/Files/internal/Media.schemas.ts`,
 accepted exactly what `Sha256PrefixedDigest` accepts and are now that schema,

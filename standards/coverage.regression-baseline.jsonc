@@ -39781,54 +39781,6 @@
             "functions": 1
           }
         },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.acceptance.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.acceptance.store.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.acceptance.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.adapter.host.ts": {
-          "lines": 96.66,
-          "statements": 96.13,
-          "branches": 100,
-          "functions": 89.87,
-          "uncovered": {
-            "lines": 6,
-            "statements": 8,
-            "branches": 0,
-            "functions": 8
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Cache/Cache.census.ts": {
           "lines": 39.66,
           "statements": 40,
@@ -39853,102 +39805,6 @@
             "functions": 29
           }
         },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.compare.ts": {
-          "lines": 92.3,
-          "statements": 91.97,
-          "branches": 74.41,
-          "functions": 86.91,
-          "uncovered": {
-            "lines": 13,
-            "statements": 15,
-            "branches": 22,
-            "functions": 14
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.corpus.ts": {
-          "lines": 92.13,
-          "statements": 92.39,
-          "branches": 80.95,
-          "functions": 81.48,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 4,
-            "functions": 5
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.native.ts": {
-          "lines": 79.12,
-          "statements": 76.47,
-          "branches": 78.49,
-          "functions": 77.27,
-          "uncovered": {
-            "lines": 38,
-            "statements": 48,
-            "branches": 20,
-            "functions": 15
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.proxy.ts": {
-          "lines": 88.32,
-          "statements": 87.67,
-          "branches": 83.33,
-          "functions": 73.52,
-          "uncovered": {
-            "lines": 16,
-            "statements": 18,
-            "branches": 8,
-            "functions": 18
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 66.66,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.ts": {
-          "lines": 94.9,
-          "statements": 94.25,
-          "branches": 88.33,
-          "functions": 93.33,
-          "uncovered": {
-            "lines": 8,
-            "statements": 10,
-            "branches": 7,
-            "functions": 6
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.conformance.wire.ts": {
-          "lines": 96.41,
-          "statements": 96.1,
-          "branches": 84.88,
-          "functions": 92.45,
-          "uncovered": {
-            "lines": 17,
-            "statements": 20,
-            "branches": 13,
-            "functions": 12
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.dependencies.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Cache/Cache.dependencies.ts": {
           "lines": 53.19,
           "statements": 52.04,
@@ -39961,42 +39817,6 @@
             "functions": 12
           }
         },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.diagnostics.ts": {
-          "lines": 98.59,
-          "statements": 97.33,
-          "branches": 94.24,
-          "functions": 94.48,
-          "uncovered": {
-            "lines": 7,
-            "statements": 16,
-            "branches": 16,
-            "functions": 8
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.entrypoints.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.entrypoints.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Cache/Cache.evidence.ts": {
           "lines": 94.73,
           "statements": 95,
@@ -40007,30 +39827,6 @@
             "statements": 1,
             "branches": 0,
             "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.experiment.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.experiment.ts": {
-          "lines": 98.36,
-          "statements": 97.99,
-          "branches": 99.33,
-          "functions": 88.57,
-          "uncovered": {
-            "lines": 4,
-            "statements": 5,
-            "branches": 1,
-            "functions": 4
           }
         },
         "packages/tooling/tool/cli/src/commands/Cache/Cache.fingerprint.ts": {
@@ -40057,175 +39853,7 @@
             "functions": 3
           }
         },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.capture.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.runner.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.signed.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.signed.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.pilot.ts": {
-          "lines": 91.23,
-          "statements": 91.04,
-          "branches": 86.09,
-          "functions": 87.95,
-          "uncovered": {
-            "lines": 69,
-            "statements": 74,
-            "branches": 58,
-            "functions": 20
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.producer.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.producer.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Cache/Cache.profile.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.fixture.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.fixture.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.runner.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.runner.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.protocol.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -40309,66 +39937,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.service.ts": {
-          "lines": 74.91,
-          "statements": 74.53,
-          "branches": 66.42,
-          "functions": 79.06,
-          "uncovered": {
-            "lines": 75,
-            "statements": 82,
-            "branches": 47,
-            "functions": 18
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.storage.ts": {
-          "lines": 98.05,
-          "statements": 94.82,
-          "branches": 93.47,
-          "functions": 88.46,
-          "uncovered": {
-            "lines": 2,
-            "statements": 6,
-            "branches": 3,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.workflow.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Cache/CachePolicy.command.ts": {
-          "lines": 50,
-          "statements": 33.33,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 2,
-            "branches": 0,
-            "functions": 2
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Cache/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -40414,42 +39982,6 @@
             "lines": 0,
             "statements": 0,
             "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Ci/CiCacheLocalSummary.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 97.05,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Ci/CiCachePilotHost.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 95.45,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 2,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Ci/CiCachePilotInputs.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 97.8,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 2,
             "functions": 0
           }
         },
@@ -50251,18 +49783,6 @@
         "functions": 36
       },
       "files": {
-        "packages/tooling/policy-pack/repo-configs/src/cache/Cache.governance.policy.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/policy-pack/repo-configs/src/cache/Cache.policy.ts": {
           "lines": 100,
           "statements": 100,
@@ -50584,6 +50104,18 @@
             "lines": 0,
             "statements": 0,
             "branches": 1,
+            "functions": 0
+          }
+        },
+        "packages/tooling/policy-pack/repo-configs/src/PolicyData.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
             "functions": 0
           }
         }

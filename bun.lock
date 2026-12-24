@@ -4498,7 +4498,6 @@
         "@beep/identity": "workspace:^",
         "@beep/jsonc": "workspace:^",
         "@beep/schema": "workspace:^",
-        "@beep/semver": "workspace:^",
         "@beep/utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "effect": "catalog:",
