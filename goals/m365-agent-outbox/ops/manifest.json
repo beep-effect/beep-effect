@@ -99,5 +99,6 @@
   "closeout": {
     "status": "completed-retained",
     "finalPullRequest": 3871
-  }
+  },
+  "retentionReason": "One of the five law goals the great deletion keeps (goals/great-deletion/decisions/2026-12-24-five-law-goals-survive.md). The outbox server is live, and its SPEC and decisions D-29 and D-30 are the record of why sending is closed and what the great deletion's P5C removes from @beep/m365-mcp, so the full packet stays on main."
 }

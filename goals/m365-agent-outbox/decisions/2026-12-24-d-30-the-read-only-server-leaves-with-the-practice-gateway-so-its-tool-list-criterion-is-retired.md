@@ -17,7 +17,7 @@ What P5C deletes from `packages/drivers/m365-mcp`, and nothing else:
 - `src/bin.ts`, `src/M365Tools.ts`, `src/M365Handlers.ts`.
 - `src/Server.ts`, after moving `M365McpServerConfig` out of it. `src/OutboxServer.ts` and `src/bin-outbox.ts` import that class, so it moves into `src/OutboxServer.ts` (or `Server.ts` is cut down to it). `M365_MCP_INSTRUCTIONS`, `M365McpRegistrationsLive` and `makeServerLayer` go.
 - `test/Server.test.ts` and `test/SanitizedSpan.test.ts`.
-- In `test/OutboxServer.test.ts`: the `READ_ONLY_TOOL_NAMES` list, the read-only assertions in "pins the outbox tool names", and the test "answers the same handshake on the read-only server ...", with the imports `M365_MCP_INSTRUCTIONS`, `M365Toolkit` and `makeServerLayer`.
+- In `test/OutboxServer.test.ts`: the `READ_ONLY_TOOL_NAMES` list, the whole test "keeps the read-only toolkit free of write tools", and the test "answers the same handshake on the read-only server ...", with the imports `M365_MCP_INSTRUCTIONS`, `M365Toolkit` and `makeServerLayer`.
 - In `src/index.ts`: the `M365Handlers.ts`, `M365Tools.ts` and `Server.ts` re-exports (keep `M365McpServerConfig` exported from wherever it lands).
 - The "Read-only server" section and table row of `README.md`, the `beep-m365` bullet of `AGENTS.md`, and the `M365Handlers.ts`, `M365Tools.ts` and `Server.ts` rows of `standards/coverage.regression-baseline.jsonc`.
 
