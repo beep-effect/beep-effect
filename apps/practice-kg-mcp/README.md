@@ -21,6 +21,14 @@ bun run apps/practice-kg-mcp/src/build.ts \
 The bundle is self-contained and disposable: replace the folder as a unit when
 a newer bundle is delivered. Corpus content and PII never enter this repo.
 
+## Matter wall
+
+The host runs behind the matter wall. `BEEP_LAW_PRACTICE_PRINCIPAL` names the
+shared user id the host runs as, and `BEEP_LAW_PRACTICE_MATTER_AUTHORITY` holds
+the JSON `MatterAuthorityConfig` (matter scopes and grants). Both default to
+empty: a host without a principal denies every walled path, whatever grants are
+configured.
+
 ## Distribution
 
 Ships as an MCP Bundle (`.mcpb`) built by `@beep/mcpb-kit`:

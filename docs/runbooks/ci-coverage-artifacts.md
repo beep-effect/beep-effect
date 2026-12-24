@@ -24,7 +24,7 @@ coverage shards must use the same provider before their raw counters can be merg
 The coverage scope planner supplies required owners in addition to ordinary
 unit-test selection, so affected dependents and labs remain represented.
 
-A push allocates all twenty-four. A pull request allocates only the partitions with
+A push allocates all seventeen. A pull request allocates only the partitions with
 selected work: the Check workflow's `Test Plan` job runs
 
 ```sh

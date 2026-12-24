@@ -511,14 +511,13 @@ Identity has two regimes joined by minting.
   of its term.
 - **Instances** have content-addressed identity. A layer-minted identifier is
   the digest of a preimage that names its domain and version (`occurrence/v1`,
-  `annotation/v1`, `generation/v1`, `citation-mention/v2`). Canonical JSON sorts
+  `annotation/v1`, `generation/v1`). Canonical JSON sorts
   object keys only, so every set-valued field is sorted on the preimage before
   hashing. An instance that is not content-addressed is minted under a
   declared term or namespace (`Registry.mint`), never under a code path. P1
   landed the minting function and the first preimage, `activity/v1`. P2 landed
-  `occurrence/v1` and `quote-key/v1` in `@beep/text` and `citation-mention/v2`
-  in the law-practice server, each declared with `definePreimage` and a golden
-  vector. P3 adds capture/v1, annotation/v1, generation/v1 and the two OA import
+  `occurrence/v1` and `quote-key/v1` in `@beep/text`, each declared with
+  `definePreimage` and a golden vector. P3 adds capture/v1, annotation/v1, generation/v1 and the two OA import
   preimages with goldens; P4 adds the claim core preimage, `nanopub/v1` and
 `nanopub-agent/v1`, each with a golden.
 - **One digest format** binds identifiers minted by the eight layers:
@@ -531,10 +530,8 @@ Identity has two regimes joined by minting.
   amendment in [`DECISIONS.md`](DECISIONS.md) allows that against chapter 11
   rule 5 for the packages it names. Where rows are stored, the stored-format
   law governs: bytes are not rewritten, and an incompatible change is a
-  declared read-time transform proved by a frozen old-format fixture. Citation
-  document receipts take that route: since P2 a v3 receipt converts to v4 on
-  read, after its stored `cm1:` id is recomputed and checked, and v3 is never
-  written. So do the stored anchor columns and the stored node events:
+  declared read-time transform proved by a frozen old-format fixture. The
+  stored anchor columns and the stored node events take that route:
   `epistemic_evidence.span` stored an `EvidenceSpan` (anchor fields plus
   confidence) and keeps those bytes: since P4 the epistemic domain `EvidenceRow`
   reads the current and legacy shapes and returns an `EvidencePosition`, a text
@@ -580,11 +577,7 @@ context. A quote answers "does this string exist here"; an identity must answer
   against the target text; the target's id is minted from that receipt, never
   stored beside it.
 - A detection that adds meaning to an occurrence derives its identity over the
-  `OccurrenceId`. The citation mention id is the digest of
-  `citation-mention/v2`, the engine artifact, the semantic kind and the
-  `OccurrenceId`: two engines or two citation kinds at one occurrence stay two
-  mentions that share one occurrence. The preimage is legal semantics, so it is
-  declared in the law-practice server, not in `@beep/text`.
+  `OccurrenceId`.
 
 ## 6. Content and attribution
 
